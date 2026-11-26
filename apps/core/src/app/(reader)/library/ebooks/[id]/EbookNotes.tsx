@@ -13,6 +13,7 @@ import { cn } from '@qoe/utils';
 import { describeEbookError } from '../ebooks-helpers';
 import { Button } from '@qoe/ui/button';
 import { Textarea } from '@qoe/ui/input';
+import { Tooltip } from '@qoe/ui/tooltip';
 
 // =====================================================================
 // 📝 Notes du chapitre — un passage et/ou un mot à soi (table dédiée)
@@ -152,17 +153,18 @@ export function EbookNotes({
             <p className="text-[11px] italic text-muted-foreground line-clamp-3 flex-1">
               « {excerpt} »
             </p>
-            <Button
-              variant="ghost"
-              shape="icon"
-              size="xs"
-              onClick={() => setExcerpt('')}
-              className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-              title="Retirer le passage"
-              aria-label="Retirer le passage"
-            >
-              <X className="w-3! h-3!" />
-            </Button>
+            <Tooltip content="Retirer le passage">
+              <Button
+                variant="ghost"
+                shape="icon"
+                size="xs"
+                onClick={() => setExcerpt('')}
+                className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                aria-label="Retirer le passage"
+              >
+                <X className="w-3! h-3!" />
+              </Button>
+            </Tooltip>
           </div>
         )}
         <Textarea
@@ -263,32 +265,34 @@ export function EbookNotes({
                   })}
                 </span>
                 <span className="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    shape="icon"
-                    size="xs"
-                    onClick={() => {
-                      setEditingId(note.id);
-                      setEditText(note.note);
-                    }}
-                    className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                    title="Modifier la note"
-                    aria-label="Modifier la note"
-                  >
-                    <Pencil className="w-3! h-3!" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    shape="icon"
-                    size="xs"
-                    onClick={() => void remove(note.id)}
-                    loading={pendingId === note.id}
-                    className="p-0 text-muted-foreground hover:bg-transparent hover:text-destructive-text h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                    title="Supprimer la note"
-                    aria-label="Supprimer la note"
-                  >
-                    <Trash2 className="w-3! h-3!" />
-                  </Button>
+                  <Tooltip content="Modifier la note">
+                    <Button
+                      variant="ghost"
+                      shape="icon"
+                      size="xs"
+                      onClick={() => {
+                        setEditingId(note.id);
+                        setEditText(note.note);
+                      }}
+                      className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      aria-label="Modifier la note"
+                    >
+                      <Pencil className="w-3! h-3!" />
+                    </Button>
+                  </Tooltip>
+                  <Tooltip content="Supprimer la note">
+                    <Button
+                      variant="ghost"
+                      shape="icon"
+                      size="xs"
+                      onClick={() => void remove(note.id)}
+                      loading={pendingId === note.id}
+                      className="p-0 text-muted-foreground hover:bg-transparent hover:text-destructive-text h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      aria-label="Supprimer la note"
+                    >
+                      <Trash2 className="w-3! h-3!" />
+                    </Button>
+                  </Tooltip>
                 </span>
               </div>
             </li>

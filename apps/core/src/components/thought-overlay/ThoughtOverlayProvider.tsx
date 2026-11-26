@@ -29,6 +29,7 @@ import type { DbUser } from '@/app/(reader)/home/components/ThoughtComposer';
 import { useArticleOverlay } from '@/components/article-overlay/ArticleOverlayProvider';
 import { captureBase, restorePosition, type BasePosition } from '@/components/overlay/position';
 import { Button } from '@qoe/ui/button';
+import { Tooltip } from '@qoe/ui/tooltip';
 import {
   ThoughtOverlayContext,
   type ThoughtOverlayApi,
@@ -213,16 +214,17 @@ export function ThoughtOverlayProvider({
 
                 {/* Header Row with Close Button */}
                 <div className="h-11 px-3.5 sm:px-6 flex items-center justify-end">
-                  <Button
-                    variant="outline"
-                    shape="icon"
-                    onClick={closeThought}
-                    aria-label={t`Fermer le fil`}
-                    className="pointer-events-auto w-8! shrink-0 rounded-full border-border/20 bg-background/80 p-0 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                    title={t`Fermer le fil`}
-                  >
-                    <X className="w-4! h-4!" />
-                  </Button>
+                  <Tooltip content={t`Fermer le fil`} placement="bottom">
+                    <Button
+                      variant="outline"
+                      shape="icon"
+                      onClick={closeThought}
+                      aria-label={t`Fermer le fil`}
+                      className="pointer-events-auto w-8! shrink-0 rounded-full border-border/20 bg-background/80 p-0 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                    >
+                      <X className="w-4! h-4!" />
+                    </Button>
+                  </Tooltip>
                 </div>
               </div>
 

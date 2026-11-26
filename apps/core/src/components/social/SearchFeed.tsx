@@ -31,6 +31,7 @@ import {
 import { useThoughtOverlay } from '@/components/thought-overlay/context';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
+import { Tooltip } from '@qoe/ui/tooltip';
 import {
   hasResultsForTab,
   mergeArticlePages,
@@ -176,16 +177,17 @@ export function SearchFeed({ initialQuery = '' }: { initialQuery?: string }) {
             className="w-full! pl-11 pr-16 py-3 bg-card border border-border/60 rounded-2xl text-sm! text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-all shadow-2xs leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
           />
           {hasQuery ? (
-            <Button
-              variant="ghost"
-              shape="icon"
-              onClick={() => setQuery('')}
-              className="absolute right-3 rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-              title={t`Effacer`}
-              aria-label={t`Effacer`}
-            >
-              <X className="w-4! h-4!" />
-            </Button>
+            <Tooltip content={t`Effacer`}>
+              <Button
+                variant="ghost"
+                shape="icon"
+                onClick={() => setQuery('')}
+                className="absolute right-3 rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                aria-label={t`Effacer`}
+              >
+                <X className="w-4! h-4!" />
+              </Button>
+            </Tooltip>
           ) : (
             <kbd className="absolute right-3 px-2 py-0.5 text-[10px] font-mono font-semibold text-muted-foreground bg-muted/60 border border-border/50 rounded-md">
               /
@@ -248,22 +250,23 @@ export function SearchFeed({ initialQuery = '' }: { initialQuery?: string }) {
             <FileText className="w-3.5! h-3.5!" />
             <span>{t`Articles (${articleCountLabel})`}</span>
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setActiveTab('semantic')}
-            className={`items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
-              activeTab === 'semantic'
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            } leading-[16px]! h-auto! whitespace-normal! justify-normal `}
-            title={t`Classement par similarité de sens`}
-          >
-            <Sparkles className="w-3.5! h-3.5!" />
-            <span>
-              {semanticItems.length > 0 ? t`Sémantique (${semanticItems.length})` : t`Sémantique`}
-            </span>
-          </Button>
+          <Tooltip content={t`Classement par similarité de sens`}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setActiveTab('semantic')}
+              className={`items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+                activeTab === 'semantic'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              } leading-[16px]! h-auto! whitespace-normal! justify-normal `}
+            >
+              <Sparkles className="w-3.5! h-3.5!" />
+              <span>
+                {semanticItems.length > 0 ? t`Sémantique (${semanticItems.length})` : t`Sémantique`}
+              </span>
+            </Button>
+          </Tooltip>
         </div>
       )}
 

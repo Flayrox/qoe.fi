@@ -10,6 +10,7 @@ import { ebookReadUrl } from '../ebooks-helpers';
 import { notesToMarkdown } from './notes-markdown';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
+import { Tooltip } from '@qoe/ui/tooltip';
 
 // =====================================================================
 // 🗂️ Toutes mes notes — recherche instantanée + export Markdown
@@ -78,13 +79,15 @@ export function AllNotesClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <Link
-              href="/library/ebooks"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              title="Retour à mes livres"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
+            <Tooltip content="Retour à mes livres">
+              <Link
+                href="/library/ebooks"
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Retour à mes livres"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
+            </Tooltip>
             <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
               Mes notes de lecture
             </h1>
@@ -99,16 +102,17 @@ export function AllNotesClient({
             {truncated && ' Liste bornée à 500 notes : les plus anciennes ne sont pas affichées.'}
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={exportMarkdown}
-          className="gap-1.5 self-start rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground shadow-2xs hover:bg-muted sm:self-auto leading-[16px]! h-auto! whitespace-normal! justify-normal "
-          title="Exporter au format Markdown (Notion, Obsidian)"
-        >
-          <Download className="w-3.5! h-3.5! text-primary" />
-          <span>Exporter (.md)</span>
-        </Button>
+        <Tooltip content="Exporter au format Markdown (Notion, Obsidian)">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={exportMarkdown}
+            className="gap-1.5 self-start rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground shadow-2xs hover:bg-muted sm:self-auto leading-[16px]! h-auto! whitespace-normal! justify-normal "
+          >
+            <Download className="w-3.5! h-3.5! text-primary" />
+            <span>Exporter (.md)</span>
+          </Button>
+        </Tooltip>
       </div>
 
       {/* ─── Recherche locale ─── */}

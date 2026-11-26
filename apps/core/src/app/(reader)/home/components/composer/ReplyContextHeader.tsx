@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { t } from '@lingui/core/macro';
 import { ProfileHoverCard } from '@qoe/ui';
 import { Button } from '@qoe/ui/button';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { AuthorAvatar } from '@qoe/ui/ui/AuthorAvatar';
 import { CertifiedBadge } from '@qoe/ui/ui/CertifiedBadge';
 import type { ThoughtData } from '@/components/social/ThoughtCard';
@@ -41,14 +42,16 @@ export function ReplyContextHeader({ replyToThought, onCancel }: ReplyContextHea
                 </span>
               </ProfileHoverCard>
             </div>
-            <Button
-              variant="ghost"
-              onClick={onCancel}
-              className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer h-[auto]! leading-[inherit]!"
-              title={t`Annuler la réponse`}
-            >
-              <X className="w-3.5 h-3.5" />
-            </Button>
+            <Tooltip content={t`Annuler la réponse`}>
+              <Button
+                variant="ghost"
+                onClick={onCancel}
+                className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer h-[auto]! leading-[inherit]!"
+                aria-label={t`Annuler la réponse`}
+              >
+                <X className="w-3.5 h-3.5" />
+              </Button>
+            </Tooltip>
           </div>
 
           <p className="text-xs text-foreground/90 leading-relaxed font-sans line-clamp-3">

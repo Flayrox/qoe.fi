@@ -2,13 +2,13 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
-import Image from 'next/image';
 import Link from 'next/link';
 import { UserCheck, UserPlus, Users } from 'lucide-react';
 
 import { routes } from '@qoe/config/routes';
 import { cn } from '@qoe/utils';
 import { CertifiedBadge } from '@qoe/ui';
+import { Avatar } from '@qoe/ui/avatar';
 import { Button } from '@qoe/ui/button';
 import {
   toggleFollowCreatorHomeAction as toggleFollowCreator,
@@ -228,14 +228,8 @@ export function FollowList({
               href={routes.feed.profile(actor.username || actor.id)}
               className="flex items-center gap-3 flex-1 min-w-0"
             >
-              <div className="relative w-10 h-10 rounded-full overflow-hidden bg-muted shrink-0">
-                {actor.logoUrl ? (
-                  <Image src={actor.logoUrl} alt="" fill className="object-cover" />
-                ) : (
-                  <div className="w-full h-full bg-brand/10 flex items-center justify-center font-bold text-brand text-sm">
-                    {(actor.name || '?').substring(0, 2)}
-                  </div>
-                )}
+              <div className="relative shrink-0">
+                <Avatar name={actor.name || actor.username || '?'} src={actor.logoUrl} size="md" />
                 {actor.isCertified && (
                   <div className="absolute -bottom-1 -right-1">
                     <CertifiedBadge size={14} />

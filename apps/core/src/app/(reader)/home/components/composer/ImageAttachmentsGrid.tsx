@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Crop as CropIcon, RefreshCw, Trash2 } from 'luci
 import { cn } from '@qoe/utils';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
+import { Tooltip } from '@qoe/ui/tooltip';
 import type { ComposerImage } from './types';
 
 interface ImageAttachmentsGridProps {
@@ -54,79 +55,92 @@ export function ImageAttachmentsGrid({
               <div className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-1">
                   {idx > 0 && (
-                    <Button
-                      variant="ghost"
-                      onClick={() => onMove(idx, 'left')}
-                      className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
-                      title={t`Déplacer vers la gauche`}
-                    >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                    </Button>
+                    <Tooltip content={t`Déplacer vers la gauche`}>
+                      <Button
+                        variant="ghost"
+                        onClick={() => onMove(idx, 'left')}
+                        className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
+                        aria-label={t`Déplacer vers la gauche`}
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                      </Button>
+                    </Tooltip>
                   )}
                   {idx < images.length - 1 && (
-                    <Button
-                      variant="ghost"
-                      onClick={() => onMove(idx, 'right')}
-                      className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
-                      title={t`Déplacer vers la droite`}
-                    >
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Button>
+                    <Tooltip content={t`Déplacer vers la droite`}>
+                      <Button
+                        variant="ghost"
+                        onClick={() => onMove(idx, 'right')}
+                        className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
+                        aria-label={t`Déplacer vers la droite`}
+                      >
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Button>
+                    </Tooltip>
                   )}
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      const newAlt = prompt(
-                        "Saisissez la description Alt-Text d'accessibilité pour cette image :",
-                        img.altText || ''
-                      );
-                      if (newAlt !== null) {
-                        onUpdateAlt(img.id, newAlt.trim());
-                      }
-                    }}
-                    className={cn(
-                      'px-2 py-1 rounded-[var(--radius-button)] text-[11px]! font-bold cursor-pointer transition-colors border h-[auto]! leading-[inherit]! hover:bg-transparent',
-                      img.altText
-                        ? 'bg-primary text-primary-foreground border-primary'
-                        : 'bg-black/60 hover:bg-black/85 text-white border-white/20'
-                    )}
-                    title={
+                  <Tooltip
+                    content={
                       img.altText ? `Alt-text: ${img.altText}` : t`Ajouter un texte d'accessibilité`
                     }
                   >
-                    ALT
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    onClick={() => onCrop(img)}
-                    className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
-                    title="Recadrer l'image"
-                  >
-                    <CropIcon className="w-3.5 h-3.5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    onClick={() => onReplaceClick(img.id)}
-                    className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
-                    title="Remplacer l'image"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                  </Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        const newAlt = prompt(
+                          "Saisissez la description Alt-Text d'accessibilité pour cette image :",
+                          img.altText || ''
+                        );
+                        if (newAlt !== null) {
+                          onUpdateAlt(img.id, newAlt.trim());
+                        }
+                      }}
+                      className={cn(
+                        'px-2 py-1 rounded-[var(--radius-button)] text-[11px]! font-bold cursor-pointer transition-colors border h-[auto]! leading-[inherit]! hover:bg-transparent',
+                        img.altText
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-black/60 hover:bg-black/85 text-white border-white/20'
+                      )}
+                    >
+                      ALT
+                    </Button>
+                  </Tooltip>
+                  <Tooltip content="Recadrer l'image">
+                    <Button
+                      variant="ghost"
+                      onClick={() => onCrop(img)}
+                      className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
+                      aria-label="Recadrer l'image"
+                    >
+                      <CropIcon className="w-3.5 h-3.5" />
+                    </Button>
+                  </Tooltip>
+                  <Tooltip content="Remplacer l'image">
+                    <Button
+                      variant="ghost"
+                      onClick={() => onReplaceClick(img.id)}
+                      className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
+                      aria-label="Remplacer l'image"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    </Button>
+                  </Tooltip>
                 </div>
               </div>
 
               <div className="flex justify-end">
-                <Button
-                  variant="ghost"
-                  onClick={() => onRemove(img.id)}
-                  className="bg-destructive/80 hover:bg-destructive text-background p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
-                  title="Supprimer l'image"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </Button>
+                <Tooltip content="Supprimer l'image">
+                  <Button
+                    variant="ghost"
+                    onClick={() => onRemove(img.id)}
+                    className="bg-destructive/80 hover:bg-destructive text-background p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
+                    aria-label="Supprimer l'image"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </Tooltip>
               </div>
             </div>
           </motion.div>

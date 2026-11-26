@@ -25,6 +25,7 @@ import {
 } from '@qoe/ui/annotations';
 import { sanitizeArticleHtml } from '@qoe/ui/security';
 import { Skeleton, SkeletonText } from '@qoe/ui/skeleton';
+import { Tooltip } from '@qoe/ui/tooltip';
 
 import { getCanonicalDocumentAction } from '@/lib/canonical-document';
 import {
@@ -945,19 +946,21 @@ function ArticleAnnotatorViewInner({
               )}
             </Button>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleShare}
-              className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer h-8 w-8"
-              title={activeCopied ? t`Lien copié !` : t`Partager l'article`}
-            >
-              {activeCopied ? (
-                <Check className="w-4 h-4 text-success-text" />
-              ) : (
-                <Share2 className="w-4 h-4" />
-              )}
-            </Button>
+            <Tooltip content={activeCopied ? t`Lien copié !` : t`Partager l'article`}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleShare}
+                className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer h-8 w-8"
+                aria-label={activeCopied ? t`Lien copié !` : t`Partager l'article`}
+              >
+                {activeCopied ? (
+                  <Check className="w-4 h-4 text-success-text" />
+                ) : (
+                  <Share2 className="w-4 h-4" />
+                )}
+              </Button>
+            </Tooltip>
 
             {isTtsEnabled && (
               <TextToSpeechPlayer

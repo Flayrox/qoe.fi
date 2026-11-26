@@ -7,6 +7,7 @@ import { t } from '@lingui/core/macro';
 import { TextToSpeechPlayer, ReadingSettingsSheet } from '@qoe/ui/reader';
 import { Popover, PopoverContent, PopoverTrigger, useFeatureAnnouncement } from '@qoe/ui';
 import { Button } from '@qoe/ui/button';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { useFlag } from '@qoe/flags';
 import { usePlus } from '@/lib/use-plus';
 import { useReaderToolbar } from './ReaderToolbarContext';
@@ -34,34 +35,41 @@ export function DockedReaderToolbar({ articleTitle, className = '' }: DockedRead
       {/* 🖥️ DESKTOP : Exactement le même ordre et placement que la ligne d'auteur (Signet -> Partager -> Écouter -> Aa) */}
       <div className="hidden md:flex items-center gap-2">
         {/* 1. Signet */}
-        <Button
-          variant="ghost"
-          shape="icon"
-          onClick={toggleBookmark}
-          className="rounded-full p-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-          title={bookmarked ? t`Supprimer des signets` : t`Mettre en signet`}
+        <Tooltip
+          content={bookmarked ? t`Supprimer des signets` : t`Mettre en signet`}
+          placement="bottom"
         >
-          {bookmarked ? (
-            <BookMarked className="w-4! h-4! fill-current text-primary" />
-          ) : (
-            <Bookmark className="w-4! h-4!" />
-          )}
-        </Button>
+          <Button
+            variant="ghost"
+            shape="icon"
+            onClick={toggleBookmark}
+            className="rounded-full p-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            aria-label={bookmarked ? t`Supprimer des signets` : t`Mettre en signet`}
+          >
+            {bookmarked ? (
+              <BookMarked className="w-4! h-4! fill-current text-primary" />
+            ) : (
+              <Bookmark className="w-4! h-4!" />
+            )}
+          </Button>
+        </Tooltip>
 
         {/* 2. Partager */}
-        <Button
-          variant="ghost"
-          shape="icon"
-          onClick={handleShare}
-          className="rounded-full p-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-          title={copied ? t`Lien copié !` : t`Partager l'article`}
-        >
-          {copied ? (
-            <Check className="w-4! h-4! text-success-text" />
-          ) : (
-            <Share2 className="w-4! h-4!" />
-          )}
-        </Button>
+        <Tooltip content={copied ? t`Lien copié !` : t`Partager l'article`} placement="bottom">
+          <Button
+            variant="ghost"
+            shape="icon"
+            onClick={handleShare}
+            className="rounded-full p-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            aria-label={copied ? t`Lien copié !` : t`Partager l'article`}
+          >
+            {copied ? (
+              <Check className="w-4! h-4! text-success-text" />
+            ) : (
+              <Share2 className="w-4! h-4!" />
+            )}
+          </Button>
+        </Tooltip>
 
         {/* 3. Écouter (TTS, Plus — verrouillé sinon, upsell informatif) */}
         {isTtsEnabled && (

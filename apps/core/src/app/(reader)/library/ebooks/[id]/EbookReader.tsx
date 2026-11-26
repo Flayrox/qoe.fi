@@ -39,6 +39,7 @@ import { searchEbookChapters, type EbookSearchHit } from '../ebook-search';
 import { EbookNotes } from './EbookNotes';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
+import { Tooltip } from '@qoe/ui/tooltip';
 
 /** Sélecteur du conteneur de chapitre : la synthèse vocale y lit ses paragraphes. */
 const CHAPTER_SELECTOR = '#ebook-chapter';
@@ -347,13 +348,15 @@ function EbookReaderInner({
       <div className="border-b border-border/40 pb-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
-            <Link
-              href="/library/ebooks"
-              className="mt-0.5 text-muted-foreground hover:text-foreground transition-colors"
-              title="Retour à mes livres"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
+            <Tooltip content="Retour à mes livres">
+              <Link
+                href="/library/ebooks"
+                className="mt-0.5 text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Retour à mes livres"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
+            </Tooltip>
             <div className="min-w-0">
               <h1 className="text-lg font-bold tracking-tight text-foreground truncate">
                 {book.title}
@@ -379,29 +382,39 @@ function EbookReaderInner({
                 <span className="text-destructive-text">Hors ligne — non enregistré</span>
               )}
             </span>
-            <Link
-              href="/library/ebooks/notes"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              title="Toutes mes notes de lecture"
-            >
-              <NotebookPen className="w-4 h-4" />
-            </Link>
-            <Button
-              variant="ghost"
-              onClick={listen}
-              className={cn(
-                'items-center gap-1 p-0 hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
-                tts?.isPlaying
-                  ? 'text-primary hover:text-primary'
-                  : 'text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal '
-              )}
-              title={
+            <Tooltip content="Toutes mes notes de lecture">
+              <Link
+                href="/library/ebooks/notes"
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Toutes mes notes de lecture"
+              >
+                <NotebookPen className="w-4 h-4" />
+              </Link>
+            </Tooltip>
+            <Tooltip
+              content={
                 plus ? 'Écouter ce chapitre (synthèse vocale)' : 'Écoute réservée aux abonnés Plus'
               }
             >
-              <Headphones className="w-4! h-4!" />
-              {!plus && <Lock className="w-2.5! h-2.5!" />}
-            </Button>
+              <Button
+                variant="ghost"
+                onClick={listen}
+                className={cn(
+                  'items-center gap-1 p-0 hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+                  tts?.isPlaying
+                    ? 'text-primary hover:text-primary'
+                    : 'text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal '
+                )}
+                aria-label={
+                  plus
+                    ? 'Écouter ce chapitre (synthèse vocale)'
+                    : 'Écoute réservée aux abonnés Plus'
+                }
+              >
+                <Headphones className="w-4! h-4!" />
+                {!plus && <Lock className="w-2.5! h-2.5!" />}
+              </Button>
+            </Tooltip>
             <Button
               variant="ghost"
               onClick={() => void takeOffline()}
@@ -423,34 +436,37 @@ function EbookReaderInner({
               {!busy && <Download className="w-4! h-4!" />}
               {!plus && <Lock className="w-2.5! h-2.5!" />}
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => setNotesOpen((v) => !v)}
-              className={cn(
-                'items-center gap-1 p-0 hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
-                notesOpen
-                  ? 'text-primary hover:text-primary'
-                  : 'text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal '
-              )}
-              title="Mes notes sur ce chapitre"
-            >
-              <StickyNote className="w-4! h-4!" />
-              {chapterNotes.length > 0 && (
-                <span className="text-[10px] font-semibold">{chapterNotes.length}</span>
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setSearchOpen((v) => !v);
-                setQuery('');
-              }}
-              className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-              title="Rechercher dans ce livre"
-              aria-label="Rechercher dans ce livre"
-            >
-              {searchOpen ? <X className="w-4! h-4!" /> : <Search className="w-4! h-4!" />}
-            </Button>
+            <Tooltip content="Mes notes sur ce chapitre">
+              <Button
+                variant="ghost"
+                onClick={() => setNotesOpen((v) => !v)}
+                className={cn(
+                  'items-center gap-1 p-0 hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+                  notesOpen
+                    ? 'text-primary hover:text-primary'
+                    : 'text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal '
+                )}
+                aria-label="Mes notes sur ce chapitre"
+              >
+                <StickyNote className="w-4! h-4!" />
+                {chapterNotes.length > 0 && (
+                  <span className="text-[10px] font-semibold">{chapterNotes.length}</span>
+                )}
+              </Button>
+            </Tooltip>
+            <Tooltip content="Rechercher dans ce livre">
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSearchOpen((v) => !v);
+                  setQuery('');
+                }}
+                className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                aria-label="Rechercher dans ce livre"
+              >
+                {searchOpen ? <X className="w-4! h-4!" /> : <Search className="w-4! h-4!" />}
+              </Button>
+            </Tooltip>
           </div>
         </div>
         {/* Recherche dans le livre (locale, instantanée) */}

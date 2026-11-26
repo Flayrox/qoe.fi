@@ -6,6 +6,7 @@ import { SafeImage } from '@qoe/ui';
 import { BookOpen, Upload, Trash2, ArrowLeft, Lock, NotebookPen } from 'lucide-react';
 import { deleteEbookAction, type EbookSummary } from '@qoe/sdk';
 import { toast } from '@qoe/ui/toast';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
 import {
@@ -117,13 +118,15 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <Link
-              href="/library"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              title="Retour à la bibliothèque"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
+            <Tooltip content="Retour à la bibliothèque">
+              <Link
+                href="/library"
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Retour à la bibliothèque"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
+            </Tooltip>
             <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
               Mes livres
             </h1>
@@ -137,14 +140,15 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <Link
-            href="/library/ebooks/notes"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-muted text-foreground border border-border/50 transition-colors shadow-2xs cursor-pointer"
-            title="Toutes mes notes de lecture, tous livres confondus"
-          >
-            <NotebookPen className="w-3.5 h-3.5 text-primary" />
-            <span>Mes notes</span>
-          </Link>
+          <Tooltip content="Toutes mes notes de lecture, tous livres confondus">
+            <Link
+              href="/library/ebooks/notes"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-muted text-foreground border border-border/50 transition-colors shadow-2xs cursor-pointer"
+            >
+              <NotebookPen className="w-3.5 h-3.5 text-primary" />
+              <span>Mes notes</span>
+            </Link>
+          </Tooltip>
           <Button
             variant="solid"
             tone="brand"

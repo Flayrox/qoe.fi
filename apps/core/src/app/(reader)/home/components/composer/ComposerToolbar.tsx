@@ -17,6 +17,7 @@ import { cn } from '@qoe/utils';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { Calendar } from '@qoe/ui/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@qoe/ui/ui/popover';
 import { TimePickerInput } from '@qoe/ui/ui/time-picker-input';
@@ -286,19 +287,21 @@ export function ComposerToolbar({
             />
           </label>
 
-          <Button
-            variant="ghost"
-            onClick={onTogglePollEditor}
-            className={cn(
-              'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 h-[auto]! leading-[inherit]! hover:bg-transparent [&_svg]:size-4!',
-              showPollEditor
-                ? 'bg-primary/15 border-primary text-primary font-bold'
-                : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
-            )}
-            title="Ajouter un sondage"
-          >
-            <BarChart2 className="w-4 h-4" />
-          </Button>
+          <Tooltip content="Ajouter un sondage">
+            <Button
+              variant="ghost"
+              onClick={onTogglePollEditor}
+              className={cn(
+                'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 h-[auto]! leading-[inherit]! hover:bg-transparent [&_svg]:size-4!',
+                showPollEditor
+                  ? 'bg-primary/15 border-primary text-primary font-bold'
+                  : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
+              )}
+              aria-label="Ajouter un sondage"
+            >
+              <BarChart2 className="w-4 h-4" />
+            </Button>
+          </Tooltip>
 
           <Popover
             open={showScheduleDropdown}

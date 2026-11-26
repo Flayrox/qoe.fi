@@ -33,6 +33,7 @@ import { Input, Textarea } from '@qoe/ui/input';
 import { Tabs, TabList, Tab } from '@qoe/ui/tabs';
 import { TagGroup, TagList, Tag } from '@qoe/ui/tag-group';
 import { toast } from '@qoe/ui/toast';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { toggleBookmarkArticleHomeAction } from '@qoe/sdk/actions/feed';
 import { deleteHighlightAction, updateHighlightNoteAction } from '@qoe/sdk/actions/highlights';
 import {
@@ -335,25 +336,23 @@ export function LibraryClient({
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
           {/* Mes livres (EPUBs personnels — fiche Plus P1) */}
-          <Link
-            href={routes.feed.ebooks()}
-            className={buttonClasses({ variant: 'outline', size: 'sm' })}
-            title={t`Mes livres (EPUBs importés)`}
-          >
-            <BookOpen className="text-primary" />
-            <span>{t`Mes livres`}</span>
-          </Link>
+          <Tooltip content={t`Mes livres (EPUBs importés)`}>
+            <Link
+              href={routes.feed.ebooks()}
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
+            >
+              <BookOpen className="text-primary" />
+              <span>{t`Mes livres`}</span>
+            </Link>
+          </Tooltip>
           {/* Action Export Markdown */}
           {highlights.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleExportMarkdown}
-              title={t`Exporter au format Markdown (Notion, Obsidian, Bear)`}
-            >
-              <Download className="text-primary" />
-              <span>{t`Exporter (.md)`}</span>
-            </Button>
+            <Tooltip content={t`Exporter au format Markdown (Notion, Obsidian, Bear)`}>
+              <Button variant="outline" size="sm" onClick={handleExportMarkdown}>
+                <Download className="text-primary" />
+                <span>{t`Exporter (.md)`}</span>
+              </Button>
+            </Tooltip>
           )}
         </div>
       </div>
@@ -946,14 +945,15 @@ export function LibraryClient({
                             />
 
                             {/* Citer */}
-                            <a
-                              href={`/home?quote=${encodeURIComponent(h.text)}&sourceId=${h.article.id}`}
-                              className={buttonClasses({ variant: 'ghost', size: 'xs' })}
-                              title={t`Citer dans une pensée`}
-                            >
-                              <MessageSquareQuote />
-                              <span>{t`Citer`}</span>
-                            </a>
+                            <Tooltip content={t`Citer dans une pensée`}>
+                              <a
+                                href={`/home?quote=${encodeURIComponent(h.text)}&sourceId=${h.article.id}`}
+                                className={buttonClasses({ variant: 'ghost', size: 'xs' })}
+                              >
+                                <MessageSquareQuote />
+                                <span>{t`Citer`}</span>
+                              </a>
+                            </Tooltip>
 
                             {/* Supprimer */}
                             <Button
@@ -968,14 +968,16 @@ export function LibraryClient({
                             </Button>
 
                             {/* Ouvrir l'article */}
-                            <a
-                              href={url}
-                              target="_blank"
-                              className="p-1 text-primary hover:bg-primary/10 rounded-md transition-colors cursor-pointer"
-                              title={t`Ouvrir l'article source`}
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
+                            <Tooltip content={t`Ouvrir l'article source`}>
+                              <a
+                                href={url}
+                                target="_blank"
+                                className="p-1 text-primary hover:bg-primary/10 rounded-md transition-colors cursor-pointer"
+                                aria-label={t`Ouvrir l'article source`}
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            </Tooltip>
                           </div>
                         </div>
                       </motion.div>

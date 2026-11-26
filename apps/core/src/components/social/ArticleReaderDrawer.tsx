@@ -13,6 +13,7 @@ import { DockedReaderToolbar } from './DockedReaderToolbar';
 import { TextToSpeechProvider } from '@qoe/ui/reader';
 import { ProgressiveBlur } from '@qoe/ui';
 import { Button } from '@qoe/ui/button';
+import { Tooltip } from '@qoe/ui/tooltip';
 
 export interface ArticleReaderDrawerProps {
   isOpen: boolean;
@@ -192,26 +193,29 @@ function ArticleReaderDrawerContent({
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 pointer-events-auto ml-auto">
                   {isDocked && <DockedReaderToolbar articleTitle={article.title} />}
 
-                  <a
-                    href={externalUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    suppressHydrationWarning
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground bg-background/80 hover:bg-muted border border-border/20 shadow-xs backdrop-blur-sm transition-all cursor-pointer shrink-0"
-                    title="Ouvrir dans une nouvelle page"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
-                  <Button
-                    variant="outline"
-                    shape="icon"
-                    onClick={onClose}
-                    className="w-8! shrink-0 rounded-full border-border/20 bg-background/80 p-0 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                    title="Fermer"
-                    aria-label="Fermer"
-                  >
-                    <X className="w-4! h-4!" />
-                  </Button>
+                  <Tooltip content="Ouvrir dans une nouvelle page" placement="bottom">
+                    <a
+                      href={externalUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      suppressHydrationWarning
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground bg-background/80 hover:bg-muted border border-border/20 shadow-xs backdrop-blur-sm transition-all cursor-pointer shrink-0"
+                      aria-label="Ouvrir dans une nouvelle page"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </a>
+                  </Tooltip>
+                  <Tooltip content="Fermer" placement="bottom">
+                    <Button
+                      variant="outline"
+                      shape="icon"
+                      onClick={onClose}
+                      className="w-8! shrink-0 rounded-full border-border/20 bg-background/80 p-0 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      aria-label="Fermer"
+                    >
+                      <X className="w-4! h-4!" />
+                    </Button>
+                  </Tooltip>
                 </div>
               </div>
 

@@ -6,6 +6,7 @@ import { Trash2, X } from 'lucide-react';
 import { cn } from '@qoe/utils';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { AuthorAvatar } from '@qoe/ui/ui/AuthorAvatar';
 import { QuotedArticleCard, type QuotedArticleData } from '@qoe/ui/social';
 import { QuotedThoughtCard } from '@/components/social/QuotedThoughtCard';
@@ -149,28 +150,32 @@ export function ThreadNodesList({
 
               {idx === 0 && quotedThought && (
                 <div className="relative my-2">
-                  <Button
-                    variant="ghost"
-                    onClick={onClearQuotedThought}
-                    className="absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer h-[auto]! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                    title="Retirer la citation"
-                  >
-                    <X className="w-3.5! h-3.5!" />
-                  </Button>
+                  <Tooltip content="Retirer la citation">
+                    <Button
+                      variant="ghost"
+                      onClick={onClearQuotedThought}
+                      className="absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer h-[auto]! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      aria-label="Retirer la citation"
+                    >
+                      <X className="w-3.5! h-3.5!" />
+                    </Button>
+                  </Tooltip>
                   <QuotedThoughtCard post={quotedThought} />
                 </div>
               )}
 
               {idx === 0 && quotedArticle && (
                 <div className="relative my-2">
-                  <Button
-                    variant="ghost"
-                    onClick={onClearQuotedArticle}
-                    className="absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer shadow-md h-[auto]! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                    title="Retirer la citation"
-                  >
-                    <X className="w-3.5! h-3.5!" />
-                  </Button>
+                  <Tooltip content="Retirer la citation">
+                    <Button
+                      variant="ghost"
+                      onClick={onClearQuotedArticle}
+                      className="absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer shadow-md h-[auto]! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      aria-label="Retirer la citation"
+                    >
+                      <X className="w-3.5! h-3.5!" />
+                    </Button>
+                  </Tooltip>
                   <QuotedArticleCard
                     article={quotedArticle}
                     quotedExcerpt={quotedExcerpt || undefined}
@@ -180,14 +185,16 @@ export function ThreadNodesList({
             </div>
 
             {threadNodes.length > 1 && (
-              <Button
-                variant="ghost"
-                onClick={() => onRemoveNode(node.id)}
-                className="p-1.5 rounded-full text-muted-foreground/50 hover:text-destructive-text hover:bg-destructive/10 cursor-pointer shrink-0 self-start mt-0.5 transition-all outline-none h-[auto]! [&_svg]:size-4! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
-                title={t`Supprimer cette pensée du fil`}
-              >
-                <Trash2 className="w-4! h-4!" />
-              </Button>
+              <Tooltip content={t`Supprimer cette pensée du fil`}>
+                <Button
+                  variant="ghost"
+                  onClick={() => onRemoveNode(node.id)}
+                  className="p-1.5 rounded-full text-muted-foreground/50 hover:text-destructive-text hover:bg-destructive/10 cursor-pointer shrink-0 self-start mt-0.5 transition-all outline-none h-[auto]! [&_svg]:size-4! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+                  aria-label={t`Supprimer cette pensée du fil`}
+                >
+                  <Trash2 className="w-4! h-4!" />
+                </Button>
+              </Tooltip>
             )}
           </div>
         );

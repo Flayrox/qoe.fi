@@ -3,6 +3,7 @@
 import React from 'react';
 import { FileText, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@qoe/ui/ui/sheet';
 import { parseStoredThreadNodes } from '../composer-drafts';
 import type { ThoughtDraft } from './types';
@@ -156,14 +157,16 @@ export function DraftsSheet({
                     </Button>
                   </div>
 
-                  <Button
-                    variant="ghost"
-                    onClick={() => onDeleteDraft(draft.id)}
-                    className="absolute top-4 right-4 text-[var(--text-quaternary)] hover:text-[var(--qoe-vermillion)] transition-colors p-1.5 rounded-[var(--radius-button)] cursor-pointer h-[auto]! leading-[inherit]! hover:bg-transparent"
-                    title="Supprimer le brouillon"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
+                  <Tooltip content="Supprimer le brouillon">
+                    <Button
+                      variant="ghost"
+                      onClick={() => onDeleteDraft(draft.id)}
+                      className="absolute top-4 right-4 text-[var(--text-quaternary)] hover:text-[var(--qoe-vermillion)] transition-colors p-1.5 rounded-[var(--radius-button)] cursor-pointer h-[auto]! leading-[inherit]! hover:bg-transparent"
+                      aria-label="Supprimer le brouillon"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </Tooltip>
                 </div>
               ))}
             </div>
