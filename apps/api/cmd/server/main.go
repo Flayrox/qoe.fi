@@ -41,6 +41,7 @@ import (
 	"github.com/qoefi/api/internal/modules/conversations"
 	"github.com/qoefi/api/internal/modules/creator"
 	"github.com/qoefi/api/internal/modules/devtools"
+	"github.com/qoefi/api/internal/modules/discover"
 	"github.com/qoefi/api/internal/modules/ebooks"
 	"github.com/qoefi/api/internal/modules/events"
 	exportsmod "github.com/qoefi/api/internal/modules/exports"
@@ -489,9 +490,15 @@ func newRouter(d RouterDeps) *chi.Mux {
 	placementsSvc := placements.NewService(pool)
 	placementsHandler := placements.NewHandler(placementsSvc)
 
+	// Découverte modulaire (/v1/discover) : étagères parallèles avec
+	// dégradation gracieuse, déduplication et auth optionnelle.
+	discoverSvc := discover.NewService(pool, homeSvc)
+	discoverHandler := discover.NewHandler(discoverSvc)
+
 	r.With(auth.OptionalAuth).Group(func(pub chi.Router) {
 		homeHandler.RegisterPublic(pub)
 		placementsHandler.RegisterPublic(pub)
+		discoverHandler.RegisterPublic(pub)
 	})
 
 	// Settings créateur : sous-domaine (public) + profil/onboarding/clés API (protégé).

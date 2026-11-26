@@ -69,6 +69,7 @@ var publicRouteAllowlist = map[string]string{
 	"POST /v1/features/unsubscribe": "Désabonnement notification promesse produit",
 
 	// ─── Home & Découverte publique ─────────────────────────────────────────
+	"GET /v1/discover":                "Étagères modulaires de découverte (OptionalAuth)",
 	"GET /v1/home/announcement":       "Bannière d'annonce publique globale",
 	"GET /v1/home/config":             "Configuration publique des méthodes d'auth",
 	"GET /v1/home/feed":               "Flux d'accueil découverte (OptionalAuth)",
