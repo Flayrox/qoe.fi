@@ -24,6 +24,7 @@ import {
   type SpotlightRange,
 } from '@qoe/ui/annotations';
 import { sanitizeArticleHtml } from '@qoe/ui/security';
+import { Skeleton, SkeletonText } from '@qoe/ui/skeleton';
 
 import { getCanonicalDocumentAction } from '@/lib/canonical-document';
 import {
@@ -641,18 +642,12 @@ function ArticleAnnotatorViewInner({
 
   if (article.isLoading || !article.content) {
     return (
-      <div className="relative w-full space-y-6 max-w-4xl mx-auto font-sans pb-12 animate-pulse bg-white dark:bg-black text-black dark:text-white">
+      <div className="relative w-full space-y-6 max-w-4xl mx-auto font-sans pb-12 bg-white dark:bg-black text-black dark:text-white">
         <div className="space-y-3 border-b border-border/30 pb-5">
-          <div className="h-10 bg-muted rounded-xl w-3/4" />
-          <div className="h-4 bg-muted rounded-lg w-1/3" />
+          <Skeleton shape="block" className="h-10 rounded-xl w-3/4" />
+          <Skeleton shape="block" className="h-4 rounded-lg w-1/3" />
         </div>
-        <div className="space-y-4 pt-4">
-          <div className="h-4 bg-muted/80 rounded-lg w-full" />
-          <div className="h-4 bg-muted/80 rounded-lg w-11/12" />
-          <div className="h-4 bg-muted/80 rounded-lg w-4/5" />
-          <div className="h-4 bg-muted/80 rounded-lg w-full" />
-          <div className="h-4 bg-muted/80 rounded-lg w-3/4" />
-        </div>
+        <SkeletonText lines={5} lastLineWidth="75%" className="gap-4 pt-4 [&>div]:h-4" />
       </div>
     );
   }

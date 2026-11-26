@@ -12,6 +12,7 @@ import {
   toggleRepostPostAction,
 } from '@qoe/sdk/actions/feed';
 import { toast } from '@qoe/ui/toast';
+import { EmptyState } from '@qoe/ui/empty-state';
 
 import {
   GuestFloatingBar,
@@ -840,15 +841,12 @@ export function FeedDashboard({
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.1 }}
-                      className="bg-muted/40 border border-border/40 rounded-xl p-10 text-center flex flex-col items-center justify-center gap-2.5 text-muted-foreground"
                     >
-                      <BookMarked className="w-7 h-7 text-muted-foreground/60" />
-                      <h4 className="font-semibold text-xs text-foreground">
-                        {t`Votre bibliothèque est vide`}
-                      </h4>
-                      <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
-                        {t`Enregistrez des articles en cliquant sur l'icône de signet pour les conserver ici.`}
-                      </p>
+                      <EmptyState
+                        icon={<BookMarked />}
+                        title={t`Votre bibliothèque est vide`}
+                        description={t`Enregistrez des articles en cliquant sur l'icône de signet pour les conserver ici.`}
+                      />
                     </motion.div>
                   )}
 
@@ -858,15 +856,12 @@ export function FeedDashboard({
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
-                      className="bg-muted/40 border border-border/40 rounded-xl p-12 text-center flex flex-col items-center justify-center gap-2.5"
                     >
-                      <AlertCircle className="w-7 h-7 text-muted-foreground/60" />
-                      <h4 className="font-semibold text-xs text-foreground">
-                        {t`Aucun article trouvé`}
-                      </h4>
-                      <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
-                        {t`Essayez d'effacer le tag filtre ou de suivre de nouveaux créateurs dans la liste Explorer.`}
-                      </p>
+                      <EmptyState
+                        icon={<AlertCircle />}
+                        title={t`Aucun article trouvé`}
+                        description={t`Essayez d'effacer le tag filtre ou de suivre de nouveaux créateurs dans la liste Explorer.`}
+                      />
                     </motion.div>
                   ) : (
                     <div key={`feed-${activeFeed}`} className="space-y-4">

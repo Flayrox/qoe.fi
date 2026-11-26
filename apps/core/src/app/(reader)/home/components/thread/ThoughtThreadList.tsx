@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { CornerDownRight, MessageSquare } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
+import { Skeleton } from '@qoe/ui/skeleton';
 import { ThoughtThreadItem } from './ThoughtThreadItem';
 import { ThoughtThreadTombstone } from './ThoughtThreadTombstone';
 import { useThoughtThreadContext, type OptimisticThought } from './ThoughtThreadContext';
@@ -20,11 +21,11 @@ export function ThoughtThreadList({ children }: ThoughtThreadListProps) {
     return (
       <div className="py-6 space-y-4">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="flex gap-3 animate-pulse">
-            <div className="w-8 h-8 rounded-md bg-muted shrink-0" />
+          <div key={i} className="flex gap-3">
+            <Skeleton shape="square" className="w-8 h-8 shrink-0" />
             <div className="flex-1 space-y-2">
-              <div className="h-3 bg-muted rounded w-1/4" />
-              <div className="h-3 bg-muted rounded w-3/4" />
+              <Skeleton className="h-3 w-1/4" />
+              <Skeleton className="h-3 w-3/4" />
             </div>
           </div>
         ))}

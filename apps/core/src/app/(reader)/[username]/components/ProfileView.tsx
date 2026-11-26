@@ -28,6 +28,7 @@ import {
 import { useThoughtOverlay } from '@/components/thought-overlay/context';
 import { ArticleCard } from '@qoe/ui/cards';
 import { Button } from '@qoe/ui/button';
+import { EmptyState } from '@qoe/ui/empty-state';
 import { Tabs, TabList, Tab } from '@qoe/ui/tabs';
 import { EditProfileModal } from '@/components/profile/EditProfileModal';
 import { FollowList } from './FollowList';
@@ -598,17 +599,17 @@ export function ProfileView({
           </div>
 
           {!canViewContent && (
-            <div className="border-t border-border/40 px-6 py-14 text-center space-y-3">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                <Lock className="h-5 w-5 text-muted-foreground" />
-              </div>
-              <h2 className="text-sm font-semibold">{t`Ce compte est privé`}</h2>
-              <p className="mx-auto max-w-sm text-xs text-muted-foreground">
-                {followRequested
+            <EmptyState
+              variant="bare"
+              className="border-t border-border/40 px-6 py-14"
+              icon={<Lock />}
+              title={t`Ce compte est privé`}
+              description={
+                followRequested
                   ? t`Votre demande d’abonnement est en attente. Vous verrez les pensées et articles dès qu’elle sera acceptée.`
-                  : t`Abonnez-vous pour voir ses pensées et ses articles.`}
-              </p>
-            </div>
+                  : t`Abonnez-vous pour voir ses pensées et ses articles.`
+              }
+            />
           )}
 
           {/* Profile Tabs Navigation */}
@@ -674,18 +675,20 @@ export function ProfileView({
             <div className="space-y-2">
               {rootThoughts.length === 0 ? (
                 replyThoughts.length > 0 ? (
-                  <div className="py-10 text-center text-xs text-muted-foreground bg-card/40 border border-border/30 rounded-xl space-y-3 p-4">
-                    <p className="italic">Aucune pensée principale publiée pour le moment.</p>
-                    <Button
-                      variant="soft"
-                      tone="brand"
-                      size="sm"
-                      onClick={() => handleTabChange('with_replies')}
-                    >
-                      Afficher les {replyThoughts.length} réponse
-                      {replyThoughts.length > 1 ? 's' : ''} de @{profileHandle}
-                    </Button>
-                  </div>
+                  <EmptyState
+                    title="Aucune pensée principale publiée pour le moment."
+                    action={
+                      <Button
+                        variant="soft"
+                        tone="brand"
+                        size="sm"
+                        onClick={() => handleTabChange('with_replies')}
+                      >
+                        Afficher les {replyThoughts.length} réponse
+                        {replyThoughts.length > 1 ? 's' : ''} de @{profileHandle}
+                      </Button>
+                    }
+                  />
                 ) : (
                   <EmptyTabMessage message="Aucune pensée originale publiée pour le moment." />
                 )
@@ -894,9 +897,5 @@ export function ProfileView({
 }
 
 function EmptyTabMessage({ message }: { message: string }) {
-  return (
-    <div className="py-12 text-center text-xs text-muted-foreground italic bg-card/40 border border-border/30 rounded-xl">
-      {message}
-    </div>
-  );
+  return <EmptyState title={message} />;
 }

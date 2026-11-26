@@ -2,14 +2,15 @@ export const dynamic = 'force-dynamic';
 import { Suspense } from 'react';
 import { getLanguage } from '@qoe/i18n/server';
 import { fetchLegalDocumentsToAccept } from '@qoe/sdk/actions/legal';
+import { Skeleton } from '@qoe/ui/skeleton';
 import type { ConsentDocument } from '@qoe/utils/legal-consent';
 import { LoginForm } from './login-form';
 
 function LoginFormFallback() {
   return (
-    <div className="w-full max-w-[90%] xl:max-w-6xl mx-auto h-[640px] bg-card border border-border p-8 rounded-[36px] shadow-2xl animate-pulse flex">
-      <div className="w-[55%] h-full bg-muted rounded-[24px]"></div>
-      <div className="w-[45%] h-full bg-[#EE4B2B]/10 rounded-[24px] ml-3"></div>
+    <div className="w-full max-w-[90%] xl:max-w-6xl mx-auto h-[640px] bg-card border border-border p-8 rounded-[36px] shadow-2xl flex">
+      <Skeleton shape="block" className="w-[55%] h-full rounded-[24px]" />
+      <Skeleton shape="block" className="w-[45%] h-full bg-[#EE4B2B]/10 rounded-[24px] ml-3" />
     </div>
   );
 }

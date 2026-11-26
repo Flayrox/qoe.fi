@@ -5,8 +5,9 @@ import { t } from '@lingui/core/macro';
 import { createClient } from '@qoe/supabase/client';
 import { Badge } from '@qoe/ui/badge';
 import { Button } from '@qoe/ui/button';
+import { CopyButton } from '@qoe/ui/copy-button';
 import { Input } from '@qoe/ui/input';
-import { Check, Copy, Link2, LogOut, ShieldCheck, Trash2 } from 'lucide-react';
+import { Check, Link2, LogOut, ShieldCheck, Trash2 } from 'lucide-react';
 
 const supabase = createClient();
 
@@ -24,7 +25,6 @@ export default function SecuritySettings() {
     null
   );
   const [code, setCode] = useState('');
-  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -154,17 +154,6 @@ export default function SecuritySettings() {
   };
 
   const verified = factors.filter((factor) => factor.status === 'verified');
-  const copySecret = async () => {
-    if (!enrollment) return;
-    try {
-      await navigator.clipboard.writeText(enrollment.secret);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Presse-papier refusé (contexte non sécurisé) : le secret reste affiché.
-      setError(t`Copie impossible : sélectionnez le secret à la main.`);
-    }
-  };
   return (
     <section className="space-y-5">
       <header className="border-b border-border pb-5">
@@ -247,15 +236,13 @@ export default function SecuritySettings() {
                 />
                 <div className="flex items-center gap-2">
                   <p className="min-w-0 flex-1 break-all font-mono text-xs">{enrollment.secret}</p>
-                  <Button
+                  <CopyButton
+                    value={enrollment.secret}
+                    iconOnly
                     variant="ghost"
                     size="xs"
-                    shape="icon"
-                    onClick={copySecret}
                     aria-label={t`Copier le secret TOTP`}
-                  >
-                    {copied ? <Check className="text-success-text" /> : <Copy />}
-                  </Button>
+                  />
                 </div>
                 <div className="flex gap-2">
                   <Input

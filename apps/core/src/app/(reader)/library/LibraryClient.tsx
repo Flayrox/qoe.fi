@@ -11,8 +11,6 @@ import {
   ExternalLink,
   Search,
   X,
-  Copy,
-  Check,
   Trash2,
   Download,
   MessageSquareQuote,
@@ -29,13 +27,14 @@ import { routes, getArticleUrl } from '@qoe/config/routes';
 import { UserAvatar } from '@qoe/ui/ui/UserAvatar';
 import { Badge } from '@qoe/ui/badge';
 import { Button, buttonClasses } from '@qoe/ui/button';
+import { CopyButton } from '@qoe/ui/copy-button';
+import { EmptyState } from '@qoe/ui/empty-state';
 import { Input, Textarea } from '@qoe/ui/input';
 import { Tabs, TabList, Tab } from '@qoe/ui/tabs';
 import { TagGroup, TagList, Tag } from '@qoe/ui/tag-group';
 import { toast } from '@qoe/ui/toast';
 import { toggleBookmarkArticleHomeAction } from '@qoe/sdk/actions/feed';
 import { deleteHighlightAction, updateHighlightNoteAction } from '@qoe/sdk/actions/highlights';
-import { cn } from '@qoe/utils';
 import {
   cleanArticleExcerpt,
   filterBookmarks,
@@ -119,7 +118,6 @@ export function LibraryClient({
 }: LibraryClientProps) {
   const [activeTab, setActiveTab] = useState<LibraryTab>(initialTab);
   const [searchQuery, setSearchQuery] = useState('');
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingHighlightId, setEditingHighlightId] = useState<string | null>(null);
   const [noteInput, setNoteInput] = useState('');
   const [timeFilter, setTimeFilter] = useState<ReadingTimeFilter>('all');
@@ -220,18 +218,6 @@ export function LibraryClient({
   };
 
   // ── Actions Surlignages ──────────────────────────────────────────
-  const handleCopyHighlight = async (h: LibraryHighlight) => {
-    const formatted = formatQuoteForClipboard(h);
-    try {
-      await navigator.clipboard.writeText(formatted);
-      setCopiedId(h.id);
-      setTimeout(() => setCopiedId(null), 2000);
-      toast.success(t`Citation copiée`);
-    } catch {
-      toast.error(t`Erreur lors de la copie`);
-    }
-  };
-
   const handleDeleteHighlight = (highlightId: string) => {
     const previous = [...highlights];
     setHighlights((prev) => prev.filter((h) => h.id !== highlightId));
@@ -542,28 +528,26 @@ export function LibraryClient({
       {activeTab === 'bookmarks' && (
         <div>
           {filteredBookmarks.length === 0 ? (
-            <div className="bg-muted/20 rounded-xl p-10 border border-border/40 text-center flex flex-col items-center justify-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                <Bookmark className="w-5 h-5" />
-              </div>
-              <h3 className="font-semibold text-sm text-foreground">
-                {searchQuery ? t`Aucun signet trouvé` : t`Aucun signet sauvegardé`}
-              </h3>
-              <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
-                {searchQuery
+            <EmptyState
+              icon={<Bookmark />}
+              title={searchQuery ? t`Aucun signet trouvé` : t`Aucun signet sauvegardé`}
+              description={
+                searchQuery
                   ? t`Aucun signet ne correspond à votre recherche « ${searchQuery} ».`
-                  : t`Enregistrez des articles en cours de lecture pour les retrouver ici.`}
-              </p>
-              {!searchQuery && (
-                <motion.a
-                  href="/home"
-                  whileTap={{ scale: 0.98 }}
-                  className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-xs font-semibold hover:opacity-90 transition-all mt-1"
-                >
-                  {t`Découvrir des articles`}
-                </motion.a>
-              )}
-            </div>
+                  : t`Enregistrez des articles en cours de lecture pour les retrouver ici.`
+              }
+              action={
+                !searchQuery ? (
+                  <motion.a
+                    href="/home"
+                    whileTap={{ scale: 0.98 }}
+                    className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-xs font-semibold hover:opacity-90 transition-all"
+                  >
+                    {t`Découvrir des articles`}
+                  </motion.a>
+                ) : undefined
+              }
+            />
           ) : viewMode === 'grid' ? (
             /* Mode Grille Bento */
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -799,39 +783,32 @@ export function LibraryClient({
         <div>
           {(activeTab === 'highlights' && filteredHighlights.length === 0) ||
           (activeTab === 'annotations' && filteredAnnotations.length === 0) ? (
-            <div className="bg-muted/20 rounded-xl p-10 border border-border/40 text-center flex flex-col items-center justify-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                {activeTab === 'annotations' ? (
-                  <PenLine className="w-5 h-5" />
-                ) : (
-                  <Highlighter className="w-5 h-5" />
-                )}
-              </div>
-              <h3 className="font-semibold text-sm text-foreground">
-                {activeTab === 'annotations'
+            <EmptyState
+              icon={activeTab === 'annotations' ? <PenLine /> : <Highlighter />}
+              title={
+                activeTab === 'annotations'
                   ? searchQuery
                     ? t`Aucune annotation trouvée`
                     : t`Aucune annotation rédigée`
                   : searchQuery
                     ? t`Aucune citation trouvée`
-                    : t`Aucun surlignage`}
-              </h3>
-              <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
-                {activeTab === 'annotations'
+                    : t`Aucun surlignage`
+              }
+              description={
+                activeTab === 'annotations'
                   ? searchQuery
                     ? t`Aucune annotation ne correspond à « ${searchQuery} ».`
                     : t`Ajoutez vos notes et réflexions personnelles sur vos citations pour les retrouver ici.`
                   : searchQuery
                     ? t`Aucune citation ne contient « ${searchQuery} ».`
-                    : t`Surlignez des passages stimulants lors de la lecture d'articles.`}
-              </p>
-            </div>
+                    : t`Surlignez des passages stimulants lors de la lecture d'articles.`
+              }
+            />
           ) : (
             <div className="space-y-3">
               <AnimatePresence mode="popLayout">
                 {(activeTab === 'highlights' ? filteredHighlights : filteredAnnotations).map(
                   (h) => {
-                    const isCopied = copiedId === h.id;
                     const isEditing = editingHighlightId === h.id;
                     const url = getArticleUrl(h.article, { preferTenant: true });
 
@@ -958,15 +935,15 @@ export function LibraryClient({
 
                           <div className="flex items-center gap-1">
                             {/* Copier */}
-                            <Button
+                            <CopyButton
+                              value={formatQuoteForClipboard(h)}
+                              label={t`Copier`}
+                              copiedLabel={t`Copié`}
                               variant="ghost"
                               size="xs"
-                              onClick={() => handleCopyHighlight(h)}
                               title={t`Copier la citation`}
-                            >
-                              {isCopied ? <Check className="text-success-text" /> : <Copy />}
-                              <span>{isCopied ? t`Copié` : t`Copier`}</span>
-                            </Button>
+                              onClick={() => toast.success(t`Citation copiée`)}
+                            />
 
                             {/* Citer */}
                             <a
