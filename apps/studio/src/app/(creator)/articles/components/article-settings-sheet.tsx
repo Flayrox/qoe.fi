@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo } from 'react';
 import { AlertTriangle, Check, Loader2, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
+import { Skeleton } from '@qoe/ui/skeleton';
 import {
   Drawer,
   DrawerBody,
@@ -65,9 +66,9 @@ function SettingsSkeleton() {
       </div>
       {[0, 1, 2].map((index) => (
         <div key={index} className="space-y-3">
-          <div className="h-3 w-32 animate-pulse rounded-full bg-muted" />
-          <div className="h-10 animate-pulse rounded-xl bg-muted/70" />
-          <div className="h-3 w-2/3 animate-pulse rounded-full bg-muted/60" />
+          <Skeleton shape="line" className="w-32 rounded-full" />
+          <Skeleton shape="block" className="h-10 rounded-xl bg-muted/70" />
+          <Skeleton shape="line" className="w-2/3 rounded-full bg-muted/60" />
         </div>
       ))}
     </div>

@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertCircle, Check, Copy, Key, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { AlertCircle, Check, Key, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { Badge } from '@qoe/ui/badge';
 import { Button } from '@qoe/ui/button';
+import { CopyButton } from '@qoe/ui/copy-button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@qoe/ui/dialog';
 import { Input } from '@qoe/ui/input';
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@qoe/ui/table';
@@ -41,13 +42,6 @@ const SCOPE_META = (): Record<ApiKeyScope, { label: string; description: string 
   ANALYTICS: { label: 'ANALYTICS', description: t`Métriques de lecture et complétion` },
 });
 
-function copyText(text: string): Promise<void> {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    return navigator.clipboard.writeText(text);
-  }
-  return Promise.reject(new Error(t`Presse-papiers indisponible`));
-}
-
 function formatDate(value: string, withYear = false): string {
   return new Date(value).toLocaleDateString('fr-FR', {
     day: 'numeric',
@@ -79,7 +73,6 @@ export function DeveloperKeysClient({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
   const [keyModalMode, setKeyModalMode] = useState<'generated' | 'rotated'>('generated');
-  const [copied, setCopied] = useState(false);
 
   const refreshKeys = async () => {
     const list = await listDeveloperKeysAction();
@@ -88,16 +81,6 @@ export function DeveloperKeysClient({
     } else {
       toast.error(list.error || t`Impossible de rafraîchir la liste des clés.`);
     }
-  };
-
-  const handleCopy = (value: string) => {
-    copyText(value)
-      .then(() => {
-        setCopied(true);
-        toast.success(t`Clé copiée dans le presse-papiers.`);
-        setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => toast.error(t`Impossible de copier dans le presse-papiers.`));
   };
 
   const handleGenerate = async (event: React.FormEvent) => {
@@ -436,17 +419,16 @@ export function DeveloperKeysClient({
                 <code className="select-all break-all font-sans text-xs font-semibold text-foreground">
                   {generatedKey}
                 </code>
-                <Button
-                  type="button"
+                <CopyButton
+                  value={generatedKey}
+                  iconOnly
                   variant="solid"
                   tone="brand"
                   size="sm"
-                  shape="icon"
-                  onClick={() => handleCopy(generatedKey)}
+                  label={t`Copier la clé`}
+                  copiedLabel={t`Clé copiée`}
                   aria-label={t`Copier la clé`}
-                >
-                  {copied ? <Check /> : <Copy />}
-                </Button>
+                />
               </div>
 
               <div className="flex gap-3 rounded-lg border border-highlight/20 bg-highlight/10 p-4 text-xs text-highlight">

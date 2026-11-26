@@ -17,6 +17,7 @@ import { Badge } from '@qoe/ui/badge';
 import { ConfirmDialog } from '@qoe/ui/confirm-dialog';
 import { Button } from '@qoe/ui/button';
 import { Checkbox } from '@qoe/ui/checkbox';
+import { HoldToDeleteButton } from '@qoe/ui/hold-to-delete';
 
 import { useConfirmAction } from '@/lib/use-confirm-action';
 import {
@@ -398,16 +399,14 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
                         >
                           {t`Annuler`}
                         </Button>
-                        <Button
-                          variant="solid"
-                          tone="danger"
-                          size="xs"
+                        <HoldToDeleteButton
+                          label={t`Révoquer`}
+                          doneLabel={t`Révoquée`}
+                          holdMs={900}
                           disabled={revokingKeyId === key.id}
-                          onClick={() => handleRevoke(key.id)}
-                        >
-                          {revokingKeyId === key.id && <Loader2 className="animate-spin" />}
-                          {t`Révoquer`}
-                        </Button>
+                          onHoldComplete={() => handleRevoke(key.id)}
+                          className="h-7 px-3 text-xs"
+                        />
                       </div>
                     ) : (
                       <div className="flex items-center justify-end gap-1">
