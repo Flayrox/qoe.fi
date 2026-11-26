@@ -137,6 +137,7 @@ vi.mock('@qoe/ui/button', () => ({
       {children}
     </button>
   ),
+  buttonClasses: ({ className }: { className?: string } = {}) => className ?? '',
 }));
 
 // Le module `routes` est consommé en cascade par les actions SDK importées par

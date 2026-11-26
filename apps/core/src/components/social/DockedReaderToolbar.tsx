@@ -7,6 +7,7 @@ import { t } from '@lingui/core/macro';
 import { TextToSpeechPlayer, ReadingSettingsSheet } from '@qoe/ui/reader';
 import { Popover, PopoverContent, PopoverTrigger, useFeatureAnnouncement } from '@qoe/ui';
 import { Button } from '@qoe/ui/button';
+import { SaveButton } from '@qoe/ui/save-button';
 import { Tooltip } from '@qoe/ui/tooltip';
 import { useFlag } from '@qoe/flags';
 import { usePlus } from '@/lib/use-plus';
@@ -116,19 +117,16 @@ export function DockedReaderToolbar({ articleTitle, className = '' }: DockedRead
             sideOffset={8}
             className="w-56 p-2 rounded-2xl bg-popover/95 backdrop-blur-xl border border-border/40 shadow-2xl space-y-1 text-xs"
           >
-            <Button
+            <SaveButton
+              saved={bookmarked}
+              onSavedChange={() => toggleBookmark()}
+              label={t`Mettre en signet`}
+              savedLabel={t`Supprimer des signets`}
               variant="ghost"
-              block
-              onClick={toggleBookmark}
-              className="w-full! items-center gap-2.5 rounded-xl px-2.5 py-2 text-left font-medium! text-foreground hover:bg-muted/60 h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
-            >
-              {bookmarked ? (
-                <BookMarked className="w-4! h-4! fill-primary text-primary" />
-              ) : (
-                <Bookmark className="w-4! h-4! text-muted-foreground" />
-              )}
-              <span>{bookmarked ? t`Supprimer des signets` : t`Mettre en signet`}</span>
-            </Button>
+              tone="neutral"
+              size="sm"
+              className="w-full justify-start gap-2.5 rounded-xl px-2.5 py-2 font-medium text-foreground hover:bg-muted/60"
+            />
 
             <Button
               variant="ghost"

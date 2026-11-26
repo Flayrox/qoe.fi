@@ -25,6 +25,7 @@ import {
 import { TextToSpeechProvider, useTextToSpeech } from '@qoe/ui/reader';
 import { toast } from '@qoe/ui/toast';
 import { sanitizeArticleHtml } from '@qoe/ui/security';
+import { Progress } from '@qoe/ui/progress';
 import { Select } from '@qoe/ui/select';
 import { useFeatureAnnouncement } from '@qoe/ui';
 import { cn } from '@qoe/utils';
@@ -511,12 +512,7 @@ function EbookReaderInner({
         )}
 
         {/* Barre de progression */}
-        <div className="h-1 rounded-full bg-muted overflow-hidden">
-          <div
-            className="h-full bg-primary transition-all duration-300"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
+        <Progress value={pct} size="sm" />
       </div>
 
       {/* ─── Notes du chapitre (table dédiée, privée) ─── */}
