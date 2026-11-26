@@ -4,6 +4,7 @@ import React from 'react';
 import { Repeat, Clock, Info } from 'lucide-react';
 import { UmamiAdvancedInsights } from '../actions';
 import { t } from '@lingui/core/macro';
+import { Progress } from '@qoe/ui/progress';
 
 interface ReturningAndHeatmapBlockProps {
   insights: UmamiAdvancedInsights;
@@ -109,12 +110,7 @@ export function ReturningAndHeatmapBlock({ insights }: ReturningAndHeatmapBlockP
                       {returningVisitors.toLocaleString()}
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-muted/40 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[#EE4B2B] transition-all duration-500"
-                      style={{ width: `${returningPct}%` }}
-                    />
-                  </div>
+                  <Progress value={returningPct} tone="danger" size="md" />
                 </div>
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
@@ -126,12 +122,7 @@ export function ReturningAndHeatmapBlock({ insights }: ReturningAndHeatmapBlockP
                       {newVisitors.toLocaleString()}
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-muted/40 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-primary/60 transition-all duration-500"
-                      style={{ width: `${newPct}%` }}
-                    />
-                  </div>
+                  <Progress value={newPct} tone="brand" size="md" />
                 </div>
               </div>
             </div>

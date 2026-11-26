@@ -21,6 +21,7 @@ import { cn } from '@qoe/utils';
 import { Button } from '@qoe/ui/button';
 import { Badge } from '@qoe/ui/badge';
 import { Tab, TabList, Tabs } from '@qoe/ui/tabs';
+import { Timeline, type TimelineEntry } from '@qoe/ui/timeline';
 import { toast } from '@qoe/ui/toast';
 import {
   Dialog,
@@ -145,11 +146,11 @@ function visualFor(event: ArticleEvent): EventVisual {
   );
 }
 
-const TONE_CLASSES: Record<EventVisual['tone'], string> = {
-  positive: 'bg-success/10 text-success-text border-success/25',
-  neutral: 'bg-muted/60 text-muted-foreground border-border/60',
-  warning: 'bg-highlight/10 text-highlight border-highlight/30',
-  negative: 'bg-destructive/10 text-destructive-text border-destructive/25',
+const TIMELINE_TONES: Record<EventVisual['tone'], NonNullable<TimelineEntry['tone']>> = {
+  positive: 'success',
+  neutral: 'neutral',
+  warning: 'warning',
+  negative: 'danger',
 };
 
 function snapshotReasonLabel(reason: string): string {
@@ -380,42 +381,34 @@ export function ArticleHistoryModal({
           )}
 
           {activeTab === 'events' && events && events.length > 0 && (
-            <ol className="relative space-y-5 border-l border-border/60 pl-5 ml-3">
-              {events.map((event) => {
+            <Timeline
+              className="py-1"
+              entries={events.map((event): TimelineEntry => {
                 const visual = visualFor(event);
-                return (
-                  <li key={event.id} className="relative">
-                    <span
-                      className={cn(
-                        'absolute -left-[32px] top-0 grid size-6 place-items-center rounded-full border',
-                        TONE_CLASSES[visual.tone]
+                const hasStatusTransition = Boolean(
+                  event.fromStatus && event.toStatus && event.fromStatus !== event.toStatus
+                );
+                const hasMeta =
+                  hasStatusTransition ||
+                  Boolean(event.scheduledAt) ||
+                  Boolean(event.actorName) ||
+                  (!event.actorName && !event.actorId);
+
+                return {
+                  id: event.id,
+                  title: visual.label,
+                  description: visual.description || undefined,
+                  time: formatDateTime(event.createdAt),
+                  dateTime: event.createdAt,
+                  tone: TIMELINE_TONES[visual.tone],
+                  icon: visual.icon,
+                  meta: hasMeta ? (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground/80">
+                      {hasStatusTransition && (
+                        <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wide">
+                          {event.fromStatus} → {event.toStatus}
+                        </span>
                       )}
-                      aria-hidden="true"
-                    >
-                      {visual.icon}
-                    </span>
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                      <h3 className="text-xs font-semibold text-foreground">{visual.label}</h3>
-                      <time
-                        dateTime={event.createdAt}
-                        className="text-[11px] tabular-nums text-muted-foreground"
-                      >
-                        {formatDateTime(event.createdAt)}
-                      </time>
-                    </div>
-                    {visual.description && (
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                        {visual.description}
-                      </p>
-                    )}
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground/80">
-                      {event.fromStatus &&
-                        event.toStatus &&
-                        event.fromStatus !== event.toStatus && (
-                          <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wide">
-                            {event.fromStatus} → {event.toStatus}
-                          </span>
-                        )}
                       {event.scheduledAt && (
                         <span className="inline-flex items-center gap-1">
                           <CalendarClock className="h-3 w-3" />
@@ -434,10 +427,10 @@ export function ArticleHistoryModal({
                       )}
                       {!event.actorName && !event.actorId && <span>{t`automatique`}</span>}
                     </div>
-                  </li>
-                );
+                  ) : undefined,
+                };
               })}
-            </ol>
+            />
           )}
         </DialogBody>
       </DialogContent>

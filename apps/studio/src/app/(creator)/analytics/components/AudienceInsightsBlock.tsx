@@ -5,6 +5,7 @@ import { Users, Globe, BarChart3, Info } from 'lucide-react';
 import { AudienceInsights, DemographicBucket } from '../actions';
 import { labelDemographic } from '../demographic-labels';
 import { t } from '@lingui/core/macro';
+import { Progress } from '@qoe/ui/progress';
 
 interface AudienceInsightsBlockProps {
   insights: AudienceInsights;
@@ -22,6 +23,11 @@ function Distribution({
   accent: string;
 }) {
   const max = buckets.length > 0 ? Math.max(...buckets.map((b) => b.count)) : 1;
+  const tone = accent.startsWith('bg-success')
+    ? 'success'
+    : accent.startsWith('bg-primary')
+      ? 'brand'
+      : 'neutral';
 
   return (
     <div className="mb-5">
@@ -39,12 +45,12 @@ function Distribution({
                 <span className="w-36 shrink-0 text-xs text-muted-foreground truncate">
                   {bucket.value}
                 </span>
-                <div className="flex-1 h-2 rounded-full bg-muted/40 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${accent} transition-all duration-500`}
-                    style={{ width: `${Math.max((bucket.count / max) * 100, 2)}%` }}
-                  />
-                </div>
+                <Progress
+                  value={Math.max((bucket.count / max) * 100, 2)}
+                  size="md"
+                  tone={tone}
+                  className="flex-1"
+                />
                 <span className="w-14 shrink-0 text-right text-xs font-semibold text-foreground">
                   {percentage}%
                 </span>

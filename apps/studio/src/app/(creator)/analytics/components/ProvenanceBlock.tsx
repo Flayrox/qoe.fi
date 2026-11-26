@@ -3,6 +3,7 @@
 import React from 'react';
 import { Globe, LayoutGrid, UserCircle, Compass } from 'lucide-react';
 import { t } from '@lingui/core/macro';
+import { Progress } from '@qoe/ui/progress';
 import type { ProvenanceBreakdown, TimePeriod } from '../actions';
 
 interface ProvenanceBlockProps {
@@ -46,9 +47,7 @@ function Bar({
         <span className="text-xs font-medium truncate">{label}</span>
       </div>
       <div className="flex items-center gap-2 shrink-0 w-32">
-        <div className="h-1.5 flex-1 rounded-full bg-muted/60 overflow-hidden">
-          <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
-        </div>
+        <Progress value={pct} size="sm" className="flex-1" />
         <span className="text-xs font-semibold tabular-nums">{count}</span>
         <span className="text-[10px] text-muted-foreground w-8 text-right">{pct}%</span>
       </div>
