@@ -5,6 +5,7 @@ import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
 import { Badge } from '@qoe/ui/badge';
+import { RadioCard, RadioGroup } from '@qoe/ui/radio-cards';
 import { toast } from '@qoe/ui/toast';
 import { sendArticleTestEmailAction } from '@qoe/sdk/actions/articles';
 import {
@@ -219,59 +220,68 @@ export function PublishModal({
         {/* Content Body */}
         <DialogBody className="p-6 space-y-6 overflow-y-auto max-h-[calc(92vh-180px)]">
           {/* Section 1: Canal de distribution */}
-          <div>
-            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 block">
-              {t`Canal de diffusion`}
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Web + Email */}
-              <div
-                onClick={() => setSendEmail(true)}
-                className={cn(
-                  'p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between',
-                  sendEmail
-                    ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary'
-                    : 'border-border/60 hover:bg-muted/30'
-                )}
-              >
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                      <Mail className="w-4 h-4" />
-                    </div>
-                    <span className="font-semibold text-sm">{t`Web + Newsletter`}</span>
-                  </div>
-                  {sendEmail && <Check className="w-4 h-4 text-primary" />}
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {t`Publie sur votre site et expédie la newsletter par e-mail à tous vos abonnés actifs.`}
-                </p>
-              </div>
+          <div className="space-y-3">
+            <RadioGroup
+              aria-label={t`Canal de diffusion`}
+              value={sendEmail ? 'email' : 'web'}
+              onChange={(value) => setSendEmail(value === 'email')}
+              variant="border-only"
+            >
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1 block">
+                {t`Canal de diffusion`}
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <RadioCard
+                  value="email"
+                  className={cn(
+                    'p-4 rounded-2xl flex flex-col justify-between transition-all',
+                    sendEmail && 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary'
+                  )}
+                >
+                  {({ isSelected }) => (
+                    <>
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                            <Mail className="w-4 h-4" />
+                          </div>
+                          <span className="font-semibold text-sm">{t`Web + Newsletter`}</span>
+                        </div>
+                        {isSelected && <Check className="w-4 h-4 text-primary" />}
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        {t`Publie sur votre site et expédie la newsletter par e-mail à tous vos abonnés actifs.`}
+                      </p>
+                    </>
+                  )}
+                </RadioCard>
 
-              {/* Web only */}
-              <div
-                onClick={() => setSendEmail(false)}
-                className={cn(
-                  'p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between',
-                  !sendEmail
-                    ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary'
-                    : 'border-border/60 hover:bg-muted/30'
-                )}
-              >
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center">
-                      <Globe className="w-4 h-4" />
-                    </div>
-                    <span className="font-semibold text-sm">{t`Web uniquement`}</span>
-                  </div>
-                  {!sendEmail && <Check className="w-4 h-4 text-primary" />}
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {t`Publie l'article sur votre site sans envoyer de notification par email.`}
-                </p>
+                <RadioCard
+                  value="web"
+                  className={cn(
+                    'p-4 rounded-2xl flex flex-col justify-between transition-all',
+                    !sendEmail && 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary'
+                  )}
+                >
+                  {({ isSelected }) => (
+                    <>
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center">
+                            <Globe className="w-4 h-4" />
+                          </div>
+                          <span className="font-semibold text-sm">{t`Web uniquement`}</span>
+                        </div>
+                        {isSelected && <Check className="w-4 h-4 text-primary" />}
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        {t`Publie l'article sur votre site sans envoyer de notification par email.`}
+                      </p>
+                    </>
+                  )}
+                </RadioCard>
               </div>
-            </div>
+            </RadioGroup>
             {isAuthorSovereignCopy && (
               <p className="text-[11px] text-muted-foreground rounded-lg border border-border/50 bg-muted/30 px-3 py-2">
                 {originPublisherName
@@ -331,19 +341,21 @@ export function PublishModal({
           )}
 
           {/* Section 2: Audience (Public vs Premium) */}
-          <div>
-            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 block">
+          <RadioGroup
+            aria-label={t`Accès & Monétisation`}
+            value={isPremium ? 'premium' : 'free'}
+            onChange={(value) => setIsPremium(value === 'premium')}
+            variant="border-only"
+          >
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1 block">
               {t`Accès & Monétisation`}
-            </label>
+            </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Gratuit / Public */}
-              <div
-                onClick={() => setIsPremium(false)}
+              <RadioCard
+                value="free"
                 className={cn(
-                  'p-4 rounded-2xl border cursor-pointer transition-all flex items-start gap-3',
-                  !isPremium
-                    ? 'border-foreground/80 bg-foreground/5 ring-1 ring-foreground/60'
-                    : 'border-border/60 hover:bg-muted/30'
+                  'p-4 rounded-2xl flex items-start gap-3 transition-all',
+                  !isPremium && 'border-foreground/80 bg-foreground/5 ring-1 ring-foreground/60'
                 )}
               >
                 <div className="w-8 h-8 rounded-xl bg-muted flex items-center justify-center shrink-0 mt-0.5">
@@ -355,16 +367,13 @@ export function PublishModal({
                     {t`Accessible librement. Contenu distribué intégralement aux abonnés.`}
                   </p>
                 </div>
-              </div>
+              </RadioCard>
 
-              {/* Réservé aux abonnés payants */}
-              <div
-                onClick={() => setIsPremium(true)}
+              <RadioCard
+                value="premium"
                 className={cn(
-                  'p-4 rounded-2xl border cursor-pointer transition-all flex items-start gap-3',
-                  isPremium
-                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                    : 'border-border/60 hover:bg-muted/30'
+                  'p-4 rounded-2xl flex items-start gap-3 transition-all',
+                  isPremium && 'border-primary bg-primary/5 ring-1 ring-primary'
                 )}
               >
                 <div className="w-8 h-8 rounded-xl bg-highlight/10 text-highlight flex items-center justify-center shrink-0 mt-0.5">
@@ -376,9 +385,9 @@ export function PublishModal({
                     {t`Découpage Zero-Leak côté serveur : teaser + CTA vers l'offre payante.`}
                   </p>
                 </div>
-              </div>
+              </RadioCard>
             </div>
-          </div>
+          </RadioGroup>
 
           {/* Section 3: Configuration de l'email & Aperçu (si sendEmail = true) */}
           {sendEmail && (

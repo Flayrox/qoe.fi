@@ -11,6 +11,7 @@ import React, { useState } from 'react';
 import { ColorPicker } from '@qoe/ui';
 import { Button } from '@qoe/ui/button';
 import { Input, Textarea } from '@qoe/ui/input';
+import { RadioCard, RadioGroup } from '@qoe/ui/radio-cards';
 import { Switch } from '@qoe/ui/switch';
 import { Tab, TabList, Tabs } from '@qoe/ui/tabs';
 import { ImageUploader } from '@qoe/ui/ui/ImageUploader';
@@ -142,39 +143,46 @@ export function GeneralTab({ current, setCurrent }: GeneralTabProps) {
 
             <StudioSection title={t`Typographie et couleur`} icon={Palette}>
               <div className="space-y-4">
-                <div className="space-y-2">
+                <RadioGroup
+                  aria-label={t`Police`}
+                  value={activeFontId}
+                  onChange={(fontId) => setCurrent((prev) => ({ ...prev, fontFamily: fontId }))}
+                  variant="border-only"
+                >
                   <span className="text-xs font-semibold text-foreground">{t`Police`}</span>
                   <div className="grid grid-cols-2 gap-2">
-                    {SITE_FONTS().map((font) => {
-                      const isSelected = activeFontId === font.id;
-                      return (
-                        <Button
-                          key={font.id}
-                          variant={isSelected ? 'soft' : 'outline'}
-                          tone={isSelected ? 'brand' : 'neutral'}
-                          onClick={() => setCurrent((prev) => ({ ...prev, fontFamily: font.id }))}
-                          className={cn(
-                            'h-auto flex-col items-stretch justify-start gap-1 p-2.5 text-left',
-                            isSelected && 'ring-1 ring-primary'
-                          )}
-                        >
-                          <span className="flex items-center justify-between gap-2">
-                            <span className="truncate text-xs font-semibold text-foreground">
-                              {font.name}
+                    {SITE_FONTS().map((font) => (
+                      <RadioCard
+                        key={font.id}
+                        value={font.id}
+                        className={cn(
+                          'p-2.5',
+                          activeFontId === font.id &&
+                            'border-primary bg-primary/5 ring-1 ring-primary'
+                        )}
+                      >
+                        {({ isSelected }) => (
+                          <div className="grid gap-1">
+                            <span className="flex items-center justify-between gap-2">
+                              <span className="truncate text-xs font-semibold text-foreground">
+                                {font.name}
+                              </span>
+                              {isSelected ? (
+                                <Check className="size-3 shrink-0 text-primary" />
+                              ) : null}
                             </span>
-                            {isSelected ? <Check className="size-3 shrink-0 text-primary" /> : null}
-                          </span>
-                          <span
-                            style={{ fontFamily: font.family }}
-                            className="truncate text-sm leading-tight text-muted-foreground"
-                          >
-                            {t`Aa Bb Cc`}
-                          </span>
-                        </Button>
-                      );
-                    })}
+                            <span
+                              style={{ fontFamily: font.family }}
+                              className="truncate text-sm leading-tight text-muted-foreground"
+                            >
+                              {t`Aa Bb Cc`}
+                            </span>
+                          </div>
+                        )}
+                      </RadioCard>
+                    ))}
                   </div>
-                </div>
+                </RadioGroup>
 
                 <div className="space-y-2 border-t border-border/40 pt-4">
                   <span className="text-xs font-semibold text-foreground">{t`Couleur d’accent`}</span>

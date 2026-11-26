@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from '@qoe/ui/dialog';
 import { Button } from '@qoe/ui/button';
+import { ButtonGroup } from '@qoe/ui/button-group';
 import { cn } from '@qoe/utils';
 import { countWordsInHtml } from '../lib/preflight';
 import { sanitizePreviewHtml } from '@/lib/sanitize-preview-html';
@@ -91,30 +92,28 @@ export function ReaderPreviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div
-          className="flex flex-wrap items-center gap-1.5"
-          role="group"
-          aria-label={t`Taille d'aperçu`}
-        >
-          {(
-            [
-              { id: 'desktop', label: t`Bureau`, icon: Monitor },
-              { id: 'tablet', label: t`Tablette`, icon: Tablet },
-              { id: 'mobile', label: t`Mobile`, icon: Smartphone },
-            ] as const
-          ).map((option) => (
-            <Button
-              key={option.id}
-              variant={device === option.id ? 'soft' : 'ghost'}
-              tone={device === option.id ? 'brand' : 'neutral'}
-              size="xs"
-              onClick={() => setDevice(option.id)}
-              aria-pressed={device === option.id}
-            >
-              <option.icon className="size-3.5" aria-hidden />
-              {option.label}
-            </Button>
-          ))}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <ButtonGroup aria-label={t`Taille d'aperçu`}>
+            {(
+              [
+                { id: 'desktop', label: t`Bureau`, icon: Monitor },
+                { id: 'tablet', label: t`Tablette`, icon: Tablet },
+                { id: 'mobile', label: t`Mobile`, icon: Smartphone },
+              ] as const
+            ).map((option) => (
+              <Button
+                key={option.id}
+                variant={device === option.id ? 'soft' : 'ghost'}
+                tone={device === option.id ? 'brand' : 'neutral'}
+                size="xs"
+                onClick={() => setDevice(option.id)}
+                aria-pressed={device === option.id}
+              >
+                <option.icon className="size-3.5" aria-hidden />
+                {option.label}
+              </Button>
+            ))}
+          </ButtonGroup>
           <span className="ml-auto text-[10px] text-muted-foreground">
             {t`${readingMinutes} min de lecture`}
           </span>
