@@ -27,6 +27,7 @@
     "./actions/recommendations": "./src/actions/recommendations/index.ts",
     "./actions/notifications": "./src/actions/notifications/index.ts",
     "./actions/search": "./src/actions/search/index.ts",
+    "./actions/discover": "./src/actions/discover/index.ts",
     "./actions/support": "./src/actions/support.ts",
     "./actions/ai": "./src/actions/ai.ts",
     "./actions/appeals": "./src/actions/appeals.ts",

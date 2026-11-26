@@ -1,0 +1,460 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { t } from '@lingui/core/macro';
+import {
+  ChevronDown,
+  FileText,
+  Loader2,
+  MessageSquare,
+  Sparkles,
+  User as UserIcon,
+} from 'lucide-react';
+import {
+  useInfiniteArticlesQuery,
+  useInfiniteThoughtsQuery,
+  useSearchQuery,
+  useSemanticSearchQuery,
+} from '@qoe/sdk';
+import type { QuotedArticleData } from '@qoe/ui';
+import { Button } from '@qoe/ui/button';
+import { ArticleCard } from '@qoe/ui/cards';
+import { Tooltip } from '@qoe/ui/tooltip';
+import { AuthorAvatar } from '@qoe/ui/ui/AuthorAvatar';
+import { CertifiedBadge } from '@qoe/ui/ui/CertifiedBadge';
+import { getArticleUrl, routes } from '@qoe/config/routes';
+import { ThoughtCard } from '@/components/social/ThoughtCard';
+import {
+  hasResultsForTab,
+  mergeArticlePages,
+  mergeThoughtPages,
+  type SearchTab,
+} from '@/components/social/search-results';
+import {
+  useArticleOverlay,
+  type OpenArticleInput,
+} from '@/components/article-overlay/ArticleOverlayProvider';
+import { useThoughtOverlay } from '@/components/thought-overlay/context';
+import { mapSearchArticleToCard, useDiscoverArticleActions } from './useDiscoverArticleActions';
+
+export interface SearchResultsViewProps {
+  query: string;
+}
+
+export function SearchResultsView({ query }: SearchResultsViewProps) {
+  const articleOverlay = useArticleOverlay();
+  const thoughtOverlay = useThoughtOverlay();
+  const actions = useDiscoverArticleActions();
+  const [activeTab, setActiveTab] = useState<SearchTab>('all');
+
+  const hasQuery = query.trim().length > 0;
+
+  const base = useSearchQuery(query, 'all', {
+    enabled: hasQuery,
+    skipThoughts: activeTab === 'thoughts',
+    skipArticles: activeTab === 'articles',
+  });
+  const infiniteArticles = useInfiniteArticlesQuery(query, hasQuery && activeTab === 'articles');
+  const infiniteThoughts = useInfiniteThoughtsQuery(query, hasQuery && activeTab === 'thoughts');
+  const semantic = useSemanticSearchQuery(query, hasQuery && activeTab === 'semantic');
+
+  if (!hasQuery) return null;
+
+  const pagedThoughts = mergeThoughtPages(infiniteThoughts.data?.pages);
+  const thoughts = activeTab === 'thoughts' ? pagedThoughts : base.data?.thoughts || [];
+  const users = base.data?.users || [];
+  const firstPageArticles = base.data?.articles || [];
+  const pagedArticles = mergeArticlePages(infiniteArticles.data?.pages);
+  const articles = activeTab === 'articles' ? pagedArticles : firstPageArticles;
+  const semanticItems = semantic.data?.items || [];
+
+  const counts = {
+    thoughts: thoughts.length,
+    users: users.length,
+    articles: articles.length,
+    semantic: semanticItems.length,
+  };
+
+  const isLoading =
+    activeTab === 'semantic'
+      ? semantic.isLoading
+      : activeTab === 'articles'
+        ? infiniteArticles.isLoading
+        : activeTab === 'thoughts'
+          ? infiniteThoughts.isLoading
+          : base.isLoading;
+
+  const isError =
+    activeTab === 'semantic'
+      ? semantic.isError
+      : activeTab === 'articles'
+        ? infiniteArticles.isError
+        : activeTab === 'thoughts'
+          ? infiniteThoughts.isError
+          : base.isError;
+
+  const articleCountLabel = (() => {
+    if (activeTab === 'articles') return String(pagedArticles.length);
+    if (base.data?.articlesNextCursor) return `${firstPageArticles.length}+`;
+    return String(firstPageArticles.length);
+  })();
+
+  const thoughtCountLabel = (() => {
+    if (activeTab === 'thoughts') return String(pagedThoughts.length);
+    if (base.data?.nextCursor) return `${thoughts.length}+`;
+    return String(thoughts.length);
+  })();
+
+  const showNoResults =
+    !hasResultsForTab(activeTab, counts) &&
+    !(activeTab === 'articles' && infiniteArticles.hasNextPage) &&
+    !(activeTab === 'thoughts' && infiniteThoughts.hasNextPage) &&
+    !(activeTab === 'all' && Boolean(base.data?.nextCursor || base.data?.articlesNextCursor));
+
+  return (
+    <div className="space-y-4">
+      {/* Onglets */}
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-border/40 pb-2 no-scrollbar">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setActiveTab('all')}
+          className={`rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+            activeTab === 'all'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+          } leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block `}
+        >
+          {t`Tous les résultats`}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setActiveTab('thoughts')}
+          className={`items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+            activeTab === 'thoughts'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+          } leading-[16px]! h-auto! whitespace-normal! justify-normal `}
+        >
+          <MessageSquare className="w-3.5! h-3.5!" />
+          <span>{t`Pensées (${thoughtCountLabel})`}</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setActiveTab('users')}
+          className={`items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+            activeTab === 'users'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+          } leading-[16px]! h-auto! whitespace-normal! justify-normal `}
+        >
+          <UserIcon className="w-3.5! h-3.5!" />
+          <span>{t`Profils (${users.length})`}</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setActiveTab('articles')}
+          className={`items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+            activeTab === 'articles'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+          } leading-[16px]! h-auto! whitespace-normal! justify-normal `}
+        >
+          <FileText className="w-3.5! h-3.5!" />
+          <span>{t`Articles (${articleCountLabel})`}</span>
+        </Button>
+        <Tooltip content={t`Classement par similarité de sens`}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setActiveTab('semantic')}
+            className={`items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+              activeTab === 'semantic'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+            } leading-[16px]! h-auto! whitespace-normal! justify-normal `}
+          >
+            <Sparkles className="w-3.5! h-3.5!" />
+            <span>
+              {semanticItems.length > 0 ? t`Sémantique (${semanticItems.length})` : t`Sémantique`}
+            </span>
+          </Button>
+        </Tooltip>
+      </div>
+
+      {/* Chargement */}
+      {isLoading && (
+        <div className="flex items-center justify-center py-16 text-muted-foreground">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </div>
+      )}
+
+      {/* Erreur */}
+      {isError && !isLoading && (
+        <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-4 text-center text-xs font-semibold text-destructive-text">
+          {activeTab === 'semantic'
+            ? t`Recherche sémantique indisponible pour le moment. La recherche par mots-clés reste accessible.`
+            : t`Une erreur est survenue lors de la recherche.`}
+        </div>
+      )}
+
+      {/* Résultats */}
+      {!isLoading && !isError && (
+        <div className="space-y-6">
+          {(activeTab === 'all' || activeTab === 'users') && users.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {t`Profils (${users.length})`}
+              </h3>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {users.map((u) => (
+                  <Link
+                    key={u.id}
+                    href={routes.feed.profile(u.slug || u.subdomain || u.id)}
+                    className="group flex items-center gap-3 rounded-2xl border border-border/50 bg-card p-3 transition-colors hover:bg-muted/40"
+                  >
+                    <AuthorAvatar user={u} size="md" showBadge={false} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <span className="truncate text-xs font-bold text-foreground transition-colors group-hover:text-primary">
+                          {u.name || t`Auteur`}
+                        </span>
+                        {u.isCertified && <CertifiedBadge />}
+                      </div>
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        @{u.slug || u.subdomain || u.id.slice(0, 8)}
+                      </span>
+                      {u.heroText && (
+                        <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground/80">
+                          {u.heroText}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(activeTab === 'all' || activeTab === 'thoughts') && (
+            <div className="space-y-2">
+              {thoughts.length > 0 && (
+                <>
+                  <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    {t`Pensées (${thoughts.length})`}
+                  </h3>
+                  <div className="divide-y divide-border/30 overflow-hidden rounded-2xl border border-border/50 bg-card">
+                    {thoughts.map((thought) => (
+                      <ThoughtCard
+                        key={thought.id}
+                        post={thought}
+                        onOpenPost={(id, authorUsername) => {
+                          const handle =
+                            authorUsername ||
+                            thought.author?.username ||
+                            thought.author?.subdomain ||
+                            thought.author?.id ||
+                            t`auteur`;
+                          if (thoughtOverlay) {
+                            thoughtOverlay.openThought(id, handle);
+                          } else {
+                            window.location.href = routes.feed.thought(handle, id);
+                          }
+                        }}
+                        onOpenArticle={(art: QuotedArticleData) => {
+                          if (!art?.slug) return;
+                          const input: OpenArticleInput = {
+                            slug: art.slug,
+                            title: art.title,
+                            imageUrl: art.imageUrl,
+                            isPremium: art.isPremium,
+                            author: art.author
+                              ? {
+                                  id: '',
+                                  name: art.author.name,
+                                  username: art.author.username || undefined,
+                                  subdomain: art.author.subdomain,
+                                }
+                              : undefined,
+                          };
+                          if (articleOverlay) {
+                            articleOverlay.openArticle(input, { source: 'feed' });
+                          } else {
+                            window.location.href = getArticleUrl({ slug: art.slug });
+                          }
+                        }}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'thoughts' && infiniteThoughts.hasNextPage && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => infiniteThoughts.fetchNextPage()}
+                  loading={infiniteThoughts.isFetchingNextPage}
+                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs! font-semibold! text-foreground hover:bg-muted/40 leading-[16px]! h-auto! whitespace-normal! justify-normal "
+                >
+                  {!infiniteThoughts.isFetchingNextPage && (
+                    <ChevronDown className="w-3.5! h-3.5!" />
+                  )}
+                  {t`Charger plus de pensées`}
+                </Button>
+              )}
+
+              {activeTab === 'all' && base.data?.nextCursor && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveTab('thoughts')}
+                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs! font-semibold! text-foreground hover:bg-muted/40 leading-[16px]! h-auto! whitespace-normal! justify-normal "
+                >
+                  <MessageSquare className="w-3.5! h-3.5!" />
+                  {t`Parcourir toutes les pensées`}
+                </Button>
+              )}
+            </div>
+          )}
+
+          {(activeTab === 'all' || activeTab === 'articles') && (
+            <div className="space-y-2">
+              {articles.length > 0 && (
+                <>
+                  <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    {t`Articles (${articles.length})`}
+                  </h3>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {articles.map((art, idx) => {
+                      const cardArticle = mapSearchArticleToCard(art);
+                      return (
+                        <ArticleCard
+                          key={art.id}
+                          article={cardArticle}
+                          idx={idx}
+                          variant="compact"
+                          isBookmarked={actions.isArticleBookmarked(cardArticle)}
+                          handleBookmarkToggle={actions.handleBookmarkToggle}
+                          onLikeToggle={actions.onLikeToggle}
+                          onRepostToggle={actions.onRepostToggle}
+                          onOpenArticle={actions.onOpenArticle}
+                          onOpenProfile={actions.onOpenProfile}
+                        />
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'articles' &&
+                articles.length === 0 &&
+                infiniteArticles.hasNextPage && (
+                  <p className="px-1 py-2 text-center text-xs text-muted-foreground">
+                    {t`Les résultats de cette page sont tous filtrés — continuez pour trouver des articles.`}
+                  </p>
+                )}
+
+              {activeTab === 'articles' && infiniteArticles.hasNextPage && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => infiniteArticles.fetchNextPage()}
+                  loading={infiniteArticles.isFetchingNextPage}
+                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs! font-semibold! text-foreground hover:bg-muted/40 leading-[16px]! h-auto! whitespace-normal! justify-normal "
+                >
+                  {!infiniteArticles.isFetchingNextPage && (
+                    <ChevronDown className="w-3.5! h-3.5!" />
+                  )}
+                  {t`Charger plus d'articles`}
+                </Button>
+              )}
+
+              {activeTab === 'all' && base.data?.articlesNextCursor && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveTab('articles')}
+                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs! font-semibold! text-foreground hover:bg-muted/40 leading-[16px]! h-auto! whitespace-normal! justify-normal "
+                >
+                  <FileText className="w-3.5! h-3.5!" />
+                  {t`Parcourir tous les articles`}
+                </Button>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'semantic' && semanticItems.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {t`Proches par le sens (${semanticItems.length})`}
+              </h3>
+              <p className="px-1 text-[11px] text-muted-foreground">
+                {t`Classement par similarité de sens, indépendamment des mots exacts.`}
+              </p>
+              <div className="grid gap-2">
+                {semanticItems.map((item) => (
+                  <Button
+                    key={item.id}
+                    variant="ghost"
+                    block
+                    onClick={() =>
+                      actions.onOpenArticle({
+                        id: item.id,
+                        title: item.title,
+                        slug: item.slug,
+                        isPremium: item.isPremium,
+                        createdAt: item.createdAt,
+                        author: {
+                          id: item.authorId,
+                          name: item.authorName,
+                          username: null,
+                          logoUrl: item.authorLogo,
+                        },
+                      })
+                    }
+                    className="flex-col items-start gap-0 space-y-1 rounded-2xl border border-border/50 bg-card p-4 text-left hover:border-border/80 hover:bg-muted/40 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+                  >
+                    <div className="flex w-full items-start justify-between gap-3">
+                      <h4 className="text-sm font-bold text-foreground transition-colors hover:text-primary">
+                        {item.title}
+                      </h4>
+                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                        {Math.round(item.score * 100)} %
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      {item.publisherName ? `${item.publisherName} · ` : ''}
+                      {t`${item.readingTime} min`}
+                      {item.isPremium ? t` · Premium` : ''}
+                    </p>
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {showNoResults && (
+            <div className="rounded-2xl border border-border/30 bg-card/30 p-6 py-12 text-center text-xs text-muted-foreground">
+              {activeTab === 'semantic' ? (
+                <>
+                  {t`Aucun article proche par le sens pour`}{' '}
+                  <strong className="text-foreground">"{query}"</strong>.
+                </>
+              ) : (
+                <>
+                  {t`Aucun résultat trouvé pour`}{' '}
+                  <strong className="text-foreground">"{query}"</strong>.
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,315 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import type { DiscoverShelf } from '@qoe/sdk';
+
+const { mockSearchAllAction, mockPush, mockOpenArticle } = vi.hoisted(() => ({
+  mockSearchAllAction: vi.fn(),
+  mockPush: vi.fn(),
+  mockOpenArticle: vi.fn(),
+}));
+
+vi.mock('@lingui/core/macro', () => ({
+  t: (strings: TemplateStringsArray | string, ...values: unknown[]) =>
+    Array.isArray(strings)
+      ? strings.reduce((res, str, i) => res + str + (values[i] ?? ''), '')
+      : String(strings),
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mockPush, replace: vi.fn() }),
+}));
+
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+    [key: string]: unknown;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock('@qoe/config/routes', () => ({
+  routes: {
+    feed: {
+      profile: (handle: string) => `/u/${handle}`,
+      thought: (handle: string, id: string) => `/u/${handle}/${id}`,
+    },
+  },
+  getArticleUrl: (input: { slug: string }) => `/a/${input.slug}`,
+}));
+
+vi.mock('@qoe/sdk', () => ({
+  searchAllAction: (...args: unknown[]) => mockSearchAllAction(...args),
+  useTrendingQuery: () => ({ data: [{ id: '1', hashtag: 'design' }] }),
+}));
+
+vi.mock('@qoe/sdk/actions/feed', () => ({
+  toggleBookmarkArticleHomeAction: vi.fn(),
+  toggleLikePostAction: vi.fn(),
+  toggleRepostPostAction: vi.fn(),
+}));
+
+vi.mock('@qoe/ui/toast', () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
+}));
+
+vi.mock('@qoe/ui/cards', () => ({
+  ArticleCard: ({
+    article,
+    discovery,
+    variant,
+  }: {
+    article: { id: string; title: string };
+    discovery?: boolean;
+    variant?: string;
+  }) => (
+    <div
+      data-testid={`article-card-${article.id}`}
+      data-variant={variant}
+      data-discovery={String(Boolean(discovery))}
+    >
+      {article.title}
+    </div>
+  ),
+}));
+
+vi.mock('@qoe/ui/carousel', () => ({
+  Carousel: ({ children, label }: { children: React.ReactNode; label?: string }) => (
+    <div role="region" aria-label={label} data-testid="carousel">
+      {children}
+    </div>
+  ),
+  CarouselItem: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="carousel-item">{children}</div>
+  ),
+}));
+
+vi.mock('@qoe/ui/avatar', () => ({
+  Avatar: ({ name }: { name: string }) => <span data-testid="avatar">{name}</span>,
+}));
+
+vi.mock('@qoe/ui/ui/AuthorAvatar', () => ({
+  AuthorAvatar: () => <span data-testid="author-avatar" />,
+}));
+
+vi.mock('@qoe/ui/ui/CertifiedBadge', () => ({
+  CertifiedBadge: () => <span data-testid="certified-badge" />,
+}));
+
+vi.mock('@qoe/ui/empty-state', () => ({
+  EmptyState: ({ title }: { title: string }) => <div data-testid="empty-state">{title}</div>,
+}));
+
+vi.mock('@qoe/ui/tooltip', () => ({
+  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+vi.mock('@qoe/ui/button', () => ({
+  Button: ({
+    children,
+    ...rest
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & { children: React.ReactNode }) => (
+    <button {...rest}>{children}</button>
+  ),
+}));
+
+vi.mock('@qoe/ui/input', () => ({
+  Input: React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
+    (props, ref) => <input ref={ref} {...props} />
+  ),
+}));
+
+vi.mock('@/components/article-overlay/ArticleOverlayProvider', () => ({
+  useArticleOverlay: () => ({ openArticle: mockOpenArticle }),
+}));
+
+import { ShelfRenderer } from '../ShelfRenderer';
+import { DiscoverShelves } from '../DiscoverShelves';
+import { SearchOmnibar } from '../SearchOmnibar';
+
+const SAMPLE_ARTICLE = {
+  id: 'art-1',
+  slug: 'premier-article',
+  title: 'Premier article',
+  excerpt: 'Extrait',
+  coverImage: null,
+  readingTime: 4,
+  publishedAt: '2026-11-26T10:00:00Z',
+  authorId: 'auth-1',
+  author: {
+    id: 'auth-1',
+    name: 'Alice',
+    username: 'alice',
+    logoUrl: null,
+    isCertified: true,
+  },
+  publisher: {
+    id: 'pub-1',
+    name: 'Alice Pub',
+    slug: 'alice-pub',
+    subdomain: 'alice',
+    customDomain: null,
+    logoUrl: null,
+    type: 'PERSONAL' as const,
+  },
+  category: { id: 'cat-1', name: 'Société', slug: 'societe' },
+  likesCount: 10,
+  repostsCount: 2,
+  commentsCount: 1,
+  isLiked: false,
+  isBookmarked: false,
+  isReposted: false,
+};
+
+describe('ShelfRenderer & DiscoverShelves', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('rend une étagère out_of_bubble avec ArticleCard compact et discovery=true', () => {
+    const shelf: DiscoverShelf = {
+      kind: 'out_of_bubble',
+      id: 'oob-1',
+      title: 'Hors de votre bulle',
+      articles: [SAMPLE_ARTICLE],
+    };
+
+    render(<ShelfRenderer shelf={shelf} />);
+
+    expect(screen.getByText('Hors de votre bulle')).toBeTruthy();
+    const card = screen.getByTestId('article-card-art-1');
+    expect(card.getAttribute('data-variant')).toBe('compact');
+    expect(card.getAttribute('data-discovery')).toBe('true');
+  });
+
+  it('rend une étagère because_you_liked avec bandeau ancre cliquable', () => {
+    const shelf: DiscoverShelf = {
+      kind: 'because_you_liked',
+      id: 'byl-1',
+      title: 'Suggestions similaires',
+      anchor: { id: 'anchor-1', title: 'Article Aimé', slug: 'article-aime' },
+      articles: [SAMPLE_ARTICLE],
+    };
+
+    render(<ShelfRenderer shelf={shelf} />);
+
+    const anchorBtn = screen.getByText('Parce que vous avez aimé « Article Aimé »');
+    fireEvent.click(anchorBtn);
+    expect(mockOpenArticle).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'anchor-1', title: 'Article Aimé', slug: 'article-aime' }),
+      { source: 'feed' }
+    );
+  });
+
+  it('rend une étagère suggested_creators avec Avatar, CertifiedBadge et lien profil', () => {
+    const shelf: DiscoverShelf = {
+      kind: 'suggested_creators',
+      id: 'creators-1',
+      title: 'Créateurs suggérés',
+      creators: [
+        {
+          id: 'c-1',
+          name: 'Bob Martin',
+          username: 'bob',
+          subdomain: null,
+          customDomain: null,
+          logoUrl: null,
+          heroText: 'Journaliste indépendant',
+          isCertified: true,
+          affinityScore: 0.9,
+          recentArticleTitle: 'Enquête de fond',
+          subscribersCount: 120,
+        },
+      ],
+    };
+
+    render(<ShelfRenderer shelf={shelf} />);
+
+    expect(screen.getByText('Créateurs suggérés')).toBeTruthy();
+    expect(screen.getByTestId('avatar').textContent).toBe('Bob Martin');
+    expect(screen.getByTestId('certified-badge')).toBeTruthy();
+    const link = screen.getByRole('link');
+    expect(link.getAttribute('href')).toBe('/u/bob');
+  });
+
+  it('se dégrade gracieusement si le kind est inconnu ou si la liste est vide', () => {
+    const unknownShelf = {
+      kind: 'unknown_kind' as DiscoverShelf['kind'],
+      id: 'unk-1',
+      title: 'Inconnu',
+      articles: [SAMPLE_ARTICLE],
+    };
+
+    const { container: unknownContainer } = render(<ShelfRenderer shelf={unknownShelf} />);
+    expect(unknownContainer.innerHTML).toBe('');
+
+    const emptyShelf: DiscoverShelf = {
+      kind: 'topic_carousel',
+      id: 'empty-1',
+      title: 'Vide',
+      articles: [],
+    };
+    const { container: emptyContainer } = render(<ShelfRenderer shelf={emptyShelf} />);
+    expect(emptyContainer.innerHTML).toBe('');
+  });
+
+  it('affiche EmptyState quand shelves est vide', () => {
+    render(<DiscoverShelves shelves={[]} />);
+    expect(screen.getByTestId('empty-state')).toBeTruthy();
+  });
+});
+
+describe('SearchOmnibar', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    mockSearchAllAction.mockResolvedValue({
+      ok: true,
+      data: { users: [], articles: [], thoughts: [], nextCursor: null, articlesNextCursor: null },
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  it('ne soumet pas la recherche lors de la saisie avant Entrée, et soumet sur Entrée', async () => {
+    const onSubmitQuery = vi.fn();
+    render(<SearchOmnibar activeQuery="" onSubmitQuery={onSubmitQuery} />);
+
+    const input = screen.getByPlaceholderText(
+      'Rechercher une pensée, un profil ou une thématique...'
+    );
+    fireEvent.change(input, { target: { value: 'climat' } });
+
+    expect(onSubmitQuery).not.toHaveBeenCalled();
+
+    // Avance le debounce de 250ms pour vérifier l'autocomplétion sans soumission
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(mockSearchAllAction).toHaveBeenCalledWith(
+      expect.objectContaining({ query: 'climat', limit: 3 })
+    );
+    expect(onSubmitQuery).not.toHaveBeenCalled();
+
+    // Soumission sur Entrée (via form submit)
+    fireEvent.submit(input.closest('form')!);
+    expect(onSubmitQuery).toHaveBeenCalledTimes(1);
+    expect(onSubmitQuery).toHaveBeenCalledWith('climat');
+  });
+});

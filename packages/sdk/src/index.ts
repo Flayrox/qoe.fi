@@ -23,6 +23,7 @@ export { unfurlUrlAction, removeFollowerAction } from './actions/feed';
 export * from './actions/feed/mappers';
 export * from './hooks/useSearch';
 export * from './actions/search';
+export * from './actions/discover';
 export * from './actions/polls';
 export * from './actions/threadgates';
 export * from './actions/highlights';
