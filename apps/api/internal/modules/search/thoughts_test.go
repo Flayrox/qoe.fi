@@ -105,3 +105,20 @@ func TestSearchThoughtsPagination(t *testing.T) {
 		t.Fatalf("page 3 = %d hits, more=%v, attendu 0/false", len(page3), more3)
 	}
 }
+
+func TestEscapeLikePattern(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{`q\`, `q\\`},
+		{`100%`, `100\%`},
+		{`foo_bar`, `foo\_bar`},
+		{`a\b%c_d`, `a\\b\%c\_d`},
+	}
+	for _, tc := range cases {
+		if got := escapeLikePattern(tc.in); got != tc.want {
+			t.Errorf("escapeLikePattern(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}

@@ -245,6 +245,14 @@ func toUUID(id string) pgtype.UUID {
 	return uuid
 }
 
+// escapeLikePattern neutralise les caractères spéciaux PostgreSQL LIKE/ILIKE
+// (`\`, `%`, `_`) afin qu'une saisie finissant par `\` ne provoque pas SQLSTATE 22025.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+func escapeLikePattern(q string) string {
+	return likeEscaper.Replace(q)
+}
+
 func (s *SemanticService) SearchThoughts(
 	ctx context.Context, query string, limit, offset int, viewerID string,
 ) ([]ThoughtHit, bool, error) {
@@ -272,7 +280,7 @@ func (s *SemanticService) SearchThoughts(
 	// Une ligne de plus que demandé : elle sert uniquement à savoir s'il reste
 	// une page, sans COUNT() supplémentaire.
 	rows, err := s.q.SearchThoughts(ctx, db.SearchThoughtsParams{
-		Column1:  pgtype.Text{String: query, Valid: true},
+		Column1:  pgtype.Text{String: escapeLikePattern(query), Valid: true},
 		Limit:    int32(limit + 1),
 		Offset:   int32(offset),
 		ViewerID: toUUID(viewerID),
