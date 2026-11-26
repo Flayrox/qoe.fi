@@ -161,4 +161,38 @@ describe('ArticleCard — mutations optimistes avec withShadowMutation', () => {
       expect(getArticleShadow('art-mut-1')?.liked).toBe(true);
     });
   });
+
+  it('rend la variante compact calibrée pour un carrousel sans casser les mutations', async () => {
+    const onLikeToggle = vi.fn().mockResolvedValue(undefined);
+    const handleBookmarkToggle = vi.fn().mockResolvedValue(undefined);
+
+    const { container, queryByText, getByTitle } = render(
+      <AuthModalProvider isAuthenticated={true}>
+        <ArticleCard
+          article={{ ...baseArticle, liked: false, isBookmarked: false }}
+          variant="compact"
+          onLikeToggle={onLikeToggle}
+          handleBookmarkToggle={handleBookmarkToggle}
+        />
+      </AuthModalProvider>
+    );
+
+    const articleEl = container.querySelector('article');
+    expect(articleEl?.className).toContain('w-[290px]');
+    expect(articleEl?.className).toContain('shrink-0');
+
+    const coverEl = container.querySelector('[data-article-cover]');
+    expect(coverEl?.className).toContain('h-[152px]');
+
+    const heading = container.querySelector('h2');
+    expect(heading?.className).toContain('text-[17px]');
+
+    expect(queryByText('Contenu du test')).toBeNull();
+
+    fireEvent.click(getByTitle('Aimer'));
+    expect(onLikeToggle).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(getArticleShadow('art-mut-1')?.liked).toBe(true);
+    });
+  });
 });

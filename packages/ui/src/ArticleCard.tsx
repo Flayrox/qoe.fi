@@ -95,6 +95,7 @@ export interface ArticleCardProps {
   featured?: boolean;
   discovery?: boolean;
   isPreview?: boolean;
+  variant?: 'default' | 'compact';
   onHideArticle?: (article: ArticleCardArticle) => void;
   onOpenArticle?: (article: ArticleCardArticle) => void;
   onOpenProfile?: (username: string) => void;
@@ -378,11 +379,13 @@ export function ArticleCard({
   featured = false,
   discovery = false,
   isPreview = false,
+  variant = 'default',
   onHideArticle,
   onOpenArticle,
   onOpenProfile,
   onOpenPost,
 }: ArticleCardProps) {
+  const isCompact = variant === 'compact';
   const { withAuth } = useRequireAuth();
 
   const articleWithProps = React.useMemo(
@@ -673,11 +676,13 @@ export function ArticleCard({
   return (
     <article
       data-overlay-anchor={article.id}
+      data-variant={variant}
       className={cn(
         'group relative bg-card shadow-none transition-colors border border-border/30 hover:border-border/60',
         'rounded-[24px] p-2.5 sm:p-3 flex flex-col',
         'hover:z-20 has-[[data-slot=hover-card-content]]:z-30',
-        featured && 'rounded-[28px]'
+        featured && 'rounded-[28px]',
+        isCompact && 'w-[290px] sm:w-[320px] shrink-0'
       )}
     >
       {/* 1. COVER IMAGE AVEC CAPSULE AUTEUR FLOTTANTE */}
@@ -686,7 +691,7 @@ export function ArticleCard({
         onClick={openArticle}
         className={cn(
           'relative rounded-[17px] bg-muted cursor-pointer',
-          featured ? 'h-[250px]' : 'h-[205px]'
+          isCompact ? 'h-[152px]' : featured ? 'h-[250px]' : 'h-[205px]'
         )}
       >
         <div className="absolute inset-0 overflow-hidden rounded-[17px]">
@@ -720,7 +725,7 @@ export function ArticleCard({
               </span>
             )}
             <ProfileHoverCard user={primaryAuthor} onOpenProfile={onOpenProfile} side="bottom">
-              <ProfileMark author={primaryAuthor} size={40} />
+              <ProfileMark author={primaryAuthor} size={isCompact ? 32 : 40} />
             </ProfileHoverCard>
             <div className="min-w-0 leading-tight">
               <div className="flex max-w-full items-center gap-1.5 text-left">
@@ -819,10 +824,15 @@ export function ArticleCard({
         onClick={openArticle}
         className="block px-1.5 pb-1 pt-3 cursor-pointer group/title"
       >
-        <h2 className="line-clamp-2 text-[21px] font-semibold leading-[1.12] tracking-[-0.03em] text-foreground group-hover/title:text-primary transition-colors">
+        <h2
+          className={cn(
+            'line-clamp-2 font-semibold tracking-[-0.03em] text-foreground group-hover/title:text-primary transition-colors',
+            isCompact ? 'text-[17px] leading-snug' : 'text-[21px] leading-[1.12]'
+          )}
+        >
           {article.title}
         </h2>
-        {excerpt && (
+        {!isCompact && excerpt && (
           <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed text-muted-foreground">
             {excerpt}
           </p>
@@ -830,7 +840,12 @@ export function ArticleCard({
       </a>
 
       {/* 3. FOOTER D'ACTIONS & LECTURE */}
-      <div className="flex items-center justify-between gap-3 border-t border-border/30 px-1.5 pt-2.5 text-xs text-muted-foreground mt-auto">
+      <div
+        className={cn(
+          'flex items-center justify-between border-t border-border/30 px-1.5 pt-2.5 text-xs text-muted-foreground mt-auto',
+          isCompact ? 'gap-2' : 'gap-3'
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2.5">
           {article.category && (
             <span className="truncate text-foreground/80 inline-flex items-center gap-1">

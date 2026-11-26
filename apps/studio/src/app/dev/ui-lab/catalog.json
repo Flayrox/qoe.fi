@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-26T15:39:38.963Z",
-  "total": 454,
+  "generatedAt": "2026-11-26T18:02:26.292Z",
+  "total": 456,
   "signals": {
     "primitivesNeverImported": 0,
     "primitivesTotal": 27,
@@ -34,7 +34,7 @@
           "path": "packages/ui/src/primitives/avatar/avatar.tsx",
           "lines": 177,
           "source": "primitives",
-          "usages": 1
+          "usages": 2
         },
         {
           "name": "badge",
@@ -55,21 +55,21 @@
           "path": "packages/ui/src/primitives/breadcrumbs/breadcrumbs.tsx",
           "lines": 95,
           "source": "primitives",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "button-group",
           "path": "packages/ui/src/primitives/button/button-group.tsx",
           "lines": 53,
           "source": "primitives",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
           "lines": 205,
           "source": "primitives",
-          "usages": 214
+          "usages": 215
         },
         {
           "name": "callout",
@@ -82,6 +82,13 @@
           "name": "card",
           "path": "packages/ui/src/primitives/card/card.tsx",
           "lines": 99,
+          "source": "primitives",
+          "usages": 0
+        },
+        {
+          "name": "carousel",
+          "path": "packages/ui/src/primitives/carousel/carousel.tsx",
+          "lines": 180,
           "source": "primitives",
           "usages": 0
         },
@@ -125,7 +132,7 @@
           "path": "packages/ui/src/primitives/copy-button/copy-button.tsx",
           "lines": 170,
           "source": "primitives",
-          "usages": 1
+          "usages": 4
         },
         {
           "name": "calendar",
@@ -146,7 +153,7 @@
           "path": "packages/ui/src/primitives/description-list/description-list.tsx",
           "lines": 102,
           "source": "primitives",
-          "usages": 0
+          "usages": 2
         },
         {
           "name": "dialog",
@@ -174,7 +181,7 @@
           "path": "packages/ui/src/primitives/empty-state/empty-state.tsx",
           "lines": 77,
           "source": "primitives",
-          "usages": 2
+          "usages": 5
         },
         {
           "name": "field-error",
@@ -188,7 +195,7 @@
           "path": "packages/ui/src/primitives/hold-to-delete/hold-to-delete-button.tsx",
           "lines": 210,
           "source": "primitives",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "icon-button",
@@ -230,21 +237,21 @@
           "path": "packages/ui/src/primitives/progress/progress.tsx",
           "lines": 93,
           "source": "primitives",
-          "usages": 0
+          "usages": 4
         },
         {
           "name": "radio-cards",
           "path": "packages/ui/src/primitives/radio-group/radio-cards.tsx",
           "lines": 232,
           "source": "primitives",
-          "usages": 2
+          "usages": 4
         },
         {
           "name": "save-button",
           "path": "packages/ui/src/primitives/save-button/save-button.tsx",
           "lines": 113,
           "source": "primitives",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "section-header",
@@ -265,14 +272,14 @@
           "path": "packages/ui/src/primitives/separator/separator.tsx",
           "lines": 43,
           "source": "primitives",
-          "usages": 0
+          "usages": 3
         },
         {
           "name": "skeleton",
           "path": "packages/ui/src/primitives/skeleton/skeleton.tsx",
           "lines": 71,
           "source": "primitives",
-          "usages": 0
+          "usages": 5
         },
         {
           "name": "spinner",
@@ -356,7 +363,7 @@
           "path": "packages/ui/src/primitives/timeline/timeline.tsx",
           "lines": 115,
           "source": "primitives",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "toast",
@@ -384,7 +391,7 @@
           "path": "packages/ui/src/primitives/tooltip/tooltip.tsx",
           "lines": 90,
           "source": "primitives",
-          "usages": 4
+          "usages": 34
         }
       ]
     },
@@ -590,7 +597,7 @@
         {
           "name": "ArticleCard",
           "path": "packages/ui/src/ArticleCard.tsx",
-          "lines": 925,
+          "lines": 940,
           "source": "ui",
           "usages": 0
         },
@@ -816,7 +823,7 @@
           "path": "packages/ui/src/primitives/avatar/avatar.tsx",
           "lines": 177,
           "source": "ui",
-          "usages": 1
+          "usages": 2
         },
         {
           "name": "badge",
@@ -837,21 +844,21 @@
           "path": "packages/ui/src/primitives/breadcrumbs/breadcrumbs.tsx",
           "lines": 95,
           "source": "ui",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "button-group",
           "path": "packages/ui/src/primitives/button/button-group.tsx",
           "lines": 53,
           "source": "ui",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
           "lines": 205,
           "source": "ui",
-          "usages": 214
+          "usages": 215
         },
         {
           "name": "callout",
@@ -864,6 +871,13 @@
           "name": "card",
           "path": "packages/ui/src/primitives/card/card.tsx",
           "lines": 99,
+          "source": "ui",
+          "usages": 0
+        },
+        {
+          "name": "carousel",
+          "path": "packages/ui/src/primitives/carousel/carousel.tsx",
+          "lines": 180,
           "source": "ui",
           "usages": 0
         },
@@ -907,7 +921,7 @@
           "path": "packages/ui/src/primitives/copy-button/copy-button.tsx",
           "lines": 170,
           "source": "ui",
-          "usages": 1
+          "usages": 4
         },
         {
           "name": "calendar",
@@ -928,7 +942,7 @@
           "path": "packages/ui/src/primitives/description-list/description-list.tsx",
           "lines": 102,
           "source": "ui",
-          "usages": 0
+          "usages": 2
         },
         {
           "name": "dialog",
@@ -956,7 +970,7 @@
           "path": "packages/ui/src/primitives/empty-state/empty-state.tsx",
           "lines": 77,
           "source": "ui",
-          "usages": 2
+          "usages": 5
         },
         {
           "name": "field-error",
@@ -970,7 +984,7 @@
           "path": "packages/ui/src/primitives/hold-to-delete/hold-to-delete-button.tsx",
           "lines": 210,
           "source": "ui",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "icon-button",
@@ -1012,21 +1026,21 @@
           "path": "packages/ui/src/primitives/progress/progress.tsx",
           "lines": 93,
           "source": "ui",
-          "usages": 0
+          "usages": 4
         },
         {
           "name": "radio-cards",
           "path": "packages/ui/src/primitives/radio-group/radio-cards.tsx",
           "lines": 232,
           "source": "ui",
-          "usages": 2
+          "usages": 4
         },
         {
           "name": "save-button",
           "path": "packages/ui/src/primitives/save-button/save-button.tsx",
           "lines": 113,
           "source": "ui",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "section-header",
@@ -1047,14 +1061,14 @@
           "path": "packages/ui/src/primitives/separator/separator.tsx",
           "lines": 43,
           "source": "ui",
-          "usages": 0
+          "usages": 3
         },
         {
           "name": "skeleton",
           "path": "packages/ui/src/primitives/skeleton/skeleton.tsx",
           "lines": 71,
           "source": "ui",
-          "usages": 0
+          "usages": 5
         },
         {
           "name": "spinner",
@@ -1138,7 +1152,7 @@
           "path": "packages/ui/src/primitives/timeline/timeline.tsx",
           "lines": 115,
           "source": "ui",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "toast",
@@ -1166,7 +1180,7 @@
           "path": "packages/ui/src/primitives/tooltip/tooltip.tsx",
           "lines": 90,
           "source": "ui",
-          "usages": 4
+          "usages": 34
         },
         {
           "name": "locale",
@@ -1938,7 +1952,7 @@
         {
           "name": "developer-keys-client",
           "path": "apps/studio/src/features/developer/components/developer-keys-client.tsx",
-          "lines": 475,
+          "lines": 462,
           "source": "studio",
           "usages": null
         },
@@ -2029,7 +2043,7 @@
         {
           "name": "ArticleAttributionEditor",
           "path": "apps/studio/src/features/editor/components/ArticleAttributionEditor.tsx",
-          "lines": 368,
+          "lines": 372,
           "source": "studio",
           "usages": null
         },
@@ -2043,7 +2057,7 @@
         {
           "name": "ArticleHistoryModal",
           "path": "apps/studio/src/features/editor/components/ArticleHistoryModal.tsx",
-          "lines": 447,
+          "lines": 440,
           "source": "studio",
           "usages": null
         },
@@ -2057,7 +2071,7 @@
         {
           "name": "CollaborationInviteLinks",
           "path": "apps/studio/src/features/editor/components/CollaborationInviteLinks.tsx",
-          "lines": 338,
+          "lines": 341,
           "source": "studio",
           "usages": null
         },
@@ -2078,7 +2092,7 @@
         {
           "name": "EditorHeader",
           "path": "apps/studio/src/features/editor/components/EditorHeader.tsx",
-          "lines": 451,
+          "lines": 461,
           "source": "studio",
           "usages": null
         },
@@ -2099,21 +2113,21 @@
         {
           "name": "EditorStatusBar",
           "path": "apps/studio/src/features/editor/components/EditorStatusBar.tsx",
-          "lines": 138,
+          "lines": 142,
           "source": "studio",
           "usages": null
         },
         {
           "name": "EditorToolbar",
           "path": "apps/studio/src/features/editor/components/EditorToolbar.tsx",
-          "lines": 604,
+          "lines": 605,
           "source": "studio",
           "usages": null
         },
         {
           "name": "ImageDetailsPanel",
           "path": "apps/studio/src/features/editor/components/ImageDetailsPanel.tsx",
-          "lines": 160,
+          "lines": 162,
           "source": "studio",
           "usages": null
         },
@@ -2141,7 +2155,7 @@
         {
           "name": "PublishModal",
           "path": "apps/studio/src/features/editor/components/PublishModal.tsx",
-          "lines": 607,
+          "lines": 616,
           "source": "studio",
           "usages": null
         },
@@ -2155,7 +2169,7 @@
         {
           "name": "ReaderPreviewDialog",
           "path": "apps/studio/src/features/editor/components/ReaderPreviewDialog.tsx",
-          "lines": 193,
+          "lines": 192,
           "source": "studio",
           "usages": null
         },
@@ -2169,7 +2183,7 @@
         {
           "name": "SelectionToolbar",
           "path": "apps/studio/src/features/editor/components/SelectionToolbar.tsx",
-          "lines": 170,
+          "lines": 173,
           "source": "studio",
           "usages": null
         },
@@ -2470,14 +2484,14 @@
         {
           "name": "general",
           "path": "apps/studio/src/features/settings/tabs/general.tsx",
-          "lines": 449,
+          "lines": 457,
           "source": "studio",
           "usages": null
         },
         {
           "name": "import",
           "path": "apps/studio/src/features/settings/tabs/import.tsx",
-          "lines": 429,
+          "lines": 457,
           "source": "studio",
           "usages": null
         },
@@ -2840,7 +2854,7 @@
         {
           "name": "ArticleAnnotatorView",
           "path": "apps/core/src/components/social/ArticleAnnotatorView.tsx",
-          "lines": 1107,
+          "lines": 1105,
           "source": "core",
           "usages": null
         },
@@ -2854,7 +2868,7 @@
         {
           "name": "ArticleReaderDrawer",
           "path": "apps/core/src/components/social/ArticleReaderDrawer.tsx",
-          "lines": 255,
+          "lines": 259,
           "source": "core",
           "usages": null
         },
@@ -2868,7 +2882,7 @@
         {
           "name": "DockedReaderToolbar",
           "path": "apps/core/src/components/social/DockedReaderToolbar.tsx",
-          "lines": 148,
+          "lines": 154,
           "source": "core",
           "usages": null
         },
@@ -2917,7 +2931,7 @@
         {
           "name": "SearchFeed",
           "path": "apps/core/src/components/social/SearchFeed.tsx",
-          "lines": 560,
+          "lines": 563,
           "source": "core",
           "usages": null
         },
@@ -2945,7 +2959,7 @@
         {
           "name": "ThoughtCardSkeleton",
           "path": "apps/core/src/components/social/ThoughtCardSkeleton.tsx",
-          "lines": 31,
+          "lines": 29,
           "source": "core",
           "usages": null
         },
@@ -2980,7 +2994,7 @@
         {
           "name": "ThoughtOverlayProvider",
           "path": "apps/core/src/components/thought-overlay/ThoughtOverlayProvider.tsx",
-          "lines": 261,
+          "lines": 263,
           "source": "core",
           "usages": null
         }

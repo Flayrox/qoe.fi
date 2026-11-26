@@ -21,6 +21,7 @@
     "./dialog": "./src/primitives/dialog/dialog.tsx",
     "./surface": "./src/primitives/surface/surface.tsx",
     "./card": "./src/primitives/card/card.tsx",
+    "./carousel": "./src/primitives/carousel/carousel.tsx",
     "./separator": "./src/primitives/separator/separator.tsx",
     "./input": "./src/primitives/input/input.tsx",
     "./field-error": "./src/primitives/field/field-error.tsx",

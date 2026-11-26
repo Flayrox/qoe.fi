@@ -32,6 +32,7 @@ import { ImageEditorSpecimen } from './specimens/22-image-editor';
 import { IconsSpecimen } from './specimens/23-icons';
 import { StructureSpecimen } from './specimens/24-structure';
 import { FeedbackSpecimen } from './specimens/25-feedback';
+import { CarouselSpecimen } from './specimens/26-carousel';
 
 const SPECIMENS = [
   {
@@ -366,6 +367,20 @@ const SPECIMENS = [
     notes:
       'Aucune donnée réelle : la pagination et les états sont locaux. Les squelettes et animations s’arrêtent si l’OS demande moins de mouvement.',
     Component: FeedbackSpecimen,
+  },
+  {
+    id: '26-carousel',
+    index: '26',
+    title: 'Carrousel horizontal & cartes compactes',
+    question:
+      'Un rail horizontal sans dépendance externe, accessible au clavier et accompagné d’une variante compacte d’ArticleCard.',
+    sources: [
+      'packages/ui/src/primitives/carousel/carousel.tsx',
+      'packages/ui/src/ArticleCard.tsx',
+    ],
+    notes:
+      'Zéro dépendance externe : CSS scroll-snap + ResizeObserver pour activer dynamiquement Précédent et Suivant.',
+    Component: CarouselSpecimen,
   },
 ];
 
