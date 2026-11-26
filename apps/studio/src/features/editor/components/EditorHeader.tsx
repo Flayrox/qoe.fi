@@ -26,6 +26,7 @@ import {
 import { cn } from '@qoe/utils';
 import { t } from '@lingui/core/macro';
 import { Button, buttonClasses } from '@qoe/ui/button';
+import { Tooltip } from '@qoe/ui/tooltip';
 import type { EditorCapabilities } from '@qoe/sdk/actions/articles';
 import type { AutoSaveStatus } from '@qoe/sdk';
 import { useModKey } from '../hooks/useModKey';
@@ -188,17 +189,18 @@ export function EditorHeader(props: EditorHeaderProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-2">
           {onBack ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              shape="icon"
-              onClick={onBack}
-              aria-label={t`Retour`}
-              title={t`Retour aux articles`}
-              className="-ml-1.5"
-            >
-              <ArrowLeft />
-            </Button>
+            <Tooltip content={t`Retour aux articles`}>
+              <Button
+                variant="ghost"
+                size="sm"
+                shape="icon"
+                onClick={onBack}
+                aria-label={t`Retour`}
+                className="-ml-1.5"
+              >
+                <ArrowLeft />
+              </Button>
+            </Tooltip>
           ) : null}
 
           <div className="min-w-0">
@@ -241,16 +243,17 @@ export function EditorHeader(props: EditorHeaderProps) {
                     </span>
                   ) : null}
                   {(collaborationStatus === 'disconnected' || collaborationStatus === 'error') && (
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      shape="icon"
-                      onClick={onRetryCollaboration}
-                      aria-label={t`Reconnecter la co-édition`}
-                      title={t`Reconnecter la co-édition`}
-                    >
-                      <RefreshCw className="size-3" />
-                    </Button>
+                    <Tooltip content={t`Reconnecter la co-édition`}>
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        shape="icon"
+                        onClick={onRetryCollaboration}
+                        aria-label={t`Reconnecter la co-édition`}
+                      >
+                        <RefreshCw className="size-3" />
+                      </Button>
+                    </Tooltip>
                   )}
                 </>
               ) : null}
@@ -290,53 +293,61 @@ export function EditorHeader(props: EditorHeaderProps) {
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-1.5">
-          <Button
-            variant="outline"
-            size="sm"
-            shape="icon"
-            onClick={onOpenAnalytics}
-            aria-label={t`Analyses`}
-            title={t`Statistiques de cet article`}
-          >
-            <BarChart3 />
-          </Button>
-
-          {onOpenHistory ? (
+          <Tooltip content={t`Statistiques de cet article`}>
             <Button
               variant="outline"
               size="sm"
               shape="icon"
-              onClick={onOpenHistory}
-              aria-label={t`Historique de publication`}
-              title={t`Historique de publication`}
+              onClick={onOpenAnalytics}
+              aria-label={t`Analyses`}
             >
-              <History />
+              <BarChart3 />
             </Button>
+          </Tooltip>
+
+          {onOpenHistory ? (
+            <Tooltip content={t`Historique de publication`}>
+              <Button
+                variant="outline"
+                size="sm"
+                shape="icon"
+                onClick={onOpenHistory}
+                aria-label={t`Historique de publication`}
+              >
+                <History />
+              </Button>
+            </Tooltip>
           ) : null}
 
-          <Button
-            variant="outline"
-            size="sm"
-            shape="icon"
-            onClick={onOpenSchedule}
-            aria-label={t`Programmer`}
-            title={scheduledAt ? t`Programmation active — modifier` : t`Programmer la publication`}
-            className={scheduledAt ? 'bg-highlight/10 text-highlight' : undefined}
+          <Tooltip
+            content={
+              scheduledAt ? t`Programmation active — modifier` : t`Programmer la publication`
+            }
           >
-            <CalendarClock />
-          </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              shape="icon"
+              onClick={onOpenSchedule}
+              aria-label={t`Programmer`}
+              className={scheduledAt ? 'bg-highlight/10 text-highlight' : undefined}
+            >
+              <CalendarClock />
+            </Button>
+          </Tooltip>
 
-          <Button
-            variant="outline"
-            size="sm"
-            shape="icon"
-            onClick={onTogglePremium}
-            aria-label={isPremium ? t`Article Premium` : t`Article gratuit`}
-            title={isPremium ? t`Article Premium` : t`Article gratuit`}
-            className={isPremium ? 'bg-highlight/10 text-highlight' : undefined}
-          >
-            {isPremium ? <Lock /> : <Unlock />}
-          </Button>
+          <Tooltip content={isPremium ? t`Article Premium` : t`Article gratuit`}>
+            <Button
+              variant="outline"
+              size="sm"
+              shape="icon"
+              onClick={onTogglePremium}
+              aria-label={isPremium ? t`Article Premium` : t`Article gratuit`}
+              className={isPremium ? 'bg-highlight/10 text-highlight' : undefined}
+            >
+              {isPremium ? <Lock /> : <Unlock />}
+            </Button>
+          </Tooltip>
 
           <Button
             variant={settingsOpen ? 'soft' : 'outline'}
@@ -348,28 +359,30 @@ export function EditorHeader(props: EditorHeaderProps) {
             <span className="hidden md:inline">{t`Options`}</span>
           </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            shape="icon"
-            onClick={onOpenReaderPreview}
-            aria-label={t`Aperçu lecteur`}
-            title={t`Aperçu lecteur (bureau, tablette, mobile)`}
-          >
-            <MonitorSmartphone />
-          </Button>
+          <Tooltip content={t`Aperçu lecteur (bureau, tablette, mobile)`}>
+            <Button
+              variant="outline"
+              size="sm"
+              shape="icon"
+              onClick={onOpenReaderPreview}
+              aria-label={t`Aperçu lecteur`}
+            >
+              <MonitorSmartphone />
+            </Button>
+          </Tooltip>
 
           {previewHref ? (
-            <a
-              href={previewHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t`Aperçu`}
-              title={t`Ouvrir la page publique`}
-              className={buttonClasses({ variant: 'outline', size: 'sm', shape: 'icon' })}
-            >
-              <ExternalLink />
-            </a>
+            <Tooltip content={t`Ouvrir la page publique`}>
+              <a
+                href={previewHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t`Aperçu`}
+                className={buttonClasses({ variant: 'outline', size: 'sm', shape: 'icon' })}
+              >
+                <ExternalLink />
+              </a>
+            </Tooltip>
           ) : null}
 
           <Button variant="solid" tone="brand" size="sm" onClick={onSave} disabled={props.isSaving}>
@@ -379,15 +392,12 @@ export function EditorHeader(props: EditorHeaderProps) {
           {published &&
           (props.hasUnpublishedChanges || props.hasUnsavedChanges) &&
           props.onOpenDiff ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={props.onOpenDiff}
-              title={t`Comparer avec la version publiée`}
-            >
-              <GitCompare />
-              <span className="hidden sm:inline">{t`Comparer`}</span>
-            </Button>
+            <Tooltip content={t`Comparer avec la version publiée`}>
+              <Button variant="outline" size="sm" onClick={props.onOpenDiff}>
+                <GitCompare />
+                <span className="hidden sm:inline">{t`Comparer`}</span>
+              </Button>
+            </Tooltip>
           ) : null}
 
           {isSubmitter ? (

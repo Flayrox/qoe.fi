@@ -31,6 +31,7 @@ import {
 } from '@qoe/ui/dialog';
 import { Input } from '@qoe/ui/input';
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@qoe/ui/table';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { toast } from '@qoe/ui/toast';
 import { cn } from '@qoe/utils';
 import {
@@ -316,17 +317,18 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
                   <TableCell>
                     <div className="flex items-center gap-1.5">
                       <span className="font-semibold text-foreground">{key.name}</span>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        shape="icon"
-                        onClick={() => setRenameData({ id: key.id, name: key.name })}
-                        className="size-6 text-muted-foreground hover:text-foreground"
-                        title={t`Renommer la clé`}
-                        aria-label={t`Renommer la clé`}
-                      >
-                        <PenLine />
-                      </Button>
+                      <Tooltip content={t`Renommer la clé`}>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          shape="icon"
+                          onClick={() => setRenameData({ id: key.id, name: key.name })}
+                          className="size-6 text-muted-foreground hover:text-foreground"
+                          aria-label={t`Renommer la clé`}
+                        >
+                          <PenLine />
+                        </Button>
+                      </Tooltip>
                     </div>
                     <div className="mt-1 flex items-center gap-1.5">
                       <code className="bg-muted/60 text-muted-foreground px-2 py-0.5 rounded font-sans font-medium text-[11px] border border-border/50">
@@ -410,28 +412,32 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
                       </div>
                     ) : (
                       <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          shape="icon"
-                          disabled={rotatingKeyId === key.id || revokingKeyId === key.id}
-                          onClick={() => handleRotate(key)}
-                          title={t`Faire tourner la clé (régénère le secret et invalide l'ancien)`}
-                          aria-label={t`Faire tourner la clé`}
+                        <Tooltip
+                          content={t`Faire tourner la clé (régénère le secret et invalide l'ancien)`}
                         >
-                          <RefreshCw className={cn(rotatingKeyId === key.id && 'animate-spin')} />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          tone="danger"
-                          size="xs"
-                          shape="icon"
-                          onClick={() => setConfirmRevokeId(key.id)}
-                          title={t`Révoquer cette clé d'API`}
-                          aria-label={t`Révoquer cette clé d'API`}
-                        >
-                          <Trash2 />
-                        </Button>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            shape="icon"
+                            disabled={rotatingKeyId === key.id || revokingKeyId === key.id}
+                            onClick={() => handleRotate(key)}
+                            aria-label={t`Faire tourner la clé`}
+                          >
+                            <RefreshCw className={cn(rotatingKeyId === key.id && 'animate-spin')} />
+                          </Button>
+                        </Tooltip>
+                        <Tooltip content={t`Révoquer cette clé d'API`}>
+                          <Button
+                            variant="ghost"
+                            tone="danger"
+                            size="xs"
+                            shape="icon"
+                            onClick={() => setConfirmRevokeId(key.id)}
+                            aria-label={t`Révoquer cette clé d'API`}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </Tooltip>
                       </div>
                     )}
                   </TableCell>

@@ -5,6 +5,7 @@ import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
 import { PopoverPanel } from '@qoe/ui/popover-panel';
+import { Tooltip } from '@qoe/ui/tooltip';
 
 export interface ImageDetails {
   alt: string;
@@ -128,21 +129,22 @@ export function ImageDetailsPanel({
       <div className="flex items-center justify-between gap-2 border-t border-border/30 pt-2">
         <div className="flex items-center gap-1.5">
           {onCrop ? (
-            <Button size="xs" variant="outline" onClick={onCrop} title={t`Recadrer cette image`}>
-              <Crop className="size-3.5" />
-              <span>{t`Recadrer`}</span>
-            </Button>
+            <Tooltip content={t`Recadrer cette image`}>
+              <Button size="xs" variant="outline" onClick={onCrop}>
+                <Crop className="size-3.5" />
+                <span>{t`Recadrer`}</span>
+              </Button>
+            </Tooltip>
           ) : null}
           {onReplace ? (
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={onReplace}
-              title={t`Remplacer le fichier en conservant la description, la légende et le crédit`}
+            <Tooltip
+              content={t`Remplacer le fichier en conservant la description, la légende et le crédit`}
             >
-              <RefreshCw className="size-3.5" />
-              <span>{t`Remplacer`}</span>
-            </Button>
+              <Button size="xs" variant="outline" onClick={onReplace}>
+                <RefreshCw className="size-3.5" />
+                <span>{t`Remplacer`}</span>
+              </Button>
+            </Tooltip>
           ) : null}
         </div>
         <div className="flex items-center gap-2">

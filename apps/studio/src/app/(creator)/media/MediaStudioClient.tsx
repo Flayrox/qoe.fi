@@ -37,7 +37,9 @@ import { Button } from '@qoe/ui/button';
 import { useConfirmAction } from '@/lib/use-confirm-action';
 import { Checkbox } from '@qoe/ui/checkbox';
 import { Input, InputGroup, Textarea } from '@qoe/ui/input';
+import { Separator } from '@qoe/ui/separator';
 import { Switch } from '@qoe/ui/switch';
+import { Tooltip } from '@qoe/ui/tooltip';
 import {
   Table,
   TableBody,
@@ -774,7 +776,7 @@ export function MediaStudioClient({
               {detail.members.length === 1 ? t`membre` : t`membres`}
             </span>
           </span>
-          <span className="h-3 w-px bg-border/60" />
+          <Separator orientation="vertical" className="h-3 bg-border/60" />
           <span className="flex items-baseline gap-1.5">
             <span className="font-bold tabular-nums">{detail.publisher._count.articles}</span>
             <span className="text-xs text-muted-foreground">
@@ -956,22 +958,23 @@ export function MediaStudioClient({
                                   label: ROLE_META[role].label(),
                                 }))}
                               />
-                              <Button
-                                variant="ghost"
-                                tone="danger"
-                                size="sm"
-                                shape="icon"
-                                onClick={() =>
-                                  handleRemoveMember(
-                                    member.user.id,
-                                    member.user.name || member.user.username || t`ce membre`
-                                  )
-                                }
-                                title={t`Retirer du Média`}
-                                aria-label={t`Retirer du Média`}
-                              >
-                                <Trash2 strokeWidth={1.5} />
-                              </Button>
+                              <Tooltip content={t`Retirer du Média`}>
+                                <Button
+                                  variant="ghost"
+                                  tone="danger"
+                                  size="sm"
+                                  shape="icon"
+                                  onClick={() =>
+                                    handleRemoveMember(
+                                      member.user.id,
+                                      member.user.name || member.user.username || t`ce membre`
+                                    )
+                                  }
+                                  aria-label={t`Retirer du Média`}
+                                >
+                                  <Trash2 strokeWidth={1.5} />
+                                </Button>
+                              </Tooltip>
                             </div>
                           ) : (
                             <span className="text-xs text-muted-foreground italic">
@@ -1264,31 +1267,34 @@ export function MediaStudioClient({
                               </TableCell>
                               <TableCell className="text-right">
                                 <div className="flex items-center justify-end gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="xs"
-                                    onClick={() => copyInviteLink(link)}
-                                    disabled={isExpired}
-                                    title={t`Copier le lien`}
-                                  >
-                                    {link.copied ? (
-                                      <Check className="w-3.5 h-3.5 text-success" />
-                                    ) : (
-                                      <Copy className="w-3.5 h-3.5" />
-                                    )}
-                                    <span>{link.copied ? t`Copié` : t`Copier`}</span>
-                                  </Button>
-                                  {!link.isRevoked && (
+                                  <Tooltip content={t`Copier le lien`}>
                                     <Button
                                       variant="ghost"
-                                      tone="danger"
                                       size="xs"
-                                      shape="icon"
-                                      onClick={() => void handleRevokeInviteLink(link.id)}
-                                      title={t`Révoquer le lien`}
+                                      onClick={() => copyInviteLink(link)}
+                                      disabled={isExpired}
                                     >
-                                      <Trash2 className="w-3.5 h-3.5" />
+                                      {link.copied ? (
+                                        <Check className="w-3.5 h-3.5 text-success" />
+                                      ) : (
+                                        <Copy className="w-3.5 h-3.5" />
+                                      )}
+                                      <span>{link.copied ? t`Copié` : t`Copier`}</span>
                                     </Button>
+                                  </Tooltip>
+                                  {!link.isRevoked && (
+                                    <Tooltip content={t`Révoquer le lien`}>
+                                      <Button
+                                        variant="ghost"
+                                        tone="danger"
+                                        size="xs"
+                                        shape="icon"
+                                        onClick={() => void handleRevokeInviteLink(link.id)}
+                                        aria-label={t`Révoquer le lien`}
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </Button>
+                                    </Tooltip>
                                   )}
                                 </div>
                               </TableCell>

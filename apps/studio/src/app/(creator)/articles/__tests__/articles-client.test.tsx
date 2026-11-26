@@ -157,7 +157,7 @@ describe('ArticlesClient — refus serveur', () => {
       />
     );
 
-    const summary = screen.getByTitle("Plus d'actions");
+    const summary = screen.getByLabelText("Plus d'actions");
     fireEvent.click(summary);
     // jsdom n'ouvre pas `<details>` au clic : on force l'état ouvert pour
     // atteindre l'action de revue, seul point testé ici.

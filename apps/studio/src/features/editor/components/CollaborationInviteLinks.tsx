@@ -22,6 +22,7 @@ import {
 } from '@qoe/ui/dialog';
 import { Input } from '@qoe/ui/input';
 import { Select } from '@qoe/ui/select';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { t } from '@lingui/core/macro';
 
 const LINK_ROLES = () => [
@@ -294,31 +295,33 @@ export function CollaborationInviteLinks({
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          shape="icon"
-                          onClick={() => copyToClipboard(joinUrl, link.id)}
-                          aria-label={t`Copier le lien`}
-                          title={t`Copier le lien`}
-                        >
-                          {copiedId === link.id ? (
-                            <Check className="text-success-text" aria-hidden />
-                          ) : (
-                            <Copy aria-hidden />
-                          )}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          tone="danger"
-                          size="xs"
-                          shape="icon"
-                          onClick={() => handleRevokeLink(link.id)}
-                          aria-label={t`Révoquer le lien`}
-                          title={t`Révoquer le lien`}
-                        >
-                          <Trash2 aria-hidden />
-                        </Button>
+                        <Tooltip content={t`Copier le lien`}>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            shape="icon"
+                            onClick={() => copyToClipboard(joinUrl, link.id)}
+                            aria-label={t`Copier le lien`}
+                          >
+                            {copiedId === link.id ? (
+                              <Check className="text-success-text" aria-hidden />
+                            ) : (
+                              <Copy aria-hidden />
+                            )}
+                          </Button>
+                        </Tooltip>
+                        <Tooltip content={t`Révoquer le lien`}>
+                          <Button
+                            variant="ghost"
+                            tone="danger"
+                            size="xs"
+                            shape="icon"
+                            onClick={() => handleRevokeLink(link.id)}
+                            aria-label={t`Révoquer le lien`}
+                          >
+                            <Trash2 aria-hidden />
+                          </Button>
+                        </Tooltip>
                       </div>
                     </div>
                   );

@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, Rss, Users } from 'lucide-react';
 import { Badge } from '@qoe/ui/badge';
 import { Checkbox } from '@qoe/ui/checkbox';
+import { DescriptionList } from '@qoe/ui/description-list';
 import { Input } from '@qoe/ui/input';
 import { Select } from '@qoe/ui/select';
 import { Tab, TabList, Tabs } from '@qoe/ui/tabs';
@@ -385,36 +386,63 @@ function SubscribersImport() {
         {stats ? (
           <div className="rounded-control border border-border/50 bg-muted/20 p-3 text-xs">
             <p className="mb-2 font-medium text-foreground">{t`Bilan du dépôt — aucun envoi`}</p>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
-              <div>
-                <dt className="text-muted-foreground">{t`Adresses reçues`}</dt>
-                <dd className="font-mono tabular-nums text-foreground">{stats.received}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{t`En attente de revue`}</dt>
-                <dd className="font-mono tabular-nums text-foreground">
-                  {stats.pendingConfirmation}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{t`Déjà abonnées`}</dt>
-                <dd className="font-mono tabular-nums text-foreground">
-                  {stats.alreadySubscribed}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{t`En opposition`}</dt>
-                <dd className="font-mono tabular-nums text-foreground">{stats.suppressed}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{t`Doublons`}</dt>
-                <dd className="font-mono tabular-nums text-foreground">{stats.duplicates}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{t`Non exploitables`}</dt>
-                <dd className="font-mono tabular-nums text-foreground">{stats.invalid}</dd>
-              </div>
-            </dl>
+            <DescriptionList
+              layout="stacked"
+              columns={3}
+              className="gap-x-4 gap-y-1"
+              items={[
+                {
+                  id: 'received',
+                  term: t`Adresses reçues`,
+                  value: (
+                    <span className="font-mono tabular-nums text-foreground">{stats.received}</span>
+                  ),
+                },
+                {
+                  id: 'pending',
+                  term: t`En attente de revue`,
+                  value: (
+                    <span className="font-mono tabular-nums text-foreground">
+                      {stats.pendingConfirmation}
+                    </span>
+                  ),
+                },
+                {
+                  id: 'alreadySubscribed',
+                  term: t`Déjà abonnées`,
+                  value: (
+                    <span className="font-mono tabular-nums text-foreground">
+                      {stats.alreadySubscribed}
+                    </span>
+                  ),
+                },
+                {
+                  id: 'suppressed',
+                  term: t`En opposition`,
+                  value: (
+                    <span className="font-mono tabular-nums text-foreground">
+                      {stats.suppressed}
+                    </span>
+                  ),
+                },
+                {
+                  id: 'duplicates',
+                  term: t`Doublons`,
+                  value: (
+                    <span className="font-mono tabular-nums text-foreground">
+                      {stats.duplicates}
+                    </span>
+                  ),
+                },
+                {
+                  id: 'invalid',
+                  term: t`Non exploitables`,
+                  value: (
+                    <span className="font-mono tabular-nums text-foreground">{stats.invalid}</span>
+                  ),
+                },
+              ]}
+            />
             {stats.truncated ? (
               <p className="mt-2 text-destructive-text">
                 {t`Fichier tronqué : seule une partie des lignes a été analysée.`}

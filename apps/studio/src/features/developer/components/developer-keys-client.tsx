@@ -8,6 +8,7 @@ import { CopyButton } from '@qoe/ui/copy-button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@qoe/ui/dialog';
 import { Input } from '@qoe/ui/input';
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@qoe/ui/table';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { toast } from '@qoe/ui/toast';
 import { StudioSection } from '@/components/studio-page';
 import { attemptWithStepUp } from '@/lib/authz-feedback';
@@ -359,30 +360,34 @@ export function DeveloperKeysClient({
                     </div>
                   ) : (
                     <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        shape="icon"
-                        onClick={() => handleRotate(key.id)}
-                        disabled={isRotatingId === key.id || isRevokingId === key.id}
-                        title={t`Rotation : régénère le secret et invalide l’ancienne clé`}
-                        aria-label={t`Rotater la clé`}
+                      <Tooltip
+                        content={t`Rotation : régénère le secret et invalide l’ancienne clé`}
                       >
-                        <RefreshCw
-                          className={isRotatingId === key.id ? 'animate-spin' : undefined}
-                        />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        tone="danger"
-                        size="xs"
-                        shape="icon"
-                        onClick={() => setConfirmDeleteId(key.id)}
-                        title={t`Révoquer cette clé`}
-                        aria-label={t`Révoquer cette clé`}
-                      >
-                        <Trash2 />
-                      </Button>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          shape="icon"
+                          onClick={() => handleRotate(key.id)}
+                          disabled={isRotatingId === key.id || isRevokingId === key.id}
+                          aria-label={t`Rotater la clé`}
+                        >
+                          <RefreshCw
+                            className={isRotatingId === key.id ? 'animate-spin' : undefined}
+                          />
+                        </Button>
+                      </Tooltip>
+                      <Tooltip content={t`Révoquer cette clé`}>
+                        <Button
+                          variant="ghost"
+                          tone="danger"
+                          size="xs"
+                          shape="icon"
+                          onClick={() => setConfirmDeleteId(key.id)}
+                          aria-label={t`Révoquer cette clé`}
+                        >
+                          <Trash2 />
+                        </Button>
+                      </Tooltip>
                     </div>
                   )}
                 </TableCell>

@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from '@qoe/ui/dialog';
 import { Input, Textarea } from '@qoe/ui/input';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { toast } from '@qoe/ui/toast';
 import { ImageUploader } from '@qoe/ui/ui/ImageUploader';
 import { uploadImageToRoute, IMAGE_FOLDERS } from '@qoe/supabase/storage';
@@ -472,20 +473,21 @@ export function OAuthAppsClient({
                       <code className="bg-muted/60 text-muted-foreground px-2 py-0.5 rounded font-sans font-medium text-[11px] border border-border/50 truncate">
                         {client.clientId}
                       </code>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        shape="icon"
-                        onClick={() => copy(client.clientId)}
-                        title={t`Copier le Client ID`}
-                        aria-label={t`Copier le Client ID`}
-                      >
-                        {copied === client.clientId ? (
-                          <Check className="text-success-text" />
-                        ) : (
-                          <Copy />
-                        )}
-                      </Button>
+                      <Tooltip content={t`Copier le Client ID`}>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          shape="icon"
+                          onClick={() => copy(client.clientId)}
+                          aria-label={t`Copier le Client ID`}
+                        >
+                          {copied === client.clientId ? (
+                            <Check className="text-success-text" />
+                          ) : (
+                            <Copy />
+                          )}
+                        </Button>
+                      </Tooltip>
                     </div>
 
                     <div className="space-y-1">
@@ -510,34 +512,36 @@ export function OAuthAppsClient({
 
                   <div className="flex items-center gap-2 shrink-0 self-end md:self-start">
                     {client.clientType === 'CONFIDENTIAL' && (
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        onClick={() => handleRotate(client)}
-                        disabled={busyId === client.id}
-                        title={t`Régénérer le secret client`}
-                      >
-                        {busyId === client.id ? (
-                          <Loader2 className="animate-spin" />
-                        ) : (
-                          <KeyRound className="text-primary" />
-                        )}
-                        {t`Régénérer le secret`}
-                      </Button>
+                      <Tooltip content={t`Régénérer le secret client`}>
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onClick={() => handleRotate(client)}
+                          disabled={busyId === client.id}
+                        >
+                          {busyId === client.id ? (
+                            <Loader2 className="animate-spin" />
+                          ) : (
+                            <KeyRound className="text-primary" />
+                          )}
+                          {t`Régénérer le secret`}
+                        </Button>
+                      </Tooltip>
                     )}
-                    <Button
-                      variant="ghost"
-                      tone="danger"
-                      size="sm"
-                      shape="icon"
-                      onClick={() => handleDelete(client)}
-                      disabled={busyId === client.id}
-                      title={t`Supprimer cette application`}
-                      aria-label={t`Supprimer cette application`}
-                      className="text-muted-foreground"
-                    >
-                      <Trash2 />
-                    </Button>
+                    <Tooltip content={t`Supprimer cette application`}>
+                      <Button
+                        variant="ghost"
+                        tone="danger"
+                        size="sm"
+                        shape="icon"
+                        onClick={() => handleDelete(client)}
+                        disabled={busyId === client.id}
+                        aria-label={t`Supprimer cette application`}
+                        className="text-muted-foreground"
+                      >
+                        <Trash2 />
+                      </Button>
+                    </Tooltip>
                   </div>
                 </div>
               </div>

@@ -19,6 +19,7 @@ import {
 import { SafeAvatar } from '@qoe/ui';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
+import { DescriptionList } from '@qoe/ui/description-list';
 
 export default function MediaJoinPage() {
   const searchParams = useSearchParams();
@@ -203,26 +204,33 @@ export default function MediaJoinPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border/30 text-xs">
-            <div className="space-y-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {t`Rôle accordé`}
-              </span>
-              <div className="flex items-center gap-1.5 font-medium text-foreground">
-                <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                <span>{roleLabel(preview.role)}</span>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {t`Validité`}
-              </span>
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Clock className="h-3.5 w-3.5" />
-                <span className="truncate">{formatExpiry(preview.expiresAt)}</span>
-              </div>
-            </div>
-          </div>
+          <DescriptionList
+            layout="stacked"
+            columns={2}
+            className="pt-3 border-t border-border/30"
+            items={[
+              {
+                id: 'role',
+                term: t`Rôle accordé`,
+                value: (
+                  <div className="flex items-center gap-1.5 font-medium text-foreground">
+                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                    <span>{roleLabel(preview.role)}</span>
+                  </div>
+                ),
+              },
+              {
+                id: 'expiry',
+                term: t`Validité`,
+                value: (
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <Clock className="h-3.5 w-3.5" />
+                    <span className="truncate">{formatExpiry(preview.expiresAt)}</span>
+                  </div>
+                ),
+              },
+            ]}
+          />
         </div>
 
         {/* Bouton d'action */}

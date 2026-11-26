@@ -45,6 +45,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@qoe/u
 import { nextToolbarIndex } from '../lib/toolbar-navigation';
 import { useModKey } from '../hooks/useModKey';
 import { Button } from '@qoe/ui/button';
+import { Separator as UiSeparator } from '@qoe/ui/separator';
 
 interface ToolbarButtonProps {
   /** État « allumé » : la mise en forme est active au curseur. */
@@ -113,7 +114,7 @@ function ToolbarButton({ active, onClick, icon, label, shortcut, disabled }: Too
 }
 
 function Separator() {
-  return <div className="mx-1 h-5 w-px shrink-0 bg-border/50" aria-hidden="true" />;
+  return <UiSeparator orientation="vertical" className="mx-1 h-5 bg-border/50" />;
 }
 
 export interface EditorToolbarProps {

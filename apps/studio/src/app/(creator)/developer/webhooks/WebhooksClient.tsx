@@ -20,6 +20,7 @@ import { Badge } from '@qoe/ui/badge';
 import { ConfirmDialog } from '@qoe/ui/confirm-dialog';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { cn } from '@qoe/utils';
 
 import { useConfirmAction } from '@/lib/use-confirm-action';
@@ -329,16 +330,17 @@ export function WebhooksClient({
               <code className="font-sans font-medium text-foreground truncate flex-1 text-[11px]">
                 {revealedSecret}
               </code>
-              <Button
-                variant="ghost"
-                size="xs"
-                shape="icon"
-                onClick={() => copySecret(revealedSecret)}
-                aria-label={t`Copier le secret`}
-                title={t`Copier le secret`}
-              >
-                <Copy aria-hidden />
-              </Button>
+              <Tooltip content={t`Copier le secret`}>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  shape="icon"
+                  onClick={() => copySecret(revealedSecret)}
+                  aria-label={t`Copier le secret`}
+                >
+                  <Copy aria-hidden />
+                </Button>
+              </Tooltip>
             </div>
           )}
         </div>
@@ -402,26 +404,24 @@ export function WebhooksClient({
               </div>
 
               <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
-                <Button
-                  variant="soft"
-                  size="xs"
-                  onClick={() => openDeliveries(webhook)}
-                  title={t`Historique des envois`}
-                >
-                  {t`Historique`}
-                </Button>
-                <Button
-                  variant="soft"
-                  tone="brand"
-                  size="xs"
-                  onClick={() => handleTest(webhook.id)}
-                  disabled={busyId === webhook.id}
-                  loading={busyId === webhook.id}
-                  title={t`Envoyer un ping de test`}
-                >
-                  {busyId !== webhook.id && <Send aria-hidden />}
-                  {t`Tester`}
-                </Button>
+                <Tooltip content={t`Historique des envois`}>
+                  <Button variant="soft" size="xs" onClick={() => openDeliveries(webhook)}>
+                    {t`Historique`}
+                  </Button>
+                </Tooltip>
+                <Tooltip content={t`Envoyer un ping de test`}>
+                  <Button
+                    variant="soft"
+                    tone="brand"
+                    size="xs"
+                    onClick={() => handleTest(webhook.id)}
+                    disabled={busyId === webhook.id}
+                    loading={busyId === webhook.id}
+                  >
+                    {busyId !== webhook.id && <Send aria-hidden />}
+                    {t`Tester`}
+                  </Button>
+                </Tooltip>
                 <Button
                   variant="ghost"
                   size="xs"
@@ -430,18 +430,19 @@ export function WebhooksClient({
                 >
                   {webhook.active ? t`Pause` : t`Activer`}
                 </Button>
-                <Button
-                  variant="ghost"
-                  tone="danger"
-                  size="xs"
-                  shape="icon"
-                  onClick={() => handleDelete(webhook.id, webhook.name)}
-                  disabled={busyId === webhook.id}
-                  aria-label={t`Supprimer ce webhook`}
-                  title={t`Supprimer ce webhook`}
-                >
-                  <Trash2 aria-hidden />
-                </Button>
+                <Tooltip content={t`Supprimer ce webhook`}>
+                  <Button
+                    variant="ghost"
+                    tone="danger"
+                    size="xs"
+                    shape="icon"
+                    onClick={() => handleDelete(webhook.id, webhook.name)}
+                    disabled={busyId === webhook.id}
+                    aria-label={t`Supprimer ce webhook`}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </Tooltip>
               </div>
             </div>
           ))}

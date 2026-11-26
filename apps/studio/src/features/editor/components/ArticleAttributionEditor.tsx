@@ -19,6 +19,7 @@ import { Button } from '@qoe/ui/button';
 import { Input, InputGroup } from '@qoe/ui/input';
 import { SafeAvatar } from '@qoe/ui';
 import { Select } from '@qoe/ui/select';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { CollaborationInviteLinks } from './CollaborationInviteLinks';
 import { t } from '@lingui/core/macro';
 
@@ -268,40 +269,43 @@ export function ArticleAttributionEditor({
                 />
               )}
               <div className="flex shrink-0 items-center">
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  shape="icon"
-                  onClick={() => move(index, -1)}
-                  disabled={index === 0}
-                  aria-label={t`Monter le contributeur`}
-                  title={t`Monter le contributeur`}
-                >
-                  <ArrowUp aria-hidden />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  shape="icon"
-                  onClick={() => move(index, 1)}
-                  disabled={index === value.length - 1}
-                  aria-label={t`Descendre le contributeur`}
-                  title={t`Descendre le contributeur`}
-                >
-                  <ArrowDown aria-hidden />
-                </Button>
-                {person.role !== 'PRIMARY_AUTHOR' && (
+                <Tooltip content={t`Monter le contributeur`}>
                   <Button
                     variant="ghost"
-                    tone="danger"
                     size="xs"
                     shape="icon"
-                    onClick={() => removeContributor(index)}
-                    aria-label={t`Retirer ${person.name || t`le contributeur`}`}
-                    title={t`Retirer le contributeur`}
+                    onClick={() => move(index, -1)}
+                    disabled={index === 0}
+                    aria-label={t`Monter le contributeur`}
                   >
-                    <X aria-hidden />
+                    <ArrowUp aria-hidden />
                   </Button>
+                </Tooltip>
+                <Tooltip content={t`Descendre le contributeur`}>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    shape="icon"
+                    onClick={() => move(index, 1)}
+                    disabled={index === value.length - 1}
+                    aria-label={t`Descendre le contributeur`}
+                  >
+                    <ArrowDown aria-hidden />
+                  </Button>
+                </Tooltip>
+                {person.role !== 'PRIMARY_AUTHOR' && (
+                  <Tooltip content={t`Retirer le contributeur`}>
+                    <Button
+                      variant="ghost"
+                      tone="danger"
+                      size="xs"
+                      shape="icon"
+                      onClick={() => removeContributor(index)}
+                      aria-label={t`Retirer ${person.name || t`le contributeur`}`}
+                    >
+                      <X aria-hidden />
+                    </Button>
+                  </Tooltip>
                 )}
               </div>
             </div>

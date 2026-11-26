@@ -8,6 +8,7 @@ import { Checkbox } from '@qoe/ui/checkbox';
 import { Icon } from '@qoe/ui/icons';
 import { IconButton } from '@qoe/ui/icon-button';
 import { StatusDot } from '@qoe/ui/status-dot';
+import { Tooltip } from '@qoe/ui/tooltip';
 import { toast } from '@qoe/ui/toast';
 import { bulkUpdateArticlesAction } from '@qoe/sdk/actions/articles';
 import { t } from '@lingui/core/macro';
@@ -333,12 +334,14 @@ export function ArticleListRow({
       </IconButton>
 
       <details className="relative">
-        <summary
-          className="list-none cursor-pointer rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground"
-          title={t`Plus d'actions`}
-        >
-          <Icon name="more-horizontal" />
-        </summary>
+        <Tooltip content={t`Plus d'actions`}>
+          <summary
+            aria-label={t`Plus d'actions`}
+            className="list-none cursor-pointer rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Icon name="more-horizontal" />
+          </summary>
+        </Tooltip>
         <div className="absolute right-0 top-full z-40 mt-1 w-52 rounded-panel border border-border/40 bg-card p-1 shadow-xl">
           {(article.hasUnpublishedChanges || article.status === 'SUBMITTED') && onOpenDiff && (
             <Button

@@ -63,6 +63,7 @@ import { Checkbox } from '@qoe/ui/checkbox';
 import { Dropdown } from '@qoe/ui/dropdown';
 import { Input, InputGroup, Textarea } from '@qoe/ui/input';
 import { Tab, TabList, Tabs } from '@qoe/ui/tabs';
+import { Tooltip } from '@qoe/ui/tooltip';
 import {
   StudioField,
   StudioHeader,
@@ -1017,30 +1018,32 @@ export function ArticlesClient({
         description={t`Gérez les écrits et les catégories de la publication.`}
         actions={
           <>
-            <a
-              href="/articles/health"
-              className={buttonClasses({ variant: 'outline', size: 'sm' })}
-              title={t`Diagnostic des articles publiés`}
-            >
-              <Activity />
-              <span>{t`Santé du contenu`}</span>
-            </a>
+            <Tooltip content={t`Diagnostic des articles publiés`}>
+              <a
+                href="/articles/health"
+                className={buttonClasses({ variant: 'outline', size: 'sm' })}
+              >
+                <Activity />
+                <span>{t`Santé du contenu`}</span>
+              </a>
+            </Tooltip>
 
             {(() => {
               const targetAbout = articles.find((a) => isAboutArticle(a, aboutArticleId));
               return (
-                <a
-                  href={
-                    targetAbout
-                      ? `/articles/${targetAbout.id}`
-                      : `/articles/new?slug=${ABOUT_ARTICLE_SLUG}&title=%C3%80%20propos`
-                  }
-                  className={buttonClasses({ variant: 'outline', size: 'sm' })}
-                  title={t`Rédiger ou modifier la page À propos de la publication`}
-                >
-                  <BookOpen />
-                  <span>{t`Page À propos`}</span>
-                </a>
+                <Tooltip content={t`Rédiger ou modifier la page À propos de la publication`}>
+                  <a
+                    href={
+                      targetAbout
+                        ? `/articles/${targetAbout.id}`
+                        : `/articles/new?slug=${ABOUT_ARTICLE_SLUG}&title=%C3%80%20propos`
+                    }
+                    className={buttonClasses({ variant: 'outline', size: 'sm' })}
+                  >
+                    <BookOpen />
+                    <span>{t`Page À propos`}</span>
+                  </a>
+                </Tooltip>
               );
             })()}
 
@@ -1132,16 +1135,19 @@ export function ArticlesClient({
                       { id: 'engagement', label: t`Meilleur engagement` },
                     ]}
                   />
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    shape="icon"
-                    onClick={() => setSortDirection((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-                    title={t`Ordre : ${sortDirection === 'desc' ? t`Décroissant` : t`Croissant`}`}
-                    aria-label={t`Inverser l'ordre de tri`}
+                  <Tooltip
+                    content={t`Ordre : ${sortDirection === 'desc' ? t`Décroissant` : t`Croissant`}`}
                   >
-                    <ArrowUpDown />
-                  </Button>
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      shape="icon"
+                      onClick={() => setSortDirection((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+                      aria-label={t`Inverser l'ordre de tri`}
+                    >
+                      <ArrowUpDown />
+                    </Button>
+                  </Tooltip>
 
                   <details className="relative">
                     <summary className="list-none flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-background border border-border/30 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer font-sans">
@@ -1655,19 +1661,22 @@ export function ArticlesClient({
                                 {/* Bouton déplacement 1 clic si pas d'enfants */}
                                 {!hasChildren(root.id) && (
                                   <div className="relative">
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="xs"
-                                      shape="icon"
-                                      onClick={() =>
-                                        setMovingCatId(movingCatId === root.id ? null : root.id)
-                                      }
-                                      title={t`Déplacer sous une autre catégorie (1 clic)`}
-                                      aria-label={t`Déplacer sous une autre catégorie`}
+                                    <Tooltip
+                                      content={t`Déplacer sous une autre catégorie (1 clic)`}
                                     >
-                                      <FolderInput />
-                                    </Button>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        shape="icon"
+                                        onClick={() =>
+                                          setMovingCatId(movingCatId === root.id ? null : root.id)
+                                        }
+                                        aria-label={t`Déplacer sous une autre catégorie`}
+                                      >
+                                        <FolderInput />
+                                      </Button>
+                                    </Tooltip>
                                     {movingCatId === root.id && (
                                       <div className="absolute right-0 top-full z-40 mt-1 w-52 space-y-0.5 rounded-xl border border-border/60 bg-card p-1.5 text-xs shadow-xl">
                                         <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -1696,45 +1705,48 @@ export function ArticlesClient({
                                   </div>
                                 )}
 
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="xs"
-                                  shape="icon"
-                                  onClick={() => {
-                                    setInlineCreatingParentId(root.id);
-                                    setInlineSubName('');
-                                  }}
-                                  title={t`Ajouter une sous-catégorie directement`}
-                                  aria-label={t`Ajouter une sous-catégorie`}
-                                >
-                                  <Plus />
-                                </Button>
+                                <Tooltip content={t`Ajouter une sous-catégorie directement`}>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="xs"
+                                    shape="icon"
+                                    onClick={() => {
+                                      setInlineCreatingParentId(root.id);
+                                      setInlineSubName('');
+                                    }}
+                                    aria-label={t`Ajouter une sous-catégorie`}
+                                  >
+                                    <Plus />
+                                  </Button>
+                                </Tooltip>
                                 {!root.isDefault && (
                                   <>
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="xs"
-                                      shape="icon"
-                                      onClick={() => handleOpenEdit(root)}
-                                      title={t`Modifier`}
-                                      aria-label={t`Modifier la catégorie`}
-                                    >
-                                      <Edit3 />
-                                    </Button>
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="xs"
-                                      shape="icon"
-                                      onClick={() => handleDeleteCategory(root.id, root.name)}
-                                      title={t`Supprimer`}
-                                      aria-label={t`Supprimer la catégorie`}
-                                      className="hover:text-destructive-text"
-                                    >
-                                      <Trash2 />
-                                    </Button>
+                                    <Tooltip content={t`Modifier`}>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        shape="icon"
+                                        onClick={() => handleOpenEdit(root)}
+                                        aria-label={t`Modifier la catégorie`}
+                                      >
+                                        <Edit3 />
+                                      </Button>
+                                    </Tooltip>
+                                    <Tooltip content={t`Supprimer`}>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        shape="icon"
+                                        onClick={() => handleDeleteCategory(root.id, root.name)}
+                                        aria-label={t`Supprimer la catégorie`}
+                                        className="hover:text-destructive-text"
+                                      >
+                                        <Trash2 />
+                                      </Button>
+                                    </Tooltip>
                                   </>
                                 )}
                               </div>
@@ -1783,19 +1795,20 @@ export function ArticlesClient({
                                   <div className="flex shrink-0 items-center gap-0.5">
                                     {/* Menu rapide Déplacer vers... */}
                                     <div className="relative">
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="xs"
-                                        shape="icon"
-                                        onClick={() =>
-                                          setMovingCatId(movingCatId === sub.id ? null : sub.id)
-                                        }
-                                        title={t`Déplacer vers... (1 clic)`}
-                                        aria-label={t`Déplacer la catégorie`}
-                                      >
-                                        <FolderInput />
-                                      </Button>
+                                      <Tooltip content={t`Déplacer vers... (1 clic)`}>
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="xs"
+                                          shape="icon"
+                                          onClick={() =>
+                                            setMovingCatId(movingCatId === sub.id ? null : sub.id)
+                                          }
+                                          aria-label={t`Déplacer la catégorie`}
+                                        >
+                                          <FolderInput />
+                                        </Button>
+                                      </Tooltip>
                                       {movingCatId === sub.id && (
                                         <div className="absolute right-0 top-full z-40 mt-1 w-52 space-y-0.5 rounded-xl border border-border/60 bg-card p-1.5 text-xs shadow-xl">
                                           <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -1836,59 +1849,62 @@ export function ArticlesClient({
                                       )}
                                     </div>
 
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="xs"
-                                      shape="icon"
-                                      onClick={async () => {
-                                        try {
-                                          const res = await moveCategoryAction({
-                                            id: sub.id,
-                                            parentId: null,
-                                          });
-                                          if (!res.ok) throw new Error(res.error.message);
-                                          setCategories((prev) =>
-                                            prev.map((c) =>
-                                              c.id === sub.id ? { ...c, parentId: null } : c
-                                            )
-                                          );
-                                        } catch (err: unknown) {
-                                          toast.error(
-                                            err instanceof Error
-                                              ? err.message
-                                              : t`Échec de la promotion.`
-                                          );
-                                        }
-                                      }}
-                                      title={t`Promouvoir en catégorie principale`}
-                                      aria-label={t`Promouvoir en catégorie principale`}
-                                    >
-                                      <ArrowUpRight />
-                                    </Button>
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="xs"
-                                      shape="icon"
-                                      onClick={() => handleOpenEdit(sub)}
-                                      title={t`Modifier`}
-                                      aria-label={t`Modifier la catégorie`}
-                                    >
-                                      <Edit3 />
-                                    </Button>
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="xs"
-                                      shape="icon"
-                                      onClick={() => handleDeleteCategory(sub.id, sub.name)}
-                                      title={t`Supprimer`}
-                                      aria-label={t`Supprimer la catégorie`}
-                                      className="hover:text-destructive-text"
-                                    >
-                                      <Trash2 />
-                                    </Button>
+                                    <Tooltip content={t`Promouvoir en catégorie principale`}>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        shape="icon"
+                                        onClick={async () => {
+                                          try {
+                                            const res = await moveCategoryAction({
+                                              id: sub.id,
+                                              parentId: null,
+                                            });
+                                            if (!res.ok) throw new Error(res.error.message);
+                                            setCategories((prev) =>
+                                              prev.map((c) =>
+                                                c.id === sub.id ? { ...c, parentId: null } : c
+                                              )
+                                            );
+                                          } catch (err: unknown) {
+                                            toast.error(
+                                              err instanceof Error
+                                                ? err.message
+                                                : t`Échec de la promotion.`
+                                            );
+                                          }
+                                        }}
+                                        aria-label={t`Promouvoir en catégorie principale`}
+                                      >
+                                        <ArrowUpRight />
+                                      </Button>
+                                    </Tooltip>
+                                    <Tooltip content={t`Modifier`}>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        shape="icon"
+                                        onClick={() => handleOpenEdit(sub)}
+                                        aria-label={t`Modifier la catégorie`}
+                                      >
+                                        <Edit3 />
+                                      </Button>
+                                    </Tooltip>
+                                    <Tooltip content={t`Supprimer`}>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        shape="icon"
+                                        onClick={() => handleDeleteCategory(sub.id, sub.name)}
+                                        aria-label={t`Supprimer la catégorie`}
+                                        className="hover:text-destructive-text"
+                                      >
+                                        <Trash2 />
+                                      </Button>
+                                    </Tooltip>
                                   </div>
                                 </div>
                               ))}
@@ -2047,17 +2063,18 @@ export function ArticlesClient({
                     title={t`Modifier la catégorie`}
                     icon={FolderTree}
                     actions={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        shape="icon"
-                        onClick={() => setEditingCat(null)}
-                        title={t`Fermer`}
-                        aria-label={t`Fermer`}
-                      >
-                        <X />
-                      </Button>
+                      <Tooltip content={t`Fermer`}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          shape="icon"
+                          onClick={() => setEditingCat(null)}
+                          aria-label={t`Fermer`}
+                        >
+                          <X />
+                        </Button>
+                      </Tooltip>
                     }
                   >
                     <p className="mb-4 truncate text-xs text-muted-foreground">{editingCat.name}</p>

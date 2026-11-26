@@ -18,6 +18,8 @@ import {
 import { cn } from '@qoe/utils';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
+import { Separator } from '@qoe/ui/separator';
+import { Tooltip } from '@qoe/ui/tooltip';
 
 export interface SelectionToolbarProps {
   editor: Editor;
@@ -34,29 +36,30 @@ interface BubbleButtonProps {
 
 function BubbleButton({ active, onClick, label, children }: BubbleButtonProps) {
   return (
-    <Button
-      variant="ghost"
-      shape="icon"
-      onClick={onClick}
-      onMouseDown={(event) => event.preventDefault()}
-      title={label}
-      aria-label={label}
-      aria-pressed={active ?? undefined}
-      className={cn(
-        'h-7! w-7! flex items-center justify-center rounded-md transition-colors cursor-pointer [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
-        active
-          ? 'bg-foreground text-background'
-          : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! '
-      )}
-    >
-      {children}
-    </Button>
+    <Tooltip content={label}>
+      <Button
+        variant="ghost"
+        shape="icon"
+        onClick={onClick}
+        onMouseDown={(event) => event.preventDefault()}
+        aria-label={label}
+        aria-pressed={active ?? undefined}
+        className={cn(
+          'h-7! w-7! flex items-center justify-center rounded-md transition-colors cursor-pointer [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
+          active
+            ? 'bg-foreground text-background'
+            : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! '
+        )}
+      >
+        {children}
+      </Button>
+    </Tooltip>
   );
 }
 
 function BubbleDivider() {
-  return <div className="mx-0.5 h-4 w-px bg-border/70" aria-hidden="true" />;
+  return <Separator orientation="vertical" className="mx-0.5 h-4 bg-border/70" />;
 }
 
 /**
