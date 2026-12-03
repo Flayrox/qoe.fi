@@ -16,6 +16,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Mail, Check, Loader2 } from 'lucide-react';
 import { cn } from '@qoe/utils';
+import { routes } from '@qoe/config/routes';
+import { CertifiedBadge } from '../../ui/CertifiedBadge';
 import { SafeAvatar } from '../../SafeAvatar';
 import { SafeImage } from '../../SafeImage';
 import { subscribeToNewsletterAction } from '@qoe/sdk/actions/tenant';
@@ -53,7 +55,8 @@ export function PersonCard({
   const [showEmailInput, setShowEmailInput] = useState(false);
   const [email, setEmail] = useState('');
 
-  const authorProfileHref = username ? `/@${encodeURIComponent(username)}` : '#';
+  // `/@pseudo` n'est pas une route du Core : le profil vit sur `/{pseudo}`.
+  const authorProfileHref = username ? routes.feed.profile(username) : '#';
 
   const handleSubscribeClick = () => {
     if (isSubscribed) return;
@@ -107,26 +110,7 @@ export function PersonCard({
               </span>
             )}
 
-            {isCertified && (
-              <span
-                title="Auteur certifié Qoefi"
-                className="inline-flex shrink-0 text-[#FF6719]"
-                aria-label="Certifié"
-              >
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 2l2.4 2.5 3.4-.4 1.3 3.2 3.1 1.5-.7 3.4 2 2.8-2 2.8.7 3.4-3.1 1.5-1.3 3.2-3.4-.4L12 22l-2.4-2.5-3.4.4-1.3-3.2-3.1-1.5.7-3.4-2-2.8 2-2.8-.7-3.4 3.1-1.5 1.3-3.2 3.4.4L12 2z" />
-                  <path d="m9 12 2 2 4-4" />
-                </svg>
-              </span>
-            )}
+            {isCertified && <CertifiedBadge size={16} />}
           </div>
 
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

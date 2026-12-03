@@ -3,11 +3,10 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { t } from '@lingui/core/macro';
-import { ProfileHoverCard } from '@qoe/ui';
 import { Button } from '@qoe/ui/button';
 import { Tooltip } from '@qoe/ui/tooltip';
 import { AuthorAvatar } from '@qoe/ui/ui/AuthorAvatar';
-import { CertifiedBadge } from '@qoe/ui/ui/CertifiedBadge';
+import { UserIdentity } from '@qoe/ui/ui/UserIdentity';
 import type { ThoughtData } from '@/components/social/ThoughtCard';
 
 interface ReplyContextHeaderProps {
@@ -26,21 +25,15 @@ export function ReplyContextHeader({ replyToThought, onCancel }: ReplyContextHea
 
         <div className="flex-1 min-w-0 pb-2 space-y-1">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-xs flex-wrap">
-              <ProfileHoverCard user={replyToThought.author}>
-                <span className="font-bold text-foreground hover:text-brand transition-colors cursor-pointer">
-                  {replyToThought.author?.name || 'Auteur'}
-                </span>
-              </ProfileHoverCard>
-              {replyToThought.author?.isCertified && <CertifiedBadge />}
-              <ProfileHoverCard user={replyToThought.author}>
-                <span className="text-muted-foreground text-[11px] hover:text-brand transition-colors cursor-pointer">
-                  @
-                  {replyToThought.author?.username ||
-                    replyToThought.author?.subdomain ||
-                    'utilisateur'}
-                </span>
-              </ProfileHoverCard>
+            <div className="flex min-w-0 items-center gap-1.5 text-xs">
+              <UserIdentity
+                user={replyToThought.author}
+                size="sm"
+                avatar="none"
+                handle="inline"
+                interactive="preview"
+                fallbackName={t`Auteur`}
+              />
             </div>
             <Tooltip content={t`Annuler la réponse`}>
               <Button

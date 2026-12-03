@@ -88,6 +88,9 @@ export function ThoughtHeader({
           interactive="preview"
           onOpenProfile={onOpenProfile}
           fallbackName={t`Auteur`}
+          // Dans un en-tête de pensée, la pastille « Média » répète ce que
+          // le carré de l'avatar dit déjà, à côté du handle.
+          mediaTag={false}
           className="min-w-0"
         />
 

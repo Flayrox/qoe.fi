@@ -25,7 +25,7 @@ import {
 } from '@qoe/sdk';
 import { RepostPopover } from './social/RepostPopover';
 import { useRequireAuth } from './auth/AuthModalContext';
-import { CertifiedBadge } from './ui/CertifiedBadge';
+import { UserIdentity } from './ui/UserIdentity';
 import { SafeAvatar } from './SafeAvatar';
 import { SafeImage } from './SafeImage';
 import { ProfileHoverCard } from './social/ProfileHoverCard';
@@ -729,15 +729,22 @@ export function ArticleCard({
             </ProfileHoverCard>
             <div className="min-w-0 leading-tight">
               <div className="flex max-w-full items-center gap-1.5 text-left">
-                <ProfileHoverCard user={primaryAuthor} onOpenProfile={onOpenProfile} side="bottom">
-                  <span
-                    onClick={openProfile}
-                    className="truncate text-[15px] font-semibold tracking-[-0.02em] hover:underline cursor-pointer text-foreground dark:text-white"
-                  >
-                    {primaryName}
-                  </span>
-                </ProfileHoverCard>
-                {(primaryPerson?.isCertified || article.author.isCertified) && <CertifiedBadge />}
+                {/* La byline porte la certification de la même façon que le
+                    reste de l'application : un seul badge, une seule taille. */}
+                <UserIdentity
+                  user={{
+                    ...primaryAuthor,
+                    name: primaryName,
+                    isCertified: Boolean(primaryPerson?.isCertified || article.author.isCertified),
+                  }}
+                  size="md"
+                  avatar="none"
+                  handle="hidden"
+                  interactive="preview"
+                  onOpenProfile={onOpenProfile}
+                  fallbackName={t`Auteur`}
+                  nameClassName="text-[15px] font-semibold tracking-[-0.02em] text-foreground dark:text-white"
+                />
                 <span className="text-[11px] font-normal text-muted-foreground dark:text-white/60">
                   · {date}
                 </span>

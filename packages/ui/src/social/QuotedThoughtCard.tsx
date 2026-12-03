@@ -4,11 +4,9 @@ import React from 'react';
 import { cn } from '@qoe/utils';
 import { t } from '@lingui/core/macro';
 import { CornerDownRight } from 'lucide-react';
-import { SafeAvatar } from '../SafeAvatar';
 import { SafeImage } from '../SafeImage';
-import { CertifiedBadge } from '../ui/CertifiedBadge';
 import { TextParser } from '../ui/TextParser';
-import { ProfileHoverCard } from './ProfileHoverCard';
+import { UserIdentity } from '../ui/UserIdentity';
 import { QuotedArticleCard, type QuotedArticleData } from './QuotedArticleCard';
 import type { AnnotationCitation } from '../annotations/citation';
 import { getThoughtUrl } from '@qoe/config';
@@ -101,7 +99,6 @@ export function QuotedThoughtCard({
   // milieu d'une citation ne sont pas une identité.
   const publicHandle = author?.username || author?.subdomain || '';
   const authorHandle = publicHandle || author?.id?.slice(0, 8) || 'auteur';
-  const authorName = author?.name || (publicHandle ? `@${publicHandle}` : t`Auteur`);
 
   const content = post.content?.trim() ?? '';
   const innerThought = post.repost ?? null;
@@ -158,38 +155,23 @@ export function QuotedThoughtCard({
       )}
     >
       {/* Auteur du maillon — même identité que le reste de l'application :
-          SafeAvatar déduit le cercle d'une personne et le carré d'un média. */}
-      <div className="flex min-w-0 items-center gap-2">
-        <SafeAvatar
-          id={author?.id}
-          src={author?.logoUrl}
-          name={authorName}
-          username={authorHandle}
-          type={author?.type}
-          size={nested ? 18 : 24}
-          className={cn(nested ? 'border border-border/40' : 'border border-border/30')}
-        />
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          <ProfileHoverCard user={author} username={authorHandle}>
-            <span
-              className={cn(
-                'truncate font-bold text-foreground transition-colors hover:text-brand',
-                nested ? 'text-[11px]' : 'text-xs'
-              )}
-            >
-              {authorName}
-            </span>
-          </ProfileHoverCard>
-          {author?.isCertified && <CertifiedBadge />}
-          {publicHandle && (
-            <ProfileHoverCard user={author} username={publicHandle}>
-              <span className="truncate text-[11px] text-muted-foreground transition-colors hover:text-brand">
-                @{publicHandle}
-              </span>
-            </ProfileHoverCard>
-          )}
-        </div>
-      </div>
+          SafeAvatar déduit le cercle d'une personne et le carré d'un média,
+          et la certification vient du même badge que partout ailleurs. */}
+      <UserIdentity
+        user={{
+          id: author?.id,
+          name: author?.name,
+          username: publicHandle || undefined,
+          subdomain: author?.subdomain,
+          logoUrl: author?.logoUrl,
+          isCertified: author?.isCertified,
+          type: author?.type,
+        }}
+        size={nested ? 'xs' : 'sm'}
+        handle="inline"
+        interactive="preview"
+        fallbackName={t`Auteur`}
+      />
 
       {content && (
         <div

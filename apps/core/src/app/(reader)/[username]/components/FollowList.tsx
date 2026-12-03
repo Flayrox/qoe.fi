@@ -7,9 +7,8 @@ import { UserCheck, UserPlus, Users } from 'lucide-react';
 
 import { routes } from '@qoe/config/routes';
 import { cn } from '@qoe/utils';
-import { CertifiedBadge } from '@qoe/ui';
-import { Avatar } from '@qoe/ui/avatar';
 import { Button } from '@qoe/ui/button';
+import { UserIdentity } from '@qoe/ui/ui/UserIdentity';
 import {
   toggleFollowCreatorHomeAction as toggleFollowCreator,
   getFollowListAction,
@@ -228,25 +227,15 @@ export function FollowList({
               href={routes.feed.profile(actor.username || actor.id)}
               className="flex items-center gap-3 flex-1 min-w-0"
             >
-              <div className="relative shrink-0">
-                <Avatar name={actor.name || actor.username || '?'} src={actor.logoUrl} size="md" />
-                {actor.isCertified && (
-                  <div className="absolute -bottom-1 -right-1">
-                    <CertifiedBadge size={14} />
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate">
-                    {actor.name || actor.username || '?'}
-                  </p>
-                  {actor.isCertified && <CertifiedBadge size={13} />}
-                </div>
-                {actor.username && (
-                  <p className="text-xs text-muted-foreground truncate">@{actor.username}</p>
-                )}
-              </div>
+              {/* Une seule certification : elle était rendue deux fois (en
+                  pastille sur l'avatar puis à côté du nom, en 14 puis 13 px). */}
+              <UserIdentity
+                user={actor}
+                size="md"
+                handle="below"
+                interactive="inherit"
+                fallbackName={t`Utilisateur`}
+              />
             </Link>
 
             {isOwnProfile && tab === 'followers' ? (
