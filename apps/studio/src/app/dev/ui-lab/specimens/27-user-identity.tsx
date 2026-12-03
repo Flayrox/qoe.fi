@@ -184,7 +184,7 @@ export function UserIdentitySpecimen() {
       <Variant
         label="Le cas d’origine — une notification"
         kind="candidat"
-        hint="La donnée était déjà là (`sender_certified` est sélectionné côté Go, `isCertified` est typé dans le SDK) : seule la composition manquait. Le nom affiche désormais le même badge que partout ailleurs, sans ajouter de lien imbriqué dans la ligne."
+        hint="La donnée était déjà là (`sender_certified` est sélectionné côté Go, `isCertified` est typé dans le SDK) : seule la composition manquait. Le nom affiche désormais le même badge que partout ailleurs, sans ajouter de lien imbriqué dans la ligne. La pastille « Média » y est désactivée : mesurée à l’écran, elle coupait la phrase et poussait le texte à la ligne — le carré de l’avatar porte déjà la nature du compte."
       >
         <div className="overflow-hidden rounded-panel border border-border/50 bg-card">
           <NotificationItem notification={NOTIFICATION} />
@@ -194,7 +194,7 @@ export function UserIdentitySpecimen() {
               id: 'identity-notification-read',
               notificationIds: ['identity-notification-read'],
               isRead: true,
-              senders: [CAMILLE],
+              senders: [MEDIA],
               totalCount: 2,
             }}
           />
