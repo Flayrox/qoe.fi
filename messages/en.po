@@ -285,11 +285,11 @@ msgstr "{0} webhooks"
 msgid "{0}/{1} ce mois-ci"
 msgstr "{0}/{1} this month"
 
-#. placeholder {0}: Math.floor(diffInMinutes / 60)
+#. placeholder {0}: Math.floor(minutes / 60)
 msgid "{0}h"
 msgstr "{0}h"
 
-#. placeholder {0}: Math.floor(diffInMinutes / (60 * 24))
+#. placeholder {0}: Math.floor(minutes / (60 * 24))
 msgid "{0}j"
 msgstr "{0}d"
 
@@ -327,8 +327,8 @@ msgstr "{count} drafts pending"
 msgid "{days}j restant{0}"
 msgstr "{days}d left{0}"
 
-msgid "{diffInMinutes}m"
-msgstr "{diffInMinutes}m"
+#~ msgid "{diffInMinutes}m"
+#~ msgstr "{diffInMinutes}m"
 
 msgid "{failed} suppression(s) ont échoué."
 msgstr "{failed} deletion(s) failed."
@@ -343,6 +343,9 @@ msgstr "{label} copied."
 #. placeholder {0}: mins > 1 ? 's' : ''
 msgid "{mins} min restante{0}"
 msgstr "{mins} min left{0}"
+
+msgid "{minutes}m"
+msgstr "{minutes}m"
 
 msgid "{MOD} + Entrée pour enregistrer"
 msgstr "{MOD} + Enter to save"

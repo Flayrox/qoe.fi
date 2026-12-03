@@ -16,8 +16,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import { cn } from '@qoe/utils';
+import { routes } from '@qoe/config/routes';
 import { t } from '@lingui/core/macro';
 import { SafeAvatar } from '../SafeAvatar';
+import { RelativeTime } from '../ui/RelativeTime';
 import { ProfileHoverCard } from '../social/ProfileHoverCard';
 import { UserIdentity } from '../ui/UserIdentity';
 
@@ -244,25 +246,10 @@ export function NotificationItem({
     actionText = t`est désormais disponible !`;
   }
 
-  // Temps relatif
-  const dateObj = new Date(createdAt);
-  const now = new Date();
-  const diffInMinutes = Math.floor((now.getTime() - dateObj.getTime()) / 60000);
-  let timeAgo = t`à l'instant`;
-  if (diffInMinutes >= 60 * 24) {
-    timeAgo = t`${Math.floor(diffInMinutes / (60 * 24))}j`;
-  } else if (diffInMinutes >= 60) {
-    timeAgo = t`${Math.floor(diffInMinutes / 60)}h`;
-  } else if (diffInMinutes > 0) {
-    timeAgo = t`${diffInMinutes}m`;
-  }
-
   // Une demande d'abonnement n'est pas un follow accepté : elle a ses propres
   // actions et ne doit pas être rendue comme un simple lien de profil.
   if (followRequestId) {
-    const profileLink = firstSender?.username
-      ? `/${encodeURIComponent(firstSender.username.replace(/^@/, ''))}`
-      : '#';
+    const profileLink = firstSender?.username ? routes.feed.profile(firstSender.username) : '#';
     return (
       <div className={cn('block p-4 border-b border-border', !isRead && 'bg-primary/[0.04]')}>
         <div className="flex items-start gap-3">
@@ -321,7 +308,9 @@ export function NotificationItem({
               <span className="text-muted-foreground">
                 {t`vous a envoyé une demande d'abonnement`}
               </span>
-              <span className="text-xs text-muted-foreground ml-2">· {timeAgo}</span>
+              <span className="text-xs text-muted-foreground ml-2">
+                · <RelativeTime date={createdAt} />
+              </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
               {t`Acceptez pour voir ses contenus réservés à ses abonnés.`}
@@ -473,7 +462,9 @@ export function NotificationItem({
               </span>
             )}{' '}
             <span className="text-muted-foreground">{actionText}</span>
-            <span className="text-xs text-muted-foreground ml-2">· {timeAgo}</span>
+            <span className="text-xs text-muted-foreground ml-2">
+              · <RelativeTime date={createdAt} />
+            </span>
           </div>
 
           {/* Snippet du contenu ciblé */}
