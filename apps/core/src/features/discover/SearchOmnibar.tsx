@@ -13,8 +13,7 @@ import {
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
 import { Tooltip } from '@qoe/ui/tooltip';
-import { AuthorAvatar } from '@qoe/ui/ui/AuthorAvatar';
-import { CertifiedBadge } from '@qoe/ui/ui/CertifiedBadge';
+import { UserIdentity } from '@qoe/ui/ui/UserIdentity';
 import { routes } from '@qoe/config/routes';
 
 export interface SearchOmnibarProps {
@@ -247,17 +246,20 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
                       onClick={() => setIsOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs hover:bg-muted/60 transition-colors"
                     >
-                      <AuthorAvatar user={u} size="sm" showBadge={false} />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1">
-                          <span className="truncate font-semibold text-foreground">
-                            {u.name || t`Auteur`}
-                          </span>
-                          {u.isCertified && <CertifiedBadge size={12} />}
-                        </div>
-                        <span className="block truncate text-[11px] text-muted-foreground">
-                          @{u.username || handle}
-                        </span>
+                        <UserIdentity
+                          user={{
+                            id: u.id,
+                            name: u.name,
+                            username: u.username || handle,
+                            logoUrl: u.logoUrl,
+                            isCertified: u.isCertified,
+                          }}
+                          size="sm"
+                          handle="below"
+                          interactive="inherit"
+                          fallbackName={t`Auteur`}
+                        />
                       </div>
                     </Link>
                   );

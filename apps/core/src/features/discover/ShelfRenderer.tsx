@@ -8,8 +8,7 @@ import type { DiscoverShelf, DiscoverShelfKind } from '@qoe/sdk';
 import { Button } from '@qoe/ui/button';
 import { Carousel, CarouselItem } from '@qoe/ui/carousel';
 import { ArticleCard } from '@qoe/ui/cards';
-import { Avatar } from '@qoe/ui/avatar';
-import { CertifiedBadge } from '@qoe/ui/ui/CertifiedBadge';
+import { UserIdentity } from '@qoe/ui/ui/UserIdentity';
 import { routes } from '@qoe/config/routes';
 import { mapDiscoverArticleToCard, useDiscoverArticleActions } from './useDiscoverArticleActions';
 
@@ -111,19 +110,20 @@ function SuggestedCreatorsShelf({ shelf }: ShelfSectionProps) {
                 href={routes.feed.profile(handle)}
                 className="flex h-full flex-col justify-between gap-3 rounded-2xl border border-border/50 bg-card p-4 transition-colors hover:border-border/80 hover:bg-muted/30"
               >
-                <div className="flex items-start gap-3">
-                  <Avatar name={creator.name} src={creator.logoUrl} size="md" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1">
-                      <span className="truncate text-sm font-bold text-foreground">
-                        {creator.name}
-                      </span>
-                      {creator.isCertified && <CertifiedBadge size={14} />}
-                    </div>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      @{creator.username}
-                    </span>
-                  </div>
+                <div className="min-w-0">
+                  <UserIdentity
+                    user={{
+                      id: creator.id,
+                      name: creator.name,
+                      username: creator.username,
+                      subdomain: creator.subdomain,
+                      logoUrl: creator.logoUrl,
+                      isCertified: creator.isCertified,
+                    }}
+                    size="md"
+                    handle="below"
+                    interactive="inherit"
+                  />
                 </div>
 
                 {creator.heroText && (

@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
+import { t } from '@lingui/core/macro';
 import { cn } from '@qoe/utils';
-import { AuthorAvatar } from '@qoe/ui/ui/AuthorAvatar';
-import { CertifiedBadge } from '@qoe/ui/ui/CertifiedBadge';
+import { UserIdentity } from '@qoe/ui/ui/UserIdentity';
 import type { MentionSuggestion } from './types';
 
 interface MentionTypeaheadProps {
@@ -33,17 +33,23 @@ export function MentionTypeahead({ suggestions, selectedIndex, onSelect }: Menti
             >
               {item._type === 'profile' && (
                 <>
-                  <AuthorAvatar user={item} size="xs" showBadge={false} />
-                  <div className="flex flex-col min-w-0 flex-1">
-                    <div className="flex items-center gap-1">
-                      <span className="font-bold truncate text-foreground">
-                        {item.name || 'Auteur'}
-                      </span>
-                      {item.isCertified && <CertifiedBadge />}
-                    </div>
-                    <span className="text-[11px] truncate text-muted-foreground">
-                      @{item.username || item.subdomain}
-                    </span>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    {/* `none` : la ligne entière est déjà un clic de
+                        sélection — un aperçu de profil détournerait le
+                        clic avant l'insertion de la mention. */}
+                    <UserIdentity
+                      user={{
+                        id: item.id,
+                        name: item.name,
+                        username: item.username || item.subdomain,
+                        logoUrl: item.logoUrl,
+                        isCertified: item.isCertified,
+                      }}
+                      size="xs"
+                      handle="below"
+                      interactive="none"
+                      fallbackName={t`Auteur`}
+                    />
                   </div>
                 </>
               )}

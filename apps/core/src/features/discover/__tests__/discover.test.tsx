@@ -93,16 +93,25 @@ vi.mock('@qoe/ui/carousel', () => ({
   ),
 }));
 
-vi.mock('@qoe/ui/avatar', () => ({
-  Avatar: ({ name }: { name: string }) => <span data-testid="avatar">{name}</span>,
-}));
-
-vi.mock('@qoe/ui/ui/AuthorAvatar', () => ({
-  AuthorAvatar: () => <span data-testid="author-avatar" />,
-}));
-
-vi.mock('@qoe/ui/ui/CertifiedBadge', () => ({
-  CertifiedBadge: () => <span data-testid="certified-badge" />,
+// L'identité est un composant partagé : on mesure ce que la surface lui
+// transmet (nom, certification, handle, mode d'interaction), pas son rendu
+// interne — qui a ses propres tests dans @qoe/ui.
+vi.mock('@qoe/ui/ui/UserIdentity', () => ({
+  UserIdentity: ({
+    user,
+    handle,
+    interactive,
+  }: {
+    user?: { name?: string | null; username?: string | null; isCertified?: boolean };
+    handle?: string;
+    interactive?: string;
+  }) => (
+    <span data-testid="user-identity" data-interactive={interactive}>
+      <span data-testid="identity-name">{user?.name ?? user?.username ?? 'Utilisateur'}</span>
+      {user?.isCertified ? <span data-testid="certified-badge" /> : null}
+      {handle === 'below' ? <span data-testid="identity-handle">@{user?.username}</span> : null}
+    </span>
+  ),
 }));
 
 vi.mock('@qoe/ui/empty-state', () => ({
@@ -214,7 +223,7 @@ describe('ShelfRenderer & DiscoverShelves', () => {
     );
   });
 
-  it('rend une étagère suggested_creators avec Avatar, CertifiedBadge et lien profil', () => {
+  it('rend une étagère suggested_creators avec identité unifiée et lien profil', () => {
     const shelf: DiscoverShelf = {
       kind: 'suggested_creators',
       id: 'creators-1',
@@ -239,8 +248,11 @@ describe('ShelfRenderer & DiscoverShelves', () => {
     render(<ShelfRenderer shelf={shelf} />);
 
     expect(screen.getByText('Créateurs suggérés')).toBeTruthy();
-    expect(screen.getByTestId('avatar').textContent).toBe('Bob Martin');
+    expect(screen.getByTestId('identity-name').textContent).toBe('Bob Martin');
+    expect(screen.getByTestId('identity-handle').textContent).toBe('@bob');
     expect(screen.getByTestId('certified-badge')).toBeTruthy();
+    // La carte entière est le lien : l'identité ne doit pas en ajouter un.
+    expect(screen.getByTestId('user-identity').getAttribute('data-interactive')).toBe('inherit');
     const link = screen.getByRole('link');
     expect(link.getAttribute('href')).toBe('/u/bob');
   });

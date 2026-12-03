@@ -21,8 +21,7 @@ import type { QuotedArticleData } from '@qoe/ui';
 import { Button } from '@qoe/ui/button';
 import { ArticleCard } from '@qoe/ui/cards';
 import { Tooltip } from '@qoe/ui/tooltip';
-import { AuthorAvatar } from '@qoe/ui/ui/AuthorAvatar';
-import { CertifiedBadge } from '@qoe/ui/ui/CertifiedBadge';
+import { UserIdentity } from '@qoe/ui/ui/UserIdentity';
 import { getArticleUrl, routes } from '@qoe/config/routes';
 import { ThoughtCard } from '@/components/social/ThoughtCard';
 import {
@@ -217,17 +216,20 @@ export function SearchResultsView({ query }: SearchResultsViewProps) {
                     href={routes.feed.profile(u.slug || u.subdomain || u.id)}
                     className="group flex items-center gap-3 rounded-2xl border border-border/50 bg-card p-3 transition-colors hover:bg-muted/40"
                   >
-                    <AuthorAvatar user={u} size="md" showBadge={false} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1">
-                        <span className="truncate text-xs font-bold text-foreground transition-colors group-hover:text-primary">
-                          {u.name || t`Auteur`}
-                        </span>
-                        {u.isCertified && <CertifiedBadge />}
-                      </div>
-                      <span className="block truncate text-[11px] text-muted-foreground">
-                        @{u.slug || u.subdomain || u.id.slice(0, 8)}
-                      </span>
+                      <UserIdentity
+                        user={{
+                          id: u.id,
+                          name: u.name,
+                          username: u.slug || u.subdomain || u.id.slice(0, 8),
+                          logoUrl: u.logoUrl,
+                          isCertified: u.isCertified,
+                        }}
+                        size="md"
+                        handle="below"
+                        interactive="inherit"
+                        fallbackName={t`Auteur`}
+                      />
                       {u.heroText && (
                         <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground/80">
                           {u.heroText}
