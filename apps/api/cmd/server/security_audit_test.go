@@ -98,6 +98,7 @@ var publicRouteAllowlist = map[string]string{
 	"GET /v1/users/{username}/followers": "Liste publique des abonnés d'un créateur",
 	"GET /v1/users/{username}/following": "Liste publique des abonnements d'un créateur",
 	"GET /v1/users/{username}/posts":     "Publications publiques d'un créateur",
+	"GET /v1/users/{username}/replies":   "Réponses publiques d'un créateur (OptionalAuth)",
 
 	// ─── Publications tenant & résolutions publiques ────────────────────────
 	"GET /v1/publications/{slugOrId}/profile":               "Profil public d'une publication tenant",
@@ -128,6 +129,7 @@ var publicRouteAllowlist = map[string]string{
 	"GET /v1/posts/{id}/can-reply":     "Vérification droit de réponse post",
 	"GET /v1/posts/{id}/likes":         "Mentions 'j'aime' publiques d'un post",
 	"GET /v1/posts/{id}/quotes":        "Citations publiques d'un post",
+	"GET /v1/posts/{id}/replies":       "Réponses publiques d'un post (OptionalAuth)",
 	"GET /v1/posts/{id}/reposts":       "Repartages publics d'un post",
 	"GET /v1/posts/{id}/thread":        "Fil de discussion public d'un post",
 
