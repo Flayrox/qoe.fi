@@ -127,6 +127,7 @@ export interface ThoughtComposerProps {
   placeholder?: string;
   onPostCreated?: (post: ComposedPost) => void;
   onLoginRequired?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export const generateComposerUuid = (): string => {

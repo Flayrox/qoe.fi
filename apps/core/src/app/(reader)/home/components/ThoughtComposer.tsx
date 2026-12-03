@@ -46,6 +46,7 @@ export function ThoughtComposer({
   placeholder,
   onPostCreated,
   onLoginRequired,
+  onDirtyChange,
 }: ThoughtComposerProps) {
   const [quotedThought, setQuotedThought] = useState<ThoughtData | null>(initialQuotedThought);
   const [replyToThought, setReplyToThought] = useState<ThoughtData | null>(initialReplyToThought);
@@ -275,6 +276,14 @@ export function ThoughtComposer({
       textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
     }
   }, [postText, isComposerExpanded]);
+
+  useEffect(() => {
+    const dirty =
+      postText.trim().length > 0 ||
+      images.length > 0 ||
+      threadNodes.some((n) => n.text.trim().length > 0 || n.images.length > 0);
+    onDirtyChange?.(dirty);
+  }, [postText, images, threadNodes, onDirtyChange]);
 
   const loadDrafts = useCallback(async () => {
     setLoadingDrafts(true);
