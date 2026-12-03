@@ -77,6 +77,8 @@ export interface UserIdentityProps {
   onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   className?: string;
   nameClassName?: string;
+  /** Balise du nom : un en-tête de profil reste un `h1`, pas un `span`. */
+  nameAs?: 'span' | 'h1' | 'h2' | 'h3';
 }
 
 /**
@@ -136,6 +138,7 @@ export function UserIdentity({
   onClick,
   className,
   nameClassName,
+  nameAs: NameTag = 'span',
 }: UserIdentityProps) {
   const styles = SIZES[size] ?? SIZES.sm;
   const isMedia = user?.type === 'MEDIA';
@@ -158,7 +161,7 @@ export function UserIdentity({
     nameClassName
   );
 
-  const name = <span className={interactiveNameClass}>{displayName}</span>;
+  const name = <NameTag className={interactiveNameClass}>{displayName}</NameTag>;
 
   let nameNode: ReactNode = name;
   if (interactive === 'link') {

@@ -46,12 +46,12 @@ import {
   withShadowMutation,
 } from '@qoe/sdk';
 import {
-  CertifiedBadge,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   ShareMenu,
+  UserIdentity,
   type QuotedArticleData,
 } from '@qoe/ui';
 
@@ -464,10 +464,17 @@ export function ProfileView({
             {/* User Identity */}
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold text-foreground leading-none">
-                  {user.name}
-                </h1>
-                {user.isCertified && <CertifiedBadge size={16} />}
+                {/* Le nom reste un vrai `h1` : seule la composition (badge,
+                    repli, taille) est partagée avec le reste du produit. */}
+                <UserIdentity
+                  user={user}
+                  size="lg"
+                  avatar="none"
+                  handle="hidden"
+                  interactive="none"
+                  nameAs="h1"
+                  nameClassName="text-xl sm:text-2xl font-bold leading-none"
+                />
                 {isPrivate && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                     <Lock className="h-3 w-3" />
