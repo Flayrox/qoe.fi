@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T16:56:14.356Z",
+  "generatedAt": "2026-12-03T17:17:25.229Z",
   "total": 458,
   "signals": {
     "primitivesNeverImported": 0,
@@ -34,7 +34,7 @@
           "path": "packages/ui/src/primitives/avatar/avatar.tsx",
           "lines": 177,
           "source": "primitives",
-          "usages": 4
+          "usages": 3
         },
         {
           "name": "badge",
@@ -404,7 +404,7 @@
           "path": "packages/ui/src/ui/AuthorAvatar.tsx",
           "lines": 6,
           "source": "ui",
-          "usages": 8
+          "usages": 5
         },
         {
           "name": "BentoPlateau",
@@ -425,7 +425,7 @@
           "path": "packages/ui/src/ui/CertifiedBadge.tsx",
           "lines": 23,
           "source": "ui",
-          "usages": 14
+          "usages": 9
         },
         {
           "name": "color-picker",
@@ -593,7 +593,7 @@
           "path": "packages/ui/src/ui/UserIdentity.tsx",
           "lines": 291,
           "source": "ui",
-          "usages": 1
+          "usages": 6
         }
       ]
     },
@@ -772,7 +772,7 @@
         {
           "name": "NotificationItem",
           "path": "packages/ui/src/notifications/NotificationItem.tsx",
-          "lines": 496,
+          "lines": 502,
           "source": "ui",
           "usages": 1
         },
@@ -830,7 +830,7 @@
           "path": "packages/ui/src/primitives/avatar/avatar.tsx",
           "lines": 177,
           "source": "ui",
-          "usages": 4
+          "usages": 3
         },
         {
           "name": "badge",
@@ -1313,7 +1313,7 @@
           "path": "packages/ui/src/social/ProfileHoverCard.tsx",
           "lines": 532,
           "source": "ui",
-          "usages": 16
+          "usages": 15
         },
         {
           "name": "QuotedArticleCard",
@@ -1374,7 +1374,7 @@
         {
           "name": "ThoughtHeader",
           "path": "packages/ui/src/social/ThoughtHeader.tsx",
-          "lines": 153,
+          "lines": 156,
           "source": "ui",
           "usages": 1
         },
