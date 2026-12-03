@@ -3,8 +3,7 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { cn } from '@qoe/utils';
-import { ProfileHoverCard } from './ProfileHoverCard';
-import { CertifiedBadge } from '../ui/CertifiedBadge';
+import { UserIdentity } from '../ui/UserIdentity';
 import { EntityActionMenu } from './EntityActionMenu';
 import { getThoughtUrl } from '@qoe/config';
 
@@ -70,23 +69,27 @@ export function ThoughtHeader({
   return (
     <div className={cn('flex items-center justify-between font-sans select-none', className)}>
       <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-        <ProfileHoverCard user={author} onOpenProfile={onOpenProfile}>
-          <span
-            className={cn(
-              'font-semibold text-foreground hover:text-brand transition-colors cursor-pointer truncate',
-              isFocus ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'
-            )}
-          >
-            {author.name || t`Auteur`}
-          </span>
-        </ProfileHoverCard>
-
-        {author.isCertified && <CertifiedBadge />}
-        <ProfileHoverCard user={author} onOpenProfile={onOpenProfile}>
-          <span className="text-xs text-muted-foreground hover:text-brand transition-colors cursor-pointer truncate">
-            @{authorHandle}
-          </span>
-        </ProfileHoverCard>
+        {/* Une seule identité : le nom, la certification et le handle
+            viennent du même composant que les notifications et la
+            recherche. `preview` : la carte de survol porte le clic vers le
+            profil, comme l'ancien couple nom + handle. */}
+        <UserIdentity
+          user={{
+            id: author.id,
+            name: author.name,
+            username: authorHandle,
+            logoUrl: author.logoUrl,
+            isCertified: author.isCertified,
+            type: author.type,
+          }}
+          size={isFocus ? 'lg' : 'md'}
+          avatar="none"
+          handle="inline"
+          interactive="preview"
+          onOpenProfile={onOpenProfile}
+          fallbackName={t`Auteur`}
+          className="min-w-0"
+        />
 
         {!isFocus && createdAt && (
           <>
