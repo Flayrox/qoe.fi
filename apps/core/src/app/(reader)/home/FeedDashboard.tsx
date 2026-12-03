@@ -27,6 +27,10 @@ import {
 } from '@qoe/ui';
 import { useFeedImpressionTracker } from '@qoe/analytics';
 import { ArticleCard } from '@qoe/ui/cards';
+import {
+  FeedItemContextHeader,
+  type FeedContextActor,
+} from '@/components/social/FeedItemContextHeader';
 import { ThoughtFeedSlice } from './components/ThoughtFeedSlice';
 import { VirtualizedFeedList } from '@/components/feed/VirtualizedFeedList';
 import { RealtimeFeedPill } from '@/components/feed/RealtimeFeedPill';
@@ -155,6 +159,10 @@ interface Article {
     end: number;
     sha: string;
   } | null;
+  why?: string;
+  reason?: FeedItemContract['reason'];
+  reasonRepost?: { by: FeedContextActor; at?: string } | null;
+  repostedBy?: FeedContextActor[];
 }
 
 type FeedItem = Article | FeedItemContract;
@@ -904,6 +912,9 @@ export function FeedDashboard({
                             );
 
                           if (isFeedItem(article)) {
+                            const handleOpenProfile = (username: string) => {
+                              router.push(routes.feed.profile(username));
+                            };
                             return (
                               <ImpressionWrapper
                                 key={article.id ?? article.post.id}
@@ -911,14 +922,27 @@ export function FeedDashboard({
                                 itemId={article.id ?? article.post.id}
                                 position={idx}
                               >
+                                <FeedItemContextHeader
+                                  reasonRepost={
+                                    (
+                                      article as {
+                                        reasonRepost?: { by: FeedContextActor; at?: string } | null;
+                                      }
+                                    ).reasonRepost
+                                  }
+                                  repostedBy={
+                                    (article as { repostedBy?: FeedContextActor[] }).repostedBy
+                                  }
+                                  why={article.why ?? article.post.why}
+                                  currentUserId={dbUser?.id || null}
+                                  onOpenProfile={handleOpenProfile}
+                                />
                                 <ThoughtFeedSlice
                                   item={article}
                                   currentUserId={dbUser?.id || null}
                                   onOpenPost={handleOpenPost}
                                   onOpenArticle={handleOpenArticle}
-                                  onOpenProfile={(username) => {
-                                    router.push(routes.feed.profile(username));
-                                  }}
+                                  onOpenProfile={handleOpenProfile}
                                   onDeletePost={handleDeletePost}
                                   onHidePost={dbUser ? handleHidePost : undefined}
                                 />
@@ -936,6 +960,16 @@ export function FeedDashboard({
                                 (article as { isDiscovery?: boolean }).isDiscovery === true
                               }
                             >
+                              <FeedItemContextHeader
+                                reason={article.reason}
+                                reasonRepost={article.reasonRepost}
+                                repostedBy={article.repostedBy}
+                                why={article.why}
+                                currentUserId={dbUser?.id || null}
+                                onOpenProfile={(username) => {
+                                  router.push(routes.feed.profile(username));
+                                }}
+                              />
                               <ArticleCard
                                 article={
                                   article as never as React.ComponentProps<
