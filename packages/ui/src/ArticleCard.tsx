@@ -739,7 +739,6 @@ export function ArticleCard({
                   }}
                   size="md"
                   avatar="none"
-                  handle="hidden"
                   interactive="preview"
                   onOpenProfile={onOpenProfile}
                   fallbackName={t`Auteur`}

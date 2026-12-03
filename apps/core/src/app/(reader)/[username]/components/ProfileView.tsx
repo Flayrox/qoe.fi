@@ -470,7 +470,6 @@ export function ProfileView({
                   user={user}
                   size="lg"
                   avatar="none"
-                  handle="hidden"
                   interactive="none"
                   nameAs="h1"
                   nameClassName="text-xl sm:text-2xl font-bold leading-none"

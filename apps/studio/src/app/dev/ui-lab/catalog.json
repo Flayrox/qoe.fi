@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-03T17:17:25.229Z",
-  "total": 458,
+  "generatedAt": "2026-12-03T17:43:05.244Z",
+  "total": 459,
   "signals": {
     "primitivesNeverImported": 0,
-    "primitivesTotal": 28,
+    "primitivesTotal": 29,
     "rawButtons": 0,
     "rawButtonFiles": 0,
     "nativeSelectFiles": 0,
@@ -34,7 +34,7 @@
           "path": "packages/ui/src/primitives/avatar/avatar.tsx",
           "lines": 177,
           "source": "primitives",
-          "usages": 3
+          "usages": 2
         },
         {
           "name": "badge",
@@ -425,7 +425,7 @@
           "path": "packages/ui/src/ui/CertifiedBadge.tsx",
           "lines": 23,
           "source": "ui",
-          "usages": 9
+          "usages": 6
         },
         {
           "name": "color-picker",
@@ -526,6 +526,13 @@
           "usages": 4
         },
         {
+          "name": "RelativeTime",
+          "path": "packages/ui/src/ui/RelativeTime.tsx",
+          "lines": 45,
+          "source": "ui",
+          "usages": 1
+        },
+        {
           "name": "sheet",
           "path": "packages/ui/src/ui/sheet.tsx",
           "lines": 71,
@@ -591,9 +598,9 @@
         {
           "name": "UserIdentity",
           "path": "packages/ui/src/ui/UserIdentity.tsx",
-          "lines": 291,
+          "lines": 289,
           "source": "ui",
-          "usages": 6
+          "usages": 11
         }
       ]
     },
@@ -604,7 +611,7 @@
         {
           "name": "ArticleCard",
           "path": "packages/ui/src/ArticleCard.tsx",
-          "lines": 940,
+          "lines": 946,
           "source": "ui",
           "usages": 0
         },
@@ -772,7 +779,7 @@
         {
           "name": "NotificationItem",
           "path": "packages/ui/src/notifications/NotificationItem.tsx",
-          "lines": 502,
+          "lines": 488,
           "source": "ui",
           "usages": 1
         },
@@ -830,7 +837,7 @@
           "path": "packages/ui/src/primitives/avatar/avatar.tsx",
           "lines": 177,
           "source": "ui",
-          "usages": 3
+          "usages": 2
         },
         {
           "name": "badge",
@@ -1208,7 +1215,7 @@
           "path": "packages/ui/src/SafeAvatar.tsx",
           "lines": 161,
           "source": "ui",
-          "usages": 37
+          "usages": 36
         },
         {
           "name": "SafeImage",
@@ -1313,7 +1320,7 @@
           "path": "packages/ui/src/social/ProfileHoverCard.tsx",
           "lines": 532,
           "source": "ui",
-          "usages": 15
+          "usages": 13
         },
         {
           "name": "QuotedArticleCard",
@@ -1325,7 +1332,7 @@
         {
           "name": "QuotedThoughtCard",
           "path": "packages/ui/src/social/QuotedThoughtCard.tsx",
-          "lines": 286,
+          "lines": 268,
           "source": "ui",
           "usages": 2
         },
@@ -1799,7 +1806,7 @@
         {
           "name": "PersonCard",
           "path": "packages/ui/src/templates/blocks/PersonCard.tsx",
-          "lines": 260,
+          "lines": 244,
           "source": "ui",
           "usages": 2
         },

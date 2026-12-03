@@ -288,10 +288,8 @@ export function NotificationItem({
 
             <div className="text-sm text-foreground">
               {/* Une seule identité, y compris ici : le nom porte la
-                  certification comme partout ailleurs. La pastille « Média »
-                  est désactivée : dans une phrase, elle coupait la lecture et
-                  poussait le texte à la ligne — le carré de l'avatar dit déjà
-                  la nature du compte. */}
+                  certification comme partout ailleurs. Pas de pastille
+                  « Média » : dans une phrase, elle coupait la lecture. */}
               <UserIdentity
                 user={firstSender}
                 size="xs"
@@ -300,7 +298,6 @@ export function NotificationItem({
                 interactive={firstSender?.username ? 'link' : 'none'}
                 href={firstSender?.username ? profileLink : undefined}
                 fallbackName={t`Un utilisateur`}
-                mediaTag={false}
                 onClick={() => {
                   if (!isRead) onMarkRead?.(notificationIds);
                 }}
@@ -444,8 +441,7 @@ export function NotificationItem({
           <div className="text-sm text-foreground">
             {/* `inherit` : la ligne entière est déjà une ancre, le nom
                 n'ajoute ni lien imbriqué ni second arrêt de tabulation —
-                mais il montre enfin la certification. Pas de pastille
-                « Média » ici non plus : la ligne est une phrase. */}
+                mais il montre enfin la certification. */}
             <UserIdentity
               user={firstSender}
               size="xs"
@@ -453,7 +449,6 @@ export function NotificationItem({
               handle="hidden"
               interactive="inherit"
               fallbackName={t`Un utilisateur`}
-              mediaTag={false}
             />
             {otherSendersCount > 0 && (
               <span className="text-muted-foreground">

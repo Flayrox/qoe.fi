@@ -113,14 +113,15 @@ describe('UserIdentity', () => {
     expect(screen.queryByTestId('preview-trigger')).toBeNull();
   });
 
-  it('réserve la pastille Média aux comptes média', () => {
-    const { rerender } = render(<UserIdentity user={ADA} />);
+  it('ne montre la pastille Média que sur demande explicite', () => {
+    const { rerender } = render(<UserIdentity user={{ ...ADA, type: 'MEDIA' }} />);
+    // Défaut : une byline ou une phrase ne porte pas la pastille.
     expect(screen.queryByText('Média')).toBeNull();
 
-    rerender(<UserIdentity user={{ ...ADA, type: 'MEDIA' }} />);
+    rerender(<UserIdentity user={{ ...ADA, type: 'MEDIA' }} mediaTag />);
     expect(screen.getByText('Média')).toBeTruthy();
 
-    rerender(<UserIdentity user={{ ...ADA, type: 'MEDIA' }} mediaTag={false} />);
+    rerender(<UserIdentity user={ADA} mediaTag />);
     expect(screen.queryByText('Média')).toBeNull();
   });
 

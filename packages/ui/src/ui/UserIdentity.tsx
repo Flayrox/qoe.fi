@@ -68,12 +68,14 @@ export interface UserIdentityProps {
   /** Cible du nom en mode `link`. */
   href?: string;
   onOpenProfile?: (handle: string) => void;
-  /** Pastille « Média » : la nature du compte fait partie de l'identité. */
+  /**
+   * Pastille « Média », désactivée par défaut : dans une byline, une phrase
+   * ou une liste dense, elle alourdit plus qu'elle n'informe (le carré de
+   * l'avatar dit déjà la nature du compte). Opt-in pour les vues de gestion.
+   */
   mediaTag?: boolean;
   /** Nom de repli quand la donnée est absente. */
   fallbackName?: string;
-  /** Texte court après le nom (horodatage, « et 2 autres »…). */
-  meta?: ReactNode;
   onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   className?: string;
   nameClassName?: string;
@@ -132,9 +134,8 @@ export function UserIdentity({
   interactive = 'none',
   href,
   onOpenProfile,
-  mediaTag = true,
+  mediaTag = false,
   fallbackName,
-  meta,
   onClick,
   className,
   nameClassName,
@@ -282,12 +283,6 @@ export function UserIdentity({
 
         {handleMode === 'below' && handleNode}
       </span>
-
-      {meta && (
-        <span className="shrink-0 text-muted-foreground" data-user-identity-meta>
-          {meta}
-        </span>
-      )}
     </span>
   );
 }

@@ -229,13 +229,7 @@ export function FollowList({
             >
               {/* Une seule certification : elle était rendue deux fois (en
                   pastille sur l'avatar puis à côté du nom, en 14 puis 13 px). */}
-              <UserIdentity
-                user={actor}
-                size="md"
-                handle="below"
-                interactive="inherit"
-                fallbackName={t`Utilisateur`}
-              />
+              <UserIdentity user={actor} size="md" handle="below" interactive="inherit" />
             </Link>
 
             {isOwnProfile && tab === 'followers' ? (

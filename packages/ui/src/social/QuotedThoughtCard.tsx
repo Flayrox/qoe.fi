@@ -94,9 +94,9 @@ export function QuotedThoughtCard({
 
   const nested = depth > 0;
   const author = post.author;
-  // Le handle public sert à la fois d'affichage et de destination. Un compte
-  // sans nom ni handle garde un libellé neutre : huit caractères d'UUID au
-  // milieu d'une citation ne sont pas une identité.
+  // Le handle public sert de destination ; l'affichage et le repli sont
+  // décidés par `UserIdentity`. Un compte sans nom ni handle garde un
+  // libellé neutre : huit caractères d'UUID ne sont pas une identité.
   const publicHandle = author?.username || author?.subdomain || '';
   const authorHandle = publicHandle || author?.id?.slice(0, 8) || 'auteur';
 

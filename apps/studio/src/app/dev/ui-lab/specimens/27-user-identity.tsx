@@ -107,9 +107,9 @@ export function UserIdentitySpecimen() {
       </Variant>
 
       <Variant
-        label="Nature du compte — la forme et la pastille disent la même chose"
+        label="Nature du compte — la forme dit le média, la pastille est opt-in"
         kind="candidat"
-        hint="La forme vient de `SafeAvatar` (rond = personne, carré = média), la pastille de l’identité : les deux ne peuvent plus se contredire, et `pronouns` a déjà sa place dans la donnée."
+        hint="La forme vient de `SafeAvatar` (rond = personne, carré = média). La pastille n’apparaît que sur demande (`mediaTag`) : bylines et phrases ne la portent pas, les vues de gestion peuvent la rallumer."
       >
         <div className="grid gap-4">
           <Row label="personne">
@@ -120,6 +120,9 @@ export function UserIdentitySpecimen() {
           </Row>
           <Row label="média">
             <UserIdentity user={MEDIA} size="md" handle="below" />
+          </Row>
+          <Row label="média (gestion)">
+            <UserIdentity user={MEDIA} size="md" handle="below" mediaTag />
           </Row>
           <Row label="repli">
             <UserIdentity user={ANON} size="md" />
@@ -184,7 +187,7 @@ export function UserIdentitySpecimen() {
       <Variant
         label="Le cas d’origine — une notification"
         kind="candidat"
-        hint="La donnée était déjà là (`sender_certified` est sélectionné côté Go, `isCertified` est typé dans le SDK) : seule la composition manquait. Le nom affiche désormais le même badge que partout ailleurs, sans ajouter de lien imbriqué dans la ligne. La pastille « Média » y est désactivée : mesurée à l’écran, elle coupait la phrase et poussait le texte à la ligne — le carré de l’avatar porte déjà la nature du compte."
+        hint="La donnée était déjà là (`sender_certified` est sélectionné côté Go, `isCertified` est typé dans le SDK) : seule la composition manquait. Le nom affiche désormais le même badge que partout ailleurs, sans ajouter de lien imbriqué dans la ligne. La pastille « Média » y est absente, comme partout par défaut : mesurée à l’écran, elle coupait la phrase et poussait le texte à la ligne — le carré de l’avatar porte déjà la nature du compte."
       >
         <div className="overflow-hidden rounded-panel border border-border/50 bg-card">
           <NotificationItem notification={NOTIFICATION} />
