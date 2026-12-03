@@ -357,3 +357,66 @@ func TestDiscover_DBIntegration(t *testing.T) {
 		t.Fatal("Shelves ne doit jamais être nil")
 	}
 }
+
+type memCache struct {
+	data map[string]string
+	sets int
+}
+
+func (m *memCache) Get(_ context.Context, key string) (string, error) {
+	v, ok := m.data[key]
+	if !ok {
+		return "", errors.New("miss")
+	}
+	return v, nil
+}
+
+func (m *memCache) Set(_ context.Context, key, value string, _ time.Duration) error {
+	if m.data == nil {
+		m.data = map[string]string{}
+	}
+	m.data[key] = value
+	m.sets++
+	return nil
+}
+
+func TestBuild_CacheHitAndSkipEmpty(t *testing.T) {
+	calls := 0
+	store := &mockStore{
+		popularFn: func(context.Context, string, bool, int) ([]ArticleHit, error) {
+			calls++
+			return []ArticleHit{{ID: "c1", Title: "Cached Article"}}, nil
+		},
+	}
+	cache := &memCache{}
+	svc := NewServiceWithDeps(store, nil, nil)
+	svc.SetCache(cache)
+
+	// 1er appel : miss -> peuple le cache
+	res1, err := svc.Build(context.Background(), "")
+	if err != nil || len(res1.Shelves) != 1 || calls != 1 || cache.sets != 1 {
+		t.Fatalf("1er appel inattendu: res=%+v err=%v calls=%d sets=%d", res1, err, calls, cache.sets)
+	}
+
+	// 2e appel : hit -> ne rappelle pas le store
+	res2, err := svc.Build(context.Background(), "")
+	if err != nil || len(res2.Shelves) != 1 || res2.Shelves[0].Articles[0].ID != "c1" || calls != 1 {
+		t.Fatalf("2e appel (hit cache) inattendu: res=%+v err=%v calls=%d", res2, err, calls)
+	}
+
+	// Réponse vide -> ne doit PAS être mise en cache
+	emptyStore := &mockStore{
+		popularFn: func(context.Context, string, bool, int) ([]ArticleHit, error) {
+			return nil, nil
+		},
+	}
+	emptyCache := &memCache{}
+	emptySvc := NewServiceWithDeps(emptyStore, nil, nil)
+	emptySvc.SetCache(emptyCache)
+	if _, err := emptySvc.Build(context.Background(), "u1"); err != nil {
+		t.Fatalf("Build vide: %v", err)
+	}
+	if emptyCache.sets != 0 {
+		t.Fatalf("une réponse vide ne doit pas être cachée (sets=%d)", emptyCache.sets)
+	}
+}

@@ -493,6 +493,7 @@ func newRouter(d RouterDeps) *chi.Mux {
 	// Découverte modulaire (/v1/discover) : étagères parallèles avec
 	// dégradation gracieuse, déduplication et auth optionnelle.
 	discoverSvc := discover.NewService(pool, homeSvc)
+	discoverSvc.SetRedisCache(rc)
 	discoverHandler := discover.NewHandler(discoverSvc)
 
 	r.With(auth.OptionalAuth).Group(func(pub chi.Router) {

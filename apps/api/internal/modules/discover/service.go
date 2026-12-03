@@ -2,12 +2,14 @@ package discover
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/qoefi/api/internal/modules/home"
+	"github.com/redis/go-redis/v9"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -16,14 +18,55 @@ const (
 	defaultShelfLimit      = 10
 	defaultCreatorsLimit   = 6
 	maxTopicCarousels      = 2
+	cacheAnonTTL           = 5 * time.Minute
+	cacheUserTTL           = 2 * time.Minute
+	cacheOpTimeout         = 200 * time.Millisecond
 )
+
+// Cache est l'interface minimale de cache JSON utilisée par Service.
+type Cache interface {
+	Get(ctx context.Context, key string) (string, error)
+	Set(ctx context.Context, key string, value string, ttl time.Duration) error
+}
+
+type redisCacheAdapter struct {
+	client *redis.Client
+}
+
+func (a *redisCacheAdapter) Get(ctx context.Context, key string) (string, error) {
+	return a.client.Get(ctx, key).Result()
+}
+
+func (a *redisCacheAdapter) Set(ctx context.Context, key string, value string, ttl time.Duration) error {
+	return a.client.Set(ctx, key, value, ttl).Err()
+}
 
 // Service orchestre les providers d'étagères pour GET /v1/discover.
 type Service struct {
 	store           Store
 	trends          TrendsProvider
 	creators        CreatorsProvider
+	cache           Cache
 	providerTimeout time.Duration
+}
+
+// SetRedisCache branche un cache Redis optionnel sur GET /v1/discover.
+func (s *Service) SetRedisCache(rc *redis.Client) {
+	if rc != nil {
+		s.cache = &redisCacheAdapter{client: rc}
+	}
+}
+
+// SetCache branche un cache injectable (tests unitaires).
+func (s *Service) SetCache(c Cache) {
+	s.cache = c
+}
+
+func discoverCacheKeyAndTTL(viewerID string) (string, time.Duration) {
+	if viewerID == "" {
+		return "discover:v1:anon", cacheAnonTTL
+	}
+	return "discover:v1:user:" + viewerID, cacheUserTTL
 }
 
 // NewService construit le service de découverte branché sur Postgres et home.Service.
@@ -55,6 +98,19 @@ func NewServiceWithDeps(store Store, trends TrendsProvider, creators CreatorsPro
 // Build assemble les étagères de découverte en parallèle avec timeout borné,
 // dégradation gracieuse par provider et déduplication inter-étagères.
 func (s *Service) Build(ctx context.Context, viewerID string) (DiscoverResponse, error) {
+	if s.cache != nil {
+		key, _ := discoverCacheKeyAndTTL(viewerID)
+		cctx, cancel := context.WithTimeout(ctx, cacheOpTimeout)
+		raw, err := s.cache.Get(cctx, key)
+		cancel()
+		if err == nil && raw != "" {
+			var cached DiscoverResponse
+			if uerr := json.Unmarshal([]byte(raw), &cached); uerr == nil && len(cached.Shelves) > 0 {
+				return cached, nil
+			}
+		}
+	}
+
 	var (
 		outOfBubbleShelf *Shelf
 		becauseShelf     *Shelf
@@ -233,7 +289,17 @@ func (s *Service) Build(ctx context.Context, viewerID string) (DiscoverResponse,
 		shelves = append(shelves, *creatorsShelf)
 	}
 
-	return DiscoverResponse{Shelves: shelves}, nil
+	resp := DiscoverResponse{Shelves: shelves}
+	if s.cache != nil && len(shelves) > 0 {
+		if raw, err := json.Marshal(resp); err == nil {
+			key, ttl := discoverCacheKeyAndTTL(viewerID)
+			cctx, cancel := context.WithTimeout(ctx, cacheOpTimeout)
+			_ = s.cache.Set(cctx, key, string(raw), ttl)
+			cancel()
+		}
+	}
+
+	return resp, nil
 }
 
 func (s *Service) resolveTopics(ctx context.Context) []string {
