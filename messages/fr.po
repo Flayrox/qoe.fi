@@ -1613,6 +1613,9 @@ msgstr "Approuver et publier cet article ?"
 msgid "Appuyez sur"
 msgstr "Appuyez sur"
 
+msgid "Appuyez sur Entrée pour rechercher « {trimmedDraft} »"
+msgstr "Appuyez sur Entrée pour rechercher « {trimmedDraft} »"
+
 msgid "Arborescence"
 msgstr "Arborescence"
 
@@ -2073,6 +2076,9 @@ msgstr "Aucune publication trouvée avec ce domaine ou sous-domaine."
 
 msgid "Aucune recommandation configurée"
 msgstr "Aucune recommandation configurée"
+
+msgid "Aucune recommandation disponible pour le moment"
+msgstr "Aucune recommandation disponible pour le moment"
 
 msgid "Aucune réponse publiée pour le moment."
 msgstr "Aucune réponse publiée pour le moment."
@@ -2927,6 +2933,9 @@ msgstr "Clé API révoquée."
 msgid "Clé API rotatée avec succès"
 msgstr "Clé API rotatée avec succès"
 
+msgid "Clé copiée"
+msgstr "Clé copiée"
+
 msgid "Clé copiée dans le presse-papiers."
 msgstr "Clé copiée dans le presse-papiers."
 
@@ -3148,6 +3157,9 @@ msgstr "Compte"
 msgid "Compte & sécurité"
 msgstr "Compte & sécurité"
 
+msgid "compte certifié"
+msgstr "compte certifié"
+
 msgid "Compte perdu"
 msgstr "Compte perdu"
 
@@ -3337,6 +3349,9 @@ msgstr "Contenu réservé aux abonnés payants"
 
 msgid "Continuer"
 msgstr "Continuer"
+
+msgid "Continuer à écrire"
+msgstr "Continuer à écrire"
 
 msgid "Continuer d'éditer"
 msgstr "Continuer d'éditer"
@@ -3731,8 +3746,11 @@ msgstr "Découpage Zero-Leak côté serveur : teaser + CTA vers l'offre payante.
 msgid "Découverte"
 msgstr "Découverte"
 
-msgid "Découvrez des conversations sur qoefi"
-msgstr "Découvrez des conversations sur qoefi"
+msgid "Découverte hors de votre bulle"
+msgstr "Découverte hors de votre bulle"
+
+#~ msgid "Découvrez des conversations sur qoefi"
+#~ msgstr "Découvrez des conversations sur qoefi"
 
 msgid "Découvrir"
 msgstr "Découvrir"
@@ -5051,6 +5069,10 @@ msgstr "Estompe élégamment le haut et le bas de la vue"
 msgid "et"
 msgstr "et"
 
+#. placeholder {0}: reposters.length - 1
+msgid "et {0} autres ont repartagé"
+msgstr "et {0} autres ont repartagé"
+
 #. placeholder {0}: otherSendersCount > 1 ? 's' : ''
 msgid "et {otherSendersCount} autre{0}"
 msgstr "et {otherSendersCount} autre{0}"
@@ -5066,6 +5088,9 @@ msgstr "et {remainingCount} autres"
 
 msgid "et {remainingCount} autres personnes que vous suivez"
 msgstr "et {remainingCount} autres personnes que vous suivez"
+
+msgid "et 1 autre ont repartagé"
+msgstr "et 1 autre ont repartagé"
 
 msgid "Étape {step}/4"
 msgstr "Étape {step}/4"
@@ -5283,6 +5308,9 @@ msgstr "Fichier ré-encodé, sans métadonnées."
 msgid "Fichier tronqué : seule une partie des lignes a été analysée."
 msgstr "Fichier tronqué : seule une partie des lignes a été analysée."
 
+msgid "Fil d'Ariane"
+msgstr "Fil d'Ariane"
+
 msgid "Fil de discussion publié !"
 msgstr "Fil de discussion publié !"
 
@@ -5402,6 +5430,9 @@ msgstr "France"
 
 msgid "Galerie"
 msgstr "Galerie"
+
+msgid "Garder en brouillon"
+msgstr "Garder en brouillon"
 
 msgid "Gardez cette clé confidentielle dans vos variables d'environnement serveur. Ne l'exposez jamais dans du code client JavaScript ou sur un dépôt public."
 msgstr "Gardez cette clé confidentielle dans vos variables d'environnement serveur. Ne l'exposez jamais dans du code client JavaScript ou sur un dépôt public."
@@ -5912,8 +5943,8 @@ msgstr "Impossible de charger vos publications. Réessayez dans un instant."
 msgid "Impossible de citer ce passage"
 msgstr "Impossible de citer ce passage"
 
-msgid "Impossible de copier dans le presse-papiers."
-msgstr "Impossible de copier dans le presse-papiers."
+#~ msgid "Impossible de copier dans le presse-papiers."
+#~ msgstr "Impossible de copier dans le presse-papiers."
 
 msgid "Impossible de copier le lien."
 msgstr "Impossible de copier le lien."
@@ -5939,6 +5970,9 @@ msgstr "Impossible de générer l’export."
 msgid "Impossible de gérer ce mot masqué."
 msgstr "Impossible de gérer ce mot masqué."
 
+msgid "Impossible de liker cet article"
+msgstr "Impossible de liker cet article"
+
 msgid "Impossible de lire ce fichier CSV."
 msgstr "Impossible de lire ce fichier CSV."
 
@@ -5947,6 +5981,9 @@ msgstr "Impossible de lire l’image."
 
 msgid "Impossible de lire vos facteurs pour le moment : la vérification ne peut pas être proposée. Vos facteurs existants ne sont pas en cause — réessayez dans un instant."
 msgstr "Impossible de lire vos facteurs pour le moment : la vérification ne peut pas être proposée. Vos facteurs existants ne sont pas en cause — réessayez dans un instant."
+
+msgid "Impossible de mettre à jour le favori"
+msgstr "Impossible de mettre à jour le favori"
 
 msgid "Impossible de modifier l'épinglage."
 msgstr "Impossible de modifier l'épinglage."
@@ -5989,6 +6026,9 @@ msgstr "Impossible de rejoindre le média."
 
 msgid "Impossible de repartager la pensée."
 msgstr "Impossible de repartager la pensée."
+
+msgid "Impossible de reposter cet article"
+msgstr "Impossible de reposter cet article"
 
 msgid "Impossible de restaurer le fil."
 msgstr "Impossible de restaurer le fil."
@@ -7884,6 +7924,9 @@ msgstr "Nouvelle connexion détectée"
 msgid "Nouvelle formule"
 msgstr "Nouvelle formule"
 
+msgid "Nouvelle pensée"
+msgstr "Nouvelle pensée"
+
 msgid "Nouvelle pensée ajoutée au fil."
 msgstr "Nouvelle pensée ajoutée au fil."
 
@@ -8005,8 +8048,8 @@ msgstr "ou avec votre adresse email"
 msgid "ou cliquez pour choisir un fichier CSV"
 msgstr "ou cliquez pour choisir un fichier CSV"
 
-msgid "ou un identifiant d'auteur."
-msgstr "ou un identifiant d'auteur."
+#~ msgid "ou un identifiant d'auteur."
+#~ msgstr "ou un identifiant d'auteur."
 
 msgid "Oui"
 msgstr "Oui"
@@ -8178,6 +8221,10 @@ msgstr "Paramètres de l'article enregistrés."
 
 msgid "Paramètres enregistrés."
 msgstr "Paramètres enregistrés."
+
+#. placeholder {0}: shelf.anchor.title
+msgid "Parce que vous avez aimé « {0} »"
+msgstr "Parce que vous avez aimé « {0} »"
 
 msgid "Parcourir les annotations de l’article"
 msgstr "Parcourir les annotations de l’article"
@@ -8693,8 +8740,8 @@ msgstr "Préserve votre texte exact tel que vous l'aviez laissé ({0} mots), san
 msgid "Préservez votre attention (Filtre Zen)"
 msgstr "Préservez votre attention (Filtre Zen)"
 
-msgid "Presse-papiers indisponible"
-msgstr "Presse-papiers indisponible"
+#~ msgid "Presse-papiers indisponible"
+#~ msgstr "Presse-papiers indisponible"
 
 msgid "Prêt à lancer ton espace ?"
 msgstr "Prêt à lancer ton espace ?"
@@ -8755,6 +8802,9 @@ msgstr "Profil personnel"
 
 msgid "Profil public"
 msgstr "Profil public"
+
+msgid "Profils"
+msgstr "Profils"
 
 #. placeholder {0}: users.length
 msgid "Profils ({0})"
@@ -9025,6 +9075,9 @@ msgstr "Quitter sans enregistrer"
 msgid "Quitter sans enregistrer ?"
 msgstr "Quitter sans enregistrer ?"
 
+msgid "Quitter sans publier ?"
+msgstr "Quitter sans publier ?"
+
 msgid "Quota IA du mois épuisé — il revient le mois prochain."
 msgstr "Quota IA du mois épuisé — il revient le mois prochain."
 
@@ -9147,6 +9200,9 @@ msgstr "Recherche, résumés"
 
 msgid "Recherche…"
 msgstr "Recherche…"
+
+msgid "Rechercher"
+msgstr "Rechercher"
 
 msgid "Rechercher : compte perdu, confirmation, désabonnement…"
 msgstr "Rechercher : compte perdu, confirmation, désabonnement…"
@@ -9662,8 +9718,8 @@ msgstr "Retour à la présentation"
 msgid "Retour au feed"
 msgstr "Retour au feed"
 
-msgid "Retour aux analytics"
-msgstr "Retour aux analytics"
+#~ msgid "Retour aux analytics"
+#~ msgstr "Retour aux analytics"
 
 msgid "Retour aux articles"
 msgstr "Retour aux articles"
@@ -9840,8 +9896,8 @@ msgstr "Saisissez les 6 chiffres affichés par votre application."
 msgid "Saisissez un code pour confirmer ce facteur resté non vérifié."
 msgstr "Saisissez un code pour confirmer ce facteur resté non vérifié."
 
-msgid "Saisissez un mot-clé, un hashtag comme"
-msgstr "Saisissez un mot-clé, un hashtag comme"
+#~ msgid "Saisissez un mot-clé, un hashtag comme"
+#~ msgstr "Saisissez un mot-clé, un hashtag comme"
 
 msgid "Saisissez votre mot de passe actuel pour confirmer."
 msgstr "Saisissez votre mot de passe actuel pour confirmer."
@@ -10366,6 +10422,9 @@ msgstr "Suggestion appliquée."
 msgid "Suggestions de filtres anti-bruit"
 msgstr "Suggestions de filtres anti-bruit"
 
+msgid "Suggestions de recherche"
+msgstr "Suggestions de recherche"
+
 msgid "Suisse"
 msgstr "Suisse"
 
@@ -10405,6 +10464,9 @@ msgstr "Sujet et contenu requis"
 
 msgid "Sujets d'exploration"
 msgstr "Sujets d'exploration"
+
+msgid "Sujets tendance"
+msgstr "Sujets tendance"
 
 msgid "Super administrateur"
 msgstr "Super administrateur"
@@ -11312,6 +11374,9 @@ msgstr "Utiliser mon compte Qoefi"
 msgid "Utiliser une autre adresse email"
 msgstr "Utiliser une autre adresse email"
 
+msgid "Utilisez la barre de recherche ci-dessus pour explorer les articles, pensées et auteurs sur qoefi."
+msgstr "Utilisez la barre de recherche ci-dessus pour explorer les articles, pensées et auteurs sur qoefi."
+
 msgid "Utilisez une application TOTP pour renforcer votre connexion."
 msgstr "Utilisez une application TOTP pour renforcer votre connexion."
 
@@ -11554,6 +11619,9 @@ msgstr "Voir moins de contenu comme ça"
 msgid "Voir moins de contenu comme ça ?"
 msgstr "Voir moins de contenu comme ça ?"
 
+msgid "Voir tous les résultats pour « {trimmedDraft} »"
+msgstr "Voir tous les résultats pour « {trimmedDraft} »"
+
 msgid "Voir tout"
 msgstr "Voir tout"
 
@@ -11795,6 +11863,9 @@ msgstr "vous ont mentionné"
 
 msgid "Vous pouvez ajouter jusqu'à 4 images maximum par post."
 msgstr "Vous pouvez ajouter jusqu'à 4 images maximum par post."
+
+msgid "Vous pouvez conserver votre texte en brouillon pour le reprendre plus tard, ou le supprimer définitivement."
+msgstr "Vous pouvez conserver votre texte en brouillon pour le reprendre plus tard, ou le supprimer définitivement."
 
 msgid "Vous pouvez continuer à écrire et publier normalement. Aucun email n’est envoyé aux abonnés du fait d’un import."
 msgstr "Vous pouvez continuer à écrire et publier normalement. Aucun email n’est envoyé aux abonnés du fait d’un import."
