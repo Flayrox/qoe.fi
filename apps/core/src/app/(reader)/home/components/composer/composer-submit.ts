@@ -57,7 +57,8 @@ export async function buildThoughtsPayload(
   finalNodes: ThreadNode[],
   quotedArticleId: string | null,
   quotedExcerpt: string | null,
-  onProgress: (message: string) => void
+  onProgress: (message: string) => void,
+  repostId: string | null = null
 ) {
   const thoughtsPayload = [];
 
@@ -89,6 +90,7 @@ export async function buildThoughtsPayload(
       imageUrl: imagePayload,
       quotedArticleId: i === 0 ? quotedArticleId : null,
       quotedExcerpt: i === 0 ? quotedExcerpt : null,
+      repostId: i === 0 ? repostId : null,
       attachments: attachmentPayload,
       triggerWarning:
         node.isTriggerWarning && node.triggerWarning.trim() ? node.triggerWarning.trim() : null,

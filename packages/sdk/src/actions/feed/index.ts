@@ -217,6 +217,7 @@ export const createThoughtThreadAction = safeAction<
       attachments?: Array<{ url: string; type?: string; altText?: string; order?: number }>;
       quotedArticleId?: string | null;
       quotedExcerpt?: string | null;
+      repostId?: string | null;
       triggerWarning?: string | null;
       poll?: { options: string[]; durationHours?: number } | null;
     }>;
@@ -272,6 +273,7 @@ export const createThoughtThreadAction = safeAction<
         attachments: t.attachments ?? [],
         quotedArticleId: t.quotedArticleId || null,
         quotedExcerpt: t.quotedExcerpt || null,
+        repostId: t.repostId || null,
         triggerWarning: t.triggerWarning || null,
         poll: t.poll ?? null,
         isDraft: isDraft ?? false,

@@ -195,13 +195,13 @@ export function ThoughtComposer({
 
   // Sauvegarde automatique des brouillons locaux de fils.
   useEffect(() => {
-    if (threadNodes.length <= 1 && !postText.trim() && images.length === 0) {
-      return;
-    }
     // La feuille de brouillons lit ce même store pour sa prévisualisation et
     // pour « Restaurer le fil » : tant qu'elle est ouverte, on n'écrit pas,
     // sinon l'utilisateur peut voir un brouillon et en restaurer un autre.
     if (isDraftsOpen) {
+      return;
+    }
+    if (threadNodes.length <= 1 && !postText.trim() && images.length === 0) {
       return;
     }
     const timer = setTimeout(() => {
@@ -374,9 +374,15 @@ export function ThoughtComposer({
     }
     const val = e.target.value;
     setPostText(val);
-    localStorage.setItem('qoe_thought_draft', val);
     if (val.trim()) {
+      localStorage.setItem('qoe_thought_draft', val);
       setIsComposerExpanded(true);
+    } else {
+      localStorage.removeItem('qoe_thought_draft');
+      localStorage.removeItem('qoe_micro_post_draft');
+      if (threadNodes.length <= 1 && images.length === 0) {
+        localStorage.removeItem(LOCAL_THREAD_DRAFT_KEY);
+      }
     }
     checkMentionTrigger(val, e.target.selectionStart || val.length);
   };
@@ -475,7 +481,8 @@ export function ThoughtComposer({
         finalNodes,
         quotedArticle?.id || null,
         quotedExcerpt?.trim() || null,
-        setSubmitProgress
+        setSubmitProgress,
+        quotedThought?.id || null
       );
 
       setSubmitProgress(
