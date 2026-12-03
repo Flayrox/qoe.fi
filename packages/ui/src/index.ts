@@ -229,6 +229,14 @@ export {
   type ImageEditorShape,
 } from './ui/ImageEditorDialog';
 export { CertifiedBadge, type CertifiedBadgeProps } from './ui/CertifiedBadge';
+export {
+  UserIdentity,
+  type UserIdentityProps,
+  type UserIdentityData,
+  type UserIdentitySize,
+  type UserIdentityInteractive,
+  type UserIdentityHandle,
+} from './ui/UserIdentity';
 export { CookieConsentBanner, CookiePreferencesCenter } from './legal/CookieConsentBanner';
 export { CookiePreferencesButton } from './legal/CookiePreferencesButton';
 export { AnalyticsNotice } from './legal/AnalyticsNotice';

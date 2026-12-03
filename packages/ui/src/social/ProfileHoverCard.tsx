@@ -51,6 +51,12 @@ export interface ProfileHoverCardProps {
   align?: 'start' | 'center' | 'end';
   sideOffset?: number;
   isBlocked?: boolean;
+  /**
+   * Arrêt de tabulation du déclencheur. `-1` pour une identité composée
+   * dont un lien interne (ou l'ancre parente) porte déjà le focus : sans
+   * cela, un nom cliquable créait deux arrêts pour un seul geste.
+   */
+  triggerTabIndex?: number;
 }
 
 // ── In-Memory client cache for resolved profiles ────────────────────
@@ -92,6 +98,7 @@ export function ProfileHoverCard({
   align = 'start',
   sideOffset = 6,
   isBlocked: isBlockedProp = false,
+  triggerTabIndex = 0,
 }: ProfileHoverCardProps) {
   const handle =
     propUsername || user?.username || user?.subdomain || user?.id?.slice(0, 8) || 'user';
@@ -384,8 +391,10 @@ export function ProfileHoverCard({
       <HoverCardTrigger
         render={
           <span
-            tabIndex={0}
-            aria-label={name}
+            tabIndex={triggerTabIndex}
+            // Un déclencheur non focusable n'a pas besoin d'un nom propre :
+            // son contenu visible (ou le lien interne) le porte déjà.
+            aria-label={triggerTabIndex < 0 ? undefined : name}
             data-profile-hover-trigger
             onClick={handleTriggerClick}
             onPointerDown={(event) => {

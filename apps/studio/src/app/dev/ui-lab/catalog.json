@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-26T18:02:26.292Z",
-  "total": 456,
+  "generatedAt": "2026-12-03T16:56:14.356Z",
+  "total": 458,
   "signals": {
     "primitivesNeverImported": 0,
-    "primitivesTotal": 27,
+    "primitivesTotal": 28,
     "rawButtons": 0,
     "rawButtonFiles": 0,
     "nativeSelectFiles": 0,
@@ -34,7 +34,7 @@
           "path": "packages/ui/src/primitives/avatar/avatar.tsx",
           "lines": 177,
           "source": "primitives",
-          "usages": 2
+          "usages": 4
         },
         {
           "name": "badge",
@@ -69,7 +69,7 @@
           "path": "packages/ui/src/primitives/button/button.tsx",
           "lines": 205,
           "source": "primitives",
-          "usages": 215
+          "usages": 217
         },
         {
           "name": "callout",
@@ -90,7 +90,7 @@
           "path": "packages/ui/src/primitives/carousel/carousel.tsx",
           "lines": 180,
           "source": "primitives",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "checkbox",
@@ -181,7 +181,7 @@
           "path": "packages/ui/src/primitives/empty-state/empty-state.tsx",
           "lines": 77,
           "source": "primitives",
-          "usages": 5
+          "usages": 6
         },
         {
           "name": "field-error",
@@ -391,7 +391,7 @@
           "path": "packages/ui/src/primitives/tooltip/tooltip.tsx",
           "lines": 90,
           "source": "primitives",
-          "usages": 34
+          "usages": 35
         }
       ]
     },
@@ -404,7 +404,7 @@
           "path": "packages/ui/src/ui/AuthorAvatar.tsx",
           "lines": 6,
           "source": "ui",
-          "usages": 7
+          "usages": 8
         },
         {
           "name": "BentoPlateau",
@@ -425,7 +425,7 @@
           "path": "packages/ui/src/ui/CertifiedBadge.tsx",
           "lines": 23,
           "source": "ui",
-          "usages": 11
+          "usages": 14
         },
         {
           "name": "color-picker",
@@ -572,7 +572,7 @@
           "path": "packages/ui/src/ui/toast.tsx",
           "lines": 77,
           "source": "ui",
-          "usages": 80
+          "usages": 81
         },
         {
           "name": "tooltip",
@@ -587,6 +587,13 @@
           "lines": 90,
           "source": "ui",
           "usages": 4
+        },
+        {
+          "name": "UserIdentity",
+          "path": "packages/ui/src/ui/UserIdentity.tsx",
+          "lines": 291,
+          "source": "ui",
+          "usages": 1
         }
       ]
     },
@@ -765,7 +772,7 @@
         {
           "name": "NotificationItem",
           "path": "packages/ui/src/notifications/NotificationItem.tsx",
-          "lines": 482,
+          "lines": 496,
           "source": "ui",
           "usages": 1
         },
@@ -823,7 +830,7 @@
           "path": "packages/ui/src/primitives/avatar/avatar.tsx",
           "lines": 177,
           "source": "ui",
-          "usages": 2
+          "usages": 4
         },
         {
           "name": "badge",
@@ -858,7 +865,7 @@
           "path": "packages/ui/src/primitives/button/button.tsx",
           "lines": 205,
           "source": "ui",
-          "usages": 215
+          "usages": 217
         },
         {
           "name": "callout",
@@ -879,7 +886,7 @@
           "path": "packages/ui/src/primitives/carousel/carousel.tsx",
           "lines": 180,
           "source": "ui",
-          "usages": 0
+          "usages": 1
         },
         {
           "name": "checkbox",
@@ -970,7 +977,7 @@
           "path": "packages/ui/src/primitives/empty-state/empty-state.tsx",
           "lines": 77,
           "source": "ui",
-          "usages": 5
+          "usages": 6
         },
         {
           "name": "field-error",
@@ -1180,7 +1187,7 @@
           "path": "packages/ui/src/primitives/tooltip/tooltip.tsx",
           "lines": 90,
           "source": "ui",
-          "usages": 34
+          "usages": 35
         },
         {
           "name": "locale",
@@ -1201,7 +1208,7 @@
           "path": "packages/ui/src/SafeAvatar.tsx",
           "lines": 161,
           "source": "ui",
-          "usages": 36
+          "usages": 37
         },
         {
           "name": "SafeImage",
@@ -1304,9 +1311,9 @@
         {
           "name": "ProfileHoverCard",
           "path": "packages/ui/src/social/ProfileHoverCard.tsx",
-          "lines": 523,
+          "lines": 532,
           "source": "ui",
-          "usages": 15
+          "usages": 16
         },
         {
           "name": "QuotedArticleCard",
@@ -2887,6 +2894,13 @@
           "usages": null
         },
         {
+          "name": "FeedItemContextHeader",
+          "path": "apps/core/src/components/social/FeedItemContextHeader.tsx",
+          "lines": 159,
+          "source": "core",
+          "usages": null
+        },
+        {
           "name": "HiddenReplyNotice",
           "path": "apps/core/src/components/social/HiddenReplyNotice.tsx",
           "lines": 119,
@@ -2931,7 +2945,7 @@
         {
           "name": "SearchFeed",
           "path": "apps/core/src/components/social/SearchFeed.tsx",
-          "lines": 563,
+          "lines": 16,
           "source": "core",
           "usages": null
         },

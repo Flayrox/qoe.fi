@@ -33,6 +33,7 @@ import { IconsSpecimen } from './specimens/23-icons';
 import { StructureSpecimen } from './specimens/24-structure';
 import { FeedbackSpecimen } from './specimens/25-feedback';
 import { CarouselSpecimen } from './specimens/26-carousel';
+import { UserIdentitySpecimen } from './specimens/27-user-identity';
 
 const SPECIMENS = [
   {
@@ -381,6 +382,22 @@ const SPECIMENS = [
     notes:
       'Zéro dépendance externe : CSS scroll-snap + ResizeObserver pour activer dynamiquement Précédent et Suivant.',
     Component: CarouselSpecimen,
+  },
+  {
+    id: '27-user-identity',
+    index: '27',
+    title: 'Identité — le nom, la certification et l’aperçu',
+    question:
+      'Le nom d’une personne est la donnée la plus répétée du produit, et la seule qu’on recomposait dans chaque surface : badge de 12, 13, 14 ou 16 px, six replis différents, et la certification oubliée dès qu’une nouvelle liste apparaissait. Une seule composition peut-elle rendre ces oublis impossibles ?',
+    sources: [
+      'packages/ui/src/ui/UserIdentity.tsx',
+      'packages/ui/src/ui/CertifiedBadge.tsx',
+      'packages/ui/src/social/ProfileHoverCard.tsx',
+      'packages/ui/src/notifications/NotificationItem.tsx',
+    ],
+    notes:
+      'Le cas d’origine est monté pour de vrai : une notification dont la certification n’apparaissait qu’au survol. Aucune donnée réseau, aucun compte — les identités pointent vers les assets locaux.',
+    Component: UserIdentitySpecimen,
   },
 ];
 

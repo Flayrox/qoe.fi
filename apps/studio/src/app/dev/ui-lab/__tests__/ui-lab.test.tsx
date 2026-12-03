@@ -35,6 +35,8 @@ vi.mock('../specimens/22-image-editor', () => ({ ImageEditorSpecimen: () => null
 vi.mock('../specimens/23-icons', () => ({ IconsSpecimen: () => null }));
 vi.mock('../specimens/24-structure', () => ({ StructureSpecimen: () => null }));
 vi.mock('../specimens/25-feedback', () => ({ FeedbackSpecimen: () => null }));
+vi.mock('../specimens/26-carousel', () => ({ CarouselSpecimen: () => null }));
+vi.mock('../specimens/27-user-identity', () => ({ UserIdentitySpecimen: () => null }));
 
 import type { Catalog } from '../catalog-types';
 import { UiLab } from '../ui-lab';

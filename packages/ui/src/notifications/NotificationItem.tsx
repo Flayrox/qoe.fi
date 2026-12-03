@@ -19,6 +19,7 @@ import { cn } from '@qoe/utils';
 import { t } from '@lingui/core/macro';
 import { SafeAvatar } from '../SafeAvatar';
 import { ProfileHoverCard } from '../social/ProfileHoverCard';
+import { UserIdentity } from '../ui/UserIdentity';
 
 export type GroupedNotificationLike = {
   id: string;
@@ -299,15 +300,20 @@ export function NotificationItem({
             </div>
 
             <div className="text-sm text-foreground">
-              <Link
-                href={profileLink}
+              {/* Une seule identité, y compris ici : le nom porte la
+                  certification comme partout ailleurs. */}
+              <UserIdentity
+                user={firstSender}
+                size="xs"
+                avatar="none"
+                handle="hidden"
+                interactive={firstSender?.username ? 'link' : 'none'}
+                href={firstSender?.username ? profileLink : undefined}
+                fallbackName={t`Un utilisateur`}
                 onClick={() => {
                   if (!isRead) onMarkRead?.(notificationIds);
                 }}
-                className="font-semibold text-foreground hover:underline"
-              >
-                {firstSender?.name || firstSender?.username || t`Un utilisateur`}
-              </Link>{' '}
+              />{' '}
               <span className="text-muted-foreground">
                 {t`vous a envoyé une demande d'abonnement`}
               </span>
@@ -443,9 +449,17 @@ export function NotificationItem({
 
           {/* Description de l'action */}
           <div className="text-sm text-foreground">
-            <span className="font-semibold text-foreground">
-              {firstSender?.name || firstSender?.username || t`Un utilisateur`}
-            </span>
+            {/* `inherit` : la ligne entière est déjà une ancre, le nom
+                n'ajoute ni lien imbriqué ni second arrêt de tabulation —
+                mais il montre enfin la certification. */}
+            <UserIdentity
+              user={firstSender}
+              size="xs"
+              avatar="none"
+              handle="hidden"
+              interactive="inherit"
+              fallbackName={t`Un utilisateur`}
+            />
             {otherSendersCount > 0 && (
               <span className="text-muted-foreground">
                 {' '}
