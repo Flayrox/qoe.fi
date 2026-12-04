@@ -15,6 +15,7 @@
 --    citation d'article, jamais les deux.
 -- =====================================================================
 
+-- +goose NO TRANSACTION
 -- +goose Up
 SET lock_timeout = '3s';
 
@@ -33,7 +34,7 @@ END $$;
 -- +goose StatementEnd
 
 -- Index partiel : la colonne est nulle pour l'immense majorité des posts.
-CREATE INDEX IF NOT EXISTS "Post_rootArticleId_createdAt_idx"
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "Post_rootArticleId_createdAt_idx"
     ON "Post" ("rootArticleId", "createdAt")
     WHERE "rootArticleId" IS NOT NULL;
 
@@ -118,5 +119,5 @@ ALTER TABLE "Notification"
 ALTER TABLE "Post" DROP CONSTRAINT IF EXISTS "Post_content_root_exclusive";
 DELETE FROM "Post" WHERE "rootArticleId" IS NOT NULL;
 ALTER TABLE "Post" DROP CONSTRAINT IF EXISTS "Post_rootArticleId_fkey";
-DROP INDEX IF EXISTS "Post_rootArticleId_createdAt_idx";
+DROP INDEX CONCURRENTLY IF EXISTS "Post_rootArticleId_createdAt_idx";
 ALTER TABLE "Post" DROP COLUMN IF EXISTS "rootArticleId";
