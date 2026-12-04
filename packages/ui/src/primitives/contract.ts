@@ -115,10 +115,16 @@ export const DISABLED =
 
 /**
  * Icônes : elles suivent la densité du contrôle et ne cassent jamais
- * l'alignement du texte. On cible les `svg` plutôt que d'imposer une prop
- * `icon` — les composants restent composables (`<Button><Plus />Ajouter</Button>`).
+ * l'alignement du texte. On cible le `svg` **direct** plutôt que d'imposer
+ * une prop `icon` — les composants restent composables
+ * (`<Button><Plus />Ajouter</Button>`).
+ *
+ * Le 14 px par défaut vit dans `base.css` sous un `:where()` (spécificité 0) :
+ * une classe explicite sur le SVG (`size-4`, `w-3`, `sm:w-[18px]`…) gagne
+ * toujours. Un logo ou une icône enveloppée dans un `<div>` n'est donc plus
+ * écrasé par le bouton. Les icônes composées gardent leur propre taille.
  */
-export const ICON_SLOT = '[&_svg]:size-3.5 [&_svg]:shrink-0';
+export const ICON_SLOT = 'qoe-icon-slot [&>svg]:shrink-0';
 
 /**
  * Échelle d'icônes — quatre pas, alignés sur les densités de contrôle.

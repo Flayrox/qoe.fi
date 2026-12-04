@@ -67,13 +67,14 @@ export function RepostPopover({
               e.stopPropagation();
             }}
             className={cn(
-              'gap-1.5 group/repost [&_svg]:size-4',
+              'gap-1.5 group/repost',
               reposted ? 'text-success-text font-semibold' : 'hover:text-success-text',
               disabled && 'cursor-not-allowed opacity-50',
               triggerClass
             )}
             title={titleText}
             aria-label={t`Repartager`}
+            aria-pressed={reposted}
           >
             <motion.div whileTap={{ scale: 1.25 }} transition={{ duration: 0.15 }}>
               <Repeat

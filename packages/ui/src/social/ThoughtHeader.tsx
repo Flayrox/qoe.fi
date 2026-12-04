@@ -116,6 +116,7 @@ export function ThoughtHeader({
               e.stopPropagation();
               onFollowToggle(e);
             }}
+            aria-pressed={isFollowingAuthor}
             className={cn(
               'rounded-full px-3 text-xs font-semibold shadow-sm hover:scale-[1.02]',
               isFollowingAuthor && 'text-muted-foreground'

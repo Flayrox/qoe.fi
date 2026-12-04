@@ -415,6 +415,7 @@ export function MinimalCraftShell({
                         type="button"
                         variant="link"
                         onClick={() => setActiveDropdownCatId(isDropdownOpen ? null : item.id)}
+                        aria-expanded={isDropdownOpen}
                         className={cn(
                           'select-none gap-1 text-xs font-medium tracking-tight sm:text-[13px]',
                           isActive

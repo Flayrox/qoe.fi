@@ -524,6 +524,7 @@ export function ColorPicker({
                       type="button"
                       variant="link"
                       aria-label={`${preset.name} (${preset.hex})`}
+                      aria-pressed={isSelected}
                       onClick={() => {
                         const hex = normalizeHexColor(preset.hex);
                         if (hex) {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T22:11:48.175Z",
+  "generatedAt": "2026-12-04T22:24:39.014Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
@@ -440,7 +440,7 @@
         {
           "name": "color-picker",
           "path": "packages/ui/src/ui/color-picker.tsx",
-          "lines": 566,
+          "lines": 567,
           "source": "ui",
           "usages": 2
         },
@@ -817,7 +817,7 @@
         {
           "name": "OnboardingFlow",
           "path": "packages/ui/src/onboarding/OnboardingFlow.tsx",
-          "lines": 746,
+          "lines": 758,
           "source": "ui",
           "usages": 2
         },
@@ -1370,7 +1370,7 @@
         {
           "name": "RepostPopover",
           "path": "packages/ui/src/social/RepostPopover.tsx",
-          "lines": 117,
+          "lines": 118,
           "source": "ui",
           "usages": 2
         },
@@ -1384,7 +1384,7 @@
         {
           "name": "ThoughtActions",
           "path": "packages/ui/src/social/ThoughtActions.tsx",
-          "lines": 191,
+          "lines": 192,
           "source": "ui",
           "usages": 1
         },
@@ -1405,7 +1405,7 @@
         {
           "name": "ThoughtHeader",
           "path": "packages/ui/src/social/ThoughtHeader.tsx",
-          "lines": 159,
+          "lines": 160,
           "source": "ui",
           "usages": 1
         },
@@ -1697,7 +1697,7 @@
         {
           "name": "MinimalCraftShell",
           "path": "packages/ui/src/templates/archetypes/minimal/MinimalCraftShell.tsx",
-          "lines": 595,
+          "lines": 596,
           "source": "ui",
           "usages": 0
         },
@@ -1746,7 +1746,7 @@
         {
           "name": "ArticleStreamBlock",
           "path": "packages/ui/src/templates/blocks/ArticleStreamBlock.tsx",
-          "lines": 742,
+          "lines": 744,
           "source": "ui",
           "usages": 2
         },

@@ -39,6 +39,17 @@
   @view-transition {
     navigation: auto;
   }
+
+  /* Dimension par défaut d'une icône de bouton.
+   *
+   * Le sélecteur est volontairement dans `:where()` (spécificité 0) : une
+   * classe explicite portée par le SVG (`size-4`, `w-3`, `sm:w-[18px]`…) gagne
+   * toujours. Le bouton ne dimensionne que son enfant direct, jamais un logo
+   * ou une icône composée à l'intérieur d'un wrapper. */
+  :where(.qoe-icon-slot) > :where(svg) {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
 }
 
 ::view-transition-group(app-sidebar) {

@@ -430,6 +430,7 @@ export function ArticleStreamBlock({
                             type="button"
                             variant="link"
                             onClick={() => setSelectedCategory('all')}
+                            aria-pressed={selectedCategory === 'all'}
                             className={cn(
                               'rounded-full px-3 py-1 text-xs font-medium',
                               selectedCategory === 'all'
@@ -448,6 +449,7 @@ export function ArticleStreamBlock({
                                 type="button"
                                 variant="link"
                                 onClick={() => setSelectedCategory(cat)}
+                                aria-pressed={isActive}
                                 className={cn(
                                   'rounded-full px-3 py-1 text-xs font-medium',
                                   isActive

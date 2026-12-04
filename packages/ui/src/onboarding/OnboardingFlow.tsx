@@ -338,6 +338,7 @@ export function OnboardingFlow({
                             block
                             onClick={() => handleToggleMacro(cat)}
                             aria-expanded={isSelected}
+                            aria-pressed={isSelected}
                             className="justify-between gap-0 p-3.5 text-left"
                           >
                             <div className="flex items-center gap-2.5">
@@ -393,6 +394,7 @@ export function OnboardingFlow({
                                           e.stopPropagation();
                                           handleToggleSubtopic(sub.id);
                                         }}
+                                        aria-pressed={isSubSelected}
                                         className={cn(
                                           'gap-1 rounded-full px-2.5 text-[11px] font-sans [&_svg]:size-2.5',
                                           !isSubSelected &&
@@ -485,6 +487,12 @@ export function OnboardingFlow({
                               variant={isFollowed ? 'soft' : 'solid'}
                               tone={isFollowed ? 'neutral' : 'brand'}
                               onClick={() => handleToggleCreator(creator.id)}
+                              aria-label={
+                                isFollowed
+                                  ? t`Ne plus suivre ${String(creator.name || creator.slug || '')}`
+                                  : t`Suivre ${String(creator.name || creator.slug || '')}`
+                              }
+                              aria-pressed={isFollowed}
                               className="shrink-0"
                             >
                               {isFollowed ? (
@@ -517,6 +525,7 @@ export function OnboardingFlow({
                             type="button"
                             variant="link"
                             onClick={() => handleToggleMutedWord(suggestion)}
+                            aria-pressed={isMuted}
                             className={cn(
                               'gap-1.5 rounded-full border px-3 py-1.5 text-xs [&_svg]:size-3',
                               isMuted
@@ -571,6 +580,7 @@ export function OnboardingFlow({
                           type="button"
                           variant="link"
                           onClick={() => setAgeRange(opt.value)}
+                          aria-pressed={ageRange === opt.value}
                           className={cn(
                             'justify-center truncate whitespace-nowrap rounded-xl border p-2 text-center text-xs',
                             ageRange === opt.value
@@ -595,6 +605,7 @@ export function OnboardingFlow({
                           type="button"
                           variant="link"
                           onClick={() => setGender(opt.value)}
+                          aria-pressed={gender === opt.value}
                           className={cn(
                             'justify-center truncate whitespace-nowrap rounded-xl border p-2 text-center text-xs',
                             gender === opt.value
@@ -636,6 +647,7 @@ export function OnboardingFlow({
                             type="button"
                             variant="link"
                             onClick={() => handleToggleReadingLanguage(lang.code)}
+                            aria-pressed={selected}
                             className={cn(
                               'gap-1 rounded-full border px-3 py-1.5 text-xs [&_svg]:size-3',
                               selected

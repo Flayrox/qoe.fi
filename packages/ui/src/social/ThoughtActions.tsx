@@ -124,11 +124,12 @@ export function ThoughtActions({
         variant="link"
         onClick={handleLikeClick}
         className={cn(
-          'gap-1.5 group/like [&_svg]:size-4',
+          'gap-1.5 group/like',
           liked ? 'text-brand font-semibold' : 'hover:text-brand'
         )}
         title={liked ? "Je n'aime plus" : "J'aime"}
-        aria-label="J'aime"
+        aria-label={liked ? "Je n'aime plus" : "J'aime"}
+        aria-pressed={liked}
       >
         <motion.div whileTap={{ scale: 1.3 }} transition={{ duration: 0.15 }}>
           <Heart
@@ -145,7 +146,7 @@ export function ThoughtActions({
         type="button"
         variant="link"
         onClick={onReply}
-        className="gap-1.5 hover:text-foreground group/reply [&_svg]:size-4"
+        className="gap-1.5 hover:text-foreground group/reply"
         title="Répondre"
         aria-label="Répondre"
       >
@@ -177,7 +178,7 @@ export function ThoughtActions({
             type="button"
             variant="link"
             onClick={(e) => e.stopPropagation()}
-            className="ml-auto gap-1.5 hover:text-foreground group/share sm:ml-0 [&_svg]:size-4"
+            className="ml-auto gap-1.5 hover:text-foreground group/share sm:ml-0"
             title="Partager"
             aria-label="Partager"
           >

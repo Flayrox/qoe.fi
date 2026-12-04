@@ -22,6 +22,8 @@ describe('Button', () => {
   it('applique la densité demandée depuis les tokens', () => {
     const { rerender } = render(<Button size="sm">x</Button>);
     expect(screen.getByRole('button').className).toContain('h-control-sm');
+    expect(screen.getByRole('button').className).toContain('qoe-icon-slot');
+    expect(screen.getByRole('button').className).not.toContain('[&_svg]:size-3.5');
 
     rerender(<Button size="lg">x</Button>);
     expect(screen.getByRole('button').className).toContain('h-control-lg');

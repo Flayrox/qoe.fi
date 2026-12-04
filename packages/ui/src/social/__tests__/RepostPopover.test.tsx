@@ -20,6 +20,7 @@ describe('RepostPopover', () => {
 
     const trigger = screen.getByRole('button', { name: 'Repartager' });
     expect(trigger).toBeDefined();
+    expect(trigger.getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByText('3')).toBeDefined();
 
     fireEvent.click(trigger);
@@ -44,6 +45,7 @@ describe('RepostPopover', () => {
     );
 
     const trigger = screen.getByRole('button', { name: 'Repartager' });
+    expect(trigger.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(trigger);
 
     expect(await screen.findByText('Annuler le repartage')).toBeDefined();
