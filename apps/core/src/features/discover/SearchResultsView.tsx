@@ -35,16 +35,29 @@ import {
   type OpenArticleInput,
 } from '@/components/article-overlay/ArticleOverlayProvider';
 import { useThoughtOverlay } from '@/components/thought-overlay/context';
-import { mapSearchArticleToCard, useDiscoverArticleActions } from './useDiscoverArticleActions';
+import {
+  mapSearchArticleToCard,
+  useDiscoverArticleActions,
+  type DiscoverArticleActions,
+} from './useDiscoverArticleActions';
 
 export interface SearchResultsViewProps {
   query: string;
+  actions?: DiscoverArticleActions;
+  isAuthenticated?: boolean;
 }
 
-export function SearchResultsView({ query }: SearchResultsViewProps) {
+export function SearchResultsView({
+  query,
+  actions: providedActions,
+  isAuthenticated,
+}: SearchResultsViewProps) {
   const articleOverlay = useArticleOverlay();
   const thoughtOverlay = useThoughtOverlay();
-  const actions = useDiscoverArticleActions();
+  const localActions = useDiscoverArticleActions(
+    providedActions ? { isAuthenticated: false } : { isAuthenticated }
+  );
+  const actions = providedActions ?? localActions;
   const [activeTab, setActiveTab] = useState<SearchTab>('all');
 
   const hasQuery = query.trim().length > 0;
@@ -63,10 +76,16 @@ export function SearchResultsView({ query }: SearchResultsViewProps) {
   const pagedThoughts = mergeThoughtPages(infiniteThoughts.data?.pages);
   const thoughts = activeTab === 'thoughts' ? pagedThoughts : base.data?.thoughts || [];
   const users = base.data?.users || [];
-  const firstPageArticles = base.data?.articles || [];
-  const pagedArticles = mergeArticlePages(infiniteArticles.data?.pages);
+  const firstPageArticles = (base.data?.articles || []).filter(
+    (art) => !actions.hiddenArticleIds.has(art.id)
+  );
+  const pagedArticles = mergeArticlePages(infiniteArticles.data?.pages).filter(
+    (art) => !actions.hiddenArticleIds.has(art.id)
+  );
   const articles = activeTab === 'articles' ? pagedArticles : firstPageArticles;
-  const semanticItems = semantic.data?.items || [];
+  const semanticItems = (semantic.data?.items || []).filter(
+    (item) => !actions.hiddenArticleIds.has(item.id)
+  );
 
   const counts = {
     thoughts: thoughts.length,
@@ -349,8 +368,12 @@ export function SearchResultsView({ query }: SearchResultsViewProps) {
                           article={cardArticle}
                           idx={idx}
                           variant="compact"
+                          dbUser={actions.currentUser ?? undefined}
+                          isFollowed={actions.isAuthorFollowed(cardArticle.author.id)}
+                          handleFollowToggle={actions.handleFollowToggle}
                           isBookmarked={actions.isArticleBookmarked(cardArticle)}
                           handleBookmarkToggle={actions.handleBookmarkToggle}
+                          onHideArticle={actions.onHideArticle}
                           onLikeToggle={actions.onLikeToggle}
                           onRepostToggle={actions.onRepostToggle}
                           onOpenArticle={actions.onOpenArticle}

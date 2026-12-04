@@ -6,18 +6,24 @@ import type { DiscoverShelf } from '@qoe/sdk';
 import { SearchOmnibar } from './SearchOmnibar';
 import { DiscoverShelves } from './DiscoverShelves';
 import { SearchResultsView } from './SearchResultsView';
+import { useDiscoverArticleActions, type DiscoverViewerUser } from './useDiscoverArticleActions';
 
 export interface DiscoverExperienceProps {
   initialQuery?: string;
   initialShelves?: DiscoverShelf[];
+  isAuthenticated?: boolean;
+  currentUser?: DiscoverViewerUser | null;
 }
 
 export function DiscoverExperience({
   initialQuery = '',
   initialShelves = [],
+  isAuthenticated,
+  currentUser,
 }: DiscoverExperienceProps) {
   const router = useRouter();
   const [activeQuery, setActiveQuery] = useState(initialQuery);
+  const actions = useDiscoverArticleActions({ isAuthenticated, currentUser });
 
   useEffect(() => {
     setActiveQuery(initialQuery);
@@ -49,9 +55,9 @@ export function DiscoverExperience({
       />
 
       {hasActiveQuery ? (
-        <SearchResultsView query={activeQuery} />
+        <SearchResultsView query={activeQuery} actions={actions} />
       ) : (
-        <DiscoverShelves shelves={initialShelves} />
+        <DiscoverShelves shelves={initialShelves} actions={actions} />
       )}
     </div>
   );

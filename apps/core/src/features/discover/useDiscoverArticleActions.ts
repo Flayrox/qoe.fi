@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { t } from '@lingui/core/macro';
 import {
   toggleBookmarkArticleHomeAction,
+  toggleFollowCreatorHomeAction,
   toggleLikePostAction,
   toggleRepostPostAction,
 } from '@qoe/sdk/actions/feed';
@@ -12,11 +13,25 @@ import type { DiscoverArticleHit, SearchArticleHit } from '@qoe/sdk';
 import type { ArticleCardArticle } from '@qoe/ui/cards';
 import { toast } from '@qoe/ui/toast';
 import { getArticleUrl, routes } from '@qoe/config/routes';
+import { createClient } from '@qoe/supabase/client';
+import { trackEvent } from '@/lib/analytics';
 import {
   useArticleOverlay,
   type OpenArticleInput,
 } from '@/components/article-overlay/ArticleOverlayProvider';
 import { toIsoOrUndefined } from '@/components/social/search-results';
+
+export interface DiscoverViewerUser {
+  id: string;
+  email?: string | null;
+  name?: string | null;
+  avatarUrl?: string | null;
+}
+
+export interface UseDiscoverArticleActionsOptions {
+  isAuthenticated?: boolean;
+  currentUser?: DiscoverViewerUser | null;
+}
 
 export function mapDiscoverArticleToCard(hit: DiscoverArticleHit): ArticleCardArticle {
   return {
@@ -72,10 +87,54 @@ export function mapSearchArticleToCard(hit: SearchArticleHit): ArticleCardArticl
   };
 }
 
-export function useDiscoverArticleActions() {
+export function useDiscoverArticleActions(options?: UseDiscoverArticleActionsOptions) {
   const router = useRouter();
   const articleOverlay = useArticleOverlay();
   const [bookmarkedOverrides, setBookmarkedOverrides] = useState<Record<string, boolean>>({});
+  const [followedOverrides, setFollowedOverrides] = useState<Record<string, boolean>>({});
+  const [hiddenArticleIds, setHiddenArticleIds] = useState<Set<string>>(() => new Set());
+  const [detectedUser, setDetectedUser] = useState<DiscoverViewerUser | null>(null);
+
+  const explicitAuth = options?.isAuthenticated;
+  const explicitUser = options?.currentUser;
+
+  useEffect(() => {
+    if (explicitUser !== undefined || explicitAuth !== undefined) return;
+    let cancelled = false;
+    try {
+      const supabase = createClient();
+      void supabase.auth
+        .getUser()
+        .then(({ data }) => {
+          if (cancelled) return;
+          if (data?.user?.id) {
+            setDetectedUser({
+              id: data.user.id,
+              email: data.user.email ?? null,
+            });
+          } else {
+            setDetectedUser(null);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setDetectedUser(null);
+        });
+    } catch {
+      setDetectedUser(null);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [explicitAuth, explicitUser]);
+
+  const currentUser = useMemo<DiscoverViewerUser | null>(() => {
+    if (explicitUser !== undefined) return explicitUser;
+    if (explicitAuth === false) return null;
+    if (explicitAuth === true) return detectedUser ?? { id: 'authenticated' };
+    return detectedUser;
+  }, [detectedUser, explicitAuth, explicitUser]);
+
+  const isAuthenticated = Boolean(explicitAuth ?? currentUser);
 
   const isArticleBookmarked = useCallback(
     (article: Pick<ArticleCardArticle, 'id' | 'isBookmarked' | 'bookmarked'>) => {
@@ -85,6 +144,26 @@ export function useDiscoverArticleActions() {
       return Boolean(article.isBookmarked ?? article.bookmarked);
     },
     [bookmarkedOverrides]
+  );
+
+  const isAuthorFollowed = useCallback(
+    (authorId: string) => Boolean(followedOverrides[authorId]),
+    [followedOverrides]
+  );
+
+  const handleFollowToggle = useCallback(
+    async (author: ArticleCardArticle['author']) => {
+      if (!author.id) return;
+      const current = Boolean(followedOverrides[author.id]);
+      setFollowedOverrides((prev) => ({ ...prev, [author.id]: !current }));
+
+      const res = await toggleFollowCreatorHomeAction(author.id);
+      if (!res.ok) {
+        setFollowedOverrides((prev) => ({ ...prev, [author.id]: current }));
+        toast.error(res.error.message || t`Impossible de mettre à jour l'abonnement`);
+      }
+    },
+    [followedOverrides]
   );
 
   const onLikeToggle = useCallback(async (art: ArticleCardArticle) => {
@@ -116,6 +195,33 @@ export function useDiscoverArticleActions() {
     },
     [isArticleBookmarked]
   );
+
+  // 🚫 « Voir moins de contenu comme ça » — même contrat que le feed principal :
+  // masque la carte localement ET persiste via POST /api/feed/show-less
+  // (ContentFeedback SHOW_LESS + éloignement vectoriel + invalidation cache Discover).
+  const handleHideArticle = useCallback(async (article: Pick<ArticleCardArticle, 'id'>) => {
+    setHiddenArticleIds((prev) => {
+      if (prev.has(article.id)) return prev;
+      const next = new Set(prev);
+      next.add(article.id);
+      return next;
+    });
+    trackEvent('feed_show_less', { articleId: article.id });
+    try {
+      const res = await fetch('/api/feed/show-less', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ articleId: article.id }),
+      });
+      if (res.ok) {
+        toast.success(t`Tu verras moins de contenu comme ça.`);
+      } else {
+        toast.error(t`Erreur lors de la sauvegarde de ta préférence.`);
+      }
+    } catch {
+      toast.error(t`Erreur réseau.`);
+    }
+  }, []);
 
   const onOpenArticle = useCallback(
     (art: Partial<ArticleCardArticle> & { slug?: string | null; title?: string }) => {
@@ -157,7 +263,13 @@ export function useDiscoverArticleActions() {
   );
 
   return {
+    currentUser,
+    isAuthenticated,
+    hiddenArticleIds,
     isArticleBookmarked,
+    isAuthorFollowed,
+    handleFollowToggle: isAuthenticated ? handleFollowToggle : undefined,
+    onHideArticle: isAuthenticated ? handleHideArticle : undefined,
     onLikeToggle,
     onRepostToggle,
     handleBookmarkToggle,
@@ -165,3 +277,5 @@ export function useDiscoverArticleActions() {
     onOpenProfile,
   };
 }
+
+export type DiscoverArticleActions = ReturnType<typeof useDiscoverArticleActions>;

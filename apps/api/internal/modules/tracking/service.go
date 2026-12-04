@@ -9,14 +9,56 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/qoefi/api/internal/vectorfeed"
+	"github.com/redis/go-redis/v9"
 )
 
+const discoverCacheInvalidateTimeout = 200 * time.Millisecond
+
 type Service struct {
-	pool *pgxpool.Pool
+	pool                     *pgxpool.Pool
+	discoverCacheInvalidator func(ctx context.Context, userID string)
+	// showLessPersist est surchargeable en test unitaire sans Postgres.
+	showLessPersist func(ctx context.Context, userID, articleID, thoughtID string) (string, bool, error)
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
 	return &Service{pool: pool}
+}
+
+// SetDiscoverCacheInvalidator branche un rappel appelé après un « Voir moins »
+// réussi pour invalider le cache de découverte utilisateur.
+func (s *Service) SetDiscoverCacheInvalidator(fn func(ctx context.Context, userID string)) *Service {
+	s.discoverCacheInvalidator = fn
+	return s
+}
+
+// SetRedisCache branche un client Redis optionnel pour invalider la clé
+// `discover:v1:user:<userID>` après un « Voir moins » (best-effort, timeout 200 ms).
+func (s *Service) SetRedisCache(rc *redis.Client) *Service {
+	if rc == nil {
+		s.discoverCacheInvalidator = nil
+		return s
+	}
+	s.discoverCacheInvalidator = func(ctx context.Context, userID string) {
+		if userID == "" {
+			return
+		}
+		delCtx, cancel := context.WithTimeout(ctx, discoverCacheInvalidateTimeout)
+		defer cancel()
+		_ = rc.Del(delCtx, discoverCacheKey(userID)).Err()
+	}
+	return s
+}
+
+func discoverCacheKey(userID string) string {
+	return "discover:v1:user:" + userID
+}
+
+func (s *Service) invalidateDiscoverCache(ctx context.Context, userID string) {
+	if s.discoverCacheInvalidator == nil || userID == "" {
+		return
+	}
+	s.discoverCacheInvalidator(ctx, userID)
 }
 
 func toUUID(id string) pgtype.UUID {
@@ -201,7 +243,8 @@ type FeedImpressionItem struct {
 	IsDiscovery bool   `json:"isDiscovery"`
 }
 
-// TrackShowLess enregistre un ContentFeedback SHOW_LESS + éloignement vectoriel.
+// TrackShowLess enregistre un ContentFeedback SHOW_LESS + éloignement vectoriel,
+// puis invalide le cache Discover utilisateur.
 func (s *Service) TrackShowLess(ctx context.Context, userID, articleID, thoughtID string) (string, bool, error) {
 	if articleID == "" && thoughtID == "" {
 		return "", false, nil
@@ -209,6 +252,19 @@ func (s *Service) TrackShowLess(ctx context.Context, userID, articleID, thoughtI
 	if userID == "" {
 		return "", false, nil
 	}
+	persist := s.persistShowLess
+	if s.showLessPersist != nil {
+		persist = s.showLessPersist
+	}
+	feedbackID, vectorAdjusted, err := persist(ctx, userID, articleID, thoughtID)
+	if err != nil {
+		return "", false, err
+	}
+	s.invalidateDiscoverCache(ctx, userID)
+	return feedbackID, vectorAdjusted, nil
+}
+
+func (s *Service) persistShowLess(ctx context.Context, userID, articleID, thoughtID string) (string, bool, error) {
 	// Upsert ContentFeedback — idempotent même quand articleId/thoughtId est NULL.
 	// NB: ON CONFLICT sur (userId, articleId, thoughtId, type) ne déduplique PAS en
 	// Postgres dès qu'une des colonnes est NULL (les NULL sont distincts). On passe

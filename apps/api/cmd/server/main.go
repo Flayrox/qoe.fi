@@ -565,7 +565,9 @@ func newRouter(d RouterDeps) *chi.Mux {
 
 	// Tracking de lecture : service partagé entre le groupe anonyme (lectures/
 	// impressions captées même sans session) et le groupe protégé (historique).
-	trackingHandler := tracking.NewHandler(tracking.NewService(pool)).SetAnalyticsAnonSecret(d.AnalyticsAnonSecret)
+	// Redis sert à invalider le cache Discover utilisateur après un « Voir moins ».
+	trackingSvc := tracking.NewService(pool).SetRedisCache(rc)
+	trackingHandler := tracking.NewHandler(trackingSvc).SetAnalyticsAnonSecret(d.AnalyticsAnonSecret)
 
 	// Toute l'API créateur exige un Bearer token valide (JWT OU clé API qoe_live_).
 	r.Group(func(protected chi.Router) {

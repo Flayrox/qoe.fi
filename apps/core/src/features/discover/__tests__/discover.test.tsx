@@ -4,11 +4,14 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import type { DiscoverShelf } from '@qoe/sdk';
 
-const { mockSearchAllAction, mockPush, mockOpenArticle } = vi.hoisted(() => ({
-  mockSearchAllAction: vi.fn(),
-  mockPush: vi.fn(),
-  mockOpenArticle: vi.fn(),
-}));
+const { mockSearchAllAction, mockPush, mockOpenArticle, mockToastSuccess, mockToastError } =
+  vi.hoisted(() => ({
+    mockSearchAllAction: vi.fn(),
+    mockPush: vi.fn(),
+    mockOpenArticle: vi.fn(),
+    mockToastSuccess: vi.fn(),
+    mockToastError: vi.fn(),
+  }));
 
 vi.mock('@lingui/core/macro', () => ({
   t: (strings: TemplateStringsArray | string, ...values: unknown[]) =>
@@ -54,12 +57,25 @@ vi.mock('@qoe/sdk', () => ({
 
 vi.mock('@qoe/sdk/actions/feed', () => ({
   toggleBookmarkArticleHomeAction: vi.fn(),
+  toggleFollowCreatorHomeAction: vi.fn(),
   toggleLikePostAction: vi.fn(),
   toggleRepostPostAction: vi.fn(),
 }));
 
+vi.mock('@qoe/supabase/client', () => ({
+  createClient: () => ({
+    auth: {
+      getUser: vi.fn().mockResolvedValue({ data: { user: null } }),
+    },
+  }),
+}));
+
+vi.mock('@/lib/analytics', () => ({
+  trackEvent: vi.fn(),
+}));
+
 vi.mock('@qoe/ui/toast', () => ({
-  toast: { error: vi.fn(), success: vi.fn() },
+  toast: { error: mockToastError, success: mockToastSuccess },
 }));
 
 vi.mock('@qoe/ui/cards', () => ({
@@ -67,17 +83,28 @@ vi.mock('@qoe/ui/cards', () => ({
     article,
     discovery,
     variant,
+    onHideArticle,
   }: {
     article: { id: string; title: string };
     discovery?: boolean;
     variant?: string;
+    onHideArticle?: (article: { id: string; title: string }) => void;
   }) => (
     <div
       data-testid={`article-card-${article.id}`}
       data-variant={variant}
       data-discovery={String(Boolean(discovery))}
     >
-      {article.title}
+      <span>{article.title}</span>
+      {onHideArticle && (
+        <button
+          type="button"
+          data-testid={`hide-article-${article.id}`}
+          onClick={() => onHideArticle(article)}
+        >
+          Voir moins
+        </button>
+      )}
     </div>
   ),
 }));
@@ -283,6 +310,54 @@ describe('ShelfRenderer & DiscoverShelves', () => {
   it('affiche EmptyState quand shelves est vide', () => {
     render(<DiscoverShelves shelves={[]} />);
     expect(screen.getByTestId('empty-state')).toBeTruthy();
+  });
+
+  it('masque un article via « Voir moins », appelle /api/feed/show-less et retire une étagère devenue vide', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const shelf: DiscoverShelf = {
+        kind: 'out_of_bubble',
+        id: 'oob-hide',
+        title: 'Hors de votre bulle',
+        articles: [SAMPLE_ARTICLE],
+      };
+
+      const { container } = render(<ShelfRenderer shelf={shelf} isAuthenticated />);
+
+      const hideBtn = screen.getByTestId('hide-article-art-1');
+      await act(async () => {
+        fireEvent.click(hideBtn);
+      });
+
+      expect(screen.queryByTestId('article-card-art-1')).toBeNull();
+      expect(container.innerHTML).toBe('');
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/feed/show-less',
+        expect.objectContaining({
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ articleId: 'art-1' }),
+        })
+      );
+      expect(mockToastSuccess).toHaveBeenCalledWith('Tu verras moins de contenu comme ça.');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('n’expose pas « Voir moins » sur Discover quand l’utilisateur n’est pas connecté', () => {
+    const shelf: DiscoverShelf = {
+      kind: 'out_of_bubble',
+      id: 'oob-anon',
+      title: 'Hors de votre bulle',
+      articles: [SAMPLE_ARTICLE],
+    };
+
+    render(<ShelfRenderer shelf={shelf} isAuthenticated={false} />);
+
+    expect(screen.getByTestId('article-card-art-1')).toBeTruthy();
+    expect(screen.queryByTestId('hide-article-art-1')).toBeNull();
   });
 });
 

@@ -10,19 +10,25 @@ import { Carousel, CarouselItem } from '@qoe/ui/carousel';
 import { ArticleCard } from '@qoe/ui/cards';
 import { UserIdentity, resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import { routes } from '@qoe/config/routes';
-import { mapDiscoverArticleToCard, useDiscoverArticleActions } from './useDiscoverArticleActions';
+import {
+  mapDiscoverArticleToCard,
+  useDiscoverArticleActions,
+  type DiscoverArticleActions,
+} from './useDiscoverArticleActions';
 
 export interface ShelfRendererProps {
   shelf: DiscoverShelf;
+  actions?: DiscoverArticleActions;
+  isAuthenticated?: boolean;
 }
 
 type ShelfSectionProps = {
   shelf: DiscoverShelf;
-  actions: ReturnType<typeof useDiscoverArticleActions>;
+  actions: DiscoverArticleActions;
 };
 
 function ArticleCarouselShelf({ shelf, actions }: ShelfSectionProps) {
-  const articles = shelf.articles ?? [];
+  const articles = (shelf.articles ?? []).filter((hit) => !actions.hiddenArticleIds.has(hit.id));
   if (articles.length === 0) return null;
 
   const isOutOfBubble = shelf.kind === 'out_of_bubble';
@@ -73,8 +79,12 @@ function ArticleCarouselShelf({ shelf, actions }: ShelfSectionProps) {
                 idx={idx}
                 variant="compact"
                 discovery={isOutOfBubble}
+                dbUser={actions.currentUser ?? undefined}
+                isFollowed={actions.isAuthorFollowed(cardArticle.author.id)}
+                handleFollowToggle={actions.handleFollowToggle}
                 isBookmarked={actions.isArticleBookmarked(cardArticle)}
                 handleBookmarkToggle={actions.handleBookmarkToggle}
+                onHideArticle={actions.onHideArticle}
                 onLikeToggle={actions.onLikeToggle}
                 onRepostToggle={actions.onRepostToggle}
                 onOpenArticle={actions.onOpenArticle}
@@ -152,11 +162,14 @@ const SHELF_REGISTRY: Record<DiscoverShelfKind, React.ComponentType<ShelfSection
   suggested_creators: SuggestedCreatorsShelf,
 };
 
-export function ShelfRenderer({ shelf }: ShelfRendererProps) {
-  const actions = useDiscoverArticleActions();
+export function ShelfRenderer({ shelf, actions, isAuthenticated }: ShelfRendererProps) {
+  const localActions = useDiscoverArticleActions(
+    actions ? { isAuthenticated: false } : { isAuthenticated }
+  );
+  const resolvedActions = actions ?? localActions;
   const Component = SHELF_REGISTRY[shelf.kind];
   if (!Component) {
     return null;
   }
-  return <Component shelf={shelf} actions={actions} />;
+  return <Component shelf={shelf} actions={resolvedActions} />;
 }

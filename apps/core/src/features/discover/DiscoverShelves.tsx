@@ -6,12 +6,23 @@ import { Compass } from 'lucide-react';
 import type { DiscoverShelf } from '@qoe/sdk';
 import { EmptyState } from '@qoe/ui/empty-state';
 import { ShelfRenderer } from './ShelfRenderer';
+import {
+  useDiscoverArticleActions,
+  type DiscoverArticleActions,
+} from './useDiscoverArticleActions';
 
 export interface DiscoverShelvesProps {
   shelves: DiscoverShelf[];
+  actions?: DiscoverArticleActions;
+  isAuthenticated?: boolean;
 }
 
-export function DiscoverShelves({ shelves }: DiscoverShelvesProps) {
+export function DiscoverShelves({ shelves, actions, isAuthenticated }: DiscoverShelvesProps) {
+  const localActions = useDiscoverArticleActions(
+    actions ? { isAuthenticated: false } : { isAuthenticated }
+  );
+  const resolvedActions = actions ?? localActions;
+
   if (!shelves || shelves.length === 0) {
     return (
       <EmptyState
@@ -25,7 +36,7 @@ export function DiscoverShelves({ shelves }: DiscoverShelvesProps) {
   return (
     <div className="space-y-8">
       {shelves.map((shelf) => (
-        <ShelfRenderer key={shelf.id} shelf={shelf} />
+        <ShelfRenderer key={shelf.id} shelf={shelf} actions={resolvedActions} />
       ))}
     </div>
   );
