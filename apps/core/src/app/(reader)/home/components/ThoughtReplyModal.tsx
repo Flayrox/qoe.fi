@@ -7,6 +7,7 @@ import { ThoughtComposer, type ComposedPost, type DbUser } from './ThoughtCompos
 import type { ThoughtData } from '@/components/social/ThoughtCard';
 import { X } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
+import { resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 
 export interface ThoughtReplyModalProps {
   isOpen: boolean;
@@ -30,8 +31,7 @@ export function ThoughtReplyModal({
   if (!parentThought) return null;
 
   const parentAuthor = parentThought.author;
-  const parentHandle =
-    parentAuthor?.username || parentAuthor?.subdomain || parentAuthor?.id?.slice(0, 8) || 'auteur';
+  const parentHandle = resolvePublicHandle(parentAuthor);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -51,7 +51,10 @@ export function ThoughtReplyModal({
             <X className="w-4! h-4!" />
           </Button>
           <span className="text-xs font-semibold text-muted-foreground">
-            {t`En réponse à`} <span className="text-foreground font-bold">@{parentHandle}</span>
+            {t`En réponse à`}{' '}
+            <span className="text-foreground font-bold">
+              {parentHandle ? `@${parentHandle}` : parentAuthor?.name || t`cet auteur`}
+            </span>
           </span>
           <div className="w-6" /> {/* Balance spacer */}
         </div>

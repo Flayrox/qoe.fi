@@ -13,7 +13,7 @@ import {
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
 import { Tooltip } from '@qoe/ui/tooltip';
-import { UserIdentity } from '@qoe/ui/ui/UserIdentity';
+import { UserIdentity, resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import { routes } from '@qoe/config/routes';
 
 export interface SearchOmnibarProps {
@@ -238,7 +238,12 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
               </p>
               <div className="space-y-0.5">
                 {suggestions.users.map((u) => {
-                  const handle = u.slug || u.subdomain || u.id;
+                  const handle = resolvePublicHandle({
+                    username: u.slug,
+                    subdomain: u.subdomain,
+                  });
+                  // Sans pseudo public, aucune route de profil à proposer.
+                  if (!handle) return null;
                   return (
                     <Link
                       key={u.id}

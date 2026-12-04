@@ -269,15 +269,10 @@ export function SearchResultsView({ query }: SearchResultsViewProps) {
                         key={thought.id}
                         post={thought}
                         onOpenPost={(id, authorUsername) => {
-                          const handle =
-                            authorUsername ||
-                            thought.author?.username ||
-                            thought.author?.subdomain ||
-                            thought.author?.id ||
-                            t`auteur`;
+                          const handle = authorUsername || resolvePublicHandle(thought.author);
                           if (thoughtOverlay) {
-                            thoughtOverlay.openThought(id, handle);
-                          } else {
+                            thoughtOverlay.openThought(id, handle || undefined);
+                          } else if (handle) {
                             window.location.href = routes.feed.thought(handle, id);
                           }
                         }}

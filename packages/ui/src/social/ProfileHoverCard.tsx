@@ -7,6 +7,7 @@ import { SafeAvatar } from '../SafeAvatar';
 import { SafeImage } from '../SafeImage';
 import { CertifiedBadge } from '../ui/CertifiedBadge';
 import { Button } from '../primitives/button/button';
+import { resolvePublicHandle } from '../ui/UserIdentity';
 import { routes } from '@qoe/config/routes';
 import { getMainAppUrl } from '@qoe/config';
 import { t } from '@lingui/core/macro';
@@ -100,11 +101,12 @@ export function ProfileHoverCard({
   isBlocked: isBlockedProp = false,
   triggerTabIndex = 0,
 }: ProfileHoverCardProps) {
-  const handle =
-    propUsername || user?.username || user?.subdomain || user?.id?.slice(0, 8) || 'user';
+  // Un id n'est pas un handle : sans pseudo public, la carte ne peut ni
+  // s'ouvrir, ni suivre, ni naviguer vers un profil.
+  const handle = propUsername || resolvePublicHandle(user);
   const cleanHandle = handle.replace(/^@/, '');
 
-  const actorShadow = useActorShadow(user?.id || cleanHandle, {
+  const actorShadow = useActorShadow(user?.id || cleanHandle || 'sans-handle', {
     followed: user?.isFollowing ?? false,
     blocked: isBlockedProp || Boolean(user?.isBlocked),
   });
@@ -116,9 +118,9 @@ export function ProfileHoverCard({
     isResolvedBlocked;
 
   // Cached profile data fallback
-  const cached = profileHoverCache.get(cleanHandle.toLowerCase());
+  const cached = cleanHandle ? profileHoverCache.get(cleanHandle.toLowerCase()) : undefined;
 
-  const [name, setName] = useState<string>(user?.name || cached?.name || cleanHandle);
+  const [name, setName] = useState<string>(user?.name || cached?.name || t`Utilisateur`);
   const [avatarUrl, setAvatarUrl] = useState<string | null | undefined>(
     user?.logoUrl ?? cached?.logoUrl
   );
@@ -182,7 +184,7 @@ export function ProfileHoverCard({
   // Lazy fetch full details on open if counts/bio missing
   const handleOpenChange = useCallback(
     async (open: boolean) => {
-      if (!open || hasFetched || cleanHandle === 'user') return;
+      if (!open || hasFetched || !cleanHandle) return;
 
       const cacheKey = cleanHandle.toLowerCase();
       if (profileHoverCache.has(cacheKey)) {
@@ -262,7 +264,7 @@ export function ProfileHoverCard({
   );
 
   const handleClick = (e: React.MouseEvent) => {
-    if (blocked) return;
+    if (blocked || !cleanHandle) return;
     // Un lien parent (ex. un <Link> Next) est déjà la source de vérité : il
     // gère la navigation client, le prefetch et les clics modifiés (Ctrl/Maj).
     // Intercepter ici laisserait le navigateur suivre le href de l'ancre en
@@ -382,7 +384,9 @@ export function ProfileHoverCard({
   // Le contenu de la carte est portailé, mais React fait remonter les
   // événements par l'arbre React : sans barrière, un clic sur la bio ou les
   // statistiques suivrait le <Link> de la notification parente.
-  if (blocked) {
+  // Sans handle public, on rend l'identité telle quelle : pas de faux
+  // déclencheur de profil, pas de requête par id.
+  if (blocked || !cleanHandle) {
     return <span className={className}>{children}</span>;
   }
 

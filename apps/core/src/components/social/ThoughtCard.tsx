@@ -15,6 +15,7 @@ import { pinPostAction as pinPost, unpinPostAction as unpinPost } from '@qoe/sdk
 import { PollBlock } from './PollBlock';
 import { ThreadgateBadge, type ReplyRestrictionType } from './ThreadgateBadge';
 import { HiddenReplyNotice } from './HiddenReplyNotice';
+import { resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 
 export type { ThoughtData, ThoughtVariant } from '@qoe/ui';
 
@@ -68,8 +69,7 @@ export function ThoughtCard({
     return null;
   }
 
-  const authorHandle =
-    post.author?.username || post.author?.subdomain || post.author?.id?.slice(0, 8) || 'auteur';
+  const authorHandle = resolvePublicHandle(post.author);
 
   const handleOpenProfile = (username: string) => {
     if (onOpenProfile) {
@@ -82,7 +82,9 @@ export function ThoughtCard({
 
   const handleOpenPost = (postId: string, author?: string) => {
     if (variant === 'focus') return;
-    const handle = author || authorHandle;
+    // `undefined` est un contrat valide : l'overlay ouvre par id, et le
+    // consommateur n'a simplement pas de route de profil à fabriquer.
+    const handle = author || authorHandle || undefined;
     if (onOpenPost) {
       onOpenPost(postId, handle);
     } else {

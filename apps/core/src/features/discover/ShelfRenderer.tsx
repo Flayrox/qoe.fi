@@ -8,7 +8,7 @@ import type { DiscoverShelf, DiscoverShelfKind } from '@qoe/sdk';
 import { Button } from '@qoe/ui/button';
 import { Carousel, CarouselItem } from '@qoe/ui/carousel';
 import { ArticleCard } from '@qoe/ui/cards';
-import { UserIdentity } from '@qoe/ui/ui/UserIdentity';
+import { UserIdentity, resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import { routes } from '@qoe/config/routes';
 import { mapDiscoverArticleToCard, useDiscoverArticleActions } from './useDiscoverArticleActions';
 
@@ -103,7 +103,8 @@ function SuggestedCreatorsShelf({ shelf }: ShelfSectionProps) {
 
       <Carousel label={shelf.title} trackClassName="pb-2">
         {creators.map((creator) => {
-          const handle = creator.username || creator.subdomain || creator.id;
+          const handle = resolvePublicHandle(creator);
+          if (!handle) return null;
           return (
             <CarouselItem key={creator.id} className="w-[240px] sm:w-[260px]">
               <Link

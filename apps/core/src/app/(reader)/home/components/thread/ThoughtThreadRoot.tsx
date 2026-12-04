@@ -14,6 +14,7 @@ import {
 import { mergeThreadReplies } from '@qoe/sdk/actions/feed/mappers';
 
 import { routes } from '@qoe/config/routes';
+import { resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import { trackEvent } from '@/lib/analytics';
 import {
   ThoughtThreadProvider,
@@ -129,7 +130,7 @@ export function ThoughtThreadRoot({
           });
 
           // 🎯 Synchroniser l'URL si elle utilisait le fallback générique /auteur/thought/:id
-          const realHandle = postData.author?.username || postData.author?.id;
+          const realHandle = resolvePublicHandle(postData.author);
           if (realHandle && typeof window !== 'undefined') {
             const currentPath = window.location.pathname;
             if (
@@ -173,24 +174,20 @@ export function ThoughtThreadRoot({
   // Navigation handler
   const handleOpenPost = useCallback(
     (targetPostId: string, authorUsername?: string) => {
-      const handle =
-        authorUsername ||
-        post?.author?.username ||
-        post?.author?.subdomain ||
-        post?.author?.id ||
-        'author';
+      const handle = authorUsername || resolvePublicHandle(post?.author);
 
       if (standalone) {
         // Dans la surcouche : remplacer le fil affiché, sans navigation.
         // Sur la page permalien (aucun provider) : navigation classique.
         if (thoughtOverlay) {
-          thoughtOverlay.openThought(targetPostId, handle);
-        } else {
+          thoughtOverlay.openThought(targetPostId, handle || undefined);
+        } else if (handle) {
           window.location.href = routes.feed.thought(handle, targetPostId);
         }
         return;
       }
 
+      if (!handle) return;
       const newUrl = routes.feed.thought(handle, targetPostId);
       window.history.pushState({ postId: targetPostId }, '', newUrl);
 

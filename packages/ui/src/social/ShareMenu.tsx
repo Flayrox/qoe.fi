@@ -59,9 +59,10 @@ export function ShareMenu({
     }
 
     if (type === 'profile') {
-      const handle = authorHandle || id;
-      if (!handle) return window.location.href;
-      const cleanHandle = handle.replace(/^@/, '');
+      // `id` est un UUID de compte, pas un handle : sans pseudo public on
+      // partage la page courante plutôt qu'une route de profil inventée.
+      if (!authorHandle) return window.location.href;
+      const cleanHandle = authorHandle.replace(/^@/, '');
       return `${mainAppUrl}/${encodeURIComponent(cleanHandle)}`;
     }
 

@@ -204,11 +204,12 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
       width: 120,
       sort: {
         kind: 'text',
-        value: (r) => r.reporter.name || r.reporter.username || r.reporter.id,
+        value: (r) => r.reporter.name || r.reporter.username || 'Utilisateur',
       },
       cell: (r) => (
         <span className="truncate text-[11px] text-muted-foreground">
-          {r.reporter.name || r.reporter.username || r.reporter.id.slice(0, 8)}
+          {r.reporter.name ||
+            (r.reporter.username ? `@${r.reporter.username.replace(/^@/, '')}` : 'Utilisateur')}
         </span>
       ),
     },
@@ -451,7 +452,12 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
                   {REASON_LABELS[preview.reason] ?? preview.reason}
                 </dd>
                 <dt className="text-muted-foreground">Signalé par</dt>
-                <dd>{preview.reporter.name || preview.reporter.username || preview.reporter.id}</dd>
+                <dd>
+                  {preview.reporter.name ||
+                    (preview.reporter.username
+                      ? `@${preview.reporter.username.replace(/^@/, '')}`
+                      : 'Utilisateur')}
+                </dd>
                 <dt className="text-muted-foreground">Date</dt>
                 <dd className="tabular-nums">
                   {new Date(preview.createdAt).toLocaleString('fr-FR')}

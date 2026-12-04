@@ -45,6 +45,7 @@ import {
 } from '@/components/article-overlay/ArticleOverlayProvider';
 import { type SemanticTrendingTopic, type SuggestedCreator } from './components/feed-sidebar-types';
 import { t } from '@lingui/core/macro';
+import { resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import { trackEvent } from '@/lib/analytics';
 import { routes } from '@qoe/config/routes';
 import { formatDate } from '@qoe/formatters';
@@ -640,9 +641,8 @@ export function FeedDashboard({
     if (!postId) return;
     const foundItem = currentFeedArticles.find((item) => feedItemId(item) === postId);
     const author = foundItem ? itemAuthor(foundItem) : null;
-    const authorSubdomain =
-      author && 'subdomain' in author ? (author as { subdomain?: string | null }).subdomain : null;
-    const handle = authorUsername || author?.username || authorSubdomain || author?.id || 'auteur';
+    // L'overlay sait ouvrir par id ; un UUID n'est jamais un handle.
+    const handle = authorUsername || resolvePublicHandle(author) || undefined;
     thoughtOverlay?.openThought(postId, handle);
   };
 

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ProfileHoverCard } from './ProfileHoverCard';
+import { resolvePublicHandle } from '../ui/UserIdentity';
 import { cn } from '@qoe/utils';
 import { Pin, CornerDownRight, Repeat } from 'lucide-react';
 import { AuthorAvatar } from '../ui/AuthorAvatar';
@@ -225,12 +226,10 @@ export function ThoughtCard({
   const displayCreatedAt = effectivePost.createdAt || post.createdAt;
 
   const reposter = serverReason?.by ?? post.author;
-  const reposterHandle =
-    reposter.username || reposter.subdomain || reposter.id?.slice(0, 8) || 'auteur';
+  const reposterHandle = resolvePublicHandle(reposter);
   const reposterName = reposter.name;
 
-  const authorHandle =
-    displayAuthor.username || displayAuthor.subdomain || displayAuthor.id?.slice(0, 8) || 'auteur';
+  const authorHandle = resolvePublicHandle(displayAuthor);
   const urls = getUrls(rawDisplayContent || '');
   const quotedExcerpt = effectivePost.quotedExcerpt;
 
@@ -251,9 +250,11 @@ export function ThoughtCard({
   const handleOpenPost = () => {
     if (variant === 'focus') return;
     if (onOpenPost) {
-      onOpenPost(displayPostId, authorHandle);
+      onOpenPost(displayPostId, authorHandle || undefined);
       return;
     }
+    // Sans handle public, aucune URL canonique de pensée n'existe.
+    if (!authorHandle) return;
     if (typeof window !== 'undefined') {
       window.location.assign(getThoughtUrl(authorHandle, displayPostId));
     }
@@ -265,6 +266,7 @@ export function ThoughtCard({
   // Un parent masqué ne doit jamais être rendu : le placeholder de la page
   // (profil / fil) porte l'explication, la carte ne connaît pas son contenu.
   const parent = post.parentUnavailable ? null : post.parent;
+  const parentHandle = parent ? resolvePublicHandle(parent.author) : '';
 
   const handleReplyClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -328,15 +330,20 @@ export function ThoughtCard({
                   <ProfileHoverCard user={reposter} onOpenProfile={onOpenProfile}>
                     <span
                       onClick={(e) => {
-                        if (!onOpenProfile) return;
+                        if (!onOpenProfile || !reposterHandle) return;
                         e.preventDefault();
                         e.stopPropagation();
                         onOpenProfile(reposterHandle);
                       }}
-                      className="font-medium text-foreground transition-colors hover:text-brand"
+                      className={cn(
+                        'font-medium text-foreground transition-colors',
+                        reposterHandle && 'hover:text-brand'
+                      )}
                     >
                       {reposterName ? `${reposterName} ` : ''}
-                      <span className="text-muted-foreground">@{reposterHandle}</span>
+                      {reposterHandle && (
+                        <span className="text-muted-foreground">@{reposterHandle}</span>
+                      )}
                     </span>
                   </ProfileHoverCard>{' '}
                   {isFollowingAuthor ||
@@ -409,10 +416,7 @@ export function ThoughtCard({
                 <span>
                   {t`En réponse à`}{' '}
                   <strong className="font-semibold text-foreground">
-                    @
-                    {parent.author.username ||
-                      parent.author.subdomain ||
-                      parent.author.id.slice(0, 8)}
+                    {parentHandle ? `@${parentHandle}` : parent.author.name || t`auteur`}
                   </strong>
                 </span>
               </div>
@@ -423,10 +427,7 @@ export function ThoughtCard({
               <div className="text-[11px] text-muted-foreground font-sans">
                 {t`En réponse à`}{' '}
                 <span className="text-brand font-medium">
-                  @
-                  {parent.author.username ||
-                    parent.author.subdomain ||
-                    parent.author.id.slice(0, 8)}
+                  {parentHandle ? `@${parentHandle}` : parent.author.name || t`auteur`}
                 </span>
               </div>
             )}

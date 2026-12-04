@@ -28,6 +28,7 @@ import {
 import { useThoughtOverlay } from '@/components/thought-overlay/context';
 import { ArticleCard } from '@qoe/ui/cards';
 import { Button } from '@qoe/ui/button';
+import { resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import { EmptyState } from '@qoe/ui/empty-state';
 import { Tabs, TabList, Tab } from '@qoe/ui/tabs';
 import { EditProfileModal } from '@/components/profile/EditProfileModal';
@@ -147,11 +148,12 @@ export function ProfileView({
 
   // 🧵 Un fil s'ouvre par-dessus le profil : la position et le scroll de la
   // page restent intacts. Sans provider (vitrine), navigation classique.
-  const openThought = (id: string, handle: string) => {
+  const openThought = (id: string, handle?: string) => {
     if (thoughtOverlay) {
       thoughtOverlay.openThought(id, handle);
       return;
     }
+    if (!handle) return;
     router.push(routes.feed.thought(handle, id));
   };
 
@@ -168,7 +170,7 @@ export function ProfileView({
   ) => {
     const slug = typeof art === 'string' ? art : art?.slug;
     if (!slug) return;
-    const authorHandle = user.username || user.subdomain || 'author';
+    const authorHandle = resolvePublicHandle(user);
     const artObj = typeof art === 'object' && art !== null ? (art as Record<string, unknown>) : {};
     const artAuthor =
       artObj.author && typeof artObj.author === 'object'
@@ -176,22 +178,32 @@ export function ProfileView({
         : {};
     const resolvedInput: OpenArticleInput =
       typeof art === 'string'
-        ? { slug, author: { id: user.id, username: authorHandle } }
+        ? {
+            slug,
+            author: {
+              id: user.id,
+              ...(authorHandle ? { username: authorHandle } : {}),
+            },
+          }
         : {
             ...artObj,
             slug,
             author: {
               ...artAuthor,
               id: typeof artAuthor.id === 'string' ? artAuthor.id : user.id,
-              username: typeof artAuthor.username === 'string' ? artAuthor.username : authorHandle,
+              username:
+                typeof artAuthor.username === 'string'
+                  ? artAuthor.username
+                  : authorHandle || undefined,
             },
           };
     if (overlay) {
       overlay.openArticle(resolvedInput, { source: 'public_profile' });
     } else {
-      window.location.href = getArticleUrl(resolvedInput, {
-        fallbackOwner: authorHandle,
-      });
+      window.location.href = getArticleUrl(
+        resolvedInput,
+        authorHandle ? { fallbackOwner: authorHandle } : undefined
+      );
     }
   };
   const [activeTab, setActiveTab] = useState<ProfileTab>(
@@ -205,7 +217,8 @@ export function ProfileView({
 
   const handleTabChange = (tab: ProfileTab) => {
     setActiveTab(tab);
-    const username = user.username || user.subdomain || 'user';
+    const username = resolvePublicHandle(user);
+    if (!username) return;
     const newUrl = routes.feed.profile(username, tab);
     window.history.pushState({ tab }, '', newUrl);
   };
@@ -308,7 +321,7 @@ export function ProfileView({
     return true;
   };
 
-  const profileHandle = user.username || user.subdomain || 'user';
+  const profileHandle = resolvePublicHandle(user);
 
   // 🛡️ Unification de l'avatar et de l'auteur des pensées avec l'identité du profil
   const enrichedPosts = React.useMemo(() => {
@@ -447,7 +460,7 @@ export function ProfileView({
                 {/* Partager le profil */}
                 <ShareMenu
                   title={`Profil de ${user.name || user.username || 'Utilisateur'}`}
-                  authorHandle={user.username || user.subdomain || user.id}
+                  authorHandle={profileHandle || undefined}
                   trigger={
                     <Button
                       variant="outline"
@@ -715,7 +728,7 @@ export function ProfileView({
                         currentUserId={currentUserId}
                         onDeletePost={handleDeletePost}
                         onOpenPost={(id, authorUsername) => {
-                          const handle = authorUsername || profileHandle || user.id;
+                          const handle = authorUsername || profileHandle || undefined;
                           openThought(id, handle);
                         }}
                         onOpenArticle={handleOpenArticle}
@@ -729,7 +742,7 @@ export function ProfileView({
                       currentUserId={currentUserId}
                       onDeletePost={handleDeletePost}
                       onOpenPost={(id, authorUsername) => {
-                        const handle = authorUsername || profileHandle || user.id;
+                        const handle = authorUsername || profileHandle || undefined;
                         openThought(id, handle);
                       }}
                       onOpenArticle={handleOpenArticle}
@@ -740,13 +753,13 @@ export function ProfileView({
             </div>
           )}
 
-          {activeTab === 'with_replies' && (
+          {activeTab === 'with_replies' && profileHandle && (
             <ProfileReplies
               username={profileHandle}
               currentUserId={currentUserId ?? null}
               onDeletePost={handleDeletePost}
               onOpenPost={(id, authorUsername) => {
-                const handle = authorUsername || user.username || user.subdomain || user.id;
+                const handle = authorUsername || profileHandle || undefined;
                 openThought(id, handle);
               }}
               onOpenArticle={handleOpenArticle}
@@ -804,11 +817,9 @@ export function ProfileView({
                     onOpenPost={(id, authorUsername) => {
                       const handle =
                         authorUsername ||
-                        post.author?.username ||
-                        post.author?.subdomain ||
-                        user.username ||
-                        user.subdomain ||
-                        user.id;
+                        resolvePublicHandle(post.author) ||
+                        profileHandle ||
+                        undefined;
                       openThought(id, handle);
                     }}
                     onOpenArticle={handleOpenArticle}
@@ -835,10 +846,7 @@ export function ProfileView({
                         onClick={() =>
                           openThought(
                             post.id,
-                            post.author?.username ||
-                              post.author?.subdomain ||
-                              profileHandle ||
-                              user.id
+                            resolvePublicHandle(post.author) || profileHandle || undefined
                           )
                         }
                       >
@@ -871,9 +879,9 @@ export function ProfileView({
             <DialogTitle>{user.name || user.username}</DialogTitle>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto min-h-0 pr-1">
-            {followsModalTab && (
+            {followsModalTab && profileHandle && (
               <FollowList
-                handle={user.username || user.subdomain || user.id}
+                handle={profileHandle}
                 initialTab={followsModalTab}
                 currentUserId={currentUserId}
                 isOwnProfile={isOwnProfile}

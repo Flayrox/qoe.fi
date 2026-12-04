@@ -7,8 +7,9 @@
 //    été réintroduite deux fois (NotificationItem F134, PersonCard R59).
 //
 // 🎯 Le garde échoue dès qu'un fichier applicatif fabrique `/@…` dans une
-//    chaîne ou une URL absolue `qoe.fi/@…`. Les commentaires qui décrivent
-//    le piège restent autorisés.
+//    chaîne, une URL absolue `qoe.fi/@…`, ou un handle à partir d'un id
+//    (`@{…id…}`, `username || …id`, prop `handle={…id}`, `onOpenProfile(…id)`).
+//    Les commentaires qui décrivent le piège restent autorisés.
 // =====================================================================
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -37,6 +38,22 @@ const FORBIDDEN = [
   {
     regex: /qoe\.fi\/@/,
     label: 'URL absolue `qoe.fi/@pseudo`',
+  },
+  {
+    regex: /@\{[^}]*\.(?:id|userId)\b/,
+    label: 'mention `@{…id…}` (un id n’est pas un handle)',
+  },
+  {
+    regex: /(?:username|subdomain)\s*\|\|[^;\n]*\.(?:id|userId)\b/,
+    label: 'repli de handle sur un id',
+  },
+  {
+    regex: /(?:authorHandle|userHandle|profileHandle|handle)\s*=\s*\{[^}]*\.(?:id|userId)\b/,
+    label: 'prop de handle recevant un id',
+  },
+  {
+    regex: /onOpenProfile\??\.\([^)]*\.(?:id|userId)\b/,
+    label: 'ouverture de profil avec un id',
   },
 ];
 
@@ -86,7 +103,8 @@ if (violations.length > 0) {
   }
   console.error(
     '\nUn profil se lie avec `/${username}` (ou son domaine pour un média),\n' +
-      'jamais avec `/@${username}` : cette route n’existe pas.\n'
+      'jamais avec `/@${username}` ni avec un fragment d’UUID : ces routes\n' +
+      'n’existent pas.\n'
   );
   process.exit(1);
 }

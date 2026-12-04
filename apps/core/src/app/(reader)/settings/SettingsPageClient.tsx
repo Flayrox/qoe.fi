@@ -856,7 +856,9 @@ export default function AccountSettingsPage({
                       })
                     }
                   >
-                    {user.name || user.username || user.id} ×
+                    {user.name ||
+                      (user.username ? `@${user.username.replace(/^@/, '')}` : t`Utilisateur`)}{' '}
+                    ×
                   </Button>
                 ))}
                 {socialUsers.muted.map((user) => (
@@ -886,7 +888,9 @@ export default function AccountSettingsPage({
                       })
                     }
                   >
-                    {user.name || user.username || user.id} ×
+                    {user.name ||
+                      (user.username ? `@${user.username.replace(/^@/, '')}` : t`Utilisateur`)}{' '}
+                    ×
                   </Button>
                 ))}
               </div>
@@ -910,7 +914,10 @@ export default function AccountSettingsPage({
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">
-                          {request.name || request.username || request.id}
+                          {request.name ||
+                            (request.username
+                              ? `@${request.username.replace(/^@/, '')}`
+                              : t`Utilisateur`)}
                         </p>
                         {request.username && (
                           <p className="truncate text-xs text-muted-foreground">

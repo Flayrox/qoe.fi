@@ -8,6 +8,7 @@ import { ThoughtThreadView } from '@/app/(reader)/home/components/ThoughtThreadV
 import { routes } from '@qoe/config/routes';
 import type { OptimisticThought } from '@/app/(reader)/home/components/thread';
 import { decodeUrlSegment } from '@qoe/config/article-url';
+import { resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import { t } from '@lingui/core/macro';
 
 interface ThoughtPageProps {
@@ -32,8 +33,8 @@ export async function generateMetadata({ params }: ThoughtPageProps): Promise<Me
   // If this post is a pure repost pointer (no commentary), use the original post for metadata
   const isPureRepost = post.repost && (!post.content || !post.content.trim());
   const targetPost = isPureRepost ? post.repost! : post;
-  const authorName =
-    targetPost.author.name || `@${targetPost.author.username || targetPost.author.id}`;
+  const targetHandle = resolvePublicHandle(targetPost.author);
+  const authorName = targetPost.author.name || (targetHandle ? `@${targetHandle}` : t`Auteur`);
   const shortContent =
     targetPost.content.length > 80 ? `${targetPost.content.slice(0, 80)}...` : targetPost.content;
 
@@ -83,13 +84,15 @@ export default async function ThoughtPage({ params }: ThoughtPageProps) {
 
   // 1. If this is a pure repost record (no commentary), redirect to the original post's canonical URL
   if (post.repost && (!post.content || !post.content.trim())) {
-    const originalAuthorHandle = post.repost.author.username || post.repost.author.id;
-    redirect(routes.feed.thought(originalAuthorHandle, post.repost.id));
+    const originalAuthorHandle = resolvePublicHandle(post.repost.author);
+    if (originalAuthorHandle) {
+      redirect(routes.feed.thought(originalAuthorHandle, post.repost.id));
+    }
   }
 
   // 2. If the URL username does not match the actual post author, redirect to canonical URL
-  const canonicalAuthorHandle = post.author.username || post.author.id;
-  if (rawUsername.toLowerCase() !== canonicalAuthorHandle.toLowerCase()) {
+  const canonicalAuthorHandle = resolvePublicHandle(post.author);
+  if (canonicalAuthorHandle && rawUsername.toLowerCase() !== canonicalAuthorHandle.toLowerCase()) {
     redirect(routes.feed.thought(canonicalAuthorHandle, post.id));
   }
 

@@ -117,8 +117,10 @@ export function detectMentionTrigger(
 
 export function formatMentionInsertion(item: MentionSuggestion): string {
   if (item._type === 'profile') {
-    const handle = item.username || item.subdomain || item.id.slice(0, 8);
-    return `@${handle} `;
+    // Un id tronqué n'est pas une mention : sans pseudo public, on n'insère
+    // rien plutôt que de fabriquer un handle que personne ne pourra résoudre.
+    const handle = item.username?.trim() || item.subdomain?.trim();
+    return handle ? `@${handle.replace(/^@/, '')} ` : '';
   }
   if (item._type === 'tag') {
     return `#${item.value} `;

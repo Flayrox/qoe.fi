@@ -97,6 +97,8 @@ vi.mock('@qoe/ui/carousel', () => ({
 // transmet (nom, certification, handle, mode d'interaction), pas son rendu
 // interne — qui a ses propres tests dans @qoe/ui.
 vi.mock('@qoe/ui/ui/UserIdentity', () => ({
+  resolvePublicHandle: (user?: { username?: string | null; subdomain?: string | null } | null) =>
+    (user?.username || user?.subdomain || '').replace(/^@/, ''),
   UserIdentity: ({
     user,
     handle,

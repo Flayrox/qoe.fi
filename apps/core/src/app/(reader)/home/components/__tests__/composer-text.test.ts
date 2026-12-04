@@ -51,6 +51,8 @@ describe('composer-text', () => {
 
   it('formate l’insertion selon le type de suggestion', () => {
     expect(formatMentionInsertion({ id: 'u1', _type: 'profile', username: 'ada' })).toBe('@ada ');
+    // Sans pseudo public, on n'insère pas de faux handle : un id tronqué
+    // ne résout aucun profil.
     expect(
       formatMentionInsertion({
         id: '1234567890',
@@ -58,7 +60,7 @@ describe('composer-text', () => {
         username: null,
         subdomain: null,
       })
-    ).toBe('@12345678 ');
+    ).toBe('');
     expect(formatMentionInsertion({ id: 'design', _type: 'tag', value: 'design' })).toBe(
       '#design '
     );

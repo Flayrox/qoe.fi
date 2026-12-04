@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { KnownLikers } from '../KnownLikers';
+import { ProfileHoverCard } from '../ProfileHoverCard';
 import { QuotedThoughtCard, type QuotedThoughtData } from '../QuotedThoughtCard';
 import { ThoughtHeader } from '../ThoughtHeader';
 
@@ -48,6 +49,18 @@ describe('identité sans handle public', () => {
 
     expect(html).toContain('Sans Handle');
     expect(html).not.toContain('9f3c2a1b');
+  });
+
+  it('rend l’identité sans déclencheur de profil quand le handle manque', () => {
+    const html = renderToStaticMarkup(
+      <ProfileHoverCard user={AUTHOR}>
+        <span>Sans Handle</span>
+      </ProfileHoverCard>
+    );
+
+    expect(html).toContain('Sans Handle');
+    expect(html).not.toContain('9f3c2a1b');
+    expect(html).not.toContain('data-profile-hover-trigger');
   });
 
   it('ne lie pas le header d’une pensée sans handle', () => {

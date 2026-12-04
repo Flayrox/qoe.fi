@@ -19,6 +19,7 @@ Ce repo tient sa mémoire dans des plans vivants versionnés. **Lis-les avant de
 - **Aller au plus profond à chaque passage.** Pour chaque fichier et chaque fonction exportée : lire les appelants réels, les colonnes SQL et les validations Go en doublon, pas seulement le code du package. Si une primitive native, une API plus récente ou un garde CI remplace proprement l'existant, on remplace dans le même lot.
 - **Aucun bug laissé ouvert.** Un défaut constaté se corrige dans le lot, même s'il déborde du périmètre initial (test rouge d'abord, correctif, preuve). Une correction qui exige une décision produit passe `bloqué` avec la question écrite — jamais « plus tard » implicite.
 - **Preuve avant verdict.** Une ligne `durci` sans commande verte (test, typecheck, lint) recollée dans la checklist n'a pas sa place : on écrit la commande et son résultat.
+- **Vérification proportionnée.** Pour un lot contenu (composant, util, conversion de chaînes), les tests ciblés + typecheck + gardes suffisent. On ne démarre un serveur de dev ou un navigateur que si le risque est visuel ou de parcours réel (layout, hydratation, OAuth, temps réel) : pas de serveur pour « aller voir » un changement qui n'a rien de deep.
 
 ## Portabilité d'infra — self-hosted d'abord, CDN interchangeable
 
@@ -126,9 +127,14 @@ campagne`) : jamais « plus tard » implicite, jamais de correctif mobile non de
 
 - **État mesuré le 2026-12-04** (`QOE_I18N_ZONES=apps/<app>/src node scripts/check-i18n-hardcoded.mjs`) :
   studio, `hi`, `tenants` et `core` à **0**, `admin` **1 548** copies FR / 123 fichiers.
-- **Ordre imposé** : `tenants` → `core` → `admin`. Prochain = `admin`. Une app se traite **entièrement** dans le
+- **Ordre imposé** : `tenants` → `core` → `admin`. Une app se traite **entièrement** dans le
   même tour (jamais une surface mi-traduite) : critère de sortie `QOE_I18N_ZONES=apps/<app>/src` à
   **0**, catalogues régénérés, EN traduit à **100 %** (aucun `msgstr` vide).
+- **Admin différé (décision du 2026-12-04).** L'équipe admin est francophone : on ne convertit pas
+  les 1 548 chaînes maintenant. La structure reste prête — Lingui extrait déjà `apps/admin`, les
+  catalogues sont partagés et le garde s'étendra à `apps/admin/src` le jour où l'équipe grandit.
+  Il suffira alors de convertir les chaînes, de traduire l'EN et d'ajouter la zone au garde, sans
+  reprise d'architecture ni de schéma.
 - **Exception documentée** : les endonymes du sélecteur de langue (`Français`, `English`) ne se
   traduisent pas ; ils vivent dans une constante de `apps/hi/src/components/layout/Footer.tsx`.
 - `mobile` (L26) et Stage restent hors périmètre, y compris pour l'i18n.

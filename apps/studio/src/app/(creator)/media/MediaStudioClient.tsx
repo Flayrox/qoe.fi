@@ -29,7 +29,7 @@ import {
   History,
   X,
 } from 'lucide-react';
-import { SafeAvatar } from '@qoe/ui';
+import { SafeAvatar, resolvePublicHandle } from '@qoe/ui';
 import { Badge } from '@qoe/ui/badge';
 import { ConfirmDialog } from '@qoe/ui/confirm-dialog';
 import { Button } from '@qoe/ui/button';
@@ -1107,9 +1107,11 @@ export function MediaStudioClient({
                         <span className="block truncate text-sm font-medium text-foreground">
                           {person.name || person.username || t`Créateur`}
                         </span>
-                        <span className="block truncate text-[11px] text-muted-foreground">
-                          @{person.username || person.id.slice(0, 8)}
-                        </span>
+                        {resolvePublicHandle(person) ? (
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            @{resolvePublicHandle(person)}
+                          </span>
+                        ) : null}
                       </span>
                       <UserPlus className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
                     </Button>

@@ -17,7 +17,7 @@ import { searchArticleContributorsAction } from '@qoe/sdk/actions/articles';
 import { Badge } from '@qoe/ui/badge';
 import { Button } from '@qoe/ui/button';
 import { Input, InputGroup } from '@qoe/ui/input';
-import { SafeAvatar } from '@qoe/ui';
+import { SafeAvatar, resolvePublicHandle } from '@qoe/ui';
 import { Select } from '@qoe/ui/select';
 import { Tooltip } from '@qoe/ui/tooltip';
 import { CollaborationInviteLinks } from './CollaborationInviteLinks';
@@ -237,9 +237,11 @@ export function ArticleAttributionEditor({
                 <div className="truncate text-xs font-semibold text-foreground">
                   {person.name || person.username || t`Contributeur`}
                 </div>
-                <div className="truncate text-[10px] text-muted-foreground">
-                  @{person.username || person.userId.slice(0, 8)}
-                </div>
+                {resolvePublicHandle(person) ? (
+                  <div className="truncate text-[10px] text-muted-foreground">
+                    @{resolvePublicHandle(person)}
+                  </div>
+                ) : null}
                 {person.role !== 'PRIMARY_AUTHOR' && (
                   <Badge
                     variant="soft"
@@ -345,9 +347,11 @@ export function ArticleAttributionEditor({
                   <span className="block truncate text-xs font-medium">
                     {person.name || person.username || t`Contributeur`}
                   </span>
-                  <span className="block truncate text-[10px] text-muted-foreground">
-                    @{person.username || person.userId.slice(0, 8)}
-                  </span>
+                  {resolvePublicHandle(person) ? (
+                    <span className="block truncate text-[10px] text-muted-foreground">
+                      @{resolvePublicHandle(person)}
+                    </span>
+                  ) : null}
                 </span>
               </Button>
             ))}

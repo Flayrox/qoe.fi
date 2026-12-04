@@ -25,7 +25,7 @@ import {
 } from '@qoe/sdk';
 import { RepostPopover } from './social/RepostPopover';
 import { useRequireAuth } from './auth/AuthModalContext';
-import { UserIdentity } from './ui/UserIdentity';
+import { UserIdentity, resolvePublicHandle } from './ui/UserIdentity';
 import { SafeAvatar } from './SafeAvatar';
 import { SafeImage } from './SafeImage';
 import { ProfileHoverCard } from './social/ProfileHoverCard';
@@ -131,6 +131,7 @@ type SharedContributor = {
   id: string;
   name: string | null;
   username: string | null;
+  subdomain?: string | null;
   logoUrl: string | null;
   isCertified?: boolean;
   isMedia?: boolean;
@@ -152,6 +153,7 @@ function SharedContributorLine({
   if (!forMedia && people.length === 0) return null;
 
   const allAvatars = forMedia ? [forMedia, ...people] : people;
+  const mediaHandle = forMedia ? resolvePublicHandle(forMedia) : '';
 
   return (
     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[11px] text-muted-foreground font-sans">
@@ -195,6 +197,7 @@ function SharedContributorLine({
                 id: forMedia.id,
                 name: forMedia.name,
                 username: forMedia.username,
+                subdomain: forMedia.subdomain,
                 logoUrl: forMedia.logoUrl,
                 isCertified: forMedia.isCertified,
                 isMedia: true,
@@ -206,18 +209,21 @@ function SharedContributorLine({
               <span
                 onClick={(e) => {
                   e.stopPropagation();
-                  onOpenProfile?.(forMedia.username || forMedia.id);
+                  if (mediaHandle) onOpenProfile?.(mediaHandle);
                 }}
-                className="font-semibold text-foreground/90 hover:underline cursor-pointer"
+                className={cn(
+                  'font-semibold text-foreground/90',
+                  mediaHandle && 'hover:underline cursor-pointer'
+                )}
               >
-                {forMedia.name || `@${forMedia.username || 'média'}`}
+                {forMedia.name || (mediaHandle ? `@${mediaHandle}` : '')}
               </span>
             </ProfileHoverCard>
             {people.length > 0 && (
               <>
                 <span>{t`, avec`}</span>
                 {people.map((person, idx) => {
-                  const pHandle = person.username || person.id.slice(0, 8);
+                  const pHandle = resolvePublicHandle(person);
                   return (
                     <React.Fragment key={person.id}>
                       {idx > 0 && <span>,</span>}
@@ -226,6 +232,7 @@ function SharedContributorLine({
                           id: person.id,
                           name: person.name,
                           username: person.username,
+                          subdomain: person.subdomain,
                           logoUrl: person.logoUrl,
                           isCertified: person.isCertified,
                           isMedia: person.isMedia,
@@ -237,11 +244,14 @@ function SharedContributorLine({
                         <span
                           onClick={(e) => {
                             e.stopPropagation();
-                            onOpenProfile?.(pHandle);
+                            if (pHandle) onOpenProfile?.(pHandle);
                           }}
-                          className="font-medium text-foreground/80 hover:underline cursor-pointer"
+                          className={cn(
+                            'font-medium text-foreground/80',
+                            pHandle && 'hover:underline cursor-pointer'
+                          )}
                         >
-                          {person.name || `@${pHandle}`}
+                          {person.name || (pHandle ? `@${pHandle}` : '')}
                         </span>
                       </ProfileHoverCard>
                     </React.Fragment>
@@ -254,7 +264,7 @@ function SharedContributorLine({
           <>
             <span>{t`par`}</span>
             {people.slice(0, 1).map((person) => {
-              const pHandle = person.username || person.id.slice(0, 8);
+              const pHandle = resolvePublicHandle(person);
               return (
                 <ProfileHoverCard
                   key={person.id}
@@ -262,6 +272,7 @@ function SharedContributorLine({
                     id: person.id,
                     name: person.name,
                     username: person.username,
+                    subdomain: person.subdomain,
                     logoUrl: person.logoUrl,
                     isCertified: person.isCertified,
                     isMedia: false,
@@ -273,11 +284,18 @@ function SharedContributorLine({
                   <span
                     onClick={(e) => {
                       e.stopPropagation();
-                      onOpenProfile?.(pHandle);
+                      if (pHandle) onOpenProfile?.(pHandle);
                     }}
-                    className="font-medium text-foreground/80 hover:underline cursor-pointer"
+                    className={cn(
+                      'font-medium text-foreground/80',
+                      pHandle && 'hover:underline cursor-pointer'
+                    )}
                   >
-                    {person.handleOnly ? `@${pHandle}` : `${person.name || 'Auteur'} @${pHandle}`}
+                    {person.handleOnly
+                      ? pHandle
+                        ? `@${pHandle}`
+                        : person.name || t`Auteur`
+                      : `${person.name || t`Auteur`}${pHandle ? ` @${pHandle}` : ''}`}
                   </span>
                 </ProfileHoverCard>
               );
@@ -286,7 +304,7 @@ function SharedContributorLine({
               <>
                 <span>{t`, avec`}</span>
                 {people.slice(1, 3).map((person, idx) => {
-                  const pHandle = person.username || person.id.slice(0, 8);
+                  const pHandle = resolvePublicHandle(person);
                   return (
                     <React.Fragment key={person.id}>
                       {idx > 0 && <span>·</span>}
@@ -295,6 +313,7 @@ function SharedContributorLine({
                           id: person.id,
                           name: person.name,
                           username: person.username,
+                          subdomain: person.subdomain,
                           logoUrl: person.logoUrl,
                           isCertified: person.isCertified,
                           isMedia: person.isMedia,
@@ -306,13 +325,18 @@ function SharedContributorLine({
                         <span
                           onClick={(e) => {
                             e.stopPropagation();
-                            onOpenProfile?.(pHandle);
+                            if (pHandle) onOpenProfile?.(pHandle);
                           }}
-                          className="font-medium text-foreground/80 hover:underline cursor-pointer"
+                          className={cn(
+                            'font-medium text-foreground/80',
+                            pHandle && 'hover:underline cursor-pointer'
+                          )}
                         >
                           {person.handleOnly
-                            ? `@${pHandle}`
-                            : `${person.name || 'Auteur'} @${pHandle}`}
+                            ? pHandle
+                              ? `@${pHandle}`
+                              : person.name || t`Auteur`
+                            : `${person.name || t`Auteur`}${pHandle ? ` @${pHandle}` : ''}`}
                         </span>
                       </ProfileHoverCard>
                     </React.Fragment>
@@ -326,7 +350,7 @@ function SharedContributorLine({
           <>
             <span>{t`avec`}</span>
             {people.slice(0, 2).map((person, idx) => {
-              const pHandle = person.username || person.id.slice(0, 8);
+              const pHandle = resolvePublicHandle(person);
               return (
                 <React.Fragment key={person.id}>
                   {idx > 0 && <span>·</span>}
@@ -335,6 +359,7 @@ function SharedContributorLine({
                       id: person.id,
                       name: person.name,
                       username: person.username,
+                      subdomain: person.subdomain,
                       logoUrl: person.logoUrl,
                       isCertified: person.isCertified,
                       isMedia: person.isMedia,
@@ -346,11 +371,18 @@ function SharedContributorLine({
                     <span
                       onClick={(e) => {
                         e.stopPropagation();
-                        onOpenProfile?.(pHandle);
+                        if (pHandle) onOpenProfile?.(pHandle);
                       }}
-                      className="font-medium text-foreground/80 hover:underline cursor-pointer"
+                      className={cn(
+                        'font-medium text-foreground/80',
+                        pHandle && 'hover:underline cursor-pointer'
+                      )}
                     >
-                      {person.handleOnly ? `@${pHandle}` : `${person.name || 'Auteur'} @${pHandle}`}
+                      {person.handleOnly
+                        ? pHandle
+                          ? `@${pHandle}`
+                          : person.name || t`Auteur`
+                        : `${person.name || t`Auteur`}${pHandle ? ` @${pHandle}` : ''}`}
                     </span>
                   </ProfileHoverCard>
                 </React.Fragment>
@@ -426,7 +458,7 @@ export function ArticleCard({
   const repostsCount = article.repostsCount ?? 0;
 
   const isThought = !article.title;
-  const authorHandle = article.author.username || article.author.subdomain || 'qoefi';
+  const authorHandle = resolvePublicHandle(article.author);
   const explicitContributors = (article.author.contributors || [])
     .filter(
       (contributor) =>
@@ -451,8 +483,8 @@ export function ArticleCard({
   const useAuthorAsPrimary =
     !disableAuthorOverride && isMedia && Boolean(journalist?.id && isFollowedAuthor);
   const primaryPerson = useAuthorAsPrimary ? journalist : null;
-  const primaryName = primaryPerson?.name || article.author?.name || 'Auteur';
-  const primaryHandle = primaryPerson?.username || primaryPerson?.id?.slice(0, 8) || authorHandle;
+  const primaryName = primaryPerson?.name || article.author?.name || t`Auteur`;
+  const primaryHandle = resolvePublicHandle(primaryPerson) || authorHandle;
   const primaryAuthor = primaryPerson
     ? {
         ...article.author,
@@ -518,12 +550,14 @@ export function ArticleCard({
     month: 'short',
     year: 'numeric',
   });
-  const articleOwner = article.publisher?.slug || article.publisher?.subdomain || primaryHandle;
+  const articleOwner =
+    article.publisher?.slug || article.publisher?.subdomain || primaryHandle || undefined;
   const url = getArticleUrl(article, { preferTenant: true });
 
   const openProfile = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
+    if (!primaryHandle) return;
     onOpenProfile?.(primaryHandle);
   };
 
@@ -531,11 +565,12 @@ export function ArticleCard({
     if (onOpenArticle) {
       event.preventDefault();
       event.stopPropagation();
+      const resolvedUsername = primaryAuthor.username || primaryHandle;
       const articleWithResolvedAuthor: ArticleCardArticle = {
         ...article,
         author: {
           ...primaryAuthor,
-          username: primaryAuthor.username || primaryHandle,
+          ...(resolvedUsername ? { username: resolvedUsername } : {}),
         },
       };
       onOpenArticle(articleWithResolvedAuthor);
