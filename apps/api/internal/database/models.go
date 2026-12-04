@@ -636,16 +636,6 @@ type ArticleAttribution struct {
 	UpdatedAt        pgtype.Timestamp `json:"updatedAt"`
 }
 
-type ArticleComment struct {
-	ID        string           `json:"id"`
-	Content   string           `json:"content"`
-	CreatedAt pgtype.Timestamp `json:"createdAt"`
-	UpdatedAt pgtype.Timestamp `json:"updatedAt"`
-	ArticleId string           `json:"articleId"`
-	AuthorId  pgtype.UUID      `json:"authorId"`
-	ParentId  pgtype.Text      `json:"parentId"`
-}
-
 type ArticleEvent struct {
 	ID          string           `json:"id"`
 	ArticleId   string           `json:"articleId"`

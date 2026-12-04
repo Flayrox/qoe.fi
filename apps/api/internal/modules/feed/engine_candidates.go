@@ -894,7 +894,12 @@ func (s *Service) injectDiscovery(ctx context.Context, userID string, items []En
 		}
 		items = append(items, EngineItem{})
 		copy(items[pos+1:], items[pos:])
-		items[pos] = EngineItem{ItemType: "ARTICLE", ID: id, IsDiscovery: true}
+		items[pos] = EngineItem{
+			ItemType:    "ARTICLE",
+			ID:          id,
+			IsDiscovery: true,
+			Why:         eligibility.WhyFor(eligibility.ReasonEligible, eligibility.SurfaceDiscover),
+		}
 		existing[id] = true
 		k++
 	}

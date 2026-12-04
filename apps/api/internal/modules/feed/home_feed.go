@@ -395,6 +395,32 @@ func (s *Service) loadGroup(ctx context.Context, group *HomeFeedGroup, pubIDs, f
 			log.Printf("[home] %s thoughts slices: %v", tab, err)
 		}
 	}
+	applyHomeTabWhy(group, tab)
+}
+
+func whyForHomeTab(tab string) string {
+	switch tab {
+	case "following":
+		return eligibility.WhyFor(eligibility.ReasonEligible, eligibility.SurfaceFollowing)
+	case "discover":
+		return eligibility.WhyFor(eligibility.ReasonEligible, eligibility.SurfaceDiscover)
+	default:
+		return eligibility.WhyFor(eligibility.ReasonEligible, eligibility.SurfaceRecommended)
+	}
+}
+
+func applyHomeTabWhy(group *HomeFeedGroup, tab string) {
+	why := whyForHomeTab(tab)
+	for i := range group.Articles {
+		if group.Articles[i].Why == "" {
+			group.Articles[i].Why = why
+		}
+	}
+	for i := range group.Thoughts {
+		if group.Thoughts[i].TargetPost.Why == "" {
+			group.Thoughts[i].TargetPost.Why = why
+		}
+	}
 }
 
 // fetchBookmarks renvoie les articles bookmarkés (ordre de bookmark, 20).

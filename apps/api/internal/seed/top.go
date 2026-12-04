@@ -764,7 +764,6 @@ var WipeTables = []string{
 	"PollVote", "PollOption", "Poll",
 	"NotificationDelivery", "NotificationPreference", "Notification",
 	"AnnotationUpvote", "AnnotationComment", "Highlight",
-	"ArticleComment",
 	"Letter", "Bookmark", "Follows", "Subscriber", "WalletTransaction",
 	"MutedWord", "MutedUser", "BlockedUser",
 	"MediaAttachment", "Like", "Post", "FeedImpression", "ContentFeedback", "ReadingSession",

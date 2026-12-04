@@ -85,6 +85,7 @@ type HydrateArticle struct {
 	CoAuthors              []HydrateAuthor      `json:"coAuthors"`
 	Attributions           []HydrateAttribution `json:"attributions"`
 	Capabilities           ArticleCapabilities  `json:"capabilities"`
+	Why                    string               `json:"why,omitempty"`
 }
 
 // ArticleCapabilities regroupe les droits d'action calculés par le serveur

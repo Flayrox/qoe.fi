@@ -51,7 +51,7 @@ func seedProductMetrics(t *testing.T, ctx context.Context) {
 	requirePool(t)
 	t.Helper()
 	if _, err := poolTest.Exec(ctx, `TRUNCATE TABLE
-		"ArticleAttribution", "AnnotationComment", "AnnotationUpvote", "ArticleComment",
+		"ArticleAttribution", "AnnotationComment", "AnnotationUpvote",
 		"Bookmark", "Highlight", "Subscriber", "Article", "Category", "MediaMember",
 		"Publisher", "User" CASCADE`); err != nil {
 		t.Fatalf("truncate: %v", err)
@@ -242,7 +242,7 @@ func seedDashboard(t *testing.T, ctx context.Context) {
 	requirePool(t)
 	t.Helper()
 	if _, err := poolTest.Exec(ctx, `TRUNCATE TABLE
-		"ArticleAttribution", "AnnotationComment", "AnnotationUpvote", "ArticleComment",
+		"ArticleAttribution", "AnnotationComment", "AnnotationUpvote",
 		"Bookmark", "Highlight", "Letter", "Subscriber", "Article", "Category", "MediaMember",
 		"ReadingSession", "Post", "Publisher", "User" CASCADE`); err != nil {
 		t.Fatalf("truncate: %v", err)

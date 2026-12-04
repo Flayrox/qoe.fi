@@ -774,3 +774,31 @@ règle unique, l'API d'éligibilité l'exécute ; l'extension aux flux demandera
 décision de produit sur la place du filtre (récupération vs classement). Le holdout
 dépend des impressions réellement journalisées et de la position rapportée par le
 client.
+
+## L48 — clôture de la bascule : suppression de ArticleComment et explications `why` sur les feeds (2026-12-04)
+
+**Livré.**
+
+- **Suppression de la table legacy `ArticleComment` (`00109_drop_article_comment.sql`)** :
+  - `00100` avait été réservée plus tôt, mais `apps/api/cmd/migrate/main.go`
+    exécute `goose.Up(db, *dir)` sans `goose.WithAllowMissing()` et la base
+    est déjà en version `108` (`00108_post_language.sql`). Une migration
+    `00100` ne se serait donc pas appliquée en dev/prod ; le DROP passe en
+    `00109_drop_article_comment.sql`.
+  - `apps/api/sql/schema/schema.sql` retiré de `"ArticleComment"` (table,
+    index, FK) et `Notification_commentId_fkey` aligné sur `"Post"("id")`;
+    modèles sqlc régénérés (`internal/database/models.go`).
+  - Nettoyage de `WipeTables` (`internal/seed/top.go`), des `TRUNCATE`
+    d'intégration (`internal/modules/analytics/integration_test.go`), du test
+    `TestListCommentContentComesFromPost`
+    (`internal/modules/notifications/integration_test.go`), et mise à jour de
+    `ExpectedMigrationVersion = 109` (`internal/modules/admin/service_slo.go`).
+- **Explications `why` enrichies côté Go sur les feeds** :
+  - `eligibility.WhyFor` : `SurfaceDiscover` → « Découverte hors de votre
+    bulle. », `SurfaceRecommended` → « Recommandé selon vos lectures. ».
+  - `/v1/home/feed` (`HomeFeedGroup.Articles` via `HydrateArticle.Why` et
+    `HomeFeedGroup.Thoughts` via `TargetPost.Why`) renseigné par
+    `applyHomeTabWhy` selon l'onglet (`following`, `discover`, `recommended`).
+  - `/v1/feed/personalized` (`EngineItem.Why`) renseigné par
+    `whyForPersonalized` (co-lecture réseau, similarité vecteur, vélocité,
+    repli) et par `injectDiscovery` (« Découverte hors de votre bulle. »).

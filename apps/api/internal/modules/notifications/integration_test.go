@@ -392,10 +392,9 @@ func TestMediaInviteIsServed(t *testing.T) {
 	}
 }
 
-// Un commentaire créé APRÈS L41 n'existe que dans "Post" : le centre de
-// notifications doit donc lire son contenu là, pas dans la table legacy
-// "ArticleComment" (gelée, destinée à disparaître). Sans ce test, une
-// notification de commentaire s'affichait sans contenu.
+// Un commentaire créé APRÈS L41 n'existe que dans "Post" (la table legacy
+// "ArticleComment" a été supprimée en 00109) : le centre de notifications doit
+// donc lire son contenu depuis "Post".
 func TestListCommentContentComesFromPost(t *testing.T) {
 	requirePool(t)
 	ctx := context.Background()
@@ -412,17 +411,6 @@ func TestListCommentContentComesFromPost(t *testing.T) {
 		 VALUES ($1, $2, $3, now(), now(), $4, 'everyone')`,
 		commentID, content, fx.ViewerID, fx.ArticleID); err != nil {
 		t.Fatalf("insert comment post: %v", err)
-	}
-
-	// Preuve que la ligne n'existe pas dans la table legacy : le contenu ne
-	// peut venir que de "Post".
-	var legacy int
-	if err := poolTest.QueryRow(ctx,
-		`SELECT count(*) FROM "ArticleComment" WHERE id = $1`, commentID).Scan(&legacy); err != nil {
-		t.Fatalf("count ArticleComment: %v", err)
-	}
-	if legacy != 0 {
-		t.Fatalf("ArticleComment contient %d ligne(s) pour %s ; le test ne prouve rien", legacy, commentID)
 	}
 
 	if _, err := poolTest.Exec(ctx,

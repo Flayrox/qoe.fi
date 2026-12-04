@@ -472,9 +472,9 @@ func WhyFor(reason Reason, surface Surface) string {
 		case SurfaceFollowing:
 			return "Vous suivez l’auteur."
 		case SurfaceDiscover:
-			return "Sélectionné pour la découverte."
+			return "Découverte hors de votre bulle."
 		case SurfaceRecommended:
-			return "Recommandé pour vous."
+			return "Recommandé selon vos lectures."
 		case SurfaceThread:
 			return "Réponse visible dans ce fil."
 		case SurfaceProfile, SurfaceReplies:

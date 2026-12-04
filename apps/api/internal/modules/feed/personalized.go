@@ -6,6 +6,8 @@ import (
 	"math"
 	"sort"
 	"strconv"
+
+	"github.com/qoefi/api/internal/eligibility"
 )
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -33,6 +35,7 @@ type EngineItem struct {
 	ItemType    string `json:"itemType"` // ARTICLE | THOUGHT
 	ID          string `json:"id"`
 	IsDiscovery bool   `json:"isDiscovery,omitempty"`
+	Why         string `json:"why,omitempty"`
 }
 
 // EngineResult est la réponse paginée du moteur (shape consommé par vector-feed.ts).
@@ -187,13 +190,22 @@ func (s *Service) PersonalizedEngine(ctx context.Context, userID string, limit, 
 	divT := pickThoughts(thoughts, mmrSelect(thoughtIDs(thoughts), thoughtScores(thoughts), thEmb, targetThoughts, cfg.mmrLambda, cfg.mmrDupThreshold))
 
 	// Interleaving harmonieux selon le profil circadien.
+	hasVec := vec != nil && len(vec.Slice()) > 0
 	aItems := make([]EngineItem, 0, len(divA))
 	for _, a := range divA {
-		aItems = append(aItems, EngineItem{ItemType: "ARTICLE", ID: a.id})
+		aItems = append(aItems, EngineItem{
+			ItemType: "ARTICLE",
+			ID:       a.id,
+			Why:      whyForPersonalized(hasVec, cfMap[a.id], a.sim, artVel[a.id]),
+		})
 	}
 	tItems := make([]EngineItem, 0, len(divT))
 	for _, t := range divT {
-		tItems = append(tItems, EngineItem{ItemType: "THOUGHT", ID: t.id})
+		tItems = append(tItems, EngineItem{
+			ItemType: "THOUGHT",
+			ID:       t.id,
+			Why:      whyForPersonalized(hasVec, cfThoughtMap[t.id], t.sim, thVel[t.id]),
+		})
 	}
 	interleaved := interleaveEngine(aItems, tItems, circadian.Name)
 
@@ -213,4 +225,17 @@ func (s *Service) PersonalizedEngine(ctx context.Context, userID string, limit, 
 	}
 
 	return EngineResult{Items: interleaved, HasMore: hasMore, NextCursor: strconv.Itoa(offset + len(interleaved))}, nil
+}
+
+func whyForPersonalized(hasUserVec bool, cf, sim, vel float64) string {
+	switch {
+	case cf > 0.1:
+		return "Populaire dans votre réseau."
+	case hasUserVec && sim >= 0.5:
+		return eligibility.WhyFor(eligibility.ReasonEligible, eligibility.SurfaceRecommended)
+	case vel >= 0.5:
+		return "Populaire en ce moment."
+	default:
+		return "Sélectionné pour vous."
+	}
 }

@@ -344,3 +344,21 @@ func TestDecide_ScoreStaysBounded(t *testing.T) {
 		t.Fatalf("score hors [0,1] : %v", d.Score)
 	}
 }
+
+func TestWhyFor_EligibleSurfaces(t *testing.T) {
+	cases := []struct {
+		surface Surface
+		want    string
+	}{
+		{SurfaceFollowing, "Vous suivez l’auteur."},
+		{SurfaceDiscover, "Découverte hors de votre bulle."},
+		{SurfaceRecommended, "Recommandé selon vos lectures."},
+		{SurfaceThread, "Réponse visible dans ce fil."},
+		{SurfaceProfile, "Publié par ce compte."},
+	}
+	for _, tc := range cases {
+		if got := WhyFor(ReasonEligible, tc.surface); got != tc.want {
+			t.Fatalf("WhyFor(%s) = %q, attendu %q", tc.surface, got, tc.want)
+		}
+	}
+}
