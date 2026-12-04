@@ -22,6 +22,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/qoefi/api/internal/abuse"
 	"github.com/qoefi/api/internal/middleware"
 )
@@ -53,6 +54,7 @@ func (r *memRows) FieldDescriptions() []pgconn.FieldDescription { return nil }
 func (r *memRows) Values() ([]any, error)                       { return nil, nil }
 func (r *memRows) RawValues() [][]byte                          { return nil }
 func (r *memRows) Conn() *pgx.Conn                              { return nil }
+func (r *memRows) TypeMap() *pgtype.Map                         { return nil }
 
 func (r *memRows) Next() bool {
 	if r.idx >= len(r.rows) {

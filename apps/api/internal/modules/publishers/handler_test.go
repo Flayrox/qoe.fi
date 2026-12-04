@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func doRoute(h *Handler, method, path string) *httptest.ResponseRecorder {
@@ -219,6 +220,7 @@ func (badRows) FieldDescriptions() []pgconn.FieldDescription { return nil }
 func (badRows) Values() ([]any, error)                       { return nil, errors.New("scan fail") }
 func (badRows) RawValues() [][]byte                          { return nil }
 func (badRows) Conn() *pgx.Conn                              { return nil }
+func (badRows) TypeMap() *pgtype.Map                         { return nil }
 
 // TestServiceRowScanErrors force une erreur de scan dans les boucles de rows.
 func TestServiceRowScanErrors(t *testing.T) {

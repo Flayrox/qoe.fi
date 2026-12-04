@@ -24,12 +24,12 @@ type failingSyncer struct {
 	err   error
 }
 
-func (f failingSyncer) DeleteDocument(string, *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error) {
+func (f failingSyncer) DeleteDocument(context.Context, string, *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error) {
 	f.calls.Add(1)
 	return nil, f.err
 }
 
-func (f failingSyncer) AddDocuments(interface{}, *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error) {
+func (f failingSyncer) AddDocuments(context.Context, interface{}, *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error) {
 	f.calls.Add(1)
 	return nil, f.err
 }

@@ -281,7 +281,7 @@ type captureSearcher struct {
 	lastReq *meilisearch.SearchRequest
 }
 
-func (c *captureSearcher) Search(_ string, req *meilisearch.SearchRequest) (*meilisearch.SearchResponse, error) {
+func (c *captureSearcher) Search(_ context.Context, _ string, req *meilisearch.SearchRequest) (*meilisearch.SearchResponse, error) {
 	c.lastReq = req
 	return &meilisearch.SearchResponse{Hits: nil, EstimatedTotalHits: 0}, nil
 }
@@ -344,7 +344,7 @@ func TestMeiliSearcherSearch(t *testing.T) {
 	defer srv.Close()
 
 	m := meiliSearcher{client: meilisearch.New(srv.URL, meilisearch.WithAPIKey("test"))}
-	resp, err := m.Search("climat", &meilisearch.SearchRequest{Limit: 10})
+	resp, err := m.Search(context.Background(), "climat", &meilisearch.SearchRequest{Limit: 10})
 	if err != nil {
 		t.Fatalf("Search: %v", err)
 	}
@@ -360,7 +360,7 @@ func TestMeiliSearcherSearchError(t *testing.T) {
 	defer srv.Close()
 
 	m := meiliSearcher{client: meilisearch.New(srv.URL, meilisearch.WithAPIKey("test"))}
-	if _, err := m.Search("climat", nil); err == nil {
+	if _, err := m.Search(context.Background(), "climat", nil); err == nil {
 		t.Fatal("attendu une erreur HTTP")
 	}
 }

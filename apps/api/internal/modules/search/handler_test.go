@@ -1,6 +1,7 @@
 package search
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,7 +22,7 @@ type stubSearcher struct {
 	got  *meilisearch.SearchRequest
 }
 
-func (s stubSearcher) Search(_ string, req *meilisearch.SearchRequest) (*meilisearch.SearchResponse, error) {
+func (s stubSearcher) Search(_ context.Context, _ string, req *meilisearch.SearchRequest) (*meilisearch.SearchResponse, error) {
 	if s.got != nil {
 		*s.got = *req
 	}

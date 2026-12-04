@@ -60,7 +60,7 @@ func parseSearchCursor(raw string) (int, bool) {
 
 // Searcher est la surface minimale utilisée par la route (mockable en test).
 type Searcher interface {
-	Search(query string, request *meilisearch.SearchRequest) (*meilisearch.SearchResponse, error)
+	Search(ctx context.Context, query string, request *meilisearch.SearchRequest) (*meilisearch.SearchResponse, error)
 }
 
 // meiliSearcher adapte le client meilisearch à l'interface Searcher.
@@ -68,8 +68,8 @@ type meiliSearcher struct {
 	client meilisearch.ServiceManager
 }
 
-func (m meiliSearcher) Search(query string, request *meilisearch.SearchRequest) (*meilisearch.SearchResponse, error) {
-	return m.client.Index(searchIndex).Search(query, request)
+func (m meiliSearcher) Search(ctx context.Context, query string, request *meilisearch.SearchRequest) (*meilisearch.SearchResponse, error) {
+	return m.client.Index(searchIndex).Search(ctx, query, request)
 }
 
 // Handler expose la recherche publique : lexicale (Meilisearch, /search/articles)
@@ -210,7 +210,7 @@ func (h *Handler) searchArticles(w http.ResponseWriter, r *http.Request) {
 		req.Filter = strings.Join(filters, " AND ")
 	}
 
-	results, err := h.searcher.Search(query, req)
+	results, err := h.searcher.Search(r.Context(), query, req)
 	if err != nil || results == nil {
 		log.Printf("[search] meilisearch: %v", err)
 		response.Internal(w)

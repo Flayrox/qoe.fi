@@ -36,8 +36,8 @@ var searchFilterableAttributes = []string{
 // documentSyncer est la surface minimale de Meilisearch utilisée par le
 // worker (upsert/delete). Interface étroite → mockable en test.
 type documentSyncer interface {
-	DeleteDocument(identifier string, opts *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error)
-	AddDocuments(documentsPtr interface{}, opts *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error)
+	DeleteDocument(ctx context.Context, identifier string, opts *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error)
+	AddDocuments(ctx context.Context, documentsPtr interface{}, opts *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error)
 }
 
 // SearchWorker synchronise les articles vers Meilisearch.
@@ -245,8 +245,8 @@ func (s *SearchWorker) HandleSearchSync(ctx context.Context, t *asynq.Task) erro
 	// de frappe dans un producteur ne doit pas retirer l'article de l'index.
 	switch p.Action {
 	case "delete":
-		if err := s.breaker().Execute(ctx, func(context.Context) error {
-			_, delErr := s.idx.DeleteDocument(p.ArticleID, nil)
+		if err := s.breaker().Execute(ctx, func(callCtx context.Context) error {
+			_, delErr := s.idx.DeleteDocument(callCtx, p.ArticleID, nil)
 			return delErr
 		}); err != nil {
 			return err
@@ -262,7 +262,7 @@ func (s *SearchWorker) HandleSearchSync(ctx context.Context, t *asynq.Task) erro
 	article, err := s.q.GetArticleForSearch(ctx, p.ArticleID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			_, _ = s.idx.DeleteDocument(p.ArticleID, nil)
+			_, _ = s.idx.DeleteDocument(ctx, p.ArticleID, nil)
 			return nil
 		}
 		return err
@@ -277,8 +277,8 @@ func (s *SearchWorker) HandleSearchSync(ctx context.Context, t *asynq.Task) erro
 		article.Published, article.IsPremium, article.ImageUrl, article.ReadingTime,
 		article.SeoTitle, article.SeoDescription,
 		article.CreatedAt.Time, article.UpdatedAt.Time)
-	if err := s.breaker().Execute(ctx, func(context.Context) error {
-		_, addErr := s.idx.AddDocuments([]any{doc}, nil)
+	if err := s.breaker().Execute(ctx, func(callCtx context.Context) error {
+		_, addErr := s.idx.AddDocuments(callCtx, []any{doc}, nil)
 		return addErr
 	}); err != nil {
 		return err
@@ -379,11 +379,11 @@ func (s *SearchWorker) ReindexAll(ctx context.Context) (total, upserted int, err
 	const batchSize = 100
 	for i := 0; i < len(docs); i += batchSize {
 		end := min(i+batchSize, len(docs))
-		task, err := idx.AddDocuments(docs[i:end], nil)
+		task, err := idx.AddDocuments(ctx, docs[i:end], nil)
 		if err != nil {
 			return 0, 0, fmt.Errorf("add documents: %w", err)
 		}
-		if _, err := idx.WaitForTask(task.TaskUID, time.Second); err != nil {
+		if _, err := idx.WaitForTask(ctx, task.TaskUID, time.Second); err != nil {
 			log.Printf("[search] attente tâche %d: %v", task.TaskUID, err)
 		}
 		upserted += end - i

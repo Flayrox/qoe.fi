@@ -347,7 +347,7 @@ type mockSyncer struct {
 	err     error
 }
 
-func (m *mockSyncer) DeleteDocument(identifier string, opts *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error) {
+func (m *mockSyncer) DeleteDocument(_ context.Context, identifier string, opts *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error) {
 	if m.err != nil {
 		return nil, m.err
 	}
@@ -355,7 +355,7 @@ func (m *mockSyncer) DeleteDocument(identifier string, opts *meilisearch.Documen
 	return &meilisearch.TaskInfo{}, nil
 }
 
-func (m *mockSyncer) AddDocuments(documentsPtr interface{}, opts *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error) {
+func (m *mockSyncer) AddDocuments(_ context.Context, documentsPtr interface{}, opts *meilisearch.DocumentOptions) (*meilisearch.TaskInfo, error) {
 	if m.err != nil {
 		return nil, m.err
 	}
