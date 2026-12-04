@@ -133,8 +133,8 @@ type Candidate struct {
 	// + inférées). Fusionné avec ViewerLanguage pour la rétrocompatibilité.
 	ViewerLanguages []string
 	LikeCount       int
-	ReplyCount     int
-	RepostCount    int
+	ReplyCount      int
+	RepostCount     int
 }
 
 // Clés SystemConfig des poids de ranking par surface. Mêmes conventions que le

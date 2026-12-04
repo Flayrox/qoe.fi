@@ -43,11 +43,11 @@ func requirePool(t *testing.T) {
 }
 
 type mockStore struct {
-	popularFn         func(ctx context.Context, viewerID string, excludeFollowed bool, limit int) ([]ArticleHit, error)
-	anchorFn          func(ctx context.Context, viewerID string) (*AnchorArticle, error)
-	similarFn         func(ctx context.Context, anchorID, embeddingText, viewerID string, limit int) ([]ArticleHit, error)
-	topicFn           func(ctx context.Context, topic, viewerID string, limit int) ([]ArticleHit, error)
-	fallbackTopicsFn  func(ctx context.Context, limit int) ([]string, error)
+	popularFn        func(ctx context.Context, viewerID string, excludeFollowed bool, limit int) ([]ArticleHit, error)
+	anchorFn         func(ctx context.Context, viewerID string) (*AnchorArticle, error)
+	similarFn        func(ctx context.Context, anchorID, embeddingText, viewerID string, limit int) ([]ArticleHit, error)
+	topicFn          func(ctx context.Context, topic, viewerID string, limit int) ([]ArticleHit, error)
+	fallbackTopicsFn func(ctx context.Context, limit int) ([]string, error)
 }
 
 func (m *mockStore) PopularRecentArticles(ctx context.Context, viewerID string, excludeFollowed bool, limit int) ([]ArticleHit, error) {

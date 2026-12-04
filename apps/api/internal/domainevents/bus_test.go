@@ -121,7 +121,7 @@ func (r *mockRows) Scan(dest ...any) error {
 func (r *mockRows) Values() ([]any, error) { return nil, nil }
 func (r *mockRows) RawValues() [][]byte    { return nil }
 func (r *mockRows) Conn() *pgx.Conn        { return nil }
-func (r *mockRows) TypeMap() *pgtype.Map     { return nil }
+func (r *mockRows) TypeMap() *pgtype.Map   { return nil }
 
 func TestDispatch_UserBlockedEvent(t *testing.T) {
 	ctx := context.Background()

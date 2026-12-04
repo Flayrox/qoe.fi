@@ -445,22 +445,22 @@ func (s *Service) MediaPublisherForUser(ctx context.Context, userID, mediaID str
 // compteurs de la bibliothèque (suivis, mots masqués) — porté de
 // getRequestDbUser / getAccountSettingsAction / login (Prisma).
 type ReaderProfile struct {
-	ID                     string  `json:"id"`
-	Email                  string  `json:"email"`
-	Name                   *string `json:"name"`
-	Username               *string `json:"username"`
-	LogoURL                *string `json:"logoUrl"`
-	OnboardingText         *string `json:"onboardingText"`
-	Pronouns               *string `json:"pronouns"`
-	Role                   string  `json:"role"`
-	WalletBalanceCents     int32   `json:"walletBalanceCents"`
-	HasCompletedOnboarding bool    `json:"hasCompletedOnboarding"`
-	IsCertified            bool    `json:"isCertified"`
+	ID                     string   `json:"id"`
+	Email                  string   `json:"email"`
+	Name                   *string  `json:"name"`
+	Username               *string  `json:"username"`
+	LogoURL                *string  `json:"logoUrl"`
+	OnboardingText         *string  `json:"onboardingText"`
+	Pronouns               *string  `json:"pronouns"`
+	Role                   string   `json:"role"`
+	WalletBalanceCents     int32    `json:"walletBalanceCents"`
+	HasCompletedOnboarding bool     `json:"hasCompletedOnboarding"`
+	IsCertified            bool     `json:"isCertified"`
 	AdvancedSettingsMode   bool     `json:"advancedSettingsMode"`
 	ReadingLanguages       []string `json:"readingLanguages"`
 	CreatedAt              string   `json:"createdAt"`
-	FollowsCount           int32   `json:"followsCount"`
-	MutedWordsCount        int32   `json:"mutedWordsCount"`
+	FollowsCount           int32    `json:"followsCount"`
+	MutedWordsCount        int32    `json:"mutedWordsCount"`
 }
 
 // Usernames are stable public identifiers: ASCII lowercase letters, digits,

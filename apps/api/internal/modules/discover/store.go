@@ -137,17 +137,17 @@ func scanArticleHits(rows pgx.Rows) ([]ArticleHit, error) {
 	out := make([]ArticleHit, 0)
 	for rows.Next() {
 		var (
-			id, slug, title, content, visibility, authorID             string
-			seoDesc, imageURL, tierID                                  pgtype.Text
-			readingTime                                                int32
-			publishedAt                                                pgtype.Timestamp
-			authorName, authorUsername, authorLogo                     pgtype.Text
-			authorCertified                                            bool
-			pubID, pubName, pubSlug, pubType                           string
-			pubSubdomain, pubCustomDomain, pubLogo                     pgtype.Text
-			catID, catName, catSlug                                    pgtype.Text
-			likesCount, repostsCount, commentsCount                    int
-			isLiked, isBookmarked, isReposted                          bool
+			id, slug, title, content, visibility, authorID string
+			seoDesc, imageURL, tierID                      pgtype.Text
+			readingTime                                    int32
+			publishedAt                                    pgtype.Timestamp
+			authorName, authorUsername, authorLogo         pgtype.Text
+			authorCertified                                bool
+			pubID, pubName, pubSlug, pubType               string
+			pubSubdomain, pubCustomDomain, pubLogo         pgtype.Text
+			catID, catName, catSlug                        pgtype.Text
+			likesCount, repostsCount, commentsCount        int
+			isLiked, isBookmarked, isReposted              bool
 		)
 		if err := rows.Scan(
 			&id, &slug, &title, &content, &seoDesc,
