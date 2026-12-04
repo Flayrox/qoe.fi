@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T22:24:39.014Z",
+  "generatedAt": "2026-12-04T22:33:53.746Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
@@ -1384,7 +1384,7 @@
         {
           "name": "ThoughtActions",
           "path": "packages/ui/src/social/ThoughtActions.tsx",
-          "lines": 192,
+          "lines": 193,
           "source": "ui",
           "usages": 1
         },

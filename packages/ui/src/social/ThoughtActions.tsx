@@ -20,6 +20,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Heart, MessageSquare, Share2 } from 'lucide-react';
+import { t } from '@lingui/core/macro';
 import { cn } from '@qoe/utils';
 import { resolvePublicHandle } from '../ui/UserIdentity';
 import { RepostPopover } from './RepostPopover';
@@ -127,8 +128,8 @@ export function ThoughtActions({
           'gap-1.5 group/like',
           liked ? 'text-brand font-semibold' : 'hover:text-brand'
         )}
-        title={liked ? "Je n'aime plus" : "J'aime"}
-        aria-label={liked ? "Je n'aime plus" : "J'aime"}
+        title={liked ? t`Je n'aime plus` : t`J'aime`}
+        aria-label={liked ? t`Je n'aime plus` : t`J'aime`}
         aria-pressed={liked}
       >
         <motion.div whileTap={{ scale: 1.3 }} transition={{ duration: 0.15 }}>

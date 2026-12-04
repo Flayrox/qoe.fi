@@ -126,6 +126,7 @@ describe('FloatingAudioPlayer', () => {
 
     const pause = screen.getByTitle('Mettre en pause');
     expect(pause.className).toContain('h-control-lg');
+    expect(pause.querySelector('svg')?.getAttribute('class')).toContain('size-4');
     fireEvent.click(pause);
     expect(pauseMock).toHaveBeenCalledTimes(1);
     // Une pause ne doit pas annuler l'utterance : sinon « reprendre » relit

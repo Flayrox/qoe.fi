@@ -125,9 +125,9 @@ export function FloatingAudioPlayer() {
             title={isPlaying ? t`Mettre en pause` : t`Reprendre la lecture`}
           >
             {isPlaying ? (
-              <Pause className="fill-current" />
+              <Pause className="size-4 fill-current" />
             ) : (
-              <Play className="ml-0.5 fill-current" />
+              <Play className="ml-0.5 size-4 fill-current" />
             )}
           </IconButton>
 

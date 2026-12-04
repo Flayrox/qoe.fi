@@ -411,6 +411,14 @@ export function stripComments(code) {
       continue;
     }
 
+    // `https://` non quoté dans du JSX n'est pas un commentaire : sans ce
+    // garde, la fin de la ligne (et un éventuel <button>) disparaîtrait.
+    if (char === '/' && next === '/' && code.slice(i - 1, i + 2) === '://') {
+      out += '//';
+      i++;
+      continue;
+    }
+
     if (char === '/' && next === '/') {
       while (i < code.length && code[i] !== '\n') i++;
       out += '\n';

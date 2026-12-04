@@ -19,3 +19,10 @@ test('préserve les chaînes, leurs URL et leurs échappements', () => {
 test('laisse un vrai bouton intact', () => {
   assert.equal(stripComments('<button type="button" />'), '<button type="button" />');
 });
+
+test('laisse une URL non quotée intacte', () => {
+  assert.equal(
+    stripComments('https://qoe.fi <button type="button" />'),
+    'https://qoe.fi <button type="button" />'
+  );
+});

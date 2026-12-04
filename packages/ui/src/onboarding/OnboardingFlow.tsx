@@ -489,8 +489,8 @@ export function OnboardingFlow({
                               onClick={() => handleToggleCreator(creator.id)}
                               aria-label={
                                 isFollowed
-                                  ? t`Ne plus suivre ${String(creator.name || creator.slug || '')}`
-                                  : t`Suivre ${String(creator.name || creator.slug || '')}`
+                                  ? t`Ne plus suivre ${String(creator.name || creator.slug || creator.id)}`
+                                  : t`Suivre ${String(creator.name || creator.slug || creator.id)}`
                               }
                               aria-pressed={isFollowed}
                               className="shrink-0"
