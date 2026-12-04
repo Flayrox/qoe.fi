@@ -24,7 +24,7 @@ import {
 import { ColorPicker } from '@qoe/ui';
 import { Badge } from '@qoe/ui/badge';
 import { ConfirmDialog } from '@qoe/ui/confirm-dialog';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 
 import { useConfirmAction } from '@/lib/use-confirm-action';
 import { Dropdown, type DropdownItem } from '@qoe/ui/dropdown';
@@ -876,16 +876,9 @@ export function NewsletterClient({
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 {t`L'envoi de vos articles est inclus dans toutes les offres. Rédiger un message sans article demande le forfait PRO.`}
               </p>
-              <Link
-                href="/pricing"
-                className={buttonClasses({
-                  variant: 'outline',
-                  size: 'sm',
-                  className: 'mt-4',
-                })}
-              >
-                {t`Voir les offres`}
-              </Link>
+              <Button asChild variant="outline" size="sm" className="mt-4">
+                <Link href="/pricing">{t`Voir les offres`}</Link>
+              </Button>
             </div>
           ) : (
             <div className="space-y-5">

@@ -112,6 +112,7 @@ const signals = {
   primitivesTotal: primitives.length,
   rawButtons: raw.rawButtons,
   rawButtonFiles: raw.rawButtonFiles,
+  buttonClassFiles: raw.buttonClassFiles,
   nativeSelectFiles: raw.rawSelectFiles,
   rawInputFiles: raw.rawInputFiles,
   handRolledOverlays: raw.handRolledOverlays,

@@ -1,11 +1,12 @@
 {
-  "generatedAt": "2026-12-04T20:32:53.823Z",
+  "generatedAt": "2026-12-04T20:50:01.672Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
     "primitivesTotal": 29,
     "rawButtons": 0,
     "rawButtonFiles": 0,
+    "buttonClassFiles": 0,
     "nativeSelectFiles": 0,
     "rawInputFiles": 0,
     "handRolledOverlays": 3
@@ -67,9 +68,9 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 205,
+          "lines": 232,
           "source": "primitives",
-          "usages": 226
+          "usages": 229
         },
         {
           "name": "callout",
@@ -130,7 +131,7 @@
         {
           "name": "copy-button",
           "path": "packages/ui/src/primitives/copy-button/copy-button.tsx",
-          "lines": 170,
+          "lines": 173,
           "source": "primitives",
           "usages": 4
         },
@@ -209,7 +210,7 @@
           "path": "packages/ui/src/primitives/icon-button/icon-button.tsx",
           "lines": 56,
           "source": "primitives",
-          "usages": 6
+          "usages": 13
         },
         {
           "name": "input",
@@ -256,7 +257,7 @@
         {
           "name": "save-button",
           "path": "packages/ui/src/primitives/save-button/save-button.tsx",
-          "lines": 113,
+          "lines": 116,
           "source": "primitives",
           "usages": 1
         },
@@ -423,7 +424,7 @@
         {
           "name": "calendar",
           "path": "packages/ui/src/ui/calendar.tsx",
-          "lines": 232,
+          "lines": 233,
           "source": "ui",
           "usages": 1
         },
@@ -702,7 +703,7 @@
         {
           "name": "AnalyticsNotice",
           "path": "packages/ui/src/legal/AnalyticsNotice.tsx",
-          "lines": 175,
+          "lines": 180,
           "source": "ui",
           "usages": 1
         },
@@ -716,21 +717,21 @@
         {
           "name": "CookieConsentBanner",
           "path": "packages/ui/src/legal/CookieConsentBanner.tsx",
-          "lines": 535,
+          "lines": 543,
           "source": "ui",
           "usages": 3
         },
         {
           "name": "CookiePreferencesButton",
           "path": "packages/ui/src/legal/CookiePreferencesButton.tsx",
-          "lines": 26,
+          "lines": 40,
           "source": "ui",
           "usages": 3
         },
         {
           "name": "LegalConsentGate",
           "path": "packages/ui/src/legal/LegalConsentGate.tsx",
-          "lines": 223,
+          "lines": 227,
           "source": "ui",
           "usages": 2
         },
@@ -779,21 +780,21 @@
         {
           "name": "InvertedCurveBanner",
           "path": "packages/ui/src/notifications/InvertedCurveBanner.tsx",
-          "lines": 240,
+          "lines": 242,
           "source": "ui",
           "usages": 3
         },
         {
           "name": "NotificationItem",
           "path": "packages/ui/src/notifications/NotificationItem.tsx",
-          "lines": 488,
+          "lines": 494,
           "source": "ui",
           "usages": 1
         },
         {
           "name": "NotificationList",
           "path": "packages/ui/src/notifications/NotificationList.tsx",
-          "lines": 199,
+          "lines": 202,
           "source": "ui",
           "usages": 0
         },
@@ -877,9 +878,9 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 205,
+          "lines": 232,
           "source": "ui",
-          "usages": 226
+          "usages": 229
         },
         {
           "name": "callout",
@@ -940,7 +941,7 @@
         {
           "name": "copy-button",
           "path": "packages/ui/src/primitives/copy-button/copy-button.tsx",
-          "lines": 170,
+          "lines": 173,
           "source": "ui",
           "usages": 4
         },
@@ -1019,7 +1020,7 @@
           "path": "packages/ui/src/primitives/icon-button/icon-button.tsx",
           "lines": 56,
           "source": "ui",
-          "usages": 6
+          "usages": 13
         },
         {
           "name": "input",
@@ -1066,7 +1067,7 @@
         {
           "name": "save-button",
           "path": "packages/ui/src/primitives/save-button/save-button.tsx",
-          "lines": 113,
+          "lines": 116,
           "source": "ui",
           "usages": 1
         },
@@ -2127,7 +2128,7 @@
         {
           "name": "EditorHeader",
           "path": "apps/studio/src/features/editor/components/EditorHeader.tsx",
-          "lines": 461,
+          "lines": 457,
           "source": "studio",
           "usages": null
         },
@@ -2505,7 +2506,7 @@
         {
           "name": "settings",
           "path": "apps/studio/src/features/settings/settings.tsx",
-          "lines": 601,
+          "lines": 602,
           "source": "studio",
           "usages": null
         },
@@ -2540,7 +2541,7 @@
         {
           "name": "navigation",
           "path": "apps/studio/src/features/settings/tabs/navigation.tsx",
-          "lines": 812,
+          "lines": 810,
           "source": "studio",
           "usages": null
         },
@@ -2819,7 +2820,7 @@
         {
           "name": "ReaderNavOverlay",
           "path": "apps/core/src/components/layout/ReaderNavOverlay.tsx",
-          "lines": 135,
+          "lines": 136,
           "source": "core",
           "usages": null
         },
@@ -2903,14 +2904,14 @@
         {
           "name": "ArticleComments",
           "path": "apps/core/src/components/social/ArticleComments.tsx",
-          "lines": 524,
+          "lines": 525,
           "source": "core",
           "usages": null
         },
         {
           "name": "ArticleReaderDrawer",
           "path": "apps/core/src/components/social/ArticleReaderDrawer.tsx",
-          "lines": 260,
+          "lines": 261,
           "source": "core",
           "usages": null
         },
@@ -2924,7 +2925,7 @@
         {
           "name": "DockedReaderToolbar",
           "path": "apps/core/src/components/social/DockedReaderToolbar.tsx",
-          "lines": 154,
+          "lines": 149,
           "source": "core",
           "usages": null
         },
@@ -3043,7 +3044,7 @@
         {
           "name": "ThoughtOverlayProvider",
           "path": "apps/core/src/components/thought-overlay/ThoughtOverlayProvider.tsx",
-          "lines": 263,
+          "lines": 264,
           "source": "core",
           "usages": null
         }
@@ -3063,7 +3064,7 @@
         {
           "name": "LegalFooterLinks",
           "path": "apps/tenants/src/components/legal/LegalFooterLinks.tsx",
-          "lines": 56,
+          "lines": 57,
           "source": "tenants",
           "usages": null
         },

@@ -199,11 +199,11 @@ export function ArticleComments({ articleId, currentUserId = null }: ArticleComm
           </div>
           {hasMore && (
             <Button
-              variant="ghost"
+              variant="link"
               size="sm"
               onClick={() => void loadMore()}
               loading={loadingMore}
-              className="mt-4 gap-1.5 rounded-xl border border-border px-3 py-2 font-medium! text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
+              className="mt-4 gap-1.5 rounded-xl border border-border px-3 py-2 font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
             >
               {t`Afficher plus de commentaires`}
             </Button>
@@ -218,17 +218,17 @@ export function ArticleComments({ articleId, currentUserId = null }: ArticleComm
             onChange={(event) => setContent(event.target.value)}
             rows={3}
             placeholder={t`Ajouter un commentaire…`}
-            className="w-full! resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            className="rounded-xl"
           />
           <Button
             variant="solid"
-            size="sm"
+            size="md"
             onClick={() => void submitRoot()}
             disabled={sending || !content.trim()}
             loading={sending}
-            className="shrink-0 gap-1.5 rounded-xl px-3 py-2 font-semibold! h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
+            className="shrink-0 gap-1.5 rounded-xl"
           >
-            {!sending && <Send className="h-3.5! w-3.5!" />}
+            {!sending && <Send />}
             {t`Envoyer`}
           </Button>
         </div>
@@ -390,10 +390,10 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
           <div className="mt-1.5 flex items-center gap-3 text-[11px] text-muted-foreground">
             {replyCount > 0 && (
               <Button
-                variant="ghost"
+                variant="link"
                 size="xs"
                 onClick={toggle}
-                className="gap-1 font-medium! text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground [&_svg]:size-3! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
+                className="font-medium [&_svg]:size-3"
               >
                 {open ? <ChevronDown /> : <ChevronRight />}
                 {replyCount === 1 ? t`1 réponse` : t`${replyCount} réponses`}
@@ -401,20 +401,21 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
             )}
             {!isTombstone && (
               <Button
-                variant="ghost"
+                variant="link"
                 size="xs"
                 onClick={() => {
                   setReplying((value) => !value);
                   setReplyContent('');
                 }}
-                className="font-medium! text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+                className="font-medium"
               >
                 {t`Répondre`}
               </Button>
             )}
             {!isTombstone && (
               <Button
-                variant="ghost"
+                variant="link"
+                tone={liked ? 'danger' : 'neutral'}
                 size="xs"
                 aria-pressed={liked}
                 onClick={() => {
@@ -437,9 +438,7 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
                       setLikeCount((n) => Math.max(0, n + (next ? -1 : 1)));
                     });
                 }}
-                className={`h-auto gap-1 px-0 font-medium transition-colors hover:bg-transparent [&_svg]:size-3 ${
-                  liked ? 'text-destructive-text' : 'text-muted-foreground hover:text-foreground'
-                }`}
+                className="font-medium [&_svg]:size-3"
               >
                 <Heart fill={liked ? 'currentColor' : 'none'} />
                 {likeCount > 0 ? likeCount : t`J'aime`}
@@ -447,10 +446,11 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
             )}
             {canDelete && !isTombstone && (
               <Button
-                variant="ghost"
+                variant="link"
+                tone="danger"
                 size="xs"
                 onClick={() => void remove()}
-                className="gap-1 font-medium! text-muted-foreground transition-colors hover:bg-transparent hover:text-destructive-text [&_svg]:size-3! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
+                className="font-medium [&_svg]:size-3"
               >
                 <Trash2 />
                 {t`Supprimer`}
@@ -470,16 +470,17 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
                 value={replyContent}
                 onChange={(event) => setReplyContent(event.target.value)}
                 rows={2}
+                size="xs"
                 placeholder={t`Votre réponse…`}
-                className="w-full! resize-none rounded-xl border border-border bg-background px-3 py-2 text-xs! leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                className="rounded-xl"
               />
               <Button
                 variant="solid"
-                size="xs"
+                size="sm"
                 onClick={() => void submitReply()}
                 disabled={sending || !replyContent.trim()}
                 loading={sending}
-                className="rounded-xl px-3 py-2 font-semibold! h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+                className="shrink-0 rounded-xl font-semibold"
               >
                 {!sending && t`Envoyer`}
               </Button>
@@ -508,10 +509,10 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
           ))}
           {hasMore && !loading && (
             <Button
-              variant="ghost"
+              variant="link"
               size="xs"
               onClick={() => void loadReplies(cursor)}
-              className="ml-10 mt-2 font-medium! text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+              className="ml-10 mt-2 font-medium"
             >
               {t`Afficher plus de réponses`}
             </Button>

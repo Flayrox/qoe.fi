@@ -58,7 +58,7 @@ import {
 } from '@qoe/sdk/actions/articles';
 import { updateCreatorProfileAction } from '@qoe/sdk/actions/dashboard';
 import { toast } from '@qoe/ui/toast';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 import { Checkbox } from '@qoe/ui/checkbox';
 import { Dropdown } from '@qoe/ui/dropdown';
 import { Input, InputGroup, Textarea } from '@qoe/ui/input';
@@ -1019,30 +1019,30 @@ export function ArticlesClient({
         actions={
           <>
             <Tooltip content={t`Diagnostic des articles publiés`}>
-              <a
-                href="/articles/health"
-                className={buttonClasses({ variant: 'outline', size: 'sm' })}
-              >
-                <Activity />
-                <span>{t`Santé du contenu`}</span>
-              </a>
+              <Button asChild variant="outline" size="sm">
+                <a href="/articles/health">
+                  <Activity />
+                  <span>{t`Santé du contenu`}</span>
+                </a>
+              </Button>
             </Tooltip>
 
             {(() => {
               const targetAbout = articles.find((a) => isAboutArticle(a, aboutArticleId));
               return (
                 <Tooltip content={t`Rédiger ou modifier la page À propos de la publication`}>
-                  <a
-                    href={
-                      targetAbout
-                        ? `/articles/${targetAbout.id}`
-                        : `/articles/new?slug=${ABOUT_ARTICLE_SLUG}&title=%C3%80%20propos`
-                    }
-                    className={buttonClasses({ variant: 'outline', size: 'sm' })}
-                  >
-                    <BookOpen />
-                    <span>{t`Page À propos`}</span>
-                  </a>
+                  <Button asChild variant="outline" size="sm">
+                    <a
+                      href={
+                        targetAbout
+                          ? `/articles/${targetAbout.id}`
+                          : `/articles/new?slug=${ABOUT_ARTICLE_SLUG}&title=%C3%80%20propos`
+                      }
+                    >
+                      <BookOpen />
+                      <span>{t`Page À propos`}</span>
+                    </a>
+                  </Button>
                 </Tooltip>
               );
             })()}
@@ -1416,18 +1416,12 @@ export function ArticlesClient({
                     {t`Réinitialiser les filtres`}
                   </Button>
                 ) : (
-                  <a
-                    href="/articles/new"
-                    className={buttonClasses({
-                      variant: 'solid',
-                      tone: 'brand',
-                      size: 'sm',
-                      className: 'mt-2',
-                    })}
-                  >
-                    <Plus />
-                    {t`Rédiger un article`}
-                  </a>
+                  <Button asChild variant="solid" tone="brand" size="sm" className="mt-2">
+                    <a href="/articles/new">
+                      <Plus />
+                      {t`Rédiger un article`}
+                    </a>
+                  </Button>
                 )}
               </div>
             ) : (

@@ -1,48 +1,44 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
 import { ButtonGroup } from '@qoe/ui/button-group';
+import { CopyButton } from '@qoe/ui/copy-button';
+import { IconButton } from '@qoe/ui/icon-button';
+import { SaveButton } from '@qoe/ui/save-button';
+import { ToggleButton } from '@qoe/ui/toggle';
 import { DefectList, Variant } from '../specimen-frame';
 
-/**
- * Six boutons réels, copiés tels quels depuis `apps/studio/src/features`.
- * Ils prétendent tous faire la même chose : une action discrète ou
- * destructrice. Leurs hauteurs vont de 24 à 40 px, sans que personne ne
- * l'ait décidé — c'est ce que le contrat supprime.
- */
-const LEGACY_BUTTONS = [
-  'p-1.5 text-destructive-text hover:bg-destructive/10 rounded-lg transition-colors cursor-pointer',
-  'p-1.5 text-destructive-text hover:bg-destructive/10 rounded-lg transition-colors cursor-pointer shrink-0 ml-auto',
-  'shrink-0 rounded-lg border border-destructive/30 px-2.5 py-1 font-semibold hover:bg-destructive/10 transition-colors cursor-pointer',
-  'px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground rounded-lg transition-colors cursor-pointer',
-  'p-2 text-muted-foreground hover:text-destructive-text hover:bg-destructive/10 rounded-lg transition-colors cursor-pointer shrink-0',
-  'inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50',
-];
-
 export function ButtonSpecimen() {
+  const [saved, setSaved] = useState(false);
+
   return (
     <div className="grid gap-10">
       <Variant
-        label="Ce qui existe aujourd’hui"
-        kind="actuel"
-        hint="Six boutons copiés depuis les écrans du Studio. Tous des <button> bruts, tous arrondis différemment en pratique, avec des hauteurs de 24 à 40 px selon le padding et la taille de texte choisis localement."
+        label="Un seul socle pour tous les boutons"
+        kind="candidat"
+        hint='Button, IconButton, ToggleButton, CopyButton et SaveButton ne sont pas cinq boutons : ce sont cinq comportements posés sur la même peau. Un lien-bouton passe par `asChild` ; une action texte par `variant="link"`. Aucun écran n’importe les classes brutes.'
       >
-        <div className="flex flex-wrap items-center gap-2">
-          {LEGACY_BUTTONS.map((className) => (
-            <button key={className} type="button" className={className}>
-              Actions
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="solid" tone="brand">
+            <Plus /> Nouveau
+          </Button>
+          <IconButton label="Fermer">
+            <X />
+          </IconButton>
+          <ToggleButton defaultSelected>Épinglé</ToggleButton>
+          <CopyButton value="https://qoe.fi" />
+          <SaveButton saved={saved} onSavedChange={setSaved} />
         </div>
 
         <DefectList
           items={[
-            'Aucune de ces six variantes ne partage sa hauteur : 24, 26, 28, 30, 32, 40 px',
-            'Le focus clavier n’est pas visible sur la majorité (pas de ring)',
-            'type="button" est absent : dans un formulaire, ce sont des submits',
-            'Changer le rayon demande de modifier 142 fichiers',
+            'Un seul `type="button"` par défaut : plus de submit accidentel',
+            'IconButton impose le nom accessible et l’infobulle en même temps',
+            'ToggleButton, CopyButton et SaveButton gardent leur sémantique (`aria-pressed`, `aria-live`)',
+            'Changer le rayon ou la densité change toute la famille, pas 142 fichiers',
           ]}
         />
       </Variant>
@@ -86,7 +82,7 @@ export function ButtonSpecimen() {
         hint="Une seule implémentation. La hauteur vient de --control-h-*, le rayon de --radius-button, chaque couleur d’un token sémantique. Aucune valeur en dur."
       >
         <div className="grid gap-4">
-          {(['solid', 'soft', 'outline', 'ghost'] as const).map((variant) => (
+          {(['solid', 'soft', 'outline', 'ghost', 'link'] as const).map((variant) => (
             <div key={variant} className="flex flex-wrap items-center gap-2">
               <span className="w-16 shrink-0 font-mono text-[10.5px] text-muted-foreground">
                 {variant}
@@ -202,7 +198,45 @@ export function ButtonSpecimen() {
           items={[
             'Le libellé reste en place : la largeur ne saute pas au clic',
             '`loading` désactive réellement le bouton, pas seulement le spinner',
-            '`asChild` clone l’enfant et lui applique buttonClasses, sans `type` invalide sur un lien',
+            '`asChild` clone le lien et lui applique la peau du bouton, sans `type` invalide',
+          ]}
+        />
+      </Variant>
+
+      <Variant
+        label="Action texte — le bouton qui vit dans une phrase"
+        kind="candidat"
+        hint='`variant="link"` n’impose ni hauteur, ni padding, ni taille de police : il hérite du texte ambiant et ne garde que la couleur d’intention, le focus et l’état désactivé. C’est ce qui remplace les `h-auto! [font-size:inherit]! whitespace-normal!` collés dans les écrans.'
+      >
+        <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+          Un commentaire peut être{' '}
+          <Button variant="link" tone="brand">
+            modéré
+          </Button>
+          , une réponse{' '}
+          <Button variant="link" tone="danger">
+            supprimée
+          </Button>
+          , et une lecture <Button variant="link">reprise plus tard</Button>. Le même composant, la
+          même mécanique de focus.
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          {(['neutral', 'brand', 'vivid', 'danger', 'success'] as const).map((tone) => (
+            <Button key={tone} variant="link" tone={tone}>
+              {tone}
+            </Button>
+          ))}
+          <Button variant="link" disabled>
+            désactivé
+          </Button>
+        </div>
+
+        <DefectList
+          items={[
+            'La taille et la graisse viennent du parent : aucune surcharge `!important`',
+            'Le focus reste un vrai anneau, y compris au clavier, dans un paragraphe',
+            'Les tons danger et success lisent `--destructive-text` / `--success-text`, pas un fond',
           ]}
         />
       </Variant>

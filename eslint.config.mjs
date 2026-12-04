@@ -172,6 +172,14 @@ const eslintConfig = defineConfig([
       'no-restricted-imports': [
         'error',
         {
+          paths: [
+            {
+              name: '@qoe/ui/button',
+              importNames: ['buttonClasses'],
+              message:
+                'Un écran n’assemble pas la peau d’un bouton : utiliser <Button asChild> pour un lien et <Button variant="link"> pour une action texte. buttonClasses est réservé aux primitives @qoe/ui.',
+            },
+          ],
           patterns: [
             {
               group: ['@heroui/*'],

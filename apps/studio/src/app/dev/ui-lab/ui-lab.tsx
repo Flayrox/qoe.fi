@@ -108,9 +108,13 @@ const SPECIMENS = [
     index: '08',
     title: 'Bouton — la primitive de référence',
     question:
-      'Le contrat en action : quatre variantes, quatre tons, quatre densités, aucune valeur en dur. Est-ce le niveau de finition attendu pour les 28 autres ?',
+      'Le contrat en action : cinq variantes, cinq tons, quatre densités, aucune valeur en dur. Toute la famille des boutons part de la même implémentation — est-ce le niveau de finition attendu pour les 28 autres ?',
     sources: [
       'packages/ui/src/primitives/button/button.tsx',
+      'packages/ui/src/primitives/icon-button/icon-button.tsx',
+      'packages/ui/src/primitives/toggle/toggle-button.tsx',
+      'packages/ui/src/primitives/copy-button/copy-button.tsx',
+      'packages/ui/src/primitives/save-button/save-button.tsx',
       'packages/ui/src/primitives/contract.ts',
       'packages/theme/src/styles/tokens.css',
     ],
@@ -657,7 +661,7 @@ export function UiLab({ catalog }: { catalog: Catalog }) {
               <code className="rounded bg-muted/50 px-1 py-0.5">pnpm ui:catalog</code>
             </p>
 
-            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
               <Signal
                 value={`${catalog.signals.primitivesNeverImported} / ${catalog.signals.primitivesTotal}`}
                 label="primitives jamais importées"
@@ -667,6 +671,11 @@ export function UiLab({ catalog }: { catalog: Catalog }) {
                 value={String(catalog.signals.rawButtons)}
                 label="boutons natifs écrits à la main"
                 detail={`dans ${catalog.signals.rawButtonFiles} fichiers`}
+              />
+              <Signal
+                value={String(catalog.signals.buttonClassFiles)}
+                label="apps avec buttonClasses"
+                detail="liens-boutons et actions texte doivent passer par Button"
               />
               <Signal
                 value={String(catalog.signals.nativeSelectFiles)}

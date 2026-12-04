@@ -22,6 +22,7 @@ import { SafeAvatar } from '../SafeAvatar';
 import { RelativeTime } from '../ui/RelativeTime';
 import { ProfileHoverCard } from '../social/ProfileHoverCard';
 import { UserIdentity } from '../ui/UserIdentity';
+import { Button } from '../primitives/button/button';
 
 export type GroupedNotificationLike = {
   id: string;
@@ -315,28 +316,33 @@ export function NotificationItem({
 
             {onFollowRequestDecision && (
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <button
+                <Button
                   type="button"
+                  variant="solid"
+                  tone="brand"
+                  size="sm"
+                  className="rounded-full px-3"
                   onClick={() => {
                     if (!isRead) onMarkRead?.(notificationIds);
                     void onFollowRequestDecision(followRequestId, 'accept');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer"
                 >
                   <CheckCircle2 className="size-3.5" strokeWidth={1.5} />
                   {t`Accepter`}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full px-3 text-muted-foreground hover:text-foreground"
                   onClick={() => {
                     if (!isRead) onMarkRead?.(notificationIds);
                     void onFollowRequestDecision(followRequestId, 'reject');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                 >
                   <XCircle className="size-3.5" strokeWidth={1.5} />
                   {t`Refuser`}
-                </button>
+                </Button>
               </div>
             )}
 

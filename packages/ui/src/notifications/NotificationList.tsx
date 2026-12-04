@@ -10,6 +10,7 @@ import {
 import { CheckCheck, BellOff, Loader2, ChevronDown } from 'lucide-react';
 import { NotificationItem } from './NotificationItem';
 import { useRealtimeNotificationSync } from './useRealtimeNotificationSync';
+import { Button } from '../primitives/button/button';
 import { cn } from '@qoe/utils';
 import { t } from '@lingui/core/macro';
 
@@ -125,17 +126,19 @@ export function NotificationList({ onFollowRequestDecision }: NotificationListPr
 
         {/* Le libellé visible disparaît sous `sm` : le nom accessible doit
             rester disponible, un `title` ne suffit pas au clavier/AT. */}
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={handleMarkAllRead}
           disabled={isMarkingRead}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors shrink-0 cursor-pointer"
+          className="shrink-0 rounded-full px-3 text-muted-foreground"
           aria-label={t`Tout marquer comme lu`}
           title={t`Tout marquer comme lu`}
         >
           <CheckCheck className="size-3.5 text-primary" strokeWidth={1.5} />
           <span className="hidden sm:inline">{t`Tout marquer comme lu`}</span>
-        </button>
+        </Button>
       </div>
 
       {/* Panneau de résultats — relié à l'onglet actif. */}
@@ -179,18 +182,18 @@ export function NotificationList({ onFollowRequestDecision }: NotificationListPr
       {/* Charger plus (pagination) */}
       {hasNextPage && (
         <div className="flex justify-center py-4">
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => fetchNextPage()}
             disabled={isFetchingNextPage}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+            loading={isFetchingNextPage}
+            className="rounded-lg px-4 text-muted-foreground"
           >
-            {isFetchingNextPage ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <ChevronDown className="size-3.5" strokeWidth={1.5} />
-            )}
+            {!isFetchingNextPage && <ChevronDown strokeWidth={1.5} />}
             {t`Charger plus`}
-          </button>
+          </Button>
         </div>
       )}
     </div>

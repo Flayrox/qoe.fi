@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useTransition } from 'react';
+import React, { useRef, useState, useTransition } from 'react';
 import {
   Search,
   Save,
@@ -16,7 +16,7 @@ import {
 import { Badge } from '@qoe/ui/badge';
 import { toast } from '@qoe/ui/toast';
 import { ConfirmDialog, type ConfirmAction } from '@qoe/ui/confirm-dialog';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 import {
   Dialog,
   DialogBody,
@@ -50,6 +50,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
   const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [showModal, setShowModal] = useState(false);
   const [showUntranslatedOnly, setShowUntranslatedOnly] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Get all unique keys from French (primary) and English
   const allKeys = Array.from(
@@ -352,21 +353,23 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
             <Download /> Export JSON
           </Button>
 
-          <label
-            className={buttonClasses({
-              variant: 'outline',
-              size: 'xs',
-              className: 'cursor-pointer',
-            })}
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => fileInputRef.current?.click()}
           >
             <Upload className="w-3.5 h-3.5" /> Import
-            <Input
-              type="file"
-              accept=".csv,.json"
-              onChange={handleFileUpload}
-              className="hidden h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
-            />
-          </label>
+          </Button>
+          {/* `hidden` et non `sr-only` : le champ n'est pas un arrêt de
+              tabulation mort ; c'est le bouton, focusable, qui l'ouvre. */}
+          <Input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,.json"
+            onChange={handleFileUpload}
+            className="hidden"
+          />
 
           {overriddenCount > 0 && (
             <Button

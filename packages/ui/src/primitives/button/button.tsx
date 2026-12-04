@@ -60,6 +60,13 @@ const SURFACES: Record<Variant, Record<Tone, string>> = {
     danger: 'bg-transparent text-destructive-text hover:bg-destructive/10',
     success: 'bg-transparent text-success-text hover:bg-success/10',
   },
+  link: {
+    neutral: 'text-muted-foreground hover:text-foreground',
+    brand: 'text-primary hover:text-primary/80',
+    vivid: 'text-brand-vivid-strong hover:text-brand-vivid',
+    danger: 'text-destructive-text hover:text-destructive-text/80',
+    success: 'text-success-text hover:text-success-text/80',
+  },
 };
 
 export interface ButtonStyleOptions {
@@ -87,6 +94,26 @@ export function buttonClasses({
   block = false,
   className,
 }: ButtonStyleOptions = {}) {
+  // Une action texte n'est pas un bouton compact : elle vit dans une phrase,
+  // une ligne de commentaire ou une légende. Elle hérite donc de la
+  // typographie du parent (taille, graisse, interlignage) et ne reçoit ni
+  // hauteur de contrôle, ni padding, ni `whitespace-nowrap`. Sans cette
+  // variante, chaque écran neutralisait la peau du bouton à coups de
+  // `h-auto!`, `[font-size:inherit]!` et `whitespace-normal!` — 84 fichiers.
+  if (variant === 'link') {
+    return cn(
+      'inline-flex select-none items-center justify-start gap-1 text-left whitespace-normal',
+      'rounded-sm transition-colors duration-150',
+      shape === 'icon' && 'aspect-square p-0',
+      SURFACES.link[tone],
+      FOCUS_RING,
+      DISABLED,
+      ICON_SLOT,
+      block && 'w-full',
+      className
+    );
+  }
+
   return cn(
     'inline-flex select-none items-center justify-center whitespace-nowrap',
     'rounded-control font-medium transition-colors duration-150',

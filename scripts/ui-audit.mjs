@@ -46,6 +46,10 @@ const primitives = unusedPrimitives();
 const METRICS = {
   rawButtons: { label: '<button> natifs (occurrences)', fix: 'utiliser @qoe/ui/button' },
   rawButtonFiles: { label: 'fichiers avec <button>', fix: 'utiliser @qoe/ui/button' },
+  buttonClassFiles: {
+    label: 'apps avec buttonClasses (liens-boutons)',
+    fix: 'utiliser <Button asChild> pour un lien, <Button variant="link"> pour une action texte',
+  },
   rawInputs: { label: '<input> natifs (occurrences)', fix: 'utiliser @qoe/ui/input' },
   rawInputFiles: { label: 'fichiers avec <input>', fix: 'utiliser @qoe/ui/input' },
   rawSelects: { label: '<select> natifs (occurrences)', fix: 'utiliser @qoe/ui/select' },

@@ -21,7 +21,7 @@ import {
   UserCog,
 } from 'lucide-react';
 import { Badge } from '@qoe/ui/badge';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@qoe/ui/table';
 import { attemptWithStepUp, readMessage } from '@/lib/authz-feedback';
@@ -215,13 +215,17 @@ export function AuditLogClient({ entries, mode, filters }: AuditLogClientProps) 
           >
             <SlidersHorizontal className="h-3.5 w-3.5" /> Filtres
           </Button>
-          <a
-            href={csvHref}
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
             data-testid="audit-export-csv"
-            className={buttonClasses({ variant: 'outline', size: 'sm', className: 'gap-1.5' })}
           >
-            <Download className="h-3.5 w-3.5" /> Export CSV
-          </a>
+            <a href={csvHref}>
+              <Download className="h-3.5 w-3.5" /> Export CSV
+            </a>
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -301,9 +305,9 @@ export function AuditLogClient({ entries, mode, filters }: AuditLogClientProps) 
             >
               Appliquer
             </Button>
-            <a href="/admin/audit" className={buttonClasses({ variant: 'outline', size: 'sm' })}>
-              Réinitialiser
-            </a>
+            <Button asChild variant="outline" size="sm">
+              <a href="/admin/audit">Réinitialiser</a>
+            </Button>
           </div>
         </form>
       )}

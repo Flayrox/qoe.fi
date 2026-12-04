@@ -28,7 +28,7 @@ import { ThoughtThreadView } from '@/app/(reader)/home/components/ThoughtThreadV
 import type { DbUser } from '@/app/(reader)/home/components/ThoughtComposer';
 import { useArticleOverlay } from '@/components/article-overlay/ArticleOverlayProvider';
 import { captureBase, restorePosition, type BasePosition } from '@/components/overlay/position';
-import { Button } from '@qoe/ui/button';
+import { IconButton } from '@qoe/ui/icon-button';
 import { Tooltip } from '@qoe/ui/tooltip';
 import {
   ThoughtOverlayContext,
@@ -215,15 +215,16 @@ export function ThoughtOverlayProvider({
                 {/* Header Row with Close Button */}
                 <div className="h-11 px-3.5 sm:px-6 flex items-center justify-end">
                   <Tooltip content={t`Fermer le fil`} placement="bottom">
-                    <Button
+                    <IconButton
+                      label={t`Fermer le fil`}
+                      tooltip={false}
                       variant="outline"
-                      shape="icon"
+                      size="md"
                       onClick={closeThought}
-                      aria-label={t`Fermer le fil`}
-                      className="pointer-events-auto w-8! shrink-0 rounded-full border-border/20 bg-background/80 p-0 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      className="pointer-events-auto shrink-0 rounded-full border-border/20 bg-background/80 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground [&_svg]:size-4"
                     >
-                      <X className="w-4! h-4!" />
-                    </Button>
+                      <X />
+                    </IconButton>
                   </Tooltip>
                 </div>
               </div>

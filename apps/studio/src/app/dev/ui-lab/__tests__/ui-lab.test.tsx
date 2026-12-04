@@ -49,6 +49,7 @@ const CATALOG: Catalog = {
     primitivesTotal: 2,
     rawButtons: 0,
     rawButtonFiles: 0,
+    buttonClassFiles: 0,
     nativeSelectFiles: 0,
     rawInputFiles: 0,
     handRolledOverlays: 0,

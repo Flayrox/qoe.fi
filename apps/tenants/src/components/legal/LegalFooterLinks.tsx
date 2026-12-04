@@ -48,6 +48,7 @@ export async function LegalFooterLinks({ className }: { className?: string }) {
       ))}
       <CookiePreferencesButton
         label={t`Gérer mes cookies`}
+        variant="link"
         className="text-sm text-muted-foreground underline transition-colors hover:text-[var(--tenant-accent)]"
       />
     </nav>

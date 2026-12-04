@@ -30,6 +30,7 @@ function navButtonClasses(variant: Variant = 'ghost') {
     soft: 'bg-secondary text-secondary-foreground hover:bg-secondary/70',
     outline: 'border border-border bg-transparent text-foreground hover:bg-secondary',
     ghost: 'bg-transparent text-foreground hover:bg-secondary',
+    link: 'text-muted-foreground hover:text-foreground',
   };
   return cn('inline-flex items-center justify-center rounded-control', tones[variant]);
 }

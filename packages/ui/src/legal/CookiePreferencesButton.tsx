@@ -1,25 +1,39 @@
 'use client';
 
+import { Button } from '../primitives/button/button';
+import type { Size, Tone, Variant } from '../primitives/contract';
+
 import { openCookiePreferences } from './cookie-consent-storage';
 
-/** 🍪 Rouvre la bannière de consentement (« Gérer mes cookies »). */
+/**
+ * 🍪 Rouvre la bannière de consentement (« Gérer mes cookies »).
+ *
+ * La peau est celle de `Button` : un pied de page qui veut un lien texte
+ * demande `variant="link"` au lieu de réécrire les classes du bouton.
+ */
 export function CookiePreferencesButton({
   label = 'Gérer mes cookies',
   className,
+  variant = 'outline',
+  tone = 'neutral',
+  size = 'md',
 }: {
   label?: string;
   className?: string;
+  variant?: Variant;
+  tone?: Tone;
+  size?: Size;
 }) {
   return (
-    <button
+    <Button
       type="button"
       onClick={openCookiePreferences}
-      className={
-        className ??
-        'rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted'
-      }
+      variant={variant}
+      tone={tone}
+      size={size}
+      className={className}
     >
       {label}
-    </button>
+    </Button>
   );
 }

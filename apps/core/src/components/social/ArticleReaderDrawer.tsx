@@ -13,7 +13,7 @@ import { resolveArticleByline } from './article-byline';
 import { DockedReaderToolbar } from './DockedReaderToolbar';
 import { TextToSpeechProvider } from '@qoe/ui/reader';
 import { ProgressiveBlur } from '@qoe/ui';
-import { Button } from '@qoe/ui/button';
+import { IconButton } from '@qoe/ui/icon-button';
 import { Tooltip } from '@qoe/ui/tooltip';
 
 export interface ArticleReaderDrawerProps {
@@ -207,15 +207,16 @@ function ArticleReaderDrawerContent({
                     </a>
                   </Tooltip>
                   <Tooltip content={t`Fermer`} placement="bottom">
-                    <Button
+                    <IconButton
+                      label={t`Fermer`}
+                      tooltip={false}
                       variant="outline"
-                      shape="icon"
+                      size="md"
                       onClick={onClose}
-                      className="w-8! shrink-0 rounded-full border-border/20 bg-background/80 p-0 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                      aria-label={t`Fermer`}
+                      className="shrink-0 rounded-full border-border/20 bg-background/80 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground [&_svg]:size-4"
                     >
-                      <X className="w-4! h-4!" />
-                    </Button>
+                      <X />
+                    </IconButton>
                   </Tooltip>
                 </div>
               </div>

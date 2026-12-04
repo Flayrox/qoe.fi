@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 import { ConfirmDialog } from '@qoe/ui/confirm-dialog';
 import { Input } from '@qoe/ui/input';
 import {
@@ -703,14 +703,12 @@ export function NavigationTab({
               {t`Visibilité hiérarchique des rubriques et sous-rubriques. Masquer un parent masque aussi l'ensemble de sa branche.`}
             </p>
           </div>
-          <Link
-            href="/articles?tab=categories"
-            onClick={guardUnsavedNavigation}
-            className={buttonClasses({ variant: 'outline', size: 'sm', className: 'shrink-0' })}
-          >
-            {t`Gérer les catégories`}
-            <ExternalLink />
-          </Link>
+          <Button asChild variant="outline" size="sm" className="shrink-0">
+            <Link href="/articles?tab=categories" onClick={guardUnsavedNavigation}>
+              {t`Gérer les catégories`}
+              <ExternalLink />
+            </Link>
+          </Button>
         </div>
 
         {current.categories.length === 0 ? (

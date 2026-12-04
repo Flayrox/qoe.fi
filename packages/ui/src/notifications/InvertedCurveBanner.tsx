@@ -12,6 +12,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Info, AlertTriangle, AlertCircle, X, ArrowRight } from 'lucide-react';
 import { cn } from '@qoe/utils';
+import { IconButton } from '../primitives/icon-button/icon-button';
 
 export type AnnouncementType = 'promo' | 'info' | 'warning' | 'critical';
 
@@ -208,14 +209,15 @@ export function InvertedCurveBanner({
 
               {/* Bouton Fermer */}
               {dismissible && (
-                <button
-                  type="button"
+                <IconButton
+                  label="Fermer l'annonce"
+                  tooltip={false}
+                  size="xs"
                   onClick={handleDismiss}
-                  className="p-1 rounded-full text-white/50 hover:text-white hover:bg-white/10 transition-colors ml-1 cursor-pointer flex-shrink-0"
-                  aria-label="Fermer l'annonce"
+                  className="ml-1 shrink-0 rounded-full text-white/50 hover:bg-white/10 hover:text-white"
                 >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                  <X className="size-3.5" />
+                </IconButton>
               )}
             </div>
 

@@ -3,6 +3,7 @@
   "limits": {
     "rawButtons": 0,
     "rawButtonFiles": 0,
+    "buttonClassFiles": 0,
     "rawInputs": 0,
     "rawInputFiles": 0,
     "rawSelects": 0,
@@ -11,10 +12,10 @@
     "rawTableFiles": 0,
     "handRolledOverlays": 3,
     "localPrimitives": 0,
-    "importantOverrideFiles": 84,
+    "importantOverrideFiles": 79,
     "unusedPrimitives": 0,
     "baseUiImports": 0,
     "herouiImportsOutsideUi": 0
   },
-  "updatedAt": "2026-12-04T20:31:56.380Z"
+  "updatedAt": "2026-12-04T20:49:57.798Z"
 }

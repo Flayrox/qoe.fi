@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@qoe/utils';
 import { t } from '@lingui/core/macro';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 import { Tooltip } from '@qoe/ui/tooltip';
 import type { EditorCapabilities } from '@qoe/sdk/actions/articles';
 import type { AutoSaveStatus } from '@qoe/sdk';
@@ -373,15 +373,11 @@ export function EditorHeader(props: EditorHeaderProps) {
 
           {previewHref ? (
             <Tooltip content={t`Ouvrir la page publique`}>
-              <a
-                href={previewHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t`Aperçu`}
-                className={buttonClasses({ variant: 'outline', size: 'sm', shape: 'icon' })}
-              >
-                <ExternalLink />
-              </a>
+              <Button asChild variant="outline" size="sm" shape="icon" aria-label={t`Aperçu`}>
+                <a href={previewHref} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink />
+                </a>
+              </Button>
             </Tooltip>
           ) : null}
 

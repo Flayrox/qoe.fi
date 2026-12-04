@@ -20,6 +20,7 @@ export type CatalogSignals = {
   primitivesTotal: number;
   rawButtons: number;
   rawButtonFiles: number;
+  buttonClassFiles: number;
   nativeSelectFiles: number;
   rawInputFiles: number;
   handRolledOverlays: number;

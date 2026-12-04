@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { authzSecurityHref } from '@qoe/sdk/actions/utils/authz';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -228,9 +228,9 @@ export function StepUpGate() {
               <Button variant="solid" tone="brand" size="sm" onClick={() => setPhase('enroll')}>
                 {t`Enregistrer un facteur maintenant`}
               </Button>
-              <a href={securityHref} className={buttonClasses({ variant: 'outline', size: 'sm' })}>
-                {t`Gérer mes facteurs`}
-              </a>
+              <Button asChild variant="outline" size="sm">
+                <a href={securityHref}>{t`Gérer mes facteurs`}</a>
+              </Button>
               <Button variant="ghost" size="sm" onClick={() => close(false)}>
                 {t`Fermer`}
               </Button>
@@ -252,9 +252,9 @@ export function StepUpGate() {
               >
                 {t`Réessayer`}
               </Button>
-              <a href={securityHref} className={buttonClasses({ variant: 'outline', size: 'sm' })}>
-                {t`Gérer mes facteurs`}
-              </a>
+              <Button asChild variant="outline" size="sm">
+                <a href={securityHref}>{t`Gérer mes facteurs`}</a>
+              </Button>
               <Button variant="ghost" size="sm" onClick={() => close(false)}>
                 {t`Fermer`}
               </Button>

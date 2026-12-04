@@ -50,6 +50,8 @@ import {
 } from './cookie-consent-storage';
 import { AnalyticsNotice } from './AnalyticsNotice';
 import { Dialog, DialogContent, DialogTitle } from '../primitives/dialog/dialog';
+import { Button } from '../primitives/button/button';
+import { IconButton } from '../primitives/icon-button/icon-button';
 
 const COPY = {
   fr: {
@@ -247,41 +249,51 @@ export function CookieConsentBanner({
                   {policyVersion ? ` (version ${policyVersion})` : ''}.
                 </p>
               </div>
-              <button
+              <IconButton
+                label={copy.rejectLabel}
+                tooltip={false}
+                size="sm"
                 onClick={() =>
                   decide({ ...choice, analytics: false, functional: false, marketing: false })
                 }
-                aria-label={copy.rejectLabel}
-                className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
               >
-                <X className="h-4 w-4" />
-              </button>
+                <X className="size-4" />
+              </IconButton>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <Button
+                type="button"
+                variant="solid"
+                tone="neutral"
+                size="lg"
                 onClick={() =>
                   decide({ ...choice, analytics: true, functional: true, marketing: false })
                 }
-                className="rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-90"
               >
                 {copy.acceptAll}
-              </button>
-              <button
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
                 onClick={() =>
                   decide({ ...choice, analytics: false, functional: false, marketing: false })
                 }
-                className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
               >
                 {copy.rejectAll}
-              </button>
-              <button
+              </Button>
+              <Button
+                type="button"
+                variant="link"
+                tone="neutral"
+                size="lg"
                 onClick={() => setCenterOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground underline hover:text-foreground"
+                className="text-sm underline"
               >
-                <Settings2 className="h-3.5 w-3.5" />
+                <Settings2 />
                 {copy.customize}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -373,13 +385,9 @@ export function CookiePreferencesCenter({
                 {exempt ? copy.exemptIntro : copy.centerIntro}
               </p>
             </div>
-            <button
-              onClick={onClose}
-              aria-label={copy.close}
-              className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <IconButton label={copy.close} tooltip={false} size="sm" onClick={onClose}>
+              <X className="size-4" />
+            </IconButton>
           </div>
 
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-5 py-4">
@@ -425,17 +433,20 @@ export function CookiePreferencesCenter({
                         {localized(category.description, locale)}
                       </p>
                       {showTrackers && trackers.length > 0 && (
-                        <button
+                        <Button
                           type="button"
+                          variant="link"
+                          tone="brand"
+                          size="xs"
                           onClick={() => setExpanded(isOpen ? null : category.key)}
                           aria-expanded={isOpen}
-                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-primary underline"
+                          className="mt-2 text-[11px] font-semibold underline"
                         >
                           {copy.trackers} ({trackers.length})
                           <ChevronDown
-                            className={`h-3 w-3 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                            className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}
                           />
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -508,24 +519,21 @@ export function CookiePreferencesCenter({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-4">
-            <button
-              onClick={onSave}
-              className="rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-90"
-            >
+            <Button type="button" variant="solid" tone="neutral" size="lg" onClick={onSave}>
               {copy.save}
-            </button>
-            <button
-              onClick={onAcceptAll}
-              className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-            >
+            </Button>
+            <Button type="button" variant="outline" size="lg" onClick={onAcceptAll}>
               {copy.acceptAll}
-            </button>
-            <button
+            </Button>
+            <Button
+              type="button"
+              variant="link"
+              size="lg"
               onClick={onRejectAll}
-              className="rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground underline hover:text-foreground"
+              className="text-sm underline"
             >
               {copy.rejectAll}
-            </button>
+            </Button>
           </div>
         </div>
       </DialogContent>

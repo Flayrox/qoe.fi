@@ -5,7 +5,7 @@ import { Bookmark } from 'lucide-react';
 
 import { cn } from '@qoe/utils';
 
-import { buttonClasses } from '../button/button';
+import { Button } from '../button/button';
 import type { Size, Tone, Variant } from '../contract';
 
 // =====================================================================
@@ -77,13 +77,16 @@ export const SaveButton = forwardRef<HTMLButtonElement, SaveButtonProps>(functio
   };
 
   return (
-    <button
+    <Button
       ref={ref}
       type={type}
       aria-pressed={isSaved}
       data-saved={isSaved || undefined}
       onClick={handleClick}
-      className={cn(buttonClasses({ variant, tone, size, className }))}
+      variant={variant}
+      tone={tone}
+      size={size}
+      className={className}
       {...props}
     >
       <Bookmark
@@ -107,6 +110,6 @@ export const SaveButton = forwardRef<HTMLButtonElement, SaveButtonProps>(functio
           {savedLabel}
         </span>
       </span>
-    </button>
+    </Button>
   );
 });

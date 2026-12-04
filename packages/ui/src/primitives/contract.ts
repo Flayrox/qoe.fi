@@ -26,9 +26,12 @@ export type Tone = 'neutral' | 'brand' | 'vivid' | 'danger' | 'success';
 /**
  * Poids visuel du composant.
  * `solid` = action principale, `soft` = action courante, `outline` = action
- * secondaire posée sur une surface, `ghost` = action de barre d'outils.
+ * secondaire posée sur une surface, `ghost` = action de barre d'outils,
+ * `link` = action texte qui hérite de la typographie ambiante (dans une
+ * phrase, une ligne de commentaire, une légende) sans imposer hauteur,
+ * padding ni taille de police.
  */
-export type Variant = 'solid' | 'soft' | 'outline' | 'ghost';
+export type Variant = 'solid' | 'soft' | 'outline' | 'ghost' | 'link';
 
 /**
  * Densité. 4 pas, alignés sur l'échelle `--control-h-*` du thème.

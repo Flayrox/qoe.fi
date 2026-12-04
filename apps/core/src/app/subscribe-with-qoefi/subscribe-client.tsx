@@ -15,7 +15,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { subscribeWithQoeFiAction } from './actions';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 import { t } from '@lingui/core/macro';
 
 interface Props {
@@ -104,19 +104,13 @@ export function SubscribeWithQoeFiClient({
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           {returnUrl && (
-            <a
-              href={returnUrl}
-              className={buttonClasses({ variant: 'solid', tone: 'neutral', size: 'md' })}
-            >
-              {t`Retourner sur le site`}
-            </a>
+            <Button asChild variant="solid" tone="neutral" size="md">
+              <a href={returnUrl}>{t`Retourner sur le site`}</a>
+            </Button>
           )}
-          <Link
-            href="/settings/subscriptions"
-            className={buttonClasses({ variant: 'outline', size: 'md' })}
-          >
-            {t`Gérer mes abonnements`}
-          </Link>
+          <Button asChild variant="outline" size="md">
+            <Link href="/settings/subscriptions">{t`Gérer mes abonnements`}</Link>
+          </Button>
         </div>
       </main>
     );

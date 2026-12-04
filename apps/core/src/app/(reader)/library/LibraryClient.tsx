@@ -26,7 +26,7 @@ import { trackEvent } from '@qoe/analytics';
 import { routes, getArticleUrl } from '@qoe/config/routes';
 import { UserAvatar } from '@qoe/ui/ui/UserAvatar';
 import { Badge } from '@qoe/ui/badge';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 import { CopyButton } from '@qoe/ui/copy-button';
 import { EmptyState } from '@qoe/ui/empty-state';
 import { Input, Textarea } from '@qoe/ui/input';
@@ -338,13 +338,12 @@ export function LibraryClient({
         <div className="flex items-center gap-2 self-start sm:self-auto">
           {/* Mes livres (EPUBs personnels — fiche Plus P1) */}
           <Tooltip content={t`Mes livres (EPUBs importés)`}>
-            <Link
-              href={routes.feed.ebooks()}
-              className={buttonClasses({ variant: 'outline', size: 'sm' })}
-            >
-              <BookOpen className="text-primary" />
-              <span>{t`Mes livres`}</span>
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link href={routes.feed.ebooks()}>
+                <BookOpen className="text-primary" />
+                <span>{t`Mes livres`}</span>
+              </Link>
+            </Button>
           </Tooltip>
           {/* Action Export Markdown */}
           {highlights.length > 0 && (
@@ -947,13 +946,14 @@ export function LibraryClient({
 
                             {/* Citer */}
                             <Tooltip content={t`Citer dans une pensée`}>
-                              <a
-                                href={`/home?quote=${encodeURIComponent(h.text)}&sourceId=${h.article.id}`}
-                                className={buttonClasses({ variant: 'ghost', size: 'xs' })}
-                              >
-                                <MessageSquareQuote />
-                                <span>{t`Citer`}</span>
-                              </a>
+                              <Button asChild variant="ghost" size="xs">
+                                <a
+                                  href={`/home?quote=${encodeURIComponent(h.text)}&sourceId=${h.article.id}`}
+                                >
+                                  <MessageSquareQuote />
+                                  <span>{t`Citer`}</span>
+                                </a>
+                              </Button>
                             </Tooltip>
 
                             {/* Supprimer */}

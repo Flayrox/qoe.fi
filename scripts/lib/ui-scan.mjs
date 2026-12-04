@@ -340,6 +340,9 @@ export function measure(rawSources) {
   return {
     rawButtons: countAllMatching(sources, /<button/g),
     rawButtonFiles: countFilesMatching(sources, /<button/g),
+    // Un lien-bouton se déclare avec `<Button asChild>` ; importer les
+    // classes brutes depuis un écran, c'est réimplémenter le bouton local.
+    buttonClassFiles: countFilesMatching(sources, /buttonClasses\s*\(/),
     rawInputs: countAllMatching(sources, /<input\b/g),
     rawInputFiles: countFilesMatching(sources, /<input\b/g),
     rawSelects: countAllMatching(sources, /<select\b/g),

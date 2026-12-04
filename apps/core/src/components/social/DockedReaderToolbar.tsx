@@ -7,6 +7,7 @@ import { t } from '@lingui/core/macro';
 import { TextToSpeechPlayer, ReadingSettingsSheet } from '@qoe/ui/reader';
 import { Popover, PopoverContent, PopoverTrigger, useFeatureAnnouncement } from '@qoe/ui';
 import { Button } from '@qoe/ui/button';
+import { IconButton } from '@qoe/ui/icon-button';
 import { SaveButton } from '@qoe/ui/save-button';
 import { Tooltip } from '@qoe/ui/tooltip';
 import { useFlag } from '@qoe/flags';
@@ -40,36 +41,30 @@ export function DockedReaderToolbar({ articleTitle, className = '' }: DockedRead
           content={bookmarked ? t`Supprimer des signets` : t`Mettre en signet`}
           placement="bottom"
         >
-          <Button
+          <IconButton
+            label={bookmarked ? t`Supprimer des signets` : t`Mettre en signet`}
+            tooltip={false}
             variant="ghost"
-            shape="icon"
+            size="md"
             onClick={toggleBookmark}
-            className="rounded-full p-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-            aria-label={bookmarked ? t`Supprimer des signets` : t`Mettre en signet`}
+            className="rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground [&_svg]:size-4"
           >
-            {bookmarked ? (
-              <BookMarked className="w-4! h-4! fill-current text-primary" />
-            ) : (
-              <Bookmark className="w-4! h-4!" />
-            )}
-          </Button>
+            {bookmarked ? <BookMarked className="fill-current text-primary" /> : <Bookmark />}
+          </IconButton>
         </Tooltip>
 
         {/* 2. Partager */}
         <Tooltip content={copied ? t`Lien copié !` : t`Partager l'article`} placement="bottom">
-          <Button
+          <IconButton
+            label={copied ? t`Lien copié !` : t`Partager l'article`}
+            tooltip={false}
             variant="ghost"
-            shape="icon"
+            size="md"
             onClick={handleShare}
-            className="rounded-full p-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-            aria-label={copied ? t`Lien copié !` : t`Partager l'article`}
+            className="rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground [&_svg]:size-4"
           >
-            {copied ? (
-              <Check className="w-4! h-4! text-success-text" />
-            ) : (
-              <Share2 className="w-4! h-4!" />
-            )}
-          </Button>
+            {copied ? <Check className="text-success-text" /> : <Share2 />}
+          </IconButton>
         </Tooltip>
 
         {/* 3. Écouter (TTS, Plus — verrouillé sinon, upsell informatif) */}
@@ -129,15 +124,15 @@ export function DockedReaderToolbar({ articleTitle, className = '' }: DockedRead
             />
 
             <Button
-              variant="ghost"
+              variant="link"
               block
               onClick={handleShare}
-              className="w-full! items-center gap-2.5 rounded-xl px-2.5 py-2 text-left font-medium! text-foreground hover:bg-muted/60 h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
+              className="gap-2.5 rounded-xl px-2.5 py-2 text-left font-medium text-foreground hover:bg-muted/60 [&_svg]:size-4"
             >
               {copied ? (
-                <Check className="w-4! h-4! text-success-text" />
+                <Check className="text-success-text" />
               ) : (
-                <Share className="w-4! h-4! text-muted-foreground" />
+                <Share className="text-muted-foreground" />
               )}
               <span>{copied ? t`Lien copié !` : t`Partager l'article`}</span>
             </Button>

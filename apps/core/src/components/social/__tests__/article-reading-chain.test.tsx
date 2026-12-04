@@ -134,12 +134,24 @@ vi.mock('@qoe/ui/button', () => ({
     loading,
     ...props
   }: React.ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean }) => (
-    <button {...props} disabled={props.disabled || loading} aria-busy={loading || undefined}>
+    <button
+      {...toDomButtonProps(props)}
+      disabled={props.disabled || loading}
+      aria-busy={loading || undefined}
+    >
       {children}
     </button>
   ),
   buttonClasses: ({ className }: { className?: string } = {}) => className ?? '',
 }));
+
+/** Les props de peau du contrat ne sont pas des attributs DOM. */
+const BUTTON_STYLE_ONLY = new Set(['block', 'variant', 'tone', 'size', 'shape', 'asChild']);
+function toDomButtonProps(props: object) {
+  return Object.fromEntries(
+    Object.entries(props as Record<string, unknown>).filter(([key]) => !BUTTON_STYLE_ONLY.has(key))
+  ) as React.ButtonHTMLAttributes<HTMLButtonElement>;
+}
 
 // Le module `routes` est consommé en cascade par les actions SDK importées par
 // ArticleComments (like d'un commentaire) : un Proxy rend toute route

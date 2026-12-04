@@ -45,6 +45,23 @@ describe('Button', () => {
     expect(className).toContain('bg-transparent');
   });
 
+  it('la variante link hérite de la typographie et ne force ni hauteur ni padding', () => {
+    render(
+      <Button variant="link" tone="danger">
+        Supprimer
+      </Button>
+    );
+    const className = screen.getByRole('button', { name: 'Supprimer' }).className;
+
+    // Le parent décide : aucune hauteur de contrôle, aucune taille de texte,
+    // aucun padding horizontal — sinon il faudrait les neutraliser avec `!`.
+    expect(className).not.toContain('h-control');
+    expect(className).not.toContain('type-control');
+    expect(className).not.toContain('px-');
+    expect(className).toContain('whitespace-normal');
+    expect(className).toContain('text-destructive-text');
+  });
+
   it('fusionne le className du point d’appel sans écraser l’identité', () => {
     render(<Button className="ml-auto">x</Button>);
     const className = screen.getByRole('button').className;

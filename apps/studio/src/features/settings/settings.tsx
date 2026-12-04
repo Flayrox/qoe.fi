@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useDebounce } from 'use-debounce';
 import { toast } from '@qoe/ui/toast';
 import { Badge } from '@qoe/ui/badge';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 import { Tab, TabList, Tabs } from '@qoe/ui/tabs';
 import { resolveAppUrl } from '@qoe/config';
 import {
@@ -375,16 +375,17 @@ export default function SettingsView({ initialCreator, publisherId }: SettingsPr
 
           <div className="flex items-center gap-2.5">
             {publicBlogUrl ? (
-              <a
-                href={publicBlogUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                suppressHydrationWarning
-                className={buttonClasses({ variant: 'outline', size: 'sm' })}
-              >
-                <span>{t`Voir le site`}</span>
-                <ExternalLink />
-              </a>
+              <Button asChild variant="outline" size="sm">
+                <a
+                  href={publicBlogUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  suppressHydrationWarning
+                >
+                  <span>{t`Voir le site`}</span>
+                  <ExternalLink />
+                </a>
+              </Button>
             ) : (
               <Button
                 variant="outline"

@@ -26,6 +26,8 @@ import { useRouter } from 'next/navigation';
 import { BarChart3, Check, ShieldOff, X } from 'lucide-react';
 import { recordCookieConsentAction } from '@qoe/sdk/actions/legal';
 import { getLegalDocumentUrl } from '@qoe/config/legal';
+import { Button } from '../primitives/button/button';
+import { IconButton } from '../primitives/icon-button/icon-button';
 import {
   COOKIE_POLICY_SLUG,
   COOKIE_CONSENT_VERSION,
@@ -135,8 +137,10 @@ export function AnalyticsNotice({
                 {policyVersion ? ` (v${policyVersion})` : ''}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() =>
                     persist(
                       { ...defaultChoice(), analytics: false, functional: false, marketing: false },
@@ -144,28 +148,29 @@ export function AnalyticsNotice({
                       true
                     )
                   }
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
                 >
-                  <ShieldOff className="h-3.5 w-3.5" />
+                  <ShieldOff />
                   {l(copy.object)}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="link"
+                  size="xs"
                   onClick={() => (onOpenCenter ? onOpenCenter() : openCookiePreferences())}
-                  className="rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground underline hover:text-foreground"
+                  className="underline"
                 >
                   {l(copy.learnMore)}
-                </button>
+                </Button>
               </div>
             </div>
-            <button
-              type="button"
-              aria-label={l(copy.dismissed)}
+            <IconButton
+              label={l(copy.dismissed)}
+              tooltip={false}
+              size="sm"
               onClick={() => persist(defaultChoice(), 'exempt-notice', false)}
-              className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
             >
-              <X className="h-4 w-4" />
-            </button>
+              <X className="size-4" />
+            </IconButton>
           </div>
         </div>
       )}

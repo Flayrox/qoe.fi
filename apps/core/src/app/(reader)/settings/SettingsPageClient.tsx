@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { routes } from '@qoe/config/routes';
 import { useTheme } from 'next-themes';
 import { Badge } from '@qoe/ui/badge';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 import { Checkbox } from '@qoe/ui/checkbox';
 import { Input } from '@qoe/ui/input';
 import { Select } from '@qoe/ui/select';
@@ -770,12 +770,12 @@ export default function AccountSettingsPage({
                 </div>
               </div>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <a href="/support" className={buttonClasses({ variant: 'outline', size: 'sm' })}>
-                  {t`Contacter le support`}
-                </a>
-                <a href="/appeals" className={buttonClasses({ variant: 'outline', size: 'sm' })}>
-                  {t`Mes recours`}
-                </a>
+                <Button asChild variant="outline" size="sm">
+                  <a href="/support">{t`Contacter le support`}</a>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <a href="/appeals">{t`Mes recours`}</a>
+                </Button>
               </div>
             </div>
           </SettingsPanel>

@@ -5,7 +5,7 @@ import { Check, Copy } from 'lucide-react';
 
 import { cn } from '@qoe/utils';
 
-import { buttonClasses } from '../button/button';
+import { Button } from '../button/button';
 import type { Size, Tone, Variant } from '../contract';
 
 // =====================================================================
@@ -122,12 +122,15 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(functio
   };
 
   return (
-    <button
+    <Button
       ref={ref}
       type={type}
       data-copied={copied || undefined}
       onClick={handleClick}
-      className={buttonClasses({ variant, tone, size, className })}
+      variant={variant}
+      tone={tone}
+      size={size}
+      className={className}
       {...props}
     >
       <span className="relative size-3.5 shrink-0" aria-hidden>
@@ -164,6 +167,6 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(functio
       <span className="sr-only" aria-live="polite">
         {copied ? copiedLabel : ''}
       </span>
-    </button>
+    </Button>
   );
 });

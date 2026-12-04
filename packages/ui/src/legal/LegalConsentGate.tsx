@@ -27,10 +27,11 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ExternalLink, Loader2, Scale, ShieldCheck } from 'lucide-react';
+import { ExternalLink, Scale, ShieldCheck } from 'lucide-react';
 import { recordLegalConsentAction } from '@qoe/sdk/actions/legal';
 
 import { Dialog, DialogContent, DialogTitle } from '../primitives/dialog/dialog';
+import { Button } from '../primitives/button/button';
 
 export interface ConsentItem {
   slug: string;
@@ -196,24 +197,27 @@ export function LegalConsentGate({ pending, locale, hrefBase = '/legal' }: Legal
           )}
 
           <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-4">
-            <button
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
               onClick={() => setDismissed(true)}
-              className="text-xs font-medium text-muted-foreground underline hover:text-foreground"
+              className="underline"
             >
               {copy.later}
-            </button>
-            <button
+            </Button>
+            <Button
+              type="button"
+              variant="solid"
+              tone="neutral"
+              size="lg"
               onClick={submit}
               disabled={!allChecked || isPending}
-              className="inline-flex items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-40"
+              loading={isPending}
             >
-              {isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <ShieldCheck className="h-3.5 w-3.5" />
-              )}
+              {!isPending && <ShieldCheck className="h-3.5 w-3.5" />}
               {copy.accept}
-            </button>
+            </Button>
           </div>
         </div>
       </DialogContent>

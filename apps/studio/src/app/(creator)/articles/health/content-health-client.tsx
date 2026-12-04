@@ -15,7 +15,7 @@ import {
   Sparkles,
   Tags,
 } from 'lucide-react';
-import { Button, buttonClasses } from '@qoe/ui/button';
+import { Button } from '@qoe/ui/button';
 import { StudioHeader, StudioPage, StudioSection } from '@/components/studio-page';
 import { t } from '@lingui/core/macro';
 
@@ -75,10 +75,12 @@ export function ContentHealthClient({
         title={t`Santé du contenu`}
         description={t`Repérez ce qui affaiblit vos articles publiés, puis corrigez au bon endroit.`}
         actions={
-          <Link href="/articles" className={buttonClasses({ variant: 'outline', size: 'sm' })}>
-            <ArrowLeft />
-            <span>{t`Retour aux articles`}</span>
-          </Link>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/articles">
+              <ArrowLeft />
+              <span>{t`Retour aux articles`}</span>
+            </Link>
+          </Button>
         }
       />
 
@@ -242,17 +244,12 @@ export function ContentHealthClient({
                         })}
                       </div>
                     </div>
-                    <Link
-                      href={`/articles/${article.id}`}
-                      className={buttonClasses({
-                        variant: 'outline',
-                        size: 'xs',
-                        className: 'shrink-0',
-                      })}
-                    >
-                      {t`Corriger`}
-                      <ArrowUpRight />
-                    </Link>
+                    <Button asChild variant="outline" size="xs" className="shrink-0">
+                      <Link href={`/articles/${article.id}`}>
+                        {t`Corriger`}
+                        <ArrowUpRight />
+                      </Link>
+                    </Button>
                   </li>
                 ))}
               </ul>
