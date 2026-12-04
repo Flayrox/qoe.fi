@@ -447,9 +447,13 @@ func (s *Service) SubscribeToNewsletter(ctx context.Context, email, publisherID,
 	}
 	var resolvedPublisherID string
 	err := s.pool.QueryRow(ctx, `
-		SELECT id FROM "Publisher"
-		WHERE id = $1 OR slug = $1 OR subdomain = $1 OR ("ownerId" = $1 AND type = 'PERSONAL')
-		ORDER BY (id = $1) DESC
+		SELECT p.id FROM "Publisher" p
+		LEFT JOIN "User" u ON u."publisherId" = p.id AND p.type = 'PERSONAL'
+		WHERE p.id = $1
+		   OR LOWER(p.slug) = LOWER($1)
+		   OR LOWER(COALESCE(p.subdomain, '')) = LOWER($1)
+		   OR u.id::text = $1
+		ORDER BY (p.id = $1) DESC
 		LIMIT 1`, publisherID).Scan(&resolvedPublisherID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, errPublisherNotFound

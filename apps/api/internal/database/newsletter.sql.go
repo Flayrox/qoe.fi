@@ -258,6 +258,32 @@ func (q *Queries) DeleteNewsletterIssueDraft(ctx context.Context, id string) (in
 	return result.RowsAffected(), nil
 }
 
+const deleteReaderSubscription = `-- name: DeleteReaderSubscription :one
+UPDATE "Subscriber"
+SET "receiveArticles" = false,
+    "isActive" = CASE WHEN "isPremium" = true THEN "isActive" ELSE false END,
+    "updatedAt" = now()
+WHERE id = $1::text
+  AND (
+      "userId" = $2::uuid
+      OR ($3::text <> '' AND LOWER(email) = LOWER($3::text))
+  )
+RETURNING id
+`
+
+type DeleteReaderSubscriptionParams struct {
+	ID     string      `json:"id"`
+	UserID pgtype.UUID `json:"user_id"`
+	Email  string      `json:"email"`
+}
+
+func (q *Queries) DeleteReaderSubscription(ctx context.Context, arg DeleteReaderSubscriptionParams) (string, error) {
+	row := q.db.QueryRow(ctx, deleteReaderSubscription, arg.ID, arg.UserID, arg.Email)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const finishArticleRelease = `-- name: FinishArticleRelease :exec
 UPDATE "Article"
 SET "emailStatus" = $2,
@@ -644,6 +670,37 @@ func (q *Queries) GetPublisherPublicProfile(ctx context.Context, id string) (Get
 	return i, err
 }
 
+const getReaderSubscriptionByPublisher = `-- name: GetReaderSubscriptionByPublisher :one
+SELECT id, "receiveArticles", "isActive"
+FROM "Subscriber"
+WHERE "publisherId" = $1::text
+  AND (
+      "userId" = $2::uuid
+      OR ($3::text <> '' AND LOWER(email) = LOWER($3::text))
+  )
+ORDER BY ("isActive" AND "receiveArticles") DESC, "createdAt" DESC, id DESC
+LIMIT 1
+`
+
+type GetReaderSubscriptionByPublisherParams struct {
+	PublisherID string      `json:"publisher_id"`
+	UserID      pgtype.UUID `json:"user_id"`
+	Email       string      `json:"email"`
+}
+
+type GetReaderSubscriptionByPublisherRow struct {
+	ID              string `json:"id"`
+	ReceiveArticles bool   `json:"receiveArticles"`
+	IsActive        bool   `json:"isActive"`
+}
+
+func (q *Queries) GetReaderSubscriptionByPublisher(ctx context.Context, arg GetReaderSubscriptionByPublisherParams) (GetReaderSubscriptionByPublisherRow, error) {
+	row := q.db.QueryRow(ctx, getReaderSubscriptionByPublisher, arg.PublisherID, arg.UserID, arg.Email)
+	var i GetReaderSubscriptionByPublisherRow
+	err := row.Scan(&i.ID, &i.ReceiveArticles, &i.IsActive)
+	return i, err
+}
+
 const getSubscriberEmailContext = `-- name: GetSubscriberEmailContext :one
 SELECT s.email, s.locale, s."confirmedAt",
        p.name AS publisher_name, p.subdomain, p."customDomain", p."accentColor",
@@ -735,6 +792,23 @@ func (q *Queries) GetSubscriberStatsByPublisher(ctx context.Context, publisherid
 	var i GetSubscriberStatsByPublisherRow
 	err := row.Scan(&i.Total, &i.Active, &i.Premium)
 	return i, err
+}
+
+const getUserEmail = `-- name: GetUserEmail :one
+
+SELECT email
+FROM "User"
+WHERE id = $1
+`
+
+// =====================================================================
+// 📬 Gestion centralisée des abonnements newsletters côté lecteur
+// =====================================================================
+func (q *Queries) GetUserEmail(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRow(ctx, getUserEmail, id)
+	var email string
+	err := row.Scan(&email)
+	return email, err
 }
 
 const getUserPublisherID = `-- name: GetUserPublisherID :one
@@ -1060,6 +1134,86 @@ func (q *Queries) ListQueuedArticleReleaseDeliveries(ctx context.Context, arg Li
 	return items, nil
 }
 
+const listReaderSubscriptions = `-- name: ListReaderSubscriptions :many
+SELECT
+    s.id,
+    s."publisherId",
+    s.email,
+    s."receiveArticles",
+    s."isActive",
+    s."isPremium",
+    s.status,
+    s."createdAt",
+    p.id AS publisher_id,
+    p.name AS publisher_name,
+    p.slug AS publisher_slug,
+    p.subdomain AS publisher_subdomain,
+    p."logoUrl" AS publisher_logo_url,
+    p.type AS publisher_type
+FROM "Subscriber" s
+JOIN "Publisher" p ON p.id = s."publisherId"
+WHERE s."userId" = $1::uuid
+   OR ($2::text <> '' AND LOWER(s.email) = LOWER($2::text))
+ORDER BY s."createdAt" DESC, s.id DESC
+`
+
+type ListReaderSubscriptionsParams struct {
+	UserID pgtype.UUID `json:"user_id"`
+	Email  string      `json:"email"`
+}
+
+type ListReaderSubscriptionsRow struct {
+	ID                 string             `json:"id"`
+	PublisherId        string             `json:"publisherId"`
+	Email              string             `json:"email"`
+	ReceiveArticles    bool               `json:"receiveArticles"`
+	IsActive           bool               `json:"isActive"`
+	IsPremium          bool               `json:"isPremium"`
+	Status             SubscriptionStatus `json:"status"`
+	CreatedAt          pgtype.Timestamp   `json:"createdAt"`
+	PublisherID        string             `json:"publisher_id"`
+	PublisherName      string             `json:"publisher_name"`
+	PublisherSlug      string             `json:"publisher_slug"`
+	PublisherSubdomain pgtype.Text        `json:"publisher_subdomain"`
+	PublisherLogoUrl   pgtype.Text        `json:"publisher_logo_url"`
+	PublisherType      PublisherType      `json:"publisher_type"`
+}
+
+func (q *Queries) ListReaderSubscriptions(ctx context.Context, arg ListReaderSubscriptionsParams) ([]ListReaderSubscriptionsRow, error) {
+	rows, err := q.db.Query(ctx, listReaderSubscriptions, arg.UserID, arg.Email)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListReaderSubscriptionsRow{}
+	for rows.Next() {
+		var i ListReaderSubscriptionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PublisherId,
+			&i.Email,
+			&i.ReceiveArticles,
+			&i.IsActive,
+			&i.IsPremium,
+			&i.Status,
+			&i.CreatedAt,
+			&i.PublisherID,
+			&i.PublisherName,
+			&i.PublisherSlug,
+			&i.PublisherSubdomain,
+			&i.PublisherLogoUrl,
+			&i.PublisherType,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSubscribersByPublisher = `-- name: ListSubscribersByPublisher :many
 SELECT id, email, status, "isActive", "isPremium", "receiveArticles", "createdAt", "updatedAt"
 FROM "Subscriber"
@@ -1209,6 +1363,31 @@ func (q *Queries) ResolvePublisherIDBySlugOrID(ctx context.Context, id string) (
 	var id_2 string
 	err := row.Scan(&id_2)
 	return id_2, err
+}
+
+const resolvePublisherIDForSubscription = `-- name: ResolvePublisherIDForSubscription :one
+SELECT p.id
+FROM "Publisher" p
+WHERE p.id = $1::text
+   OR LOWER(p.slug) = LOWER($1::text)
+   OR LOWER(COALESCE(p.subdomain, '')) = LOWER($1::text)
+   OR (
+       p.type = 'PERSONAL'
+       AND EXISTS (
+           SELECT 1 FROM "User" u
+           WHERE u."publisherId" = p.id
+             AND u.id::text = $1::text
+       )
+   )
+ORDER BY (p.id = $1::text) DESC
+LIMIT 1
+`
+
+func (q *Queries) ResolvePublisherIDForSubscription(ctx context.Context, identifier string) (string, error) {
+	row := q.db.QueryRow(ctx, resolvePublisherIDForSubscription, identifier)
+	var id string
+	err := row.Scan(&id)
+	return id, err
 }
 
 const setNewsletterIssueSending = `-- name: SetNewsletterIssueSending :one
@@ -1383,6 +1562,48 @@ func (q *Queries) UpdateNewsletterIssueDraft(ctx context.Context, arg UpdateNews
 		&i.UpdatedAt,
 		&i.SentAt,
 	)
+	return i, err
+}
+
+const updateReaderSubscription = `-- name: UpdateReaderSubscription :one
+UPDATE "Subscriber"
+SET "receiveArticles" = $1::boolean,
+    "isActive" = CASE
+        WHEN $2::boolean IS FALSE AND "isPremium" = true THEN "isActive"
+        ELSE COALESCE($2::boolean, "isActive")
+    END,
+    "updatedAt" = now()
+WHERE id = $3::text
+  AND (
+      "userId" = $4::uuid
+      OR ($5::text <> '' AND LOWER(email) = LOWER($5::text))
+  )
+RETURNING "receiveArticles", "isActive"
+`
+
+type UpdateReaderSubscriptionParams struct {
+	ReceiveArticles bool        `json:"receive_articles"`
+	IsActive        pgtype.Bool `json:"is_active"`
+	ID              string      `json:"id"`
+	UserID          pgtype.UUID `json:"user_id"`
+	Email           string      `json:"email"`
+}
+
+type UpdateReaderSubscriptionRow struct {
+	ReceiveArticles bool `json:"receiveArticles"`
+	IsActive        bool `json:"isActive"`
+}
+
+func (q *Queries) UpdateReaderSubscription(ctx context.Context, arg UpdateReaderSubscriptionParams) (UpdateReaderSubscriptionRow, error) {
+	row := q.db.QueryRow(ctx, updateReaderSubscription,
+		arg.ReceiveArticles,
+		arg.IsActive,
+		arg.ID,
+		arg.UserID,
+		arg.Email,
+	)
+	var i UpdateReaderSubscriptionRow
+	err := row.Scan(&i.ReceiveArticles, &i.IsActive)
 	return i, err
 }
 

@@ -36,12 +36,13 @@ const (
 )
 
 var (
-	errNotFound       = errors.New("newsletter introuvable")
-	errForbidden      = errors.New("vous ne gérez pas cette publication")
-	errNotDraft       = errors.New("seuls les brouillons ou les envois en échec peuvent être modifiés ou envoyés")
-	errConfirmInvalid = errors.New("lien de confirmation invalide ou déjà utilisé")
-	errProRequired    = errors.New("l'envoi d'un message direct sans article public est réservé aux publishers Pro")
-	errDigestEmpty    = errors.New("aucun article publié sur la période : impossible de générer un digest")
+	errNotFound             = errors.New("newsletter introuvable")
+	errSubscriptionNotFound = errors.New("abonnement introuvable")
+	errForbidden            = errors.New("vous ne gérez pas cette publication")
+	errNotDraft             = errors.New("seuls les brouillons ou les envois en échec peuvent être modifiés ou envoyés")
+	errConfirmInvalid       = errors.New("lien de confirmation invalide ou déjà utilisé")
+	errProRequired          = errors.New("l'envoi d'un message direct sans article public est réservé aux publishers Pro")
+	errDigestEmpty          = errors.New("aucun article publié sur la période : impossible de générer un digest")
 )
 
 // Service porte les opérations newsletters (côté créateur).
@@ -690,6 +691,217 @@ func (s *Service) subscribeActive(ctx context.Context, userID, email, publisherI
 		PublisherID: publisherID,
 	}); err != nil {
 		log.Printf("[newsletters] subscriber.welcome enqueue: %v", err)
+	}
+	return nil
+}
+
+// ReaderSubscriptionPublisher décrit la publication associée à un abonnement lecteur.
+type ReaderSubscriptionPublisher struct {
+	ID        string  `json:"id"`
+	Name      string  `json:"name"`
+	Slug      string  `json:"slug"`
+	Subdomain *string `json:"subdomain"`
+	LogoURL   *string `json:"logoUrl"`
+	Type      string  `json:"type"`
+}
+
+// ReaderSubscription représente un abonnement newsletter du lecteur connecté.
+type ReaderSubscription struct {
+	ID              string                      `json:"id"`
+	PublisherID     string                      `json:"publisherId"`
+	Email           string                      `json:"email"`
+	ReceiveArticles bool                        `json:"receiveArticles"`
+	IsActive        bool                        `json:"isActive"`
+	IsPremium       bool                        `json:"isPremium"`
+	Status          string                      `json:"status"`
+	CreatedAt       string                      `json:"createdAt"`
+	Publisher       ReaderSubscriptionPublisher `json:"publisher"`
+}
+
+// ReaderSubscriptionStatus résume l'état d'abonnement du lecteur pour une publication.
+type ReaderSubscriptionStatus struct {
+	Subscribed      bool    `json:"subscribed"`
+	ReceiveArticles bool    `json:"receiveArticles"`
+	IsActive        bool    `json:"isActive"`
+	SubscriptionID  *string `json:"subscriptionId,omitempty"`
+}
+
+// UpdateReaderSubscriptionInput est le corps de PATCH /v1/me/subscriptions/{id}.
+type UpdateReaderSubscriptionInput struct {
+	ReceiveArticles *bool `json:"receiveArticles"`
+	IsActive        *bool `json:"isActive,omitempty"`
+}
+
+// UpdateReaderSubscriptionResult est la réponse de PATCH /v1/me/subscriptions/{id}.
+type UpdateReaderSubscriptionResult struct {
+	Success         bool `json:"success"`
+	ReceiveArticles bool `json:"receiveArticles"`
+	IsActive        bool `json:"isActive"`
+}
+
+// resolveReaderIdentity convertit le userID en UUID PostgreSQL et complète
+// l'adresse e-mail depuis la table User si elle était absente des claims JWT.
+func (s *Service) resolveReaderIdentity(ctx context.Context, userID, email string) (pgtype.UUID, string, error) {
+	uid := pgtype.UUID{}
+	_ = uid.Scan(strings.TrimSpace(userID))
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" && uid.Valid {
+		dbEmail, err := s.q.GetUserEmail(ctx, strings.TrimSpace(userID))
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return pgtype.UUID{}, "", err
+		}
+		email = strings.ToLower(strings.TrimSpace(dbEmail))
+	}
+	return uid, email, nil
+}
+
+// ListReaderSubscriptions retourne tous les abonnements newsletters du lecteur connecté.
+func (s *Service) ListReaderSubscriptions(ctx context.Context, userID, email string) ([]ReaderSubscription, error) {
+	uid, resolvedEmail, err := s.resolveReaderIdentity(ctx, userID, email)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.q.ListReaderSubscriptions(ctx, db.ListReaderSubscriptionsParams{
+		UserID: uid,
+		Email:  resolvedEmail,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ReaderSubscription, 0, len(rows))
+	for _, r := range rows {
+		var sub *string
+		if r.PublisherSubdomain.Valid {
+			v := r.PublisherSubdomain.String
+			sub = &v
+		}
+		var logo *string
+		if r.PublisherLogoUrl.Valid {
+			v := r.PublisherLogoUrl.String
+			logo = &v
+		}
+		out = append(out, ReaderSubscription{
+			ID:              r.ID,
+			PublisherID:     r.PublisherId,
+			Email:           r.Email,
+			ReceiveArticles: r.ReceiveArticles,
+			IsActive:        r.IsActive,
+			IsPremium:       r.IsPremium,
+			Status:          string(r.Status),
+			CreatedAt:       r.CreatedAt.Time.UTC().Format(time.RFC3339),
+			Publisher: ReaderSubscriptionPublisher{
+				ID:        r.PublisherID,
+				Name:      r.PublisherName,
+				Slug:      r.PublisherSlug,
+				Subdomain: sub,
+				LogoURL:   logo,
+				Type:      string(r.PublisherType),
+			},
+		})
+	}
+	return out, nil
+}
+
+// GetReaderSubscriptionStatus retourne l'état d'abonnement du lecteur pour une publication
+// résolue par id, slug, sous-domaine ou ownerId (publication PERSONAL).
+func (s *Service) GetReaderSubscriptionStatus(ctx context.Context, userID, email, publisherIdentifier string) (ReaderSubscriptionStatus, error) {
+	identifier := strings.TrimSpace(publisherIdentifier)
+	if identifier == "" {
+		return ReaderSubscriptionStatus{}, nil
+	}
+	pubID, err := s.q.ResolvePublisherIDForSubscription(ctx, identifier)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ReaderSubscriptionStatus{}, nil
+	}
+	if err != nil {
+		return ReaderSubscriptionStatus{}, err
+	}
+	uid, resolvedEmail, err := s.resolveReaderIdentity(ctx, userID, email)
+	if err != nil {
+		return ReaderSubscriptionStatus{}, err
+	}
+	row, err := s.q.GetReaderSubscriptionByPublisher(ctx, db.GetReaderSubscriptionByPublisherParams{
+		PublisherID: pubID,
+		UserID:      uid,
+		Email:       resolvedEmail,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ReaderSubscriptionStatus{}, nil
+	}
+	if err != nil {
+		return ReaderSubscriptionStatus{}, err
+	}
+	subID := row.ID
+	return ReaderSubscriptionStatus{
+		Subscribed:      row.IsActive && row.ReceiveArticles,
+		ReceiveArticles: row.ReceiveArticles,
+		IsActive:        row.IsActive,
+		SubscriptionID:  &subID,
+	}, nil
+}
+
+// UpdateReaderSubscription met à jour les préférences (receiveArticles, isActive)
+// d'un abonnement appartenant au lecteur connecté.
+func (s *Service) UpdateReaderSubscription(ctx context.Context, userID, email, subscriptionID string, in UpdateReaderSubscriptionInput) (UpdateReaderSubscriptionResult, error) {
+	subscriptionID = strings.TrimSpace(subscriptionID)
+	if subscriptionID == "" {
+		return UpdateReaderSubscriptionResult{}, errSubscriptionNotFound
+	}
+	if in.ReceiveArticles == nil {
+		return UpdateReaderSubscriptionResult{}, &antispam.RejectionError{
+			HTTPStatus: 400,
+			Code:       antispam.CodeContentTooShort,
+			Message:    "receiveArticles requis",
+		}
+	}
+	uid, resolvedEmail, err := s.resolveReaderIdentity(ctx, userID, email)
+	if err != nil {
+		return UpdateReaderSubscriptionResult{}, err
+	}
+	isActive := pgtype.Bool{}
+	if in.IsActive != nil {
+		isActive = pgtype.Bool{Bool: *in.IsActive, Valid: true}
+	}
+	row, err := s.q.UpdateReaderSubscription(ctx, db.UpdateReaderSubscriptionParams{
+		ReceiveArticles: *in.ReceiveArticles,
+		IsActive:        isActive,
+		ID:              subscriptionID,
+		UserID:          uid,
+		Email:           resolvedEmail,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return UpdateReaderSubscriptionResult{}, errSubscriptionNotFound
+	}
+	if err != nil {
+		return UpdateReaderSubscriptionResult{}, err
+	}
+	return UpdateReaderSubscriptionResult{
+		Success:         true,
+		ReceiveArticles: row.ReceiveArticles,
+		IsActive:        row.IsActive,
+	}, nil
+}
+
+// DeleteReaderSubscription désabonne le lecteur (receiveArticles = false ;
+// isActive = false uniquement si l'abonnement n'est pas premium).
+func (s *Service) DeleteReaderSubscription(ctx context.Context, userID, email, subscriptionID string) error {
+	subscriptionID = strings.TrimSpace(subscriptionID)
+	if subscriptionID == "" {
+		return errSubscriptionNotFound
+	}
+	uid, resolvedEmail, err := s.resolveReaderIdentity(ctx, userID, email)
+	if err != nil {
+		return err
+	}
+	if _, err := s.q.DeleteReaderSubscription(ctx, db.DeleteReaderSubscriptionParams{
+		ID:     subscriptionID,
+		UserID: uid,
+		Email:  resolvedEmail,
+	}); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errSubscriptionNotFound
+		}
+		return err
 	}
 	return nil
 }

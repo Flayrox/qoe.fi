@@ -203,6 +203,7 @@ type Querier interface {
 	DeletePollVote(ctx context.Context, arg DeletePollVoteParams) error
 	DeletePromo(ctx context.Context, id string) error
 	DeletePureReposts(ctx context.Context, arg DeletePureRepostsParams) error
+	DeleteReaderSubscription(ctx context.Context, arg DeleteReaderSubscriptionParams) (string, error)
 	DeleteRepostNotification(ctx context.Context, arg DeleteRepostNotificationParams) error
 	DeleteRevokedOAuthTokens(ctx context.Context) error
 	DeleteSocialLinks(ctx context.Context, publisherid string) error
@@ -403,6 +404,7 @@ type Querier interface {
 	// Faits nécessaires pour autoriser une réaction sur un post : la décision
 	// reste celle d'eligibility.Decide (aucune règle de visibilité locale).
 	GetReactionFacts(ctx context.Context, id string) (GetReactionFactsRow, error)
+	GetReaderSubscriptionByPublisher(ctx context.Context, arg GetReaderSubscriptionByPublisherParams) (GetReaderSubscriptionByPublisherRow, error)
 	GetReadingSessionDailySeries(ctx context.Context, arg GetReadingSessionDailySeriesParams) ([]GetReadingSessionDailySeriesRow, error)
 	GetRecentArticlesForAnalytics(ctx context.Context, arg GetRecentArticlesForAnalyticsParams) ([]GetRecentArticlesForAnalyticsRow, error)
 	GetRecentThoughtsForAnalytics(ctx context.Context, arg GetRecentThoughtsForAnalyticsParams) ([]GetRecentThoughtsForAnalyticsRow, error)
@@ -440,6 +442,10 @@ type Querier interface {
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByID(ctx context.Context, id string) (GetUserByIDRow, error)
 	GetUserByIDFull(ctx context.Context, id string) (GetUserByIDFullRow, error)
+	// =====================================================================
+	// 📬 Gestion centralisée des abonnements newsletters côté lecteur
+	// =====================================================================
+	GetUserEmail(ctx context.Context, id string) (string, error)
 	// Profil créateur, onboarding, sous-domaine, liens, clés API (migration dashboard → Go).
 	GetUserForSettings(ctx context.Context, id string) (GetUserForSettingsRow, error)
 	GetUserIdentity(ctx context.Context, id string) (GetUserIdentityRow, error)
@@ -736,6 +742,7 @@ type Querier interface {
 	ListPurgeableMediaAssets(ctx context.Context, limit int32) ([]ListPurgeableMediaAssetsRow, error)
 	ListQueuedArticleReleaseDeliveries(ctx context.Context, arg ListQueuedArticleReleaseDeliveriesParams) ([]ListQueuedArticleReleaseDeliveriesRow, error)
 	ListQuotePostIDs(ctx context.Context, arg ListQuotePostIDsParams) ([]string, error)
+	ListReaderSubscriptions(ctx context.Context, arg ListReaderSubscriptionsParams) ([]ListReaderSubscriptionsRow, error)
 	ListReceivedCollaborationRequests(ctx context.Context, inviteeid pgtype.UUID) ([]ListReceivedCollaborationRequestsRow, error)
 	// Toutes les livraisons récentes des webhooks d'une publication, bornées à
 	// $2 par webhook : la liste ne fait plus une requête par abonnement.
@@ -822,6 +829,7 @@ type Querier interface {
 	ResetFailedNewsletterDeliveries(ctx context.Context, issueid string) error
 	ResetNewsletterIssueToDraft(ctx context.Context, id string) error
 	ResolvePublisherIDBySlugOrID(ctx context.Context, id string) (string, error)
+	ResolvePublisherIDForSubscription(ctx context.Context, identifier string) (string, error)
 	RetryNotificationDelivery(ctx context.Context, id string) error
 	RevokeCollaborationRequestsForArticle(ctx context.Context, arg RevokeCollaborationRequestsForArticleParams) error
 	RevokeOAuthTokenByAccessHash(ctx context.Context, accesstokenhash string) error
@@ -919,6 +927,7 @@ type Querier interface {
 	// =====================================================================
 	UpdatePublisherEmailSettings(ctx context.Context, arg UpdatePublisherEmailSettingsParams) error
 	UpdatePublisherSubdomain(ctx context.Context, arg UpdatePublisherSubdomainParams) error
+	UpdateReaderSubscription(ctx context.Context, arg UpdateReaderSubscriptionParams) (UpdateReaderSubscriptionRow, error)
 	UpdateTrendCount(ctx context.Context, arg UpdateTrendCountParams) (UpdateTrendCountRow, error)
 	UpdateUserOnboardingText(ctx context.Context, arg UpdateUserOnboardingTextParams) error
 	UpdateWebhookDelivery(ctx context.Context, arg UpdateWebhookDeliveryParams) error

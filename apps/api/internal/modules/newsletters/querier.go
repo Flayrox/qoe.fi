@@ -26,6 +26,12 @@ type newsletterQuerier interface {
 	UnsubscribeNewsletterSubscriber(ctx context.Context, arg db.UnsubscribeNewsletterSubscriberParams) error
 	UpdateNewsletterIssueDraft(ctx context.Context, arg db.UpdateNewsletterIssueDraftParams) (db.NewsletterIssue, error)
 	UserOwnsPublisher(ctx context.Context, arg db.UserOwnsPublisherParams) (bool, error)
+	GetUserEmail(ctx context.Context, id string) (string, error)
+	ListReaderSubscriptions(ctx context.Context, arg db.ListReaderSubscriptionsParams) ([]db.ListReaderSubscriptionsRow, error)
+	ResolvePublisherIDForSubscription(ctx context.Context, identifier string) (string, error)
+	GetReaderSubscriptionByPublisher(ctx context.Context, arg db.GetReaderSubscriptionByPublisherParams) (db.GetReaderSubscriptionByPublisherRow, error)
+	UpdateReaderSubscription(ctx context.Context, arg db.UpdateReaderSubscriptionParams) (db.UpdateReaderSubscriptionRow, error)
+	DeleteReaderSubscription(ctx context.Context, arg db.DeleteReaderSubscriptionParams) (string, error)
 }
 
 var _ newsletterQuerier = (*db.Queries)(nil)

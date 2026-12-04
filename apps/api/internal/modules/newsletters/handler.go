@@ -55,7 +55,11 @@ func (h *Handler) Register(r chi.Router) {
 	// JWT Supabase exigé : une clé API n'a pas d'adresse vérifiée et ne peut
 	// pas s'abonner « comme » un compte (vérifié via les claims, absents pour
 	// les clés qui posent un Principal à la place).
+	r.Get("/v1/me/subscriptions", h.listMySubscriptions)
+	r.Get("/v1/me/subscriptions/status", h.getMySubscriptionStatus)
 	r.Post("/v1/me/subscriptions", h.subscribeSelf)
+	r.Patch("/v1/me/subscriptions/{id}", h.updateMySubscription)
+	r.Delete("/v1/me/subscriptions/{id}", h.deleteMySubscription)
 	r.Post("/v1/newsletters", h.create)
 	r.Post("/v1/newsletters/digest", h.createDigest)
 	r.Patch("/v1/newsletters/{id}", h.update)
@@ -103,6 +107,8 @@ func (h *Handler) handleErr(w http.ResponseWriter, err error) {
 		response.ErrorCode(w, http.StatusForbidden, "pro_required", err.Error())
 	case errors.Is(err, errNotFound):
 		response.NotFound(w, "Newsletter introuvable.")
+	case errors.Is(err, errSubscriptionNotFound):
+		response.NotFound(w, "Abonnement introuvable.")
 	case errors.Is(err, errNotDraft), errors.Is(err, errDigestEmpty):
 		response.BadRequest(w, err.Error())
 	case errors.Is(err, abuse.ErrSignupSuspended):
@@ -114,6 +120,85 @@ func (h *Handler) handleErr(w http.ResponseWriter, err error) {
 		log.Printf("[newsletters] %v", err)
 		response.Internal(w)
 	}
+}
+
+func (h *Handler) requireSession(w http.ResponseWriter, r *http.Request) (string, string, bool) {
+	uid, ok := h.userID(w, r)
+	if !ok {
+		return "", "", false
+	}
+	claims := middleware.Claims(r.Context())
+	if claims == nil {
+		response.Unauthorized(w, "Session de compte requise")
+		return "", "", false
+	}
+	email, _ := claims["email"].(string)
+	return uid, strings.ToLower(strings.TrimSpace(email)), true
+}
+
+// GET /v1/me/subscriptions — liste centralisée des abonnements newsletters du lecteur connecté.
+func (h *Handler) listMySubscriptions(w http.ResponseWriter, r *http.Request) {
+	uid, email, ok := h.requireSession(w, r)
+	if !ok {
+		return
+	}
+	items, err := h.svc.ListReaderSubscriptions(r.Context(), uid, email)
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, map[string]any{"subscriptions": items})
+}
+
+// GET /v1/me/subscriptions/status?publisherId= — état d'abonnement du lecteur pour une publication.
+func (h *Handler) getMySubscriptionStatus(w http.ResponseWriter, r *http.Request) {
+	uid, email, ok := h.requireSession(w, r)
+	if !ok {
+		return
+	}
+	publisherID := strings.TrimSpace(r.URL.Query().Get("publisherId"))
+	if publisherID == "" {
+		response.BadRequest(w, "publisherId requis")
+		return
+	}
+	status, err := h.svc.GetReaderSubscriptionStatus(r.Context(), uid, email, publisherID)
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, status)
+}
+
+// PATCH /v1/me/subscriptions/{id} — bascule receiveArticles ou réactive un abonnement lecteur.
+func (h *Handler) updateMySubscription(w http.ResponseWriter, r *http.Request) {
+	uid, email, ok := h.requireSession(w, r)
+	if !ok {
+		return
+	}
+	var in UpdateReaderSubscriptionInput
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		response.BadRequest(w, "JSON invalide")
+		return
+	}
+	res, err := h.svc.UpdateReaderSubscription(r.Context(), uid, email, chi.URLParam(r, "id"), in)
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, res)
+}
+
+// DELETE /v1/me/subscriptions/{id} — désabonne le lecteur sans casser un abonnement payant.
+func (h *Handler) deleteMySubscription(w http.ResponseWriter, r *http.Request) {
+	uid, email, ok := h.requireSession(w, r)
+	if !ok {
+		return
+	}
+	if err := h.svc.DeleteReaderSubscription(r.Context(), uid, email, chi.URLParam(r, "id")); err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, map[string]bool{"success": true})
 }
 
 // POST /v1/me/subscriptions — abonne le compte connecté à une publication,

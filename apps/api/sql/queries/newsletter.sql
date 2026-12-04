@@ -566,3 +566,89 @@ WHERE a."publisherId" = $1
   AND a."createdAt" >= $2
 ORDER BY a."createdAt" DESC, a.id DESC
 LIMIT $3;
+
+-- =====================================================================
+-- 📬 Gestion centralisée des abonnements newsletters côté lecteur
+-- =====================================================================
+
+-- name: GetUserEmail :one
+SELECT email
+FROM "User"
+WHERE id = $1;
+
+-- name: ListReaderSubscriptions :many
+SELECT
+    s.id,
+    s."publisherId",
+    s.email,
+    s."receiveArticles",
+    s."isActive",
+    s."isPremium",
+    s.status,
+    s."createdAt",
+    p.id AS publisher_id,
+    p.name AS publisher_name,
+    p.slug AS publisher_slug,
+    p.subdomain AS publisher_subdomain,
+    p."logoUrl" AS publisher_logo_url,
+    p.type AS publisher_type
+FROM "Subscriber" s
+JOIN "Publisher" p ON p.id = s."publisherId"
+WHERE s."userId" = sqlc.arg(user_id)::uuid
+   OR (sqlc.arg(email)::text <> '' AND LOWER(s.email) = LOWER(sqlc.arg(email)::text))
+ORDER BY s."createdAt" DESC, s.id DESC;
+
+-- name: ResolvePublisherIDForSubscription :one
+SELECT p.id
+FROM "Publisher" p
+WHERE p.id = sqlc.arg(identifier)::text
+   OR LOWER(p.slug) = LOWER(sqlc.arg(identifier)::text)
+   OR LOWER(COALESCE(p.subdomain, '')) = LOWER(sqlc.arg(identifier)::text)
+   OR (
+       p.type = 'PERSONAL'
+       AND EXISTS (
+           SELECT 1 FROM "User" u
+           WHERE u."publisherId" = p.id
+             AND u.id::text = sqlc.arg(identifier)::text
+       )
+   )
+ORDER BY (p.id = sqlc.arg(identifier)::text) DESC
+LIMIT 1;
+
+-- name: GetReaderSubscriptionByPublisher :one
+SELECT id, "receiveArticles", "isActive"
+FROM "Subscriber"
+WHERE "publisherId" = sqlc.arg(publisher_id)::text
+  AND (
+      "userId" = sqlc.arg(user_id)::uuid
+      OR (sqlc.arg(email)::text <> '' AND LOWER(email) = LOWER(sqlc.arg(email)::text))
+  )
+ORDER BY ("isActive" AND "receiveArticles") DESC, "createdAt" DESC, id DESC
+LIMIT 1;
+
+-- name: UpdateReaderSubscription :one
+UPDATE "Subscriber"
+SET "receiveArticles" = sqlc.arg(receive_articles)::boolean,
+    "isActive" = CASE
+        WHEN sqlc.narg(is_active)::boolean IS FALSE AND "isPremium" = true THEN "isActive"
+        ELSE COALESCE(sqlc.narg(is_active)::boolean, "isActive")
+    END,
+    "updatedAt" = now()
+WHERE id = sqlc.arg(id)::text
+  AND (
+      "userId" = sqlc.arg(user_id)::uuid
+      OR (sqlc.arg(email)::text <> '' AND LOWER(email) = LOWER(sqlc.arg(email)::text))
+  )
+RETURNING "receiveArticles", "isActive";
+
+-- name: DeleteReaderSubscription :one
+UPDATE "Subscriber"
+SET "receiveArticles" = false,
+    "isActive" = CASE WHEN "isPremium" = true THEN "isActive" ELSE false END,
+    "updatedAt" = now()
+WHERE id = sqlc.arg(id)::text
+  AND (
+      "userId" = sqlc.arg(user_id)::uuid
+      OR (sqlc.arg(email)::text <> '' AND LOWER(email) = LOWER(sqlc.arg(email)::text))
+  )
+RETURNING id;
