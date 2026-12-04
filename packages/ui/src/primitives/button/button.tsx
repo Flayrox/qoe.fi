@@ -235,6 +235,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       onClick?: ClickHandler;
       ref?: Ref<HTMLElement>;
       disabled?: boolean;
+      type?: 'button' | 'submit' | 'reset';
       'aria-busy'?: boolean;
       'aria-disabled'?: boolean;
     };
@@ -258,7 +259,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
     return cloneElement(child, {
       ...(props as Record<string, unknown>),
-      ...(child.type === 'button' ? { disabled: blocked, type } : {}),
+      ...(child.type === 'button' ? { disabled: blocked, type: childProps.type ?? type } : {}),
       ref: mergeRefs<HTMLElement>(childProps.ref, ref as unknown as Ref<HTMLElement>),
       className: cn(classes, childProps.className),
       style: childProps.style || style ? { ...childProps.style, ...style } : undefined,

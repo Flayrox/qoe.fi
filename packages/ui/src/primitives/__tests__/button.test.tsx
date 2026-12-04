@@ -223,6 +223,16 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Envoyer' }).getAttribute('type')).toBe('button');
   });
 
+  it('asChild préserve un type="submit" explicite sur un <button>', () => {
+    render(
+      <Button asChild>
+        <button type="submit">Envoyer</button>
+      </Button>
+    );
+
+    expect(screen.getByRole('button', { name: 'Envoyer' }).getAttribute('type')).toBe('submit');
+  });
+
   it('link ignore shape et size : aucun carré vide ni hauteur de contrôle', () => {
     render(
       <Button variant="link" shape="icon" size="lg">
