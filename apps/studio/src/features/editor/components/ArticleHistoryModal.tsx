@@ -251,10 +251,7 @@ export function ArticleHistoryModal({
         if (!nextOpen) onClose();
       }}
     >
-      <DialogContent
-        overlayClassName="z-[100] items-start pt-[8vh]"
-        className="h-[min(38rem,84vh)] flex flex-col overflow-hidden"
-      >
+      <DialogContent overlayClassName="z-[100] items-start pt-[8vh]" height="fixed">
         <DialogHeader className="border-b border-border/50 pb-3">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">

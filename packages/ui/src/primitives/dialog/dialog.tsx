@@ -44,12 +44,19 @@ import { type Size, type Tone, type Variant } from '../contract';
 // =====================================================================
 
 export type DialogSize = 'sm' | 'md' | 'lg' | 'xl';
+export type DialogHeight = 'auto' | 'fixed' | 'tall';
 
 const SIZE_WIDTHS: Record<DialogSize, string> = {
   sm: 'sm:max-w-sm',
   md: 'sm:max-w-md',
   lg: 'sm:max-w-xl',
   xl: 'sm:max-w-2xl',
+};
+
+const HEIGHT_CLASSES: Record<DialogHeight, string> = {
+  auto: '',
+  fixed: 'h-[min(36rem,85vh)] overflow-hidden',
+  tall: 'h-[88vh] overflow-hidden',
 };
 
 interface DialogContextValue {
@@ -171,6 +178,8 @@ export interface DialogContentProps {
   role?: 'dialog' | 'alertdialog';
   /** Largeur locale si non passée sur `<Dialog size="...">`. */
   size?: DialogSize;
+  /** Hauteur : `auto` (contenu) ou `fixed`/`tall` (modales de liste/onglets). */
+  height?: DialogHeight;
   showCloseButton?: boolean;
   'aria-label'?: string;
 }
@@ -181,6 +190,7 @@ export function DialogContent({
   overlayClassName,
   role = 'dialog',
   size: sizeProp,
+  height = 'auto',
   showCloseButton = true,
   'aria-label': ariaLabel,
 }: DialogContentProps) {
@@ -210,6 +220,7 @@ export function DialogContent({
           'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[90vh] max-sm:rounded-t-panel max-sm:p-4',
           'sm:w-full sm:rounded-panel sm:p-5',
           SIZE_WIDTHS[resolvedSize],
+          HEIGHT_CLASSES[height],
           'transition duration-200 ease-out starting:scale-95 starting:opacity-0',
           className
         )}
@@ -285,7 +296,11 @@ export function DialogDescription({ className, ...props }: ComponentProps<'p'>) 
 
 export function DialogBody({ className, ...props }: ComponentProps<'div'>) {
   return (
-    <div data-slot="dialog-body" className={cn('min-h-0 overflow-y-auto', className)} {...props} />
+    <div
+      data-slot="dialog-body"
+      className={cn('min-h-0 flex-1 overflow-y-auto', className)}
+      {...props}
+    />
   );
 }
 

@@ -114,7 +114,8 @@ export function RecommendationModal({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         showCloseButton={false}
-        className="h-[min(36rem,90vh)] w-full max-w-lg overflow-hidden p-0 sm:max-w-lg"
+        height="fixed"
+        className="w-full max-w-lg p-0 sm:max-w-lg"
       >
         <div className="flex h-full flex-col">
           {/* Header */}

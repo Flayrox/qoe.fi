@@ -132,4 +132,24 @@ describe('Dialog (@qoe/ui/dialog)', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
+
+  it('applique la hauteur fixe unifiée avec height="fixed"', async () => {
+    const user = userEvent.setup();
+    render(
+      <Dialog size="md">
+        <DialogTrigger>Ouvrir liste</DialogTrigger>
+        <DialogContent height="fixed">
+          <DialogHeader>
+            <DialogTitle>Abonnés</DialogTitle>
+          </DialogHeader>
+          <DialogBody>Liste scrollable</DialogBody>
+        </DialogContent>
+      </Dialog>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Ouvrir liste' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Abonnés' });
+    const modalWrapper = dialog.parentElement;
+    expect(modalWrapper?.className).toContain('h-[min(36rem,85vh)]');
+  });
 });

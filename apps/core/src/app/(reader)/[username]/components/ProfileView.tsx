@@ -874,7 +874,7 @@ export function ProfileView({
           if (!open) setFollowsModalTab(null);
         }}
       >
-        <DialogContent className="max-w-md h-[min(34rem,85vh)] p-4 sm:p-6 overflow-hidden flex flex-col">
+        <DialogContent size="md" height="fixed" className="p-4 sm:p-6">
           <DialogHeader className="pb-2">
             <DialogTitle>{user.name || user.username}</DialogTitle>
           </DialogHeader>
