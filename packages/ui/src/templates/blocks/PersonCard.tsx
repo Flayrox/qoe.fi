@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { Mail, Check, Loader2 } from 'lucide-react';
 import { cn } from '@qoe/utils';
 import { routes } from '@qoe/config/routes';
-import { CertifiedBadge } from '../../ui/CertifiedBadge';
+import { UserIdentity } from '../../ui/UserIdentity';
 import { SafeAvatar } from '../../SafeAvatar';
 import { SafeImage } from '../../SafeImage';
 import { subscribeToNewsletterAction } from '@qoe/sdk/actions/tenant';
@@ -96,35 +96,25 @@ export function PersonCard({
       {/* ── 1. En-tête : Avatar 48px + Identité ── */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {username ? (
-              <Link
-                href={authorProfileHref}
-                className="font-semibold text-sm sm:text-[15px] tracking-tight text-foreground hover:underline truncate"
-              >
-                {name}
-              </Link>
-            ) : (
-              <span className="font-semibold text-sm sm:text-[15px] tracking-tight text-foreground truncate">
-                {name}
-              </span>
-            )}
+          {/* Le nom, le badge et le handle viennent de l'identité partagée :
+              le handle suit la même destination que le nom, sans second
+              arrêt de tabulation. */}
+          <UserIdentity
+            user={{ id, name, username, logoUrl: avatarUrl, isCertified }}
+            size="sm"
+            avatar="none"
+            handle="below"
+            interactive={username ? 'link' : 'none'}
+            href={username ? authorProfileHref : undefined}
+            fallbackName={name}
+            nameClassName="text-sm sm:text-[15px] tracking-tight"
+          />
 
-            {isCertified && <CertifiedBadge size={16} />}
-          </div>
-
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            {username && (
-              <Link
-                href={authorProfileHref}
-                className="hover:text-foreground transition-colors truncate"
-              >
-                @{username}
-              </Link>
-            )}
-            {username && role && <span>·</span>}
-            {role && <span className="font-medium text-muted-foreground/80 truncate">{role}</span>}
-          </div>
+          {role && (
+            <div className="text-xs text-muted-foreground">
+              <span className="font-medium text-muted-foreground/80 truncate">{role}</span>
+            </div>
+          )}
         </div>
 
         {/* Avatar 48px rond */}
