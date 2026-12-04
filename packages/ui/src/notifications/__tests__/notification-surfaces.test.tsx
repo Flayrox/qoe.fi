@@ -95,4 +95,25 @@ describe('NotificationList — filtres', () => {
     // que la zone de liste porte un état occupé plutôt qu'un simple spinner.
     expect(screen.getByRole('tablist').getAttribute('aria-busy')).toBe('false');
   });
+
+  it('déplace la sélection et le focus au clavier (flèches, Home, End)', () => {
+    render(<NotificationList />);
+
+    const all = screen.getByRole('tab', { name: 'Toutes' });
+    const mentions = screen.getByRole('tab', { name: 'Mentions' });
+    all.focus();
+
+    fireEvent.keyDown(all, { key: 'ArrowRight' });
+    expect(mentions.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(mentions);
+
+    fireEvent.keyDown(mentions, { key: 'End' });
+    const last = screen.getByRole('tab', { name: 'Collaborations' });
+    expect(last.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(last);
+
+    fireEvent.keyDown(last, { key: 'Home' });
+    expect(all.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(all);
+  });
 });

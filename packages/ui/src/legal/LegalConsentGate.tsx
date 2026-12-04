@@ -199,9 +199,10 @@ export function LegalConsentGate({ pending, locale, hrefBase = '/legal' }: Legal
           <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-4">
             <Button
               type="button"
-              variant="link"
+              variant="ghost"
+              size="sm"
               onClick={() => setDismissed(true)}
-              className="underline"
+              className="text-xs text-muted-foreground underline hover:text-foreground"
             >
               {copy.later}
             </Button>

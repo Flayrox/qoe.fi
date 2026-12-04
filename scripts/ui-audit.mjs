@@ -54,11 +54,11 @@ const METRICS = {
     fix: 'utiliser @qoe/ui/button',
   },
   sharedRawButtons: {
-    label: '<button> natifs dans packages/ui (hors primitives)',
+    label: '<button> natifs dans packages/ui (hors primitives et devtools)',
     fix: 'utiliser Button/IconButton dans les composants partagés aussi',
   },
   sharedRawButtonFiles: {
-    label: 'fichiers de packages/ui avec <button> (hors primitives)',
+    label: 'fichiers de packages/ui avec <button> (hors primitives et devtools)',
     fix: 'utiliser Button/IconButton dans les composants partagés aussi',
   },
   buttonClassFiles: {

@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-04T21:11:12.053Z",
+  "generatedAt": "2026-12-04T21:23:52.558Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
     "primitivesTotal": 29,
     "rawButtons": 0,
     "rawButtonFiles": 0,
-    "sharedRawButtons": 141,
-    "sharedRawButtonFiles": 41,
+    "sharedRawButtons": 118,
+    "sharedRawButtonFiles": 40,
     "buttonClassFiles": 0,
     "nativeSelectFiles": 0,
     "rawInputFiles": 0,
@@ -70,7 +70,7 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 287,
+          "lines": 292,
           "source": "primitives",
           "usages": 230
         },
@@ -733,7 +733,7 @@
         {
           "name": "LegalConsentGate",
           "path": "packages/ui/src/legal/LegalConsentGate.tsx",
-          "lines": 226,
+          "lines": 227,
           "source": "ui",
           "usages": 2
         },
@@ -796,7 +796,7 @@
         {
           "name": "NotificationList",
           "path": "packages/ui/src/notifications/NotificationList.tsx",
-          "lines": 204,
+          "lines": 222,
           "source": "ui",
           "usages": 0
         },
@@ -880,7 +880,7 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 287,
+          "lines": 292,
           "source": "ui",
           "usages": 230
         },

@@ -661,7 +661,7 @@ export function UiLab({ catalog }: { catalog: Catalog }) {
               <code className="rounded bg-muted/50 px-1 py-0.5">pnpm ui:catalog</code>
             </p>
 
-            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               <Signal
                 value={`${catalog.signals.primitivesNeverImported} / ${catalog.signals.primitivesTotal}`}
                 label="primitives jamais importées"
@@ -675,7 +675,7 @@ export function UiLab({ catalog }: { catalog: Catalog }) {
               <Signal
                 value={String(catalog.signals.sharedRawButtons)}
                 label="boutons natifs dans packages/ui"
-                detail={`${catalog.signals.sharedRawButtonFiles} fichiers hors primitives`}
+                detail={`${catalog.signals.sharedRawButtonFiles} fichiers hors primitives et devtools`}
               />
               <Signal
                 value={String(catalog.signals.buttonClassFiles)}

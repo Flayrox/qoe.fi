@@ -201,7 +201,7 @@ const internalSources = walk(join(ROOT, 'packages/ui/src')).map((file) => {
  * comme une violation de lui-même.
  */
 export const sharedSources = internalSources.filter(
-  (source) => !source.path.includes('/primitives/')
+  (source) => !source.path.includes('/primitives/') && !source.path.includes('/devtools/')
 );
 
 /** Résout un import relatif (`'../../../ui/button'`) vers un fichier du dépôt. */

@@ -4,7 +4,6 @@ import {
   Children,
   cloneElement,
   forwardRef,
-  isValidElement,
   type ButtonHTMLAttributes,
   type CSSProperties,
   type MouseEvent,
@@ -102,7 +101,8 @@ export function buttonClasses({
   // typographie du parent (taille, graisse, interlignage) et ne reçoit ni
   // hauteur de contrôle, ni padding, ni `whitespace-nowrap`. Sans cette
   // variante, chaque écran neutralisait la peau du bouton à coups de
-  // `h-auto!`, `[font-size:inherit]!` et `whitespace-normal!` — 84 fichiers.
+  // `h-auto!`, `[font-size:inherit]!` et `whitespace-normal!` — des dizaines
+  // de fichiers au moment du lot.
   if (variant === 'link') {
     return cn(
       'inline-flex select-none items-center justify-start gap-1 text-left whitespace-normal',
@@ -156,8 +156,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /**
    * Rend l'élément enfant à la place du `<button>` (`next/link`, `<a>`…)
    * en lui appliquant la peau du contrat. L'enfant doit être unique.
-   * Les `ref`, `onClick`, `className`, `style` et `aria-*` sont fusionnés :
-   * un lien qui porte déjà son propre gestionnaire ne le perd pas.
+   * Les `ref`, `onClick`, `className` et `style` sont fusionnés ; les
+   * `aria-busy`/`aria-disabled` de l'enfant sont conservés, les autres props
+   * du parent priment. Le ref reste typé `HTMLButtonElement` pour
+   * compatibilité, mais pointe l'élément enfant quand `asChild` est actif.
    *
    * ```tsx
    * <Button asChild variant="solid" tone="brand">
@@ -173,11 +175,16 @@ type ClickHandler = (event: MouseEvent<HTMLElement>) => void;
 /** Un ref de composant peut être un objet ou une fonction (React 19). */
 function mergeRefs<T>(...refs: Array<Ref<T> | null | undefined>) {
   return (node: T | null) => {
-    for (const ref of refs) {
-      if (!ref) continue;
-      if (typeof ref === 'function') ref(node);
-      else (ref as { current: T | null }).current = node;
-    }
+    const cleanups = refs.flatMap((ref) => {
+      if (!ref) return [];
+      if (typeof ref === 'function') {
+        const result = ref(node) as unknown;
+        return typeof result === 'function' ? [result as () => void] : [];
+      }
+      (ref as { current: T | null }).current = node;
+      return [];
+    });
+    return cleanups.length > 0 ? () => cleanups.forEach((cleanup) => cleanup()) : undefined;
   };
 }
 
@@ -222,20 +229,19 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     // voulu, un bouton-lien ne peut envelopper qu'un seul élément.
     const child = Children.only(children) as ReactElement<Record<string, unknown>>;
 
-    if (!isValidElement(child)) {
-      throw new Error('`Button asChild` attend un unique élément React.');
-    }
-
     const childProps = child.props as {
       className?: string;
       style?: CSSProperties;
       onClick?: ClickHandler;
       ref?: Ref<HTMLElement>;
       disabled?: boolean;
+      'aria-busy'?: boolean;
       'aria-disabled'?: boolean;
     };
-    const blocked =
-      disabled === true || loading || childProps.disabled || childProps['aria-disabled'];
+    const childBusy = childProps['aria-busy'];
+    const blocked = Boolean(
+      disabled === true || loading || childProps.disabled || childProps['aria-disabled']
+    );
     const childOnClick = childProps.onClick;
     const parentOnClick = onClick as ClickHandler | undefined;
     const mergedOnClick =
@@ -252,12 +258,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
     return cloneElement(child, {
       ...(props as Record<string, unknown>),
-      ...(child.type === 'button' ? { disabled: blocked } : {}),
+      ...(child.type === 'button' ? { disabled: blocked, type } : {}),
       ref: mergeRefs<HTMLElement>(childProps.ref, ref as unknown as Ref<HTMLElement>),
       className: cn(classes, childProps.className),
       style: childProps.style || style ? { ...childProps.style, ...style } : undefined,
       onClick: mergedOnClick,
-      'aria-busy': loading || undefined,
+      'aria-busy': loading || childBusy || undefined,
       'aria-disabled': blocked || undefined,
       'data-loading': loading ? '' : undefined,
       'data-slot': 'button',

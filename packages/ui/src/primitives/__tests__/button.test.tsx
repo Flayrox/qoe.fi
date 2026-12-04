@@ -144,7 +144,7 @@ describe('Button', () => {
 
     render(
       <Button asChild ref={parentRef} onClick={parentClick}>
-        <a href="/articles" ref={childRef} onClick={childClick}>
+        <a href="#articles" ref={childRef} onClick={childClick}>
           Lire
         </a>
       </Button>
@@ -199,6 +199,28 @@ describe('Button', () => {
 
     await user.click(link);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('asChild conserve aria-busy de l’enfant quand le parent est neutre', () => {
+    render(
+      <Button asChild>
+        <a href="#articles" aria-busy="true">
+          Lire
+        </a>
+      </Button>
+    );
+
+    expect(screen.getByRole('link', { name: 'Lire' }).getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('asChild sur un <button> conserve le type="button" par défaut', () => {
+    render(
+      <Button asChild>
+        <button>Envoyer</button>
+      </Button>
+    );
+
+    expect(screen.getByRole('button', { name: 'Envoyer' }).getAttribute('type')).toBe('button');
   });
 
   it('link ignore shape et size : aucun carré vide ni hauteur de contrôle', () => {

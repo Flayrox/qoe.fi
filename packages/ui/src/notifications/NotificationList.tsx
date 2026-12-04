@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type KeyboardEvent } from 'react';
 import {
   useNotificationsInfiniteQuery,
   useMarkNotificationsAsReadMutation,
@@ -32,6 +32,7 @@ interface NotificationListProps {
 
 export function NotificationList({ onFollowRequestDecision }: NotificationListProps = {}) {
   const [filter, setFilter] = useState<NotificationFilter>('all');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } =
     useNotificationsInfiniteQuery(filter);
@@ -90,6 +91,19 @@ export function NotificationList({ onFollowRequestDecision }: NotificationListPr
     await Promise.all([refetch(), refetchUnread()]);
   };
 
+  /** Roving tabindex du motif ARIA « tabs » : flèches, Home et End. */
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let next: number | null = null;
+    if (event.key === 'ArrowRight') next = (index + 1) % TABS.length;
+    else if (event.key === 'ArrowLeft') next = (index - 1 + TABS.length) % TABS.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = TABS.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    setFilter(TABS[next].id);
+    tabRefs.current[next]?.focus();
+  };
+
   return (
     <div className="w-full">
       {/* Barre d'onglets & Actions */}
@@ -103,19 +117,23 @@ export function NotificationList({ onFollowRequestDecision }: NotificationListPr
           aria-busy={isLoading}
           className="flex gap-1 overflow-x-auto no-scrollbar"
         >
-          {TABS.map((tab) => (
+          {TABS.map((tab, index) => (
             <Button
               key={tab.id}
+              ref={(node) => {
+                tabRefs.current[index] = node;
+              }}
               type="button"
               role="tab"
               id={`notification-tab-${tab.id}`}
               aria-selected={filter === tab.id}
               aria-controls="notification-panel"
+              tabIndex={filter === tab.id ? 0 : -1}
               onClick={() => setFilter(tab.id)}
-              variant="ghost"
-              size="md"
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
+              variant="link"
               className={cn(
-                'h-auto rounded-none border-b-2 px-4 py-3 text-sm font-medium whitespace-nowrap',
+                'justify-center rounded-none border-b-2 px-4 py-3 text-center text-sm font-medium whitespace-nowrap',
                 filter === tab.id
                   ? 'border-primary text-foreground font-semibold'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
