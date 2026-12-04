@@ -117,11 +117,12 @@ func (h *Handler) entitlements(w http.ResponseWriter, r *http.Request) {
 }
 
 type profilePatch struct {
-	Name           *string `json:"name"`
-	Username       *string `json:"username"`
-	OnboardingText *string `json:"onboardingText"`
-	LogoURL        *string `json:"logoUrl"`
-	Pronouns       *string `json:"pronouns"`
+	Name             *string   `json:"name"`
+	Username         *string   `json:"username"`
+	OnboardingText   *string   `json:"onboardingText"`
+	LogoURL          *string   `json:"logoUrl"`
+	Pronouns         *string   `json:"pronouns"`
+	ReadingLanguages *[]string `json:"readingLanguages,omitempty"`
 }
 
 // PATCH /v1/me/profile — mise à jour du profil lecteur (profil réglages).
@@ -167,13 +168,18 @@ func (h *Handler) updateProfile(w http.ResponseWriter, r *http.Request) {
 	if val, ok := raw["pronouns"]; ok && val == nil {
 		patch.Pronouns = &emptyStr
 	}
+	if val, ok := raw["readingLanguages"]; ok && val == nil {
+		emptySlice := []string{}
+		patch.ReadingLanguages = &emptySlice
+	}
 
 	profile, err := h.svc.UpdateProfilePatch(r.Context(), userID, ProfilePatchParams{
-		Name:           patch.Name,
-		Username:       patch.Username,
-		OnboardingText: patch.OnboardingText,
-		LogoURL:        patch.LogoURL,
-		Pronouns:       patch.Pronouns,
+		Name:             patch.Name,
+		Username:         patch.Username,
+		OnboardingText:   patch.OnboardingText,
+		LogoURL:          patch.LogoURL,
+		Pronouns:         patch.Pronouns,
+		ReadingLanguages: patch.ReadingLanguages,
 	})
 	if err != nil {
 		writeServiceError(w, "update profile", err)

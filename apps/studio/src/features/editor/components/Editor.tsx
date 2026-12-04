@@ -234,6 +234,7 @@ export interface EditorProps {
   initialCategoryId?: string | null;
   initialSeoTitle?: string | null;
   initialSeoDescription?: string | null;
+  initialLanguage?: string;
   initialAllowPublicAnnotations?: boolean;
   initialAllowComments?: boolean;
   initialAllowDownload?: boolean;
@@ -267,6 +268,7 @@ export interface EditorProps {
     categoryId: string | null;
     seoTitle: string | null;
     seoDescription: string | null;
+    language?: string;
     allowPublicAnnotations?: boolean;
     allowComments?: boolean;
     allowDownload?: boolean;
@@ -297,6 +299,7 @@ export function Editor({
   initialCategoryId = null,
   initialSeoTitle = '',
   initialSeoDescription = '',
+  initialLanguage = '',
   initialAllowPublicAnnotations = true,
   initialAllowComments = true,
   initialAllowDownload = true,
@@ -353,6 +356,7 @@ export function Editor({
   const [categoryId, setCategoryId] = useState<string | null>(initialCategoryId);
   const [seoTitle, setSeoTitle] = useState(initialSeoTitle || '');
   const [seoDescription, setSeoDescription] = useState(initialSeoDescription || '');
+  const [language, setLanguage] = useState(initialLanguage || '');
   const [allowPublicAnnotations, setAllowPublicAnnotations] = useState(
     initialAllowPublicAnnotations
   );
@@ -544,6 +548,7 @@ export function Editor({
     categoryId,
     seoTitle,
     seoDescription,
+    language,
     imageUrl,
     coverAlt,
     coverDecorative,
@@ -562,6 +567,7 @@ export function Editor({
     categoryId,
     seoTitle,
     seoDescription,
+    language,
     imageUrl,
     coverAlt,
     coverDecorative,
@@ -1542,6 +1548,7 @@ export function Editor({
       categoryId,
       seoTitle,
       seoDescription,
+      language,
       imageUrl,
       coverAlt,
       coverDecorative,
@@ -1561,6 +1568,7 @@ export function Editor({
       categoryId,
       seoTitle,
       seoDescription,
+      language,
       imageUrl,
       coverAlt,
       coverDecorative,
@@ -1586,6 +1594,7 @@ export function Editor({
         categoryId: initialCategoryId,
         seoTitle: initialSeoTitle,
         seoDescription: initialSeoDescription,
+        language: initialLanguage,
         imageUrl: initialImageUrl,
         coverAlt: initialCoverAlt,
         coverDecorative: initialCoverDecorative,
@@ -1629,6 +1638,7 @@ export function Editor({
         categoryId: payload.categoryId ?? s.categoryId,
         seoTitle: payload.seoTitle ?? s.seoTitle,
         seoDescription: payload.seoDescription ?? s.seoDescription,
+        language: s.language,
         allowPublicAnnotations: s.allowPublicAnnotations,
         allowComments: s.allowComments,
         allowDownload: s.allowDownload,
@@ -1727,6 +1737,7 @@ export function Editor({
       categoryId,
       seoTitle: seoTitle || null,
       seoDescription: seoDescription || null,
+      language,
       allowPublicAnnotations,
       allowComments,
       allowDownload,
@@ -1743,6 +1754,7 @@ export function Editor({
       categoryId,
       seoTitle,
       seoDescription,
+      language,
       allowPublicAnnotations,
       allowComments,
       allowDownload,
@@ -2553,6 +2565,11 @@ export function Editor({
         categoryId={categoryId}
         onCategoryChange={(value) => {
           setCategoryId(value);
+          setHasUnsavedChanges(true);
+        }}
+        language={language}
+        onLanguageChange={(value) => {
+          setLanguage(value);
           setHasUnsavedChanges(true);
         }}
         slug={slug}

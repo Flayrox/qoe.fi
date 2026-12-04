@@ -11,6 +11,7 @@ import {
   FolderOpen,
   Globe,
   Highlighter,
+  Languages,
   Loader2,
   Lock,
   MessageSquare,
@@ -47,6 +48,17 @@ import { ArticleAttributionEditor, type ArticleAttributionDraft } from './Articl
 import { ArticleScheduleSection } from './ArticleScheduleSection';
 import { resolveArticleCategoryPath, type ArticleWorkspaceOption } from '../lib/article-settings';
 
+// Endonymes invariables pour le sélecteur de langue d'article : un auteur
+// cherche sa langue dans son propre nom quelle que soit la langue d'interface.
+const ARTICLE_LANGUAGE_ENDONYMS = [
+  ['fr', 'Français'],
+  ['en', 'English'],
+  ['es', 'Español'],
+  ['de', 'Deutsch'],
+  ['it', 'Italiano'],
+  ['pt', 'Português'],
+] as const;
+
 export interface EditorSettingsDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -64,6 +76,8 @@ export interface EditorSettingsDrawerProps {
   categories: { id: string; name: string; parentId?: string | null; slug?: string }[];
   categoryId: string | null;
   onCategoryChange: (value: string | null) => void;
+  language?: string;
+  onLanguageChange?: (value: string) => void;
   slug: string;
   onSlugChange: (value: string) => void;
   subdomain?: string;
@@ -167,6 +181,8 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
     categories,
     categoryId,
     onCategoryChange,
+    language = '',
+    onLanguageChange,
     slug,
     onSlugChange,
     subdomain,
@@ -536,6 +552,23 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
                     })),
                   ],
                 }))}
+            />
+          </section>
+
+          <section className="space-y-3 pt-4 border-t border-border/40">
+            <SectionTitle icon={<Languages className="h-3.5 w-3.5 text-primary stroke-[1.5]" />}>
+              {t`Langue de l'article`}
+            </SectionTitle>
+            <Select
+              label={t`Langue de l'article`}
+              hideLabel
+              size="sm"
+              value={language}
+              onValueChange={(value) => onLanguageChange?.(value)}
+              options={[
+                { id: '', label: t`Automatique` },
+                ...ARTICLE_LANGUAGE_ENDONYMS.map(([id, label]) => ({ id, label })),
+              ]}
             />
           </section>
 

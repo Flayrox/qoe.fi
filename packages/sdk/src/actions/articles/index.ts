@@ -96,6 +96,8 @@ export interface Article {
   seoTitle?: string | null;
   /** Description SEO (fallback : teaser public zéro-fuite). */
   seoDescription?: string | null;
+  /** Code langue BCP-47 de l'article (vide = automatique). */
+  language?: string;
   /** Nombre total de likes (compteur à vie). */
   likesCount?: number;
   /** Nombre total de reposts (compteur à vie). */
@@ -443,6 +445,7 @@ export const saveArticleAction = safeAction<
     categoryId?: string | null;
     seoTitle?: string | null;
     seoDescription?: string | null;
+    language?: string;
     attributions?: ArticleAttributionInput[];
     sendEmail?: boolean;
     emailSubject?: string;
@@ -471,6 +474,7 @@ export const saveArticleAction = safeAction<
     categoryId = null,
     seoTitle = null,
     seoDescription = null,
+    language,
     attributions,
     sendEmail,
     emailSubject,
@@ -515,6 +519,7 @@ export const saveArticleAction = safeAction<
         categoryId,
         seoTitle,
         seoDescription,
+        language,
         readingTime,
         attributions: normalizeArticleAttributions(attributions, user.id),
         activePublisherId,
@@ -546,6 +551,7 @@ export const saveArticleAction = safeAction<
       categoryId,
       seoTitle,
       seoDescription,
+      language,
       readingTime,
       attributions: normalizeArticleAttributions(attributions, user.id),
       sendEmail,

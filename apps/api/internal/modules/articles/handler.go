@@ -232,6 +232,7 @@ type createInput struct {
 	TierID                 *string                   `json:"tierId"`
 	SeoTitle               *string                   `json:"seoTitle"`
 	SeoDescription         *string                   `json:"seoDescription"`
+	Language               *string                   `json:"language,omitempty"`
 	ReadingTime            int                       `json:"readingTime"`
 	AllowPublicAnnotations *bool                     `json:"allowPublicAnnotations"`
 	AllowComments          *bool                     `json:"allowComments"`
@@ -347,6 +348,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		ContentFormat: in.ContentFormat,
 		IsPremium:     in.IsPremium, Visibility: in.Visibility, CategoryID: in.CategoryID,
 		TierID: in.TierID, SeoTitle: in.SeoTitle, SeoDescription: in.SeoDescription,
+		Language: in.Language,
 		ImageURL: in.ImageURL,
 		CoverAlt: in.CoverAlt, CoverDecorative: in.CoverDecorative,
 		AllowPublicAnnotations: in.AllowPublicAnnotations, AllowComments: in.AllowComments,
@@ -507,6 +509,7 @@ type updateInput struct {
 	CategoryID             *string                   `json:"categoryId"`
 	SeoTitle               *string                   `json:"seoTitle"`
 	SeoDescription         *string                   `json:"seoDescription"`
+	Language               *string                   `json:"language,omitempty"`
 	ReadingTime            int                       `json:"readingTime"`
 	AllowPublicAnnotations *bool                     `json:"allowPublicAnnotations"`
 	AllowComments          *bool                     `json:"allowComments"`
@@ -575,6 +578,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		Title: in.Title, Content: in.Content, ContentFormat: in.ContentFormat, Slug: in.Slug, IsPremium: in.IsPremium,
 		ImageURL: in.ImageURL, CoverAlt: in.CoverAlt, CoverDecorative: in.CoverDecorative,
 		CategoryID: in.CategoryID, SeoTitle: in.SeoTitle, SeoDescription: in.SeoDescription,
+		Language:               in.Language,
 		AllowPublicAnnotations: in.AllowPublicAnnotations, AllowComments: in.AllowComments,
 		AllowDownload:         in.AllowDownload,
 		ShowOnPersonalProfile: in.ShowOnPersonalProfile,

@@ -299,6 +299,7 @@ func (s *Service) RestoreSnapshot(ctx context.Context, articleID, snapshotID, us
 			AllowComments:          row.AllowComments,
 			AllowDownload:          row.AllowDownload,
 			ShowOnPersonalProfile:  row.ShowOnPersonalProfile,
+			Language:               row.Language,
 		})
 	}
 	if err != nil {

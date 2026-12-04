@@ -50,6 +50,7 @@ type CreateFullInput struct {
 	// QuotedAnnotationID cite une annotation : le serveur recharge son
 	// texte, sa note, son auteur et ses ancres, et les fige dans le post.
 	QuotedAnnotationID *string
+	Language           *string
 }
 
 var urlRe = regexp.MustCompile(`https?://[^\s]+`)
@@ -248,6 +249,14 @@ func (s *Service) CreateFull(ctx context.Context, authorID string, in CreateFull
 		quotedExcerpt = pgtype.Text{String: highlight.Text, Valid: highlight.Text != ""}
 	}
 
+	var postLanguage string
+	if in.Language != nil {
+		postLanguage = strings.ToLower(strings.TrimSpace(*in.Language))
+		if len(postLanguage) > 10 {
+			postLanguage = postLanguage[:10]
+		}
+	}
+
 	var created db.CreateThoughtRow
 	err = s.withTx(ctx, func(tq ServiceQuerier) error {
 		row, err := tq.CreateThought(ctx, db.CreateThoughtParams{
@@ -267,6 +276,7 @@ func (s *Service) CreateFull(ctx context.Context, authorID string, in CreateFull
 			QuotedExcerpt:     quotedExcerpt,
 			QuotedAnnotation:  quotedAnnotationJSON,
 			ReplyRestriction:  restriction,
+			Language:          postLanguage,
 		})
 		if err != nil {
 			return err

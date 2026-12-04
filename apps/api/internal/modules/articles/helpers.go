@@ -95,3 +95,19 @@ func strPtr(s string) *string {
 	}
 	return &s
 }
+
+// normalizeLanguageCode normalise un code de langue BCP-47 (minuscule, trim, max 10 chars).
+func normalizeLanguageCode(raw string) string {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	if len(s) > 10 {
+		s = s[:10]
+	}
+	return s
+}
+
+func normalizeArticleLanguage(raw *string) string {
+	if raw == nil {
+		return ""
+	}
+	return normalizeLanguageCode(*raw)
+}

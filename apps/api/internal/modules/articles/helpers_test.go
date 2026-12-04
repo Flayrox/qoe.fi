@@ -70,3 +70,15 @@ func TestResolveCategoryForAuthor_EmptyOrInvalid(t *testing.T) {
 		t.Error("sans DB, EnsureDefaultCategory doit retourner une erreur")
 	}
 }
+
+func TestNormalizeArticleLanguage(t *testing.T) {
+	if got := normalizeArticleLanguage(nil); got != "" {
+		t.Fatalf("nil attendu vide, obtenu %q", got)
+	}
+	if got := normalizeArticleLanguage(strPtr("  FR-fr  ")); got != "fr-fr" {
+		t.Fatalf("obtenu %q, attendu fr-fr", got)
+	}
+	if got := normalizeArticleLanguage(strPtr("abcdefghijklmno")); got != "abcdefghij" {
+		t.Fatalf("troncature max 10 chars attendue, obtenu %q", got)
+	}
+}

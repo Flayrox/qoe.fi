@@ -63,6 +63,7 @@ type ArticleResponse struct {
 	TierID                 *string                        `json:"tierId"`
 	SeoTitle               *string                        `json:"seoTitle"`
 	SeoDescription         *string                        `json:"seoDescription"`
+	Language               string                         `json:"language"`
 	ImageUrl               *string                        `json:"imageUrl"`
 	CoverAlt               string                         `json:"coverAlt"`
 	CoverDecorative        bool                           `json:"coverDecorative"`
@@ -145,6 +146,7 @@ type CreateArticleInput struct {
 	TierID                 *string
 	SeoTitle               *string
 	SeoDescription         *string
+	Language               *string
 	ReadingTime            int
 	AllowPublicAnnotations *bool
 	AllowComments          *bool
@@ -174,6 +176,7 @@ type UpdateArticleInput struct {
 	CategoryID             *string
 	SeoTitle               *string
 	SeoDescription         *string
+	Language               *string
 	ReadingTime            int
 	AllowPublicAnnotations *bool
 	AllowComments          *bool
@@ -337,6 +340,7 @@ func (s *Service) GetBySlugAny(ctx context.Context, slug string, viewerID string
 		CanonicalURL:          textPtr(row.CanonicalUrl),
 		AuthorID:              row.AuthorID, CategoryID: textPtr(row.CategoryId), TierID: textPtr(row.TierId),
 		SeoTitle: textPtr(row.SeoTitle), SeoDescription: textPtr(row.SeoDescription),
+		Language:    row.Language,
 		CreatedAt:   row.CreatedAt.Time.Format(time.RFC3339),
 		UpdatedAt:   row.UpdatedAt.Time.Format(time.RFC3339),
 		IsTruncated: cut.IsTruncated, AccessGranted: cut.AccessGranted, PaywallMeta: cut.PaywallMeta,
@@ -530,6 +534,13 @@ func (s *Service) Create(ctx context.Context, userID string, in CreateArticleInp
 	if in.ShowOnPersonalProfile != nil {
 		showOnPersonalProfile = *in.ShowOnPersonalProfile
 	}
+	articleLanguage := normalizeArticleLanguage(in.Language)
+	if in.Language == nil && s.pool != nil {
+		var authorLang pgtype.Text
+		if err := s.pool.QueryRow(ctx, `SELECT "languageCode" FROM "User" WHERE id = $1`, toUUID(userID)).Scan(&authorLang); err == nil && authorLang.Valid {
+			articleLanguage = normalizeLanguageCode(authorLang.String)
+		}
+	}
 
 	id, err := s.q.CreateArticle(ctx, db.CreateArticleParams{
 		Title:                  in.Title,
@@ -554,6 +565,7 @@ func (s *Service) Create(ctx context.Context, userID string, in CreateArticleInp
 		CoverAlt:               strings.TrimSpace(in.CoverAlt),
 		CoverDecorative:        in.CoverDecorative,
 		ShowOnPersonalProfile:  showOnPersonalProfile,
+		Language:               articleLanguage,
 	})
 	if err != nil {
 		return "", err
@@ -684,6 +696,7 @@ func (s *Service) List(ctx context.Context, userID, publisherID, workspaceType s
 			HasUnpublishedChanges: r.HasUnpublishedChanges.Valid && r.HasUnpublishedChanges.Bool,
 			IsPremium:             r.IsPremium, Visibility: string(r.Visibility), ReadingTime: int(r.ReadingTime),
 			Status: r.Status, PublisherID: r.PublisherId, AuthorID: uuidString(r.AuthorId),
+			Language:               r.Language,
 			AllowPublicAnnotations: r.AllowPublicAnnotations,
 			AllowComments:          r.AllowComments,
 			AllowDownload:          r.AllowDownload,
@@ -1157,6 +1170,10 @@ func (s *Service) Update(ctx context.Context, articleID, userID string, in Updat
 		if preservedStatus == "" {
 			preservedStatus = "PUBLISHED"
 		}
+		articleLanguage := row.Language
+		if in.Language != nil {
+			articleLanguage = normalizeArticleLanguage(in.Language)
+		}
 		// Titre et slug publics sont conservés : leur modification ne
 		// s'appliquera qu'à la publication explicite (« Mettre à jour »).
 		if _, err := s.q.UpdateArticleFull(ctx, db.UpdateArticleFullParams{
@@ -1169,6 +1186,7 @@ func (s *Service) Update(ctx context.Context, articleID, userID string, in Updat
 			AllowPublicAnnotations: allowAnnotations,
 			AllowComments:          allowComments, AllowDownload: allowDownload,
 			ShowOnPersonalProfile: showOnPersonalProfile,
+			Language:              articleLanguage,
 		}); err != nil {
 			return err
 		}
@@ -1203,6 +1221,11 @@ func (s *Service) Update(ctx context.Context, articleID, userID string, in Updat
 		})
 	}
 
+	articleLanguage := row.Language
+	if in.Language != nil {
+		articleLanguage = normalizeArticleLanguage(in.Language)
+	}
+
 	if _, err := s.q.UpdateArticleFull(ctx, db.UpdateArticleFullParams{
 		ID: articleID, Title: in.Title, Content: contentToSave, Slug: finalSlug,
 		Published: effectivePublished, Status: effectiveStatus,
@@ -1213,6 +1236,7 @@ func (s *Service) Update(ctx context.Context, articleID, userID string, in Updat
 		AllowPublicAnnotations: allowAnnotations,
 		AllowComments:          allowComments, AllowDownload: allowDownload,
 		ShowOnPersonalProfile: showOnPersonalProfile,
+		Language:              articleLanguage,
 	}); err != nil {
 		return err
 	}
@@ -1675,6 +1699,7 @@ func (s *Service) articleResponseFromIDRow(row db.GetArticleByIDRow) ArticleResp
 		PublisherID:      row.PublisherId,
 		AuthorID:         row.AuthorID, CategoryID: textPtr(row.CategoryId), TierID: textPtr(row.TierId),
 		SeoTitle: textPtr(row.SeoTitle), SeoDescription: textPtr(row.SeoDescription),
+		Language: row.Language,
 		CoverAlt: row.CoverAlt, CoverDecorative: row.CoverDecorative,
 		CreatedAt:     row.CreatedAt.Time.Format(time.RFC3339),
 		UpdatedAt:     row.UpdatedAt.Time.Format(time.RFC3339),
@@ -1703,6 +1728,7 @@ func articleFromSlugRow(row db.GetArticleBySlugRow, cut PaywallCutResult) Articl
 		PublisherID:           row.PublisherId,
 		AuthorID:              row.AuthorID, CategoryID: textPtr(row.CategoryId), TierID: textPtr(row.TierId),
 		SeoTitle: textPtr(row.SeoTitle), SeoDescription: textPtr(row.SeoDescription),
+		Language: row.Language,
 		ImageUrl: textPtr(row.ArticleImage), CoverAlt: row.ArticleCoverAlt, CoverDecorative: row.ArticleCoverDecorative,
 		CreatedAt:   row.CreatedAt.Time.Format(time.RFC3339),
 		UpdatedAt:   row.UpdatedAt.Time.Format(time.RFC3339),
@@ -1736,6 +1762,7 @@ func articleFromRow(row db.GetArticleByIDRow, cut PaywallCutResult) ArticleRespo
 		PublisherID:           row.PublisherId,
 		AuthorID:              row.AuthorID, CategoryID: textPtr(row.CategoryId), TierID: textPtr(row.TierId),
 		SeoTitle: textPtr(row.SeoTitle), SeoDescription: textPtr(row.SeoDescription),
+		Language: row.Language,
 		CoverAlt: row.CoverAlt, CoverDecorative: row.CoverDecorative,
 		CreatedAt:   row.CreatedAt.Time.Format(time.RFC3339),
 		UpdatedAt:   row.UpdatedAt.Time.Format(time.RFC3339),

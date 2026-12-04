@@ -406,4 +406,16 @@ describe('EditorSettingsDrawer', () => {
 
     expect(onCategoryChange).toHaveBeenCalledWith(null);
   });
+
+  it('propage la langue choisie pour l’article', async () => {
+    const onLanguageChange = vi.fn();
+    renderDrawer({ language: '', onLanguageChange });
+
+    fireEvent.click(screen.getByRole('button', { name: /Langue de l'article/ }));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('option', { name: 'English' }));
+    });
+
+    expect(onLanguageChange).toHaveBeenCalledWith('en');
+  });
 });

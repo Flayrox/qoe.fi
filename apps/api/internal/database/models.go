@@ -607,6 +607,7 @@ type Article struct {
 	TierId                 pgtype.Text       `json:"tierId"`
 	SeoTitle               pgtype.Text       `json:"seoTitle"`
 	SeoDescription         pgtype.Text       `json:"seoDescription"`
+	Language               string            `json:"language"`
 	IsHiddenByModerator    bool              `json:"isHiddenByModerator"`
 	HiddenByModeratorAt    pgtype.Timestamp  `json:"hiddenByModeratorAt"`
 	CreatedAt              pgtype.Timestamp  `json:"createdAt"`
@@ -1907,6 +1908,7 @@ type User struct {
 	AgeRange               NullAgeRange     `json:"ageRange"`
 	CountryCode            pgtype.Text      `json:"countryCode"`
 	LanguageCode           pgtype.Text      `json:"languageCode"`
+	ReadingLanguages       []string         `json:"readingLanguages"`
 	DemographicsUpdatedAt  pgtype.Timestamp `json:"demographicsUpdatedAt"`
 	Pronouns               pgtype.Text      `json:"pronouns"`
 	PhoneNumber            pgtype.Text      `json:"phoneNumber"`

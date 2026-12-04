@@ -80,6 +80,7 @@ type createThoughtInput struct {
 	// Cite une annotation : le serveur en dérive l'article, l'extrait, la
 	// note et l'attribution. Voir CreateFull.
 	QuotedAnnotationID *string `json:"quotedAnnotationId,omitempty"`
+	Language           *string `json:"language,omitempty"`
 }
 
 func (h *Handler) Register(r chi.Router) {
@@ -217,6 +218,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		QuotedArticleID:    in.QuotedArticleID,
 		QuotedExcerpt:      in.QuotedExcerpt,
 		QuotedAnnotationID: in.QuotedAnnotationID,
+		Language:           in.Language,
 	})
 	if err != nil {
 		if errors.Is(err, ErrBlockedContent) {

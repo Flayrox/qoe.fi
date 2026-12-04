@@ -195,6 +195,41 @@ func TestDecide_LanguageComparisonIsBaseCodeAndFailOpen(t *testing.T) {
 	}
 }
 
+func TestDecide_BilingualViewerLanguages(t *testing.T) {
+	c := baseCandidate()
+	c.ViewerLanguages = []string{"fr", "en"}
+
+	for _, lang := range []string{"fr", "fr-CA", "en", "EN-us"} {
+		c.Language = lang
+		if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); !d.Eligible {
+			t.Fatalf("lecteur bilingue [fr, en] devrait accepter %q : %+v", lang, d)
+		}
+		if d := Decide(SurfaceRecommended, c, DefaultWeights(), fixedNow); !d.Eligible {
+			t.Fatalf("lecteur bilingue [fr, en] devrait accepter %q sur recommended : %+v", lang, d)
+		}
+	}
+
+	c.Language = "es"
+	if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); d.Eligible || d.Reason != ReasonOtherLanguage {
+		t.Fatalf("lecteur bilingue [fr, en] devrait rejeter es : %+v", d)
+	}
+
+	// Union avec ViewerLanguage (rétrocompatibilité)
+	c.ViewerLanguage = "de"
+	c.Language = "de-CH"
+	if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); !d.Eligible {
+		t.Fatalf("l'union ViewerLanguage + ViewerLanguages doit accepter de-CH : %+v", d)
+	}
+
+	// Fail-open quand ViewerLanguages ne contient que des chaînes vides
+	c.ViewerLanguage = ""
+	c.ViewerLanguages = []string{"", "  "}
+	c.Language = "ja"
+	if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); !d.Eligible {
+		t.Fatalf("préférences vides doivent rester fail-open : %+v", d)
+	}
+}
+
 func TestDecide_FollowingRequiresAFollow(t *testing.T) {
 	d := Decide(SurfaceFollowing, baseCandidate(), DefaultWeights(), fixedNow)
 	if d.Reason != ReasonNotFollowing {

@@ -36,6 +36,7 @@ export interface ArticleSettingsDraft {
   categoryId: string | null;
   seoTitle: string;
   seoDescription: string;
+  language?: string;
   allowPublicAnnotations: boolean;
   allowComments: boolean;
   allowDownload: boolean;
@@ -63,6 +64,7 @@ export interface ArticleSettingsSavePayload {
   categoryId: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
+  language?: string;
   allowPublicAnnotations: boolean;
   allowComments: boolean;
   allowDownload: boolean;
@@ -141,6 +143,7 @@ export function buildArticleSettingsDraft(article: ArticleEditorPayload): Articl
     categoryId: article.categoryId,
     seoTitle: article.seoTitle ?? '',
     seoDescription: article.seoDescription ?? '',
+    language: article.language ?? '',
     allowPublicAnnotations: article.allowPublicAnnotations ?? true,
     allowComments: article.allowComments ?? true,
     allowDownload: article.allowDownload ?? true,
@@ -172,6 +175,7 @@ export function buildArticleSettingsSavePayload(
     categoryId: draft.categoryId,
     seoTitle: draft.seoTitle.trim() || null,
     seoDescription: draft.seoDescription.trim() || null,
+    language: draft.language ?? '',
     allowPublicAnnotations: draft.allowPublicAnnotations,
     allowComments: draft.allowComments,
     allowDownload: draft.allowDownload,
@@ -229,6 +233,7 @@ export function articleSettingsFingerprint(draft: ArticleSettingsDraft): string 
     categoryId: draft.categoryId,
     seoTitle: draft.seoTitle,
     seoDescription: draft.seoDescription,
+    language: draft.language ?? '',
     allowPublicAnnotations: draft.allowPublicAnnotations,
     allowComments: draft.allowComments,
     allowDownload: draft.allowDownload,

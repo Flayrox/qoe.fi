@@ -129,7 +129,10 @@ type Candidate struct {
 	Language string
 	// ViewerLanguage est la langue déclarée du lecteur (vide si inconnue).
 	ViewerLanguage string
-	LikeCount      int
+	// ViewerLanguages est l'ensemble des langues lues par le lecteur (déclarées
+	// + inférées). Fusionné avec ViewerLanguage pour la rétrocompatibilité.
+	ViewerLanguages []string
+	LikeCount       int
 	ReplyCount     int
 	RepostCount    int
 }
@@ -281,7 +284,7 @@ func Decide(surface Surface, c Candidate, w Weights, now time.Time) Decision {
 	// abonnement, un profil ou un fil se lisent dans la langue de leur auteur.
 	// Une langue absente d'un côté ou de l'autre ne masque jamais : le filtre
 	// est fail-open, jamais une devinette.
-	if isRecommendationSurface(surface) && languageDiffers(c.Language, c.ViewerLanguage) {
+	if isRecommendationSurface(surface) && languageExcluded(c.Language, c.ViewerLanguage, c.ViewerLanguages) {
 		return reject(ReasonOtherLanguage)
 	}
 
@@ -380,11 +383,30 @@ func baseLanguage(raw string) string {
 	return code
 }
 
-// languageDiffers compare deux langues connues. Une langue inconnue d'un côté
-// ou de l'autre ne permet pas de conclure : le contenu reste éligible.
-func languageDiffers(content, viewer string) bool {
-	c, v := baseLanguage(content), baseLanguage(viewer)
-	return c != "" && v != "" && c != v
+// languageExcluded vérifie si la langue d'un contenu est absente de l'union
+// des langues du lecteur (ViewerLanguage + ViewerLanguages). Fail-open si la
+// langue du contenu ou les préférences du lecteur sont vides.
+func languageExcluded(content, viewerLanguage string, viewerLanguages []string) bool {
+	c := baseLanguage(content)
+	if c == "" {
+		return false
+	}
+	hasViewerLang := false
+	if v := baseLanguage(viewerLanguage); v != "" {
+		hasViewerLang = true
+		if c == v {
+			return false
+		}
+	}
+	for _, raw := range viewerLanguages {
+		if v := baseLanguage(raw); v != "" {
+			hasViewerLang = true
+			if c == v {
+				return false
+			}
+		}
+	}
+	return hasViewerLang
 }
 
 // score calcule le score transparent d'un candidat. Les poids sont normalisés

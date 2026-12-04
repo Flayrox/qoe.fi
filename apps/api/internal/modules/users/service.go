@@ -456,8 +456,9 @@ type ReaderProfile struct {
 	WalletBalanceCents     int32   `json:"walletBalanceCents"`
 	HasCompletedOnboarding bool    `json:"hasCompletedOnboarding"`
 	IsCertified            bool    `json:"isCertified"`
-	AdvancedSettingsMode   bool    `json:"advancedSettingsMode"`
-	CreatedAt              string  `json:"createdAt"`
+	AdvancedSettingsMode   bool     `json:"advancedSettingsMode"`
+	ReadingLanguages       []string `json:"readingLanguages"`
+	CreatedAt              string   `json:"createdAt"`
 	FollowsCount           int32   `json:"followsCount"`
 	MutedWordsCount        int32   `json:"mutedWordsCount"`
 }
@@ -492,17 +493,20 @@ func (s *Service) Profile(ctx context.Context, userID string) (*ReaderProfile, e
 	err := s.pool.QueryRow(ctx, `
 		SELECT u.id::text, u.email, u.name, u.username, u."logoUrl", u."onboardingText", u.pronouns,
 		       u.role, u."walletBalanceCents", u."hasCompletedOnboarding", u."isCertified",
-		       u."advancedSettingsMode", u."createdAt",
+		       u."advancedSettingsMode", COALESCE(u."readingLanguages", ARRAY[]::TEXT[]), u."createdAt",
 		       (SELECT COUNT(*)::int FROM "Follows" f WHERE f."readerId" = u.id)  AS follows_count,
 		       (SELECT COUNT(*)::int FROM "MutedWord" m WHERE m."userId" = u.id)  AS muted_count
 		FROM "User" u
 		WHERE u.id = $1`, toUUID(userID)).
 		Scan(&p.ID, &p.Email, &p.Name, &p.Username, &p.LogoURL, &p.OnboardingText, &p.Pronouns,
 			&p.Role, &p.WalletBalanceCents, &p.HasCompletedOnboarding, &p.IsCertified,
-			&p.AdvancedSettingsMode, &createdAt,
+			&p.AdvancedSettingsMode, &p.ReadingLanguages, &createdAt,
 			&p.FollowsCount, &p.MutedWordsCount)
 	if err != nil {
 		return nil, err
+	}
+	if p.ReadingLanguages == nil {
+		p.ReadingLanguages = []string{}
 	}
 	p.CreatedAt = createdAt.Time.Format(time.RFC3339)
 	return &p, nil
@@ -510,11 +514,12 @@ func (s *Service) Profile(ctx context.Context, userID string) (*ReaderProfile, e
 
 // ProfilePatchParams contient les champs optionnels à mettre à jour sur User (nil = inchangé).
 type ProfilePatchParams struct {
-	Name           *string
-	Username       *string
-	OnboardingText *string
-	LogoURL        *string
-	Pronouns       *string
+	Name             *string
+	Username         *string
+	OnboardingText   *string
+	LogoURL          *string
+	Pronouns         *string
+	ReadingLanguages *[]string
 }
 
 // UpdateProfilePatch applique une mise à jour partielle sur le profil User
@@ -612,6 +617,15 @@ func (s *Service) UpdateProfilePatch(ctx context.Context, userID string, patch P
 		}
 		args = append(args, optText(pro))
 		sets = append(sets, fmt.Sprintf("pronouns = $%d", len(args)))
+	}
+
+	if patch.ReadingLanguages != nil {
+		langs, err := normalizeReadingLanguages(*patch.ReadingLanguages)
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, langs)
+		sets = append(sets, fmt.Sprintf(`"readingLanguages" = $%d`, len(args)))
 	}
 
 	if len(sets) == 0 {

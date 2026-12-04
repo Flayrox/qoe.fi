@@ -9,6 +9,7 @@ export interface AutosaveHashPayload {
   categoryId?: string | null;
   seoTitle?: string | null;
   seoDescription?: string | null;
+  language?: string;
   imageUrl?: string | null;
   coverAlt?: string;
   coverDecorative?: boolean;
@@ -41,6 +42,7 @@ export function computePayloadHash(payload: AutosaveHashPayload): string {
     cat: payload.categoryId || null,
     stitle: (payload.seoTitle || '').trim(),
     sdesc: (payload.seoDescription || '').trim(),
+    lang: (payload.language || '').trim().toLowerCase(),
     img: payload.imageUrl || null,
     calt: (payload.coverAlt || '').trim(),
     cdec: Boolean(payload.coverDecorative),
