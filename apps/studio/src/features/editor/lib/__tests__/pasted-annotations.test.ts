@@ -27,11 +27,11 @@ afterEach(() => {
 });
 
 describe('pasted-annotations', () => {
-  it('reconnaît les syntaxes explicites ==Texte==[Note] et [[Texte|Note]] ainsi que {Texte}(Note) strict', () => {
+  it('reconnaît uniquement les syntaxes explicites ==Texte==[Note] et [[Texte|Note]]', () => {
     expect(hasPastedAnnotationSyntax('Un ==passage==[Ma note] ici')).toBe(true);
     expect(hasPastedAnnotationSyntax('Un [[passage|Ma note]] ici')).toBe(true);
-    expect(hasPastedAnnotationSyntax('Un {passage}(Ma note) ici')).toBe(true);
-    // Faux positifs courants évités :
+    // Faux positifs courants et ancienne syntaxe ignorés :
+    expect(hasPastedAnnotationSyntax('Un {passage}(Ma note) ici')).toBe(false);
     expect(hasPastedAnnotationSyntax('Un {bloc} (parenthèse séparée)')).toBe(false);
     expect(hasPastedAnnotationSyntax('Des [crochets] et (parenthèses) simples')).toBe(false);
     expect(hasPastedAnnotationSyntax('[un lien](https://qoe.fi)')).toBe(false);
@@ -41,7 +41,7 @@ describe('pasted-annotations', () => {
     const instance = createEditor(
       [
         '<p>Avant ==hors plage==[Ignorée].</p>',
-        '<p>Collé : ==premier mot==[Note 1] et [[second mot|Note 2]] et {troisième}(Note 3).</p>',
+        '<p>Collé : ==premier mot==[Note 1] et [[second mot|Note 2]] et {ignoré}(Note 3).</p>',
         '<p><code>==code==[Ignoré]</code> <a href="https://qoe.fi">==lien==[Ignoré]</a> <mark data-annotation-note="déjà">==déjà==[Ignoré]</mark></p>',
         '<pre><code>[[bloc code|Ignoré]]</code></pre>',
       ].join('')
@@ -55,7 +55,6 @@ describe('pasted-annotations', () => {
     expect(matches.map((m) => [m.syntax, m.targetText, m.noteText])).toEqual([
       ['highlight', 'premier mot', 'Note 1'],
       ['wiki', 'second mot', 'Note 2'],
-      ['braces', 'troisième', 'Note 3'],
     ]);
   });
 

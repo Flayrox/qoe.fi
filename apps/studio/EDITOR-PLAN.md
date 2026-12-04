@@ -37,7 +37,7 @@ Derniers commits du chantier :
 
 | Commit     | Contenu                                                                                   |
 | ---------- | ----------------------------------------------------------------------------------------- |
-| *(courant)* | Temps de lecture unifié (corps + annotations + images) et modale groupée d'auto-annotation au collage (`==Texte==[Note]`, `[[Texte|Note]]`, `{Texte}(Note)`) |
+| *(courant)* | Temps de lecture unifié (corps + annotations + images) et modale groupée d'auto-annotation au collage (`==Texte==[Note]`, `[[Texte|Note]]`) |
 | `63cf082f` | Raccourci alinéa `Mod+Alt+A`, hors du conflit DevTools macOS                              |
 | `8495cb3d` | Toolbar ARIA à arrêt unique, lettrine canonique et snap de gouttière                      |
 | `109123c7` | Suite API Go verte (67 paquets), correctifs des 9 paquets rouges                          |

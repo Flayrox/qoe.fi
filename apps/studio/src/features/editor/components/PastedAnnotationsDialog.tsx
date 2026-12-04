@@ -34,7 +34,6 @@ export interface PastedAnnotationsDialogProps {
 const SYNTAX_LABEL: Record<PastedAnnotationSyntax, string> = {
   highlight: '==Texte==[Note]',
   wiki: '[[Texte|Note]]',
-  braces: '{Texte}(Note)',
 };
 
 export const PastedAnnotationsDialog = ({
@@ -118,7 +117,7 @@ export const PastedAnnotationsDialog = ({
             {t`Convertir les annotations détectées au collage ?`}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            {t`Syntaxes reconnues : ==Texte==[Note], [[Texte|Note]] ou {Texte}(Note). Décochez les faux positifs ou ajustez les notes avant d'appliquer.`}
+            {t`Syntaxes reconnues : ==Texte==[Note] ou [[Texte|Note]]. Décochez les faux positifs ou ajustez les notes avant d'appliquer.`}
           </DialogDescription>
         </DialogHeader>
 

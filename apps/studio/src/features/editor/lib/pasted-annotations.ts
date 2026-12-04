@@ -1,7 +1,7 @@
 import type { MarkType, Node as ProseMirrorNode } from '@tiptap/pm/model';
 import type { Transaction } from '@tiptap/pm/state';
 
-export type PastedAnnotationSyntax = 'highlight' | 'wiki' | 'braces';
+export type PastedAnnotationSyntax = 'highlight' | 'wiki';
 
 export interface DetectedPastedAnnotation {
   /** Identifiant stable pour la sélection dans la modale groupée. */
@@ -30,11 +30,9 @@ export interface DetectedPastedAnnotation {
  * Syntaxes reconnues au collage :
  * 1. `==Texte==[Note]` (recommandée, sans ambiguïté)
  * 2. `[[Texte|Note]]` (wiki-style, sans ambiguïté)
- * 3. `{Texte}(Note)` (historique, stricte : aucun espace entre `}` et `(`, note ≥ 2 caractères)
  */
 const PASTED_ANNOTATION_SOURCE =
-  /==([^=\n]+?)==\[([^\[\]\n]+?)\]|\[\[([^\[\]|\n]+?)\|([^\[\]\n]+?)\]\]|\{([^{}\n<>]+?)\}\(([^()\n<>]{2,}?)\)/
-    .source;
+  /==([^=\n]+?)==\[([^\[\]\n]+?)\]|\[\[([^\[\]|\n]+?)\|([^\[\]\n]+?)\]\]/.source;
 
 const PASTED_ANNOTATION_TEST_REGEX = new RegExp(PASTED_ANNOTATION_SOURCE);
 
@@ -110,16 +108,11 @@ export function findPastedAnnotations(
         targetText = match[1];
         noteText = match[2].trim();
         prefixLen = 2; // `==`
-      } else if (match[3] !== undefined && match[4] !== undefined) {
-        syntax = 'wiki';
-        targetText = match[3];
-        noteText = match[4].trim();
-        prefixLen = 2; // `[[`
       } else {
-        syntax = 'braces';
-        targetText = match[5] ?? '';
-        noteText = (match[6] ?? '').trim();
-        prefixLen = 1; // `{`
+        syntax = 'wiki';
+        targetText = match[3] ?? '';
+        noteText = (match[4] ?? '').trim();
+        prefixLen = 2; // `[[`
       }
 
       if (!targetText.trim() || !noteText) continue;
