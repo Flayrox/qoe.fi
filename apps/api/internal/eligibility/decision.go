@@ -93,6 +93,7 @@ const (
 	ReasonPrivateProfile Reason = "private_profile"
 	ReasonNotFollowing   Reason = "not_following"
 	ReasonOutOfSurface   Reason = "out_of_surface"
+	ReasonOtherLanguage  Reason = "other_language"
 	ReasonTooOld         Reason = "too_old"
 	ReasonLowScore       Reason = "low_score"
 )
@@ -123,9 +124,14 @@ type Candidate struct {
 	ViewerIsAuthor      bool
 	ViewerFollowsAuthor bool
 	RootArticleID       string
-	LikeCount           int
-	ReplyCount          int
-	RepostCount         int
+	// Language est la langue du contenu (code BCP-47, vide si inconnue).
+	// C'est un instantané pris à l'écriture, jamais une devinette au rendu.
+	Language string
+	// ViewerLanguage est la langue déclarée du lecteur (vide si inconnue).
+	ViewerLanguage string
+	LikeCount      int
+	ReplyCount     int
+	RepostCount    int
 }
 
 // Clés SystemConfig des poids de ranking par surface. Mêmes conventions que le
@@ -271,6 +277,14 @@ func Decide(surface Surface, c Candidate, w Weights, now time.Time) Decision {
 		return reject(ReasonOutOfSurface)
 	}
 
+	// La langue ne tranche que là où l'on recommande du contenu inconnu : un
+	// abonnement, un profil ou un fil se lisent dans la langue de leur auteur.
+	// Une langue absente d'un côté ou de l'autre ne masque jamais : le filtre
+	// est fail-open, jamais une devinette.
+	if isRecommendationSurface(surface) && languageDiffers(c.Language, c.ViewerLanguage) {
+		return reject(ReasonOtherLanguage)
+	}
+
 	if surface == SurfaceFollowing && !privileged {
 		return reject(ReasonNotFollowing)
 	}
@@ -349,6 +363,30 @@ func isFeedSurface(surface Surface) bool {
 	}
 }
 
+// isRecommendationSurface indique les surfaces qui recommandent du contenu
+// inconnu, par opposition à un abonnement ou à un fil que le lecteur a déjà
+// choisis. C'est le seul périmètre du filtre de langue.
+func isRecommendationSurface(surface Surface) bool {
+	return surface == SurfaceDiscover || surface == SurfaceRecommended
+}
+
+// baseLanguage réduit un code BCP-47 à sa sous-étiquette principale : `fr-FR`
+// et `fr` désignent la même langue pour ce filtre. Une valeur vide reste vide.
+func baseLanguage(raw string) string {
+	code := strings.ToLower(strings.TrimSpace(raw))
+	if i := strings.IndexAny(code, "-_"); i >= 0 {
+		code = code[:i]
+	}
+	return code
+}
+
+// languageDiffers compare deux langues connues. Une langue inconnue d'un côté
+// ou de l'autre ne permet pas de conclure : le contenu reste éligible.
+func languageDiffers(content, viewer string) bool {
+	c, v := baseLanguage(content), baseLanguage(viewer)
+	return c != "" && v != "" && c != v
+}
+
 // score calcule le score transparent d'un candidat. Les poids sont normalisés
 // quand leur somme est positive ; une pondération nulle rend un score nul (et
 // laisse le tri à la date et à l'id), ce qui est un choix explicite de config.
@@ -423,6 +461,8 @@ func WhyFor(reason Reason, surface Surface) string {
 		return "Vous ne suivez pas ce compte."
 	case ReasonOutOfSurface:
 		return "Commentaire d’article : hors de cette surface."
+	case ReasonOtherLanguage:
+		return "Publié dans une autre langue."
 	case ReasonTooOld:
 		return "Trop ancien pour cette surface."
 	case ReasonLowScore:

@@ -51,6 +51,11 @@ type moderationKey struct {
 	verdict string
 }
 
+type feedItemKey struct {
+	surface string
+	reason  string
+}
+
 type histogramSeries struct {
 	// buckets[i] compte les observations tombant exactement dans la tranche i
 	// (0..9 pour les bornes finies, 10 pour > 5000ms). La somme cumulée est
@@ -73,6 +78,7 @@ type Registry struct {
 	webhookDeliveries    sync.Map // webhookDeliveryKey -> *atomic.Uint64
 	emailDispatches      sync.Map // emailDispatchKey -> *atomic.Uint64
 	moderationDecisions  sync.Map // moderationKey -> *atomic.Uint64
+	feedItems            sync.Map // feedItemKey -> *atomic.Uint64
 	mediaPreflightRej    sync.Map // string -> *atomic.Uint64
 	netGuardSSRFBlocked  atomic.Uint64
 	mediaMIMERejected    atomic.Uint64
@@ -209,6 +215,15 @@ func (r *Registry) IncModerationDecision(surface, verdict string) {
 	incCounter(&r.moderationDecisions, moderationKey{
 		surface: surface,
 		verdict: verdict,
+	})
+}
+
+// IncFeedItem incrémente le compteur d'items évalués par le moteur
+// d'éligibilité, par surface et par raison (retenus et exclus).
+func (r *Registry) IncFeedItem(surface, reason string) {
+	incCounter(&r.feedItems, feedItemKey{
+		surface: surface,
+		reason:  reason,
 	})
 }
 
@@ -524,7 +539,33 @@ func (r *Registry) Render() string {
 			escapeLabelValue(e.key.surface), escapeLabelValue(e.key.verdict), e.val)
 	}
 
-	// 13. qoe_media_preflight_rejections_total
+	// 13. qoe_feed_items_total
+	b.WriteString("# HELP qoe_feed_items_total Total number of feed items evaluated by surface and reason.\n")
+	b.WriteString("# TYPE qoe_feed_items_total counter\n")
+	type feedItemEntry struct {
+		key feedItemKey
+		val uint64
+	}
+	var feedItemEntries []feedItemEntry
+	r.feedItems.Range(func(k, v any) bool {
+		feedItemEntries = append(feedItemEntries, feedItemEntry{
+			key: k.(feedItemKey),
+			val: v.(*atomic.Uint64).Load(),
+		})
+		return true
+	})
+	slices.SortFunc(feedItemEntries, func(a, c feedItemEntry) int {
+		if cmp := strings.Compare(a.key.surface, c.key.surface); cmp != 0 {
+			return cmp
+		}
+		return strings.Compare(a.key.reason, c.key.reason)
+	})
+	for _, e := range feedItemEntries {
+		fmt.Fprintf(&b, "qoe_feed_items_total{surface=\"%s\",reason=\"%s\"} %d\n",
+			escapeLabelValue(e.key.surface), escapeLabelValue(e.key.reason), e.val)
+	}
+
+	// 14. qoe_media_preflight_rejections_total
 	b.WriteString("# HELP qoe_media_preflight_rejections_total Total number of media upload preflight rejections by reason.\n")
 	b.WriteString("# TYPE qoe_media_preflight_rejections_total counter\n")
 	type preflightEntry struct {

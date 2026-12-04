@@ -183,10 +183,14 @@ Depuis L43, ces politiques ont une forme exécutable et explicable :
 `internal/eligibility` expose `Surface` (`following`, `discover`, `recommended`, `thread`,
 `profile`, `replies`), `ParseSurface`, `Candidate`, `Weights`, `Decide`, `Rank` et
 `WhyFor`. Chaque décision porte `reason` (machine) et `why` (lisible) ; le serveur rend
-les retenus classés et les exclus motivés via `GET /v1/feed/eligibility?surface=…`. Le
-critère de langue n'est **pas** appliqué : `Post` n'a pas de colonne de langue (seul
-`User."languageCode"` existe) — le jour où la colonne arrive, la règle entre dans
-`Decide`, pas dans une seconde liste.
+les retenus classés et les exclus motivés via `GET /v1/feed/eligibility?surface=…`.
+
+Depuis L47, le critère de langue est appliqué **dans `Decide` uniquement** :
+`Post."language"` est un instantané de la langue déclarée à l'écriture (un repost pur
+emprunte la langue de son contenu), et seules les surfaces de recommandation
+(`discover`, `recommended`) excluent un contenu dont la langue connue diffère de celle
+du lecteur (`other_language`). Une langue absente d'un côté ou de l'autre ne masque
+jamais : le filtre est fail-open, et les feeds SQL gardent leurs prédicats actuels.
 
 ## 6. Recommandation (L43)
 
@@ -208,7 +212,10 @@ Pipeline en deux étapes, pas de ML avant les logs :
    semaine »), journalisé avec l'item.
 6. **Évaluation** — expositions + interactions déjà collectées par
    `packages/analytics` (`useFeedImpressionTracker`, `events.ts`) → NDCG/AUC hors ligne
-   sur une semaine tenue à l'écart, avant/après chaque changement de poids.
+   sur une semaine tenue à l'écart, avant/après chaque changement de poids. Depuis L47,
+   `cd apps/api && go run ./cmd/recsys-eval -holdout` mesure NDCG@k, précision@k et
+   hit-rate sur les impressions réelles (`FeedImpression`) et les like/repost des 7 jours
+   suivants (`Interaction`), séparément pour le feed et la découverte.
 
 Garde-fous : signaux **first-party uniquement** (lectures, likes, follows, temps), aucun
 tracking tiers ; filtres de sécurité appliqués **à la récupération**, jamais après le
@@ -331,7 +338,7 @@ déploiement) — reprise dans le reste-à-faire final.
 | Surfaces                                | ✅   | `ArticleComments` (arbre récursif, chargement par nœud), studio communauté, onglet profil, surfaces `tenants` adaptées                                                                                                                                                   |
 | Curseur testé unitairement              | ✅   | `posts/replies_test.go` : aller-retour exact, curseur vide = première page, curseur illisible = `ErrInvalidCursor`, bornes `NormalizeReplyLimit`                                                                                                                         |
 | Pagination cliente du fil               | ✅   | `repliesCursor`/`repliesTruncated` exposés par le mapping SDK ; `getPostThreadRepliesAction` (`scope=thread`) + `mergeThreadReplies` (rattachement au parent réel, idempotent, orphelin visible et marqué) ; bouton « Charger la suite du fil » dans `ThoughtThreadList` |
-| Total de discussion                     | ✅   | complément 2026-11-25 : `CountThreadPage` (même portée structurelle, sans curseur) + `totalCount` dans `ReplyPage`, le SDK et l'en-tête « Discussion » ; tombstones comptés comme places, page 2 stable |
+| Total de discussion                     | ✅   | complément 2026-11-25 : `CountThreadPage` (même portée structurelle, sans curseur) + `totalCount` dans `ReplyPage`, le SDK et l'en-tête « Discussion » ; tombstones comptés comme places, page 2 stable                                                                  |
 
 **R134 et R314 absorbés, aucun cas séparé.** Il n'existe plus de liste de commentaires
 « complète » ni de fil de pensée plafonné : `ListArticleComments`,
@@ -514,10 +521,12 @@ remplace le trigger par sa forme simplifiée.
   reste volontairement inchangé.
 - **Raison de tombstone dans `Thread()`** : passer `GetPostsByIDs` par la même expression
   motivée que `ListThreadPage`, ou faire lire la première page par `ReplyPageFor`.
-- **Compteur total de discussion**, **métriques `feed_items_total`** et **NDCG hors ligne** :
-  non livrés (le rang est transparent, l'évaluation ne l'est pas encore).
-- **Langue** : ajouter `Post.language` (migration) puis la règle dans `Decide`, jamais dans
-  un flux isolé.
+- ~~**Compteur total de discussion**~~ : livré (`ReplyPage.TotalCount`, indépendant de la page).
+- ~~**Métriques `feed_items_total`**~~ : livré (`qoe_feed_items_total{surface,reason}`, retenus et exclus).
+- ~~**NDCG hors ligne**~~ : livré en mode holdout réel (`cmd/recsys-eval -holdout`, L47).
+- ~~**Langue**~~ : livré en L47 (`Post."language"`, migration 00108, règle dans `Decide`).
+  Limite nommée : les feeds SQL n'appliquent pas encore le filtre à la récupération ;
+  l'API d'éligibilité est la surface qui l'exécute aujourd'hui.
 - **Suppression de la table `ArticleComment`** : migration `00099`, après un cycle de
   déploiement.
 - **Mobile (en pause)** : dette du contrat `Thread()` + pagination, à traiter à sa reprise.
@@ -730,3 +739,38 @@ mélange heure locale/UTC faisait gagner un verdict d'une heure).
 `DecideAppeal` rejoue le verdict lié au dossier (`Appeal.decisionId`), pas un
 « dernier » recalculé à la clôture. Preuves : `TestAppeal_FullCycle` et
 `TestDecideAppeal_UsesDossierVerdictNotLatest` PASS sur Postgres 16 local.
+
+## L47 — reliquat du graphe : langue, métrique, holdout réel (2026-12-04)
+
+**Livré.**
+
+- `Post."language"` (migration 00108) : instantané à l'écriture de la langue déclarée
+  de l'auteur (`User."languageCode"`), langue du contenu pour un repost pur, backfill
+  des lignes existantes. Les inserts (`CreateThought`, commentaires, repost) dérivent
+  la valeur en SQL, sans requête supplémentaire ni seconde règle.
+- `eligibility.Decide` : `Candidate.Language`/`ViewerLanguage`, raison
+  `other_language`, comparaison par sous-étiquette BCP-47 (`fr-FR` = `fr`),
+  uniquement sur `discover` et `recommended`. Langue inconnue = aucune exclusion.
+- `qoe_feed_items_total{surface,reason}` : compteur Prometheus incrémenté au seul
+  endroit où toutes les décisions d'une surface existent (`SurfaceEligibility`),
+  retenus et exclus.
+- `cmd/recsys-eval -holdout` : NDCG@k, P@k et hit-rate@k sur les pages réellement
+  servies (`FeedImpression` : lecteur, jour, onglet, position) avec pertinence
+  binaire = like/repost dans les 7 jours (`Interaction`) ; dédoublonnage par item,
+  meilleure position conservée, pages sans pertinence exclues de la moyenne NDCG.
+
+**Preuves.** `go build ./...` ; `go vet` (eligibility, feed, observability,
+recsys-eval) ; `go test -count=1 ./internal/eligibility ./internal/observability
+./internal/modules/feed ./cmd/recsys-eval` (ok) ;
+`TestExpectedMigrationVersionMatchesLatestMigration` (ok, 108) ; `pnpm guard:sqlc`
+(41 fichiers).
+
+**Limites.** La langue est celle **déclarée par l'auteur** au moment de l'écriture,
+pas une détection du texte : un auteur bilingue reste classé dans la langue de son
+profil. La migration n'a pas été rejouée sur une base locale (aucun Postgres sur
+`127.0.0.1:55432`) : son SQL est couvert par sqlc, pas par une exécution. Les
+feeds SQL n'appliquent pas encore la langue à la récupération : `Decide` est la
+règle unique, l'API d'éligibilité l'exécute ; l'extension aux flux demandera une
+décision de produit sur la place du filtre (récupération vs classement). Le holdout
+dépend des impressions réellement journalisées et de la position rapportée par le
+client.

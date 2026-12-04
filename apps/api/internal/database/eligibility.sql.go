@@ -85,9 +85,12 @@ SELECT p.id,
        )::boolean                                           AS viewer_follows_author,
        p."likeCount",
        p."replyCount",
-       p."repostCount"
+       p."repostCount",
+       COALESCE(p."language", '')::text                   AS language,
+       COALESCE(v."languageCode", '')::text               AS viewer_language
 FROM "Post" p
 JOIN "User" u ON u.id = p."authorId"
+LEFT JOIN "User" v ON v.id = $1::uuid
 WHERE p."createdAt" >= now() - interval '30 days'
 ORDER BY p."createdAt" DESC, p.id DESC
 LIMIT $2::int
@@ -119,6 +122,8 @@ type ListEligibilityCandidatesRow struct {
 	LikeCount           int32            `json:"likeCount"`
 	ReplyCount          int32            `json:"replyCount"`
 	RepostCount         int32            `json:"repostCount"`
+	Language            string           `json:"language"`
+	ViewerLanguage      string           `json:"viewer_language"`
 }
 
 // =====================================================================
@@ -164,6 +169,8 @@ func (q *Queries) ListEligibilityCandidates(ctx context.Context, arg ListEligibi
 			&i.LikeCount,
 			&i.ReplyCount,
 			&i.RepostCount,
+			&i.Language,
+			&i.ViewerLanguage,
 		); err != nil {
 			return nil, err
 		}

@@ -102,8 +102,8 @@ func (q *Queries) CreateModerationReport(ctx context.Context, arg CreateModerati
 }
 
 const createThought = `-- name: CreateThought :one
-INSERT INTO "Post" (id, "content", "authorId", "updatedAt", tags, "imageUrl", visibility, "contentVisibility", "isDraft", "scheduledAt", "triggerWarning", "parentId", "rootId", "repostId", "quotedArticleId", "quotedExcerpt", "quotedAnnotation", "replyRestriction", "isPinned", "likeCount", "repostCount", "replyCount")
-VALUES (gen_random_uuid()::text, $1, $2, now(), $3, $4, $5, $6, $7, $8, $9, NULLIF($10, ''), NULLIF($11, ''), NULLIF($12, ''), NULLIF($13, ''), NULLIF($14, ''), $15, $16, false, 0, 0, 0)
+INSERT INTO "Post" (id, "content", "authorId", "updatedAt", tags, "imageUrl", visibility, "contentVisibility", "isDraft", "scheduledAt", "triggerWarning", "parentId", "rootId", "repostId", "quotedArticleId", "quotedExcerpt", "quotedAnnotation", "replyRestriction", "isPinned", "likeCount", "repostCount", "replyCount", "language")
+VALUES (gen_random_uuid()::text, $1, $2, now(), $3, $4, $5, $6, $7, $8, $9, NULLIF($10, ''), NULLIF($11, ''), NULLIF($12, ''), NULLIF($13, ''), NULLIF($14, ''), $15, $16, false, 0, 0, 0, COALESCE((SELECT u."languageCode" FROM "User" u WHERE u.id = $2), ''))
 RETURNING id, "content", "authorId", "createdAt", tags, "parentId", "rootId", "repostId", "isDraft", "visibility", "contentVisibility"
 `
 
@@ -622,8 +622,8 @@ func (q *Queries) InsertMute(ctx context.Context, arg InsertMuteParams) error {
 }
 
 const insertPureRepost = `-- name: InsertPureRepost :one
-INSERT INTO "Post" (id, "content", "authorId", "updatedAt", "repostId", "replyRestriction", "visibility", "contentVisibility", "isDraft", "likeCount", "repostCount", "replyCount")
-VALUES (gen_random_uuid()::text, '', $1, now(), $2, 'everyone', 'public', 'PUBLIC', false, 0, 0, 0)
+INSERT INTO "Post" (id, "content", "authorId", "updatedAt", "repostId", "replyRestriction", "visibility", "contentVisibility", "isDraft", "likeCount", "repostCount", "replyCount", "language")
+VALUES (gen_random_uuid()::text, '', $1, now(), $2, 'everyone', 'public', 'PUBLIC', false, 0, 0, 0, COALESCE((SELECT t."language" FROM "Post" t WHERE t.id = $2), ''))
 RETURNING id
 `
 

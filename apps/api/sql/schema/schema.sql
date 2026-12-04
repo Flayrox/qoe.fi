@@ -3609,3 +3609,6 @@ SELECT DISTINCT ON ("authorId")
 FROM "Article"
 WHERE published = true
 ORDER BY "authorId", "createdAt" DESC, id DESC;
+
+-- Langue du contenu (migration 00108).
+ALTER TABLE "Post" ADD COLUMN IF NOT EXISTS "language" TEXT NOT NULL DEFAULT '';

@@ -16,6 +16,7 @@ import (
 	"github.com/qoefi/api/internal/identity"
 	"github.com/qoefi/api/internal/modules/articles"
 	"github.com/qoefi/api/internal/modules/posts"
+	"github.com/qoefi/api/internal/observability"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -30,6 +31,18 @@ type Service struct {
 	pool *pgxpool.Pool
 	q    ServiceQuerier
 	rc   *redis.Client
+	// metrics est le registre des décisions d'éligibilité. Nil = registre du
+	// processus ; les tests injectent un registre isolé pour compter sans
+	// dépendre de l'état global.
+	metrics *observability.Registry
+}
+
+// registry rend le registre effectif du service.
+func (s *Service) registry() *observability.Registry {
+	if s.metrics != nil {
+		return s.metrics
+	}
+	return observability.Default()
 }
 
 func NewService(pool *pgxpool.Pool, rc *redis.Client) *Service {

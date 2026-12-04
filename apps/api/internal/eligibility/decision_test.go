@@ -147,6 +147,54 @@ func TestDecide_ArticleCommentOnlyOnContextSurfaces(t *testing.T) {
 	}
 }
 
+func TestDecide_LanguageFilterOnlyOnRecommendationSurfaces(t *testing.T) {
+	c := baseCandidate()
+	c.ViewerFollowsAuthor = true
+	c.Language = "en"
+	c.ViewerLanguage = "fr"
+
+	for _, surface := range []Surface{SurfaceDiscover, SurfaceRecommended} {
+		d := Decide(surface, c, DefaultWeights(), fixedNow)
+		if d.Eligible || d.Reason != ReasonOtherLanguage {
+			t.Fatalf("langue différente attendue exclue sur %s : %+v", surface, d)
+		}
+		if d.Why != "Publié dans une autre langue." {
+			t.Fatalf("why inattendu : %q", d.Why)
+		}
+	}
+
+	// Un abonnement, un profil, un fil ou ses réponses ne filtrent jamais par
+	// langue : le lecteur a déjà choisi ce contenu.
+	for _, surface := range []Surface{SurfaceFollowing, SurfaceProfile, SurfaceThread, SurfaceReplies} {
+		if d := Decide(surface, c, DefaultWeights(), fixedNow); !d.Eligible {
+			t.Fatalf("la langue ne doit pas exclure sur %s : %+v", surface, d)
+		}
+	}
+}
+
+func TestDecide_LanguageComparisonIsBaseCodeAndFailOpen(t *testing.T) {
+	c := baseCandidate()
+	c.Language = "fr-FR"
+	c.ViewerLanguage = "fr"
+	if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); !d.Eligible {
+		t.Fatalf("fr-FR et fr désignent la même langue : %+v", d)
+	}
+
+	c.Language = "EN-us"
+	c.ViewerLanguage = "fr"
+	if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); d.Reason != ReasonOtherLanguage {
+		t.Fatalf("la comparaison doit ignorer la casse : %+v", d)
+	}
+
+	// Langue inconnue d'un côté : aucune conclusion, donc aucune exclusion.
+	for _, pair := range [][2]string{{"", "fr"}, {"en", ""}, {"", ""}} {
+		c.Language, c.ViewerLanguage = pair[0], pair[1]
+		if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); !d.Eligible {
+			t.Fatalf("langue inconnue (%q/%q) : le contenu doit rester éligible, obtenu %+v", pair[0], pair[1], d)
+		}
+	}
+}
+
 func TestDecide_FollowingRequiresAFollow(t *testing.T) {
 	d := Decide(SurfaceFollowing, baseCandidate(), DefaultWeights(), fixedNow)
 	if d.Reason != ReasonNotFollowing {

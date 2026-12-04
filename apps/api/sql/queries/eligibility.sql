@@ -36,9 +36,12 @@ SELECT p.id,
        )::boolean                                           AS viewer_follows_author,
        p."likeCount",
        p."replyCount",
-       p."repostCount"
+       p."repostCount",
+       COALESCE(p."language", '')::text                   AS language,
+       COALESCE(v."languageCode", '')::text               AS viewer_language
 FROM "Post" p
 JOIN "User" u ON u.id = p."authorId"
+LEFT JOIN "User" v ON v.id = sqlc.arg('viewer_id')::uuid
 WHERE p."createdAt" >= now() - interval '30 days'
 ORDER BY p."createdAt" DESC, p.id DESC
 LIMIT sqlc.arg('take_count')::int;

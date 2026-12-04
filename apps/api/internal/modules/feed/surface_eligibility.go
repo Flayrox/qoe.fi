@@ -73,13 +73,28 @@ func (s *Service) SurfaceEligibility(ctx context.Context, rawSurface, viewerID s
 			ViewerIsAuthor:      row.ViewerIsAuthor,
 			ViewerFollowsAuthor: row.ViewerFollowsAuthor,
 			RootArticleID:       row.RootArticleID,
+			Language:            row.Language,
+			ViewerLanguage:      row.ViewerLanguage,
 			LikeCount:           int(row.LikeCount),
 			ReplyCount:          int(row.ReplyCount),
 			RepostCount:         int(row.RepostCount),
 		})
 	}
 
-	return eligibility.Rank(surface, candidates, s.rankingWeights(ctx), time.Now())
+	res, err := eligibility.Rank(surface, candidates, s.rankingWeights(ctx), time.Now())
+	if err != nil {
+		return eligibility.Result{}, err
+	}
+	// Une seule mesure, au seul endroit où toutes les décisions d'une surface
+	// existent : retenus et exclus portent la même raison machine que l'API.
+	reg := s.registry()
+	for _, d := range res.Items {
+		reg.IncFeedItem(string(res.Surface), string(d.Reason))
+	}
+	for _, d := range res.Excluded {
+		reg.IncFeedItem(string(res.Surface), string(d.Reason))
+	}
+	return res, nil
 }
 
 // rankingWeights charge les poids de ranking d'un coup. Toute erreur de lecture

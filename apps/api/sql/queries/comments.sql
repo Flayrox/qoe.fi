@@ -32,15 +32,15 @@ FROM "Post"
 WHERE id = $1 AND "deletedAt" IS NULL;
 
 -- name: InsertArticleCommentRoot :one
-INSERT INTO "Post" (id, "content", "authorId", "createdAt", "updatedAt", "rootArticleId", "replyRestriction")
-VALUES (gen_random_uuid()::text, $1, $2, now(), now(), $3, 'everyone')
+INSERT INTO "Post" (id, "content", "authorId", "createdAt", "updatedAt", "rootArticleId", "replyRestriction", "language")
+VALUES (gen_random_uuid()::text, $1, $2, now(), now(), $3, 'everyone', COALESCE((SELECT u."languageCode" FROM "User" u WHERE u.id = $2), ''))
 RETURNING id, "content", "createdAt", "updatedAt", "rootArticleId" AS article_id,
           "authorId"::text AS author_id, "parentId", "rootId" AS root_id;
 
 -- name: InsertArticleCommentReply :one
 INSERT INTO "Post" (id, "content", "authorId", "createdAt", "updatedAt",
-                    "rootArticleId", "parentId", "rootId", "replyRestriction")
-VALUES (gen_random_uuid()::text, $1, $2, now(), now(), $3, $4, $5, 'everyone')
+                    "rootArticleId", "parentId", "rootId", "replyRestriction", "language")
+VALUES (gen_random_uuid()::text, $1, $2, now(), now(), $3, $4, $5, 'everyone', COALESCE((SELECT u."languageCode" FROM "User" u WHERE u.id = $2), ''))
 RETURNING id, "content", "createdAt", "updatedAt", "rootArticleId" AS article_id,
           "authorId"::text AS author_id, "parentId", "rootId" AS root_id;
 

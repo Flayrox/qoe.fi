@@ -16,12 +16,14 @@ package feed
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/eligibility"
+	"github.com/qoefi/api/internal/observability"
 )
 
 // surfaceQuerier ne fournit que les deux lectures utilisées par
@@ -145,6 +147,42 @@ func TestSurfaceEligibility_FollowingRequiresFollowAndExplainsIt(t *testing.T) {
 	}
 	if len(res.Excluded) != 1 || res.Excluded[0].Reason != eligibility.ReasonNotFollowing {
 		t.Fatalf("l'auteur non suivi doit être exclu avec sa raison : %+v", res.Excluded)
+	}
+}
+
+func TestSurfaceEligibility_LanguageRuleAndMetrics(t *testing.T) {
+	q := &surfaceQuerier{
+		candidates: []db.ListEligibilityCandidatesRow{
+			eligibilityRow("meme-langue", func(r *db.ListEligibilityCandidatesRow) {
+				r.Language, r.ViewerLanguage = "fr", "fr-FR"
+			}),
+			eligibilityRow("autre-langue", func(r *db.ListEligibilityCandidatesRow) {
+				r.Language, r.ViewerLanguage = "en", "fr"
+			}),
+		},
+	}
+	reg := observability.NewRegistry()
+	svc := &Service{q: q, metrics: reg}
+
+	res, err := svc.SurfaceEligibility(context.Background(), "discover", "viewer-1", 10)
+	if err != nil {
+		t.Fatalf("SurfaceEligibility: %v", err)
+	}
+	if len(res.Items) != 1 || res.Items[0].PostID != "meme-langue" {
+		t.Fatalf("fr et fr-FR doivent rester éligibles : %+v", res.Items)
+	}
+	if len(res.Excluded) != 1 || res.Excluded[0].Reason != eligibility.ReasonOtherLanguage {
+		t.Fatalf("une autre langue doit être exclue et motivée : %+v", res.Excluded)
+	}
+
+	render := reg.Render()
+	for _, want := range []string{
+		`qoe_feed_items_total{surface="discover",reason="eligible"} 1`,
+		`qoe_feed_items_total{surface="discover",reason="other_language"} 1`,
+	} {
+		if !strings.Contains(render, want) {
+			t.Fatalf("métrique manquante %q\n---\n%s", want, render)
+		}
 	}
 }
 

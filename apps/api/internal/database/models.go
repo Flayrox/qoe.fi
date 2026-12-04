@@ -1542,6 +1542,7 @@ type Post struct {
 	QuotedExcerpt       pgtype.Text       `json:"quotedExcerpt"`
 	QuotedAnnotation    []byte            `json:"quotedAnnotation"`
 	Embedding           pgvector.Vector   `json:"embedding"`
+	Language            string            `json:"language"`
 }
 
 type Publisher struct {
