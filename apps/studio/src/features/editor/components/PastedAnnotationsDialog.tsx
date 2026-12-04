@@ -5,6 +5,7 @@ import { t } from '@lingui/core/macro';
 import { Check, CheckSquare, Highlighter, Square, X } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
 import { Badge } from '@qoe/ui/badge';
+import { Checkbox } from '@qoe/ui/checkbox';
 import {
   Dialog,
   DialogBody,
@@ -100,7 +101,8 @@ export const PastedAnnotationsDialog = ({
     >
       <DialogContent
         aria-label={t`Annotations détectées dans le texte collé`}
-        className="gap-0 overflow-hidden bg-background p-0 sm:p-0 text-foreground"
+        height="fixed"
+        className="gap-0 bg-background p-0 sm:p-0 text-foreground"
       >
         <DialogHeader className="border-b border-border/60 p-5 pr-12">
           <div className="flex items-center gap-2 mb-1">
@@ -159,13 +161,14 @@ export const PastedAnnotationsDialog = ({
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <label className="flex items-start gap-2.5 cursor-pointer select-none flex-1 min-w-0">
-                      <input
-                        type="checkbox"
-                        checked={checked}
+                    <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                      <Checkbox
+                        size="sm"
+                        tone="brand"
+                        isSelected={checked}
                         onChange={() => toggleOne(item.id)}
                         aria-label={t`Inclure l'annotation « ${item.targetText} »`}
-                        className="mt-0.5 size-4 rounded border-border accent-primary shrink-0"
+                        className="mt-0.5 shrink-0"
                       />
                       <span className="text-sm leading-relaxed text-foreground/90 font-sans break-words">
                         {item.contextBefore && (
@@ -176,7 +179,7 @@ export const PastedAnnotationsDialog = ({
                           <span className="text-muted-foreground">{item.contextAfter}</span>
                         )}
                       </span>
-                    </label>
+                    </div>
                     <Badge variant="soft" tone="neutral" size="xs" className="shrink-0 font-mono">
                       {SYNTAX_LABEL[item.syntax]}
                     </Badge>

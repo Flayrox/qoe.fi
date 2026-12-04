@@ -159,7 +159,7 @@ export function CollaborationInviteLinks({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange} size="lg">
-      <DialogContent aria-label={t`Lien de collaboration`} className="max-h-[90vh]">
+      <DialogContent aria-label={t`Lien de collaboration`} height="fixed">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Link2 className="size-4 text-primary" aria-hidden />

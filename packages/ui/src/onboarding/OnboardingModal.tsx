@@ -46,8 +46,9 @@ export function OnboardingModal({
       <DialogContent
         aria-label={t`Bienvenue sur qoefi`}
         showCloseButton={false}
+        height="tall"
         overlayClassName="z-[999999]"
-        className="max-h-[92vh] w-full gap-0 overflow-y-auto p-0 sm:max-w-5xl sm:p-0"
+        className="w-full gap-0 overflow-y-auto p-0 sm:max-w-5xl sm:p-0"
       >
         {dismissible && (
           <button

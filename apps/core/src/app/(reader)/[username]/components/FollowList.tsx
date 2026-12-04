@@ -8,6 +8,7 @@ import { UserCheck, UserPlus, Users } from 'lucide-react';
 import { routes } from '@qoe/config/routes';
 import { cn } from '@qoe/utils';
 import { Button } from '@qoe/ui/button';
+import { Tab, TabList, Tabs } from '@qoe/ui/tabs';
 import { UserIdentity, resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import {
   toggleFollowCreatorHomeAction as toggleFollowCreator,
@@ -170,34 +171,21 @@ export function FollowList({
   return (
     <div className="space-y-2">
       {/* Segmented control */}
-      <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1 w-fit">
-        {(
-          [
-            { key: 'followers' as const, label: t`Abonnés`, icon: Users },
-            { key: 'following' as const, label: t`Abonnements`, icon: UserCheck },
-          ] as const
-        ).map((t) => {
-          const Icon = t.icon;
-          const isActive = tab === t.key;
-          return (
-            <Button
-              key={t.key}
-              variant="ghost"
-              size="sm"
-              onClick={() => setTab(t.key)}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 text-xs! font-semibold! rounded-md transition-all cursor-pointer hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
-                isActive
-                  ? 'bg-card shadow-xs text-foreground hover:bg-card'
-                  : 'text-muted-foreground leading-[16px]! h-auto! whitespace-normal! justify-normal '
-              )}
-            >
-              <Icon className="w-3.5! h-3.5!" />
-              {t.label}
-            </Button>
-          );
-        })}
-      </div>
+      <Tabs
+        variant="segmented"
+        size="sm"
+        value={tab}
+        onValueChange={(next) => setTab(next as 'followers' | 'following')}
+      >
+        <TabList aria-label={t`Afficher abonnés ou abonnements`}>
+          <Tab id="followers" icon={Users}>
+            {t`Abonnés`}
+          </Tab>
+          <Tab id="following" icon={UserCheck}>
+            {t`Abonnements`}
+          </Tab>
+        </TabList>
+      </Tabs>
 
       {error && <div className="py-8 text-center text-xs text-destructive-text">{error}</div>}
 

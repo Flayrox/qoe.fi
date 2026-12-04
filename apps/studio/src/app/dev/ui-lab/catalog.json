@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T20:13:39.699Z",
+  "generatedAt": "2026-12-04T20:19:51.330Z",
   "total": 461,
   "signals": {
     "primitivesNeverImported": 0,
@@ -7,7 +7,7 @@
     "rawButtons": 0,
     "rawButtonFiles": 0,
     "nativeSelectFiles": 0,
-    "rawInputFiles": 1,
+    "rawInputFiles": 0,
     "handRolledOverlays": 3
   },
   "families": [
@@ -97,7 +97,7 @@
           "path": "packages/ui/src/primitives/checkbox/checkbox.tsx",
           "lines": 288,
           "source": "primitives",
-          "usages": 22
+          "usages": 23
         },
         {
           "name": "color",
@@ -349,7 +349,7 @@
           "path": "packages/ui/src/primitives/tabs/tabs.tsx",
           "lines": 256,
           "source": "primitives",
-          "usages": 18
+          "usages": 19
         },
         {
           "name": "tag-group",
@@ -814,7 +814,7 @@
         {
           "name": "OnboardingModal",
           "path": "packages/ui/src/onboarding/OnboardingModal.tsx",
-          "lines": 76,
+          "lines": 77,
           "source": "ui",
           "usages": 2
         },
@@ -900,7 +900,7 @@
           "path": "packages/ui/src/primitives/checkbox/checkbox.tsx",
           "lines": 288,
           "source": "ui",
-          "usages": 22
+          "usages": 23
         },
         {
           "name": "color",
@@ -1152,7 +1152,7 @@
           "path": "packages/ui/src/primitives/tabs/tabs.tsx",
           "lines": 256,
           "source": "ui",
-          "usages": 18
+          "usages": 19
         },
         {
           "name": "tag-group",
@@ -2169,7 +2169,7 @@
         {
           "name": "PastedAnnotationsDialog",
           "path": "apps/studio/src/features/editor/components/PastedAnnotationsDialog.tsx",
-          "lines": 231,
+          "lines": 234,
           "source": "studio",
           "usages": null
         },
