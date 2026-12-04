@@ -51,6 +51,7 @@
     "guard:dangerous-html": "node scripts/guard-dangerous-html.mjs",
     "guard:flags-parity": "node scripts/guard-flags-parity.mjs",
     "guard:article-links": "node scripts/guard-article-links.mjs",
+    "guard:profile-links": "node scripts/guard-profile-links.mjs",
     "guard:media-origin": "node scripts/guard-media-origin.mjs",
     "guard:tsconfig": "node scripts/guard-tsconfig.mjs",
     "guard:sqlc": "node scripts/guard-sqlc.mjs",

@@ -61,6 +61,12 @@ jobs:
       - name: Guard article links
         run: pnpm guard:article-links
 
+      # Profils : `/@pseudo` n'était pas une route et produisait un 404
+      # silencieux (NotificationItem, PersonCard). La forme canonique est
+      # `/{pseudo}`.
+      - name: Guard profile links
+        run: pnpm guard:profile-links
+
       # Origine des médias : la liste des hôtes d'images est pilotée par
       # `NEXT_PUBLIC_MEDIA_CDN_URL` (une seule source, cf. AGENTS.md).
       - name: Guard media origin
