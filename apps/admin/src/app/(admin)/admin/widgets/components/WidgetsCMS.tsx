@@ -23,6 +23,7 @@ import { toast } from '@qoe/ui/toast';
 import { ConfirmDialog, type ConfirmAction } from '@qoe/ui/confirm-dialog';
 import { useRouter } from 'next/navigation';
 import { useServerState } from '@/lib/use-server-state';
+import { formatDate } from '@qoe/formatters';
 
 interface Article {
   id: string;
@@ -301,7 +302,7 @@ export function WidgetsCMS({
                             {art.title}
                           </span>
                           <span className="text-[10px] text-muted-foreground block mt-0.5">
-                            Publié le {new Date(art.createdAt).toLocaleDateString('fr-FR')}
+                            Publié le {formatDate(new Date(art.createdAt))}
                           </span>
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground align-middle">

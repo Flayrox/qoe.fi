@@ -5,6 +5,7 @@ import { SafeAvatar } from '@qoe/ui';
 import { getAdminUserDetail } from '@/lib/admin-data';
 import { getAdminIdentity, requireCapability } from '@/lib/admin-identity';
 import { UserDSARPanel } from './UserDSARPanel';
+import { formatDate } from '@qoe/formatters';
 
 interface PageProps {
   // Next 15 : `params` est une promesse — le type doit le dire, sinon `await`
@@ -85,7 +86,7 @@ export default async function UserProfilePage({ params }: PageProps) {
             <div className="flex justify-between items-center text-sm">
               <span className="text-muted-foreground">Inscrit le</span>
               <span className="font-medium text-foreground">
-                {new Date(user.createdAt).toLocaleDateString('fr-FR')}
+                {formatDate(new Date(user.createdAt))}
               </span>
             </div>
             <div className="flex justify-between items-center text-sm">

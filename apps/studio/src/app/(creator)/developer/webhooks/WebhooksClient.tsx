@@ -40,6 +40,7 @@ import {
 import { DeveloperAccessState } from '@/features/developer/components/developer-access-state';
 import { DeveloperShell } from '@/features/developer/components/developer-shell';
 import { hasDeveloperGrant, type DeveloperAccess } from '@/features/developer/types';
+import { formatDate } from '@qoe/formatters';
 
 const EVENT_LABELS: Record<string, () => string> = {
   'article.published': () => t`Article publié`,
@@ -491,7 +492,7 @@ export function WebhooksClient({
                         )}
                       </div>
                       <span className="text-[11px] text-muted-foreground">
-                        {new Date(d.createdAt).toLocaleDateString('fr-FR', {
+                        {formatDate(new Date(d.createdAt), {
                           hour: '2-digit',
                           minute: '2-digit',
                           second: '2-digit',

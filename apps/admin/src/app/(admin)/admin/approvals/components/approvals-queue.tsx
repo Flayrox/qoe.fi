@@ -42,6 +42,7 @@ import {
   type AdminApprovalItem,
 } from '@/lib/admin-approval-types';
 import { copyWithToast } from '@/lib/clipboard';
+import { formatDate } from '@qoe/formatters';
 
 interface ApprovalsQueueProps {
   initialItems: AdminApprovalItem[];
@@ -171,7 +172,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
       sort: { kind: 'number', value: (i) => new Date(i.expiresAt).getTime() },
       cell: (i) => (
         <span className="tabular-nums text-[11px] text-muted-foreground">
-          {new Date(i.expiresAt).toLocaleDateString('fr-FR', {
+          {formatDate(new Date(i.expiresAt), {
             day: '2-digit',
             month: '2-digit',
             hour: '2-digit',

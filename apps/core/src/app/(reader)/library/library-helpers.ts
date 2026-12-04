@@ -1,5 +1,6 @@
 import { getArticleUrl } from '@qoe/config/routes';
 import type { LibraryBookmark, LibraryHighlight } from './LibraryClient';
+import { formatDate } from '@qoe/formatters';
 
 export type LibraryTab = 'bookmarks' | 'highlights' | 'annotations';
 export type ReadingTimeFilter = 'all' | 'quick' | 'medium' | 'deep';
@@ -119,7 +120,7 @@ export function generateHighlightsMarkdown(
 ): string {
   if (!Array.isArray(highlights) || highlights.length === 0) return '';
 
-  const dateStr = exportDate.toLocaleDateString('fr-FR', {
+  const dateStr = formatDate(exportDate, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

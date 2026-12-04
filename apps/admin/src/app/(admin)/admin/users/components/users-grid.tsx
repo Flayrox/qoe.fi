@@ -26,6 +26,7 @@ import {
 } from '@/lib/admin-actions';
 import { copyWithToast } from '@/lib/clipboard';
 import { PromptDialog, type PromptRequest } from '@/components/shell/prompt-dialog';
+import { formatDate as formatLocalizedDate } from '@qoe/formatters';
 
 export interface AdminUserRow {
   id: string;
@@ -60,7 +61,7 @@ function formatDate(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? '—'
-    : date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: '2-digit' });
+    : formatLocalizedDate(date, { day: '2-digit', month: 'short', year: '2-digit' });
 }
 
 // =====================================================================

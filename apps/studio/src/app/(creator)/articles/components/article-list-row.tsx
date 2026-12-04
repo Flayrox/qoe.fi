@@ -15,6 +15,7 @@ import { t } from '@lingui/core/macro';
 import { RecoverArticleModal } from '@/features/editor/components/RecoverArticleModal';
 
 import type { ArticleWithCategory, ListColumnPrefs } from './article-list-types';
+import { formatDate } from '@qoe/formatters';
 
 /** « 25 oct. 09:00 » — date de programmation, ou null si invalide/absente. */
 function formatScheduleDate(value: string | Date | null | undefined): string | null {
@@ -248,7 +249,7 @@ export function ArticleListRow({
           {columns.category && columns.updatedAt && <span className="text-border">·</span>}
           {columns.updatedAt && (
             <span className="shrink-0">
-              {new Date(article.updatedAt).toLocaleDateString('fr-FR', {
+              {formatDate(new Date(article.updatedAt), {
                 day: 'numeric',
                 month: 'short',
               })}

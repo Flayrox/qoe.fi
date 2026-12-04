@@ -21,6 +21,7 @@ import {
 import { Badge } from '@qoe/ui/badge';
 import { StudioHeader } from '@/components/studio-page';
 import { RecentArticleTile } from './recent-article-card';
+import { formatDate } from '@qoe/formatters';
 
 // ─── Données du dashboard (miroir Go GET /v1/analytics/dashboard) ───────────
 interface DashboardArticle {
@@ -140,7 +141,7 @@ export default async function CreatorDashboardPage() {
       title: thought.content.substring(0, 40) + '...',
       type: t`Pensée programmée`,
       date: thought.scheduledAt
-        ? new Date(thought.scheduledAt).toLocaleDateString('fr-FR', {
+        ? formatDate(new Date(thought.scheduledAt), {
             day: 'numeric',
             month: 'short',
           })
@@ -152,7 +153,7 @@ export default async function CreatorDashboardPage() {
       id: a.id,
       title: a.title,
       type: t`Brouillon d'article`,
-      date: new Date(a.updatedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }),
+      date: formatDate(new Date(a.updatedAt), { day: 'numeric', month: 'short' }),
       isScheduled: false,
       href: `/articles/${a.id}`,
     })),
@@ -171,7 +172,7 @@ export default async function CreatorDashboardPage() {
     if (diffHours < 24) return t`Modifié il y a ${diffHours}h`;
     if (diffDays === 1) return t`Modifié hier`;
     if (diffDays < 7) return t`Modifié il y a ${diffDays}j`;
-    return new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    return formatDate(new Date(date), { day: 'numeric', month: 'short' });
   };
 
   // ─── Conseils calculés sur les vraies données ───────────────────────────

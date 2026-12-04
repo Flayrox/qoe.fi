@@ -6,6 +6,7 @@ import { cn } from '@qoe/utils';
 import { UserIdentity } from '../ui/UserIdentity';
 import { EntityActionMenu } from './EntityActionMenu';
 import { getThoughtUrl } from '@qoe/config';
+import { formatDate } from '@qoe/formatters';
 
 export interface ThoughtAuthor {
   id: string;
@@ -95,7 +96,7 @@ export function ThoughtHeader({
           <>
             <span className="text-xs text-muted-foreground opacity-60">·</span>
             <span className="text-xs text-muted-foreground font-normal">
-              {new Date(createdAt).toLocaleDateString('fr-FR', { month: 'short', day: 'numeric' })}
+              {formatDate(new Date(createdAt), { month: 'short', day: 'numeric' })}
             </span>
           </>
         )}

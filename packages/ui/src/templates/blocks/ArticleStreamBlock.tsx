@@ -34,6 +34,7 @@ import { buildArticlePath, buildCategoryPath, cn } from '@qoe/utils';
 import { PublisherSidebar } from './PublisherSidebar';
 import { ArticleCard } from './ArticleCard';
 import { findCategoryBySlug, filterArticlesByCategory } from '../navigation';
+import { formatDate } from '@qoe/formatters';
 
 interface ArticleStreamBlockComponentProps {
   id: string;
@@ -237,7 +238,7 @@ export function ArticleStreamBlock({
     : sortedItems.slice(1);
 
   const formatShortDate = (iso?: string | Date | null) =>
-    iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : null;
+    iso ? formatDate(new Date(iso), { day: 'numeric', month: 'short' }) : null;
 
   const paddingY = density === 'compact' ? 'py-3' : density === 'spacious' ? 'py-7' : 'py-5';
 
@@ -609,7 +610,7 @@ export function ArticleStreamBlock({
                         ))}
                       {article.publishedAt && (
                         <span>
-                          {new Date(article.publishedAt).toLocaleDateString('fr-FR', {
+                          {formatDate(new Date(article.publishedAt), {
                             month: 'short',
                             day: 'numeric',
                           })}

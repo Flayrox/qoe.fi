@@ -14,6 +14,7 @@ import { describeEbookError } from '../ebooks-helpers';
 import { Button } from '@qoe/ui/button';
 import { Textarea } from '@qoe/ui/input';
 import { Tooltip } from '@qoe/ui/tooltip';
+import { formatDate } from '@qoe/formatters';
 
 // =====================================================================
 // 📝 Notes du chapitre — un passage et/ou un mot à soi (table dédiée)
@@ -259,7 +260,7 @@ export function EbookNotes({
               )}
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-muted-foreground">
-                  {new Date(note.createdAt).toLocaleDateString('fr-FR', {
+                  {formatDate(new Date(note.createdAt), {
                     day: 'numeric',
                     month: 'short',
                   })}

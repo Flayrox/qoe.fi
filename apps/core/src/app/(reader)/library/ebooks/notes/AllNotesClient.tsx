@@ -11,6 +11,7 @@ import { notesToMarkdown } from './notes-markdown';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
 import { Tooltip } from '@qoe/ui/tooltip';
+import { formatDate } from '@qoe/formatters';
 
 // =====================================================================
 // 🗂️ Toutes mes notes — recherche instantanée + export Markdown
@@ -154,7 +155,7 @@ export function AllNotesClient({
                   {note.ebookTitle} · {note.chapterTitle || `Chapitre ${note.chapterIndex + 1}`}
                 </Link>
                 <span className="text-[10px] text-muted-foreground shrink-0">
-                  {new Date(note.createdAt).toLocaleDateString('fr-FR', {
+                  {formatDate(new Date(note.createdAt), {
                     day: 'numeric',
                     month: 'short',
                   })}

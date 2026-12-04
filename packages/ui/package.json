@@ -92,6 +92,7 @@
     "@internationalized/date": "3.12.4",
     "@qoe/brand": "workspace:*",
     "@qoe/config": "workspace:*",
+    "@qoe/formatters": "workspace:*",
     "@qoe/sdk": "workspace:*",
     "@qoe/supabase": "workspace:*",
     "@qoe/theme": "workspace:*",

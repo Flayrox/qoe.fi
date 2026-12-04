@@ -1,6 +1,8 @@
 // =====================================================================
 // 🧾 Export Markdown des notes de livres — logique pure (testée en node)
 // =====================================================================
+
+import { formatDate } from '@qoe/formatters';
 // Regroupées par livre puis par chapitre (c'est l'ordre de lecture, pas
 // l'ordre de saisie). Sortie prête pour Notion/Obsidian : une note sans
 // commentaire reste un passage cité, une note sans passage reste un mot —
@@ -20,7 +22,7 @@ export interface ExportableNote {
 }
 
 export function formatExportDate(date: Date = new Date()): string {
-  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return formatDate(date, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 export function notesToMarkdown(notes: ExportableNote[], date: Date = new Date()): string {

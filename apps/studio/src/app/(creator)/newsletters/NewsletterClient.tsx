@@ -64,6 +64,7 @@ import {
 } from '@/features/settings/actions';
 import { attemptWithStepUp } from '@/lib/authz-feedback';
 import { StudioHeader } from '@/components/studio-page';
+import { formatDate } from '@qoe/formatters';
 
 interface NewsletterClientProps {
   initialIssues: NewsletterIssue[];
@@ -1193,7 +1194,7 @@ export function NewsletterClient({
 
                       <TableCell className="text-xs text-muted-foreground tabular-nums">
                         {(issue.sentAt ?? issue.createdAt)
-                          ? new Date(issue.sentAt ?? issue.createdAt).toLocaleDateString('fr-FR', {
+                          ? formatDate(new Date(issue.sentAt ?? issue.createdAt), {
                               day: 'numeric',
                               month: 'short',
                               year: 'numeric',

@@ -93,6 +93,9 @@ importers:
       '@qoe/flags':
         specifier: workspace:*
         version: link:../../packages/flags
+      '@qoe/formatters':
+        specifier: workspace:*
+        version: link:../../packages/formatters
       '@qoe/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -635,6 +638,9 @@ importers:
       '@qoe/flags':
         specifier: workspace:*
         version: link:../../packages/flags
+      '@qoe/formatters':
+        specifier: workspace:*
+        version: link:../../packages/formatters
       '@qoe/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -801,6 +807,9 @@ importers:
       '@qoe/flags':
         specifier: workspace:*
         version: link:../../packages/flags
+      '@qoe/formatters':
+        specifier: workspace:*
+        version: link:../../packages/formatters
       '@qoe/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -1029,6 +1038,10 @@ importers:
         version: 5.9.3
 
   packages/formatters:
+    dependencies:
+      '@lingui/core':
+        specifier: 6.6.0
+        version: 6.6.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0)
     devDependencies:
       '@qoe/tsconfig':
         specifier: workspace:*
@@ -1224,6 +1237,9 @@ importers:
       '@qoe/config':
         specifier: workspace:*
         version: link:../config
+      '@qoe/formatters':
+        specifier: workspace:*
+        version: link:../formatters
       '@qoe/sdk':
         specifier: workspace:*
         version: link:../sdk

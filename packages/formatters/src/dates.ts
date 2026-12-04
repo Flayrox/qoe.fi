@@ -2,26 +2,11 @@
 // 📅 dates.ts — Formatage temporel unifié (relatif & absolu)
 // =====================================================================
 
+import { i18n } from '@lingui/core';
+
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-
-// R69 — constante interne : aucun consommateur hors du paquet, elle ne sort
-// donc plus par le barrel (`MONTHS_FR` n'était importé nulle part).
-const MONTHS_FR = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-] as const;
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -50,31 +35,23 @@ function parseDate(input: string | Date): Date | null {
 }
 
 /**
- * Date absolue longue localisée en français, ex. « 17 août 2026 à 14:32 ».
+ * Date absolue longue localisée, ex. « 17 août 2026 à 14:32 ».
  */
 export function niceDate(iso: string | Date): string {
-  const date = parseDate(iso);
-  if (!date) return typeof iso === 'string' ? iso : '';
-
-  const day = date.getDate();
-  const month = MONTHS_FR[date.getMonth()] ?? '';
-  const year = date.getFullYear();
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${day} ${month} ${year} à ${hours}:${minutes}`;
+  return formatDate(iso, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 /**
- * Date courte absolue, ex. « 17 août 2026 ».
+ * Date courte absolue localisée, ex. « 17 août 2026 ».
  */
 export function niceDateShort(iso: string | Date): string {
-  const date = parseDate(iso);
-  if (!date) return typeof iso === 'string' ? iso : '';
-
-  const day = date.getDate();
-  const month = MONTHS_FR[date.getMonth()] ?? '';
-  const year = date.getFullYear();
-  return `${day} ${month} ${year}`;
+  return formatDate(iso);
 }
 
 /**
@@ -114,6 +91,58 @@ export function timeAgo(iso: string | Date, now: number = Date.now()): string {
   if (diff < DAY) return `${Math.floor(diff / HOUR)}h`;
   if (diff < 7 * DAY) return `${Math.floor(diff / DAY)}j`;
   return niceDateShort(date);
+}
+
+/** Options par défaut d'une date lisible : « 17 août 2026 » / « Aug 17, 2026 ». */
+export const DEFAULT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+};
+
+const localizedDateFormats = new Map<string, Intl.DateTimeFormat | null>();
+const LOCALIZED_DATE_LIMIT = 64;
+
+/**
+ * Date localisée selon la langue active (Lingui), sans reconstruire un
+ * `toLocaleDateString('fr-FR')` à chaque surface.
+ *
+ * - `fr` par défaut tant que la locale n'est pas activée ;
+ * - la locale peut être forcée pour un rendu serveur ou un test ;
+ * - une entrée illisible rend une chaîne vide (ou la chaîne d'origine) au
+ *   lieu d'un « Invalid Date » affiché à l'écran.
+ */
+export function formatDate(
+  input: string | Date,
+  options: Intl.DateTimeFormatOptions = DEFAULT_DATE_OPTIONS,
+  locale: string = i18n.locale || 'fr'
+): string {
+  const date = parseDate(input);
+  if (!date) return typeof input === 'string' ? input : '';
+
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let formatter = localizedDateFormats.get(key);
+  if (formatter === undefined) {
+    try {
+      formatter = new Intl.DateTimeFormat(locale, options);
+    } catch {
+      formatter = null;
+    }
+    if (localizedDateFormats.size >= LOCALIZED_DATE_LIMIT) localizedDateFormats.clear();
+    localizedDateFormats.set(key, formatter);
+  }
+
+  // Une locale inconnue ne doit pas casser la page : on retombe sur le
+  // français, la langue de référence du produit.
+  if (!formatter) {
+    try {
+      formatter = new Intl.DateTimeFormat('fr', options);
+    } catch {
+      return typeof input === 'string' ? input : '';
+    }
+  }
+
+  return formatter.format(date);
 }
 
 /** Fuseau de référence des dates de facturation (produit français). */

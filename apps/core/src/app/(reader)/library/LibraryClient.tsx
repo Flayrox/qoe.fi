@@ -48,6 +48,7 @@ import {
   type LibraryTab,
   type ReadingTimeFilter,
 } from './library-helpers';
+import { formatDate } from '@qoe/formatters';
 
 export interface LibraryBookmarkArticle {
   id: string;
@@ -643,7 +644,7 @@ export function LibraryClient({
                             </span>
                           )}
                           <span className="text-[11px] text-muted-foreground/60">
-                            {new Date(b.createdAt).toLocaleDateString('fr-FR', {
+                            {formatDate(new Date(b.createdAt), {
                               day: 'numeric',
                               month: 'short',
                             })}
@@ -734,7 +735,7 @@ export function LibraryClient({
 
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-[11px] text-muted-foreground/60 hidden sm:inline-block">
-                          {new Date(b.createdAt).toLocaleDateString('fr-FR', {
+                          {formatDate(new Date(b.createdAt), {
                             day: 'numeric',
                             month: 'short',
                           })}

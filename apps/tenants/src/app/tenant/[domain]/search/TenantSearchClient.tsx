@@ -18,6 +18,7 @@ import { Button } from '@qoe/ui/button';
 import { Input, InputGroup } from '@qoe/ui/input';
 import { SafeImage } from '@qoe/ui';
 import { buildArticlePath } from '@qoe/utils';
+import { formatDate } from '@qoe/formatters';
 
 export interface SearchArticleItem {
   id: string;
@@ -205,7 +206,7 @@ export function TenantSearchClient({
                       <span className="inline-flex items-center gap-1">
                         <Calendar className="w-3 h-3 opacity-60" />
                         <time dateTime={art.publishedAt}>
-                          {new Date(art.publishedAt).toLocaleDateString('fr-FR', {
+                          {formatDate(new Date(art.publishedAt), {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',

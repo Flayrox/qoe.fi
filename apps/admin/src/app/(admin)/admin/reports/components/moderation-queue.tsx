@@ -47,6 +47,7 @@ import type { RowActionItem } from '@/components/shell/RowMenu';
 import { attemptWithStepUp, notifyActionFailure, readMessage } from '@/lib/authz-feedback';
 import type { ModerationReportItem } from '@/lib/admin-data';
 import { copyWithToast } from '@/lib/clipboard';
+import { formatDate } from '@qoe/formatters';
 
 interface ModerationQueueProps {
   initialItems: ModerationReportItem[];
@@ -247,7 +248,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
       sort: { kind: 'number', value: (r) => new Date(r.createdAt).getTime() },
       cell: (r) => (
         <span className="tabular-nums text-[11px] text-muted-foreground">
-          {new Date(r.createdAt).toLocaleDateString('fr-FR', {
+          {formatDate(new Date(r.createdAt), {
             day: '2-digit',
             month: '2-digit',
             hour: '2-digit',

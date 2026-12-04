@@ -30,6 +30,7 @@ import type {
   AdminQueueSLAState,
   AdminQueueTriageEntry,
 } from '@/lib/admin-data';
+import { formatDate } from '@qoe/formatters';
 
 // =====================================================================
 // 🗂️ WorkTable — le tableau « À traiter », triable et actionnable
@@ -66,7 +67,7 @@ function formatDue(iso: string | null): string {
   if (!iso) return '—';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('fr-FR', {
+  return formatDate(date, {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',

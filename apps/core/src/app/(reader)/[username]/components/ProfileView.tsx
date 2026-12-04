@@ -61,6 +61,7 @@ import { cn } from '@qoe/utils';
 import { ReaderPageLayout } from '@/components/layout/ReaderPageLayout';
 import type { FeedArticleDTO } from '@/lib/feed-types';
 import { t } from '@lingui/core/macro';
+import { formatDate } from '@qoe/formatters';
 
 /**
  * Le profil ne redéfinit pas la pensée : il rend le même contrat que le
@@ -354,7 +355,7 @@ export function ProfileView({
     user.customDomain ||
     (user.subdomain ? routes.tenant.home(user.subdomain) : null);
 
-  const formattedJoinedDate = new Date(user.createdAt).toLocaleDateString('fr-FR', {
+  const formattedJoinedDate = formatDate(new Date(user.createdAt), {
     month: 'long',
     year: 'numeric',
   });

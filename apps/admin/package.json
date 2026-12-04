@@ -19,6 +19,7 @@
     "@qoe/config": "workspace:*",
     "@qoe/devtools": "workspace:*",
     "@qoe/flags": "workspace:*",
+    "@qoe/formatters": "workspace:*",
     "@qoe/i18n": "workspace:*",
     "@qoe/observability": "workspace:^",
     "@qoe/supabase": "workspace:*",

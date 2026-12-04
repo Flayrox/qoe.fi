@@ -27,6 +27,7 @@ import { DeveloperAccessState } from './developer-access-state';
 import { DeveloperShell } from './developer-shell';
 import type { DeveloperAccess, DeveloperApiKey, DeveloperWorkspace } from '../types';
 import { t } from '@lingui/core/macro';
+import { formatDate as formatLocalizedDate } from '@qoe/formatters';
 
 const API_KEY_SCOPES = ['READ', 'WRITE', 'ANALYTICS'] as const;
 type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
@@ -44,7 +45,7 @@ const SCOPE_META = (): Record<ApiKeyScope, { label: string; description: string 
 });
 
 function formatDate(value: string, withYear = false): string {
-  return new Date(value).toLocaleDateString('fr-FR', {
+  return formatLocalizedDate(new Date(value), {
     day: 'numeric',
     month: 'short',
     ...(withYear ? { year: 'numeric' } : { hour: '2-digit', minute: '2-digit' }),

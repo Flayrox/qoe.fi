@@ -16,6 +16,7 @@ import { ThoughtActions } from './ThoughtActions';
 import { KnownLikers } from './KnownLikers';
 import { t } from '@lingui/core/macro';
 import { getThoughtUrl } from '@qoe/config';
+import { formatDate } from '@qoe/formatters';
 
 export type ThoughtVariant = 'timeline' | 'focus' | 'parent' | 'reply';
 
@@ -558,7 +559,7 @@ export function ThoughtCard({
                   minute: '2-digit',
                 })}
                 {' · '}
-                {new Date(displayCreatedAt).toLocaleDateString('fr-FR', {
+                {formatDate(new Date(displayCreatedAt), {
                   day: 'numeric',
                   month: 'long',
                   year: 'numeric',

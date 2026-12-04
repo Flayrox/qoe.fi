@@ -35,6 +35,7 @@ import type { RowActionItem } from '@/components/shell/RowMenu';
 import { attemptWithStepUp, notifyActionFailure, readMessage } from '@/lib/authz-feedback';
 import type { AbuseAppealItem } from '@/lib/admin-data';
 import { copyWithToast } from '@/lib/clipboard';
+import { formatDate } from '@qoe/formatters';
 
 interface AppealsQueueProps {
   initialItems: AbuseAppealItem[];
@@ -215,7 +216,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
       sort: { kind: 'number', value: (a) => new Date(a.createdAt).getTime() },
       cell: (a) => (
         <span className="tabular-nums text-[11px] text-muted-foreground">
-          {new Date(a.createdAt).toLocaleDateString('fr-FR', {
+          {formatDate(new Date(a.createdAt), {
             day: '2-digit',
             month: '2-digit',
             hour: '2-digit',

@@ -43,6 +43,7 @@ import {
   type MediaApiKeyInfo,
 } from './actions';
 import { attemptWithStepUp, notifyActionFailure } from '@/lib/authz-feedback';
+import { formatDate } from '@qoe/formatters';
 
 const MEDIA_SCOPES = ['READ', 'WRITE', 'ANALYTICS'] as const;
 type MediaScope = (typeof MEDIA_SCOPES)[number];
@@ -369,7 +370,7 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
                             isRecentlyActive ? 'bg-success animate-pulse' : 'bg-muted-foreground'
                           )}
                         />
-                        {new Date(key.lastUsedAt).toLocaleDateString('fr-FR', {
+                        {formatDate(new Date(key.lastUsedAt), {
                           day: 'numeric',
                           month: 'short',
                           hour: '2-digit',
@@ -384,7 +385,7 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
                     )}
                   </TableCell>
                   <TableCell className="text-muted-foreground text-[11px]">
-                    {new Date(key.createdAt).toLocaleDateString('fr-FR', {
+                    {formatDate(new Date(key.createdAt), {
                       day: 'numeric',
                       month: 'short',
                       year: 'numeric',

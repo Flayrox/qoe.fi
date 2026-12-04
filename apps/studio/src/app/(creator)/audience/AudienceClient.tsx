@@ -34,6 +34,7 @@ import {
   X,
   CheckSquare,
 } from 'lucide-react';
+import { formatDate } from '@qoe/formatters';
 
 export interface SubscriberItem {
   id: string;
@@ -119,7 +120,7 @@ export function AudienceClient({ initialSubscribers, unavailable = false }: Audi
       s.isActive ? t`Actif` : t`Inactif`,
       s.isPremium ? t`Premium` : t`Gratuit`,
       (s.ltvCents / 100).toFixed(2),
-      new Date(s.createdAt).toLocaleDateString('fr-FR'),
+      formatDate(new Date(s.createdAt)),
     ]);
 
     const csvContent =
@@ -381,7 +382,7 @@ export function AudienceClient({ initialSubscribers, unavailable = false }: Audi
                     €
                   </TableCell>
                   <TableCell className="text-right text-muted-foreground tabular-nums">
-                    {new Date(sub.createdAt).toLocaleDateString('fr-FR', {
+                    {formatDate(new Date(sub.createdAt), {
                       day: 'numeric',
                       month: 'short',
                       year: 'numeric',

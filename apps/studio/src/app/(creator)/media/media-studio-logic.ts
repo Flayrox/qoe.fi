@@ -8,6 +8,7 @@
 
 import { t } from '@lingui/core/macro';
 import { ALL_MEDIA_PERMISSIONS, MEDIA_ROLES } from '@qoe/auth/media';
+import { formatDate } from '@qoe/formatters';
 
 /** Membre suffisant pour calculer ses permissions effectives. */
 export interface MediaMemberLike {
@@ -101,7 +102,7 @@ export const AUDIT_FIELD_LABELS = (): Record<string, string> => ({
 
 export function formatMediaDate(iso: string | null): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('fr-FR', {
+  return formatDate(new Date(iso), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

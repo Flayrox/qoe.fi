@@ -23,6 +23,7 @@ import { SafeAvatar } from '@qoe/ui';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
 import { Input, Textarea } from '@qoe/ui/input';
+import { formatDate } from '@qoe/formatters';
 
 type SearchedUser = {
   id: string;
@@ -52,7 +53,7 @@ function formatTime(iso: string): string {
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
   if (d.toDateString() === yesterday.toDateString()) return t`hier`;
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return formatDate(d, { day: 'numeric', month: 'short' });
 }
 
 function Avatar({ conversation, size = 40 }: { conversation: Conversation; size?: number }) {

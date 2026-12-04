@@ -13,6 +13,7 @@ import { SafeAvatar } from '../../SafeAvatar';
 import { SafeImage } from '../../SafeImage';
 import { ArticleEngagementBar } from './ArticleEngagementBar';
 import { sanitizeArticleHtml } from '../../security/article-html';
+import { formatDate } from '@qoe/formatters';
 
 interface ArticleContentBlockComponentProps {
   id: string;
@@ -163,7 +164,7 @@ export function ArticleContentBlock({
                         : article.publishedAt
                     }
                   >
-                    {new Date(article.publishedAt).toLocaleDateString('fr-FR', {
+                    {formatDate(new Date(article.publishedAt), {
                       day: 'numeric',
                       month: 'short',
                       year: 'numeric',

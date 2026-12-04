@@ -20,5 +20,8 @@
   "devDependencies": {
     "@qoe/tsconfig": "workspace:*",
     "typescript": "^5"
+  },
+  "dependencies": {
+    "@lingui/core": "6.6.0"
   }
 }

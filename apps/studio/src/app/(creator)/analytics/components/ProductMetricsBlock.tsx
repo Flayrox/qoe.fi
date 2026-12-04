@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ProductMetrics } from '../actions';
 import { t } from '@lingui/core/macro';
+import { formatDate } from '@qoe/formatters';
 
 interface ProductMetricsBlockProps {
   metrics: ProductMetrics;
@@ -324,7 +325,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
                       <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-normal mt-0.5">
                         <span>
                           {article.publishedAt
-                            ? new Date(article.publishedAt).toLocaleDateString('fr-FR', {
+                            ? formatDate(new Date(article.publishedAt), {
                                 day: 'numeric',
                                 month: 'short',
                                 year: 'numeric',

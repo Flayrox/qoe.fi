@@ -32,6 +32,7 @@ import {
   type TenantArticle,
 } from '@/lib/tenant-data';
 import type { User } from '@supabase/supabase-js';
+import { formatDate } from '@qoe/formatters';
 
 export interface TenantArticleRendererProps {
   publisher: TenantPublisher;
@@ -428,7 +429,7 @@ export async function TenantArticleRenderer({
                   )}
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5 flex-wrap">
                     <time dateTime={article.createdAt}>
-                      {new Date(article.createdAt).toLocaleDateString('fr-FR', {
+                      {formatDate(new Date(article.createdAt), {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',

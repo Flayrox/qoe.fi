@@ -27,6 +27,7 @@ import { StatusPill } from '@/components/queue/StatusPill';
 import type { AccessReviewsData, AccessGrantRow } from '@/lib/admin-access-data';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
+import { formatDate } from '@qoe/formatters';
 
 interface AccessReviewsSectionProps {
   data: AccessReviewsData;
@@ -34,9 +35,7 @@ interface AccessReviewsSectionProps {
 }
 
 const fmtDate = (iso: string | null): string =>
-  iso
-    ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
-    : '—';
+  iso ? formatDate(new Date(iso), { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
 export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionProps) {
   const router = useRouter();

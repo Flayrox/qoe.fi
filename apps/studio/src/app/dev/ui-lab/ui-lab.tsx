@@ -34,6 +34,7 @@ import { StructureSpecimen } from './specimens/24-structure';
 import { FeedbackSpecimen } from './specimens/25-feedback';
 import { CarouselSpecimen } from './specimens/26-carousel';
 import { UserIdentitySpecimen } from './specimens/27-user-identity';
+import { formatDate } from '@qoe/formatters';
 
 const SPECIMENS = [
   {
@@ -652,7 +653,7 @@ export function UiLab({ catalog }: { catalog: Catalog }) {
 
             <p className="mt-3 font-mono text-[10.5px] tabular-nums text-muted-foreground">
               {matchCount} résultat{matchCount > 1 ? 's' : ''} · catalogue du{' '}
-              {new Date(catalog.generatedAt).toLocaleDateString('fr-FR')} · régénérer avec{' '}
+              {formatDate(new Date(catalog.generatedAt))} · régénérer avec{' '}
               <code className="rounded bg-muted/50 px-1 py-0.5">pnpm ui:catalog</code>
             </p>
 

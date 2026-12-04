@@ -13,6 +13,7 @@ import { Button } from '@qoe/ui/button';
 import { Textarea } from '@qoe/ui/input';
 import { t } from '@lingui/core/macro';
 import { toast } from '@qoe/ui/toast';
+import { formatDate } from '@qoe/formatters';
 
 export interface CommentAuthor {
   id: string;
@@ -325,7 +326,7 @@ export function ArticleCommentsSection({
                       {comment.author.name || comment.author.username || t`Lecteur`}
                     </h4>
                     <span className="text-[11px] text-muted-foreground font-sans">
-                      {new Date(comment.createdAt).toLocaleDateString('fr-FR', {
+                      {formatDate(new Date(comment.createdAt), {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',
@@ -434,7 +435,7 @@ export function ArticleCommentsSection({
                             {reply.author.name || reply.author.username || t`Lecteur`}
                           </span>
                           <span className="text-[10px] text-muted-foreground">
-                            {new Date(reply.createdAt).toLocaleDateString('fr-FR', {
+                            {formatDate(new Date(reply.createdAt), {
                               month: 'short',
                               day: 'numeric',
                             })}

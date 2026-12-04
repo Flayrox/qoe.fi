@@ -22,6 +22,7 @@ import { getCoverPlaceholder } from '../placeholders';
 import { ArticleEngagementBar } from './ArticleEngagementBar';
 import type { TemplateArticleItem } from '../schema';
 import { buildArticlePath, cn } from '@qoe/utils';
+import { formatDate } from '@qoe/formatters';
 
 export type ArticleCardVariant = 'hero-center' | 'secondary' | 'row';
 
@@ -62,7 +63,7 @@ export function ArticleCard({
   };
 
   const formattedDate = article.publishedAt
-    ? new Date(article.publishedAt).toLocaleDateString('fr-FR', {
+    ? formatDate(new Date(article.publishedAt), {
         day: 'numeric',
         month: 'short',
         year: 'numeric',

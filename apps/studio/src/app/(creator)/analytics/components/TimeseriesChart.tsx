@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Calendar, BarChart2 } from 'lucide-react';
 import { UmamiTimeseriesPoint } from '@qoe/analytics/server';
 import { t } from '@lingui/core/macro';
+import { formatDate } from '@qoe/formatters';
 
 interface TimeseriesChartProps {
   data: UmamiTimeseriesPoint[];
@@ -54,13 +55,13 @@ export function TimeseriesChart({ data, period }: TimeseriesChartProps) {
       ? `${linePath} L ${coords[coords.length - 1].x} ${height - paddingY} L ${coords[0].x} ${height - paddingY} Z`
       : '';
 
-  const formatDate = (isoString: string) => {
+  const formatAxisDate = (isoString: string) => {
     try {
       const d = new Date(isoString);
       if (period === '24h') {
         return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       }
-      return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+      return formatDate(d, { day: 'numeric', month: 'short' });
     } catch {
       return isoString;
     }
@@ -192,7 +193,7 @@ export function TimeseriesChart({ data, period }: TimeseriesChartProps) {
           <div className="absolute top-2 right-4 flex items-center gap-2 p-2 rounded-lg bg-muted/90 border border-border/40 backdrop-blur-md text-xs shadow-sm transition-all">
             <Calendar className="h-3.5 w-3.5 text-muted-foreground stroke-[1.5]" />
             <span className="text-muted-foreground font-medium">
-              {formatDate(activePoint.point.x)} :
+              {formatAxisDate(activePoint.point.x)} :
             </span>
             <span className="font-semibold text-foreground">
               {activePoint.point.y === 1
@@ -205,9 +206,9 @@ export function TimeseriesChart({ data, period }: TimeseriesChartProps) {
 
       {/* X-Axis Date Labels */}
       <div className="flex items-center justify-between mt-3 text-[11px] font-medium text-muted-foreground/60 px-1 border-t border-border/30 pt-2">
-        <span>{formatDate(points[0]?.x)}</span>
-        <span>{formatDate(points[Math.floor(points.length / 2)]?.x)}</span>
-        <span>{formatDate(points[points.length - 1]?.x)}</span>
+        <span>{formatAxisDate(points[0]?.x)}</span>
+        <span>{formatAxisDate(points[Math.floor(points.length / 2)]?.x)}</span>
+        <span>{formatAxisDate(points[points.length - 1]?.x)}</span>
       </div>
     </div>
   );

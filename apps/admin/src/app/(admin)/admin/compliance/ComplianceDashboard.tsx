@@ -16,6 +16,7 @@ import type {
   ComplianceObligation,
   ComplianceSnapshot,
 } from '@/lib/admin-data';
+import { formatDate as formatLocalizedDate } from '@qoe/formatters';
 
 const STATUS_STYLES: Record<
   string,
@@ -45,7 +46,7 @@ function formatDate(value?: string) {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return formatLocalizedDate(date, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function relativeDays(days?: number) {

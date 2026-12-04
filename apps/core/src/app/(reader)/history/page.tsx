@@ -4,6 +4,7 @@ import { BookOpen, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import { SafeImage } from '@qoe/ui';
 import { getArticleUrl } from '@qoe/config/routes';
+import { formatDate } from '@qoe/formatters';
 
 // ── Contrat de l'historique de lecture (GET /v1/me/reading-history) ─────────
 interface HistoryArticle {
@@ -106,7 +107,7 @@ export default async function ReadingHistoryPage() {
                 <h3 className="font-semibold text-sm line-clamp-1">{s.article.title}</h3>
                 <p className="text-xs text-muted-foreground">
                   {s.article.publisher?.name} • {s.article.readingTime} min •{' '}
-                  {new Date(s.createdAt).toLocaleDateString('fr-FR')}
+                  {formatDate(new Date(s.createdAt))}
                 </p>
                 <div className="flex gap-2 mt-1">
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">

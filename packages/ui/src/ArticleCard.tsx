@@ -31,6 +31,7 @@ import { SafeImage } from './SafeImage';
 import { ProfileHoverCard } from './social/ProfileHoverCard';
 import { EntityActionMenu } from './social/EntityActionMenu';
 import { t } from '@lingui/core/macro';
+import { formatDate } from '@qoe/formatters';
 
 export type ArticleCardArticle = Omit<
   FeedArticleDTO,
@@ -512,7 +513,7 @@ export function ArticleCard({
         .replace(/\s+/g, ' ')
         .trim()
     : '';
-  const date = new Date(article.createdAt).toLocaleDateString('fr-FR', {
+  const date = formatDate(new Date(article.createdAt), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
