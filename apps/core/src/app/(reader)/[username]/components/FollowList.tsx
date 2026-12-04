@@ -13,21 +13,13 @@ import {
   toggleFollowCreatorHomeAction as toggleFollowCreator,
   getFollowListAction,
   removeFollowerAction,
+  type FollowActorWebDTO,
 } from '@qoe/sdk/actions/feed';
 import { updateActorShadow, withShadowMutation } from '@qoe/sdk';
 import { toast } from '@qoe/ui/toast';
 
-interface FollowActor {
-  id: string;
-  publisherId: string | null;
-  name: string | null;
-  username: string | null;
-  subdomain: string | null;
-  logoUrl: string | null;
-  isCertified: boolean;
-  followedAt: string;
-  viewerFollows: boolean;
-}
+/** La forme vient de la server action, pas d'une copie locale. */
+type FollowActor = FollowActorWebDTO;
 
 interface FollowListProps {
   handle: string;

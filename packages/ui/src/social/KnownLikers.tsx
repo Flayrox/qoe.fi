@@ -2,18 +2,15 @@
 
 import React from 'react';
 import { UserIdentityGroup } from '../ui/UserIdentityGroup';
+import type { UserIdentityData } from '../ui/UserIdentity';
 import { ProfileHoverCard } from './ProfileHoverCard';
 import { t } from '@lingui/core/macro';
 
-export interface KnownLiker {
+/** Un liker est un acteur : l'identité partagée, avec un id et un badge fermes. */
+export type KnownLiker = Omit<UserIdentityData, 'id' | 'isCertified'> & {
   id: string;
-  name: string | null;
-  username: string | null;
-  subdomain?: string | null;
-  logoUrl?: string | null;
   isCertified?: boolean;
-  type?: 'PERSONAL' | 'MEDIA' | string | null;
-}
+};
 
 export interface KnownLikersProps {
   likers: KnownLiker[];
