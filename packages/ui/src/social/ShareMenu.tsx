@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { useFeatureAnnouncement } from '../ui/feature-interstitial';
 import { cn } from '@qoe/utils';
 import { getThoughtUrl, getMainAppUrl } from '@qoe/config';
+import { Button } from '../primitives/button/button';
 
 export interface ShareMenuProps {
   url?: string;
@@ -152,18 +153,19 @@ export function ShareMenu({
   };
 
   const defaultTrigger = (
-    <button
+    <Button
       type="button"
+      variant="link"
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        'flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none group/share',
+        'gap-1.5 text-muted-foreground hover:text-foreground group/share [&_svg]:size-4',
         className
       )}
       title={t`Partager`}
       aria-label={t`Partager`}
     >
-      <Share2 className="w-4 h-4 transition-transform group-hover/share:scale-110" />
-    </button>
+      <Share2 className="transition-transform group-hover/share:scale-110" />
+    </Button>
   );
 
   return (
@@ -175,34 +177,40 @@ export function ShareMenu({
         className="w-56 p-1.5 bg-popover/95 backdrop-blur-xl border border-border/40 shadow-2xl rounded-2xl font-sans z-50"
         onClick={(e: React.MouseEvent) => e.stopPropagation()}
       >
-        <button
+        <Button
           type="button"
+          variant="link"
+          block
           onClick={handleSendViaChat}
-          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80 rounded-xl transition-colors cursor-pointer"
+          className="justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80 [&_svg]:size-4"
         >
-          <MessageCircle className="w-4 h-4 text-foreground shrink-0" />
+          <MessageCircle className="text-foreground" />
           <span>{t`Envoyer via Chat`}</span>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="link"
+          block
           onClick={handleCopyLink}
-          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80 rounded-xl transition-colors cursor-pointer"
+          className="justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80 [&_svg]:size-4"
         >
-          <LinkIcon className="w-4 h-4 text-foreground shrink-0" />
+          <LinkIcon className="text-foreground" />
           <span>{t`Copier le lien`}</span>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="link"
+          block
           onClick={handleNativeShare}
-          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80 rounded-xl transition-colors cursor-pointer"
+          className="justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80 [&_svg]:size-4"
         >
-          <Share2 className="w-4 h-4 text-foreground shrink-0" />
+          <Share2 className="text-foreground" />
           <span>
             {type === 'article' ? t`Partager l'article via ...` : t`Partager le post via ...`}
           </span>
-        </button>
+        </Button>
       </PopoverContent>
     </Popover>
   );

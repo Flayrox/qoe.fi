@@ -18,6 +18,7 @@ import React, { useState, useEffect } from 'react';
 import { Share2, Check, ArrowLeft } from 'lucide-react';
 import { cn } from '@qoe/utils';
 import { SidebarToggleIcon } from '../../../ui/craft-sidebar-drawer';
+import { Button } from '../../../primitives/button/button';
 
 export interface MinimalDockProps {
   mode?: 'home' | 'article';
@@ -100,15 +101,16 @@ export function MinimalDock({
             <div className="h-3 w-px bg-border/60" />
 
             {/* Bouton Sommaire */}
-            <button
+            <Button
               type="button"
+              variant="link"
               onClick={onToggleDrawer}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer text-xs"
+              className="gap-1.5 rounded-full px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
               title="Ouvrir le sommaire"
             >
               <SidebarToggleIcon isOpen={isDrawerOpen} size={13} />
               <span className="font-medium hidden sm:inline">Sommaire</span>
-            </button>
+            </Button>
 
             <div className="h-3 w-px bg-border/60" />
 
@@ -128,11 +130,13 @@ export function MinimalDock({
             <div className="h-3 w-px bg-border/60" />
 
             {/* Bouton Partager */}
-            <button
+            <Button
               type="button"
+              variant="link"
               onClick={handleShare}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer text-xs"
+              className="gap-1.5 rounded-full px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
               title="Copier le lien"
+              aria-label="Copier le lien"
             >
               {copied ? (
                 <>
@@ -145,16 +149,17 @@ export function MinimalDock({
                   <span className="text-[11px] hidden sm:inline">Partager</span>
                 </>
               )}
-            </button>
+            </Button>
           </>
         ) : (
           /* ── DOCK CONTEXTUEL ACCUEIL : EXPLORATION & ABONNEMENT ── */
           <>
             {/* Bouton d'accès au Sommaire */}
-            <button
+            <Button
               type="button"
+              variant="link"
               onClick={onToggleDrawer}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-full hover:bg-muted text-foreground transition-all cursor-pointer text-xs group"
+              className="group gap-2 rounded-full px-3.5 py-1.5 text-xs text-foreground hover:bg-muted"
             >
               <div
                 className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs transition-transform group-hover:scale-110"
@@ -165,7 +170,7 @@ export function MinimalDock({
                 <span className="text-[11px] text-muted-foreground">({itemsCount})</span>
               )}
               <SidebarToggleIcon isOpen={isDrawerOpen} size={13} />
-            </button>
+            </Button>
 
             {/* Séparateur */}
             <div className="h-3.5 w-px bg-border/60" />
@@ -182,22 +187,26 @@ export function MinimalDock({
                 S'abonner
               </a>
             ) : onSubscribeClick ? (
-              <button
+              <Button
                 type="button"
+                variant="solid"
+                tone="neutral"
+                size="xs"
                 onClick={onSubscribeClick}
-                className="px-3 py-1 rounded-full text-xs font-semibold text-white shadow-2xs transition-transform active:scale-95 cursor-pointer"
+                className="rounded-full px-3 text-xs font-semibold text-white shadow-2xs active:scale-95"
                 style={{ backgroundColor: indicatorColor }}
               >
                 S'abonner
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 type="button"
+                variant="link"
                 onClick={onToggleDrawer}
-                className="px-2.5 py-1 rounded-full hover:bg-muted text-[11px] text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+                className="rounded-full px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 Rubriques
-              </button>
+              </Button>
             )}
           </>
         )}

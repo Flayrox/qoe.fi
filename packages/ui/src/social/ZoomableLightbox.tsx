@@ -36,6 +36,8 @@ import {
 } from 'lucide-react';
 import { t } from '@lingui/core/macro';
 import { SafeImage } from '../SafeImage';
+import { Button } from '../primitives/button/button';
+import { IconButton } from '../primitives/icon-button/icon-button';
 
 export interface LightboxImageItem {
   url: string;
@@ -234,95 +236,119 @@ export function ZoomableLightbox({
           <div className="flex items-center gap-2">
             {/* Boutons de Zoom */}
             <div className="hidden sm:flex items-center gap-1 bg-white/10 backdrop-blur-md rounded-full p-1 border border-white/10">
-              <button
-                type="button"
+              <IconButton
+                label={t`Dézoomer (-)`}
+                tooltip={false}
+                variant="ghost"
+                size="sm"
                 onClick={zoomOut}
                 disabled={scale <= 1}
-                className="p-1.5 rounded-full text-white hover:bg-white/15 disabled:opacity-30 disabled:hover:bg-transparent transition-all cursor-pointer"
+                className="text-white hover:bg-white/15 hover:text-white [&_svg]:size-4"
                 title={t`Dézoomer (-)`}
               >
-                <ZoomOut className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
+                <ZoomOut />
+              </IconButton>
+              <IconButton
+                label={t`Taille normale (0)`}
+                tooltip={false}
+                variant="ghost"
+                size="sm"
                 onClick={resetZoom}
-                className="px-2 py-1 text-xs font-medium text-white/80 hover:text-white transition-colors cursor-pointer"
+                className="text-white/80 hover:text-white"
                 title={t`Taille normale (0)`}
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
+                <RotateCcw />
+              </IconButton>
+              <IconButton
+                label={t`Zoomer (+)`}
+                tooltip={false}
+                variant="ghost"
+                size="sm"
                 onClick={zoomIn}
                 disabled={scale >= 4}
-                className="p-1.5 rounded-full text-white hover:bg-white/15 disabled:opacity-30 disabled:hover:bg-transparent transition-all cursor-pointer"
+                className="text-white hover:bg-white/15 hover:text-white [&_svg]:size-4"
                 title={t`Zoomer (+)`}
               >
-                <ZoomIn className="w-4 h-4" />
-              </button>
+                <ZoomIn />
+              </IconButton>
             </div>
 
             {/* Alt-Text */}
             {currentImage?.alt && (
-              <button
-                type="button"
+              <IconButton
+                label={t`Afficher la description de l'image`}
+                tooltip={false}
+                variant="ghost"
+                size="lg"
                 onClick={() => setShowAlt((prev) => !prev)}
-                className={`p-2.5 rounded-full transition-all cursor-pointer border border-white/10 ${
+                className={`rounded-full border border-white/10 [&_svg]:size-4 ${
                   showAlt
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-white/10 hover:bg-white/20 text-white'
+                    ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
+                    : 'bg-white/10 text-white hover:bg-white/20 hover:text-white'
                 }`}
-                title="Afficher la description de l'image"
+                title={t`Afficher la description de l'image`}
               >
-                <Info className="w-4 h-4" />
-              </button>
+                <Info />
+              </IconButton>
             )}
 
             {/* Copier URL */}
-            <button
-              type="button"
+            <IconButton
+              label={t`Copier le lien de l'image`}
+              tooltip={false}
+              variant="ghost"
+              size="lg"
               onClick={handleCopyLink}
-              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-colors cursor-pointer"
+              className="rounded-full border border-white/10 bg-white/10 text-white hover:bg-white/20 hover:text-white [&_svg]:size-4"
               title={t`Copier le lien de l'image`}
             >
-              {isCopied ? <Check className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4" />}
-            </button>
+              {isCopied ? <Check className="text-primary" /> : <Copy />}
+            </IconButton>
 
             {/* Télécharger HD */}
-            <button
-              type="button"
+            <IconButton
+              label={t`Télécharger l'image HD`}
+              tooltip={false}
+              variant="ghost"
+              size="lg"
               onClick={handleDownload}
-              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-colors cursor-pointer"
+              className="rounded-full border border-white/10 bg-white/10 text-white hover:bg-white/20 hover:text-white [&_svg]:size-4"
               title={t`Télécharger l'image HD`}
             >
-              <Download className="w-4 h-4" />
-            </button>
+              <Download />
+            </IconButton>
 
             {/* Fermer */}
-            <button
-              type="button"
+            <IconButton
+              label={t`Fermer (Échap)`}
+              tooltip={false}
+              variant="ghost"
+              size="lg"
               onClick={onClose}
-              className="p-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/10 transition-colors cursor-pointer ml-1"
+              className="ml-1 rounded-full border border-white/10 bg-white/15 text-white hover:bg-white/25 hover:text-white [&_svg]:size-5"
               title={t`Fermer (Échap)`}
             >
-              <X className="w-5 h-5" />
-            </button>
+              <X />
+            </IconButton>
           </div>
         </div>
 
         {/* Flèche Gauche */}
         {images.length > 1 && (
-          <button
-            type="button"
+          <IconButton
+            label={t`Image précédente (Flèche gauche)`}
+            tooltip={false}
+            variant="ghost"
+            size="lg"
             onClick={(e) => {
               e.stopPropagation();
               handlePrev();
             }}
-            className="absolute left-4 z-20 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all transform hover:scale-105 cursor-pointer backdrop-blur-md"
+            className="absolute left-4 z-20 rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white [&_svg]:size-6"
             title={t`Image précédente (Flèche gauche)`}
           >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
+            <ChevronLeft />
+          </IconButton>
         )}
 
         {/* Conteneur d'Affichage & d'Interaction */}
@@ -385,17 +411,20 @@ export function ZoomableLightbox({
 
         {/* Flèche Droite */}
         {images.length > 1 && (
-          <button
-            type="button"
+          <IconButton
+            label={t`Image suivante (Flèche droite)`}
+            tooltip={false}
+            variant="ghost"
+            size="lg"
             onClick={(e) => {
               e.stopPropagation();
               handleNext();
             }}
-            className="absolute right-4 z-20 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all transform hover:scale-105 cursor-pointer backdrop-blur-md"
+            className="absolute right-4 z-20 rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white [&_svg]:size-6"
             title={t`Image suivante (Flèche droite)`}
           >
-            <ChevronRight className="w-6 h-6" />
-          </button>
+            <ChevronRight />
+          </IconButton>
         )}
 
         {/* Barre de Vignettes / Indicateurs Inférieurs */}
@@ -405,17 +434,19 @@ export function ZoomableLightbox({
             onClick={(e) => e.stopPropagation()}
           >
             {images.map((_, idx) => (
-              <button
+              <Button
                 key={idx}
                 type="button"
+                variant="link"
+                aria-label={t`Aller à l'image ${idx + 1}`}
                 onClick={() => {
                   resetZoom();
                   setCurrentIndex(idx);
                 }}
-                className={`h-2 rounded-full transition-all cursor-pointer ${
+                className={`h-2 rounded-full p-0 ${
                   idx === currentIndex ? 'w-7 bg-primary' : 'w-2 bg-white/30 hover:bg-white/60'
                 }`}
-                title={`Aller à l'image ${idx + 1}`}
+                title={t`Aller à l'image ${idx + 1}`}
               />
             ))}
           </div>

@@ -240,8 +240,9 @@ export function ImageUploader({
           </div>
         </div>
       ) : (
-        <button
+        <Button
           type="button"
+          variant="link"
           onClick={() => fileInputRef.current?.click()}
           onDragOver={(event) => {
             event.preventDefault();
@@ -251,12 +252,12 @@ export function ImageUploader({
           onDrop={handleDrop}
           disabled={isUploading}
           className={cn(
-            'flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed transition-colors cursor-pointer',
+            'flex-col justify-center gap-2 rounded-xl border border-dashed',
             shape === 'banner' ? 'w-full h-28' : shape === 'circle' ? 'size-24' : 'w-full h-24',
             isDragging
               ? 'border-primary bg-primary/5 text-primary'
               : 'border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground hover:bg-muted/20',
-            isUploading && 'opacity-60 pointer-events-none'
+            isUploading && 'opacity-60'
           )}
         >
           {isUploading ? (
@@ -267,7 +268,7 @@ export function ImageUploader({
           <span className="text-[11px] font-medium">
             {isUploading ? t`Upload…` : t`Glisser ou cliquer pour ajouter`}
           </span>
-        </button>
+        </Button>
       )}
 
       {error && <p className="text-xs text-destructive-text">{error}</p>}

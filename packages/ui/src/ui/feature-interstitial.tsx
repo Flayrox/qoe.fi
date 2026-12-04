@@ -19,8 +19,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Check, Clock, Globe, Info, Loader2, Lock, Mail, Sparkles, ArrowRight } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { Check, Clock, Globe, Info, Lock, Mail, Sparkles, ArrowRight } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -38,6 +37,7 @@ import {
   type FeatureLocale,
   type FeatureStatus,
 } from './feature-catalog';
+import { Button } from '../primitives/button/button';
 
 // ── Types publics ────────────────────────────────────────────────────
 
@@ -220,47 +220,48 @@ export function FeatureInterstitial({
             </p>
           )}
 
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="md"
             onClick={() => onOpenChange(false)}
-            className="px-3 py-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="rounded-lg text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             {localize({ fr: 'Plus tard', en: 'Later' }, locale)}
-          </button>
+          </Button>
 
           {isUpgrade ? (
-            <Link
-              href={pricingHref}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold transition-all active:scale-95 hover:opacity-90"
+            <Button
+              asChild
+              variant="solid"
+              tone="brand"
+              size="md"
+              className="gap-1.5 rounded-lg text-xs font-semibold"
             >
-              <span>{localize(copy.ctaLabel, locale)}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </Link>
+              <Link href={pricingHref}>
+                <span>{localize(copy.ctaLabel, locale)}</span>
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            </Button>
           ) : isNotify ? (
-            <button
+            <Button
               type="button"
+              variant={isNotified ? 'soft' : 'solid'}
+              tone={isNotified ? 'success' : 'brand'}
+              size="md"
               onClick={notify}
-              disabled={pending || isNotified}
+              disabled={isNotified}
+              loading={pending}
               aria-live="polite"
-              className={cn(
-                'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all active:scale-95 cursor-pointer',
-                isNotified
-                  ? 'bg-success/10 text-success-text border border-success/30 cursor-default'
-                  : 'bg-primary text-primary-foreground hover:opacity-90',
-                pending && 'opacity-70 cursor-wait'
-              )}
+              className="gap-1.5 rounded-lg text-xs font-semibold active:scale-95"
             >
-              {pending ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-              ) : isNotified ? (
-                <Check className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : null}
+              {isNotified && <Check className="size-3.5" aria-hidden="true" />}
               <span>
                 {isNotified
                   ? localize({ fr: 'C’est noté', en: 'Noted' }, locale)
                   : localize(copy.ctaLabel, locale)}
               </span>
-            </button>
+            </Button>
           ) : null}
         </div>
 

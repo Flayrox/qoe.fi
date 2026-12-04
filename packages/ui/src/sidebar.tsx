@@ -9,6 +9,8 @@ import { BRAND_LOGOS } from '@qoe/brand';
 import { ThemeToggle } from './ui/ThemeToggle';
 import { SafeAvatar } from './SafeAvatar';
 import { Badge } from './primitives/badge/badge';
+import { Button } from './primitives/button/button';
+import { IconButton } from './primitives/icon-button/icon-button';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -650,14 +652,16 @@ export function Sidebar({
                   {/* Bascule clair/sombre toujours visible (Soleil/Lune) */}
                   <ThemeToggle />
                   {/* Bouton de fermeture tactile sur mobile */}
-                  <button
-                    type="button"
+                  <IconButton
+                    label={t`Fermer le menu`}
+                    tooltip={false}
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setIsMobileOpen(false)}
-                    className="md:hidden p-1.5 rounded-lg text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors"
-                    aria-label={t`Fermer le menu`}
+                    className="md:hidden rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground [&_svg]:size-4"
                   >
-                    <X className="w-4 h-4" />
-                  </button>
+                    <X />
+                  </IconButton>
                 </div>
               </SidebarHeader>
 
@@ -703,11 +707,13 @@ export function Sidebar({
               <SidebarFooter>
                 {primaryAction &&
                   (primaryAction.onClick ? (
-                    <button
+                    <Button
                       type="button"
+                      variant="link"
+                      block
                       onClick={primaryAction.onClick}
                       className={cn(
-                        'w-full flex items-center justify-between px-2.5 py-2 rounded-[12px] text-[13px] font-medium transition-all duration-200 cursor-pointer outline-none',
+                        'justify-between gap-0 rounded-[12px] px-2.5 py-2 text-[13px] font-medium',
                         'bg-sidebar-accent/60 hover:bg-sidebar-accent border border-sidebar-border/60 text-sidebar-foreground active:scale-[0.98]'
                       )}
                     >
@@ -720,7 +726,7 @@ export function Sidebar({
                       <span className="text-sidebar-foreground/45 shrink-0 hover:text-sidebar-foreground transition-colors">
                         <ArrowSVG />
                       </span>
-                    </button>
+                    </Button>
                   ) : (
                     <Link
                       href={primaryAction.href || '#'}

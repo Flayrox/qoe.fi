@@ -18,6 +18,7 @@ import { KnownLikers } from './KnownLikers';
 import { t } from '@lingui/core/macro';
 import { getThoughtUrl } from '@qoe/config';
 import { formatDate } from '@qoe/formatters';
+import { Button } from '../primitives/button/button';
 
 export type ThoughtVariant = 'timeline' | 'focus' | 'parent' | 'reply';
 
@@ -470,16 +471,18 @@ export function ThoughtCard({
               un flux. Le serveur a déjà résolu l'article ; la carte ne fait
               que le nommer et ouvrir le lecteur. */}
                 {effectivePost.rootArticle && (
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       onOpenArticle?.(effectivePost.rootArticle!);
                     }}
                     className={cn(
-                      'group/context mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2.5 py-1 text-left text-[12px] text-muted-foreground transition-colors',
-                      onOpenArticle && 'hover:border-border hover:text-foreground'
+                      'group/context mb-2 max-w-full justify-start gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2.5 py-1 text-left text-[12px] text-muted-foreground',
+                      onOpenArticle && 'hover:border-border hover:text-foreground',
+                      '[&_svg]:size-3'
                     )}
                   >
                     <CornerDownRight className="h-3 w-3 shrink-0" aria-hidden />
@@ -487,7 +490,7 @@ export function ThoughtCard({
                     <span className="truncate font-medium text-foreground/80 group-hover/context:text-foreground">
                       {effectivePost.rootArticle.title}
                     </span>
-                  </button>
+                  </Button>
                 )}
 
                 {/* Text Body Content */}

@@ -38,6 +38,8 @@ import {
 import { cn } from '@qoe/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { resolvePublicHandle } from '../ui/UserIdentity';
+import { Button } from '../primitives/button/button';
+import { IconButton } from '../primitives/icon-button/icon-button';
 
 export interface EntityActionMenuCallbacks {
   onPinToggle?: (e: React.MouseEvent) => void;
@@ -225,13 +227,12 @@ export function EntityActionMenu({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <button
-            type="button"
-            className={cn(
-              'p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center justify-center outline-none',
-              triggerClassName
-            )}
-            aria-label={t`Plus d'options`}
+          <IconButton
+            label={t`Plus d'options`}
+            tooltip={false}
+            variant="ghost"
+            size="xs"
+            className={cn('rounded-md', triggerClassName)}
             title={t`Options`}
             onClick={(e) => {
               e.preventDefault();
@@ -239,8 +240,8 @@ export function EntityActionMenu({
               setOpen(true);
             }}
           >
-            <MoreHorizontal className="w-3.5 h-3.5" />
-          </button>
+            <MoreHorizontal />
+          </IconButton>
         }
       />
       <PopoverContent
@@ -251,18 +252,20 @@ export function EntityActionMenu({
         )}
       >
         {actions.map((action) => (
-          <button
+          <Button
             key={action.id}
             type="button"
+            variant="link"
+            block
             onClick={(e) => handleAction(action, e)}
             className={cn(
-              'w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-2 cursor-pointer font-medium',
+              'justify-start gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium',
               intentClass(action.intent)
             )}
           >
             {iconFor(action, mergedContext)}
             <span>{labelFor(action, mergedContext)}</span>
-          </button>
+          </Button>
         ))}
       </PopoverContent>
     </Popover>

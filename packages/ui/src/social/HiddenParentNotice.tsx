@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { EyeOff } from 'lucide-react';
 import { t } from '@lingui/core/macro';
 import { cn } from '@qoe/utils';
+import { Button } from '../primitives/button/button';
 
 export interface HiddenParentNoticeProps {
   reason?: 'blocked' | 'deleted' | 'unavailable' | string | null;
@@ -29,18 +30,20 @@ export function HiddenParentNotice({ reason, className }: HiddenParentNoticeProp
         className
       )}
     >
-      <button
+      <Button
         type="button"
+        variant="link"
+        block
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={expanded}
-        className="flex w-full items-center gap-2 text-left type-control-xs text-muted-foreground transition-colors hover:text-foreground"
+        className="justify-start gap-2 text-left type-control-xs text-muted-foreground hover:text-foreground"
       >
         <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span>{label}</span>
         <span className="ml-auto shrink-0 font-medium text-brand">
           {expanded ? t`Masquer` : t`En savoir plus`}
         </span>
-      </button>
+      </Button>
       {expanded && (
         <p className="pt-1.5 text-[11px] leading-relaxed text-muted-foreground">
           {blocked

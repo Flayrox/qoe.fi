@@ -4,6 +4,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { t } from '@lingui/core/macro';
 import { X, ChevronLeft, ChevronRight, Download, Info } from 'lucide-react';
+import { Button } from '../primitives/button/button';
+import { IconButton } from '../primitives/icon-button/icon-button';
 
 export interface MediaLightboxImage {
   url: string;
@@ -91,53 +93,65 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
 
           <div className="flex items-center gap-2">
             {currentImage?.alt && (
-              <button
-                type="button"
+              <IconButton
+                label={t`Afficher la description (Alt-Text)`}
+                tooltip={false}
+                variant="ghost"
+                size="lg"
                 onClick={() => setShowAlt((prev) => !prev)}
-                className={`p-2.5 rounded-full transition-all cursor-pointer ${
+                className={`rounded-full [&_svg]:size-4 ${
                   showAlt
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-white/10 hover:bg-white/20 text-white'
+                    ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
+                    : 'bg-white/10 text-white hover:bg-white/20 hover:text-white'
                 }`}
                 title={t`Afficher la description (Alt-Text)`}
               >
-                <Info className="w-4 h-4" />
-              </button>
+                <Info />
+              </IconButton>
             )}
 
-            <button
-              type="button"
+            <IconButton
+              label={t`Télécharger l'image`}
+              tooltip={false}
+              variant="ghost"
+              size="lg"
               onClick={handleDownload}
-              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              className="rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white [&_svg]:size-4"
               title={t`Télécharger l'image`}
             >
-              <Download className="w-4 h-4" />
-            </button>
+              <Download />
+            </IconButton>
 
-            <button
-              type="button"
+            <IconButton
+              label={t`Fermer (Échap)`}
+              tooltip={false}
+              variant="ghost"
+              size="lg"
               onClick={onClose}
-              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              className="rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white [&_svg]:size-5"
               title={t`Fermer (Échap)`}
             >
-              <X className="w-5 h-5" />
-            </button>
+              <X />
+            </IconButton>
           </div>
         </div>
 
         {/* Previous Arrow */}
         {images.length > 1 && (
-          <button
-            type="button"
+          <IconButton
+            label={t`Image précédente (Flèche gauche)`}
+            tooltip={false}
+            variant="ghost"
+            size="lg"
             onClick={(e) => {
               e.stopPropagation();
               handlePrev();
             }}
-            className="absolute left-4 z-10 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all transform hover:scale-105 cursor-pointer backdrop-blur-md"
+            className="absolute left-4 z-10 rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white [&_svg]:size-6"
             title={t`Image précédente (Flèche gauche)`}
           >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
+            <ChevronLeft />
+          </IconButton>
         )}
 
         {/* Main Image View */}
@@ -172,17 +186,20 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
 
         {/* Next Arrow */}
         {images.length > 1 && (
-          <button
-            type="button"
+          <IconButton
+            label={t`Image suivante (Flèche droite)`}
+            tooltip={false}
+            variant="ghost"
+            size="lg"
             onClick={(e) => {
               e.stopPropagation();
               handleNext();
             }}
-            className="absolute right-4 z-10 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all transform hover:scale-105 cursor-pointer backdrop-blur-md"
+            className="absolute right-4 z-10 rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white [&_svg]:size-6"
             title={t`Image suivante (Flèche droite)`}
           >
-            <ChevronRight className="w-6 h-6" />
-          </button>
+            <ChevronRight />
+          </IconButton>
         )}
 
         {/* Thumbnail Dots Bar */}
@@ -192,13 +209,16 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
             onClick={(e) => e.stopPropagation()}
           >
             {images.map((_, idx) => (
-              <button
+              <Button
                 key={idx}
                 type="button"
+                variant="link"
+                aria-label={t`Aller à l'image ${idx + 1}`}
                 onClick={() => setCurrentIndex(idx)}
-                className={`h-2 rounded-full transition-all cursor-pointer ${
+                className={`h-2 rounded-full p-0 ${
                   idx === currentIndex ? 'w-6 bg-primary' : 'w-2 bg-white/30 hover:bg-white/50'
                 }`}
+                title={t`Aller à l'image ${idx + 1}`}
               />
             ))}
           </div>

@@ -9,6 +9,8 @@ import { SocialIcon } from './SocialIcon';
 import { SafeAvatar } from './SafeAvatar';
 import { SafeImage } from './SafeImage';
 import { resolveTenantNavigation } from './templates/navigation';
+import { Button } from './primitives/button/button';
+import { IconButton } from './primitives/icon-button/icon-button';
 
 // Define the nested type since Prisma returns flat by default without includes
 type NavItemWithChildren = NavigationItem & { children?: NavigationItem[] };
@@ -117,10 +119,14 @@ export function TenantHeader({
               if (hasChildren) {
                 return (
                   <div key={nav.id} className="relative group/nav">
-                    <button className="flex items-center gap-1 hover:text-foreground hover:text-[var(--tenant-accent)] transition-colors py-2">
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="gap-1 py-2 text-inherit hover:text-foreground hover:text-[var(--tenant-accent)]"
+                    >
                       {nav.label}
-                      <ChevronDown className="w-4 h-4 transition-transform duration-200 group-hover/nav:rotate-180" />
-                    </button>
+                      <ChevronDown className="size-4 transition-transform duration-200 group-hover/nav:rotate-180" />
+                    </Button>
                     {/* Dropdown Menu */}
                     <div className="absolute top-full left-0 pt-2 opacity-0 translate-y-2 pointer-events-none group-hover/nav:opacity-100 group-hover/nav:translate-y-0 group-hover/nav:pointer-events-auto transition-all duration-200 w-48 z-50">
                       <div
@@ -191,15 +197,17 @@ export function TenantHeader({
               {t`S'abonner`}
             </a>
 
-            <button
-              type="button"
+            <IconButton
+              label={mobileOpen ? t`Fermer le menu` : t`Ouvrir le menu`}
+              tooltip={false}
+              variant="ghost"
+              size="sm"
               onClick={() => setMobileOpen((open) => !open)}
-              className="md:hidden p-1 text-muted-foreground hover:text-foreground transition-colors"
-              aria-label={mobileOpen ? t`Fermer le menu` : t`Ouvrir le menu`}
+              className="md:hidden text-muted-foreground hover:text-foreground [&_svg]:size-5"
               aria-expanded={mobileOpen}
             >
-              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+              {mobileOpen ? <X /> : <Menu />}
+            </IconButton>
             {socialLinks.slice(0, 3).map((social: SocialLink) => (
               <Link
                 key={social.id}

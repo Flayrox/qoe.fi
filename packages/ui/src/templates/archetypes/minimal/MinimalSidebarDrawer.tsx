@@ -19,6 +19,7 @@ import { cn } from '@qoe/utils';
 import type { TemplatePublisherContext } from '../../schema';
 import { SocialIcon } from '../../../SocialIcon';
 import { SafeImage } from '../../../SafeImage';
+import { IconButton } from '../../../primitives/icon-button/icon-button';
 
 export interface CraftDrawerItem {
   id: string;
@@ -102,14 +103,16 @@ export function MinimalSidebarDrawer({
               </span>
             </div>
 
-            <button
-              type="button"
+            <IconButton
+              label="Fermer le tiroir"
+              tooltip={false}
+              variant="outline"
+              size="xs"
               onClick={onClose}
-              className="p-1 rounded-lg border border-border/40 hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer"
-              aria-label="Fermer le tiroir"
+              className="rounded-lg border-border/40 text-muted-foreground hover:text-foreground [&_svg]:size-4"
             >
-              <X className="w-4 h-4" />
-            </button>
+              <X />
+            </IconButton>
           </div>
 
           {/* ── Section 1 : Profil / À propos du créateur ── */}

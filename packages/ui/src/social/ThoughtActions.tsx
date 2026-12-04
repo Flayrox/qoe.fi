@@ -24,6 +24,7 @@ import { cn } from '@qoe/utils';
 import { resolvePublicHandle } from '../ui/UserIdentity';
 import { RepostPopover } from './RepostPopover';
 import { ShareMenu } from './ShareMenu';
+import { Button } from '../primitives/button/button';
 
 export interface ThoughtActionsPostData {
   id: string;
@@ -118,11 +119,12 @@ export function ThoughtActions({
       )}
     >
       {/* 1. LIKE BUTTON */}
-      <button
+      <Button
         type="button"
+        variant="link"
         onClick={handleLikeClick}
         className={cn(
-          'flex items-center gap-1.5 transition-colors cursor-pointer outline-none group/like',
+          'gap-1.5 group/like [&_svg]:size-4',
           liked ? 'text-brand font-semibold' : 'hover:text-brand'
         )}
         title={liked ? "Je n'aime plus" : "J'aime"}
@@ -136,13 +138,14 @@ export function ThoughtActions({
           />
         </motion.div>
         <span className={textClass}>{likesCount}</span>
-      </button>
+      </Button>
 
       {/* 2. REPLY BUTTON */}
-      <button
+      <Button
         type="button"
+        variant="link"
         onClick={onReply}
-        className="flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer outline-none group/reply"
+        className="gap-1.5 hover:text-foreground group/reply [&_svg]:size-4"
         title="Répondre"
         aria-label="Répondre"
       >
@@ -150,7 +153,7 @@ export function ThoughtActions({
           className={cn(iconClass, 'transition-transform group-hover/reply:scale-110')}
         />
         <span className={textClass}>{repliesCount}</span>
-      </button>
+      </Button>
 
       {/* 3. REPOST BUTTON & POPOVER */}
       <RepostPopover
@@ -170,15 +173,16 @@ export function ThoughtActions({
         type="post"
         onShare={onShare}
         trigger={
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={(e) => e.stopPropagation()}
-            className="flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer outline-none group/share ml-auto sm:ml-0"
+            className="ml-auto gap-1.5 hover:text-foreground group/share sm:ml-0 [&_svg]:size-4"
             title="Partager"
             aria-label="Partager"
           >
             <Share2 className={cn(iconClass, 'transition-transform group-hover/share:scale-110')} />
-          </button>
+          </Button>
         }
       />
     </div>

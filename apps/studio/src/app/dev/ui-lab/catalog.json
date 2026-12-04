@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-04T21:23:52.558Z",
+  "generatedAt": "2026-12-04T21:42:33.089Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
     "primitivesTotal": 29,
     "rawButtons": 0,
     "rawButtonFiles": 0,
-    "sharedRawButtons": 118,
-    "sharedRawButtonFiles": 40,
+    "sharedRawButtons": 0,
+    "sharedRawButtonFiles": 0,
     "buttonClassFiles": 0,
     "nativeSelectFiles": 0,
     "rawInputFiles": 0,
@@ -70,9 +70,9 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 292,
+          "lines": 293,
           "source": "primitives",
-          "usages": 230
+          "usages": 263
         },
         {
           "name": "callout",
@@ -212,7 +212,7 @@
           "path": "packages/ui/src/primitives/icon-button/icon-button.tsx",
           "lines": 56,
           "source": "primitives",
-          "usages": 13
+          "usages": 28
         },
         {
           "name": "input",
@@ -440,14 +440,14 @@
         {
           "name": "color-picker",
           "path": "packages/ui/src/ui/color-picker.tsx",
-          "lines": 556,
+          "lines": 566,
           "source": "ui",
           "usages": 2
         },
         {
           "name": "craft-sidebar-drawer",
           "path": "packages/ui/src/ui/craft-sidebar-drawer.tsx",
-          "lines": 456,
+          "lines": 458,
           "source": "ui",
           "usages": 4
         },
@@ -461,7 +461,7 @@
         {
           "name": "exit-interstitial",
           "path": "packages/ui/src/ui/exit-interstitial.tsx",
-          "lines": 383,
+          "lines": 389,
           "source": "ui",
           "usages": 5
         },
@@ -475,14 +475,14 @@
         {
           "name": "feature-interstitial",
           "path": "packages/ui/src/ui/feature-interstitial.tsx",
-          "lines": 393,
+          "lines": 394,
           "source": "ui",
           "usages": 8
         },
         {
           "name": "feature-teaser",
           "path": "packages/ui/src/ui/feature-teaser.tsx",
-          "lines": 283,
+          "lines": 286,
           "source": "ui",
           "usages": 3
         },
@@ -503,7 +503,7 @@
         {
           "name": "ImageUploader",
           "path": "packages/ui/src/ui/ImageUploader.tsx",
-          "lines": 302,
+          "lines": 303,
           "source": "ui",
           "usages": 6
         },
@@ -587,7 +587,7 @@
         {
           "name": "tooltip",
           "path": "packages/ui/src/ui/tooltip.tsx",
-          "lines": 128,
+          "lines": 136,
           "source": "ui",
           "usages": 5
         },
@@ -601,7 +601,7 @@
         {
           "name": "UserIdentity",
           "path": "packages/ui/src/ui/UserIdentity.tsx",
-          "lines": 319,
+          "lines": 321,
           "source": "ui",
           "usages": 28
         },
@@ -621,7 +621,7 @@
         {
           "name": "ArticleCard",
           "path": "packages/ui/src/ArticleCard.tsx",
-          "lines": 982,
+          "lines": 988,
           "source": "ui",
           "usages": 0
         },
@@ -649,7 +649,7 @@
         {
           "name": "CommandPrimitives",
           "path": "packages/ui/src/cmdk/CommandPrimitives.tsx",
-          "lines": 164,
+          "lines": 166,
           "source": "ui",
           "usages": 1
         },
@@ -754,7 +754,7 @@
         {
           "name": "LoginFormBento",
           "path": "packages/ui/src/LoginFormBento.tsx",
-          "lines": 949,
+          "lines": 955,
           "source": "ui",
           "usages": 2
         },
@@ -817,14 +817,14 @@
         {
           "name": "OnboardingFlow",
           "path": "packages/ui/src/onboarding/OnboardingFlow.tsx",
-          "lines": 737,
+          "lines": 741,
           "source": "ui",
           "usages": 2
         },
         {
           "name": "OnboardingModal",
           "path": "packages/ui/src/onboarding/OnboardingModal.tsx",
-          "lines": 77,
+          "lines": 80,
           "source": "ui",
           "usages": 2
         },
@@ -880,9 +880,9 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 292,
+          "lines": 293,
           "source": "ui",
-          "usages": 230
+          "usages": 263
         },
         {
           "name": "callout",
@@ -1022,7 +1022,7 @@
           "path": "packages/ui/src/primitives/icon-button/icon-button.tsx",
           "lines": 56,
           "source": "ui",
-          "usages": 13
+          "usages": 28
         },
         {
           "name": "input",
@@ -1293,7 +1293,7 @@
         {
           "name": "sidebar",
           "path": "packages/ui/src/sidebar.tsx",
-          "lines": 889,
+          "lines": 895,
           "source": "ui",
           "usages": 5
         },
@@ -1307,14 +1307,14 @@
         {
           "name": "EntityActionMenu",
           "path": "packages/ui/src/social/EntityActionMenu.tsx",
-          "lines": 271,
+          "lines": 274,
           "source": "ui",
           "usages": 2
         },
         {
           "name": "HiddenParentNotice",
           "path": "packages/ui/src/social/HiddenParentNotice.tsx",
-          "lines": 54,
+          "lines": 57,
           "source": "ui",
           "usages": 0
         },
@@ -1335,7 +1335,7 @@
         {
           "name": "MediaLightbox",
           "path": "packages/ui/src/social/MediaLightbox.tsx",
-          "lines": 210,
+          "lines": 230,
           "source": "ui",
           "usages": 1
         },
@@ -1363,56 +1363,56 @@
         {
           "name": "ReportModal",
           "path": "packages/ui/src/social/ReportModal.tsx",
-          "lines": 167,
+          "lines": 168,
           "source": "ui",
           "usages": 0
         },
         {
           "name": "RepostPopover",
           "path": "packages/ui/src/social/RepostPopover.tsx",
-          "lines": 111,
+          "lines": 117,
           "source": "ui",
           "usages": 2
         },
         {
           "name": "ShareMenu",
           "path": "packages/ui/src/social/ShareMenu.tsx",
-          "lines": 210,
+          "lines": 218,
           "source": "ui",
           "usages": 2
         },
         {
           "name": "ThoughtActions",
           "path": "packages/ui/src/social/ThoughtActions.tsx",
-          "lines": 187,
+          "lines": 191,
           "source": "ui",
           "usages": 1
         },
         {
           "name": "ThoughtBody",
           "path": "packages/ui/src/social/ThoughtBody.tsx",
-          "lines": 191,
+          "lines": 197,
           "source": "ui",
           "usages": 1
         },
         {
           "name": "ThoughtCard",
           "path": "packages/ui/src/social/ThoughtCard.tsx",
-          "lines": 634,
+          "lines": 637,
           "source": "ui",
           "usages": 3
         },
         {
           "name": "ThoughtHeader",
           "path": "packages/ui/src/social/ThoughtHeader.tsx",
-          "lines": 157,
+          "lines": 159,
           "source": "ui",
           "usages": 1
         },
         {
           "name": "ZoomableLightbox",
           "path": "packages/ui/src/social/ZoomableLightbox.tsx",
-          "lines": 475,
+          "lines": 506,
           "source": "ui",
           "usages": 0
         },
@@ -1433,7 +1433,7 @@
         {
           "name": "TenantHeader",
           "path": "packages/ui/src/TenantHeader.tsx",
-          "lines": 301,
+          "lines": 309,
           "source": "ui",
           "usages": 0
         },
@@ -1628,7 +1628,7 @@
         {
           "name": "FloatingAudioPlayer",
           "path": "packages/ui/src/reader/FloatingAudioPlayer.tsx",
-          "lines": 253,
+          "lines": 276,
           "source": "ui",
           "usages": 1
         },
@@ -1656,7 +1656,7 @@
         {
           "name": "ReadingSettingsSheet",
           "path": "packages/ui/src/reader/ReadingSettingsSheet.tsx",
-          "lines": 338,
+          "lines": 339,
           "source": "ui",
           "usages": 0
         },
@@ -1670,7 +1670,7 @@
         {
           "name": "TextToSpeechPlayer",
           "path": "packages/ui/src/reader/TextToSpeechPlayer.tsx",
-          "lines": 149,
+          "lines": 151,
           "source": "ui",
           "usages": 0
         },
@@ -1697,21 +1697,21 @@
         {
           "name": "MinimalCraftShell",
           "path": "packages/ui/src/templates/archetypes/minimal/MinimalCraftShell.tsx",
-          "lines": 591,
+          "lines": 595,
           "source": "ui",
           "usages": 0
         },
         {
           "name": "MinimalDock",
           "path": "packages/ui/src/templates/archetypes/minimal/MinimalDock.tsx",
-          "lines": 208,
+          "lines": 216,
           "source": "ui",
           "usages": 2
         },
         {
           "name": "MinimalSidebarDrawer",
           "path": "packages/ui/src/templates/archetypes/minimal/MinimalSidebarDrawer.tsx",
-          "lines": 281,
+          "lines": 284,
           "source": "ui",
           "usages": 0
         },
@@ -1739,14 +1739,14 @@
         {
           "name": "ArticleEngagementBar",
           "path": "packages/ui/src/templates/blocks/ArticleEngagementBar.tsx",
-          "lines": 641,
+          "lines": 662,
           "source": "ui",
           "usages": 4
         },
         {
           "name": "ArticleStreamBlock",
           "path": "packages/ui/src/templates/blocks/ArticleStreamBlock.tsx",
-          "lines": 739,
+          "lines": 742,
           "source": "ui",
           "usages": 2
         },
@@ -1760,7 +1760,7 @@
         {
           "name": "BlockWrapper",
           "path": "packages/ui/src/templates/blocks/BlockWrapper.tsx",
-          "lines": 226,
+          "lines": 236,
           "source": "ui",
           "usages": 18
         },
@@ -1802,7 +1802,7 @@
         {
           "name": "NavbarBlock",
           "path": "packages/ui/src/templates/blocks/NavbarBlock.tsx",
-          "lines": 266,
+          "lines": 268,
           "source": "ui",
           "usages": 2
         },

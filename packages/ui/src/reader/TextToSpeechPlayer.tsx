@@ -6,6 +6,7 @@ import { Volume2, Lock } from 'lucide-react';
 import { toast } from '@qoe/ui/toast';
 import { cn } from '@qoe/utils';
 import { useTextToSpeech, TextToSpeechProvider } from './TextToSpeechContext';
+import { Button } from '../primitives/button/button';
 
 export interface TextToSpeechPlayerProps {
   articleTitle: string;
@@ -105,11 +106,12 @@ function TextToSpeechPlayerInner({
   const isPlaying = tts.isPlaying;
 
   return (
-    <button
+    <Button
       type="button"
+      variant="link"
       onClick={handleToggle}
       className={cn(
-        'flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold shadow-xs transition-all cursor-pointer select-none font-sans',
+        'gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-xs select-none font-sans',
         isPlaying
           ? 'qoe-audio-btn-active hover:opacity-90'
           : 'border-border/60 bg-background/90 hover:bg-muted/80 text-foreground',
@@ -143,6 +145,6 @@ function TextToSpeechPlayerInner({
           <span>{t`Écouter`}</span>
         </>
       )}
-    </button>
+    </Button>
   );
 }

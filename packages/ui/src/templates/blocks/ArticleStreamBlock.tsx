@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { SafeImage } from '../../SafeImage';
 import { Clock } from 'lucide-react';
 import { Select } from '../../primitives/select/select';
+import { Button } from '../../primitives/button/button';
 import {
   PLACEHOLDER_COVER_1,
   PLACEHOLDER_COVER_2,
@@ -425,35 +426,37 @@ export function ArticleStreamBlock({
                     <div className="flex flex-wrap items-center gap-1.5">
                       {availableCategories.length > 0 && (
                         <>
-                          <button
+                          <Button
                             type="button"
+                            variant="link"
                             onClick={() => setSelectedCategory('all')}
                             className={cn(
-                              'text-xs px-3 py-1 rounded-full transition-all cursor-pointer font-medium',
+                              'rounded-full px-3 py-1 text-xs font-medium',
                               selectedCategory === 'all'
                                 ? 'bg-foreground text-background shadow-2xs'
                                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                             )}
                           >
                             Tous ({items.length})
-                          </button>
+                          </Button>
                           {availableCategories.map((cat) => {
                             const count = items.filter((a) => a.category?.name === cat).length;
                             const isActive = selectedCategory === cat;
                             return (
-                              <button
+                              <Button
                                 key={cat}
                                 type="button"
+                                variant="link"
                                 onClick={() => setSelectedCategory(cat)}
                                 className={cn(
-                                  'text-xs px-3 py-1 rounded-full transition-all cursor-pointer font-medium',
+                                  'rounded-full px-3 py-1 text-xs font-medium',
                                   isActive
                                     ? 'bg-foreground text-background shadow-2xs'
                                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                                 )}
                               >
                                 {cat} ({count})
-                              </button>
+                              </Button>
                             );
                           })}
                         </>

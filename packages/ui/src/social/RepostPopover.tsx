@@ -6,6 +6,7 @@ import { Repeat, Quote } from 'lucide-react';
 import { cn } from '@qoe/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { t } from '@lingui/core/macro';
+import { Button } from '../primitives/button/button';
 
 export interface RepostPopoverProps {
   reposted: boolean;
@@ -58,16 +59,17 @@ export function RepostPopover({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <button
+          <Button
             type="button"
+            variant="link"
             disabled={disabled}
             onClick={(e) => {
               e.stopPropagation();
             }}
             className={cn(
-              'flex items-center gap-1.5 transition-colors cursor-pointer outline-none group/repost',
+              'gap-1.5 group/repost [&_svg]:size-4',
               reposted ? 'text-success-text font-semibold' : 'hover:text-success-text',
-              disabled && 'opacity-50 cursor-not-allowed pointer-events-none',
+              disabled && 'cursor-not-allowed opacity-50',
               triggerClass
             )}
             title={titleText}
@@ -79,7 +81,7 @@ export function RepostPopover({
               />
             </motion.div>
             {shouldShowCount && <span className={textClass}>{repostsCount}</span>}
-          </button>
+          </Button>
         }
       />
       <PopoverContent
@@ -87,23 +89,27 @@ export function RepostPopover({
         className="w-48 p-1.5 bg-popover/95 backdrop-blur-xl border border-border/40 shadow-2xl rounded-xl font-sans z-50"
         onClick={(e: React.MouseEvent) => e.stopPropagation()}
       >
-        <button
+        <Button
           type="button"
+          variant="link"
+          block
           onClick={handleRepost}
-          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-foreground hover:bg-muted rounded-lg transition-colors cursor-pointer"
+          className="justify-start gap-2 rounded-lg px-3 py-2 text-xs font-medium text-foreground hover:bg-muted"
         >
-          <Repeat className="w-3.5 h-3.5 text-success-text" />
+          <Repeat className="size-3.5 text-success-text" />
           <span>{reposted ? t`Annuler le repartage` : t`Repartager`}</span>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="link"
+          block
           onClick={handleQuote}
-          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-foreground hover:bg-muted rounded-lg transition-colors cursor-pointer"
+          className="justify-start gap-2 rounded-lg px-3 py-2 text-xs font-medium text-foreground hover:bg-muted"
         >
-          <Quote className="w-3.5 h-3.5 text-brand" />
+          <Quote className="size-3.5 text-brand" />
           <span>{targetType === 'article' ? t`Citer l'article` : t`Citer la pensée`}</span>
-        </button>
+        </Button>
       </PopoverContent>
     </Popover>
   );

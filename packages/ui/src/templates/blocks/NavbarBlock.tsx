@@ -20,6 +20,7 @@ import { BlockWrapper } from './BlockWrapper';
 import { EditableText } from './EditableText';
 import { NodeRenderer } from './NodeRenderer';
 import { resolveTenantNavigation } from '../navigation';
+import { Button } from '../../primitives/button/button';
 
 interface NavbarBlockComponentProps {
   id: string;
@@ -144,13 +145,14 @@ export function NavbarBlock({
               if (hasChildren) {
                 return (
                   <div key={item.id} className="relative group/menu py-2">
-                    <button
+                    <Button
                       type="button"
-                      className="px-3 py-1.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors flex items-center gap-1"
+                      variant="link"
+                      className="gap-1 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                     >
                       <span>{item.label}</span>
-                      <ChevronDown className="w-3.5 h-3.5 opacity-60 group-hover/menu:rotate-180 transition-transform duration-200" />
-                    </button>
+                      <ChevronDown className="size-3.5 opacity-60 transition-transform duration-200 group-hover/menu:rotate-180" />
+                    </Button>
 
                     {/* Menu Déroulant Enfant */}
                     <div className="absolute top-full left-0 pt-1.5 opacity-0 translate-y-2 pointer-events-none group-hover/menu:opacity-100 group-hover/menu:translate-y-0 group-hover/menu:pointer-events-auto transition-all duration-200 z-50 min-w-[200px]">

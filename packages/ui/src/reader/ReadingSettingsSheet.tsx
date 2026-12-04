@@ -261,8 +261,9 @@ export function ReadingSettingsSheet({
                 const tooltip = locked ? `${p.label} — ${t`réservé aux abonnés Plus`}` : p.label;
                 return (
                   <Tooltip key={p.id} content={tooltip} placement="top">
-                    <button
+                    <Button
                       type="button"
+                      variant="link"
                       aria-label={tooltip}
                       aria-pressed={active}
                       onClick={() => {
@@ -273,7 +274,7 @@ export function ReadingSettingsSheet({
                         update({ paperTheme: p.id });
                       }}
                       className={cn(
-                        'relative flex size-7 items-center justify-center rounded-full transition-transform duration-150',
+                        'relative size-7 justify-center gap-0 rounded-full p-0 duration-150',
                         active && 'ring-2 ring-foreground ring-offset-2 ring-offset-background',
                         locked && 'opacity-70 hover:opacity-100',
                         'hover:scale-105 active:scale-95'
@@ -285,7 +286,7 @@ export function ReadingSettingsSheet({
                           <Lock className="size-2.5" strokeWidth={2.5} />
                         </span>
                       )}
-                    </button>
+                    </Button>
                   </Tooltip>
                 );
               })}

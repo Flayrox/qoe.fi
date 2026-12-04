@@ -27,6 +27,7 @@ import { cn } from '@qoe/utils';
 import { SafeAvatar } from '../SafeAvatar';
 import { ProfileHoverCard } from '../social/ProfileHoverCard';
 import { CertifiedBadge } from './CertifiedBadge';
+import { Button } from '../primitives/button/button';
 
 export type UserIdentitySize = 'xs' | 'sm' | 'md' | 'lg';
 
@@ -191,13 +192,14 @@ export function UserIdentity({
       );
     } else if (onOpenProfile) {
       nameNode = (
-        <button
+        <Button
           type="button"
+          variant="link"
           onClick={() => onOpenProfile(publicHandle)}
-          className="min-w-0 cursor-pointer text-left focus-visible:outline-none"
+          className="min-w-0 justify-start gap-0 text-left text-inherit"
         >
           {name}
-        </button>
+        </Button>
       );
     }
   }

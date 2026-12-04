@@ -109,11 +109,12 @@ export function ReportModal({
             <label className="text-xs font-medium text-foreground">{t`Motif du signalement`}</label>
             <div className="space-y-1.5">
               {REPORT_REASONS.map((r) => (
-                <button
+                <Button
                   key={r.id}
                   type="button"
+                  variant="link"
                   onClick={() => setSelectedReason(r.id)}
-                  className={`w-full text-left p-2.5 rounded-xl border text-xs font-medium flex items-center justify-between transition-colors ${
+                  className={`w-full justify-between rounded-xl border p-2.5 text-left text-xs font-medium transition-colors ${
                     selectedReason === r.id
                       ? 'border-highlight/50 bg-highlight/10 text-foreground'
                       : 'border-border/30 bg-background/50 hover:bg-muted/30 text-muted-foreground'
@@ -121,7 +122,7 @@ export function ReportModal({
                 >
                   <span>{getReportReasonLabel(r.id)}</span>
                   {selectedReason === r.id && <Check className="w-3.5 h-3.5 text-highlight" />}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

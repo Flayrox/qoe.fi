@@ -4,6 +4,7 @@ import React from 'react';
 import { cn } from '@qoe/utils';
 import { TextParser } from '../ui/TextParser';
 import { SafeImage } from '../SafeImage';
+import { Button } from '../primitives/button/button';
 
 export interface ThoughtBodyProps {
   content?: string | null;
@@ -96,17 +97,19 @@ export function ThoughtBody({
           <p className="text-xs font-medium text-foreground text-center max-w-[280px] mb-3 leading-snug">
             {triggerWarning}
           </p>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               setIsRevealed(true);
             }}
-            className="px-3 py-1.5 bg-primary text-primary-foreground hover:opacity-90 text-[10px] font-bold rounded-lg transition-all cursor-pointer shadow-xs uppercase tracking-wider"
+            className="rounded-lg bg-primary px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground shadow-xs hover:bg-primary/90 hover:text-primary-foreground"
           >
             Afficher
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -140,12 +143,14 @@ function ImageGrid({
           <p className="text-xs text-muted-foreground">
             <strong className="text-foreground">ALT :</strong> {activeAlt}
           </p>
-          <button
+          <Button
+            type="button"
+            variant="link"
             onClick={() => setActiveAlt(null)}
-            className="text-xs text-muted-foreground hover:text-foreground font-bold"
+            className="text-xs font-bold text-muted-foreground hover:text-foreground"
           >
             ✕
-          </button>
+          </Button>
         </div>
       )}
 
@@ -170,17 +175,18 @@ function ImageGrid({
               className="object-cover transition-transform duration-500 group-hover/img:scale-[1.02]"
             />
             {item.altText && (
-              <button
+              <Button
                 type="button"
+                variant="link"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   setActiveAlt(activeAlt === item.altText ? null : item.altText);
                 }}
-                className="absolute bottom-2 left-2 z-10 rounded border border-background/20 bg-foreground/80 px-1.5 py-0.5 text-[10px] font-bold text-background backdrop-blur-xs transition-colors hover:bg-foreground"
+                className="absolute bottom-2 left-2 z-10 rounded border border-background/20 bg-foreground/80 px-1.5 py-0.5 text-[10px] font-bold text-background backdrop-blur-xs hover:bg-foreground hover:text-background"
               >
                 ALT
-              </button>
+              </Button>
             )}
           </div>
         ))}

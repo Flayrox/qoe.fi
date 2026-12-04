@@ -19,6 +19,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@qoe/utils';
 import type { TemplatePublisherContext } from '../templates/schema';
+import { Button } from '../primitives/button/button';
 
 export interface SidebarToggleIconProps {
   isOpen: boolean;
@@ -358,12 +359,13 @@ export function CraftSidebarDrawer({
                     // ⚠️ Sans `href`, le chapitre était un `<div tabIndex={0}>` :
                     // focalisable mais muet — Entrée et Espace ne faisaient
                     // rien. Un vrai bouton rend l'action atteignable.
-                    <button
+                    <Button
                       type="button"
+                      variant="link"
                       onMouseEnter={() => setHoveredItemId(item.id)}
                       onMouseLeave={() => setHoveredItemId(null)}
                       onClick={() => onSelectItem?.(item)}
-                      className="platform_link relative flex items-center gap-[10px] group cursor-pointer h-6 text-left"
+                      className="platform_link group relative h-6 justify-start gap-[10px] text-left text-inherit"
                       data-variant="secondary"
                       data-disabled="false"
                       data-active={isChapterActive ? 'true' : 'false'}
@@ -385,7 +387,7 @@ export function CraftSidebarDrawer({
                       >
                         {item.label}
                       </span>
-                    </button>
+                    </Button>
                   )}
 
                   {/* Sous-titres H2 de l'article actif (ex: 'Interactive examples' en orange) */}

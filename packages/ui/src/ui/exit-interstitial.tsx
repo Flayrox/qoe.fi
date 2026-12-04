@@ -10,6 +10,7 @@
 
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { ArrowUpRight, ArrowLeft } from 'lucide-react';
+import { Button } from '../primitives/button/button';
 
 interface ParsedUrlInfo {
   isValid: boolean;
@@ -112,21 +113,26 @@ export function ExitInterstitialModal({
 
         {/* Actions ergonomiques Apple : Annuler à gauche, Action à droite */}
         <div className="flex items-center justify-end gap-2 pt-1">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="md"
             onClick={onClose}
-            className="h-8 px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+            className="rounded-lg text-xs font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground"
           >
             Annuler
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="solid"
+            tone="neutral"
+            size="md"
             onClick={handleProceed}
-            className="h-8 px-3.5 rounded-lg text-xs font-medium bg-foreground text-background hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center gap-1 shadow-2xs cursor-pointer"
+            className="gap-1 rounded-lg text-xs font-medium shadow-2xs active:scale-[0.98]"
           >
             <span>Ouvrir</span>
-            <ArrowUpRight className="w-3 h-3 opacity-70" />
-          </button>
+            <ArrowUpRight className="size-3 opacity-70" />
+          </Button>
         </div>
       </div>
     </div>

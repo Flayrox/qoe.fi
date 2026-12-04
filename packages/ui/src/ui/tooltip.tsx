@@ -10,6 +10,7 @@ import {
   type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components';
 import { cn } from '@qoe/utils';
+import { Button } from '../primitives/button/button';
 
 /**
  * Délai par défaut des infobulles de l'arbre.
@@ -85,9 +86,16 @@ export function TooltipTrigger({
   ...props
 }: React.ComponentProps<'button'>) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className={className} {...props}>
+    <Button
+      type="button"
+      variant="link"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn('gap-0 text-inherit', className)}
+      {...props}
+    >
       {children}
-    </button>
+    </Button>
   );
 }
 

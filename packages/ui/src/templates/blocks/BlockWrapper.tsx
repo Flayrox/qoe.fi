@@ -8,6 +8,7 @@ import React from 'react';
 import { ArrowUp, ArrowDown, Trash2, EyeOff, GripVertical } from 'lucide-react';
 import type { BlockStyleProps, TemplateRenderContext } from '../schema';
 import { resolveBlockStyle } from '../style';
+import { IconButton } from '../../primitives/icon-button/icon-button';
 
 export interface BlockStyleBox {
   pt?: number;
@@ -179,40 +180,49 @@ export function BlockWrapper<TProps extends object = object>({
             >
               <GripVertical className="w-3.5 h-3.5" />
             </span>
-            <button
-              type="button"
+            <IconButton
+              label="Monter la section"
+              tooltip={false}
+              variant="ghost"
+              size="xs"
               title="Monter la section"
               onClick={(e) => {
                 e.stopPropagation();
                 onMoveBlock?.(id, 'up');
               }}
-              className="p-1 hover:text-foreground hover:bg-muted rounded transition-colors"
+              className="rounded p-1 hover:text-foreground [&_svg]:size-3.5"
             >
-              <ArrowUp className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
+              <ArrowUp />
+            </IconButton>
+            <IconButton
+              label="Descendre la section"
+              tooltip={false}
+              variant="ghost"
+              size="xs"
               title="Descendre la section"
               onClick={(e) => {
                 e.stopPropagation();
                 onMoveBlock?.(id, 'down');
               }}
-              className="p-1 hover:text-foreground hover:bg-muted rounded transition-colors"
+              className="rounded p-1 hover:text-foreground [&_svg]:size-3.5"
             >
-              <ArrowDown className="w-3.5 h-3.5" />
-            </button>
+              <ArrowDown />
+            </IconButton>
             {onDeleteBlock && (
-              <button
-                type="button"
+              <IconButton
+                label="Supprimer la section"
+                tooltip={false}
+                variant="ghost"
+                size="xs"
                 title="Supprimer la section"
                 onClick={(e) => {
                   e.stopPropagation();
                   onDeleteBlock(id);
                 }}
-                className="p-1 hover:text-destructive-text hover:bg-destructive/10 rounded transition-colors"
+                className="rounded p-1 hover:bg-destructive/10 hover:text-destructive-text [&_svg]:size-3.5"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+                <Trash2 />
+              </IconButton>
             )}
           </div>
         )}

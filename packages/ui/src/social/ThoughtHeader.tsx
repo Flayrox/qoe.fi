@@ -7,6 +7,7 @@ import { UserIdentity, resolvePublicHandle } from '../ui/UserIdentity';
 import { EntityActionMenu } from './EntityActionMenu';
 import { getThoughtUrl } from '@qoe/config';
 import { formatDate } from '@qoe/formatters';
+import { Button } from '../primitives/button/button';
 
 export interface ThoughtAuthor {
   id: string;
@@ -105,22 +106,23 @@ export function ThoughtHeader({
       <div className="flex items-center gap-2 shrink-0">
         {/* Contextual Follow Button */}
         {isFocus && currentUserId && currentUserId !== author.id && onFollowToggle && (
-          <button
+          <Button
             type="button"
+            variant={isFollowingAuthor ? 'soft' : 'solid'}
+            tone={isFollowingAuthor ? 'neutral' : 'brand'}
+            size="xs"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               onFollowToggle(e);
             }}
             className={cn(
-              'px-3 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer shadow-sm hover:scale-[1.02]',
-              isFollowingAuthor
-                ? 'bg-muted text-muted-foreground hover:bg-muted/80'
-                : 'bg-brand text-brand-foreground hover:bg-brand/90'
+              'rounded-full px-3 text-xs font-semibold shadow-sm hover:scale-[1.02]',
+              isFollowingAuthor && 'text-muted-foreground'
             )}
           >
             {isFollowingAuthor ? t`Abonné` : t`Suivre`}
-          </button>
+          </Button>
         )}
 
         <EntityActionMenu

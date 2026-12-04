@@ -31,6 +31,7 @@ import {
   type FeatureStatus,
 } from './feature-catalog';
 import { useFeatureAnnouncement } from './feature-interstitial';
+import { Button } from '../primitives/button/button';
 
 export type { FeatureStatus } from './feature-catalog';
 
@@ -114,8 +115,9 @@ export function UpcomingBadge({
   }
 
   return (
-    <button
+    <Button
       type="button"
+      variant="link"
       aria-haspopup="dialog"
       onClick={() => {
         if (onOpen) onOpen();
@@ -125,7 +127,7 @@ export function UpcomingBadge({
       {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
     >
       {content}
-    </button>
+    </Button>
   );
 }
 
@@ -245,13 +247,14 @@ export function FeatureTeaser({
             onOpen={canOpen ? openAnnouncement : undefined}
           />
           {canOpen && (
-            <button
+            <Button
               type="button"
+              variant="link"
               onClick={openAnnouncement}
-              className="text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded px-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/30"
+              className="rounded px-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
             >
               {localize({ fr: 'En savoir plus', en: 'Learn more' }, locale)}
-            </button>
+            </Button>
           )}
         </div>
       )}

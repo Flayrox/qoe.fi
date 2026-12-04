@@ -450,10 +450,11 @@ export function LoginFormBento({
                     )}
                   >
                     {methods.google && (
-                      <button
+                      <Button
                         type="button"
+                        variant="link"
                         onClick={() => handleOAuth('google')}
-                        className="w-full flex items-center p-1.5 rounded-2xl bg-muted/60 hover:bg-muted border border-border/80 transition-all group cursor-pointer"
+                        className="group w-full justify-start gap-0 rounded-2xl border border-border/80 bg-muted/60 p-1.5 hover:bg-muted"
                       >
                         <div className="w-9 h-9 bg-card rounded-xl flex items-center justify-center shadow-xs border border-border group-hover:scale-105 transition-transform shrink-0">
                           <svg className="w-4 h-4 text-card-foreground" viewBox="0 0 24 24">
@@ -483,14 +484,15 @@ export function LoginFormBento({
                             Google
                           </span>
                         </div>
-                      </button>
+                      </Button>
                     )}
 
                     {methods.apple && (
-                      <button
+                      <Button
                         type="button"
+                        variant="link"
                         onClick={() => handleOAuth('apple')}
-                        className="w-full flex items-center p-1.5 rounded-2xl bg-muted/60 hover:bg-muted border border-border/80 transition-all group cursor-pointer"
+                        className="group w-full justify-start gap-0 rounded-2xl border border-border/80 bg-muted/60 p-1.5 hover:bg-muted"
                       >
                         <div className="w-9 h-9 bg-card rounded-xl flex items-center justify-center shadow-xs border border-border group-hover:scale-105 transition-transform shrink-0">
                           <svg
@@ -506,7 +508,7 @@ export function LoginFormBento({
                             Apple
                           </span>
                         </div>
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -672,10 +674,12 @@ export function LoginFormBento({
 
                   {/* Démographie optionnelle — repliée par défaut pour zéro friction */}
                   <div className="rounded-xl border border-border/60 bg-muted/20">
-                    <button
+                    <Button
                       type="button"
+                      variant="link"
+                      block
                       onClick={() => setShowDemographics((v) => !v)}
-                      className="w-full flex items-center justify-between px-3 py-2.5 text-left transition-colors cursor-pointer hover:bg-muted/40"
+                      className="justify-between rounded-none px-3 py-2.5 text-left hover:bg-muted/40"
                       aria-expanded={showDemographics}
                     >
                       <span className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground">
@@ -687,7 +691,7 @@ export function LoginFormBento({
                           showDemographics && 'rotate-180'
                         )}
                       />
-                    </button>
+                    </Button>
 
                     {showDemographics && (
                       <div className="px-3 pb-3 pt-3 border-t border-border/60 space-y-3">
@@ -699,20 +703,18 @@ export function LoginFormBento({
                             {getGenderOptions().map((opt) => {
                               const selected = gender === opt.value;
                               return (
-                                <button
+                                <Button
                                   key={opt.value}
                                   type="button"
+                                  variant={selected ? 'soft' : 'outline'}
+                                  tone={selected ? 'brand' : 'neutral'}
+                                  size="sm"
                                   onClick={() => setGender(selected ? null : opt.value)}
                                   aria-pressed={selected}
-                                  className={cn(
-                                    'px-3 py-1.5 rounded-full border text-[11px] font-semibold transition-all cursor-pointer',
-                                    selected
-                                      ? 'bg-primary/10 border-primary text-primary'
-                                      : 'bg-muted/30 border-border text-muted-foreground hover:text-card-foreground'
-                                  )}
+                                  className="rounded-full px-3 text-[11px] font-semibold"
                                 >
                                   {opt.label}
-                                </button>
+                                </Button>
                               );
                             })}
                           </div>
@@ -726,20 +728,18 @@ export function LoginFormBento({
                             {getAgeRangeOptions().map((opt) => {
                               const selected = ageRange === opt.value;
                               return (
-                                <button
+                                <Button
                                   key={opt.value}
                                   type="button"
+                                  variant={selected ? 'soft' : 'outline'}
+                                  tone={selected ? 'brand' : 'neutral'}
+                                  size="sm"
                                   onClick={() => setAgeRange(selected ? null : opt.value)}
                                   aria-pressed={selected}
-                                  className={cn(
-                                    'px-3 py-1.5 rounded-full border text-[11px] font-semibold transition-all cursor-pointer',
-                                    selected
-                                      ? 'bg-primary/10 border-primary text-primary'
-                                      : 'bg-muted/30 border-border text-muted-foreground hover:text-card-foreground'
-                                  )}
+                                  className="rounded-full px-3 text-[11px] font-semibold"
                                 >
                                   {opt.label}
-                                </button>
+                                </Button>
                               );
                             })}
                           </div>
@@ -761,14 +761,15 @@ export function LoginFormBento({
                           />
                           <div className="flex flex-wrap gap-1 pt-1.5">
                             {PRONOUN_SUGGESTIONS.map((p) => (
-                              <button
+                              <Button
                                 key={p}
                                 type="button"
+                                variant="link"
                                 onClick={() => setPronouns(p)}
-                                className="px-2 py-0.5 rounded-md bg-muted/40 border border-border/60 text-[10px] text-muted-foreground hover:text-card-foreground transition-colors cursor-pointer"
+                                className="rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground hover:text-card-foreground"
                               >
                                 {p}
-                              </button>
+                              </Button>
                             ))}
                           </div>
                         </div>
@@ -811,8 +812,9 @@ export function LoginFormBento({
               {/* Toggle standard/magic auth mode */}
               {methods.magicLink && methods.password && (
                 <div className="text-center pt-1">
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
                     onClick={() => {
                       if (authMode === 'magic-link') {
                         setAuthMode('password');
@@ -820,12 +822,12 @@ export function LoginFormBento({
                         setAuthMode('magic-link');
                       }
                     }}
-                    className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground hover:text-card-foreground transition-colors cursor-pointer"
+                    className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground hover:text-card-foreground"
                   >
                     {authMode === 'magic-link'
                       ? t`Se connecter par mot de passe`
                       : t`Se connecter par lien magique`}
-                  </button>
+                  </Button>
                 </div>
               )}
             </motion.div>
@@ -836,18 +838,19 @@ export function LoginFormBento({
       {/* Footer Switch (masqué quand les inscriptions sont fermées, sauf invité) */}
       {methods.password && (!registrationsClosed || inviteAccepted) && (
         <div className="w-full flex items-center justify-between pt-4 border-t border-border/40 text-xs">
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={() => {
               setLocalError(null);
               setAuthMode(authMode === 'signup' ? 'magic-link' : 'signup');
             }}
-            className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground hover:text-card-foreground transition-colors cursor-pointer"
+            className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground hover:text-card-foreground"
           >
             {authMode === 'signup'
               ? t`Déjà un compte ? Connexion`
               : t`Pas encore de compte ? S'inscrire`}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -871,14 +874,17 @@ export function LoginFormBento({
               placeholder="vous@example.com"
               className="flex-1 min-w-0 bg-muted/40 border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
-            <button
+            <Button
               type="button"
+              variant="solid"
+              tone="brand"
+              size="md"
               disabled={inviteChecking || !inviteEmail.trim()}
               onClick={() => void checkInvite()}
-              className="shrink-0 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50 cursor-pointer"
+              className="shrink-0 rounded-lg text-sm font-semibold"
             >
               {inviteChecking ? t`Vérification…` : t`Vérifier`}
-            </button>
+            </Button>
           </div>
         </div>
       )}

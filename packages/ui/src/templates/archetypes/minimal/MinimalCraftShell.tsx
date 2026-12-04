@@ -26,6 +26,8 @@ import {
 import { MinimalDock } from './MinimalDock';
 import { SafeAvatar } from '../../../SafeAvatar';
 import { SafeImage } from '../../../SafeImage';
+import { Button } from '../../../primitives/button/button';
+import { IconButton } from '../../../primitives/icon-button/icon-button';
 import { ProfileHoverCard } from '../../../social/ProfileHoverCard';
 import { getMainAppUrl } from '@qoe/config';
 import type { TemplatePublisherContext, TemplateArticleItem } from '../../schema';
@@ -246,15 +248,17 @@ export function MinimalCraftShell({
               )}
 
               {showCraftIndex && (
-                <button
-                  type="button"
+                <IconButton
+                  label="Basculer la sidebar"
+                  tooltip={false}
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setIsSidebarOpen((prev) => !prev)}
-                  className="hover:bg-muted active:bg-muted/80 m-[-6px] cursor-pointer rounded-md p-1.5 transition-colors shrink-0"
-                  aria-label="Basculer la sidebar"
+                  className="m-[-6px] shrink-0 rounded-md [&_svg]:size-4"
                   title={isSidebarOpen ? 'Replier la sidebar' : 'Déplier la sidebar'}
                 >
                   <SidebarToggleIcon isOpen={isSidebarOpen} size={16} />
-                </button>
+                </IconButton>
               )}
 
               {isArticleMode && (
@@ -310,19 +314,17 @@ export function MinimalCraftShell({
               </a>
 
               {/* Partage */}
-              <button
-                type="button"
+              <IconButton
+                label="Partager"
+                tooltip={false}
+                variant="ghost"
+                size="sm"
                 onClick={handleShare}
-                className="hidden sm:inline-flex p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                className="hidden rounded-full sm:inline-flex [&_svg]:size-4"
                 title="Partager cette publication"
-                aria-label="Partager"
               >
-                {copiedShare ? (
-                  <Check className="w-4 h-4 text-primary" />
-                ) : (
-                  <Share2 className="w-4 h-4" />
-                )}
-              </button>
+                {copiedShare ? <Check className="text-primary" /> : <Share2 />}
+              </IconButton>
 
               {/* Bouton S'abonner (Pill plein coloré) */}
               {allowSupport && (
@@ -342,13 +344,14 @@ export function MinimalCraftShell({
               )}
 
               {/* Se connecter */}
-              <button
+              <Button
                 type="button"
+                variant="link"
                 onClick={handleLogin}
-                className="hidden sm:inline-block text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0 px-1 py-1.5"
+                className="hidden shrink-0 px-1 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:inline-flex"
               >
                 Se connecter
-              </button>
+              </Button>
             </div>
           </header>
 
@@ -408,11 +411,12 @@ export function MinimalCraftShell({
 
                   return (
                     <div key={item.id} className="relative shrink-0">
-                      <button
+                      <Button
                         type="button"
+                        variant="link"
                         onClick={() => setActiveDropdownCatId(isDropdownOpen ? null : item.id)}
                         className={cn(
-                          'flex items-center gap-1 text-xs sm:text-[13px] font-medium tracking-tight transition-colors select-none cursor-pointer',
+                          'select-none gap-1 text-xs font-medium tracking-tight sm:text-[13px]',
                           isActive
                             ? 'text-foreground font-semibold underline underline-offset-4 decoration-2 decoration-[var(--tenant-accent)]'
                             : isDropdownOpen
@@ -427,7 +431,7 @@ export function MinimalCraftShell({
                             isDropdownOpen && 'rotate-180'
                           )}
                         />
-                      </button>
+                      </Button>
 
                       {isDropdownOpen && (
                         <>

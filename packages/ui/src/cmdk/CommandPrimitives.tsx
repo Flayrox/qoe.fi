@@ -6,6 +6,7 @@ import { Command } from 'cmdk';
 import { Search } from 'lucide-react';
 
 import { Dialog, DialogContent } from '../primitives/dialog/dialog';
+import { Button } from '../primitives/button/button';
 
 interface CmdKDialogProps {
   open: boolean;
@@ -75,13 +76,14 @@ export function CmdKInput({ value, onValueChange, placeholder, onEscape }: CmdKI
         className="flex-1 text-sm bg-transparent border-none outline-none text-foreground placeholder:text-muted-foreground/60"
       />
       {onEscape && (
-        <button
+        <Button
           type="button"
+          variant="link"
           onClick={onEscape}
-          className="text-[10px] font-sans font-medium border border-border/50 rounded px-1.5 py-0.5 text-muted-foreground bg-muted/60 hover:bg-muted transition-colors cursor-pointer shrink-0"
+          className="shrink-0 rounded border border-border/50 bg-muted/60 px-1.5 py-0.5 text-[10px] font-sans font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           Échap
-        </button>
+        </Button>
       )}
     </div>
   );

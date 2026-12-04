@@ -14,6 +14,8 @@ import { Pipette, RotateCcw, Check } from 'lucide-react';
 import { cn } from '@qoe/utils';
 import { parseHexColor, normalizeHexColor } from '@qoe/theme';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
+import { Button } from '../primitives/button/button';
+import { IconButton } from '../primitives/icon-button/icon-button';
 
 export interface ColorPreset {
   name: string;
@@ -476,28 +478,34 @@ export function ColorPicker({
             </div>
 
             {hasEyeDropper && (
-              <button
-                type="button"
+              <IconButton
+                label="Prélever une couleur à l'écran"
+                tooltip={false}
+                variant="outline"
+                size="sm"
                 onClick={handleEyeDropper}
                 title="Prélever une couleur à l'écran"
-                className="p-1.5 rounded-lg border border-border/50 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0"
+                className="shrink-0 rounded-lg border-border/50 text-muted-foreground hover:bg-muted/40 hover:text-foreground [&_svg]:size-3.5"
               >
-                <Pipette className="w-3.5 h-3.5" />
-              </button>
+                <Pipette />
+              </IconButton>
             )}
 
             {allowClear && normalizedValue && (
-              <button
-                type="button"
+              <IconButton
+                label="Rétablir la couleur par défaut"
+                tooltip={false}
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   onChange(null);
                   setHexInput('');
                 }}
                 title="Rétablir la couleur par défaut"
-                className="p-1.5 rounded-lg border border-border/50 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0"
+                className="shrink-0 rounded-lg border-border/50 text-muted-foreground hover:bg-muted/40 hover:text-foreground [&_svg]:size-3.5"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
+                <RotateCcw />
+              </IconButton>
             )}
           </div>
 
@@ -511,9 +519,11 @@ export function ColorPicker({
                 {presets.map((preset) => {
                   const isSelected = normalizedValue?.toLowerCase() === preset.hex.toLowerCase();
                   return (
-                    <button
+                    <Button
                       key={preset.hex}
                       type="button"
+                      variant="link"
+                      aria-label={`${preset.name} (${preset.hex})`}
                       onClick={() => {
                         const hex = normalizeHexColor(preset.hex);
                         if (hex) {
@@ -524,7 +534,7 @@ export function ColorPicker({
                       }}
                       title={`${preset.name} (${preset.hex})`}
                       className={cn(
-                        'h-6 rounded-md border transition-all cursor-pointer flex items-center justify-center relative shadow-2xs',
+                        'h-6 justify-center rounded-md border shadow-2xs [&_svg]:size-3',
                         isSelected
                           ? 'border-foreground scale-105 shadow-xs ring-1 ring-foreground/40'
                           : 'border-border/60 hover:scale-102 hover:border-foreground/50'
@@ -542,7 +552,7 @@ export function ColorPicker({
                           )}
                         />
                       )}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

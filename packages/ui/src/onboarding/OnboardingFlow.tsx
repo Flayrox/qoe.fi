@@ -332,10 +332,12 @@ export function OnboardingFlow({
                               : 'bg-muted/40 border-border/60 hover:bg-muted/70'
                           )}
                         >
-                          <button
+                          <Button
                             type="button"
+                            variant="link"
+                            block
                             onClick={() => handleToggleMacro(cat)}
-                            className="p-3.5 text-left flex items-center justify-between w-full cursor-pointer"
+                            className="justify-between gap-0 p-3.5 text-left"
                           >
                             <div className="flex items-center gap-2.5">
                               {getCategoryIcon(cat.icon)}
@@ -360,7 +362,7 @@ export function OnboardingFlow({
                             >
                               {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                             </div>
-                          </button>
+                          </Button>
 
                           {/* Subtopics directly expanding within the parent category card */}
                           <AnimatePresence>
@@ -380,25 +382,23 @@ export function OnboardingFlow({
                                   {cat.subtopics.map((sub) => {
                                     const isSubSelected = selectedSubtopics.includes(sub.id);
                                     return (
-                                      <button
+                                      <Button
                                         key={sub.id}
                                         type="button"
+                                        variant={isSubSelected ? 'solid' : 'outline'}
+                                        tone="neutral"
+                                        size="xs"
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           handleToggleSubtopic(sub.id);
                                         }}
-                                        className={cn(
-                                          'px-2.5 py-1 rounded-full text-[11px] font-sans transition-all flex items-center gap-1 border cursor-pointer',
-                                          isSubSelected
-                                            ? 'bg-foreground text-background border-foreground font-medium shadow-xs'
-                                            : 'bg-card text-muted-foreground border-border/80 hover:text-foreground hover:border-foreground/40'
-                                        )}
+                                        className="gap-1 rounded-full px-2.5 text-[11px] font-sans [&_svg]:size-2.5"
                                       >
                                         <span>{sub.name}</span>
                                         {isSubSelected && (
                                           <Check className="w-2.5 h-2.5 stroke-[3]" />
                                         )}
-                                      </button>
+                                      </Button>
                                     );
                                   })}
                                 </div>
@@ -507,12 +507,13 @@ export function OnboardingFlow({
                       {POPULAR_MUTED_SUGGESTIONS.map((suggestion) => {
                         const isMuted = mutedWords.includes(suggestion);
                         return (
-                          <button
+                          <Button
                             key={suggestion}
                             type="button"
+                            variant="link"
                             onClick={() => handleToggleMutedWord(suggestion)}
                             className={cn(
-                              'px-3 py-1.5 rounded-full text-xs border transition-all flex items-center gap-1.5',
+                              'gap-1.5 rounded-full border px-3 py-1.5 text-xs [&_svg]:size-3',
                               isMuted
                                 ? 'bg-destructive/15 border-destructive text-destructive-text font-medium'
                                 : 'bg-muted/40 border-border/60 text-muted-foreground hover:text-foreground'
@@ -521,7 +522,7 @@ export function OnboardingFlow({
                             <EyeOff className="w-3 h-3" />
                             <span>{suggestion}</span>
                             {isMuted && <Check className="w-3 h-3 stroke-[3]" />}
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
@@ -560,19 +561,20 @@ export function OnboardingFlow({
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                       {getAgeRangeOptions().map((opt) => (
-                        <button
+                        <Button
                           key={opt.value}
                           type="button"
+                          variant="link"
                           onClick={() => setAgeRange(opt.value)}
                           className={cn(
-                            'p-2 rounded-xl text-xs border transition-all truncate text-center',
+                            'justify-center truncate rounded-xl border p-2 text-center text-xs',
                             ageRange === opt.value
                               ? 'bg-foreground text-background border-foreground font-medium'
                               : 'bg-muted/40 border-border/60 text-muted-foreground hover:text-foreground'
                           )}
                         >
                           {opt.label}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>
@@ -583,19 +585,20 @@ export function OnboardingFlow({
                     </label>
                     <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                       {getGenderOptions().map((opt) => (
-                        <button
+                        <Button
                           key={opt.value}
                           type="button"
+                          variant="link"
                           onClick={() => setGender(opt.value)}
                           className={cn(
-                            'p-2 rounded-xl text-xs border transition-all truncate text-center',
+                            'justify-center truncate rounded-xl border p-2 text-center text-xs',
                             gender === opt.value
                               ? 'bg-foreground text-background border-foreground font-medium'
                               : 'bg-muted/40 border-border/60 text-muted-foreground hover:text-foreground'
                           )}
                         >
                           {opt.label}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>
@@ -623,12 +626,13 @@ export function OnboardingFlow({
                       {READING_LANGUAGE_OPTIONS.map((lang) => {
                         const selected = hasReadingLanguage(readingLanguages, lang.code);
                         return (
-                          <button
+                          <Button
                             key={lang.code}
                             type="button"
+                            variant="link"
                             onClick={() => handleToggleReadingLanguage(lang.code)}
                             className={cn(
-                              'flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs transition-all',
+                              'gap-1 rounded-full border px-3 py-1.5 text-xs [&_svg]:size-3',
                               selected
                                 ? 'border-foreground bg-foreground font-medium text-background'
                                 : 'border-border/60 bg-muted/40 text-muted-foreground hover:text-foreground'
@@ -636,7 +640,7 @@ export function OnboardingFlow({
                           >
                             {selected && <Check className="h-3 w-3 stroke-[3]" />}
                             {lang.label()}
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>

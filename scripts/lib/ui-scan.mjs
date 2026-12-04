@@ -372,9 +372,16 @@ export function measure(rawSources) {
 
 /** Dette HTML des composants partagés (hors primitives). */
 export function measureShared() {
+  // Un `<button>` cité dans un commentaire n'est pas un bouton rendu.
+  const withoutComments = (code) =>
+    code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const sources = sharedSources.map((source) => ({
+    ...source,
+    code: withoutComments(source.code),
+  }));
   return {
-    sharedRawButtons: countAllMatching(sharedSources, /<button/g),
-    sharedRawButtonFiles: countFilesMatching(sharedSources, /<button/g),
+    sharedRawButtons: countAllMatching(sources, /<button/g),
+    sharedRawButtonFiles: countFilesMatching(sources, /<button/g),
   };
 }
 

@@ -17,6 +17,7 @@ import { toggleLikePostAction, toggleRepostPostAction } from '@qoe/sdk/actions/f
 import { updateArticleShadow, withShadowMutation } from '@qoe/sdk';
 import { t } from '@lingui/core/macro';
 import { AuthModalContext } from '../../auth/AuthModalContext';
+import { Button } from '../../primitives/button/button';
 
 export interface ArticleEngagementBarProps {
   articleId?: string;
@@ -397,8 +398,9 @@ export function ArticleEngagementBar({
   const actionButtons = (
     <>
       {/* Like */}
-      <button
+      <Button
         type="button"
+        variant="link"
         onClick={handleLike}
         className={cn(
           'group/btn flex items-center gap-1.5 rounded-full px-2 py-1 transition-all border border-transparent font-medium',
@@ -417,11 +419,12 @@ export function ArticleEngagementBar({
           )}
         />
         {renderCount(likes)}
-      </button>
+      </Button>
 
       {/* Commentaires */}
-      <button
+      <Button
         type="button"
+        variant="link"
         onClick={handleComment}
         className={cn(
           'group/btn flex items-center gap-1.5 rounded-full px-2 py-1 hover:text-foreground hover:bg-muted/60 transition-all font-medium border border-transparent',
@@ -432,12 +435,13 @@ export function ArticleEngagementBar({
       >
         <MessageSquare className={isSmall ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
         {renderCount(comments)}
-      </button>
+      </Button>
 
       {/* Republier avec Popover (Republier sur mon profil vs Citer la publication) */}
       <div className="relative group/btn" ref={repostContainerRef}>
-        <button
+        <Button
           type="button"
+          variant="link"
           onClick={handleRepostButtonClick}
           className={cn(
             'group/btn flex items-center gap-1.5 rounded-full px-2 py-1 transition-all border font-medium',
@@ -457,16 +461,18 @@ export function ArticleEngagementBar({
             className={cn(isSmall ? 'w-3.5 h-3.5' : 'w-4 h-4', isReposted ? 'text-primary' : '')}
           />
           {renderCount(reposts)}
-        </button>
+        </Button>
 
         {/* Menu Popover de Republication (choix entre repost direct et citation) */}
         {isRepostOpen && (
           <div className="absolute left-0 top-full mt-2 w-56 rounded-[4px] bg-card/95 backdrop-blur-xl border border-border/60 shadow-xl p-1.5 z-50 flex flex-col text-sm animate-in fade-in-0 zoom-in-95 font-sans">
             {/* 1. Republier directement */}
-            <button
+            <Button
               type="button"
+              variant="link"
+              block
               onClick={handleDirectRepost}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm font-medium text-foreground hover:bg-muted/80 rounded-[3px] transition-colors cursor-pointer text-left"
+              className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
             >
               <Repeat
                 className={cn(
@@ -482,13 +488,15 @@ export function ArticleEngagementBar({
                   {isReposted ? t`Retirer du fil` : t`Partage direct dans le fil`}
                 </span>
               </div>
-            </button>
+            </Button>
 
             {/* 2. Citer la publication */}
-            <button
+            <Button
               type="button"
+              variant="link"
+              block
               onClick={handleQuoteRepost}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm font-medium text-foreground hover:bg-muted/80 rounded-[3px] transition-colors cursor-pointer text-left"
+              className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
             >
               <Quote className="w-4 h-4 text-primary shrink-0" />
               <div className="flex flex-col">
@@ -497,7 +505,7 @@ export function ArticleEngagementBar({
                   {t`Ajouter une note ou réflexion`}
                 </span>
               </div>
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -506,8 +514,9 @@ export function ArticleEngagementBar({
 
   const shareButton = (
     <div className="relative group/btn" ref={shareContainerRef}>
-      <button
+      <Button
         type="button"
+        variant="link"
         onClick={() => {
           if (onShareClick) {
             onShareClick();
@@ -529,16 +538,18 @@ export function ArticleEngagementBar({
       >
         <Share2 className={isSmall ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
         {showShareText && <span>{t`Partager`}</span>}
-      </button>
+      </Button>
 
       {/* Popover Menu Déroulant de Partage */}
       {isShareOpen && (
         <div className="absolute right-0 top-full mt-2 w-56 rounded-[4px] bg-card/95 backdrop-blur-xl border border-border/60 shadow-xl p-1.5 z-50 flex flex-col text-sm animate-in fade-in-0 zoom-in-95">
           {/* Copier le lien */}
-          <button
+          <Button
             type="button"
+            variant="link"
+            block
             onClick={handleCopyLink}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm font-medium text-foreground hover:bg-muted/80 rounded-[3px] transition-colors cursor-pointer text-left"
+            className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
           >
             {copied ? (
               <>
@@ -551,60 +562,70 @@ export function ArticleEngagementBar({
                 <span>{t`Copier le lien`}</span>
               </>
             )}
-          </button>
+          </Button>
 
           {/* Envoyer par e-mail */}
-          <button
+          <Button
             type="button"
+            variant="link"
+            block
             onClick={handleEmailShare}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm font-medium text-foreground hover:bg-muted/80 rounded-[3px] transition-colors cursor-pointer text-left"
+            className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
           >
             <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
             <span>{t`Envoyer par e-mail`}</span>
-          </button>
+          </Button>
 
           {/* Séparateur */}
           <div className="h-px bg-border/40 my-1 mx-2" />
 
           {/* Partager sur Facebook */}
-          <button
+          <Button
             type="button"
+            variant="link"
+            block
             onClick={handleSocialShare('facebook')}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm font-medium text-foreground hover:bg-muted/80 rounded-[3px] transition-colors cursor-pointer text-left"
+            className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
           >
             <FacebookIcon className="w-4 h-4 text-muted-foreground shrink-0" />
             <span>{t`Partager sur Facebook`}</span>
-          </button>
+          </Button>
 
           {/* Partager sur LinkedIn */}
-          <button
+          <Button
             type="button"
+            variant="link"
+            block
             onClick={handleSocialShare('linkedin')}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm font-medium text-foreground hover:bg-muted/80 rounded-[3px] transition-colors cursor-pointer text-left"
+            className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
           >
             <LinkedinIcon className="w-4 h-4 text-muted-foreground shrink-0" />
             <span>{t`Partager sur LinkedIn`}</span>
-          </button>
+          </Button>
 
           {/* Partager sur X */}
-          <button
+          <Button
             type="button"
+            variant="link"
+            block
             onClick={handleSocialShare('x')}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm font-medium text-foreground hover:bg-muted/80 rounded-[3px] transition-colors cursor-pointer text-left"
+            className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
           >
             <XTwitterIcon className="w-4 h-4 text-muted-foreground shrink-0" />
             <span>{t`Partager sur X`}</span>
-          </button>
+          </Button>
 
           {/* Partager sur Bluesky */}
-          <button
+          <Button
             type="button"
+            variant="link"
+            block
             onClick={handleSocialShare('bluesky')}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm font-medium text-foreground hover:bg-muted/80 rounded-[3px] transition-colors cursor-pointer text-left"
+            className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
           >
             <BlueskyIcon className="w-4 h-4 text-muted-foreground shrink-0" />
             <span>{t`Partager sur Bluesky`}</span>
-          </button>
+          </Button>
         </div>
       )}
     </div>

@@ -7,6 +7,7 @@ import { t } from '@lingui/core/macro';
 
 import { Dialog, DialogContent } from '../primitives/dialog/dialog';
 import { OnboardingFlow, type OnboardingFlowProps } from './OnboardingFlow';
+import { IconButton } from '../primitives/icon-button/icon-button';
 
 export interface OnboardingModalProps extends OnboardingFlowProps {
   open: boolean;
@@ -51,14 +52,16 @@ export function OnboardingModal({
         className="w-full gap-0 overflow-y-auto p-0 sm:max-w-5xl sm:p-0"
       >
         {dismissible && (
-          <button
-            type="button"
+          <IconButton
+            label={t`Fermer`}
+            tooltip={false}
+            variant="outline"
+            size="lg"
             onClick={() => onOpenChange?.(false)}
-            className="absolute top-3 right-3 z-20 rounded-full border border-border bg-card p-2.5 text-card-foreground shadow-xl transition-all hover:scale-105 active:scale-95 cursor-pointer"
-            aria-label={t`Fermer`}
+            className="absolute top-3 right-3 z-20 rounded-full border-border bg-card text-card-foreground shadow-xl hover:scale-105 active:scale-95 [&_svg]:size-4"
           >
-            <X className="w-4 h-4" aria-hidden />
-          </button>
+            <X aria-hidden />
+          </IconButton>
         )}
 
         <OnboardingFlow

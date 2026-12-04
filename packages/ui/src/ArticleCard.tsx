@@ -32,6 +32,8 @@ import { ProfileHoverCard } from './social/ProfileHoverCard';
 import { EntityActionMenu } from './social/EntityActionMenu';
 import { t } from '@lingui/core/macro';
 import { formatDate } from '@qoe/formatters';
+import { Button } from './primitives/button/button';
+import { IconButton } from './primitives/icon-button/icon-button';
 
 export type ArticleCardArticle = Omit<
   FeedArticleDTO,
@@ -795,15 +797,13 @@ export function ArticleCard({
 
           {showFeedFollowControls ? (
             <div className="flex shrink-0 items-center gap-1.5">
-              <button
+              <Button
                 type="button"
+                variant={followed ? 'soft' : 'solid'}
+                tone={followed ? 'neutral' : 'brand'}
+                size="xs"
                 onClick={toggleFollow}
-                className={cn(
-                  'flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer',
-                  followed
-                    ? 'bg-muted/80 text-foreground hover:bg-muted dark:bg-white/20 dark:text-white dark:hover:bg-white/30'
-                    : 'bg-primary text-primary-foreground hover:bg-primary/90'
-                )}
+                className="gap-1.5 rounded-full px-3 text-[11px] font-semibold"
               >
                 {followed ? (
                   <UserCheck className="h-3.5 w-3.5" />
@@ -811,7 +811,7 @@ export function ArticleCard({
                   <UserPlus className="h-3.5 w-3.5" />
                 )}
                 <span>{followed ? t`Abonné` : t`Suivre`}</span>
-              </button>
+              </Button>
 
               {onHideArticle && (
                 <EntityActionMenu
@@ -844,13 +844,16 @@ export function ArticleCard({
             </div>
           ) : (
             !isPreview && (
-              <button
+              <Button
                 type="button"
+                variant="soft"
+                tone="neutral"
+                size="xs"
                 onClick={openProfile}
-                className="shrink-0 px-3 py-1 rounded-full bg-muted/80 hover:bg-muted text-foreground dark:bg-white/20 dark:hover:bg-white/30 dark:text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                className="shrink-0 rounded-full px-3 text-[11px] font-semibold"
               >
                 {t`Profil`}
-              </button>
+              </Button>
             )
           )}
         </div>
@@ -915,18 +918,20 @@ export function ArticleCard({
         <div className="flex shrink-0 items-center gap-1">
           {!isPreview && (
             <>
-              <button
+              <Button
                 type="button"
+                variant="link"
                 onClick={toggleLike}
                 className={cn(
-                  'flex items-center gap-1 rounded-full p-1.5 hover:bg-muted transition-colors cursor-pointer',
+                  'gap-1 rounded-full p-1.5 hover:bg-muted [&_svg]:size-4',
                   liked && 'text-primary'
                 )}
                 title={t`Aimer`}
+                aria-label={t`Aimer`}
               >
                 <Heart className={cn('h-4 w-4', liked && 'fill-current')} />
                 {likesCount > 0 && <span>{likesCount}</span>}
-              </button>
+              </Button>
               <RepostPopover
                 reposted={reposted}
                 repostsCount={repostsCount}
@@ -937,29 +942,31 @@ export function ArticleCard({
                 iconClass="h-4 w-4"
                 textClass="text-xs"
               />
-              <button
-                type="button"
+              <IconButton
+                label={t`Commenter`}
+                tooltip={false}
+                variant="ghost"
+                size="sm"
                 onClick={() => onOpenPost?.(article.id)}
-                className="rounded-full p-1.5 hover:bg-muted transition-colors cursor-pointer"
+                className="rounded-full [&_svg]:size-4"
                 title={t`Commenter`}
               >
-                <MessageSquare className="h-4 w-4" />
-              </button>
+                <MessageSquare />
+              </IconButton>
             </>
           )}
           {handleBookmarkToggle && (
-            <button
-              type="button"
+            <IconButton
+              label={t`Mettre en signet`}
+              tooltip={false}
+              variant="ghost"
+              size="sm"
               onClick={toggleBookmark}
-              className="rounded-full p-1.5 hover:bg-muted transition-colors cursor-pointer"
+              className="rounded-full [&_svg]:size-4"
               title={t`Mettre en signet`}
             >
-              {bookmarked ? (
-                <BookMarked className="h-4 w-4 fill-current text-primary" />
-              ) : (
-                <Bookmark className="h-4 w-4" />
-              )}
-            </button>
+              {bookmarked ? <BookMarked className="fill-current text-primary" /> : <Bookmark />}
+            </IconButton>
           )}
           <a
             href={url}
