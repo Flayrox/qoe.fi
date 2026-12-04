@@ -150,7 +150,7 @@ export function RecommendationModal({
           </header>
 
           {/* List of Recommended Publishers */}
-          <div className="space-y-3 divide-y divide-border/40 overflow-y-auto p-6">
+          <div className="space-y-3 overflow-y-auto p-6">
             {recommendations.map((rec) => {
               const isChecked = selectedIds.has(rec.id);
               const avatar = rec.logoUrl || rec.authorAvatarUrl;
@@ -211,7 +211,7 @@ export function RecommendationModal({
                   {/* État de sélection : décoratif, `aria-checked` porte la vérité. */}
                   <div
                     aria-hidden
-                    className={`mt-1 h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border transition-all inline-flex ${
+                    className={`mt-1 h-6 w-6 shrink-0 flex items-center justify-center rounded-full border transition-all ${
                       isChecked
                         ? 'border-foreground bg-foreground text-background dark:border-white dark:bg-white dark:text-black'
                         : 'border-muted-foreground/40 bg-transparent'

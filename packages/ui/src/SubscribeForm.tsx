@@ -6,6 +6,7 @@ import { subscribeToNewsletterAction } from '@qoe/sdk/actions/tenant';
 import { createClient } from '@qoe/supabase/client';
 import { getMainAppUrl } from '@qoe/config';
 import { Check, ChevronDown, Loader2, Mail, Sparkles } from 'lucide-react';
+import { cn } from '@qoe/utils';
 import { RecommendationModal, type RecommendedPublisher } from './RecommendationModal';
 
 export interface SubscribeFormProps {
@@ -153,7 +154,7 @@ export function SubscribeForm({
 
   if (status === 'success') {
     return (
-      <div className={`w-full max-w-md mx-auto ${className}`}>
+      <div className={cn('w-full max-w-md mx-auto', className)}>
         {recommendations.length > 0 && (
           <RecommendationModal
             isOpen={showModal}
@@ -197,7 +198,7 @@ export function SubscribeForm({
   const isOneClickMode = Boolean(connectedEmail && !isOtherEmailMode);
 
   return (
-    <div className={`w-full max-w-md font-[family:inherit] ${className}`}>
+    <div className={cn('w-full max-w-md mx-auto font-[family:inherit]', className)}>
       {isOneClickMode ? (
         <div className="relative" ref={dropdownRef}>
           <div
@@ -279,10 +280,10 @@ export function SubscribeForm({
           {/* Dropdown Menu */}
           {isDropdownOpen && (
             <div
-              className={`absolute right-0 top-full mt-2 w-full sm:w-72 bg-popover text-popover-foreground border border-border/60 rounded-xl shadow-xl p-1.5 z-50 text-left ${
+              className={`absolute right-0 top-full mt-2 w-full sm:w-72 text-popover-foreground p-1.5 z-50 text-left ${
                 isBrutalist
                   ? 'border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] bg-background'
-                  : ''
+                  : 'bg-popover border border-border/60 rounded-xl shadow-xl'
               }`}
             >
               <button
@@ -322,13 +323,15 @@ export function SubscribeForm({
           <a
             href={qoefiSubscribeUrl}
             className={`w-full font-semibold font-[family:inherit] transition-all flex items-center justify-center gap-2.5 cursor-pointer no-underline ${
-              size === 'compact' ? 'h-10 px-3.5 text-xs' : 'h-12 px-5 text-sm sm:text-base'
+              size === 'compact' ? 'h-10 px-3.5 text-xs' : 'h-13 px-5 text-sm sm:text-base'
             } ${
               isBrutalist
-                ? 'border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] uppercase tracking-wider bg-background text-foreground hover:bg-muted'
-                : accentColor
-                  ? 'text-white shadow-xs hover:opacity-95'
-                  : 'bg-foreground text-background shadow-xs hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90 rounded-xl'
+                ? 'border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] uppercase tracking-wider bg-background text-foreground hover:bg-muted'
+                : `${size === 'compact' ? 'rounded-lg' : 'rounded-xl'} ${
+                    accentColor
+                      ? 'text-white shadow-xs hover:opacity-95'
+                      : 'bg-foreground text-background shadow-xs hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
+                  }`
             }`}
             style={!isBrutalist && accentColor ? { backgroundColor: accentColor } : undefined}
           >
@@ -370,7 +373,7 @@ export function SubscribeForm({
                   size === 'compact'
                     ? 'h-10 px-4 text-sm rounded-lg shadow-2xs whitespace-nowrap'
                     : isBrutalist
-                      ? 'h-13 px-7 text-base border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] uppercase tracking-wider'
+                      ? 'h-13 px-7 text-base border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] uppercase tracking-wider'
                       : 'h-13 px-7 text-base rounded-xl shadow-xs'
                 } ${
                   accentColor
@@ -414,11 +417,12 @@ export function SubscribeForm({
             <button
               type="submit"
               disabled={disabled || status === 'loading'}
+              aria-busy={status === 'loading'}
               className={`font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 ${
                 size === 'compact'
                   ? 'h-10 px-4 text-sm rounded-lg shadow-2xs whitespace-nowrap'
                   : isBrutalist
-                    ? 'h-13 px-7 text-base border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] uppercase tracking-wider'
+                    ? 'h-13 px-7 text-base border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] uppercase tracking-wider'
                     : 'h-13 px-7 text-base rounded-xl shadow-xs'
               } ${
                 accentColor
@@ -428,7 +432,10 @@ export function SubscribeForm({
               style={accentColor ? { backgroundColor: accentColor } : undefined}
             >
               {status === 'loading' ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
+                  <span className="sr-only">{buttonText || t`S'abonner`}</span>
+                </>
               ) : (
                 buttonText || t`S'abonner`
               )}
