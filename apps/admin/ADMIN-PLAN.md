@@ -25,8 +25,8 @@ Contraintes non négociables :
   charger ses données. Le layout garde aussi (`x-admin-pathname` → `navItemForPath`).
 - **Aucune écriture métier directe depuis Next.js/Supabase** hors session/auth.
   Toute mutation passe par une route Go avec capacité.
-- L'audit des mutations doit être **toujours écrit** (le flag ne sert qu'au mode
-  verbeux) — _pas encore fait, voir lot C_.
+- L'audit des mutations est **toujours écrit** (le flag ne sert qu'au mode
+  verbeux) — _fait (lot C4)_.
 - Pas de police à chasse fixe, pas d'emoji d'interface, pas de toast de succès :
   statut inline (`Audité · à 16:04:22`).
 - Un seul accent `#EE4B2B`, réservé aux actions, jamais aux titres.

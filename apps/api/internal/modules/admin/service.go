@@ -66,7 +66,7 @@ func NewService(pool *pgxpool.Pool) *Service {
 	return &Service{pool: pool, q: db.New(pool)}
 }
 
-// SetFlags branche le service feature flags (gating du journal d'audit).
+// SetFlags branche le service feature flags (ex. flags.AuthzEnforce).
 func (s *Service) SetFlags(f *flags.Service) {
 	s.flags = f
 }

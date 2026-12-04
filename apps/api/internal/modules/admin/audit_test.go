@@ -9,6 +9,9 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+
+	"github.com/google/uuid"
+	db "github.com/qoefi/api/internal/database"
 )
 
 func setAuditFlag(t *testing.T, ctx context.Context, enabled bool) {
@@ -172,5 +175,43 @@ func TestAuditLog_ForbiddenForNonSuperadmin(t *testing.T) {
 
 	if _, err := svc.ListAuditLogs(ctx, adminCreator, 10); err != errForbidden {
 		t.Fatalf("ListAuditLogs(creator) = %v, attendu errForbidden", err)
+	}
+}
+
+type auditStubQuerier struct {
+	adminQuerier
+	inserted []db.InsertAdminAuditLogParams
+}
+
+func (q *auditStubQuerier) InsertAdminAuditLog(_ context.Context, arg db.InsertAdminAuditLogParams) error {
+	q.inserted = append(q.inserted, arg)
+	return nil
+}
+
+// TestLogAudit_UnconditionalWithoutDB vérifie sans base de données que
+// logAudit écrit systématiquement dans AdminAuditLog même sans service de
+// feature flags branché (aucun gating sur admin-audit-log).
+func TestLogAudit_UnconditionalWithoutDB(t *testing.T) {
+	stub := &auditStubQuerier{}
+	svc := &Service{q: stub}
+	actorID := uuid.NewString()
+
+	svc.logAudit(context.Background(), actorID, "moderation.update", "user", "target-42", map[string]any{
+		"suspended": true,
+	})
+
+	if len(stub.inserted) != 1 {
+		t.Fatalf("InsertAdminAuditLog appelé %d fois, attendu 1", len(stub.inserted))
+	}
+	got := stub.inserted[0]
+	if got.Action != "moderation.update" || got.TargetType != "user" {
+		t.Fatalf("action/targetType inattendus : %+v", got)
+	}
+	if !got.TargetId.Valid || got.TargetId.String != "target-42" {
+		t.Fatalf("targetId = %+v, attendu target-42", got.TargetId)
+	}
+	var meta map[string]bool
+	if err := json.Unmarshal([]byte(got.Column5), &meta); err != nil || !meta["suspended"] {
+		t.Fatalf("metadata = %q (err=%v)", got.Column5, err)
 	}
 }
