@@ -27,6 +27,12 @@ describe('PersonCard', () => {
     expect(html).toContain('The Rose Period');
     expect(html).toContain('S&#x27;abonner');
     expect(html).toContain('Message');
+    // Le profil vit sur `/{pseudo}` : `/@pseudo` n'est pas une route du Core.
+    expect(html).toContain('href="/roseflorence"');
+    expect(html).toContain('href="/messages"');
+    expect(html).not.toContain('/@');
+    // Le handle suit le nom sans créer un second arrêt de tabulation.
+    expect(html).toContain('tabindex="-1"');
     expect(html).toContain('max-w-[320px]');
     expect(html).toContain('rounded-[8px]');
   });

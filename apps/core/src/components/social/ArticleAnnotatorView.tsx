@@ -51,13 +51,7 @@ import {
 import { SimilarArticlesSection } from './SimilarArticlesSection';
 import { ArticleSummary } from './ArticleSummary';
 import { useArticleReadingTracker } from '@qoe/analytics';
-import {
-  SubscribeForm,
-  SafeAvatar,
-  UserIdentity,
-  useAuthModal,
-  useFeatureAnnouncement,
-} from '@qoe/ui';
+import { SubscribeForm, SafeAvatar, useAuthModal, useFeatureAnnouncement } from '@qoe/ui';
 import {
   ReadingPreferencesProvider,
   useReadingPreferences,
@@ -68,6 +62,7 @@ import {
   formatBionicHtml,
 } from '@qoe/ui/reader';
 import { cn } from '@qoe/utils';
+import { UserIdentity } from '@qoe/ui/ui/UserIdentity';
 import { niceDateShort } from '@qoe/formatters';
 import { toast } from '@qoe/ui/toast';
 import { getArticleUrl } from '@qoe/config';
@@ -737,127 +732,136 @@ function ArticleAnnotatorViewInner({
         )}
 
         {/* 3. EN-TÊTE AUTEUR ENRICHI & BARRE D'OUTILS DE LECTURE */}
-        <div className="flex flex-wrap items-center justify-between gap-4 py-3 border-b border-border/20">
-          <div className="min-w-0 flex-1 leading-tight">
-            <UserIdentity
-              user={bylineIdentity}
-              size="lg"
-              handle="below"
-              interactive="preview"
-              onOpenProfile={onOpenProfile}
-              fallbackName={isMedia ? t`Média` : t`Auteur`}
-              nameClassName="text-[15px]"
-            />
+        <div className="py-3 border-b border-border/20">
+          {/* Sur mobile, la barre d'outils passe sous la signature : à deux
+              dans 390 px, elle tronquait le nom et le handle du média. */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
+            <div className="min-w-0 flex-1 leading-tight">
+              <UserIdentity
+                user={bylineIdentity}
+                size="lg"
+                handle="below"
+                interactive="preview"
+                onOpenProfile={onOpenProfile}
+                fallbackName={isMedia ? t`Média` : t`Auteur`}
+                nameClassName="text-[15px]"
+              />
 
-            {isMedia && (
-              <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap">
-                <span>{t`par`}</span>
-                <UserIdentity
-                  user={{
-                    id: writerId,
-                    name: writerName,
-                    username: writerHandle,
-                    logoUrl: writerAvatar,
-                    isCertified: writerCertified,
-                    type: 'PERSONAL',
-                  }}
-                  size="xs"
-                  handle="inline"
-                  interactive="preview"
-                  onOpenProfile={onOpenProfile}
-                  fallbackName={t`Auteur`}
-                />
-              </div>
-            )}
-
-            {/* Métadonnées : Catégorie · temps de lecture · date */}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-              {article.category && (
-                <>
-                  <span className="font-medium text-foreground/80">{article.category.name}</span>
-                  <span>·</span>
-                </>
-              )}
-              <span>{t`${article.readingTime || 5} min de lecture`}</span>
-              {dateFormatted && (
-                <>
-                  <span>·</span>
-                  <time dateTime={dateIso ?? undefined}>{dateFormatted}</time>
-                </>
+              {isMedia && (
+                <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap">
+                  <span>{t`par`}</span>
+                  <UserIdentity
+                    user={{
+                      id: writerId,
+                      name: writerName,
+                      username: writerHandle,
+                      logoUrl: writerAvatar,
+                      isCertified: writerCertified,
+                      type: 'PERSONAL',
+                    }}
+                    size="xs"
+                    handle="inline"
+                    interactive="preview"
+                    onOpenProfile={onOpenProfile}
+                    fallbackName={t`Auteur`}
+                  />
+                </div>
               )}
             </div>
-          </div>
-          <div
-            ref={toolbar?.authorToolbarRef}
-            className={cn(
-              'flex items-center gap-2 transition-opacity duration-200',
-              toolbar?.isDocked && 'opacity-0 pointer-events-none'
-            )}
-          >
-            {user && user.id !== targetFollowId && (
-              <Button
-                variant={activeFollowed ? 'soft' : 'solid'}
-                tone={activeFollowed ? 'neutral' : 'brand'}
-                size="sm"
-                onClick={toggleFollow}
-                className="rounded-full text-xs font-semibold cursor-pointer"
-              >
-                {activeFollowed ? (
-                  <UserCheck className="w-3.5 h-3.5" />
-                ) : (
-                  <UserPlus className="w-3.5 h-3.5" />
-                )}
-                <span>{activeFollowed ? t`Abonné` : t`Suivre`}</span>
-              </Button>
-            )}
-
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={toggleBookmark}
-              className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer h-8 w-8"
-              title={activeBookmarked ? t`Supprimer des signets` : t`Mettre en signet`}
-            >
-              {activeBookmarked ? (
-                <BookMarked className="w-4 h-4 fill-current text-primary" />
-              ) : (
-                <Bookmark className="w-4 h-4" />
+            <div
+              ref={toolbar?.authorToolbarRef}
+              className={cn(
+                'flex items-center gap-2 transition-opacity duration-200',
+                toolbar?.isDocked && 'opacity-0 pointer-events-none'
               )}
-            </Button>
+            >
+              {user && user.id !== targetFollowId && (
+                <Button
+                  variant={activeFollowed ? 'soft' : 'solid'}
+                  tone={activeFollowed ? 'neutral' : 'brand'}
+                  size="sm"
+                  onClick={toggleFollow}
+                  className="rounded-full text-xs font-semibold cursor-pointer"
+                >
+                  {activeFollowed ? (
+                    <UserCheck className="w-3.5 h-3.5" />
+                  ) : (
+                    <UserPlus className="w-3.5 h-3.5" />
+                  )}
+                  <span>{activeFollowed ? t`Abonné` : t`Suivre`}</span>
+                </Button>
+              )}
 
-            <Tooltip content={activeCopied ? t`Lien copié !` : t`Partager l'article`}>
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={handleShare}
+                onClick={toggleBookmark}
                 className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer h-8 w-8"
-                aria-label={activeCopied ? t`Lien copié !` : t`Partager l'article`}
+                title={activeBookmarked ? t`Supprimer des signets` : t`Mettre en signet`}
               >
-                {activeCopied ? (
-                  <Check className="w-4 h-4 text-success-text" />
+                {activeBookmarked ? (
+                  <BookMarked className="w-4 h-4 fill-current text-primary" />
                 ) : (
-                  <Share2 className="w-4 h-4" />
+                  <Bookmark className="w-4 h-4" />
                 )}
               </Button>
-            </Tooltip>
 
-            {isTtsEnabled && (
-              <TextToSpeechPlayer
-                articleTitle={article.title}
-                articleCoverUrl={article.imageUrl}
-                authorName={authorName}
-                articleContentSelector="#article-content"
-                locked={ttsLocked}
-                onLockedClick={ttsUpsell}
+              <Tooltip content={activeCopied ? t`Lien copié !` : t`Partager l'article`}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleShare}
+                  className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer h-8 w-8"
+                  aria-label={activeCopied ? t`Lien copié !` : t`Partager l'article`}
+                >
+                  {activeCopied ? (
+                    <Check className="w-4 h-4 text-success-text" />
+                  ) : (
+                    <Share2 className="w-4 h-4" />
+                  )}
+                </Button>
+              </Tooltip>
+
+              {isTtsEnabled && (
+                <TextToSpeechPlayer
+                  articleTitle={article.title}
+                  articleCoverUrl={article.imageUrl}
+                  authorName={authorName}
+                  articleContentSelector="#article-content"
+                  locked={ttsLocked}
+                  onLockedClick={ttsUpsell}
+                />
+              )}
+              <ReadingSettingsSheet
+                plusThemesLocked={ttsLocked}
+                onLockedThemeClick={() => featureAnnouncement.open('reading-papers')}
+                filterMode={toolbar?.filterMode}
+                onFilterModeChange={toolbar?.setFilterMode}
+                allowPublicAnnotations={article.allowPublicAnnotations ?? true}
               />
+            </div>
+          </div>
+
+          {/* Métadonnées : catégorie · lecture · date — pleine largeur pour
+              que la durée de lecture ne se coupe jamais en deux. */}
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+            {article.category && (
+              <>
+                <span className="whitespace-nowrap font-medium text-foreground/80">
+                  {article.category.name}
+                </span>
+                <span>·</span>
+              </>
             )}
-            <ReadingSettingsSheet
-              plusThemesLocked={ttsLocked}
-              onLockedThemeClick={() => featureAnnouncement.open('reading-papers')}
-              filterMode={toolbar?.filterMode}
-              onFilterModeChange={toolbar?.setFilterMode}
-              allowPublicAnnotations={article.allowPublicAnnotations ?? true}
-            />
+            <span className="whitespace-nowrap">{t`${article.readingTime || 5} min de lecture`}</span>
+            {dateFormatted && (
+              <>
+                <span>·</span>
+                <time className="whitespace-nowrap" dateTime={dateIso ?? undefined}>
+                  {dateFormatted}
+                </time>
+              </>
+            )}
           </div>
         </div>
       </div>

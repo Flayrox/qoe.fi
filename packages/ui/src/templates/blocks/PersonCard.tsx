@@ -194,7 +194,7 @@ export function PersonCard({
 
             {username ? (
               <Link
-                href={`/@${encodeURIComponent(username)}`}
+                href="/messages"
                 className="h-8 flex-1 rounded-[6px] border border-border/60 hover:bg-muted/80 text-foreground text-xs font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Mail className="w-3.5 h-3.5 text-muted-foreground" />

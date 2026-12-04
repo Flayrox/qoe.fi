@@ -12,9 +12,11 @@
 //    précédent (F264 : un échec ne doit jamais être muet).
 // 4. Aucun libellé visible ne contourne `t` (temps de lecture, paywall) : une
 //    chaîne en dur est invisible pour les traducteurs et sort du contrat i18n.
-// L'annotateur est réel ; le moteur de surlignage, les server actions, le
-// magasin de shadow et les widgets voisins sont doublés — leur comportement
-// est prouvé par leurs propres lots.
+// L'annotateur est réel, et sa signature aussi (`UserIdentity`, importée
+// directement) : le test ne peut plus passer avec une identité factice qui
+// oublierait le badge, le handle ou la pastille. Le moteur de surlignage, les
+// server actions, le magasin de shadow et les widgets voisins sont doublés —
+// leur comportement est prouvé par leurs propres lots.
 // =====================================================================
 
 import { readFileSync } from 'node:fs';
@@ -120,7 +122,6 @@ vi.mock('@qoe/analytics', () => ({ useArticleReadingTracker: vi.fn() }));
 vi.mock('@qoe/ui', () => ({
   SubscribeForm: () => null,
   SafeAvatar: () => <span data-testid="avatar" />,
-  UserIdentity: ({ user }: { user?: { name?: string | null } }) => <span>{user?.name}</span>,
   ProfileHoverCard: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useAuthModal: () => ({ openAuthModal: vi.fn() }),
   useFeatureAnnouncement: () => ({ open: vi.fn() }),
@@ -161,8 +162,10 @@ vi.mock('lucide-react', () => {
   const names = [
     'Bookmark',
     'BookMarked',
+    'Building2',
     'Check',
     'FileX',
+    'Loader2',
     'Lock',
     'Share2',
     'UserCheck',
@@ -262,6 +265,67 @@ describe('ArticleAnnotatorView — durcissement', () => {
 
     await waitFor(() => expect(mockToast.error).toHaveBeenCalled());
     expect(screen.getByTitle('Mettre en signet')).toBeTruthy();
+  });
+});
+
+describe('ArticleAnnotatorView — signature réelle', () => {
+  it('rend l’identité partagée : badge, handle, pastille absente', async () => {
+    render(
+      <ArticleAnnotatorView
+        article={{
+          ...ARTICLE,
+          author: {
+            id: 'u1',
+            name: 'Camille Roux',
+            username: 'camille',
+            isCertified: true,
+            type: 'PERSONAL',
+          },
+        }}
+      />
+    );
+    await act(async () => {});
+
+    // L'identité est la vraie : son contrat de données est présent dans le DOM.
+    expect(document.querySelector('[data-user-identity]')).not.toBeNull();
+    expect(screen.getByText('Camille Roux')).toBeTruthy();
+    expect(screen.getByText('@camille')).toBeTruthy();
+    // Un seul badge annoncé pour un seul fait.
+    expect(screen.getAllByText('compte certifié')).toHaveLength(1);
+    // La pastille « Média » est opt-in : pas de bruit dans une byline.
+    expect(screen.queryByText('Média')).toBeNull();
+  });
+
+  it('sépare le média de son journaliste dans la signature', async () => {
+    render(
+      <ArticleAnnotatorView
+        article={{
+          ...ARTICLE,
+          publisher: {
+            id: 'pub-1',
+            name: 'Le Monde',
+            subdomain: 'lemonde',
+            type: 'MEDIA',
+            isCertified: true,
+          },
+          author: {
+            id: 'u2',
+            name: 'Alice Martin',
+            username: 'alice',
+            type: 'PERSONAL',
+            isCertified: true,
+          },
+        }}
+      />
+    );
+    await act(async () => {});
+
+    expect(screen.getByText('Le Monde')).toBeTruthy();
+    expect(screen.getByText('@lemonde')).toBeTruthy();
+    expect(screen.getByText('Alice Martin')).toBeTruthy();
+    expect(screen.getByText('@alice')).toBeTruthy();
+    // Deux identités, deux annonces de certification, pas quatre.
+    expect(screen.getAllByText('compte certifié')).toHaveLength(2);
   });
 });
 
