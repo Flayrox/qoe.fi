@@ -120,6 +120,7 @@ vi.mock('@qoe/analytics', () => ({ useArticleReadingTracker: vi.fn() }));
 vi.mock('@qoe/ui', () => ({
   SubscribeForm: () => null,
   SafeAvatar: () => <span data-testid="avatar" />,
+  UserIdentity: ({ user }: { user?: { name?: string | null } }) => <span>{user?.name}</span>,
   ProfileHoverCard: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useAuthModal: () => ({ openAuthModal: vi.fn() }),
   useFeatureAnnouncement: () => ({ open: vi.fn() }),

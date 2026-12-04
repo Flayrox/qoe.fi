@@ -4,6 +4,7 @@ import React from 'react';
 import { cn } from '@qoe/utils';
 import { CertifiedBadge } from './CertifiedBadge';
 import { SafeAvatar, type AvatarShape } from '../SafeAvatar';
+import { ProfileHoverCard } from '../social/ProfileHoverCard';
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
@@ -23,6 +24,11 @@ export interface UserAvatarProps {
   className?: string;
   showBadge?: boolean;
   onClick?: (e: React.MouseEvent) => void;
+  /** Ouvre l'aperçu de profil au survol (un seul avatar = un seul arrêt). */
+  preview?: boolean;
+  /** Coupe l'aperçu même en mode `preview` (surface déjà imbriquée). */
+  disableHoverCard?: boolean;
+  onOpenProfile?: (username: string) => void;
 }
 
 const sizePixels: Record<AvatarSize, number> = {
@@ -51,6 +57,9 @@ export function UserAvatar({
   className,
   showBadge = false,
   onClick,
+  preview = false,
+  disableHoverCard = false,
+  onOpenProfile,
 }: UserAvatarProps) {
   const name = user?.name || user?.username || 'Utilisateur';
   const logoUrl = user?.logoUrl;
@@ -58,8 +67,9 @@ export function UserAvatar({
   const pixelSize = sizePixels[size] || 40;
   const badgeSize = badgePixels[size] || 14;
   const resolvedType = type || user?.type;
+  const handle = (user?.username || user?.subdomain || '').replace(/^@/, '').trim();
 
-  return (
+  const avatar = (
     <div
       onClick={onClick}
       className={cn(
@@ -85,5 +95,13 @@ export function UserAvatar({
         </div>
       )}
     </div>
+  );
+
+  if (!preview || disableHoverCard || !handle) return avatar;
+
+  return (
+    <ProfileHoverCard user={user} username={handle} onOpenProfile={onOpenProfile}>
+      {avatar}
+    </ProfileHoverCard>
   );
 }

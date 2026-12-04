@@ -67,6 +67,12 @@ export interface UserIdentityProps {
   interactive?: UserIdentityInteractive;
   /** Cible du nom en mode `link`. */
   href?: string;
+  /**
+   * Cible du handle. Sans elle, le handle suit `href` en mode `link` : une
+   * byline « Nom @handle » n'a qu'une destination, mais le handle reste
+   * cliquable — hors du flux de tabulation, puisque le nom le porte déjà.
+   */
+  handleHref?: string;
   onOpenProfile?: (handle: string) => void;
   /**
    * Pastille « Média », désactivée par défaut : dans une byline, une phrase
@@ -133,6 +139,7 @@ export function UserIdentity({
   handle: handleMode = 'hidden',
   interactive = 'none',
   href,
+  handleHref,
   onOpenProfile,
   mediaTag = false,
   fallbackName,
@@ -217,10 +224,23 @@ export function UserIdentity({
       node
     );
 
+  const handleTarget = handleHref ?? (interactive === 'link' ? href : undefined);
+  const handleClassName = cn('min-w-0 truncate text-muted-foreground', styles.handle);
   const handleNode = showHandle ? (
-    <span className={cn('min-w-0 truncate text-muted-foreground', styles.handle)} translate="no">
-      @{publicHandle}
-    </span>
+    handleTarget ? (
+      <Link
+        href={handleTarget}
+        tabIndex={-1}
+        translate="no"
+        className={cn(handleClassName, 'hover:underline underline-offset-2')}
+      >
+        @{publicHandle}
+      </Link>
+    ) : (
+      <span className={handleClassName} translate="no">
+        @{publicHandle}
+      </span>
+    )
   ) : null;
 
   return (

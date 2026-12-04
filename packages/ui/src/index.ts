@@ -230,6 +230,7 @@ export {
 } from './ui/ImageEditorDialog';
 export { CertifiedBadge, type CertifiedBadgeProps } from './ui/CertifiedBadge';
 export { RelativeTime, type RelativeTimeProps } from './ui/RelativeTime';
+export { UserIdentityGroup, type UserIdentityGroupProps } from './ui/UserIdentityGroup';
 export {
   UserIdentity,
   type UserIdentityProps,

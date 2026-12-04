@@ -125,6 +125,22 @@ describe('UserIdentity', () => {
     expect(screen.queryByText('Média')).toBeNull();
   });
 
+  it('lie le handle quand la surface fournit une destination', () => {
+    const { rerender } = render(
+      <UserIdentity user={ADA} handle="inline" interactive="link" href="/ada" />
+    );
+
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(2);
+    // Même destination, mais le handle ne crée pas un second arrêt de
+    // tabulation : le nom le porte déjà.
+    expect(links[1]?.getAttribute('href')).toBe('/ada');
+    expect(links[1]?.getAttribute('tabindex')).toBe('-1');
+
+    rerender(<UserIdentity user={ADA} handle="inline" handleHref="/ada" interactive="none" />);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+
   it('laisse l’ancêtre décider de la navigation sans en ajouter une', () => {
     render(
       <a href="#ligne">

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // =====================================================================
-// 👤 PreviewableUserAvatar — le clic ne se perd pas dans la carte
+// 👤 UserAvatar — le clic ne se perd pas dans la carte
 // =====================================================================
-// 📖 La branche « avec carte de survol » rendait `UserAvatar` sans lui
+// 📖 La branche « avec carte de survol » rendait l'avatar sans lui
 //    transmettre `onClick` : le même avatar ouvrait le profil sans carte,
 //    et ne faisait rien dès qu'un `username` permettait la carte. La carte
 //    est ici neutralisée pour isoler la transmission de la prop.
@@ -16,13 +16,14 @@ vi.mock('../../social/ProfileHoverCard', () => ({
   ProfileHoverCard: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-import { PreviewableUserAvatar } from '../PreviewableUserAvatar';
+import { UserAvatar } from '../UserAvatar';
 
-describe('PreviewableUserAvatar', () => {
+describe('UserAvatar — aperçu', () => {
   it('transmet onClick quand la carte de survol est active', () => {
     const onClick = vi.fn();
     render(
-      <PreviewableUserAvatar
+      <UserAvatar
+        preview
         user={{ id: 'u1', name: 'Camille', username: 'camille' }}
         onClick={onClick}
       />
@@ -35,7 +36,8 @@ describe('PreviewableUserAvatar', () => {
   it('transmet onClick quand la carte de survol est désactivée', () => {
     const onClick = vi.fn();
     render(
-      <PreviewableUserAvatar
+      <UserAvatar
+        preview
         user={{ id: 'u1', name: 'Camille', username: 'camille' }}
         disableHoverCard
         onClick={onClick}

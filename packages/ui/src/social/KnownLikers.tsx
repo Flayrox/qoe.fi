@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AuthorAvatar } from '../ui/AuthorAvatar';
+import { UserIdentityGroup } from '../ui/UserIdentityGroup';
 import { ProfileHoverCard } from './ProfileHoverCard';
 import { t } from '@lingui/core/macro';
 
@@ -48,18 +48,16 @@ export function KnownLikers({
         onClick={onOpenLikersList}
         className={`flex items-center gap-1.5 transition-all cursor-pointer select-none text-xs text-muted-foreground font-sans ${className}`}
       >
-        {/* Overlapping Avatar Stack */}
-        <div className="flex items-center -space-x-1.5 shrink-0">
-          {displayedLikers.map((liker, idx) => (
-            <div
-              key={liker.id}
-              className="relative ring-1 ring-background rounded-full"
-              style={{ zIndex: 10 - idx }}
-            >
-              <AuthorAvatar user={liker} size="xs" showBadge={false} />
-            </div>
-          ))}
-        </div>
+        <UserIdentityGroup
+          users={likers}
+          totalCount={totalCount}
+          max={3}
+          size={20}
+          showCount={false}
+          ringClassName="ring-1 ring-background"
+          onOpenProfile={onOpenProfile}
+          className="shrink-0"
+        />
 
         {/* Social Proof Text */}
         <div className="text-[11px] leading-tight text-muted-foreground truncate">
@@ -97,18 +95,16 @@ export function KnownLikers({
       onClick={onOpenLikersList}
       className={`flex items-center gap-2.5 py-2 px-3 my-1.5 rounded-xl bg-card/60 hover:bg-muted/40 border border-border/30 transition-all cursor-pointer select-none text-xs text-muted-foreground font-sans ${className}`}
     >
-      {/* Overlapping Avatar Stack */}
-      <div className="flex items-center -space-x-2 shrink-0">
-        {displayedLikers.map((liker, idx) => (
-          <div
-            key={liker.id}
-            className="relative ring-2 ring-background rounded-full z-[3]"
-            style={{ zIndex: 10 - idx }}
-          >
-            <AuthorAvatar user={liker} size="xs" showBadge={false} />
-          </div>
-        ))}
-      </div>
+      <UserIdentityGroup
+        users={likers}
+        totalCount={totalCount}
+        max={3}
+        size={20}
+        showCount={false}
+        ringClassName="ring-2 ring-background"
+        onOpenProfile={onOpenProfile}
+        className="shrink-0"
+      />
 
       {/* Social Proof Text */}
       <div className="flex-1 min-w-0 text-[11px] leading-tight text-foreground/90 truncate">

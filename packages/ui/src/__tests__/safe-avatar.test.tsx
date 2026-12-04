@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 
 import { SafeAvatar } from '../SafeAvatar';
-import { PreviewableUserAvatar } from '../ui/PreviewableUserAvatar';
+import { UserAvatar } from '../ui/UserAvatar';
 
 const avatar = () => document.querySelector<HTMLElement>('[data-avatar]')!;
 
@@ -75,7 +75,8 @@ describe('SafeAvatar — repli', () => {
 
   it('porte la même règle dans l’avatar d’auteur et la carte de survol', () => {
     render(
-      <PreviewableUserAvatar
+      <UserAvatar
+        preview
         user={{
           id: 'media-camille',
           name: 'Camille',

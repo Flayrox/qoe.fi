@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T17:43:05.244Z",
+  "generatedAt": "2026-12-04T09:21:19.922Z",
   "total": 459,
   "signals": {
     "primitivesNeverImported": 0,
@@ -402,9 +402,9 @@
         {
           "name": "AuthorAvatar",
           "path": "packages/ui/src/ui/AuthorAvatar.tsx",
-          "lines": 6,
+          "lines": 16,
           "source": "ui",
-          "usages": 5
+          "usages": 4
         },
         {
           "name": "BentoPlateau",
@@ -425,7 +425,7 @@
           "path": "packages/ui/src/ui/CertifiedBadge.tsx",
           "lines": 23,
           "source": "ui",
-          "usages": 6
+          "usages": 5
         },
         {
           "name": "color-picker",
@@ -512,13 +512,6 @@
           "usages": 8
         },
         {
-          "name": "PreviewableUserAvatar",
-          "path": "packages/ui/src/ui/PreviewableUserAvatar.tsx",
-          "lines": 56,
-          "source": "ui",
-          "usages": 1
-        },
-        {
           "name": "progressive-blur",
           "path": "packages/ui/src/ui/progressive-blur.tsx",
           "lines": 96,
@@ -591,16 +584,23 @@
         {
           "name": "UserAvatar",
           "path": "packages/ui/src/ui/UserAvatar.tsx",
-          "lines": 90,
+          "lines": 108,
           "source": "ui",
-          "usages": 4
+          "usages": 3
         },
         {
           "name": "UserIdentity",
           "path": "packages/ui/src/ui/UserIdentity.tsx",
-          "lines": 289,
+          "lines": 309,
           "source": "ui",
-          "usages": 11
+          "usages": 13
+        },
+        {
+          "name": "UserIdentityGroup",
+          "path": "packages/ui/src/ui/UserIdentityGroup.tsx",
+          "lines": 134,
+          "source": "ui",
+          "usages": 1
         }
       ]
     },
@@ -1215,7 +1215,7 @@
           "path": "packages/ui/src/SafeAvatar.tsx",
           "lines": 161,
           "source": "ui",
-          "usages": 36
+          "usages": 37
         },
         {
           "name": "SafeImage",
@@ -1297,7 +1297,7 @@
         {
           "name": "KnownLikers",
           "path": "packages/ui/src/social/KnownLikers.tsx",
-          "lines": 145,
+          "lines": 141,
           "source": "ui",
           "usages": 1
         },
@@ -1402,7 +1402,7 @@
         {
           "name": "SubscribeForm",
           "path": "packages/ui/src/SubscribeForm.tsx",
-          "lines": 462,
+          "lines": 469,
           "source": "ui",
           "usages": 8
         },
@@ -2868,7 +2868,7 @@
         {
           "name": "ArticleAnnotatorView",
           "path": "apps/core/src/components/social/ArticleAnnotatorView.tsx",
-          "lines": 1105,
+          "lines": 989,
           "source": "core",
           "usages": null
         },

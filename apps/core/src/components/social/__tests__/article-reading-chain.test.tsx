@@ -97,6 +97,7 @@ vi.mock('@/lib/use-plus', () => ({ usePlus: mockPlus }));
 
 vi.mock('@qoe/ui', () => ({
   SafeAvatar: () => <span data-testid="avatar" />,
+  UserIdentity: ({ user }: { user?: { name?: string | null } }) => <span>{user?.name}</span>,
   ProgressiveBlur: () => null,
   Popover: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   PopoverTrigger: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (

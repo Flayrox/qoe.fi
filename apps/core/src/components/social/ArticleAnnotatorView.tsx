@@ -54,11 +54,10 @@ import { useArticleReadingTracker } from '@qoe/analytics';
 import {
   SubscribeForm,
   SafeAvatar,
-  ProfileHoverCard,
+  UserIdentity,
   useAuthModal,
   useFeatureAnnouncement,
 } from '@qoe/ui';
-import { CertifiedBadge } from '@qoe/ui/ui/CertifiedBadge';
 import {
   ReadingPreferencesProvider,
   useReadingPreferences,
@@ -621,6 +620,27 @@ function ArticleAnnotatorViewInner({
   const dateFormatted = hasValidDate ? niceDateShort(dateObj) : null;
   const dateIso = hasValidDate ? dateObj.toISOString() : null;
 
+  // 🪪 Une seule identité pour la signature : média ou personne, même badge,
+  //    même handle, même aperçu. L'avatar suit l'échelle du composant.
+  const bylineIdentity = isMedia
+    ? {
+        id: article.publisher?.id,
+        name: mediaName,
+        username: mediaHandle,
+        logoUrl: mediaLogo,
+        isCertified: mediaCertified,
+        type: 'MEDIA',
+      }
+    : {
+        id: article.author?.id,
+        name: personalAuthorName,
+        username: personalAuthorHandle,
+        logoUrl: personalAuthorAvatar,
+        isCertified: personalAuthorCertified,
+        type: 'PERSONAL',
+        heroText: article.author?.heroText,
+      };
+
   if (article.isError) {
     return (
       <div className="relative w-full max-w-xl mx-auto font-sans py-20 px-6 text-center space-y-4">
@@ -718,196 +738,55 @@ function ArticleAnnotatorViewInner({
 
         {/* 3. EN-TÊTE AUTEUR ENRICHI & BARRE D'OUTILS DE LECTURE */}
         <div className="flex flex-wrap items-center justify-between gap-4 py-3 border-b border-border/20">
-          <div className="flex items-center gap-3 min-w-0">
-            {isMedia ? (
-              <>
-                {/* ── Cas Média : Grand logo du Média en squircle ── */}
-                <ProfileHoverCard
+          <div className="min-w-0 flex-1 leading-tight">
+            <UserIdentity
+              user={bylineIdentity}
+              size="lg"
+              handle="below"
+              interactive="preview"
+              onOpenProfile={onOpenProfile}
+              fallbackName={isMedia ? t`Média` : t`Auteur`}
+              nameClassName="text-[15px]"
+            />
+
+            {isMedia && (
+              <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap">
+                <span>{t`par`}</span>
+                <UserIdentity
                   user={{
-                    id: article.publisher?.id || '',
-                    name: mediaName,
-                    username: mediaHandle,
-                    logoUrl: mediaLogo,
-                    isCertified: mediaCertified,
-                    isMedia: true,
-                    type: 'MEDIA',
-                  }}
-                  onOpenProfile={onOpenProfile}
-                >
-                  <SafeAvatar
-                    src={mediaLogo}
-                    name={mediaName}
-                    username={mediaHandle}
-                    size={42}
-                    shape="squircle"
-                    type="MEDIA"
-                    className="shrink-0 cursor-pointer shadow-xs rounded-xl"
-                  />
-                </ProfileHoverCard>
-
-                <div className="min-w-0 leading-tight">
-                  {/* Titre : Nom du Média */}
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <ProfileHoverCard
-                      user={{
-                        id: article.publisher?.id || '',
-                        name: mediaName,
-                        username: mediaHandle,
-                        logoUrl: mediaLogo,
-                        isCertified: mediaCertified,
-                        isMedia: true,
-                        type: 'MEDIA',
-                      }}
-                      onOpenProfile={onOpenProfile}
-                    >
-                      <span
-                        onClick={() => mediaHandle && onOpenProfile?.(mediaHandle)}
-                        className="font-semibold text-[15px] text-foreground hover:underline cursor-pointer truncate"
-                      >
-                        {mediaName}
-                      </span>
-                    </ProfileHoverCard>
-                    {mediaCertified && <CertifiedBadge />}
-                  </div>
-
-                  {/* Signature : par <Auteur> */}
-                  <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap">
-                    <span>{t`par`}</span>
-                    <ProfileHoverCard
-                      user={{
-                        id: writerId,
-                        name: writerName,
-                        username: writerHandle,
-                        logoUrl: writerAvatar,
-                        isCertified: writerCertified,
-                        isMedia: false,
-                        type: 'PERSONAL',
-                      }}
-                      onOpenProfile={onOpenProfile}
-                    >
-                      <span
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (writerHandle) onOpenProfile?.(writerHandle);
-                        }}
-                        className="inline-flex items-center gap-1.5 cursor-pointer hover:underline text-foreground/90 font-medium"
-                      >
-                        <SafeAvatar
-                          src={writerAvatar}
-                          name={writerName}
-                          username={writerHandle}
-                          size={16}
-                          shape="circle"
-                          type="PERSONAL"
-                          className="rounded-full shrink-0"
-                        />
-                        <span>{writerName}</span>
-                        {writerCertified && <CertifiedBadge />}
-                        {writerHandle && (
-                          <span className="text-muted-foreground font-normal">@{writerHandle}</span>
-                        )}
-                      </span>
-                    </ProfileHoverCard>
-                  </div>
-
-                  {/* Métadonnées : Catégorie · temps de lecture · date */}
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-                    {article.category && (
-                      <>
-                        <span className="font-medium text-foreground/80">
-                          {article.category.name}
-                        </span>
-                        <span>·</span>
-                      </>
-                    )}
-                    <span>{t`${article.readingTime || 5} min de lecture`}</span>
-                    {dateFormatted && (
-                      <>
-                        <span>·</span>
-                        <time dateTime={dateIso ?? undefined}>{dateFormatted}</time>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                {/* ── Cas Personnel : Grand avatar de l'Auteur en cercle ── */}
-                <ProfileHoverCard
-                  user={{
-                    id: article.author?.id || '',
-                    name: personalAuthorName,
-                    username: personalAuthorHandle,
-                    logoUrl: personalAuthorAvatar,
-                    heroText: article.author?.heroText,
-                    isCertified: personalAuthorCertified,
-                    isMedia: false,
+                    id: writerId,
+                    name: writerName,
+                    username: writerHandle,
+                    logoUrl: writerAvatar,
+                    isCertified: writerCertified,
                     type: 'PERSONAL',
                   }}
+                  size="xs"
+                  handle="inline"
+                  interactive="preview"
                   onOpenProfile={onOpenProfile}
-                >
-                  <SafeAvatar
-                    src={personalAuthorAvatar}
-                    name={personalAuthorName}
-                    username={personalAuthorHandle}
-                    size={42}
-                    shape="circle"
-                    type="PERSONAL"
-                    className="shrink-0 cursor-pointer shadow-xs rounded-full"
-                  />
-                </ProfileHoverCard>
-
-                <div className="min-w-0 leading-tight">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <ProfileHoverCard
-                      user={{
-                        id: article.author?.id || '',
-                        name: personalAuthorName,
-                        username: personalAuthorHandle,
-                        logoUrl: personalAuthorAvatar,
-                        heroText: article.author?.heroText,
-                        isCertified: personalAuthorCertified,
-                        isMedia: false,
-                        type: 'PERSONAL',
-                      }}
-                      onOpenProfile={onOpenProfile}
-                    >
-                      <span
-                        onClick={() => onOpenProfile?.(personalAuthorHandle)}
-                        className="font-semibold text-[15px] text-foreground hover:underline cursor-pointer truncate"
-                      >
-                        {personalAuthorName}
-                      </span>
-                    </ProfileHoverCard>
-                    {personalAuthorCertified && <CertifiedBadge />}
-                    {personalAuthorHandle && (
-                      <span className="text-xs text-muted-foreground">@{personalAuthorHandle}</span>
-                    )}
-                  </div>
-
-                  {/* Métadonnées */}
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-                    {article.category && (
-                      <>
-                        <span className="font-medium text-foreground/80">
-                          {article.category.name}
-                        </span>
-                        <span>·</span>
-                      </>
-                    )}
-                    <span>{t`${article.readingTime || 5} min de lecture`}</span>
-                    {dateFormatted && (
-                      <>
-                        <span>·</span>
-                        <time dateTime={dateIso ?? undefined}>{dateFormatted}</time>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </>
+                  fallbackName={t`Auteur`}
+                />
+              </div>
             )}
-          </div>
 
+            {/* Métadonnées : Catégorie · temps de lecture · date */}
+            <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+              {article.category && (
+                <>
+                  <span className="font-medium text-foreground/80">{article.category.name}</span>
+                  <span>·</span>
+                </>
+              )}
+              <span>{t`${article.readingTime || 5} min de lecture`}</span>
+              {dateFormatted && (
+                <>
+                  <span>·</span>
+                  <time dateTime={dateIso ?? undefined}>{dateFormatted}</time>
+                </>
+              )}
+            </div>
+          </div>
           <div
             ref={toolbar?.authorToolbarRef}
             className={cn(
