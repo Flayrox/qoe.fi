@@ -1028,18 +1028,24 @@ function ArticleAnnotatorViewInner({
       />
 
       {/* 💌 Inscription Newsletter (adaptée au tenant de l'artiste uniquement) */}
-      {article.author?.id && (
+      {Boolean(article.publisher?.id || article.originPublisher?.id || article.author?.id) && (
         <div className="my-12 p-6 sm:p-8 rounded-2xl bg-muted/20 dark:bg-card/40 border border-border/30 text-center space-y-4 not-prose shadow-none">
           <div className="max-w-md mx-auto space-y-2">
-            {article.author?.logoUrl && (
+            {(isMedia
+              ? article.publisher?.logoUrl || article.author?.logoUrl
+              : article.author?.logoUrl) && (
               <div className="mx-auto w-12 h-12 mb-2 flex items-center justify-center">
                 <SafeAvatar
-                  src={article.author.logoUrl}
+                  src={
+                    (isMedia
+                      ? article.publisher?.logoUrl || article.author?.logoUrl
+                      : article.author?.logoUrl) || undefined
+                  }
                   name={authorName}
                   username={authorHandle}
                   size={48}
-                  shape={article.author?.type === 'MEDIA' ? 'squircle' : 'circle'}
-                  type={article.author?.type === 'MEDIA' ? 'MEDIA' : 'PERSONAL'}
+                  shape={isMedia ? 'squircle' : 'circle'}
+                  type={isMedia ? 'MEDIA' : 'PERSONAL'}
                   className="mx-auto shadow-xs"
                 />
               </div>
@@ -1052,12 +1058,14 @@ function ArticleAnnotatorViewInner({
             </p>
           </div>
           <SubscribeForm
-            publisherId={article.publisher?.id || article.originPublisher?.id || article.author.id}
+            publisherId={
+              article.publisher?.id || article.originPublisher?.id || article.author?.id || ''
+            }
             authorName={authorName || undefined}
             userEmail={user?.email || null}
             accentColor={
               initialSource === 'subdomain'
-                ? article.author.accentColor || article.publisher?.accentColor || undefined
+                ? article.publisher?.accentColor || article.author?.accentColor || undefined
                 : undefined
             }
           />
@@ -1081,10 +1089,7 @@ function ArticleAnnotatorViewInner({
           </h3>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
             {t`La suite de cette publication est exclusivement réservée aux abonnés de`}{' '}
-            <strong className="text-foreground">
-              {article.author.name || article.author.username}
-            </strong>
-            .
+            <strong className="text-foreground">{authorName}</strong>.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <a

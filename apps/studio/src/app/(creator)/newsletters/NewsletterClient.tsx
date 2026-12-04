@@ -888,7 +888,7 @@ export function NewsletterClient({
             </div>
           ) : (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-semibold text-foreground">{t`Messages directs`}</h2>
                   <p className="text-xs text-muted-foreground">
@@ -927,7 +927,7 @@ export function NewsletterClient({
 
               {showComposer ? (
                 <div className="rounded-xl border border-border/60 bg-card p-5 sm:p-6">
-                  <div className="mb-4 flex items-center justify-between border-b border-border/40 pb-3">
+                  <div className="mb-4 flex items-center justify-between gap-3 border-b border-border/40 pb-3">
                     <h3 className="text-sm font-semibold text-foreground">
                       {editingIssue ? t`Modifier le message direct` : t`Composer un message direct`}
                     </h3>

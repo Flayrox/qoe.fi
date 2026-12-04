@@ -152,7 +152,7 @@ export function SubscribeWithQoeFiClient({
           variant="solid"
           onClick={() => void confirm()}
           loading={status === 'loading'}
-          className="rounded-xl bg-foreground px-6 py-2.5 text-sm! font-semibold! text-background leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block "
+          className="rounded-xl bg-foreground px-6 py-2.5 text-sm! font-semibold! text-background leading-[20px]! h-auto! whitespace-normal!"
         >
           {status === 'loading' ? 'Confirmation…' : "Oui, m'abonner"}
         </Button>
@@ -160,7 +160,7 @@ export function SubscribeWithQoeFiClient({
           variant="outline"
           onClick={cancel}
           disabled={status === 'loading'}
-          className="rounded-xl px-6 py-2.5 text-sm! font-semibold! leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block "
+          className="rounded-xl px-6 py-2.5 text-sm! font-semibold! leading-[20px]! h-auto! whitespace-normal!"
         >
           Annuler
         </Button>
