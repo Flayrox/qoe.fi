@@ -527,7 +527,10 @@ ON CONFLICT ("email", "publisherId") DO UPDATE SET
 -- afficher « Confirmer l'abonnement à [publication] ».
 SELECT id, name, "logoUrl"
 FROM "Publisher"
-WHERE id = $1 OR slug = $1
+WHERE id = $1
+   OR LOWER(slug) = LOWER($1)
+   OR LOWER(COALESCE(subdomain, '')) = LOWER($1)
+ORDER BY (id = $1) DESC
 LIMIT 1;
 
 -- name: AttachSubscriberToAccount :exec

@@ -620,7 +620,10 @@ func (q *Queries) GetPublisherMetadataByID(ctx context.Context, id string) (GetP
 const getPublisherPublicProfile = `-- name: GetPublisherPublicProfile :one
 SELECT id, name, "logoUrl"
 FROM "Publisher"
-WHERE id = $1 OR slug = $1
+WHERE id = $1
+   OR LOWER(slug) = LOWER($1)
+   OR LOWER(COALESCE(subdomain, '')) = LOWER($1)
+ORDER BY (id = $1) DESC
 LIMIT 1
 `
 

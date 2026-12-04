@@ -417,6 +417,26 @@ func TestCreatorAPI_PublicProfile(t *testing.T) {
 		t.Fatal("clé logoUrl absente (null attendu si pas de logo)")
 	}
 
+	// Par slug insensible à la casse.
+	reqUpper := httptest.NewRequest(http.MethodGet, "/v1/publishers/ALICE/profile", nil)
+	recUpper := httptest.NewRecorder()
+	r.ServeHTTP(recUpper, reqUpper)
+	if recUpper.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK by uppercase slug, got %d: %s", recUpper.Code, recUpper.Body.String())
+	}
+
+	// Par sous-domaine (insensible à la casse).
+	if _, err := poolTest.Exec(context.Background(),
+		`UPDATE "Publisher" SET subdomain = 'alice-sub' WHERE id = $1`, alicePubID); err != nil {
+		t.Fatalf("update subdomain: %v", err)
+	}
+	reqSub := httptest.NewRequest(http.MethodGet, "/v1/publishers/ALICE-SUB/profile", nil)
+	recSub := httptest.NewRecorder()
+	r.ServeHTTP(recSub, reqSub)
+	if recSub.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK by subdomain, got %d: %s", recSub.Code, recSub.Body.String())
+	}
+
 	// Par identifiant : même réponse.
 	reqID := httptest.NewRequest(http.MethodGet, "/v1/publishers/"+alicePubID+"/profile", nil)
 	recID := httptest.NewRecorder()
