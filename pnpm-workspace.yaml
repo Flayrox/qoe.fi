@@ -62,12 +62,19 @@ overrides:
   react-dom: 19.2.3
   babel-plugin-macros: 3.1.0
   # Passe 4 (T10) : dompurify 3.4.13 portait un avis CRITIQUE (contournement de
-  # SAFE_FOR_TEMPLATES), corrigé en 3.4.17. C'est la brique d'assainissement de
-  # toutes les surfaces HTML : on ne peut pas la laisser en retard.
-  dompurify: ^3.4.17
+  # SAFE_FOR_TEMPLATES). C'est la brique d'assainissement de toutes les surfaces
+  # HTML : on ne peut pas la laisser en retard (>= 3.5.0 depuis l'avis 2026-12).
+  dompurify: ^3.5.1
   # shell-quote 1.10.0 (transitif de react-native/react-devtools) : injection
   # de commande via un terminateur de ligne, corrigée en 1.11.0.
   shell-quote: ^1.11.0
+  # Avis 2026-12 : branches vulnérables uniquement, jamais un majeur.
+  # cross-spawn 7.0.6 → 7.1.0 (injection Windows) ; node-forge 1.4.0 →
+  # 1.4.4 (forge de signature RSA) ; ws 7.5.13 → 7.5.14 (DoS mémoire).
+  'cross-spawn@<7.1.0': 7.1.0
+  'node-forge@<1.4.1': 1.4.4
+  'ws@<7.5.14': 7.5.14
+  'ws@>=8 <8.23.0': 8.23.1
 
 patchedDependencies:
   '@bsky.app/react-native-uitextview': patches/@bsky.app__react-native-uitextview.patch
