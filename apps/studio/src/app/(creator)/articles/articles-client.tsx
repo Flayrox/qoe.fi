@@ -271,7 +271,7 @@ export function ArticlesClient({
   const refreshArticles = async () => {
     const res = await getArticlesAction(period);
     if (res.ok && res.data) {
-      setArticles(res.data as unknown as ArticleWithCategory[]);
+      setArticles(res.data);
     }
   };
 
@@ -280,7 +280,7 @@ export function ArticlesClient({
     let cancelled = false;
     getArticlesAction(period).then((res) => {
       if (!cancelled && res.ok && res.data) {
-        setArticles(res.data as unknown as ArticleWithCategory[]);
+        setArticles(res.data);
       }
     });
     return () => {
@@ -1439,10 +1439,7 @@ export function ArticlesClient({
                     columns={columns}
                     density={density}
                     selected={selectedIds.has(art.id)}
-                    pinned={
-                      Boolean((art as unknown as { isPinned?: boolean }).isPinned) ||
-                      pinnedArticleId === art.id
-                    }
+                    pinned={Boolean(art.isPinned) || pinnedArticleId === art.id}
                     about={isAboutArticle(art, aboutArticleId)}
                     canReview={canReview}
                     canEditPersonalProfile={Boolean(

@@ -35,6 +35,8 @@ export interface ArticleWithCategory {
   allowDownload?: boolean;
   showOnPersonalProfile?: boolean;
   canEdit?: boolean;
+  /** Article épinglé à la une du studio (renvoyé par l'API Go). */
+  isPinned?: boolean;
   isAuthorSovereignCopy?: boolean;
   originArticleId?: string | null;
   sovereignCopyId?: string | null;

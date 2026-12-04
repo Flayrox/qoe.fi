@@ -99,7 +99,7 @@ export interface FeedPostRecord {
       slug: string;
       subdomain: string | null;
       customDomain: string | null;
-      type: 'PERSONAL' | 'MEDIA';
+      type: 'PERSONAL' | 'MEDIA' | (string & {});
       logoUrl: string | null;
       isCertified: boolean;
     };
@@ -121,7 +121,7 @@ export interface FeedPostRecord {
 export const mapPublisherToAuthor = (
   pub: {
     id: string;
-    type: 'PERSONAL' | 'MEDIA';
+    type: 'PERSONAL' | 'MEDIA' | (string & {});
     name: string | null;
     slug: string;
     subdomain: string | null;
@@ -352,9 +352,8 @@ export const mapSliceToFeedItem = (slice: FeedSlice, currentUserId?: string): Fe
   // La sélection du post effectif (original vs citation), la raison (pin,
   // repost, repost d'article) et le contexte de réponse sont décidés par le
   // contrat SDK. Le web ne fait plus que normaliser les posts pour ses cartes.
-  const projected = mapApiSliceToFeedItem(slice as unknown as ApiFeedSlice);
-  const mapPost = (post: ApiFeedPost) =>
-    mapPostToFeedItem(post as unknown as FeedPostRecord, currentUserId);
+  const projected = mapApiSliceToFeedItem(slice as ApiFeedSlice);
+  const mapPost = (post: ApiFeedPost) => mapPostToFeedItem(post, currentUserId);
 
   const item: FeedItemContract = {
     id: slice.id,
@@ -368,9 +367,7 @@ export const mapSliceToFeedItem = (slice: FeedSlice, currentUserId?: string): Fe
     item.reply = {
       root: projected.reply.root ? mapPost(projected.reply.root) : null,
       parent: projected.reply.parent ? mapPost(projected.reply.parent) : null,
-      article: mapQuotedArticle(
-        projected.reply.article as unknown as FeedPostRecord['quotedArticle']
-      ),
+      article: mapQuotedArticle(projected.reply.article),
       grandparentAuthor: (projected.reply.grandparentAuthor as FeedAuthor | null) ?? null,
     };
   }

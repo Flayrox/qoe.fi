@@ -18,7 +18,8 @@ export interface FeedAuthor {
 
 export interface FeedPublisher {
   id: string;
-  type: 'PERSONAL' | 'MEDIA';
+  /** Le Go peut renvoyer une nature publique supplémentaire : ne pas la figer. */
+  type: 'PERSONAL' | 'MEDIA' | (string & {});
   name: string;
   slug: string;
   subdomain: string | null;

@@ -38,7 +38,7 @@ export function TextSelectionPopover({
   const [preferredPlacement, setPreferredPlacement] = useState<'top' | 'bottom'>('top');
   const [virtualElement, setVirtualElement] = useState<{
     getBoundingClientRect(): DOMRect;
-    getClientRects(): DOMRectList;
+    getClientRects(): DOMRectList | DOMRect[];
     contextElement?: Element;
   } | null>(null);
 
@@ -162,7 +162,9 @@ export function TextSelectionPopover({
       getClientRects() {
         const list = range.getClientRects();
         if (list.length === 0) {
-          return [lastValidRect] as unknown as DOMRectList;
+          // DOMRectList n'est pas constructible ; Floating UI accepte aussi un
+          // tableau de rectangles, sans cast qui masquerait un écart de type.
+          return [lastValidRect];
         }
         return list;
       },

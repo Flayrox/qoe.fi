@@ -96,7 +96,7 @@ export async function getUserWorkspacesAction(): Promise<GetUserWorkspacesRespon
 }
 
 // Forme Go du détail média (parité include Prisma consommé par MediaStudioClient).
-interface GoMediaDetail {
+export interface GoMediaDetail {
   id: string;
   publisher: {
     id: string;

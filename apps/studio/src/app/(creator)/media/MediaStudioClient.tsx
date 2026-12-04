@@ -64,6 +64,7 @@ import { attemptWithStepUp } from '@/lib/authz-feedback';
 import { PendingInvites } from './PendingInvites';
 import { ImageUploader } from '@qoe/ui/ui/ImageUploader';
 import { uploadImageToRoute, IMAGE_FOLDERS } from '@qoe/supabase/storage';
+import type { GoMediaDetail } from './actions';
 import {
   createMediaAction,
   getMediaByIdAction,
@@ -114,38 +115,7 @@ interface MediaSummary {
   membersCount: number;
 }
 
-interface MediaDetail {
-  id: string;
-  publisher: {
-    id: string;
-    name: string;
-    slug: string;
-    subdomain: string | null;
-    customDomain: string | null;
-    bio: string | null;
-    logoUrl: string | null;
-    heroText: string | null;
-    headerImageUrl: string | null;
-    footerText: string | null;
-    accentColor: string | null;
-    themeMode: string | null;
-    layoutStyle: string | null;
-    seoTitle: string | null;
-    seoDescription: string | null;
-    allowIndexing: boolean;
-    supportUrl: string | null;
-    fontFamily: string | null;
-    _count: { articles: number };
-  };
-  members: Array<{
-    id: string;
-    role: string;
-    permissions: string[];
-    status: string;
-    joinedAt: string;
-    user: { id: string; name: string | null; username: string | null; logoUrl: string | null };
-  }>;
-}
+type MediaDetail = GoMediaDetail;
 
 const ROLE_META: Record<
   string,
@@ -279,8 +249,8 @@ export function MediaStudioClient({
     setLoadingDetail(true);
     const res = await getMediaByIdAction(mediaId);
     setLoadingDetail(false);
-    if (res.success) {
-      setDetail(res.media as unknown as MediaDetail);
+    if (res.success && res.media) {
+      setDetail(res.media);
       setMyRole(res.myRole ?? null);
       setCanManageApiKeys(res.canManageApiKeys ?? false);
       setCanViewAudit(res.canViewAudit ?? false);
