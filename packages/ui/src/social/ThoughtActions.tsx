@@ -21,6 +21,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Heart, MessageSquare, Share2 } from 'lucide-react';
 import { cn } from '@qoe/utils';
+import { resolvePublicHandle } from '../ui/UserIdentity';
 import { RepostPopover } from './RepostPopover';
 import { ShareMenu } from './ShareMenu';
 
@@ -67,8 +68,7 @@ export function ThoughtActions({
   onShare,
   className,
 }: ThoughtActionsProps) {
-  const authorHandle =
-    post.author?.username || post.author?.subdomain || post.author?.id?.slice(0, 8) || 'auteur';
+  const authorHandle = resolvePublicHandle(post.author);
 
   const liked = post.liked || false;
   const likesCount = post.likesCount ?? post.likeCount ?? post._count?.likes ?? 0;

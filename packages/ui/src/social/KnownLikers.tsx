@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { UserIdentityGroup } from '../ui/UserIdentityGroup';
-import type { UserIdentityData } from '../ui/UserIdentity';
+import { resolvePublicHandle, type UserIdentityData } from '../ui/UserIdentity';
 import { ProfileHoverCard } from './ProfileHoverCard';
 import { t } from '@lingui/core/macro';
 
@@ -37,7 +37,23 @@ export function KnownLikers({
   const remainingCount =
     totalCount > displayedLikers.length ? totalCount - displayedLikers.length : 0;
 
-  const getHandle = (user: KnownLiker) => user.username || user.subdomain || user.id.slice(0, 8);
+  // Le handle public seul fait un lien ; un id tronqué n'est pas un profil.
+  const renderLiker = (user: KnownLiker) => {
+    const handle = resolvePublicHandle(user);
+    const label = handle ? `@${handle}` : user.name?.trim() || t`Utilisateur`;
+    const name = (
+      <strong className="font-semibold text-foreground hover:underline hover:text-brand cursor-pointer">
+        {label}
+      </strong>
+    );
+    return handle ? (
+      <ProfileHoverCard user={user} onOpenProfile={onOpenProfile}>
+        {name}
+      </ProfileHoverCard>
+    ) : (
+      name
+    );
+  };
 
   if (variant === 'inline') {
     return (
@@ -59,20 +75,12 @@ export function KnownLikers({
         {/* Social Proof Text */}
         <div className="text-[11px] leading-tight text-muted-foreground truncate">
           <span>{t`Aimé par `}</span>
-          <ProfileHoverCard user={firstLiker} onOpenProfile={onOpenProfile}>
-            <strong className="font-semibold text-foreground hover:underline hover:text-brand cursor-pointer">
-              @{getHandle(firstLiker)}
-            </strong>
-          </ProfileHoverCard>
+          {renderLiker(firstLiker)}
 
           {secondLiker && (
             <>
               <span> {t`et`} </span>
-              <ProfileHoverCard user={secondLiker} onOpenProfile={onOpenProfile}>
-                <strong className="font-semibold text-foreground hover:underline hover:text-brand cursor-pointer">
-                  @{getHandle(secondLiker)}
-                </strong>
-              </ProfileHoverCard>
+              {renderLiker(secondLiker)}
             </>
           )}
 
@@ -106,20 +114,12 @@ export function KnownLikers({
       {/* Social Proof Text */}
       <div className="flex-1 min-w-0 text-[11px] leading-tight text-foreground/90 truncate">
         <span>{t`Aimé par `}</span>
-        <ProfileHoverCard user={firstLiker} onOpenProfile={onOpenProfile}>
-          <strong className="font-semibold text-foreground hover:underline hover:text-brand cursor-pointer">
-            @{getHandle(firstLiker)}
-          </strong>
-        </ProfileHoverCard>
+        {renderLiker(firstLiker)}
 
         {secondLiker && (
           <>
             <span> {t`et`} </span>
-            <ProfileHoverCard user={secondLiker} onOpenProfile={onOpenProfile}>
-              <strong className="font-semibold text-foreground hover:underline hover:text-brand cursor-pointer">
-                @{getHandle(secondLiker)}
-              </strong>
-            </ProfileHoverCard>
+            {renderLiker(secondLiker)}
           </>
         )}
 

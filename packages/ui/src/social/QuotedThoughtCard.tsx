@@ -6,7 +6,7 @@ import { t } from '@lingui/core/macro';
 import { CornerDownRight } from 'lucide-react';
 import { SafeImage } from '../SafeImage';
 import { TextParser } from '../ui/TextParser';
-import { UserIdentity } from '../ui/UserIdentity';
+import { UserIdentity, resolvePublicHandle } from '../ui/UserIdentity';
 import { QuotedArticleCard, type QuotedArticleData } from './QuotedArticleCard';
 import type { AnnotationCitation } from '../annotations/citation';
 import { getThoughtUrl } from '@qoe/config';
@@ -94,11 +94,13 @@ export function QuotedThoughtCard({
 
   const nested = depth > 0;
   const author = post.author;
-  // Le handle public sert de destination ; l'affichage et le repli sont
-  // décidés par `UserIdentity`. Un compte sans nom ni handle garde un
-  // libellé neutre : huit caractères d'UUID ne sont pas une identité.
-  const publicHandle = author?.username || author?.subdomain || '';
-  const authorHandle = publicHandle || author?.id?.slice(0, 8) || 'auteur';
+  // Le handle public seul fait une destination. Un compte sans nom ni
+  // handle garde un libellé neutre : huit caractères d'UUID ne sont ni une
+  // identité ni une route.
+  const publicHandle = resolvePublicHandle(author);
+  // Sans handle, la carte n'est interactive que si un overlay sait l'ouvrir
+  // par id — sinon elle reste du contexte lisible, pas un faux bouton.
+  const canOpen = Boolean(onOpenPost || publicHandle);
 
   const content = post.content?.trim() ?? '';
   const innerThought = post.repost ?? null;
@@ -114,24 +116,26 @@ export function QuotedThoughtCard({
     event.preventDefault();
     event.stopPropagation();
     if (onOpenPost) {
-      onOpenPost(post.id, authorHandle);
+      onOpenPost(post.id, publicHandle || undefined);
       return;
     }
-    if (typeof window !== 'undefined') {
-      window.location.assign(getThoughtUrl(authorHandle, post.id));
+    if (publicHandle && typeof window !== 'undefined') {
+      window.location.assign(getThoughtUrl(publicHandle, post.id));
     }
   };
 
   // Seul le premier maillon est un bouton : un bouton dans un bouton n'est
   // pas une hiérarchie, c'est un piège au clavier. Les maillons suivants
   // restent du contexte lisible ; l'article cité, lui, garde son lien.
+  const interactive = !nested && canOpen;
+
   const handleClick = (event: React.MouseEvent) => {
-    if (nested) return;
+    if (!interactive) return;
     open(event);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (nested) return;
+    if (!interactive) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
     open(event);
@@ -141,16 +145,18 @@ export function QuotedThoughtCard({
     <div
       data-quoted-thought={post.id}
       data-quote-depth={depth}
-      role={nested ? undefined : 'button'}
-      tabIndex={nested ? undefined : 0}
-      aria-label={nested ? undefined : t`Ouvrir la pensée citée`}
-      onClick={nested ? undefined : handleClick}
-      onKeyDown={nested ? undefined : handleKeyDown}
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      aria-label={interactive ? t`Ouvrir la pensée citée` : undefined}
+      onClick={interactive ? handleClick : undefined}
+      onKeyDown={interactive ? handleKeyDown : undefined}
       className={cn(
         'font-sans select-none space-y-2 text-left',
         nested
           ? 'mt-2 border-l-2 border-brand/30 pl-3'
-          : 'mt-2.5 cursor-pointer rounded-xl border border-border/40 bg-muted/20 p-3 shadow-2xs transition-all duration-200 hover:border-brand/40 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:outline-hidden',
+          : 'mt-2.5 rounded-xl border border-border/40 bg-muted/20 p-3 shadow-2xs',
+        interactive &&
+          'cursor-pointer transition-all duration-200 hover:border-brand/40 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:outline-hidden',
         className
       )}
     >

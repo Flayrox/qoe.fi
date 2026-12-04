@@ -84,6 +84,14 @@ describe('FeedItemContextHeader', () => {
     expect(html).toContain('href="/alice"');
   });
 
+  it('nomme un acteur sans nom ni handle sans afficher d’id', () => {
+    const html = renderToStaticMarkup(
+      <FeedItemContextHeader reasonRepost={{ by: { id: 'u_9f3c2a1b', logoUrl: null } }} />
+    );
+    expect(html).toContain('Utilisateur');
+    expect(html).not.toContain('9f3c2a1b');
+  });
+
   it('ne fabrique pas de lien de profil à partir de l’id', () => {
     const sansHandle: FeedContextActor = {
       id: 'u_9f3c2a1b',

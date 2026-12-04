@@ -35,9 +35,10 @@ function resolveProfileHandle(actor: FeedContextActor): string {
   return resolvePublicHandle(actor);
 }
 
-/** Nom affiché ; à défaut un handle lisible, l'id en dernier recours. */
+/** Nom affiché ; à défaut le handle public, jamais un fragment d'id. */
 function resolveActorDisplayName(actor: FeedContextActor): string {
-  return actor.name?.trim() || `@${resolveProfileHandle(actor) || actor.id.slice(0, 8)}`;
+  const handle = resolveProfileHandle(actor);
+  return actor.name?.trim() || (handle ? `@${handle}` : t`Utilisateur`);
 }
 
 function resolveReposters({

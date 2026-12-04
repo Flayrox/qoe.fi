@@ -59,13 +59,15 @@ export function ShareMenu({
     }
 
     if (type === 'profile') {
-      const handle = authorHandle || id || 'auteur';
+      const handle = authorHandle || id;
+      if (!handle) return window.location.href;
       const cleanHandle = handle.replace(/^@/, '');
       return `${mainAppUrl}/${encodeURIComponent(cleanHandle)}`;
     }
 
-    const handle = authorHandle || 'auteur';
-    return id ? getThoughtUrl(handle, id, { host }) : window.location.href;
+    // Sans auteur, aucune URL de pensée canonique : partager la page courante
+    // vaut mieux qu'un `/auteur/thought/…` inventé.
+    return authorHandle && id ? getThoughtUrl(authorHandle, id, { host }) : window.location.href;
   };
 
   const handleCopyLink = async (e: React.MouseEvent) => {

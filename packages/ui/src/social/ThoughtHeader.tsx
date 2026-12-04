@@ -3,7 +3,7 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { cn } from '@qoe/utils';
-import { UserIdentity } from '../ui/UserIdentity';
+import { UserIdentity, resolvePublicHandle } from '../ui/UserIdentity';
 import { EntityActionMenu } from './EntityActionMenu';
 import { getThoughtUrl } from '@qoe/config';
 import { formatDate } from '@qoe/formatters';
@@ -65,7 +65,7 @@ export function ThoughtHeader({
   onShowLessClick,
   className,
 }: ThoughtHeaderProps) {
-  const authorHandle = author.username || author.subdomain || author.id?.slice(0, 8) || 'auteur';
+  const authorHandle = resolvePublicHandle(author);
 
   return (
     <div className={cn('flex items-center justify-between font-sans select-none', className)}>
@@ -78,7 +78,7 @@ export function ThoughtHeader({
           user={{
             id: author.id,
             name: author.name,
-            username: authorHandle,
+            username: authorHandle || undefined,
             logoUrl: author.logoUrl,
             isCertified: author.isCertified,
             type: author.type,
@@ -128,7 +128,7 @@ export function ThoughtHeader({
           context={{
             entityType: 'thought',
             entityId: postId ?? '',
-            url: postId ? getThoughtUrl(authorHandle, postId) : undefined,
+            url: postId && authorHandle ? getThoughtUrl(authorHandle, postId) : undefined,
             text: thoughtText,
             isPinned,
             isHiddenByAuthor,

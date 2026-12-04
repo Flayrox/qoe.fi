@@ -37,6 +37,7 @@ import {
 } from '@qoe/sdk';
 import { cn } from '@qoe/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { resolvePublicHandle } from '../ui/UserIdentity';
 
 export interface EntityActionMenuCallbacks {
   onPinToggle?: (e: React.MouseEvent) => void;
@@ -92,7 +93,8 @@ function callbackFor(
 }
 
 function labelFor(action: EntityActionDescriptor, ctx: EntityActionContext): string {
-  const handle = ctx.author.username || ctx.author.subdomain || ctx.author.id.slice(0, 8);
+  const handle = resolvePublicHandle(ctx.author);
+  const who = handle ? `@${handle}` : ctx.author.name?.trim() || t`cet auteur`;
   switch (action.id) {
     case 'copy-text':
       return t`Copier le texte`;
@@ -107,9 +109,9 @@ function labelFor(action: EntityActionDescriptor, ctx: EntityActionContext): str
     case 'show-less':
       return t`Voir moins de contenu comme ça`;
     case 'toggle-mute-author':
-      return ctx.author.isMuted ? t`Réactiver @${handle}` : t`Mettre @${handle} en sourdine`;
+      return ctx.author.isMuted ? t`Réactiver ${who}` : t`Mettre ${who} en sourdine`;
     case 'toggle-block-author':
-      return ctx.author.isBlocked ? t`Débloquer @${handle}` : t`Bloquer @${handle}`;
+      return ctx.author.isBlocked ? t`Débloquer ${who}` : t`Bloquer ${who}`;
     case 'report':
       return t`Signaler`;
     case 'delete':
