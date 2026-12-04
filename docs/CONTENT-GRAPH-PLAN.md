@@ -748,9 +748,10 @@ mélange heure locale/UTC faisait gagner un verdict d'une heure).
   de l'auteur (`User."languageCode"`), langue du contenu pour un repost pur, backfill
   des lignes existantes. Les inserts (`CreateThought`, commentaires, repost) dérivent
   la valeur en SQL, sans requête supplémentaire ni seconde règle.
-- `eligibility.Decide` : `Candidate.Language`/`ViewerLanguage`, raison
-  `other_language`, comparaison par sous-étiquette BCP-47 (`fr-FR` = `fr`),
-  uniquement sur `discover` et `recommended`. Langue inconnue = aucune exclusion.
+- `eligibility.Decide` : `Candidate.Language`/`ViewerLanguages`,
+  raison `other_language`, comparaison par sous-étiquette BCP-47 (`fr-FR` = `fr`),
+  uniquement sur `discover` et `recommended`. Langue inconnue ou aucune langue
+  explicite = aucune exclusion.
 - `qoe_feed_items_total{surface,reason}` : compteur Prometheus incrémenté au seul
   endroit où toutes les décisions d'une surface existent (`SurfaceEligibility`),
   retenus et exclus.
@@ -819,9 +820,9 @@ prise. Fail-open : langue du contenu inconnue ou aucune langue cochée → aucun
 exclusion. Comparaison sur la sous-étiquette BCP-47 (`fr-FR` = `fr`), comme
 `eligibility.Decide`.
 
-**Implémentation.** `eligibility.LanguagePredicate` porte le prédicat unique
-(paramétré, lu sur la ligne du viewer, sans décaler les placeholders des
-requêtes) ; `ArticlePredicates`/`ThoughtPredicates` l'activent via
+**Implémentation.** `language.Predicate` porte le prédicat unique (paramétré,
+lu sur la ligne du viewer, sans décaler les placeholders des requêtes) ;
+`ArticlePredicates`/`ThoughtPredicates` l'activent via
 `Aliases.LanguageFilter`, réservé aux surfaces de découverte. Le moteur
 personnalisé l'ajoute aussi à ses deux requêtes de repli sans embedding.
 `ListEligibilityCandidates` renvoie désormais `viewer_languages`
@@ -839,31 +840,34 @@ inline complètes restent couvertes par les tests d'intégration CI avec base.
 
 ## L50 — boost de classement par langues lues (2026-12-04)
 
-**Décision.** Les langues inférées (`EffectiveReadingLanguages` : lectures et
-likes des 30 derniers jours, `COUNT(*) >= 3`) ne filtrent pas : elles modulent
+**Décision.** Les langues inférées (anciennement `EffectiveReadingLanguages` :
+lectures et likes des 30 derniers jours, `COUNT(*) >= 3`) ne filtrent pas : elles modulent
 le classement du moteur personnalisé. Un contenu dans une langue lue est
 favorisé (×1,08), une langue connue non lue est déclassée (×0,92), une langue
 inconnue ou une absence de préférence laisse le score intact. Le filtre
 explicite de L49 reste seul à retirer du contenu.
 
-**Implémentation.** `users.EffectiveReadingLanguages` devient une fonction de
-paquet réutilisable par le feed (même règle de fusion, aucun second calcul).
-`eligibility.LanguageMatches` porte la comparaison BCP-47 partagée avec
-`Decide`. `languageAffinity` s'applique aux articles et aux pensées après les
-pénalités et avant le tri/MMR. Les quatre requêtes de candidats (avec et sans
-embedding) sélectionnent `language` pour que le boost porte sur les deux
-chemins.
+**Implémentation.** `resolver.Resolve` remplace `users.EffectiveReadingLanguages` :
+une seule résolution des langues déclarées/inférées, réutilisée par le feed.
+`language.Match` porte la comparaison BCP-47 partagée avec `Decide`.
+`cfg.languageAffinity` (qui délègue à `language.Affinity`) s'applique aux
+articles et aux pensées après les pénalités et avant le tri/MMR. Les quatre
+requêtes de candidats (avec et sans embedding) sélectionnent `language` pour
+que le boost porte sur les deux chemins. Les coefficients sont désormais
+pilotables via `feed.rank_language_boost` / `feed.rank_language_penalty` ;
+l'architecture complète est décrite dans `docs/LANGUAGE-ARCHITECTURE.md`.
 
 **Preuves.** `go build ./...` ; `go test -count=1 ./internal/eligibility
-./internal/modules/feed ./internal/modules/users` (ok, dont
-`TestLanguageAffinity` et `TestLanguageMatches`) ; smoke test réel sur la base
+./internal/modules/feed ./internal/modules/users` (ok, dont `TestAffinity` et
+`TestMatch`) ; smoke test réel sur la base
 de dev Hetzner via un outil temporaire supprimé après coup :
 `PersonalizedEngine` rend 5 items sans erreur et `SurfaceEligibility` répond.
 
 ## Reste à faire — jeu de données multilingue (2026-12-04)
 
 **Constat.** La base de dev Hetzner est en goose 110 et porte bien
-`Post.language`, `Article.language` et `User.readingLanguages`, mais tout son
+`Post.language`, `Article.language` et `User.readingLanguages` ; la migration
+00111 ajoute la fonction SQL `language_base`, mais tout son
 contenu est en `fr` (1 699 posts, 203 articles) et **aucun** des 516 comptes n'a
 de langue de lecture déclarée. Le filtre explicite (L49) et le boost (L50) sont
 donc prouvés par les tests et exécutés sur la base réelle, mais leur effet
