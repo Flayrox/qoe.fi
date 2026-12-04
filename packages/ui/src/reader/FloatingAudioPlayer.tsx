@@ -119,7 +119,7 @@ export function FloatingAudioPlayer() {
             tooltip={false}
             variant="solid"
             tone="neutral"
-            size="md"
+            size="lg"
             onClick={togglePlayPause}
             className="shrink-0 rounded-xl bg-foreground text-background shadow-xs dark:bg-white dark:text-black"
             title={isPlaying ? t`Mettre en pause` : t`Reprendre la lecture`}

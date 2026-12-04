@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T21:42:33.089Z",
+  "generatedAt": "2026-12-04T22:11:48.175Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
@@ -482,7 +482,7 @@
         {
           "name": "feature-teaser",
           "path": "packages/ui/src/ui/feature-teaser.tsx",
-          "lines": 286,
+          "lines": 295,
           "source": "ui",
           "usages": 3
         },
@@ -621,7 +621,7 @@
         {
           "name": "ArticleCard",
           "path": "packages/ui/src/ArticleCard.tsx",
-          "lines": 988,
+          "lines": 992,
           "source": "ui",
           "usages": 0
         },
@@ -754,7 +754,7 @@
         {
           "name": "LoginFormBento",
           "path": "packages/ui/src/LoginFormBento.tsx",
-          "lines": 955,
+          "lines": 965,
           "source": "ui",
           "usages": 2
         },
@@ -817,7 +817,7 @@
         {
           "name": "OnboardingFlow",
           "path": "packages/ui/src/onboarding/OnboardingFlow.tsx",
-          "lines": 741,
+          "lines": 746,
           "source": "ui",
           "usages": 2
         },
@@ -1335,7 +1335,7 @@
         {
           "name": "MediaLightbox",
           "path": "packages/ui/src/social/MediaLightbox.tsx",
-          "lines": 230,
+          "lines": 235,
           "source": "ui",
           "usages": 1
         },
@@ -1412,7 +1412,7 @@
         {
           "name": "ZoomableLightbox",
           "path": "packages/ui/src/social/ZoomableLightbox.tsx",
-          "lines": 506,
+          "lines": 511,
           "source": "ui",
           "usages": 0
         },
@@ -1704,7 +1704,7 @@
         {
           "name": "MinimalDock",
           "path": "packages/ui/src/templates/archetypes/minimal/MinimalDock.tsx",
-          "lines": 216,
+          "lines": 217,
           "source": "ui",
           "usages": 2
         },
@@ -1739,7 +1739,7 @@
         {
           "name": "ArticleEngagementBar",
           "path": "packages/ui/src/templates/blocks/ArticleEngagementBar.tsx",
-          "lines": 662,
+          "lines": 728,
           "source": "ui",
           "usages": 4
         },

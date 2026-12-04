@@ -337,6 +337,7 @@ export function OnboardingFlow({
                             variant="link"
                             block
                             onClick={() => handleToggleMacro(cat)}
+                            aria-expanded={isSelected}
                             className="justify-between gap-0 p-3.5 text-left"
                           >
                             <div className="flex items-center gap-2.5">
@@ -392,7 +393,11 @@ export function OnboardingFlow({
                                           e.stopPropagation();
                                           handleToggleSubtopic(sub.id);
                                         }}
-                                        className="gap-1 rounded-full px-2.5 text-[11px] font-sans [&_svg]:size-2.5"
+                                        className={cn(
+                                          'gap-1 rounded-full px-2.5 text-[11px] font-sans [&_svg]:size-2.5',
+                                          !isSubSelected &&
+                                            'border-border/80 bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground'
+                                        )}
                                       >
                                         <span>{sub.name}</span>
                                         {isSubSelected && (
@@ -567,7 +572,7 @@ export function OnboardingFlow({
                           variant="link"
                           onClick={() => setAgeRange(opt.value)}
                           className={cn(
-                            'justify-center truncate rounded-xl border p-2 text-center text-xs',
+                            'justify-center truncate whitespace-nowrap rounded-xl border p-2 text-center text-xs',
                             ageRange === opt.value
                               ? 'bg-foreground text-background border-foreground font-medium'
                               : 'bg-muted/40 border-border/60 text-muted-foreground hover:text-foreground'
@@ -591,7 +596,7 @@ export function OnboardingFlow({
                           variant="link"
                           onClick={() => setGender(opt.value)}
                           className={cn(
-                            'justify-center truncate rounded-xl border p-2 text-center text-xs',
+                            'justify-center truncate whitespace-nowrap rounded-xl border p-2 text-center text-xs',
                             gender === opt.value
                               ? 'bg-foreground text-background border-foreground font-medium'
                               : 'bg-muted/40 border-border/60 text-muted-foreground hover:text-foreground'

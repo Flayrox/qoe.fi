@@ -40,33 +40,81 @@ export interface ArticleEngagementBarProps {
   revealOnHover?: boolean;
 }
 
-function BlueskyIcon({ className = 'w-4 h-4' }: { className?: string }) {
+function BlueskyIcon({
+  className = 'w-4 h-4',
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
-    <svg className={className} viewBox="0 0 568 501" fill="currentColor" aria-hidden="true">
+    <svg
+      className={className}
+      style={style}
+      viewBox="0 0 568 501"
+      fill="currentColor"
+      aria-hidden="true"
+    >
       <path d="M123.121 33.664C188.241 82.553 258.281 181.68 284 234.873c25.719-53.192 95.759-152.32 160.879-201.21C491.866-1.611 568-28.906 568 57.947c0 17.346-9.945 145.713-15.778 166.555-20.275 72.453-94.155 90.933-159.875 79.748C507.222 323.8 536.444 388.56 473.333 453.32c-119.25 122.39-166.026-30.69-189.333-72.37-23.307 41.68-70.083 194.76-189.333 72.37-63.111-64.76-33.889-129.52 80.986-149.07-65.72 11.185-139.6-7.295-159.875-79.748C9.945 203.66 0 75.293 0 57.947 0-28.906 76.135-1.612 123.121 33.664Z" />
     </svg>
   );
 }
 
-function XTwitterIcon({ className = 'w-4 h-4' }: { className?: string }) {
+function XTwitterIcon({
+  className = 'w-4 h-4',
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <svg
+      className={className}
+      style={style}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
       <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
     </svg>
   );
 }
 
-function FacebookIcon({ className = 'w-4 h-4' }: { className?: string }) {
+function FacebookIcon({
+  className = 'w-4 h-4',
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <svg
+      className={className}
+      style={style}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
       <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
     </svg>
   );
 }
 
-function LinkedinIcon({ className = 'w-4 h-4' }: { className?: string }) {
+function LinkedinIcon({
+  className = 'w-4 h-4',
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <svg
+      className={className}
+      style={style}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
       <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.75-1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
     </svg>
   );
@@ -395,6 +443,8 @@ export function ArticleEngagementBar({
       ? 'pointer-events-auto sm:pointer-events-none sm:group-hover/bar:pointer-events-auto sm:cursor-default sm:group-hover/bar:cursor-pointer'
       : 'cursor-pointer';
 
+  const iconPx = isSmall ? 14 : 16;
+
   const actionButtons = (
     <>
       {/* Like */}
@@ -411,12 +461,13 @@ export function ArticleEngagementBar({
         )}
         title={isLiked ? t`Je n'aime plus` : t`J'aime cet écrit`}
         aria-label={isLiked ? t`Je n'aime plus` : t`J'aime`}
+        aria-pressed={isLiked}
       >
         <Heart
-          className={cn(
-            isSmall ? 'w-3.5 h-3.5' : 'w-4 h-4',
+          className={
             isLiked ? 'fill-destructive text-destructive-text scale-105' : 'transition-transform'
-          )}
+          }
+          style={{ width: iconPx, height: iconPx }}
         />
         {renderCount(likes)}
       </Button>
@@ -433,7 +484,7 @@ export function ArticleEngagementBar({
         title={t`Voir et rédiger un commentaire`}
         aria-label={t`Commentaires`}
       >
-        <MessageSquare className={isSmall ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+        <MessageSquare style={{ width: iconPx, height: iconPx }} />
         {renderCount(comments)}
       </Button>
 
@@ -456,9 +507,11 @@ export function ArticleEngagementBar({
           }
           aria-label={t`Republier`}
           aria-expanded={isRepostOpen}
+          aria-pressed={isReposted}
         >
           <Repeat
-            className={cn(isSmall ? 'w-3.5 h-3.5' : 'w-4 h-4', isReposted ? 'text-primary' : '')}
+            className={isReposted ? 'text-primary' : undefined}
+            style={{ width: iconPx, height: iconPx }}
           />
           {renderCount(reposts)}
         </Button>
@@ -475,10 +528,8 @@ export function ArticleEngagementBar({
               className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
             >
               <Repeat
-                className={cn(
-                  'w-4 h-4 shrink-0',
-                  isReposted ? 'text-destructive-text' : 'text-primary'
-                )}
+                className={cn('shrink-0', isReposted ? 'text-destructive-text' : 'text-primary')}
+                style={{ width: 16, height: 16 }}
               />
               <div className="flex flex-col">
                 <span>
@@ -498,7 +549,7 @@ export function ArticleEngagementBar({
               onClick={handleQuoteRepost}
               className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
             >
-              <Quote className="w-4 h-4 text-primary shrink-0" />
+              <Quote className="text-primary shrink-0" style={{ width: 16, height: 16 }} />
               <div className="flex flex-col">
                 <span>{t`Citer la publication`}</span>
                 <span className="text-[10px] text-muted-foreground font-normal">
@@ -536,7 +587,7 @@ export function ArticleEngagementBar({
         aria-label={t`Partager`}
         aria-expanded={isShareOpen}
       >
-        <Share2 className={isSmall ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+        <Share2 style={{ width: iconPx, height: iconPx }} />
         {showShareText && <span>{t`Partager`}</span>}
       </Button>
 
@@ -553,12 +604,15 @@ export function ArticleEngagementBar({
           >
             {copied ? (
               <>
-                <Check className="w-4 h-4 text-primary shrink-0" />
+                <Check className="text-primary shrink-0" style={{ width: 16, height: 16 }} />
                 <span className="text-primary font-semibold">{t`Lien copié !`}</span>
               </>
             ) : (
               <>
-                <Link2 className="w-4 h-4 text-muted-foreground shrink-0" />
+                <Link2
+                  className="text-muted-foreground shrink-0"
+                  style={{ width: 16, height: 16 }}
+                />
                 <span>{t`Copier le lien`}</span>
               </>
             )}
@@ -572,7 +626,7 @@ export function ArticleEngagementBar({
             onClick={handleEmailShare}
             className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
           >
-            <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+            <Mail className="text-muted-foreground shrink-0" style={{ width: 16, height: 16 }} />
             <span>{t`Envoyer par e-mail`}</span>
           </Button>
 
@@ -587,7 +641,10 @@ export function ArticleEngagementBar({
             onClick={handleSocialShare('facebook')}
             className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
           >
-            <FacebookIcon className="w-4 h-4 text-muted-foreground shrink-0" />
+            <FacebookIcon
+              className="text-muted-foreground shrink-0"
+              style={{ width: 16, height: 16 }}
+            />
             <span>{t`Partager sur Facebook`}</span>
           </Button>
 
@@ -599,7 +656,10 @@ export function ArticleEngagementBar({
             onClick={handleSocialShare('linkedin')}
             className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
           >
-            <LinkedinIcon className="w-4 h-4 text-muted-foreground shrink-0" />
+            <LinkedinIcon
+              className="text-muted-foreground shrink-0"
+              style={{ width: 16, height: 16 }}
+            />
             <span>{t`Partager sur LinkedIn`}</span>
           </Button>
 
@@ -611,7 +671,10 @@ export function ArticleEngagementBar({
             onClick={handleSocialShare('x')}
             className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
           >
-            <XTwitterIcon className="w-4 h-4 text-muted-foreground shrink-0" />
+            <XTwitterIcon
+              className="text-muted-foreground shrink-0"
+              style={{ width: 16, height: 16 }}
+            />
             <span>{t`Partager sur X`}</span>
           </Button>
 
@@ -623,7 +686,10 @@ export function ArticleEngagementBar({
             onClick={handleSocialShare('bluesky')}
             className="justify-start gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted/80 sm:text-sm"
           >
-            <BlueskyIcon className="w-4 h-4 text-muted-foreground shrink-0" />
+            <BlueskyIcon
+              className="text-muted-foreground shrink-0"
+              style={{ width: 16, height: 16 }}
+            />
             <span>{t`Partager sur Bluesky`}</span>
           </Button>
         </div>

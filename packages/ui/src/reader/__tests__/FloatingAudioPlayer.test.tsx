@@ -124,7 +124,9 @@ describe('FloatingAudioPlayer', () => {
     expect(spoken).toHaveLength(1);
     const cancelsBefore = cancelMock.mock.calls.length;
 
-    fireEvent.click(screen.getByTitle('Mettre en pause'));
+    const pause = screen.getByTitle('Mettre en pause');
+    expect(pause.className).toContain('h-control-lg');
+    fireEvent.click(pause);
     expect(pauseMock).toHaveBeenCalledTimes(1);
     // Une pause ne doit pas annuler l'utterance : sinon « reprendre » relit
     // le paragraphe depuis son premier mot.

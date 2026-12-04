@@ -281,6 +281,7 @@ export function ZoomableLightbox({
                 variant="ghost"
                 size="lg"
                 onClick={() => setShowAlt((prev) => !prev)}
+                aria-pressed={showAlt}
                 className={`rounded-full border border-white/10 [&_svg]:size-4 ${
                   showAlt
                     ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
@@ -325,6 +326,7 @@ export function ZoomableLightbox({
               variant="ghost"
               size="lg"
               onClick={onClose}
+              style={{ width: 40, height: 40 }}
               className="ml-1 rounded-full border border-white/10 bg-white/15 text-white hover:bg-white/25 hover:text-white [&_svg]:size-5"
               title={t`Fermer (Échap)`}
             >
@@ -344,6 +346,7 @@ export function ZoomableLightbox({
               e.stopPropagation();
               handlePrev();
             }}
+            style={{ width: 48, height: 48 }}
             className="absolute left-4 z-20 rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white [&_svg]:size-6"
             title={t`Image précédente (Flèche gauche)`}
           >
@@ -420,6 +423,7 @@ export function ZoomableLightbox({
               e.stopPropagation();
               handleNext();
             }}
+            style={{ width: 48, height: 48 }}
             className="absolute right-4 z-20 rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white [&_svg]:size-6"
             title={t`Image suivante (Flèche droite)`}
           >
@@ -439,11 +443,12 @@ export function ZoomableLightbox({
                 type="button"
                 variant="link"
                 aria-label={t`Aller à l'image ${idx + 1}`}
+                aria-pressed={idx === currentIndex}
                 onClick={() => {
                   resetZoom();
                   setCurrentIndex(idx);
                 }}
-                className={`h-2 rounded-full p-0 ${
+                className={`relative h-2 rounded-full p-0 before:absolute before:-inset-2 before:content-[''] ${
                   idx === currentIndex ? 'w-7 bg-primary' : 'w-2 bg-white/30 hover:bg-white/60'
                 }`}
                 title={t`Aller à l'image ${idx + 1}`}

@@ -261,9 +261,9 @@ export function ImageUploader({
           )}
         >
           {isUploading ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
+            <Loader2 className="animate-spin" style={{ width: 20, height: 20 }} />
           ) : (
-            <UploadCloud className="w-5 h-5" strokeWidth={1.5} />
+            <UploadCloud style={{ width: 20, height: 20 }} strokeWidth={1.5} />
           )}
           <span className="text-[11px] font-medium">
             {isUploading ? t`Upload…` : t`Glisser ou cliquer pour ajouter`}

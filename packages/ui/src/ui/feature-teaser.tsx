@@ -35,7 +35,10 @@ import { Button } from '../primitives/button/button';
 
 export type { FeatureStatus } from './feature-catalog';
 
-const STATUS_ICONS: Record<FeatureStatus, React.ComponentType<{ className?: string }>> = {
+const STATUS_ICONS: Record<
+  FeatureStatus,
+  React.ComponentType<{ className?: string; style?: React.CSSProperties }>
+> = {
   'in-development': Clock,
   pro: Lock,
   'coming-soon': Info,
@@ -93,7 +96,13 @@ export function UpcomingBadge({
 
   const content = (
     <>
-      {showIcon && <Icon className="w-2.5 h-2.5 opacity-70 shrink-0" aria-hidden="true" />}
+      {showIcon && (
+        <Icon
+          className="opacity-70 shrink-0"
+          style={{ width: 10, height: 10 }}
+          aria-hidden="true"
+        />
+      )}
       <span>{displayLabel}</span>
     </>
   );

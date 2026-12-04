@@ -370,14 +370,64 @@ export function measure(rawSources) {
   };
 }
 
+/**
+ * Retire les commentaires d'un source, sans toucher aux chaînes.
+ *
+ * Un `<button>` cité dans un commentaire n'est pas un bouton rendu ; à
+ * l'inverse, une chaîne qui contient `//` (une URL, par exemple) ne doit pas
+ * couper la fin de la ligne. Le scan reste volontairement textuel : ce
+ * mini-lexeur suffit pour les commentaires `//` (même en fin de ligne) et
+ * `/* … *\/`, et il préserve les échappements des chaînes.
+ */
+export function stripComments(code) {
+  let out = '';
+  let quote = null;
+
+  for (let i = 0; i < code.length; i++) {
+    const char = code[i];
+    const next = code[i + 1];
+
+    if (quote) {
+      out += char;
+      if (char === '\\') {
+        const escaped = code[++i];
+        if (escaped !== undefined) out += escaped;
+      } else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+
+    if (char === '"' || char === "'" || char === '`') {
+      quote = char;
+      out += char;
+      continue;
+    }
+
+    if (char === '/' && next === '*') {
+      i += 2;
+      while (i < code.length && !(code[i] === '*' && code[i + 1] === '/')) i++;
+      i++;
+      continue;
+    }
+
+    if (char === '/' && next === '/') {
+      while (i < code.length && code[i] !== '\n') i++;
+      out += '\n';
+      continue;
+    }
+
+    out += char;
+  }
+
+  return out;
+}
+
 /** Dette HTML des composants partagés (hors primitives). */
 export function measureShared() {
-  // Un `<button>` cité dans un commentaire n'est pas un bouton rendu.
-  const withoutComments = (code) =>
-    code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const sources = sharedSources.map((source) => ({
     ...source,
-    code: withoutComments(source.code),
+    code: stripComments(source.code),
   }));
   return {
     sharedRawButtons: countAllMatching(sources, /<button/g),

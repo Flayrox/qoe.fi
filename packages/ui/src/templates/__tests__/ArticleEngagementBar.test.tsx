@@ -46,6 +46,7 @@ describe('ArticleEngagementBar', () => {
     expect(html).toContain('text-primary');
     expect(html).toContain('Je n&#x27;aime plus');
     expect(html).toContain('Retirer la republication');
+    expect(html).toContain('aria-pressed="true"');
   });
 
   it('gère le mode compact (size="sm") sans afficher le texte Partager', () => {

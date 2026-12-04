@@ -803,6 +803,7 @@ export function ArticleCard({
                 tone={followed ? 'neutral' : 'brand'}
                 size="xs"
                 onClick={toggleFollow}
+                aria-pressed={followed}
                 className="gap-1.5 rounded-full px-3 text-[11px] font-semibold"
               >
                 {followed ? (
@@ -926,8 +927,9 @@ export function ArticleCard({
                   'gap-1 rounded-full p-1.5 hover:bg-muted [&_svg]:size-4',
                   liked && 'text-primary'
                 )}
-                title={t`Aimer`}
-                aria-label={t`Aimer`}
+                title={liked ? t`Je n'aime plus` : t`Aimer`}
+                aria-label={liked ? t`Je n'aime plus` : t`Aimer`}
+                aria-pressed={liked}
               >
                 <Heart className={cn('h-4 w-4', liked && 'fill-current')} />
                 {likesCount > 0 && <span>{likesCount}</span>}
@@ -962,6 +964,7 @@ export function ArticleCard({
               variant="ghost"
               size="sm"
               onClick={toggleBookmark}
+              aria-pressed={bookmarked}
               className="rounded-full [&_svg]:size-4"
               title={t`Mettre en signet`}
             >

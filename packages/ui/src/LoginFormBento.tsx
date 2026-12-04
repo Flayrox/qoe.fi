@@ -711,7 +711,12 @@ export function LoginFormBento({
                                   size="sm"
                                   onClick={() => setGender(selected ? null : opt.value)}
                                   aria-pressed={selected}
-                                  className="rounded-full px-3 text-[11px] font-semibold"
+                                  className={cn(
+                                    'rounded-full px-3 text-[11px] font-semibold',
+                                    selected
+                                      ? 'border border-primary'
+                                      : 'border-border bg-muted/30 text-muted-foreground hover:text-card-foreground'
+                                  )}
                                 >
                                   {opt.label}
                                 </Button>
@@ -736,7 +741,12 @@ export function LoginFormBento({
                                   size="sm"
                                   onClick={() => setAgeRange(selected ? null : opt.value)}
                                   aria-pressed={selected}
-                                  className="rounded-full px-3 text-[11px] font-semibold"
+                                  className={cn(
+                                    'rounded-full px-3 text-[11px] font-semibold',
+                                    selected
+                                      ? 'border border-primary'
+                                      : 'border-border bg-muted/30 text-muted-foreground hover:text-card-foreground'
+                                  )}
                                 >
                                   {opt.label}
                                 </Button>

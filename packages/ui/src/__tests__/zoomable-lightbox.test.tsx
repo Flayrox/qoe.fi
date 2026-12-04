@@ -44,6 +44,8 @@ describe('🛡️ ZoomableLightbox — Rendu & Interactions Utilisateur', () => 
 
     // Suivante
     const nextBtn = screen.getByTitle('Image suivante (Flèche droite)');
+    expect(nextBtn.style.width).toBe('48px');
+    expect(nextBtn.style.height).toBe('48px');
     fireEvent.click(nextBtn);
     expect(screen.getByText('2 / 2')).toBeTruthy();
     expect(screen.getByAltText('Deuxième schéma explicatif')).toBeTruthy();
@@ -66,10 +68,20 @@ describe('🛡️ ZoomableLightbox — Rendu & Interactions Utilisateur', () => 
     render(<ZoomableLightbox isOpen={true} images={sampleImages} onClose={() => {}} />);
 
     const infoBtn = screen.getByTitle("Afficher la description de l'image");
+    expect(infoBtn.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(infoBtn);
+    expect(infoBtn.getAttribute('aria-pressed')).toBe('true');
 
     expect(screen.getByText('Description de l’image')).toBeTruthy();
     expect(screen.getByText('Première illustration d’article')).toBeTruthy();
+  });
+
+  it('donne aux pastilles de pagination une cible de 24 px sans agrandir le point', () => {
+    render(<ZoomableLightbox isOpen={true} images={sampleImages} onClose={() => {}} />);
+
+    const [dot] = screen.getAllByRole('button', { name: "Aller à l'image" });
+    expect(dot.className).toContain('before:-inset-2');
+    expect(dot.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('fournit un contexte global fonctionnel avec LightboxProvider', () => {
