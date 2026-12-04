@@ -2,8 +2,10 @@
 
 import React from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Clock, Highlighter, ImageOff, Keyboard, ShieldCheck, Type } from 'lucide-react';
 import { t } from '@lingui/core/macro';
+import { countWordsInText, estimateReadingTimeFromParts } from '@qoe/sdk/reading-time';
 import { useModKey } from '../hooks/useModKey';
 import { countMissingAlt } from '../lib/alt-coverage';
 import { Button } from '@qoe/ui/button';
@@ -21,8 +23,42 @@ export interface EditorStatusBarProps {
   onOpenPreflight?: () => void;
 }
 
-/** Même base de calcul que l'API (`saveArticleAction`) : 200 mots/minute. */
-const WORDS_PER_MINUTE = 200;
+function extractDocReadingMetrics(doc: ProseMirrorNode) {
+  let annotationCount = 0;
+  let annotationWords = 0;
+  let imageCount = 0;
+  let lastNote: string | null = null;
+
+  doc.descendants((node) => {
+    if (node.type.name === 'image' || node.type.name === 'galleryImage') {
+      imageCount += 1;
+      lastNote = null;
+      return false;
+    }
+
+    if (node.isText) {
+      const annMark = node.marks.find((m) => m.type.name === 'annotationMark');
+      const note = typeof annMark?.attrs?.note === 'string' ? annMark.attrs.note.trim() : '';
+      if (note) {
+        if (note !== lastNote) {
+          annotationCount += 1;
+          annotationWords += countWordsInText(note);
+          lastNote = note;
+        }
+      } else {
+        lastNote = null;
+      }
+      return false;
+    }
+
+    if (node.isBlock) {
+      lastNote = null;
+    }
+    return true;
+  });
+
+  return { annotationCount, annotationWords, imageCount };
+}
 
 /**
  * Bandeau d'informations sous le corps d'article. Volontairement muet :
@@ -43,6 +79,8 @@ export function EditorStatusBar({
       const counter = current.storage.characterCount as
         { words: () => number; characters: () => number } | undefined;
 
+      const metrics = extractDocReadingMetrics(current.state.doc);
+
       // B2 : le compteur est la seule vue d'ensemble des images sans alt.
       // Il est recalculé avec la sélection, donc il suit immédiatement une
       // correction dans le panneau de détails.
@@ -51,12 +89,36 @@ export function EditorStatusBar({
         characters: counter?.characters?.() ?? 0,
         annotation: current.isActive('annotationMark'),
         altMissing: countMissingAlt(current.state.doc),
+        ...metrics,
       };
     },
   });
 
-  const minutes = Math.max(1, Math.ceil(stats.words / WORDS_PER_MINUTE));
-  const showReadingTime = stats.words > 0;
+  const estimate = estimateReadingTimeFromParts({
+    bodyWords: stats.words,
+    annotationCount: stats.annotationCount,
+    annotationWords: stats.annotationWords,
+    imageCount: stats.imageCount,
+  });
+  const showReadingTime = estimate.minutes > 0;
+  const annotationExtraLabel =
+    estimate.annotationSeconds >= 60
+      ? `+${Math.round(estimate.annotationSeconds / 60)} min`
+      : `+${estimate.annotationSeconds} s`;
+
+  const readingTooltipParts = [t`Corps : ${estimate.bodyWords} mots`];
+  if (estimate.annotationCount > 0) {
+    readingTooltipParts.push(
+      estimate.annotationCount === 1
+        ? t`1 annotation (${estimate.annotationWords} mots, ${annotationExtraLabel})`
+        : t`${estimate.annotationCount} annotations (${estimate.annotationWords} mots, ${annotationExtraLabel})`
+    );
+  }
+  if (estimate.imageCount > 0) {
+    readingTooltipParts.push(
+      estimate.imageCount === 1 ? t`1 image` : t`${estimate.imageCount} images`
+    );
+  }
 
   return (
     <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/40 pt-3 font-sans text-[11px] text-muted-foreground">
@@ -69,10 +131,19 @@ export function EditorStatusBar({
         {stats.characters.toLocaleString()} {t`caractères`}
       </span>
       {showReadingTime && (
-        <span className="inline-flex items-center gap-1.5 tabular-nums">
-          <Clock className="h-3 w-3" aria-hidden="true" />
-          {minutes} {t`min de lecture`}
-        </span>
+        <Tooltip content={readingTooltipParts.join(' · ')}>
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <Clock className="h-3 w-3" aria-hidden="true" />
+            {estimate.minutes} {t`min de lecture`}
+            {estimate.annotationCount > 0 && (
+              <span className="text-muted-foreground/75">
+                ({estimate.annotationCount}{' '}
+                {estimate.annotationCount === 1 ? t`annotation` : t`annotations`} ·{' '}
+                {annotationExtraLabel})
+              </span>
+            )}
+          </span>
+        </Tooltip>
       )}
       {stats.annotation && onOpenAnnotation && (
         <Button

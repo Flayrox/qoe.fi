@@ -16,6 +16,7 @@ import {
 import { Button } from '@qoe/ui/button';
 import { ButtonGroup } from '@qoe/ui/button-group';
 import { cn } from '@qoe/utils';
+import { estimateReadingTimeFromHtml } from '@qoe/sdk/reading-time';
 import { countWordsInHtml } from '../lib/preflight';
 import { sanitizePreviewHtml } from '@/lib/sanitize-preview-html';
 
@@ -76,7 +77,7 @@ export function ReaderPreviewDialog({
 
   const { before, after } = useMemo(() => splitAtPaywall(html), [html]);
   const paidWords = useMemo(() => countWordsInHtml(after), [after]);
-  const readingMinutes = Math.max(1, Math.ceil(countWordsInHtml(html) / 200));
+  const readingMinutes = Math.max(1, estimateReadingTimeFromHtml(html).minutes);
   const alt = coverDecorative ? '' : coverAlt?.trim() || title || t`Couverture de l'article`;
 
   return (

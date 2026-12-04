@@ -35,7 +35,8 @@
     "./actions/utils/go-client": "./src/actions/utils/go-client.ts",
     "./actions/utils/authz": "./src/actions/utils/authz.ts",
     "./workspace": "./src/workspace.ts",
-    "./embed": "./src/embed/index.ts"
+    "./embed": "./src/embed/index.ts",
+    "./reading-time": "./src/lib/reading-time.ts"
   },
   "scripts": {
     "test": "vitest run",

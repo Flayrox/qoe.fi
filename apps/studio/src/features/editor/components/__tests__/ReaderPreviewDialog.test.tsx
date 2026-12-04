@@ -78,7 +78,7 @@ describe('ReaderPreviewDialog', () => {
   });
 
   it('affiche le titre, le corps et le temps de lecture', () => {
-    const words = Array.from({ length: 401 }, (_, i) => `mot${i}`).join(' ');
+    const words = Array.from({ length: 560 }, (_, i) => `mot${i}`).join(' ');
     renderDialog({}, `<p>${words}</p>`);
 
     expect(screen.getByText('Essai')).toBeDefined();

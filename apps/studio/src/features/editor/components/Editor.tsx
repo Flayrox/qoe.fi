@@ -8,9 +8,8 @@ import { TableKit } from '@tiptap/extension-table';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import Collaboration from '@tiptap/extension-collaboration';
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret';
-import { NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
-import type { MarkType, Node as ProseMirrorNode } from '@tiptap/pm/model';
 import {
   scheduleArticleAction,
   setArticleAllowDownloadAction,
@@ -72,12 +71,15 @@ import { generateEditorAssistAction, type EditorAssistTask } from '../actions/ai
 import { ArticleDiffModal } from './ArticleDiffModal';
 import { ArticleHistoryModal } from './ArticleHistoryModal';
 import { RecoverArticleModal } from './RecoverArticleModal';
-import { PastedAnnotationsDialog, type DetectedBracketAnnotation } from './PastedAnnotationsDialog';
+import { PastedAnnotationsDialog, type PastedAnnotationSelection } from './PastedAnnotationsDialog';
+import {
+  convertPastedAnnotationInTr,
+  findPastedAnnotations,
+  hasPastedAnnotationSyntax,
+  type DetectedPastedAnnotation,
+} from '../lib/pasted-annotations';
 import { EditorShortcutsPanel } from './EditorShortcutsPanel';
 import { Input } from '@qoe/ui/input';
-
-const BRACKET_ANNOTATION_TEST_REGEX = /\{([^{}\n]+?)\}\s*\(([^()\n]+?)\)/;
-const BRACKET_ANNOTATION_GLOBAL_REGEX = /\{([^{}\n]+?)\}\s*\(([^()\n]+?)\)/g;
 
 type EditorImageBatch = {
   files: File[];
@@ -86,88 +88,6 @@ type EditorImageBatch = {
   results: File[];
   src: string;
 };
-
-/**
- * Parcourt les blocs de texte du document ProseMirror à partir de `minPos`
- * pour détecter les motifs `{Texte annoté}(Contenu de l'annotation)` et
- * calculer leurs positions exactes `[from, to]` dans le document.
- */
-function findBracketAnnotations(doc: ProseMirrorNode, minPos = 0): DetectedBracketAnnotation[] {
-  const results: DetectedBracketAnnotation[] = [];
-
-  doc.descendants((node, pos) => {
-    if (!node.isTextblock) return true;
-    if (node.type.name === 'codeBlock') return false;
-
-    // Chaque caractère de blockText correspond exactement à `pos + 1 + index`
-    // dans le document ProseMirror (les feuilles inline comme <br> valent '\n').
-    let blockText = '';
-    node.forEach((child) => {
-      if (child.isText && child.text) {
-        blockText += child.text;
-      } else {
-        blockText += '\n'.repeat(child.nodeSize);
-      }
-    });
-
-    BRACKET_ANNOTATION_GLOBAL_REGEX.lastIndex = 0;
-    let match: RegExpExecArray | null;
-    while ((match = BRACKET_ANNOTATION_GLOBAL_REGEX.exec(blockText)) !== null) {
-      const matchStart = match.index;
-      const matchEnd = matchStart + match[0].length;
-      const from = pos + 1 + matchStart;
-      const to = pos + 1 + matchEnd;
-      if (from < minPos) continue;
-
-      const targetText = match[1];
-      const noteText = match[2].trim();
-      if (!targetText.trim() || !noteText) continue;
-
-      const beforeStart = Math.max(0, matchStart - 45);
-      const afterEnd = Math.min(blockText.length, matchEnd + 45);
-      const contextBefore =
-        (beforeStart > 0 ? '…' : '') +
-        blockText.slice(beforeStart, matchStart).replace(/\n+/g, ' ');
-      const contextAfter =
-        blockText.slice(matchEnd, afterEnd).replace(/\n+/g, ' ') +
-        (afterEnd < blockText.length ? '…' : '');
-
-      results.push({
-        from,
-        to,
-        targetText,
-        noteText,
-        contextBefore,
-        contextAfter,
-      });
-    }
-
-    return false;
-  });
-
-  return results;
-}
-
-/**
- * Convertit une occurrence `{Texte}(Note)` à `[match.from, match.to]` en
- * texte `Texte` porteur de `annotationMark`, tout en préservant les marques
- * inline existantes (gras, italique, souligné, liens) à l'intérieur de `{...}`.
- */
-function convertBracketMatchInTr(
-  tr: Transaction,
-  markType: MarkType,
-  match: DetectedBracketAnnotation,
-  noteOverride?: string
-) {
-  const note = (noteOverride ?? match.noteText).trim() || match.noteText;
-  const targetEndInMatch = match.from + 1 + match.targetText.length;
-  // 1. Supprimer le suffixe `}(Note)`
-  tr.delete(targetEndInMatch, match.to);
-  // 2. Supprimer l'accolade ouvrante `{`
-  tr.delete(match.from, match.from + 1);
-  // 3. Poser la marque d'annotation officielle sur `Texte`
-  tr.addMark(match.from, match.from + match.targetText.length, markType.create({ note }));
-}
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error) return error.message;
@@ -420,12 +340,9 @@ export function Editor({
   const [popoverPosition, setPopoverPosition] = useState<{ top: number; left: number } | null>(
     null
   );
-  const [pastedAnnotationQueue, setPastedAnnotationQueue] = useState<{
-    matches: DetectedBracketAnnotation[];
-    currentIndex: number;
-    totalCount: number;
-    convertedCount: number;
-  } | null>(null);
+  const [pastedAnnotationMatches, setPastedAnnotationMatches] = useState<
+    DetectedPastedAnnotation[]
+  >([]);
   const [isDocked, setIsDocked] = useState(false);
   // Garde-fou de chargement. Tant que le document de l'article n'est pas
   // réellement dans l'éditeur, aucune sauvegarde ne doit partir : un éditeur
@@ -452,7 +369,7 @@ export function Editor({
   // Sélection capturée à l'ouverture du panneau : le focus passe au textarea,
   // mais la note doit s'appliquer au passage d'origine, pas au curseur perdu.
   const annotationRangeRef = useRef<{ from: number; to: number } | null>(null);
-  const scanPastedAnnotationsRef = useRef<(minPos: number) => void>(() => {});
+  const scanPastedAnnotationsRef = useRef<(minPos: number, beforeSize: number) => void>(() => {});
 
   const timeZoneLabel = useMemo(() => currentTimeZoneLabel(), []);
 
@@ -769,14 +686,11 @@ export function Editor({
           return true;
         }
         const pastedText = event.clipboardData?.getData('text/plain') ?? '';
-        const pastedHtml = event.clipboardData?.getData('text/html') ?? '';
-        if (
-          BRACKET_ANNOTATION_TEST_REGEX.test(pastedText) ||
-          BRACKET_ANNOTATION_TEST_REGEX.test(pastedHtml)
-        ) {
-          const startScanPos = Math.max(0, view.state.selection.from - 2);
+        if (hasPastedAnnotationSyntax(pastedText)) {
+          const beforeSize = view.state.doc.content.size;
+          const startScanPos = Math.max(0, view.state.selection.from - 1);
           setTimeout(() => {
-            scanPastedAnnotationsRef.current(startScanPos);
+            scanPastedAnnotationsRef.current(startScanPos, beforeSize);
           }, 0);
         }
         return false;
@@ -991,152 +905,57 @@ export function Editor({
     openAnnotationPopoverRef.current = openAnnotationPopover;
   }, [openAnnotationPopover]);
 
-  // ─── Détection des annotations au collage `{Texte}(Note)` ──────────────
-  const focusBracketMatch = useCallback(
-    (match: DetectedBracketAnnotation) => {
+  // ─── Détection des annotations au collage ──────────────────────────────
+  const scanPastedAnnotations = useCallback(
+    (minPos: number, beforeSize: number) => {
       if (!editor) return;
-      try {
-        const tr = editor.state.tr.setSelection(
-          TextSelection.create(editor.state.doc, match.from, match.to)
-        );
-        editor.view.dispatch(tr.scrollIntoView());
-      } catch {
-        // Ignorer si la position est hors bornes
-      }
+      const docSize = editor.state.doc.content.size;
+      const delta = Math.max(0, docSize - beforeSize);
+      const maxPos = Math.min(docSize, minPos + delta + 4);
+      const matches = findPastedAnnotations(editor.state.doc, minPos, maxPos);
+      if (matches.length === 0) return;
+      setPastedAnnotationMatches(matches);
     },
     [editor]
-  );
-
-  const scanPastedAnnotations = useCallback(
-    (minPos: number) => {
-      if (!editor) return;
-      const matches = findBracketAnnotations(editor.state.doc, minPos);
-      if (matches.length === 0) return;
-      setPastedAnnotationQueue({
-        matches,
-        currentIndex: 1,
-        totalCount: matches.length,
-        convertedCount: 0,
-      });
-      focusBracketMatch(matches[0]);
-    },
-    [editor, focusBracketMatch]
   );
 
   useEffect(() => {
     scanPastedAnnotationsRef.current = scanPastedAnnotations;
   }, [scanPastedAnnotations]);
 
-  const handleConfirmCurrentPastedAnnotation = useCallback(
-    (note: string) => {
-      if (!editor || !pastedAnnotationQueue || pastedAnnotationQueue.matches.length === 0) return;
-      const current = pastedAnnotationQueue.matches[0];
-      const markType = editor.state.schema.marks.annotationMark;
-      if (!markType) return;
-
-      const freshMatches = findBracketAnnotations(editor.state.doc, current.from);
-      const target = freshMatches[0] ?? current;
-
-      const tr = editor.state.tr;
-      convertBracketMatchInTr(tr, markType, target, note);
-      editor.view.dispatch(tr);
-      setHasUnsavedChanges(true);
-
-      const nextMinPos = target.from + target.targetText.length;
-      const remaining = findBracketAnnotations(editor.state.doc, nextMinPos);
-      const newConverted = pastedAnnotationQueue.convertedCount + 1;
-
-      if (remaining.length === 0) {
-        setPastedAnnotationQueue(null);
-        toast.success(
-          newConverted > 1
-            ? t`${newConverted} annotations officielles créées.`
-            : t`Annotation officielle créée.`
-        );
-      } else {
-        setPastedAnnotationQueue({
-          matches: remaining,
-          currentIndex: pastedAnnotationQueue.currentIndex + 1,
-          totalCount: pastedAnnotationQueue.totalCount,
-          convertedCount: newConverted,
-        });
-        focusBracketMatch(remaining[0]);
+  const handleApplyPastedAnnotations = useCallback(
+    (selections: PastedAnnotationSelection[]) => {
+      if (!editor || selections.length === 0) {
+        setPastedAnnotationMatches([]);
+        return;
       }
-    },
-    [editor, pastedAnnotationQueue, focusBracketMatch]
-  );
-
-  const handleSkipCurrentPastedAnnotation = useCallback(() => {
-    if (!editor || !pastedAnnotationQueue || pastedAnnotationQueue.matches.length === 0) return;
-    const current = pastedAnnotationQueue.matches[0];
-    const remaining = findBracketAnnotations(editor.state.doc, current.to);
-
-    if (remaining.length === 0) {
-      const converted = pastedAnnotationQueue.convertedCount;
-      setPastedAnnotationQueue(null);
-      if (converted > 0) {
-        toast.success(
-          converted > 1
-            ? t`${converted} annotations officielles créées.`
-            : t`Annotation officielle créée.`
-        );
-      }
-    } else {
-      setPastedAnnotationQueue({
-        matches: remaining,
-        currentIndex: pastedAnnotationQueue.currentIndex + 1,
-        totalCount: pastedAnnotationQueue.totalCount,
-        convertedCount: pastedAnnotationQueue.convertedCount,
-      });
-      focusBracketMatch(remaining[0]);
-    }
-  }, [editor, pastedAnnotationQueue, focusBracketMatch]);
-
-  const handleConfirmAllPastedAnnotations = useCallback(
-    (currentNote: string) => {
-      if (!editor || !pastedAnnotationQueue || pastedAnnotationQueue.matches.length === 0) return;
-      const current = pastedAnnotationQueue.matches[0];
       const markType = editor.state.schema.marks.annotationMark;
-      if (!markType) return;
-
-      const remaining = findBracketAnnotations(editor.state.doc, current.from);
-      if (remaining.length === 0) {
-        setPastedAnnotationQueue(null);
+      if (!markType) {
+        setPastedAnnotationMatches([]);
         return;
       }
 
-      const tr = editor.state.tr;
       // Application de la fin vers le début pour préserver tous les offsets.
-      for (let i = remaining.length - 1; i >= 0; i--) {
-        const m = remaining[i];
-        convertBracketMatchInTr(tr, markType, m, i === 0 ? currentNote : m.noteText);
+      const ordered = [...selections].sort((a, b) => b.match.from - a.match.from);
+      const tr = editor.state.tr;
+      for (const { match, note } of ordered) {
+        convertPastedAnnotationInTr(tr, markType, match, note);
       }
       editor.view.dispatch(tr);
       setHasUnsavedChanges(true);
+      setPastedAnnotationMatches([]);
 
-      const totalConverted = pastedAnnotationQueue.convertedCount + remaining.length;
-      setPastedAnnotationQueue(null);
+      const count = ordered.length;
       toast.success(
-        totalConverted > 1
-          ? t`${totalConverted} annotations officielles créées.`
-          : t`Annotation officielle créée.`
+        count > 1 ? t`${count} annotations officielles créées.` : t`Annotation officielle créée.`
       );
     },
-    [editor, pastedAnnotationQueue]
+    [editor]
   );
 
-  const handleSkipAllPastedAnnotations = useCallback(() => {
-    if (!pastedAnnotationQueue) return;
-    const converted = pastedAnnotationQueue.convertedCount;
-    setPastedAnnotationQueue(null);
-    if (converted > 0) {
-      toast.success(
-        converted > 1
-          ? t`${converted} annotations officielles créées.`
-          : t`Annotation officielle créée.`
-      );
-    }
-  }, [pastedAnnotationQueue]);
+  const handleDismissPastedAnnotations = useCallback(() => {
+    setPastedAnnotationMatches([]);
+  }, []);
 
   // ─── Liens ─────────────────────────────────────────────────────────────
   const openLinkPopover = useCallback(() => {
@@ -2799,15 +2618,10 @@ export function Editor({
       />
 
       <PastedAnnotationsDialog
-        open={Boolean(pastedAnnotationQueue && pastedAnnotationQueue.matches.length > 0)}
-        current={pastedAnnotationQueue?.matches[0] ?? null}
-        currentIndex={pastedAnnotationQueue?.currentIndex ?? 1}
-        totalCount={pastedAnnotationQueue?.totalCount ?? 1}
-        remainingCount={pastedAnnotationQueue?.matches.length ?? 0}
-        onConfirmCurrent={handleConfirmCurrentPastedAnnotation}
-        onSkipCurrent={handleSkipCurrentPastedAnnotation}
-        onConfirmAll={handleConfirmAllPastedAnnotations}
-        onSkipAll={handleSkipAllPastedAnnotations}
+        open={pastedAnnotationMatches.length > 0}
+        matches={pastedAnnotationMatches}
+        onApplySelected={handleApplyPastedAnnotations}
+        onDismissAll={handleDismissPastedAnnotations}
       />
 
       <ImageEditorDialog

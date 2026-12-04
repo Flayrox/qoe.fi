@@ -68,13 +68,26 @@ describe('EditorStatusBar', () => {
     expect(screen.getByText(/0\s*mots/)).toBeDefined();
   });
 
-  it('calcule le temps de lecture à 200 mots par minute', () => {
-    const words = Array.from({ length: 401 }, (_, i) => `mot${i}`).join(' ');
+  it('calcule le temps de lecture à ~220 mots par minute avec arrondi intelligent', () => {
+    const words = Array.from({ length: 560 }, (_, i) => `mot${i}`).join(' ');
     const instance = createEditor(`<p>${words}</p>`);
     render(<EditorStatusBar editor={instance} />);
 
-    // 401 / 200 = 2,005 → 3 minutes.
+    // 560 / 220 * 60 = 152,7 s → 3 minutes.
     expect(screen.getByText(/3\s*min de lecture/)).toBeDefined();
+  });
+
+  it('inclut les annotations officielles dans le temps de lecture et affiche leur impact', () => {
+    const words = Array.from({ length: 220 }, (_, i) => `mot${i}`).join(' ');
+    const note = Array.from({ length: 200 }, (_, i) => `note${i}`).join(' ');
+    const instance = createEditor(
+      `<p>${words} <mark data-annotation-note="${note}">passage</mark></p>`
+    );
+    render(<EditorStatusBar editor={instance} />);
+
+    // 220 mots (~60s) + 1 annotation de 200 mots (+64s) = 124s → 2 min.
+    expect(screen.getByText(/2\s*min de lecture/)).toBeDefined();
+    expect(screen.getByText(/1 annotation · \+1 min/)).toBeDefined();
   });
 
   it('signale les images sans alt et ouvre la première à corriger', () => {

@@ -20,6 +20,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@qoe/supabase/server';
 import { normalizeArticleAttributions, type ArticleAttributionInput } from '@qoe/utils';
 import { slugify, shortId } from '@qoe/utils';
+import { estimateReadingTimeFromHtml } from '../../lib/reading-time';
 import { safeAction } from '../utils/safe-action';
 import { goFetch } from '../utils/go-client';
 import {
@@ -490,11 +491,7 @@ export const saveArticleAction = safeAction<
     finalSlug = `article-${shortId()}`;
   }
 
-  const wordCount = content
-    .replace(/<[^>]*>/g, '')
-    .split(/\s+/)
-    .filter(Boolean).length;
-  const readingTime = Math.max(1, Math.ceil(wordCount / 200));
+  const readingTime = Math.max(1, estimateReadingTimeFromHtml(content).minutes);
 
   // ✅ Go-only : le Go gère RBAC média, attributions, workflow et slug unique.
   if (id) {
