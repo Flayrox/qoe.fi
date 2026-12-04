@@ -194,6 +194,16 @@ const internalSources = walk(join(ROOT, 'packages/ui/src')).map((file) => {
   return { path: relative(ROOT, file), code, imports: importsOf(code) };
 });
 
+/**
+ * Composants partagés hors primitives : un `<button>` brut y est de la
+ * dette. Les primitives elles-mêmes (Button, IconButton…) sont l'endroit
+ * où le `<button>` est légitime ; les exclure évite de compter le contrat
+ * comme une violation de lui-même.
+ */
+export const sharedSources = internalSources.filter(
+  (source) => !source.path.includes('/primitives/')
+);
+
 /** Résout un import relatif (`'../../../ui/button'`) vers un fichier du dépôt. */
 function resolveRelativeSpec(spec, fromFile) {
   if (!spec.startsWith('.')) return null;
@@ -357,6 +367,14 @@ export function measure(rawSources) {
       sources,
       /(?:h-auto|leading-\[inherit\]|\[font-size:inherit\]|\[font-weight:inherit\])!/
     ),
+  };
+}
+
+/** Dette HTML des composants partagés (hors primitives). */
+export function measureShared() {
+  return {
+    sharedRawButtons: countAllMatching(sharedSources, /<button/g),
+    sharedRawButtonFiles: countFilesMatching(sharedSources, /<button/g),
   };
 }
 

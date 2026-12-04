@@ -134,6 +134,97 @@ describe('Button', () => {
     expect(link.getAttribute('type')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('asChild fusionne les onClick et les refs du parent et de l’enfant', async () => {
+    const user = userEvent.setup();
+    const parentClick = vi.fn();
+    const childClick = vi.fn();
+    const parentRef = createRef<HTMLButtonElement>();
+    const childRef = createRef<HTMLAnchorElement>();
+
+    render(
+      <Button asChild ref={parentRef} onClick={parentClick}>
+        <a href="/articles" ref={childRef} onClick={childClick}>
+          Lire
+        </a>
+      </Button>
+    );
+
+    const link = screen.getByRole('link', { name: 'Lire' });
+    await user.click(link);
+
+    expect(childClick).toHaveBeenCalledTimes(1);
+    expect(parentClick).toHaveBeenCalledTimes(1);
+    expect(childClick.mock.invocationCallOrder[0]).toBeLessThan(
+      parentClick.mock.invocationCallOrder[0]
+    );
+    expect(childRef.current).toBe(link);
+    expect(parentRef.current).toBe(link);
+  });
+
+  it('asChild désactivé bloque les deux gestionnaires et l’annonce', async () => {
+    const user = userEvent.setup();
+    const parentClick = vi.fn();
+    const childClick = vi.fn();
+
+    render(
+      <Button asChild disabled onClick={parentClick}>
+        <a href="/articles" onClick={childClick}>
+          Lire
+        </a>
+      </Button>
+    );
+
+    const link = screen.getByRole('link', { name: 'Lire' });
+    expect(link.getAttribute('aria-disabled')).toBe('true');
+
+    await user.click(link);
+    expect(childClick).not.toHaveBeenCalled();
+    expect(parentClick).not.toHaveBeenCalled();
+  });
+
+  it('asChild loading annonce busy et bloque aussi le clic', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+
+    render(
+      <Button asChild loading onClick={onClick}>
+        <a href="/articles">Lire</a>
+      </Button>
+    );
+
+    const link = screen.getByRole('link', { name: 'Lire' });
+    expect(link.getAttribute('aria-busy')).toBe('true');
+    expect(link.getAttribute('data-loading')).toBe('');
+
+    await user.click(link);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('link ignore shape et size : aucun carré vide ni hauteur de contrôle', () => {
+    render(
+      <Button variant="link" shape="icon" size="lg">
+        x
+      </Button>
+    );
+    const className = screen.getByRole('button').className;
+
+    expect(className).not.toContain('aspect-square');
+    expect(className).not.toContain('h-control');
+    expect(className).not.toContain('p-0');
+  });
+
+  it('link + asChild reste un lien texte sans hauteur de contrôle', () => {
+    render(
+      <Button asChild variant="link">
+        <a href="/articles">Lire</a>
+      </Button>
+    );
+    const link = screen.getByRole('link', { name: 'Lire' });
+
+    expect(link.className).not.toContain('h-control');
+    expect(link.getAttribute('type')).toBeNull();
+  });
 });
 
 describe('ButtonGroup', () => {

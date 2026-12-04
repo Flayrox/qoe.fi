@@ -25,7 +25,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { ROOT, measure, measureEngine, unusedPrimitives } from './lib/ui-scan.mjs';
+import { ROOT, measure, measureEngine, measureShared, unusedPrimitives } from './lib/ui-scan.mjs';
 
 const BUDGET_PATH = join(ROOT, 'ui-budget.json');
 
@@ -36,6 +36,7 @@ const allowIncrease = args.has('--allow-increase');
 
 // ─── Mesures ─────────────────────────────────────────────────────────
 const debt = measure();
+const shared = measureShared();
 const engine = measureEngine();
 const primitives = unusedPrimitives();
 
@@ -44,8 +45,22 @@ const primitives = unusedPrimitives();
  * quand elle régresse. Un garde-fou qui dit seulement « non » est inutile.
  */
 const METRICS = {
-  rawButtons: { label: '<button> natifs (occurrences)', fix: 'utiliser @qoe/ui/button' },
-  rawButtonFiles: { label: 'fichiers avec <button>', fix: 'utiliser @qoe/ui/button' },
+  rawButtons: {
+    label: '<button> natifs dans les apps (occurrences)',
+    fix: 'utiliser @qoe/ui/button',
+  },
+  rawButtonFiles: {
+    label: 'fichiers d’app avec <button>',
+    fix: 'utiliser @qoe/ui/button',
+  },
+  sharedRawButtons: {
+    label: '<button> natifs dans packages/ui (hors primitives)',
+    fix: 'utiliser Button/IconButton dans les composants partagés aussi',
+  },
+  sharedRawButtonFiles: {
+    label: 'fichiers de packages/ui avec <button> (hors primitives)',
+    fix: 'utiliser Button/IconButton dans les composants partagés aussi',
+  },
   buttonClassFiles: {
     label: 'apps avec buttonClasses (liens-boutons)',
     fix: 'utiliser <Button asChild> pour un lien, <Button variant="link"> pour une action texte',
@@ -84,6 +99,7 @@ const METRICS = {
 
 const current = {
   ...debt,
+  ...shared,
   unusedPrimitives: primitives.unused,
   ...engine,
 };

@@ -20,6 +20,8 @@ export type CatalogSignals = {
   primitivesTotal: number;
   rawButtons: number;
   rawButtonFiles: number;
+  sharedRawButtons: number;
+  sharedRawButtonFiles: number;
   buttonClassFiles: number;
   nativeSelectFiles: number;
   rawInputFiles: number;

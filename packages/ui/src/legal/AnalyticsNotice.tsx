@@ -154,10 +154,10 @@ export function AnalyticsNotice({
                 </Button>
                 <Button
                   type="button"
-                  variant="link"
+                  variant="ghost"
                   size="xs"
                   onClick={() => (onOpenCenter ? onOpenCenter() : openCookiePreferences())}
-                  className="underline"
+                  className="px-2.5 text-xs text-muted-foreground underline hover:text-foreground"
                 >
                   {l(copy.learnMore)}
                 </Button>

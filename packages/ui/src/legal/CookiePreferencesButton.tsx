@@ -16,7 +16,7 @@ export function CookiePreferencesButton({
   className,
   variant = 'outline',
   tone = 'neutral',
-  size = 'md',
+  size = 'lg',
 }: {
   label?: string;
   className?: string;

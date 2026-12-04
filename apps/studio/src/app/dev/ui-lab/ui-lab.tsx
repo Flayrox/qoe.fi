@@ -669,8 +669,13 @@ export function UiLab({ catalog }: { catalog: Catalog }) {
               />
               <Signal
                 value={String(catalog.signals.rawButtons)}
-                label="boutons natifs écrits à la main"
+                label="boutons natifs dans les apps"
                 detail={`dans ${catalog.signals.rawButtonFiles} fichiers`}
+              />
+              <Signal
+                value={String(catalog.signals.sharedRawButtons)}
+                label="boutons natifs dans packages/ui"
+                detail={`${catalog.signals.sharedRawButtonFiles} fichiers hors primitives`}
               />
               <Signal
                 value={String(catalog.signals.buttonClassFiles)}

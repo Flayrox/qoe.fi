@@ -142,7 +142,6 @@ vi.mock('@qoe/ui/button', () => ({
       {children}
     </button>
   ),
-  buttonClasses: ({ className }: { className?: string } = {}) => className ?? '',
 }));
 
 /** Les props de peau du contrat ne sont pas des attributs DOM. */

@@ -104,7 +104,7 @@ export function NotificationList({ onFollowRequestDecision }: NotificationListPr
           className="flex gap-1 overflow-x-auto no-scrollbar"
         >
           {TABS.map((tab) => (
-            <button
+            <Button
               key={tab.id}
               type="button"
               role="tab"
@@ -112,15 +112,17 @@ export function NotificationList({ onFollowRequestDecision }: NotificationListPr
               aria-selected={filter === tab.id}
               aria-controls="notification-panel"
               onClick={() => setFilter(tab.id)}
+              variant="ghost"
+              size="md"
               className={cn(
-                'px-4 py-3 text-sm font-medium transition-colors border-b-2 whitespace-nowrap',
+                'h-auto rounded-none border-b-2 px-4 py-3 text-sm font-medium whitespace-nowrap',
                 filter === tab.id
                   ? 'border-primary text-foreground font-semibold'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               )}
             >
               {tab.label()}
-            </button>
+            </Button>
           ))}
         </div>
 

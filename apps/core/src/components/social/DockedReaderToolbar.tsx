@@ -100,12 +100,19 @@ export function DockedReaderToolbar({ articleTitle, className = '' }: DockedRead
         {/* Menu 3 petits points pour les options supplémentaires */}
         <Popover>
           <PopoverTrigger
-            type="button"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground bg-background/80 hover:bg-muted border border-border/20 shadow-xs backdrop-blur-sm transition-all cursor-pointer"
-            title={t`Plus d'options de lecture`}
-          >
-            <MoreHorizontal className="w-4 h-4" />
-          </PopoverTrigger>
+            render={
+              <Button
+                variant="outline"
+                shape="icon"
+                size="md"
+                aria-label={t`Plus d'options de lecture`}
+                title={t`Plus d'options de lecture`}
+                className="rounded-full border-border/20 bg-background/80 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground [&_svg]:size-4"
+              >
+                <MoreHorizontal />
+              </Button>
+            }
+          ></PopoverTrigger>
 
           <PopoverContent
             align="end"

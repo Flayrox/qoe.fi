@@ -200,7 +200,6 @@ export function LegalConsentGate({ pending, locale, hrefBase = '/legal' }: Legal
             <Button
               type="button"
               variant="link"
-              size="sm"
               onClick={() => setDismissed(true)}
               className="underline"
             >

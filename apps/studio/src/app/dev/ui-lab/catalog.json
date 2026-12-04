@@ -1,11 +1,13 @@
 {
-  "generatedAt": "2026-12-04T20:50:01.672Z",
+  "generatedAt": "2026-12-04T21:11:12.053Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
     "primitivesTotal": 29,
     "rawButtons": 0,
     "rawButtonFiles": 0,
+    "sharedRawButtons": 141,
+    "sharedRawButtonFiles": 41,
     "buttonClassFiles": 0,
     "nativeSelectFiles": 0,
     "rawInputFiles": 0,
@@ -68,9 +70,9 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 232,
+          "lines": 287,
           "source": "primitives",
-          "usages": 229
+          "usages": 230
         },
         {
           "name": "callout",
@@ -717,7 +719,7 @@
         {
           "name": "CookieConsentBanner",
           "path": "packages/ui/src/legal/CookieConsentBanner.tsx",
-          "lines": 543,
+          "lines": 541,
           "source": "ui",
           "usages": 3
         },
@@ -731,7 +733,7 @@
         {
           "name": "LegalConsentGate",
           "path": "packages/ui/src/legal/LegalConsentGate.tsx",
-          "lines": 227,
+          "lines": 226,
           "source": "ui",
           "usages": 2
         },
@@ -780,7 +782,7 @@
         {
           "name": "InvertedCurveBanner",
           "path": "packages/ui/src/notifications/InvertedCurveBanner.tsx",
-          "lines": 242,
+          "lines": 248,
           "source": "ui",
           "usages": 3
         },
@@ -794,7 +796,7 @@
         {
           "name": "NotificationList",
           "path": "packages/ui/src/notifications/NotificationList.tsx",
-          "lines": 202,
+          "lines": 204,
           "source": "ui",
           "usages": 0
         },
@@ -878,9 +880,9 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 232,
+          "lines": 287,
           "source": "ui",
-          "usages": 229
+          "usages": 230
         },
         {
           "name": "callout",
@@ -2904,14 +2906,14 @@
         {
           "name": "ArticleComments",
           "path": "apps/core/src/components/social/ArticleComments.tsx",
-          "lines": 525,
+          "lines": 515,
           "source": "core",
           "usages": null
         },
         {
           "name": "ArticleReaderDrawer",
           "path": "apps/core/src/components/social/ArticleReaderDrawer.tsx",
-          "lines": 261,
+          "lines": 268,
           "source": "core",
           "usages": null
         },
@@ -2925,7 +2927,7 @@
         {
           "name": "DockedReaderToolbar",
           "path": "apps/core/src/components/social/DockedReaderToolbar.tsx",
-          "lines": 149,
+          "lines": 156,
           "source": "core",
           "usages": null
         },

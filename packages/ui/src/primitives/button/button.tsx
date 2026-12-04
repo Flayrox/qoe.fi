@@ -6,7 +6,10 @@ import {
   forwardRef,
   isValidElement,
   type ButtonHTMLAttributes,
+  type CSSProperties,
+  type MouseEvent,
   type ReactElement,
+  type Ref,
 } from 'react';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@qoe/utils';
@@ -104,7 +107,6 @@ export function buttonClasses({
     return cn(
       'inline-flex select-none items-center justify-start gap-1 text-left whitespace-normal',
       'rounded-sm transition-colors duration-150',
-      shape === 'icon' && 'aspect-square p-0',
       SURFACES.link[tone],
       FOCUS_RING,
       DISABLED,
@@ -133,12 +135,14 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   /** Intention. Défaut `neutral` — la couleur est un choix, pas un défaut. */
   tone?: Tone;
-  /** Densité, alignée sur `--control-h-*`. Défaut `md`. */
+  /** Densité, alignée sur `--control-h-*`. Défaut `md`. `link` l'ignore :
+   *  l'action texte hérite de la typographie et de la cible de son parent. */
   size?: Size;
   /**
    * `icon` donne un bouton carré (même largeur que hauteur), sans padding
    * horizontal — le cas de la croix de fermeture ou de l'action de barre.
    * Le libellé reste obligatoire côté accessibilité (`aria-label`).
+   * Ignoré par `link` (une action texte n'est pas un carré).
    */
   shape?: 'default' | 'icon';
   /** Occupe toute la largeur de son conteneur. */
@@ -152,6 +156,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /**
    * Rend l'élément enfant à la place du `<button>` (`next/link`, `<a>`…)
    * en lui appliquant la peau du contrat. L'enfant doit être unique.
+   * Les `ref`, `onClick`, `className`, `style` et `aria-*` sont fusionnés :
+   * un lien qui porte déjà son propre gestionnaire ne le perd pas.
    *
    * ```tsx
    * <Button asChild variant="solid" tone="brand">
@@ -160,6 +166,19 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * ```
    */
   asChild?: boolean;
+}
+
+type ClickHandler = (event: MouseEvent<HTMLElement>) => void;
+
+/** Un ref de composant peut être un objet ou une fonction (React 19). */
+function mergeRefs<T>(...refs: Array<Ref<T> | null | undefined>) {
+  return (node: T | null) => {
+    for (const ref of refs) {
+      if (!ref) continue;
+      if (typeof ref === 'function') ref(node);
+      else (ref as { current: T | null }).current = node;
+    }
+  };
 }
 
 /**
@@ -188,6 +207,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     asChild = false,
     className,
     type = 'button',
+    onClick,
+    style,
+    disabled,
     children,
     ...props
   },
@@ -204,10 +226,40 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       throw new Error('`Button asChild` attend un unique élément React.');
     }
 
+    const childProps = child.props as {
+      className?: string;
+      style?: CSSProperties;
+      onClick?: ClickHandler;
+      ref?: Ref<HTMLElement>;
+      disabled?: boolean;
+      'aria-disabled'?: boolean;
+    };
+    const blocked =
+      disabled === true || loading || childProps.disabled || childProps['aria-disabled'];
+    const childOnClick = childProps.onClick;
+    const parentOnClick = onClick as ClickHandler | undefined;
+    const mergedOnClick =
+      childOnClick || parentOnClick || blocked
+        ? (event: MouseEvent<HTMLElement>) => {
+            if (blocked) {
+              event.preventDefault();
+              return;
+            }
+            childOnClick?.(event);
+            if (!event.defaultPrevented) parentOnClick?.(event);
+          }
+        : undefined;
+
     return cloneElement(child, {
       ...(props as Record<string, unknown>),
-      ref,
-      className: cn(classes, child.props.className as string | undefined),
+      ...(child.type === 'button' ? { disabled: blocked } : {}),
+      ref: mergeRefs<HTMLElement>(childProps.ref, ref as unknown as Ref<HTMLElement>),
+      className: cn(classes, childProps.className),
+      style: childProps.style || style ? { ...childProps.style, ...style } : undefined,
+      onClick: mergedOnClick,
+      'aria-busy': loading || undefined,
+      'aria-disabled': blocked || undefined,
+      'data-loading': loading ? '' : undefined,
       'data-slot': 'button',
     });
   }
@@ -217,9 +269,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {...props}
       ref={ref}
       type={type}
+      onClick={onClick}
+      style={style}
       // `loading` n'est pas décoratif : le clic doit être impossible, sinon
       // on double la requête que le spinner est censé représenter.
-      disabled={props.disabled || loading}
+      disabled={disabled || loading}
       aria-busy={loading || undefined}
       data-loading={loading ? '' : undefined}
       className={classes}

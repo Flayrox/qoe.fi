@@ -285,11 +285,10 @@ export function CookieConsentBanner({
               </Button>
               <Button
                 type="button"
-                variant="link"
-                tone="neutral"
+                variant="ghost"
                 size="lg"
                 onClick={() => setCenterOpen(true)}
-                className="text-sm underline"
+                className="gap-1.5 text-sm text-muted-foreground underline hover:text-foreground"
               >
                 <Settings2 />
                 {copy.customize}
@@ -437,7 +436,6 @@ export function CookiePreferencesCenter({
                           type="button"
                           variant="link"
                           tone="brand"
-                          size="xs"
                           onClick={() => setExpanded(isOpen ? null : category.key)}
                           aria-expanded={isOpen}
                           className="mt-2 text-[11px] font-semibold underline"
@@ -527,10 +525,10 @@ export function CookiePreferencesCenter({
             </Button>
             <Button
               type="button"
-              variant="link"
+              variant="ghost"
               size="lg"
               onClick={onRejectAll}
-              className="text-sm underline"
+              className="text-sm text-muted-foreground underline hover:text-foreground"
             >
               {copy.rejectAll}
             </Button>

@@ -13,6 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Info, AlertTriangle, AlertCircle, X, ArrowRight } from 'lucide-react';
 import { cn } from '@qoe/utils';
 import { IconButton } from '../primitives/icon-button/icon-button';
+import { Button } from '../primitives/button/button';
 
 export type AnnouncementType = 'promo' | 'info' | 'warning' | 'critical';
 
@@ -195,16 +196,21 @@ export function InvertedCurveBanner({
 
               {/* Bouton d'action / lien optionnel */}
               {linkUrl && (
-                <a
-                  href={linkUrl}
+                <Button
+                  asChild
+                  variant="solid"
+                  tone="neutral"
+                  size="xs"
                   className={cn(
-                    'flex items-center gap-1 text-xs font-semibold px-3 py-1 rounded-full transition-all duration-150 flex-shrink-0 cursor-pointer shadow-sm',
+                    'shrink-0 rounded-full px-3 font-semibold shadow-sm [&_svg]:size-3',
                     config.btnClass
                   )}
                 >
-                  <span>{linkText || 'Découvrir'}</span>
-                  <ArrowRight className="w-3 h-3" />
-                </a>
+                  <a href={linkUrl}>
+                    <span>{linkText || 'Découvrir'}</span>
+                    <ArrowRight />
+                  </a>
+                </Button>
               )}
 
               {/* Bouton Fermer */}

@@ -24,7 +24,15 @@
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { join, relative, basename, extname, dirname } from 'node:path';
 
-import { ROOT, walk, appSources, measure, countUsages, linesOf } from './lib/ui-scan.mjs';
+import {
+  ROOT,
+  walk,
+  appSources,
+  measure,
+  measureShared,
+  countUsages,
+  linesOf,
+} from './lib/ui-scan.mjs';
 
 const OUT = join(ROOT, 'apps/studio/src/app/dev/ui-lab/catalog.json');
 
@@ -107,11 +115,14 @@ const total = families.reduce((sum, family) => sum + family.items.length, 0);
 // utilise exactement les mêmes, sinon les deux outils se contredisent.
 const primitives = families.find((family) => family.id === 'primitives')?.items ?? [];
 const raw = measure(appSources);
+const shared = measureShared();
 const signals = {
   primitivesNeverImported: primitives.filter((item) => item.usages === 0).length,
   primitivesTotal: primitives.length,
   rawButtons: raw.rawButtons,
   rawButtonFiles: raw.rawButtonFiles,
+  sharedRawButtons: shared.sharedRawButtons,
+  sharedRawButtonFiles: shared.sharedRawButtonFiles,
   buttonClassFiles: raw.buttonClassFiles,
   nativeSelectFiles: raw.rawSelectFiles,
   rawInputFiles: raw.rawInputFiles,
@@ -178,5 +189,5 @@ writeFileSync(OUT, JSON.stringify({ generatedAt, ...payload }, null, 2) + '\n');
 console.log(`✔ catalog.json — ${total} composants dans ${families.length} familles`);
 for (const family of families) console.log(`  · ${family.label}: ${family.items.length}`);
 console.log(
-  `  ↳ ${signals.primitivesNeverImported}/${signals.primitivesTotal} primitives jamais importées · ${signals.rawButtons} <button> natifs`
+  `  ↳ ${signals.primitivesNeverImported}/${signals.primitivesTotal} primitives jamais importées · ${signals.rawButtons} <button> natifs dans les apps · ${signals.sharedRawButtons} dans packages/ui`
 );

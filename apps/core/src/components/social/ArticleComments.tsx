@@ -200,7 +200,6 @@ export function ArticleComments({ articleId, currentUserId = null }: ArticleComm
           {hasMore && (
             <Button
               variant="link"
-              size="sm"
               onClick={() => void loadMore()}
               loading={loadingMore}
               className="mt-4 gap-1.5 rounded-xl border border-border px-3 py-2 font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
@@ -389,12 +388,7 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
 
           <div className="mt-1.5 flex items-center gap-3 text-[11px] text-muted-foreground">
             {replyCount > 0 && (
-              <Button
-                variant="link"
-                size="xs"
-                onClick={toggle}
-                className="font-medium [&_svg]:size-3"
-              >
+              <Button variant="link" onClick={toggle} className="font-medium [&_svg]:size-3">
                 {open ? <ChevronDown /> : <ChevronRight />}
                 {replyCount === 1 ? t`1 réponse` : t`${replyCount} réponses`}
               </Button>
@@ -402,7 +396,6 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
             {!isTombstone && (
               <Button
                 variant="link"
-                size="xs"
                 onClick={() => {
                   setReplying((value) => !value);
                   setReplyContent('');
@@ -416,7 +409,6 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
               <Button
                 variant="link"
                 tone={liked ? 'danger' : 'neutral'}
-                size="xs"
                 aria-pressed={liked}
                 onClick={() => {
                   const next = !liked;
@@ -448,7 +440,6 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
               <Button
                 variant="link"
                 tone="danger"
-                size="xs"
                 onClick={() => void remove()}
                 className="font-medium [&_svg]:size-3"
               >
@@ -510,7 +501,6 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
           {hasMore && !loading && (
             <Button
               variant="link"
-              size="xs"
               onClick={() => void loadReplies(cursor)}
               className="ml-10 mt-2 font-medium"
             >

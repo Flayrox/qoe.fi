@@ -195,16 +195,23 @@ function ArticleReaderDrawerContent({
                   {isDocked && <DockedReaderToolbar articleTitle={article.title} />}
 
                   <Tooltip content={t`Ouvrir dans une nouvelle page`} placement="bottom">
-                    <a
-                      href={externalUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      suppressHydrationWarning
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground bg-background/80 hover:bg-muted border border-border/20 shadow-xs backdrop-blur-sm transition-all cursor-pointer shrink-0"
-                      aria-label={t`Ouvrir dans une nouvelle page`}
+                    <IconButton
+                      asChild
+                      label={t`Ouvrir dans une nouvelle page`}
+                      tooltip={false}
+                      variant="outline"
+                      size="md"
+                      className="shrink-0 rounded-full border-border/20 bg-background/80 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground [&_svg]:size-4"
                     >
-                      <ExternalLink className="w-4 h-4" />
-                    </a>
+                      <a
+                        href={externalUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        suppressHydrationWarning
+                      >
+                        <ExternalLink />
+                      </a>
+                    </IconButton>
                   </Tooltip>
                   <Tooltip content={t`Fermer`} placement="bottom">
                     <IconButton
