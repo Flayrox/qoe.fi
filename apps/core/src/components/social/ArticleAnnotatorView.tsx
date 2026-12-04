@@ -1052,7 +1052,7 @@ function ArticleAnnotatorViewInner({
             </p>
           </div>
           <SubscribeForm
-            publisherId={article.author.id}
+            publisherId={article.publisher?.id || article.originPublisher?.id || article.author.id}
             authorName={authorName || undefined}
             userEmail={user?.email || null}
             accentColor={

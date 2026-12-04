@@ -445,14 +445,17 @@ func (s *Service) SubscribeToNewsletter(ctx context.Context, email, publisherID,
 	if abuse.SignupKillEngaged(ctx, s.pool) {
 		return false, abuse.ErrSignupSuspended
 	}
-	var exists bool
-	err := s.pool.QueryRow(ctx,
-		`SELECT EXISTS(SELECT 1 FROM "Publisher" WHERE id = $1)`, publisherID).Scan(&exists)
+	var resolvedPublisherID string
+	err := s.pool.QueryRow(ctx, `
+		SELECT id FROM "Publisher"
+		WHERE id = $1 OR slug = $1 OR subdomain = $1 OR ("ownerId" = $1 AND type = 'PERSONAL')
+		ORDER BY (id = $1) DESC
+		LIMIT 1`, publisherID).Scan(&resolvedPublisherID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, errPublisherNotFound
+	}
 	if err != nil {
 		return false, err
-	}
-	if !exists {
-		return false, errPublisherNotFound
 	}
 
 	token, err := newsletters.NewConfirmationToken()
@@ -481,7 +484,7 @@ func (s *Service) SubscribeToNewsletter(ctx context.Context, email, publisherID,
 		  "updatedAt" = now()
 		RETURNING id, (xmax = 0) AS inserted, "receiveArticles",
 		          ("confirmedAt" IS NOT NULL) AS confirmed`,
-		email, publisherID, locale, token).Scan(&subscriberID, &inserted, &receiveArticles, &confirmed)
+		email, resolvedPublisherID, locale, token).Scan(&subscriberID, &inserted, &receiveArticles, &confirmed)
 	if err != nil {
 		return false, err
 	}
