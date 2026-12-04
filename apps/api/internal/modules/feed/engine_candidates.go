@@ -652,7 +652,10 @@ func (s *Service) fetchEngineArticles(ctx context.Context, vec *pgvector.Vector,
 		if userID != "" {
 			viewerParam := ai
 			q += eligibility.ArticlePredicates(eligibility.Aliases{
-				Entity: "a", Authors: []string{`a."authorId"`}, Viewer: fmt.Sprintf("$%d", viewerParam),
+				Entity:         "a",
+				Authors:        []string{`a."authorId"`},
+				Viewer:         fmt.Sprintf("$%d", viewerParam),
+				LanguageFilter: true,
 			})
 			q += fmt.Sprintf(` AND (
 				COALESCE((SELECT us."profileVisibility"
@@ -685,7 +688,7 @@ func (s *Service) fetchEngineArticles(ctx context.Context, vec *pgvector.Vector,
 		  AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())
 		  AND NOT is_blocked_bidirectional($3, a."authorId")
 		  AND NOT is_muted_by($3, a."authorId")
-		  AND NOT contains_muted_word($3, COALESCE(a.title, '') || ' ' || COALESCE(a.content, ''))
+		  AND NOT contains_muted_word($3, COALESCE(a.title, '') || ' ' || COALESCE(a.content, ''))`+eligibility.LanguagePredicate("a", "$3")+`
 		  AND (
 		    COALESCE((SELECT us."profileVisibility"
 		              FROM "Publisher" p
@@ -741,7 +744,10 @@ func (s *Service) fetchEngineThoughts(ctx context.Context, vec *pgvector.Vector,
 		if userID != "" {
 			viewerParam := ai
 			q += eligibility.ThoughtPredicates(eligibility.Aliases{
-				Entity: "p", Authors: []string{`p."authorId"`}, Viewer: fmt.Sprintf("$%d", viewerParam),
+				Entity:         "p",
+				Authors:        []string{`p."authorId"`},
+				Viewer:         fmt.Sprintf("$%d", viewerParam),
+				LanguageFilter: true,
 			})
 			q += fmt.Sprintf(` AND (
 				COALESCE((SELECT us."profileVisibility" FROM "UserSettings" us WHERE us."userId" = u.id), 'PUBLIC') = 'PUBLIC'
@@ -773,7 +779,7 @@ func (s *Service) fetchEngineThoughts(ctx context.Context, vec *pgvector.Vector,
 		  AND u."isShadowbanned" = false AND u."isSuspended" = false
 		  AND NOT is_blocked_bidirectional($3, p."authorId")
 		  AND NOT is_muted_by($3, p."authorId")
-		  AND NOT contains_muted_word($3, p.content)
+		  AND NOT contains_muted_word($3, p.content)`+eligibility.LanguagePredicate("p", "$3")+`
 		  AND (
 		    COALESCE((SELECT us."profileVisibility" FROM "UserSettings" us WHERE us."userId" = u.id), 'PUBLIC') = 'PUBLIC'
 		    OR EXISTS (SELECT 1 FROM "Follows" f WHERE f."readerId"=$3 AND f."publisherId"=u."publisherId")

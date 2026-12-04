@@ -802,3 +802,35 @@ client.
   - `/v1/feed/personalized` (`EngineItem.Why`) renseigné par
     `whyForPersonalized` (co-lecture réseau, similarité vecteur, vélocité,
     repli) et par `injectDiscovery` (« Découverte hors de votre bulle. »).
+
+## L49 — les langues de lecture filtrent réellement Découvrir et Recommandé (2026-12-04)
+
+**Décision produit.** Les langues cochées dans Réglages → Apparence → Langues de
+lecture filtrent les surfaces de découverte : Explorer (`/v1/discover`), les
+onglets Découvrir et Recommandé de la home, l'article à la une et le moteur
+`/v1/feed/personalized` (y compris le repli sans embedding). Les Suivis, le fil
+d'une pensée, les réponses et les profils ne sont jamais filtrés : on ne cache
+pas un contenu qu'une personne a explicitement choisi de suivre.
+
+**Règles.** Seules les langues **explicites** (`User."readingLanguages"`) filtrent.
+Les langues inférées des lectures restent réservées au classement : retirer du
+contenu sur un signal implicite serait une décision que le lecteur n'a pas
+prise. Fail-open : langue du contenu inconnue ou aucune langue cochée → aucune
+exclusion. Comparaison sur la sous-étiquette BCP-47 (`fr-FR` = `fr`), comme
+`eligibility.Decide`.
+
+**Implémentation.** `eligibility.LanguagePredicate` porte le prédicat unique
+(paramétré, lu sur la ligne du viewer, sans décaler les placeholders des
+requêtes) ; `ArticlePredicates`/`ThoughtPredicates` l'activent via
+`Aliases.LanguageFilter`, réservé aux surfaces de découverte. Le moteur
+personnalisé l'ajoute aussi à ses deux requêtes de repli sans embedding.
+`ListEligibilityCandidates` renvoie désormais `viewer_languages`
+(`readingLanguages`) et `SurfaceEligibility` le transmet à `Decide` : un lecteur
+bilingue n'est plus réduit à son `languageCode`.
+
+**Preuves.** `go build ./...` ; `go vet` (eligibility, feed, discover) ;
+`go test -count=1 ./internal/eligibility ./internal/modules/feed
+./internal/modules/discover` (ok, dont le cas bilingue et l'opt-in du prédicat) ;
+`pnpm guard:sqlc` (41 fichiers). Limite : les requêtes inline ne sont pas
+exécutées localement faute de Postgres sur le poste ; leur syntaxe est couverte
+par les tests d'intégration CI avec base.

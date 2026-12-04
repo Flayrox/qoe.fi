@@ -87,7 +87,8 @@ SELECT p.id,
        p."replyCount",
        p."repostCount",
        COALESCE(p."language", '')::text                   AS language,
-       COALESCE(v."languageCode", '')::text               AS viewer_language
+       COALESCE(v."languageCode", '')::text               AS viewer_language,
+       COALESCE(v."readingLanguages", ARRAY[]::TEXT[])::text[] AS viewer_languages
 FROM "Post" p
 JOIN "User" u ON u.id = p."authorId"
 LEFT JOIN "User" v ON v.id = $1::uuid
@@ -124,6 +125,7 @@ type ListEligibilityCandidatesRow struct {
 	RepostCount         int32            `json:"repostCount"`
 	Language            string           `json:"language"`
 	ViewerLanguage      string           `json:"viewer_language"`
+	ViewerLanguages     []string         `json:"viewer_languages"`
 }
 
 // =====================================================================
@@ -171,6 +173,7 @@ func (q *Queries) ListEligibilityCandidates(ctx context.Context, arg ListEligibi
 			&i.RepostCount,
 			&i.Language,
 			&i.ViewerLanguage,
+			&i.ViewerLanguages,
 		); err != nil {
 			return nil, err
 		}

@@ -74,24 +74,26 @@ func (s *Service) queryIDs(ctx context.Context, q string, args ...any) ([]string
 // blocage symétrique, sourdine d'auteur, mots masqués et — en découverte —
 // visibilité du profil. La visibilité d'un article de média suit son
 // propriétaire de publication, pas la préférence de son rédacteur.
-func articleEligibility(viewerParam string, requirePublic bool) string {
+func articleEligibility(viewerParam string, requirePublic, languageFilter bool) string {
 	return eligibility.ArticlePredicates(eligibility.Aliases{
-		Entity:        "a",
-		Authors:       []string{"u.id"},
-		Publisher:     `a."publisherId"`,
-		Viewer:        viewerParam,
-		RequirePublic: requirePublic,
+		Entity:         "a",
+		Authors:        []string{"u.id"},
+		Publisher:      `a."publisherId"`,
+		Viewer:         viewerParam,
+		RequirePublic:  requirePublic,
+		LanguageFilter: languageFilter,
 	})
 }
 
 // thoughtEligibility applique les mêmes verrous aux pensées, rattachées à la
 // publication personnelle de leur auteur.
-func thoughtEligibility(viewerParam string, requirePublic bool) string {
+func thoughtEligibility(viewerParam string, requirePublic, languageFilter bool) string {
 	return eligibility.ThoughtPredicates(eligibility.Aliases{
-		Entity:        "p",
-		Authors:       []string{"u.id"},
-		Viewer:        viewerParam,
-		RequirePublic: requirePublic,
+		Entity:         "p",
+		Authors:        []string{"u.id"},
+		Viewer:         viewerParam,
+		RequirePublic:  requirePublic,
+		LanguageFilter: languageFilter,
 	})
 }
 
@@ -309,7 +311,7 @@ func (s *Service) loadGroup(ctx context.Context, group *HomeFeedGroup, pubIDs, f
 			WHERE a."publisherId" = ANY($1::text[]) AND a.published = true
 			  AND u."isShadowbanned" = false AND u."isSuspended" = false
 			  AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())
-			` + abuse.FollowingExclusionArticle("u", "a") + articleEligibility("$2", false) + `
+			` + abuse.FollowingExclusionArticle("u", "a") + articleEligibility("$2", false, false) + `
 			ORDER BY a."createdAt" DESC, a.id DESC LIMIT 20`
 		artArgs = []any{pubIDs, toUUID(userID)}
 	case "discover":
@@ -321,7 +323,7 @@ func (s *Service) loadGroup(ctx context.Context, group *HomeFeedGroup, pubIDs, f
 			  AND u."isShadowbanned" = false AND u."isSuspended" = false
 			  AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())
 			  AND NOT (a."publisherId" = ANY($1::text[]))
-			` + abuse.DiscoveryExclusionArticle("u", "a") + articleEligibility("$2", true) + `
+			` + abuse.DiscoveryExclusionArticle("u", "a") + articleEligibility("$2", true, true) + `
 			ORDER BY a."createdAt" DESC, a.id DESC LIMIT 20`
 		artArgs = []any{pubIDs, toUUID(userID)}
 	default: // recommended
@@ -329,7 +331,7 @@ func (s *Service) loadGroup(ctx context.Context, group *HomeFeedGroup, pubIDs, f
 			SELECT a.id FROM "Article" a JOIN "User" u ON u.id = a."authorId"
 			WHERE a.published = true AND u."isShadowbanned" = false AND u."isSuspended" = false
 			  AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())
-			` + abuse.DiscoveryExclusionArticle("u", "a") + articleEligibility("$1", true) + `
+			` + abuse.DiscoveryExclusionArticle("u", "a") + articleEligibility("$1", true, true) + `
 			ORDER BY a."isEditorPick" DESC, a."createdAt" DESC, a.id DESC LIMIT 20`
 		artArgs = []any{toUUID(userID)}
 	}
@@ -358,7 +360,7 @@ func (s *Service) loadGroup(ctx context.Context, group *HomeFeedGroup, pubIDs, f
 			  AND u."isShadowbanned" = false AND u."isSuspended" = false
 			  AND (p."scheduledAt" IS NULL OR p."scheduledAt" <= now())
 			  AND (p."authorId" = $1 OR (p."authorId" = ANY($2::uuid[]) AND p.visibility IN ('public','followers')))
-			` + abuse.FollowingExclusionThought("u") + thoughtEligibility("$1", false) + `
+			` + abuse.FollowingExclusionThought("u") + thoughtEligibility("$1", false, false) + `
 			ORDER BY p."createdAt" DESC, p.id DESC LIMIT 20`
 		thArgs = []any{toUUID(userID), toUUIDSlice(followedUserIDs)}
 	case "discover":
@@ -368,7 +370,7 @@ func (s *Service) loadGroup(ctx context.Context, group *HomeFeedGroup, pubIDs, f
 			  AND (p."scheduledAt" IS NULL OR p."scheduledAt" <= now())
 			  AND u.role = 'creator' AND u."isCertified" = true
 			  AND u."isShadowbanned" = false AND u."isSuspended" = false			AND NOT (p."authorId" = ANY($1::uuid[]))
-			` + abuse.DiscoveryExclusionThought("u") + thoughtEligibility("$2", true) + `
+			` + abuse.DiscoveryExclusionThought("u") + thoughtEligibility("$2", true, true) + `
 			ORDER BY p."createdAt" DESC, p.id DESC LIMIT 20`
 		excluded := append(append([]string{}, followedUserIDs...), userID)
 		thArgs = []any{toUUIDSlice(excluded), toUUID(userID)}
@@ -378,7 +380,7 @@ func (s *Service) loadGroup(ctx context.Context, group *HomeFeedGroup, pubIDs, f
 			WHERE p."isDraft" = false AND p."deletedAt" IS NULL
 			  AND u."isShadowbanned" = false AND u."isSuspended" = false
 			  AND (p."scheduledAt" IS NULL OR p."scheduledAt" <= now())			AND p.visibility = 'public'
-			` + abuse.DiscoveryExclusionThought("u") + thoughtEligibility("$1", true) + `
+			` + abuse.DiscoveryExclusionThought("u") + thoughtEligibility("$1", true, true) + `
 			ORDER BY p."createdAt" DESC, p.id DESC LIMIT 20`
 		thArgs = []any{toUUID(userID)}
 	}
@@ -481,7 +483,7 @@ func (s *Service) fetchFeaturedArticle(ctx context.Context, viewerID string) (*H
 	ids, err := s.queryIDs(ctx, `
 		SELECT a.id FROM "Article" a JOIN "User" u ON u.id = a."authorId"
 		WHERE a.published = true AND u."isShadowbanned" = false AND u."isSuspended" = false
-		  AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())`+articleEligibility("$1", true)+`
+		  AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())`+articleEligibility("$1", true, true)+`
 		ORDER BY a."isEditorPick" DESC, a."createdAt" DESC, a.id DESC LIMIT 1`, toUUID(viewerID))
 	if err != nil || len(ids) == 0 {
 		return nil, err

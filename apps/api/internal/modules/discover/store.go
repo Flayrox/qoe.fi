@@ -124,11 +124,12 @@ func baseEligibleWhere() string {
 	  AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())
 	  AND u."isShadowbanned" = false
 	  AND u."isSuspended" = false` + eligibility.ArticlePredicates(eligibility.Aliases{
-		Entity:        "a",
-		Authors:       []string{"u.id", "po.id"},
-		Publisher:     `a."publisherId"`,
-		Viewer:        "$1",
-		RequirePublic: true,
+		Entity:         "a",
+		Authors:        []string{"u.id", "po.id"},
+		Publisher:      `a."publisherId"`,
+		Viewer:         "$1",
+		RequirePublic:  true,
+		LanguageFilter: true,
 	})
 }
 

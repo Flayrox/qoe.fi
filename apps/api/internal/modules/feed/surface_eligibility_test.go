@@ -186,6 +186,40 @@ func TestSurfaceEligibility_LanguageRuleAndMetrics(t *testing.T) {
 	}
 }
 
+// Un lecteur bilingue (langues de lecture déclarées) reçoit le contenu de ses
+// deux langues : la règle ne doit pas se réduire à `languageCode`.
+func TestSurfaceEligibility_DeclaredReadingLanguagesAreAllAccepted(t *testing.T) {
+	q := &surfaceQuerier{
+		candidates: []db.ListEligibilityCandidatesRow{
+			eligibilityRow("fr", func(r *db.ListEligibilityCandidatesRow) {
+				r.Language, r.ViewerLanguage, r.ViewerLanguages = "fr-FR", "fr", []string{"fr", "en"}
+			}),
+			eligibilityRow("en", func(r *db.ListEligibilityCandidatesRow) {
+				r.Language, r.ViewerLanguage, r.ViewerLanguages = "en-US", "fr", []string{"fr", "en"}
+			}),
+			eligibilityRow("es", func(r *db.ListEligibilityCandidatesRow) {
+				r.Language, r.ViewerLanguage, r.ViewerLanguages = "es", "fr", []string{"fr", "en"}
+			}),
+		},
+	}
+	svc := &Service{q: q, metrics: observability.NewRegistry()}
+
+	res, err := svc.SurfaceEligibility(context.Background(), "discover", "viewer-1", 10)
+	if err != nil {
+		t.Fatalf("SurfaceEligibility: %v", err)
+	}
+	kept := map[string]bool{}
+	for _, item := range res.Items {
+		kept[item.PostID] = true
+	}
+	if !kept["fr"] || !kept["en"] {
+		t.Fatalf("fr-FR et en-US doivent rester éligibles : %+v", res.Items)
+	}
+	if len(res.Excluded) != 1 || res.Excluded[0].PostID != "es" {
+		t.Fatalf("seule la langue non déclarée doit être exclue : %+v", res.Excluded)
+	}
+}
+
 func TestSurfaceEligibility_UnknownSurfaceIsPropagatedWithoutReading(t *testing.T) {
 	q := &surfaceQuerier{}
 	svc := &Service{q: q}

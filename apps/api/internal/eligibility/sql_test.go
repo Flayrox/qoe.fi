@@ -22,6 +22,47 @@ func assertLocks(t *testing.T, sql string) {
 	}
 }
 
+// Le filtre de langues est opt-in : un flux d'abonnements ou un fil ne doit
+// jamais retirer un contenu parce que sa langue n'est pas cochée.
+func TestLanguageFilter_IsOptIn(t *testing.T) {
+	without := ArticlePredicates(Aliases{
+		Entity:  "a",
+		Authors: []string{"u.id"},
+		Viewer:  "$2",
+	})
+	if strings.Contains(without, `"readingLanguages"`) {
+		t.Fatalf("le filtre de langues ne doit pas être implicite :\n%s", without)
+	}
+
+	with := ArticlePredicates(Aliases{
+		Entity:         "a",
+		Authors:        []string{"u.id"},
+		Viewer:         "$2",
+		LanguageFilter: true,
+	})
+	if !strings.Contains(with, `"readingLanguages"`) {
+		t.Fatalf("le filtre de langues activé doit lire la préférence :\n%s", with)
+	}
+}
+
+// Même sémantique que Decide : sous-étiquette BCP-47, fail-open sur une langue
+// inconnue ou une absence de préférence déclarée.
+func TestLanguagePredicate_BaseTagAndFailOpen(t *testing.T) {
+	sql := LanguagePredicate("a", "$2")
+	for _, needle := range []string{
+		`v.id = $2`,
+		`cardinality(v."readingLanguages") > 0`,
+		`COALESCE(a."language", '') <> ''`,
+		`lower(split_part(replace(a."language", '_', '-'), '-', 1))`,
+		`FROM unnest(v."readingLanguages") l`,
+		`<> ALL`,
+	} {
+		if !strings.Contains(sql, needle) {
+			t.Fatalf("prédicat de langue incomplet (%q) :\n%s", needle, sql)
+		}
+	}
+}
+
 func TestArticlePredicates_FullLocks(t *testing.T) {
 	sql := ArticlePredicates(Aliases{
 		Entity:        "a",

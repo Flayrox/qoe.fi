@@ -38,7 +38,8 @@ SELECT p.id,
        p."replyCount",
        p."repostCount",
        COALESCE(p."language", '')::text                   AS language,
-       COALESCE(v."languageCode", '')::text               AS viewer_language
+       COALESCE(v."languageCode", '')::text               AS viewer_language,
+       COALESCE(v."readingLanguages", ARRAY[]::TEXT[])::text[] AS viewer_languages
 FROM "Post" p
 JOIN "User" u ON u.id = p."authorId"
 LEFT JOIN "User" v ON v.id = sqlc.arg('viewer_id')::uuid
