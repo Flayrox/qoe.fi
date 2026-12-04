@@ -31,7 +31,7 @@ const SKIP_PREFIXES = ['apps/studio/src/features/stage/'];
 /** Motifs interdits : chaîne `/@…` et hôte en dur. */
 const FORBIDDEN = [
   {
-    regex: /["'`]\/@[A-Za-z0-9_$-]/,
+    regex: /["'`]\/@[A-Za-z0-9_${-]/,
     label: 'chemin `/@pseudo` (le profil vit sur `/{pseudo}`)',
   },
   {
@@ -67,7 +67,7 @@ function scan(path) {
   const content = readFileSync(path, 'utf8');
   content.split('\n').forEach((line, index) => {
     // Les commentaires décrivent le piège sans le générer.
-    if (/^\s*\??\s*(\*|\/\/|\/\*)/.test(line)) return;
+    if (/^\s*\??\s*(\{\s*)?(\*|\/\/|\/\*)/.test(line)) return;
     for (const { regex, label } of FORBIDDEN) {
       if (regex.test(line)) {
         violations.push({ rel, line: index + 1, label, excerpt: line.trim().slice(0, 120) });
