@@ -10,6 +10,8 @@
 // règle, c'est corriger les deux écrans.
 // =====================================================================
 
+import { t } from '@lingui/core/macro';
+
 export interface ArticleBylineJournalist {
   id: string;
   name: string | null;
@@ -89,7 +91,7 @@ export function resolveArticleByline(article: ArticleBylineSource): ArticleBylin
     );
 
   // Émetteur principal pour un média :
-  const mediaName = publisher?.name || (author?.type === 'MEDIA' ? author?.name : null) || 'Média';
+  const mediaName = publisher?.name || (author?.type === 'MEDIA' ? author?.name : null) || t`Média`;
   const mediaHandle =
     publisher?.subdomain ||
     publisher?.slug ||
@@ -106,7 +108,9 @@ export function resolveArticleByline(article: ArticleBylineSource): ArticleBylin
   const writerId =
     writerObj?.id || (author?.name && author.name !== mediaName ? author.id : null) || '';
   const writerName =
-    writerObj?.name || (author?.name && author.name !== mediaName ? author.name : null) || 'Auteur';
+    writerObj?.name ||
+    (author?.name && author.name !== mediaName ? author.name : null) ||
+    t`Auteur`;
   const writerHandle =
     writerObj?.username ||
     (author?.username && author.username !== mediaHandle ? author.username : null) ||
@@ -119,7 +123,7 @@ export function resolveArticleByline(article: ArticleBylineSource): ArticleBylin
   );
 
   // Émetteur pour un article personnel (hors média) :
-  const personalAuthorName = author?.name || author?.username || 'Auteur';
+  const personalAuthorName = author?.name || author?.username || t`Auteur`;
   const personalAuthorHandle = author?.username || author?.subdomain || '';
   const personalAuthorAvatar = author?.logoUrl || null;
   const personalAuthorCertified = Boolean(author?.isCertified);
@@ -136,7 +140,7 @@ export function resolveArticleByline(article: ArticleBylineSource): ArticleBylin
   const drawerMedia = publisher?.name || '';
   const subtitle = isMedia
     ? drawerMedia && writerSignature && drawerMedia !== writerSignature
-      ? `${drawerMedia} · par ${writerSignature}`
+      ? t`${drawerMedia} · par ${writerSignature}`
       : drawerMedia || writerSignature || ''
     : writerSignature || author?.username || publisher?.slug || '';
 

@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 // =====================================================================
 // 📚 Bibliothèque d'EPUBs personnels — logique pure (testée en node)
 // =====================================================================
@@ -37,9 +39,9 @@ export function ebookReadUrl(id: string): string {
  * vente de vent, pas de flatterie).
  */
 export function describeEbookQuota(count: number, plus: boolean): string {
-  if (plus) return 'Plus — imports illimités';
+  if (plus) return t`Plus — imports illimités`;
   const c = Math.max(0, count);
-  return `${c} / ${FREE_EBOOK_QUOTA} livres gratuits`;
+  return t`${c} / ${FREE_EBOOK_QUOTA} livres gratuits`;
 }
 
 /** Le quota gratuit est-il atteint ? (l'upsell est alors affiché) */
@@ -57,7 +59,7 @@ export function describeEbookProgress(book: EbookSummaryLike): string | null {
   const chapters = Math.max(0, book.chapterCount);
   if (chapters === 0) return `${pct} %`;
   const current = Math.min(Math.max(book.progressChapter, 0), chapters - 1);
-  return `Chapitre ${current + 1}/${chapters} · ${pct} %`;
+  return t`Chapitre ${current + 1}/${chapters} · ${pct} %`;
 }
 
 /** Borne un pourcentage 0-100 (miroir des CHECK du schéma). */
@@ -81,15 +83,15 @@ export function clampChapter(index: number, chapterCount: number): number {
 export function describeEbookError(code?: string | null, fallback?: string | null): string {
   switch (code) {
     case 'EBOOK_QUOTA_EXCEEDED':
-      return `Quota de ${FREE_EBOOK_QUOTA} livres gratuits atteint — vos livres restent accessibles, Plus lèvera la limite.`;
+      return t`Quota de ${FREE_EBOOK_QUOTA} livres gratuits atteint — vos livres restent accessibles, Plus lèvera la limite.`;
     case 'EBOOK_DUPLICATE':
-      return 'Ce livre est déjà dans votre bibliothèque.';
+      return t`Ce livre est déjà dans votre bibliothèque.`;
     case 'NOT_FOUND':
-      return 'Livre introuvable.';
+      return t`Livre introuvable.`;
     case 'UNAUTHORIZED':
-      return 'Connectez-vous pour accéder à vos livres.';
+      return t`Connectez-vous pour accéder à vos livres.`;
     default:
-      return fallback || 'Import impossible pour le moment.';
+      return fallback || t`Import impossible pour le moment.`;
   }
 }
 
@@ -100,5 +102,5 @@ export function isEpubFileName(name: string): boolean {
 
 /** Taille lisible (Mo, une décimale) — borne d'import affichée à l'utilisateur. */
 export function describeEbookSizeLimit(maxBytes: number): string {
-  return `${Math.round((maxBytes / (1024 * 1024)) * 10) / 10} Mo max`;
+  return t`${Math.round((maxBytes / (1024 * 1024)) * 10) / 10} Mo max`;
 }

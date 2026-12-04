@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { SafeImage } from '@qoe/ui';
 import { getArticleUrl } from '@qoe/config/routes';
 import { formatDate } from '@qoe/formatters';
+import { plural, t } from '@lingui/core/macro';
 
 // ── Contrat de l'historique de lecture (GET /v1/me/reading-history) ─────────
 interface HistoryArticle {
@@ -34,7 +35,7 @@ export default async function ReadingHistoryPage() {
   if (!user) {
     return (
       <div className="max-w-3xl mx-auto p-8 text-center">
-        <p className="text-muted-foreground">Connectez-vous pour voir votre historique.</p>
+        <p className="text-muted-foreground">{t`Connectez-vous pour voir votre historique.`}</p>
       </div>
     );
   }
@@ -60,22 +61,22 @@ export default async function ReadingHistoryPage() {
       <div className="flex items-center justify-between pb-4 border-b border-border/40">
         <div>
           <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-            Historique de lecture
+            {t`Historique de lecture`}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Vos articles consultés au cours des 14 derniers jours.
+            {t`Vos articles consultés au cours des 14 derniers jours.`}
           </p>
         </div>
         <span className="text-xs font-semibold text-muted-foreground">
-          {unique.length} articles
+          {plural(unique.length, { one: '# article', other: '# articles' })}
         </span>
       </div>
 
       {unique.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <BookOpen className="w-8 h-8 mx-auto mb-3 opacity-60" />
-          <p>Aucune lecture ces 14 derniers jours.</p>
-          <p className="text-sm">Lisez un article pour qu’il apparaisse ici.</p>
+          <p>{t`Aucune lecture ces 14 derniers jours.`}</p>
+          <p className="text-sm">{t`Lisez un article pour qu’il apparaisse ici.`}</p>
         </div>
       ) : (
         <div className="grid gap-3 max-w-3xl">

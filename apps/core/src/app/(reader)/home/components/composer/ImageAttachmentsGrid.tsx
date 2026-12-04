@@ -90,7 +90,7 @@ export function ImageAttachmentsGrid({
                       variant="ghost"
                       onClick={() => {
                         const newAlt = prompt(
-                          "Saisissez la description Alt-Text d'accessibilité pour cette image :",
+                          t`Saisissez la description Alt-Text d'accessibilité pour cette image :`,
                           img.altText || ''
                         );
                         if (newAlt !== null) {
@@ -107,22 +107,22 @@ export function ImageAttachmentsGrid({
                       ALT
                     </Button>
                   </Tooltip>
-                  <Tooltip content="Recadrer l'image">
+                  <Tooltip content={t`Recadrer l'image`}>
                     <Button
                       variant="ghost"
                       onClick={() => onCrop(img)}
                       className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
-                      aria-label="Recadrer l'image"
+                      aria-label={t`Recadrer l'image`}
                     >
                       <CropIcon className="w-3.5 h-3.5" />
                     </Button>
                   </Tooltip>
-                  <Tooltip content="Remplacer l'image">
+                  <Tooltip content={t`Remplacer l'image`}>
                     <Button
                       variant="ghost"
                       onClick={() => onReplaceClick(img.id)}
                       className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
-                      aria-label="Remplacer l'image"
+                      aria-label={t`Remplacer l'image`}
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                     </Button>
@@ -131,12 +131,12 @@ export function ImageAttachmentsGrid({
               </div>
 
               <div className="flex justify-end">
-                <Tooltip content="Supprimer l'image">
+                <Tooltip content={t`Supprimer l'image`}>
                   <Button
                     variant="ghost"
                     onClick={() => onRemove(img.id)}
                     className="bg-destructive/80 hover:bg-destructive text-background p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
-                    aria-label="Supprimer l'image"
+                    aria-label={t`Supprimer l'image`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </Button>

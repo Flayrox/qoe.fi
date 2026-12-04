@@ -3,6 +3,7 @@ import { createClient } from '@qoe/supabase/server';
 import { resolveProfileAction } from '@qoe/sdk/actions/feed';
 import { goFetch } from '@qoe/sdk/actions/utils/go-client';
 import type { PublicProfileData } from '@qoe/sdk';
+import { t } from '@lingui/core/macro';
 import { ProfileView } from './components/ProfileView';
 
 const STATIC_ASSET_REGEX = /\.(ico|png|jpg|jpeg|gif|svg|webp|js|css|json|xml|txt|map)$/i;
@@ -104,10 +105,10 @@ export default async function UserProfilePage({
     // `safeAction` réserve `NOT_FOUND` au vrai 404 du backend : une panne Go ne
     // doit pas se déguiser en « profil introuvable » (ni en 404 pour les moteurs).
     if (resolved.error?.code === 'NOT_FOUND') notFound();
-    throw new Error(resolved.error?.message || 'Profil indisponible pour le moment.');
+    throw new Error(resolved.error?.message || t`Profil indisponible pour le moment.`);
   }
   if (!resolved.data) {
-    throw new Error('Profil indisponible pour le moment.');
+    throw new Error(t`Profil indisponible pour le moment.`);
   }
 
   const {

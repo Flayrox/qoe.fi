@@ -1,13 +1,17 @@
+import type { Metadata } from 'next';
 import { createClient } from '@qoe/supabase/server';
 import { redirect } from 'next/navigation';
+import { t } from '@lingui/core/macro';
 import { goFetch } from '@qoe/sdk/actions/utils/go-client';
 import { BillingClient, type BillingData } from './BillingClient';
 import { normalizeBillingData } from './billing-helpers';
 
-export const metadata = {
-  title: 'Portefeuille & Abonnements | Qoe',
-  description: 'Gérez votre solde, vos abonnements créateurs et l’historique de vos transactions.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: t`Portefeuille & Abonnements | Qoe`,
+    description: t`Gérez votre solde, vos abonnements créateurs et l’historique de vos transactions.`,
+  };
+}
 
 export default async function BillingPage() {
   const supabase = await createClient();

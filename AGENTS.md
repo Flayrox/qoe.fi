@@ -124,10 +124,9 @@ campagne`) : jamais « plus tard » implicite, jamais de correctif mobile non de
 
 ## Traductions — le studio est fait, les autres apps non
 
-- **État mesuré le 2026-11-24** (`QOE_I18N_ZONES=apps/<app>/src node scripts/check-i18n-hardcoded.mjs`) :
-  studio et `hi` à **0**, `tenants` **45** copies FR / 16 fichiers, `core` **345** / 65,
-  `admin` **1 548** / 123.
-- **Ordre imposé** : `tenants` → `core` → `admin`. Une app se traite **entièrement** dans le
+- **État mesuré le 2026-12-04** (`QOE_I18N_ZONES=apps/<app>/src node scripts/check-i18n-hardcoded.mjs`) :
+  studio, `hi`, `tenants` et `core` à **0**, `admin` **1 548** copies FR / 123 fichiers.
+- **Ordre imposé** : `tenants` → `core` → `admin`. Prochain = `admin`. Une app se traite **entièrement** dans le
   même tour (jamais une surface mi-traduite) : critère de sortie `QOE_I18N_ZONES=apps/<app>/src` à
   **0**, catalogues régénérés, EN traduit à **100 %** (aucun `msgstr` vide).
 - **Exception documentée** : les endonymes du sélecteur de langue (`Français`, `English`) ne se

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Dialog, DialogContent } from '@qoe/ui/dialog';
+import { t } from '@lingui/core/macro';
 import { useThoughtThreadContext } from './ThoughtThreadContext';
 
 export function ThoughtThreadLightbox() {
@@ -16,7 +17,7 @@ export function ThoughtThreadLightbox() {
     >
       <DialogContent
         size="lg"
-        aria-label="Aperçu de l’image"
+        aria-label={t`Aperçu de l'image`}
         className="w-auto max-w-[92vw] border-border/40 bg-card/95 p-2 backdrop-blur-md"
       >
         {lightboxImage && (

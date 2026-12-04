@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { t } from '@lingui/core/macro';
 import {
   CreditCard,
   ArrowDownLeft,
@@ -52,12 +53,12 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
 
   const handleTopUp = () => {
     toast.info(
-      'Le module de recharge sécurisé Stripe sera disponible dans la prochaine mise à jour.'
+      t`Le module de recharge sécurisé Stripe sera disponible dans la prochaine mise à jour.`
     );
   };
 
   const handleCancelSub = (pubName: string) => {
-    toast.info(`Gestion de l'abonnement à ${pubName} : redirection vers le portail client.`);
+    toast.info(t`Gestion de l'abonnement à ${pubName} : redirection vers le portail client.`);
   };
 
   return (
@@ -67,15 +68,15 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-              Portefeuille & abonnements
+              {t`Portefeuille & abonnements`}
             </h1>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-success/10 text-success-text border border-success/20">
               <span className="w-1.5 h-1.5 rounded-full bg-success" />
-              Actif
+              {t`Actif`}
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Transparence totale sur votre solde, vos abonnements créateurs et vos transactions.
+            {t`Transparence totale sur votre solde, vos abonnements créateurs et vos transactions.`}
           </p>
         </div>
 
@@ -88,7 +89,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
             className="gap-1.5 rounded-xl px-4 py-2 text-xs! font-semibold! shadow-xs leading-[16px]! h-auto! whitespace-normal! justify-normal "
           >
             <Plus className="w-3.5! h-3.5!" />
-            Recharger le solde
+            {t`Recharger le solde`}
           </Button>
         </div>
       </div>
@@ -109,7 +110,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
               <div>
                 <span className="text-xs font-bold text-foreground block">Qoe Pay</span>
                 <span className="text-[10px] text-muted-foreground font-medium block">
-                  Compte lecteur
+                  {t`Compte lecteur`}
                 </span>
               </div>
             </div>
@@ -125,7 +126,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           {/* Solde central & Titulaire */}
           <div className="my-6 relative z-10">
             <span className="text-xs font-medium text-muted-foreground block">
-              Solde disponible
+              {t`Solde disponible`}
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-3xl sm:text-4xl font-black font-sans tracking-tight text-foreground">
@@ -138,13 +139,15 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           {/* Rangée inférieure : Titulaire & badge */}
           <div className="flex items-center justify-between pt-4 border-t border-border/40 relative z-10 text-xs">
             <div className="min-w-0">
-              <span className="text-[10px] text-muted-foreground block font-medium">Titulaire</span>
+              <span className="text-[10px] text-muted-foreground block font-medium">
+                {t`Titulaire`}
+              </span>
               <span className="font-semibold text-foreground truncate block">
-                {userName || userEmail || 'Lecteur'}
+                {userName || userEmail || t`Lecteur`}
               </span>
             </div>
             <span className="text-[10px] font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-md border border-primary/20">
-              Débit instantané
+              {t`Débit instantané`}
             </span>
           </div>
         </div>
@@ -155,7 +158,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           <div className="bg-card rounded-2xl p-5 border border-border/50 shadow-2xs flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground">
-                Abonnements actifs
+                {t`Abonnements actifs`}
               </span>
               <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                 <CreditCard className="w-3.5 h-3.5" />
@@ -167,8 +170,8 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
               </span>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {billing.subscriptions.length === 0
-                  ? 'Aucun engagement récurrent'
-                  : `${billing.subscriptions.length} créateur(s) soutenu(s)`}
+                  ? t`Aucun engagement récurrent`
+                  : t`${billing.subscriptions.length} créateur(s) soutenu(s)`}
               </p>
             </div>
           </div>
@@ -176,7 +179,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           {/* KPI 2 : Activité */}
           <div className="bg-card rounded-2xl p-5 border border-border/50 shadow-2xs flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground">Transactions</span>
+              <span className="text-xs font-semibold text-muted-foreground">{t`Transactions`}</span>
               <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                 <TrendingUp className="w-3.5 h-3.5" />
               </div>
@@ -186,7 +189,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
                 {totalTransactions}
               </span>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {creditsCount} crédit(s) • {debitsCount} débit(s)
+                {t`${creditsCount} crédit(s) • ${debitsCount} débit(s)`}
               </p>
             </div>
           </div>
@@ -202,7 +205,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           <div className="flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-primary" />
             <h2 className="text-sm font-bold tracking-tight text-foreground">
-              Abonnements premium
+              {t`Abonnements premium`}
             </h2>
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
               {billing.subscriptions.length}
@@ -217,17 +220,17 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
             </div>
             <div>
               <p className="text-xs font-semibold text-foreground">
-                Aucun abonnement premium en cours
+                {t`Aucun abonnement premium en cours`}
               </p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                Abonnez-vous à vos auteurs préférés pour débloquer leurs éditions exclusives.
+                {t`Abonnez-vous à vos auteurs préférés pour débloquer leurs éditions exclusives.`}
               </p>
             </div>
             <Link
               href="/home"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline mt-1"
             >
-              Explorer les publications <ArrowRight className="w-3.5 h-3.5" />
+              {t`Explorer les publications`} <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         ) : (
@@ -257,7 +260,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
                       </span>
                       <span className="inline-flex items-center gap-1 text-[10px] text-success-text font-semibold mt-0.5">
                         <span className="w-1 h-1 rounded-full bg-success" />
-                        Premium • Renouvellement auto
+                        {t`Premium • Renouvellement auto`}
                       </span>
                     </div>
                   </Link>
@@ -269,7 +272,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
                     className="shrink-0 items-center gap-1 rounded-lg border-border/60 px-3 py-1.5 text-[11px]! font-semibold! text-muted-foreground hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive-text h-auto! leading-[inherit]! whitespace-normal! justify-normal "
                   >
                     <ShieldX className="w-3.5! h-3.5!" />
-                    Gérer
+                    {t`Gérer`}
                   </Button>
                 </div>
               );
@@ -284,7 +287,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           <div className="flex items-center gap-2">
             <Receipt className="w-4 h-4 text-primary" />
             <h2 className="text-sm font-bold tracking-tight text-foreground">
-              Historique des transactions
+              {t`Historique des transactions`}
             </h2>
           </div>
 
@@ -301,7 +304,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
                   : 'text-muted-foreground hover:text-foreground leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block '
               )}
             >
-              Toutes ({totalTransactions})
+              {t`Toutes`} ({totalTransactions})
             </Button>
             <Button
               variant="ghost"
@@ -314,7 +317,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
                   : 'text-muted-foreground hover:text-foreground leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block '
               )}
             >
-              Crédits ({creditsCount})
+              {t`Crédits`} ({creditsCount})
             </Button>
             <Button
               variant="ghost"
@@ -327,14 +330,14 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
                   : 'text-muted-foreground hover:text-foreground leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block '
               )}
             >
-              Débits ({debitsCount})
+              {t`Débits`} ({debitsCount})
             </Button>
           </div>
         </div>
 
         {filteredTransactions.length === 0 ? (
           <div className="bg-muted/20 rounded-2xl p-8 border border-border/40 text-center text-muted-foreground">
-            <p className="text-xs font-semibold">Aucune transaction trouvée.</p>
+            <p className="text-xs font-semibold">{t`Aucune transaction trouvée.`}</p>
           </div>
         ) : (
           <div className="bg-card rounded-2xl border border-border/50 overflow-hidden shadow-2xs divide-y divide-border/40">
@@ -366,7 +369,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
                     </div>
                     <div>
                       <span className="text-xs font-bold text-foreground block">
-                        {tx.type || (isCredit ? 'Rechargement' : 'Paiement')}
+                        {tx.type || (isCredit ? t`Rechargement` : t`Paiement`)}
                       </span>
                       <span className="text-[11px] text-muted-foreground font-medium">
                         {formattedDate}
@@ -383,7 +386,9 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
                     >
                       {formattedAmount}
                     </span>
-                    <span className="text-[10px] text-muted-foreground font-medium">Complété</span>
+                    <span className="text-[10px] text-muted-foreground font-medium">
+                      {t`Complété`}
+                    </span>
                   </div>
                 </div>
               );

@@ -1,9 +1,12 @@
+import { t } from '@lingui/core/macro';
 import AccountSettingsRoute from '../page';
 
-export const metadata = {
-  title: 'Réglages de Notifications | qoefi',
-  description: 'Gérez vos préférences de notifications email et push sur qoefi.',
-};
+export async function generateMetadata() {
+  return {
+    title: t`Réglages de Notifications | qoefi`,
+    description: t`Gérez vos préférences de notifications email et push sur qoefi.`,
+  };
+}
 
 // La navigation des réglages reste persistante sur toutes les sections :
 // /settings/notifications réutilise donc le shell Core complet au lieu de

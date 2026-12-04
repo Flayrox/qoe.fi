@@ -1,9 +1,16 @@
+import { t } from '@lingui/core/macro';
+import { getLanguage } from '@qoe/i18n/server';
 import { NotificationsCenter } from './NotificationsCenter';
 
-export const metadata = {
-  title: 'Notifications | qoefi',
-  description: 'Consultez vos notifications, réponses, mentions et réactions en direct sur qoefi.',
-};
+export async function generateMetadata() {
+  const isFr = (await getLanguage()) === 'fr';
+  return {
+    title: 'Notifications | qoefi',
+    description: isFr
+      ? 'Consultez vos notifications, réponses, mentions et réactions en direct sur qoefi.'
+      : 'Check your notifications, replies, mentions and reactions live on qoefi.',
+  };
+}
 
 export default function NotificationsPage() {
   return (
@@ -13,10 +20,10 @@ export default function NotificationsPage() {
           <div className="flex items-center justify-between pb-4 border-b border-border/40">
             <div>
               <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-                Notifications
+                {t`Notifications`}
               </h1>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Toutes vos interactions, mentions et alertes en temps réel.
+                {t`Toutes vos interactions, mentions et alertes en temps réel.`}
               </p>
             </div>
           </div>

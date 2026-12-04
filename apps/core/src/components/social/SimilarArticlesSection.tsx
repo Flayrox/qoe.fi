@@ -45,7 +45,7 @@ export function SimilarArticlesSection({ articleId }: SimilarArticlesSectionProp
   if (loading || items.length === 0) return null;
 
   return (
-    <section className="mt-10 pt-8 border-t border-border/40" aria-label="À lire aussi">
+    <section className="mt-10 pt-8 border-t border-border/40" aria-label={t`À lire aussi`}>
       <h2 className="flex items-center gap-2 text-sm font-bold text-foreground mb-4">
         <Sparkles className="w-4 h-4 text-highlight" />
         {t`À lire aussi`}

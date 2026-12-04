@@ -8,6 +8,7 @@
 // =====================================================================
 
 import type { Metadata } from 'next';
+import { t } from '@lingui/core/macro';
 import { Inter, JetBrains_Mono, Geist } from 'next/font/google';
 import { I18nClientProvider } from '@qoe/i18n/provider';
 import { getStaticTranslations, getLanguage, initI18n } from '@qoe/i18n/server';
@@ -184,10 +185,7 @@ export default async function RootLayout({
     logoutAction,
   };
 
-  const brandDescription =
-    locale === 'fr'
-      ? 'Plateforme européenne pour créateurs, médias et lecteurs indépendants.'
-      : 'European platform for independent writers, media publications, and readers.';
+  const brandDescription = t`Plateforme européenne pour créateurs, médias et lecteurs indépendants.`;
   return (
     <html
       lang={locale}

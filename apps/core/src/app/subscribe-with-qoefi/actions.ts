@@ -7,6 +7,7 @@
 // appelle l'API Go authentifiée en JWT. Le site tiers ne reçoit ensuite
 // qu'un résultat minimal via postMessage — jamais session, token ni email.
 
+import { t } from '@lingui/core/macro';
 import { goFetch } from '@qoe/sdk/actions/utils/go-client';
 
 export interface QoeSubscribeConfirmResult {
@@ -33,7 +34,7 @@ export async function subscribeWithQoeFiAction(input: {
     });
     return { ok: true, active: res.active };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Abonnement impossible.' };
+    return { ok: false, error: err instanceof Error ? err.message : t`Abonnement impossible.` };
   }
 }
 

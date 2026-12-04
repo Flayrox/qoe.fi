@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { t } from '@lingui/core/macro';
 import { AlertCircle } from 'lucide-react';
 
 export interface ThoughtThreadTombstoneProps {
@@ -13,8 +14,8 @@ export function ThoughtThreadTombstone({ reason = 'author_deleted' }: ThoughtThr
       <AlertCircle className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0" />
       <span>
         {reason === 'author_deleted'
-          ? 'Cette pensée a été supprimée par son auteur.'
-          : 'Contenu non disponible.'}
+          ? t`Cette pensée a été supprimée par son auteur.`
+          : t`Contenu non disponible.`}
       </span>
     </div>
   );

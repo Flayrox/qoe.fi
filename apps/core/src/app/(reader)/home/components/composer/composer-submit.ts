@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { QuotedArticleData } from '@qoe/ui/social';
 import { uploadComposerImages } from '../composer-upload';
 import type { ComposedPost, CreatedPostRecord, ThreadNode } from './types';
@@ -66,7 +67,7 @@ export async function buildThoughtsPayload(
     const node = finalNodes[i];
     const textContent = node.text.trim();
 
-    onProgress(`Préparation et envoi des images (${i + 1}/${finalNodes.length})...`);
+    onProgress(t`Préparation et envoi des images (${i + 1}/${finalNodes.length})...`);
 
     const uploadedUrls = await uploadComposerImages(node.images);
     const imagePayload = uploadedUrls.length > 0 ? JSON.stringify(uploadedUrls) : null;

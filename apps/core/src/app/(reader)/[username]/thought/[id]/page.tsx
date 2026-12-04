@@ -8,6 +8,7 @@ import { ThoughtThreadView } from '@/app/(reader)/home/components/ThoughtThreadV
 import { routes } from '@qoe/config/routes';
 import type { OptimisticThought } from '@/app/(reader)/home/components/thread';
 import { decodeUrlSegment } from '@qoe/config/article-url';
+import { t } from '@lingui/core/macro';
 
 interface ThoughtPageProps {
   params: Promise<{
@@ -72,7 +73,7 @@ export default async function ThoughtPage({ params }: ThoughtPageProps) {
     // Un `NOT_FOUND` Go est un vrai 404 ; une panne est une panne (500), pas
     // une pensée « introuvable ».
     if (threadRes.error?.code === 'NOT_FOUND') notFound();
-    throw new Error(threadRes.error?.message || 'Pensée indisponible pour le moment.');
+    throw new Error(threadRes.error?.message || t`Pensée indisponible pour le moment.`);
   }
 
   const post = threadRes.data?.post;

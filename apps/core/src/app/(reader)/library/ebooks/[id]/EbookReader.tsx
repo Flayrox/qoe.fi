@@ -29,6 +29,7 @@ import { Progress } from '@qoe/ui/progress';
 import { Select } from '@qoe/ui/select';
 import { useFeatureAnnouncement } from '@qoe/ui';
 import { cn } from '@qoe/utils';
+import { t } from '@lingui/core/macro';
 import {
   browserOfflineStorage,
   hasOfflinePackAsync,
@@ -278,7 +279,7 @@ function EbookReaderInner({
 
   const takeOffline = async () => {
     if (typeof window === 'undefined' || (!window.indexedDB && !browserOfflineStorage())) {
-      toast.error('Ce navigateur ne permet pas de garder des livres hors-ligne.');
+      toast.error(t`Ce navigateur ne permet pas de garder des livres hors-ligne.`);
       return;
     }
     if (!plus) {
@@ -289,9 +290,9 @@ function EbookReaderInner({
       try {
         await removeOfflinePackAsync(book.id);
         setOffline(false);
-        toast.success('Livre retiré du hors-ligne.');
+        toast.success(t`Livre retiré du hors-ligne.`);
       } catch {
-        toast.error('Retrait du hors-ligne impossible pour le moment.');
+        toast.error(t`Retrait du hors-ligne impossible pour le moment.`);
       }
       return;
     }
@@ -301,7 +302,7 @@ function EbookReaderInner({
     try {
       const res = await getEbookOfflinePackAction({ id: book.id });
       if (!res.ok) {
-        toast.error(res.error.message || 'Emport impossible pour le moment.');
+        toast.error(res.error.message || t`Emport impossible pour le moment.`);
         return;
       }
       const saved = await saveOfflinePackAsync(book.id, {
@@ -311,10 +312,10 @@ function EbookReaderInner({
       });
       setOffline(saved);
       toast[saved ? 'success' : 'error'](
-        saved ? 'Livre emporté (lisible sans réseau).' : 'Stockage plein : livre non emporté.'
+        saved ? t`Livre emporté (lisible sans réseau).` : t`Stockage plein : livre non emporté.`
       );
     } catch {
-      toast.error('Emport impossible pour le moment.');
+      toast.error(t`Emport impossible pour le moment.`);
     } finally {
       setBusy(false);
     }
@@ -335,9 +336,9 @@ function EbookReaderInner({
   if (!chapter) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-2">
-        <p className="text-sm font-semibold">Ce livre ne contient aucun chapitre lisible.</p>
+        <p className="text-sm font-semibold">{t`Ce livre ne contient aucun chapitre lisible.`}</p>
         <Link href="/library/ebooks" className="text-xs font-semibold text-primary hover:underline">
-          Retour à mes livres
+          {t`Retour à mes livres`}
         </Link>
       </div>
     );
@@ -349,11 +350,11 @@ function EbookReaderInner({
       <div className="border-b border-border/40 pb-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
-            <Tooltip content="Retour à mes livres">
+            <Tooltip content={t`Retour à mes livres`}>
               <Link
                 href="/library/ebooks"
                 className="mt-0.5 text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Retour à mes livres"
+                aria-label={t`Retour à mes livres`}
               >
                 <ArrowLeft className="w-4 h-4" />
               </Link>
@@ -363,7 +364,7 @@ function EbookReaderInner({
                 {book.title}
               </h1>
               <p className="text-xs text-muted-foreground truncate">
-                {book.author || 'Auteur inconnu'} · chapitre {index + 1}/{chapters.length}
+                {book.author || t`Auteur inconnu`} · {t`chapitre ${index + 1}/${chapters.length}`}
               </p>
             </div>
           </div>
@@ -371,30 +372,32 @@ function EbookReaderInner({
             <span className="text-[10px] font-medium text-muted-foreground flex items-center gap-1">
               {state === 'saving' && (
                 <>
-                  <Loader2 className="w-3 h-3 animate-spin" /> Enregistrement…
+                  <Loader2 className="w-3 h-3 animate-spin" /> {t`Enregistrement…`}
                 </>
               )}
               {state === 'saved' && (
                 <>
-                  <Check className="w-3 h-3 text-primary" /> Progression enregistrée
+                  <Check className="w-3 h-3 text-primary" /> {t`Progression enregistrée`}
                 </>
               )}
               {state === 'error' && (
-                <span className="text-destructive-text">Hors ligne — non enregistré</span>
+                <span className="text-destructive-text">{t`Hors ligne — non enregistré`}</span>
               )}
             </span>
-            <Tooltip content="Toutes mes notes de lecture">
+            <Tooltip content={t`Toutes mes notes de lecture`}>
               <Link
                 href="/library/ebooks/notes"
                 className="text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Toutes mes notes de lecture"
+                aria-label={t`Toutes mes notes de lecture`}
               >
                 <NotebookPen className="w-4 h-4" />
               </Link>
             </Tooltip>
             <Tooltip
               content={
-                plus ? 'Écouter ce chapitre (synthèse vocale)' : 'Écoute réservée aux abonnés Plus'
+                plus
+                  ? t`Écouter ce chapitre (synthèse vocale)`
+                  : t`Écoute réservée aux abonnés Plus`
               }
             >
               <Button
@@ -408,8 +411,8 @@ function EbookReaderInner({
                 )}
                 aria-label={
                   plus
-                    ? 'Écouter ce chapitre (synthèse vocale)'
-                    : 'Écoute réservée aux abonnés Plus'
+                    ? t`Écouter ce chapitre (synthèse vocale)`
+                    : t`Écoute réservée aux abonnés Plus`
                 }
               >
                 <Headphones className="w-4! h-4!" />
@@ -428,16 +431,16 @@ function EbookReaderInner({
               )}
               title={
                 offline
-                  ? 'Retirer du hors-ligne'
+                  ? t`Retirer du hors-ligne`
                   : plus
-                    ? 'Emporter ce livre (lisible sans réseau)'
-                    : 'Le hors-ligne est réservé aux abonnés Plus'
+                    ? t`Emporter ce livre (lisible sans réseau)`
+                    : t`Le hors-ligne est réservé aux abonnés Plus`
               }
             >
               {!busy && <Download className="w-4! h-4!" />}
               {!plus && <Lock className="w-2.5! h-2.5!" />}
             </Button>
-            <Tooltip content="Mes notes sur ce chapitre">
+            <Tooltip content={t`Mes notes sur ce chapitre`}>
               <Button
                 variant="ghost"
                 onClick={() => setNotesOpen((v) => !v)}
@@ -447,7 +450,7 @@ function EbookReaderInner({
                     ? 'text-primary hover:text-primary'
                     : 'text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal '
                 )}
-                aria-label="Mes notes sur ce chapitre"
+                aria-label={t`Mes notes sur ce chapitre`}
               >
                 <StickyNote className="w-4! h-4!" />
                 {chapterNotes.length > 0 && (
@@ -455,7 +458,7 @@ function EbookReaderInner({
                 )}
               </Button>
             </Tooltip>
-            <Tooltip content="Rechercher dans ce livre">
+            <Tooltip content={t`Rechercher dans ce livre`}>
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -463,7 +466,7 @@ function EbookReaderInner({
                   setQuery('');
                 }}
                 className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                aria-label="Rechercher dans ce livre"
+                aria-label={t`Rechercher dans ce livre`}
               >
                 {searchOpen ? <X className="w-4! h-4!" /> : <Search className="w-4! h-4!" />}
               </Button>
@@ -477,14 +480,14 @@ function EbookReaderInner({
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher dans ce livre…"
+              placeholder={t`Rechercher dans ce livre…`}
               className="w-full! text-xs! px-3 py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
             />
             {query.trim().length >= 2 && (
               <div className="rounded-xl border border-border/50 bg-card max-h-64 overflow-y-auto divide-y divide-border/40">
                 {hits.length === 0 ? (
                   <p className="text-xs text-muted-foreground px-3 py-3">
-                    Aucun résultat dans ce livre.
+                    {t`Aucun résultat dans ce livre.`}
                   </p>
                 ) : (
                   hits.map((hit, i) => (
@@ -520,7 +523,7 @@ function EbookReaderInner({
         <EbookNotes
           ebookId={book.id}
           chapterIndex={index}
-          chapterTitle={chapter.title || `Chapitre ${index + 1}`}
+          chapterTitle={chapter.title || t`Chapitre ${index + 1}`}
           notes={chapterNotes}
           totalCount={notes.length}
           onAdd={(n) => setNotes((prev) => keepNotesSorted([...prev, n]))}
@@ -553,11 +556,11 @@ function EbookReaderInner({
           className="items-center gap-1.5 rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! h-auto! whitespace-normal! justify-normal "
         >
           <ChevronLeft className="w-3.5! h-3.5!" />
-          <span>Précédent</span>
+          <span>{t`Précédent`}</span>
         </Button>
 
         <Select
-          label="Choisir un chapitre"
+          label={t`Choisir un chapitre`}
           hideLabel
           size="xs"
           className="w-56"
@@ -565,7 +568,7 @@ function EbookReaderInner({
           onValueChange={(value) => setIndex(Number(value))}
           options={chapters.map((chapter, chapterIndex) => ({
             id: String(chapterIndex),
-            label: `${chapterIndex + 1}. ${chapter.title || `Chapitre ${chapterIndex + 1}`}`,
+            label: `${chapterIndex + 1}. ${chapter.title || t`Chapitre ${chapterIndex + 1}`}`,
           }))}
         />
 
@@ -577,7 +580,7 @@ function EbookReaderInner({
           disabled={index >= chapters.length - 1}
           className="items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs! font-semibold! leading-[16px]! h-auto! whitespace-normal! justify-normal "
         >
-          <span>Suivant</span>
+          <span>{t`Suivant`}</span>
           <ChevronRight className="w-3.5! h-3.5!" />
         </Button>
       </div>
@@ -605,15 +608,15 @@ function EbookReaderInner({
               className="shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px]! font-semibold! h-auto! leading-[inherit]! whitespace-normal! justify-normal "
             >
               <StickyNote className="w-3.5! h-3.5!" />
-              <span>Noter ce passage</span>
+              <span>{t`Noter ce passage`}</span>
             </Button>
             <Button
               variant="ghost"
               shape="icon"
               onClick={() => setSelection(null)}
               className="shrink-0 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-              title="Ignorer"
-              aria-label="Ignorer"
+              title={t`Ignorer`}
+              aria-label={t`Ignorer`}
             >
               <X className="w-3.5! h-3.5!" />
             </Button>

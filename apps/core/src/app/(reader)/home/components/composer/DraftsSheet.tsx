@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { t } from '@lingui/core/macro';
 import { FileText, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
 import { Tooltip } from '@qoe/ui/tooltip';
@@ -29,13 +30,13 @@ interface DraftsSheetProps {
 function formatLocalDraftPreview(raw: string): string {
   const nodes = parseStoredThreadNodes(raw);
   if (!nodes) {
-    return 'Restaurer votre brouillon de fil de discussion.';
+    return t`Restaurer votre brouillon de fil de discussion.`;
   }
   return (
     nodes
       .map((n) => n.text)
       .filter(Boolean)
-      .join(' → ') || 'Contenu du fil vide ou images uniquement'
+      .join(' → ') || t`Contenu du fil vide ou images uniquement`
   );
 }
 
@@ -55,10 +56,10 @@ export function DraftsSheet({
       <SheetContent className="w-full sm:max-w-md p-0 flex flex-col h-full bg-[var(--surface-0)] border-l border-[var(--border-default)] z-[60]">
         <SheetHeader className="p-6 border-b border-[var(--border-subtle)]">
           <SheetTitle className="text-base font-bold text-[var(--text-primary)]">
-            Mes Brouillons
+            {t`Mes Brouillons`}
           </SheetTitle>
           <SheetDescription className="text-xs text-[var(--text-tertiary)]">
-            Retrouvez et modifiez vos pensées enregistrées.
+            {t`Retrouvez et modifiez vos pensées enregistrées.`}
           </SheetDescription>
         </SheetHeader>
 
@@ -67,7 +68,7 @@ export function DraftsSheet({
             <div className="border border-primary/25 bg-primary/5 rounded-[var(--radius-card)] p-4 space-y-2.5 flex flex-col justify-between mb-4">
               <div className="space-y-1.5">
                 <span className="text-[9px] uppercase tracking-wider text-primary font-bold block">
-                  Brouillon de Fil Local (Multi-Post)
+                  {t`Brouillon de Fil Local (Multi-Post)`}
                 </span>
                 <p className="text-xs text-[var(--text-primary)] font-serif leading-relaxed line-clamp-3">
                   {formatLocalDraftPreview(rawLocalDraft)}
@@ -79,14 +80,14 @@ export function DraftsSheet({
                   onClick={onClearLocalThreadDraft}
                   className="text-[10px]! font-semibold text-muted-foreground hover:text-destructive-text hover:bg-destructive/10 px-2 py-1 rounded-[var(--radius-button)] transition-colors cursor-pointer h-[auto]! leading-[inherit]!"
                 >
-                  Effacer
+                  {t`Effacer`}
                 </Button>
                 <Button
                   variant="ghost"
                   onClick={onRestoreLocalThreadDraft}
                   className="text-[10px]! font-bold text-white bg-primary hover:opacity-95 hover:bg-transparent px-2.5 py-1 rounded-[var(--radius-button)] transition-all cursor-pointer h-[auto]! leading-[inherit]!"
                 >
-                  Restaurer le fil
+                  {t`Restaurer le fil`}
                 </Button>
               </div>
             </div>
@@ -96,14 +97,14 @@ export function DraftsSheet({
             <div className="flex flex-col items-center justify-center py-20 gap-3">
               <Loader2 className="w-5 h-5 animate-spin text-[var(--qoe-vermillion)]" />
               <span className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider">
-                Chargement des brouillons...
+                {t`Chargement des brouillons...`}
               </span>
             </div>
           ) : drafts.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center gap-3">
               <FileText className="w-8 h-8 text-[var(--text-quaternary)]" />
               <p className="text-xs text-[var(--text-secondary)] font-serif">
-                Vous n&apos;avez aucun brouillon pour le moment.
+                {t`Vous n’avez aucun brouillon pour le moment.`}
               </p>
             </div>
           ) : (
@@ -124,7 +125,7 @@ export function DraftsSheet({
                       </span>
                       {draft.scheduledAt && (
                         <span className="text-[9px] text-[var(--qoe-vermillion)] bg-[var(--qoe-vermillion-08)] px-2 py-0.5 rounded-[var(--radius-button)] font-medium">
-                          Planifié
+                          {t`Planifié`}
                         </span>
                       )}
                       {draft.triggerWarning && (
@@ -137,7 +138,7 @@ export function DraftsSheet({
 
                   <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 mt-1">
                     <span className="text-[9px] text-[var(--text-tertiary)]">
-                      Mis à jour{' '}
+                      {t`Mis à jour`}{' '}
                       {new Date(
                         draft.updatedAt || draft.scheduledAt || new Date()
                       ).toLocaleDateString(undefined, {
@@ -153,16 +154,16 @@ export function DraftsSheet({
                       onClick={() => onLoadDraft(draft)}
                       className="text-[10px]! font-bold text-[var(--qoe-vermillion)] hover:text-[#d63d20] hover:bg-transparent bg-[var(--qoe-vermillion-08)] px-2.5 py-1 rounded-[var(--radius-button)] transition-all cursor-pointer h-[auto]! leading-[inherit]!"
                     >
-                      Charger
+                      {t`Charger`}
                     </Button>
                   </div>
 
-                  <Tooltip content="Supprimer le brouillon">
+                  <Tooltip content={t`Supprimer le brouillon`}>
                     <Button
                       variant="ghost"
                       onClick={() => onDeleteDraft(draft.id)}
                       className="absolute top-4 right-4 text-[var(--text-quaternary)] hover:text-[var(--qoe-vermillion)] transition-colors p-1.5 rounded-[var(--radius-button)] cursor-pointer h-[auto]! leading-[inherit]! hover:bg-transparent"
-                      aria-label="Supprimer le brouillon"
+                      aria-label={t`Supprimer le brouillon`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </Button>

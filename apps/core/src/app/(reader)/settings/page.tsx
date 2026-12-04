@@ -2,12 +2,16 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@qoe/supabase/server';
 import { getAccountSettingsAction } from './actions';
 import AccountSettingsPage from './SettingsPageClient';
+import { t } from '@lingui/core/macro';
+import { initI18n } from '@qoe/i18n/server';
 
-export const metadata = {
-  title: 'Réglages du compte | qoefi',
-  description:
-    'Gérez votre compte, votre sécurité, votre confidentialité, votre lecture et vos données qoefi.',
-};
+export async function generateMetadata() {
+  await initI18n();
+  return {
+    title: t`Réglages du compte | qoefi`,
+    description: t`Gérez votre compte, votre sécurité, votre confidentialité, votre lecture et vos données qoefi.`,
+  };
+}
 
 export default async function AccountSettingsRoute() {
   const supabase = await createClient();

@@ -8,6 +8,7 @@ import {
   updateEbookNoteAction,
   type EbookNote,
 } from '@qoe/sdk';
+import { t } from '@lingui/core/macro';
 import { toast } from '@qoe/ui/toast';
 import { cn } from '@qoe/utils';
 import { describeEbookError } from '../ebooks-helpers';
@@ -73,7 +74,7 @@ export function EbookNotes({
   const save = async () => {
     if (saving) return;
     if (!excerpt.trim() && !text.trim()) {
-      toast.error('Sélectionnez un passage ou écrivez quelques mots.');
+      toast.error(t`Sélectionnez un passage ou écrivez quelques mots.`);
       return;
     }
     setSaving(true);
@@ -92,10 +93,10 @@ export function EbookNotes({
       onAdd(res.data);
       setExcerpt('');
       setText('');
-      toast.success('Note ajoutée à ce chapitre.');
+      toast.success(t`Note ajoutée à ce chapitre.`);
     } catch {
       // Une panne réseau ne doit pas laisser le bouton d'envoi verrouillé.
-      toast.error('Note non enregistrée : réessayez.');
+      toast.error(t`Note non enregistrée : réessayez.`);
     } finally {
       setSaving(false);
     }
@@ -112,7 +113,7 @@ export function EbookNotes({
       onUpdate(res.data);
       setEditingId(null);
     } catch {
-      toast.error('Modification non enregistrée : réessayez.');
+      toast.error(t`Modification non enregistrée : réessayez.`);
     } finally {
       setPendingId(null);
     }
@@ -128,7 +129,7 @@ export function EbookNotes({
       }
       onDelete(id);
     } catch {
-      toast.error('Suppression impossible pour le moment.');
+      toast.error(t`Suppression impossible pour le moment.`);
     } finally {
       setPendingId(null);
     }
@@ -138,11 +139,11 @@ export function EbookNotes({
     <div className="rounded-2xl border border-border/50 bg-card p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold">
-          Mes notes sur ce chapitre
+          {t`Mes notes sur ce chapitre`}
           <span className="text-muted-foreground font-normal">
             {' '}
             ({notes.length}
-            {totalCount > notes.length ? ` sur ${totalCount} dans le livre` : ''})
+            {totalCount > notes.length ? t` sur ${totalCount} dans le livre` : ''})
           </span>
         </p>
       </div>
@@ -154,14 +155,14 @@ export function EbookNotes({
             <p className="text-[11px] italic text-muted-foreground line-clamp-3 flex-1">
               « {excerpt} »
             </p>
-            <Tooltip content="Retirer le passage">
+            <Tooltip content={t`Retirer le passage`}>
               <Button
                 variant="ghost"
                 shape="icon"
                 size="xs"
                 onClick={() => setExcerpt('')}
                 className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                aria-label="Retirer le passage"
+                aria-label={t`Retirer le passage`}
               >
                 <X className="w-3! h-3!" />
               </Button>
@@ -174,7 +175,7 @@ export function EbookNotes({
           onChange={(e) => setText(e.target.value)}
           rows={2}
           placeholder={
-            excerpt ? 'Votre mot sur ce passage (optionnel)…' : 'Écrire une note sur ce chapitre…'
+            excerpt ? t`Votre mot sur ce passage (optionnel)…` : t`Écrire une note sur ce chapitre…`
           }
           className="w-full! text-xs! px-3 py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 resize-y leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
         />
@@ -189,7 +190,7 @@ export function EbookNotes({
               }}
               className="p-0 text-[11px]! font-semibold! text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
             >
-              Annuler
+              {t`Annuler`}
             </Button>
           )}
           <Button
@@ -200,7 +201,7 @@ export function EbookNotes({
             loading={saving}
             className="gap-1.5 rounded-xl px-3 py-1.5 text-[11px]! font-semibold! h-auto! leading-[inherit]! whitespace-normal! justify-normal "
           >
-            <span>Ajouter la note</span>
+            <span>{t`Ajouter la note`}</span>
           </Button>
         </div>
       </div>
@@ -208,8 +209,7 @@ export function EbookNotes({
       {/* ─── Notes du chapitre ─── */}
       {notes.length === 0 ? (
         <p className="text-[11px] text-muted-foreground">
-          Aucune note sur ce chapitre. Sélectionnez un passage dans le texte, ou écrivez directement
-          ci-dessus.
+          {t`Aucune note sur ce chapitre. Sélectionnez un passage dans le texte, ou écrivez directement ci-dessus.`}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -234,7 +234,7 @@ export function EbookNotes({
                       onClick={() => setEditingId(null)}
                       className="p-0 text-[11px]! font-semibold! text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
                     >
-                      Annuler
+                      {t`Annuler`}
                     </Button>
                     <Button
                       variant="solid"
@@ -244,7 +244,7 @@ export function EbookNotes({
                       loading={pendingId === note.id}
                       className="rounded-lg px-2.5 py-1 text-[11px]! font-semibold! h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
                     >
-                      Enregistrer
+                      {t`Enregistrer`}
                     </Button>
                   </div>
                 </div>
@@ -255,7 +255,7 @@ export function EbookNotes({
                     !note.note && 'text-muted-foreground'
                   )}
                 >
-                  {note.note || 'Passage gardé sans commentaire.'}
+                  {note.note || t`Passage gardé sans commentaire.`}
                 </p>
               )}
               <div className="flex items-center justify-between">
@@ -266,7 +266,7 @@ export function EbookNotes({
                   })}
                 </span>
                 <span className="flex items-center gap-2">
-                  <Tooltip content="Modifier la note">
+                  <Tooltip content={t`Modifier la note`}>
                     <Button
                       variant="ghost"
                       shape="icon"
@@ -276,12 +276,12 @@ export function EbookNotes({
                         setEditText(note.note);
                       }}
                       className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                      aria-label="Modifier la note"
+                      aria-label={t`Modifier la note`}
                     >
                       <Pencil className="w-3! h-3!" />
                     </Button>
                   </Tooltip>
-                  <Tooltip content="Supprimer la note">
+                  <Tooltip content={t`Supprimer la note`}>
                     <Button
                       variant="ghost"
                       shape="icon"
@@ -289,7 +289,7 @@ export function EbookNotes({
                       onClick={() => void remove(note.id)}
                       loading={pendingId === note.id}
                       className="p-0 text-muted-foreground hover:bg-transparent hover:text-destructive-text h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                      aria-label="Supprimer la note"
+                      aria-label={t`Supprimer la note`}
                     >
                       <Trash2 className="w-3! h-3!" />
                     </Button>

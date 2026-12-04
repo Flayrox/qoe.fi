@@ -33,17 +33,24 @@ vi.mock('@qoe/ui', () => ({
 vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => React.createElement('img', { src, alt }),
 }));
-vi.mock('@lingui/core/macro', () => ({
-  t: (strings: TemplateStringsArray | string, ...values: unknown[]) => {
-    if (Array.isArray(strings)) {
-      return strings.reduce(
-        (res, str, i) => res + str + (values[i] !== undefined ? values[i] : ''),
-        ''
-      );
-    }
-    return String(strings || '');
-  },
-}));
+vi.mock('@lingui/core/macro', () => {
+  const interpolate = (strings: TemplateStringsArray | string, values: unknown[]) =>
+    Array.isArray(strings)
+      ? strings.reduce((res, str, i) => res + str + (values[i] ?? ''), '')
+      : String(strings || '');
+  return {
+    t: (strings: TemplateStringsArray | string, ...values: unknown[]) =>
+      interpolate(strings, values),
+    msg: (strings: TemplateStringsArray | string, ...values: unknown[]) => {
+      const message = interpolate(strings, values);
+      return { id: message, message };
+    },
+    plural: (count: number, options: Record<string, string>) =>
+      (count === 1 ? options.one : options.other)?.replace(/#/g, String(count)) ?? '',
+    select: (value: string, options: Record<string, string>) =>
+      options[value] ?? options.other ?? '',
+  };
+});
 
 import { ThoughtComposer } from '../ThoughtComposer';
 

@@ -11,23 +11,33 @@
 // =====================================================================
 
 import { NextRequest, NextResponse } from 'next/server';
+import { msg } from '@lingui/core/macro';
+import { getTranslate } from '@qoe/i18n';
 import { createClient } from '@qoe/supabase/server';
 import { goFetchUpload } from '@qoe/sdk/actions/utils/go-client';
 
+// Clés extractibles pour `getTranslate` (voir search/page.tsx).
+const UPLOAD_ERRORS = {
+  unauthorized: msg`Non autorisé`,
+  fileRequired: msg`Champ 'file' requis (EPUB)`,
+  importFailed: msg`Import impossible`,
+};
+
 export async function POST(request: NextRequest) {
+  const t = await getTranslate();
   const supabase = await createClient();
   const {
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
   if (authError || !user) {
-    return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+    return NextResponse.json({ error: t(UPLOAD_ERRORS.unauthorized.id) }, { status: 401 });
   }
 
   const incoming = await request.formData();
   const file = incoming.get('file');
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: "Champ 'file' requis (EPUB)" }, { status: 400 });
+    return NextResponse.json({ error: t(UPLOAD_ERRORS.fileRequired.id) }, { status: 400 });
   }
 
   // Re-sérialisation explicite : on ne relaie QUE le fichier (jamais les
@@ -42,7 +52,7 @@ export async function POST(request: NextRequest) {
     const e = err as { status?: number; message?: string; code?: string };
     // Statut et code du Go relayés tels quels (le front branche sur `code`).
     return NextResponse.json(
-      { error: e.message || 'Import impossible', ...(e.code ? { code: e.code } : {}) },
+      { error: e.message || t(UPLOAD_ERRORS.importFailed.id), ...(e.code ? { code: e.code } : {}) },
       { status: e.status ?? 500 }
     );
   }

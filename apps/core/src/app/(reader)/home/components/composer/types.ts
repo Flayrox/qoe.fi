@@ -1,3 +1,5 @@
+import { i18n, type MessageDescriptor } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import type { ImageEditorPreset } from '@qoe/ui/ui/ImageEditorDialog';
 import type { QuotedArticleData } from '@qoe/ui/social';
 import type { ThoughtData } from '@/components/social/ThoughtCard';
@@ -156,32 +158,35 @@ export const createEmptyThreadNode = (initialText = ''): ThreadNode => ({
   pollDurationHours: 24,
 });
 
+/**
+ * Un preset résout ses libellés à l'accès, pendant le rendu : un `t` au
+ * niveau module serait figé à l'import et ne suivrait pas la langue.
+ */
+function createImagePreset(
+  id: string,
+  label: MessageDescriptor,
+  aspect: number,
+  width: number,
+  height: number,
+  hint: MessageDescriptor
+): ImageEditorPreset {
+  return {
+    id,
+    aspect,
+    width,
+    height,
+    shape: 'rect',
+    get label() {
+      return i18n._(label);
+    },
+    get hint() {
+      return i18n._(hint);
+    },
+  };
+}
+
 export const THOUGHT_IMAGE_PRESETS: ImageEditorPreset[] = [
-  {
-    id: 'thought-4-3',
-    label: 'Paysage',
-    aspect: 4 / 3,
-    width: 1600,
-    height: 1200,
-    shape: 'rect',
-    hint: 'Format de la grille',
-  },
-  {
-    id: 'thought-1-1',
-    label: 'Carré',
-    aspect: 1,
-    width: 1600,
-    height: 1600,
-    shape: 'rect',
-    hint: 'Format compact',
-  },
-  {
-    id: 'thought-16-9',
-    label: 'Large',
-    aspect: 16 / 9,
-    width: 1600,
-    height: 900,
-    shape: 'rect',
-    hint: 'Format panoramique',
-  },
+  createImagePreset('thought-4-3', msg`Paysage`, 4 / 3, 1600, 1200, msg`Format de la grille`),
+  createImagePreset('thought-1-1', msg`Carré`, 1, 1600, 1600, msg`Format compact`),
+  createImagePreset('thought-16-9', msg`Large`, 16 / 9, 1600, 900, msg`Format panoramique`),
 ];

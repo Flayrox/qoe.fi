@@ -52,7 +52,7 @@ export function ReplyContextHeader({ replyToThought, onCancel }: ReplyContextHea
           </p>
 
           <div className="text-[11px] text-muted-foreground pt-1">
-            En réponse à{' '}
+            {t`En réponse à`}{' '}
             <span className="text-brand font-medium">
               {[
                 replyToThought.author?.username || replyToThought.author?.subdomain || 'auteur',

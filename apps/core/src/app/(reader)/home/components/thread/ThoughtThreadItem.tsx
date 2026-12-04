@@ -9,7 +9,7 @@ import { HiddenParentNotice } from '@qoe/ui/social';
 import { ThoughtThreadTombstone } from './ThoughtThreadTombstone';
 import { useThoughtThreadContext, type OptimisticThought } from './ThoughtThreadContext';
 import { ThoughtCard } from '@/components/social/ThoughtCard';
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 
 export interface ThoughtThreadItemProps {
   reply: OptimisticThought;
@@ -73,7 +73,7 @@ export function ThoughtThreadItem({ reply, depth = 0 }: ThoughtThreadItemProps) 
     if (res.ok && res.data) {
       toast.success(res.data.blocked ? t`Utilisateur bloqué.` : t`Utilisateur débloqué.`);
     } else {
-      toast.error('Erreur lors du blocage.');
+      toast.error(t`Erreur lors du blocage.`);
     }
   };
 
@@ -93,7 +93,7 @@ export function ThoughtThreadItem({ reply, depth = 0 }: ThoughtThreadItemProps) 
             onClick={() => setShowHidden(true)}
             className="p-0 font-medium! text-brand hover:bg-transparent hover:underline h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal inline-block "
           >
-            Afficher
+            {t`Afficher`}
           </Button>
         </div>
       </div>
@@ -147,8 +147,10 @@ export function ThoughtThreadItem({ reply, depth = 0 }: ThoughtThreadItemProps) 
               >
                 <CornerDownRight className="w-3! h-3!" />
                 <span>
-                  Afficher {remainingChildren} autre{remainingChildren > 1 ? 's' : ''} sous-réponse
-                  {remainingChildren > 1 ? 's' : ''}
+                  {plural(remainingChildren, {
+                    one: 'Afficher # autre sous-réponse',
+                    other: 'Afficher # autres sous-réponses',
+                  })}
                 </span>
               </Button>
             </div>

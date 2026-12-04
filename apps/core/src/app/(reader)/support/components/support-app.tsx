@@ -8,6 +8,8 @@ import { DossierThread } from '@/components/dossiers/DossierThread';
 import { URLS } from '@qoe/config';
 import { Button } from '@qoe/ui/button';
 import { Input, Textarea } from '@qoe/ui/input';
+import { i18n, type MessageDescriptor } from '@lingui/core';
+import { msg, t } from '@lingui/core/macro';
 
 // Centre d'aide public (vitrine) : réponses immédiates avant d'ouvrir un
 // dossier. URLS.LANDING = hi.qoe.fi (env-aware : dev/staging/prod).
@@ -25,10 +27,11 @@ interface SupportAppProps {
   initialItems: SupportTicketDTO[];
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  open: 'Ouvert — en attente',
-  under_review: 'Pris en main',
-  closed: 'Clos',
+/** Descripteurs résolus au rendu : pas de `t` figé au niveau module. */
+const STATUS_LABEL: Record<string, MessageDescriptor> = {
+  open: msg`Ouvert — en attente`,
+  under_review: msg`Pris en main`,
+  closed: msg`Clos`,
 };
 
 export function SupportApp({ initialItems }: SupportAppProps) {
@@ -74,7 +77,7 @@ export function SupportApp({ initialItems }: SupportAppProps) {
         toast.error(
           typeof res.error === 'string'
             ? res.error
-            : 'Ouverture impossible (un dossier est peut-être déjà ouvert pour ce motif).'
+            : t`Ouverture impossible (un dossier est peut-être déjà ouvert pour ce motif).`
         );
       }
     } finally {
@@ -91,7 +94,7 @@ export function SupportApp({ initialItems }: SupportAppProps) {
         if (d.ok) setDetail(d.data.ticket);
         return true;
       }
-      toast.error(typeof res.error === 'string' ? res.error : 'Envoi impossible.');
+      toast.error(typeof res.error === 'string' ? res.error : t`Envoi impossible.`);
       return false;
     } finally {
       setLoading(false);
@@ -103,29 +106,27 @@ export function SupportApp({ initialItems }: SupportAppProps) {
       <div>
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
           <LifeBuoy className="w-4 h-4" />
-          Aide
+          {t`Aide`}
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">Support</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t`Support`}</h1>
         <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-          Un problème de compte, de contenu, d&apos;API, d&apos;import ou de livraison ?
-          D&apos;abord, le{' '}
+          {t`Un problème de compte, de contenu, d'API, d'import ou de livraison ? D'abord, le`}{' '}
           <a href={helpCenterUrl} className="underline underline-offset-2 font-semibold">
-            centre d&apos;aide
+            {t`centre d'aide`}
           </a>{' '}
-          (réponses immédiates) — sinon ouvrez un dossier, un par motif, le reste s&apos;écrit
-          dedans. Pour contester une mesure anti-abus,{' '}
+          {t`(réponses immédiates) — sinon ouvrez un dossier, un par motif, le reste s'écrit dedans. Pour contester une mesure anti-abus,`}{' '}
           <a href="/appeals" className="underline underline-offset-2 font-semibold">
-            voyez vos recours
+            {t`voyez vos recours`}
           </a>
           .
         </p>
       </div>
 
       <div className="bg-muted/40 border border-border/40 rounded-xl p-4 space-y-2">
-        <h2 className="text-sm font-semibold">Ouvrir un dossier</h2>
+        <h2 className="text-sm font-semibold">{t`Ouvrir un dossier`}</h2>
         <div className="flex gap-2">
           <Select
-            label="Type de demande"
+            label={t`Type de demande`}
             hideLabel
             size="sm"
             className="w-48"
@@ -139,14 +140,14 @@ export function SupportApp({ initialItems }: SupportAppProps) {
           <Input
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="Sujet (5-200 caractères)…"
+            placeholder={t`Sujet (5-200 caractères)…`}
             className="flex-1 text-xs! px-3 py-2 rounded-xl border border-border bg-background outline-none leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
           />
         </div>
         <Textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Décrivez le problème…"
+          placeholder={t`Décrivez le problème…`}
           rows={3}
           className="w-full! text-sm! px-3 py-2 rounded-xl border border-border bg-background outline-none leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
         />
@@ -158,7 +159,7 @@ export function SupportApp({ initialItems }: SupportAppProps) {
           onClick={() => void submitOpen()}
           className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! h-auto! whitespace-normal! justify-normal "
         >
-          Ouvrir
+          {t`Ouvrir`}
         </Button>
       </div>
 
@@ -166,41 +167,43 @@ export function SupportApp({ initialItems }: SupportAppProps) {
         {(items ?? []).length === 0 ? (
           <div className="border border-border/40 rounded-xl p-10 text-center text-muted-foreground space-y-2">
             <ShieldCheck className="w-7 h-7 mx-auto opacity-60" />
-            <p className="text-sm font-semibold">Aucun dossier</p>
-            <p className="text-xs">Vos demandes d&apos;aide apparaîtront ici, avec les réponses.</p>
+            <p className="text-sm font-semibold">{t`Aucun dossier`}</p>
+            <p className="text-xs">{t`Vos demandes d'aide apparaîtront ici, avec les réponses.`}</p>
           </div>
         ) : (
-          (items ?? []).map((t) => {
-            const expanded = openId === t.id;
-            const shown = expanded && detail?.id === t.id ? detail : t;
+          (items ?? []).map((ticket) => {
+            const expanded = openId === ticket.id;
+            const shown = expanded && detail?.id === ticket.id ? detail : ticket;
             return (
-              <div key={t.id} className="border border-border/40 rounded-xl p-4 space-y-2">
+              <div key={ticket.id} className="border border-border/40 rounded-xl p-4 space-y-2">
                 <div className="flex flex-wrap items-center gap-2 justify-between">
                   <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-muted">
-                    {STATUS_LABEL[t.status] ?? t.status}
+                    {STATUS_LABEL[ticket.status]
+                      ? i18n._(STATUS_LABEL[ticket.status])
+                      : ticket.status}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
-                    {new Date(t.createdAt).toLocaleString()}
+                    {new Date(ticket.createdAt).toLocaleString()}
                   </span>
                 </div>
-                <p className="text-sm font-semibold">{t.subject}</p>
+                <p className="text-sm font-semibold">{ticket.subject}</p>
                 <Button
                   variant="ghost"
                   size="xs"
-                  onClick={() => void openDetail(t.id)}
+                  onClick={() => void openDetail(ticket.id)}
                   className="p-0 text-xs! font-semibold! underline underline-offset-2 hover:bg-transparent leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
                 >
-                  {expanded ? 'Refermer' : 'Voir le dossier'}
+                  {expanded ? t`Refermer` : t`Voir le dossier`}
                 </Button>
                 {expanded && (
                   <DossierThread
                     messages={shown.messages ?? []}
-                    viewerId={t.openedBy}
-                    canWrite={t.status !== 'closed'}
-                    closedHint="Dossier clos — ouvrez-en un nouveau si besoin."
-                    placeholder="Écrire au dossier…"
+                    viewerId={ticket.openedBy}
+                    canWrite={ticket.status !== 'closed'}
+                    closedHint={t`Dossier clos — ouvrez-en un nouveau si besoin.`}
+                    placeholder={t`Écrire au dossier…`}
                     sending={loading}
-                    onSend={(text) => submitMessage(t.id, text)}
+                    onSend={(text) => submitMessage(ticket.id, text)}
                   />
                 )}
               </div>

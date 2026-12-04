@@ -47,6 +47,7 @@ import { type SemanticTrendingTopic, type SuggestedCreator } from './components/
 import { t } from '@lingui/core/macro';
 import { trackEvent } from '@/lib/analytics';
 import { routes } from '@qoe/config/routes';
+import { formatDate } from '@qoe/formatters';
 import { cn } from '@qoe/utils';
 import type { CanonicalDocument, SpotlightRange } from '@qoe/ui/annotations';
 import type { ThoughtData } from '@qoe/sdk';
@@ -461,18 +462,14 @@ export function FeedDashboard({
   };
 
   // Résumé des auteurs masqués (un auteur suspendu / restreint, avec
-  // échéance quand elle est connue). Chaîne calculée hors JSX pour rester
-  // compatible avec le macro d'internationalisation.
-  const hiddenSummary = useMemo(
-    () =>
-      followingHidden
-        .map((h) => {
-          const kind = h.reason === 'suspended' ? 'un auteur suspendu' : 'un auteur restreint';
-          return h.until ? `${kind} (jusqu'au ${new Date(h.until).toLocaleDateString()})` : kind;
-        })
-        .join(' · '),
-    [followingHidden]
-  );
+  // échéance quand elle est connue). Calculé au rendu : un `useMemo`
+  // figerait la langue jusqu'au prochain changement de la liste.
+  const hiddenSummary = followingHidden
+    .map((h) => {
+      const kind = h.reason === 'suspended' ? t`un auteur suspendu` : t`un auteur restreint`;
+      return h.until ? t`${kind} (jusqu'au ${formatDate(new Date(h.until))})` : kind;
+    })
+    .join(' · ');
 
   const currentFeedArticles = useMemo(() => {
     let list: FeedItem[] = [];

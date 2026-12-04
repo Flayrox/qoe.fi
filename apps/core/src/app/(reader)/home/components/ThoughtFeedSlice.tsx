@@ -16,6 +16,7 @@
 // =====================================================================
 
 import React from 'react';
+import { t } from '@lingui/core/macro';
 import { MessageSquare } from 'lucide-react';
 import { ThoughtCard } from '@/components/social/ThoughtCard';
 import type { FeedItem } from '@/lib/feed-types';
@@ -130,8 +131,9 @@ export function ThoughtFeedSlice({
           <div className="flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline py-1">
             <MessageSquare className="w-3.5 h-3.5" />
             <span>
-              Afficher la suite du fil ({hiddenIntermediateCount || 1} message
-              {hiddenIntermediateCount && hiddenIntermediateCount > 1 ? 's' : ''} de plus)
+              {hiddenIntermediateCount && hiddenIntermediateCount > 1
+                ? t`Afficher la suite du fil (${hiddenIntermediateCount} messages de plus)`
+                : t`Afficher la suite du fil (1 message de plus)`}
             </span>
           </div>
         </div>

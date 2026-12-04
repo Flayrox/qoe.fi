@@ -15,6 +15,7 @@
 // =====================================================================
 
 import { redirect } from 'next/navigation';
+import { t } from '@lingui/core/macro';
 import { getCurrentUser } from '@qoe/auth';
 import { getSubscribePublisherProfile } from './actions';
 import { SubscribeWithQoeFiClient } from './subscribe-client';
@@ -56,9 +57,9 @@ export default async function SubscribeWithQoeFiPage({
   if (!publisher) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center p-6 text-center">
-        <h1 className="text-lg font-semibold">Lien d'abonnement incomplet</h1>
+        <h1 className="text-lg font-semibold">{t`Lien d'abonnement incomplet`}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Il manque l'éditeur concerné. Revenez sur le site du créateur et réessayez.
+          {t`Il manque l'éditeur concerné. Revenez sur le site du créateur et réessayez.`}
         </p>
       </main>
     );

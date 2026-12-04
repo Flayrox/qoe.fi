@@ -19,8 +19,17 @@ msgstr " · Premium"
 msgid " · réservé"
 msgstr " · réservé"
 
+msgid " dans Studio inclut l'intégralité des avantages Plus sans aucun surcoût. Un seul abonnement pour tout l'écosystème."
+msgstr " dans Studio inclut l'intégralité des avantages Plus sans aucun surcoût. Un seul abonnement pour tout l'écosystème."
+
+msgid " Liste bornée à 500 notes : les plus anciennes ne sont pas affichées."
+msgstr " Liste bornée à 500 notes : les plus anciennes ne sont pas affichées."
+
 msgid " si besoin."
 msgstr " si besoin."
+
+msgid " sur {totalCount} dans le livre"
+msgstr " sur {totalCount} dans le livre"
 
 msgid "-- Créateur --"
 msgstr "-- Créateur --"
@@ -64,6 +73,20 @@ msgstr "\"{name}\" retirée des recommandations."
 msgid "« {0} »"
 msgstr "« {0} »"
 
+#. placeholder {0}: h.text
+#. placeholder {1}: h.article.title
+msgid "« {0} »\n"
+"— {pubName}, dans \"{1}\"\n"
+"{fullUrl}"
+msgstr "« {0} »\n"
+"— {pubName}, dans \"{1}\"\n"
+"{fullUrl}"
+
+#. placeholder {0}: body.title
+#. placeholder {1}: body.chapterCount
+msgid "« {0} » importé ({1} chapitres)"
+msgstr "« {0} » importé ({1} chapitres)"
+
 msgid "« {excerpt} »"
 msgstr "« {excerpt} »"
 
@@ -106,6 +129,9 @@ msgstr "« Une mémoire sans oubli est une prison. »"
 msgid "» a été créé mais jamais vérifié : il ne débloque aucune action."
 msgstr "» a été créé mais jamais vérifié : il ne débloque aucune action."
 
+msgid "(réponses immédiates) — sinon ouvrez un dossier, un par motif, le reste s'écrit dedans. Pour contester une mesure anti-abus,"
+msgstr "(réponses immédiates) — sinon ouvrez un dossier, un par motif, le reste s'écrit dedans. Pour contester une mesure anti-abus,"
+
 msgid "(TDAH)"
 msgstr "(TDAH)"
 
@@ -114,6 +140,14 @@ msgstr "(Texte vide)"
 
 msgid "[Mise à jour] {effectiveSubject}"
 msgstr "[Mise à jour] {effectiveSubject}"
+
+#. placeholder {0}: unique.length
+msgid "{0, plural, one {# article} other {# articles}}"
+msgstr "{0, plural, one {# article} other {# articles}}"
+
+#. placeholder {0}: poll.totalVotes
+msgid "{0, plural, one {# vote} other {# votes}}"
+msgstr "{0, plural, one {# vote} other {# votes}}"
 
 #. placeholder {0}: selectedKeys.size
 msgid "{0} abonné sélectionné"
@@ -190,6 +224,10 @@ msgstr "{0} clé"
 msgid "{0} clés"
 msgstr "{0} clés"
 
+#. placeholder {0}: billing.subscriptions.length
+msgid "{0} créateur(s) soutenu(s)"
+msgstr "{0} créateur(s) soutenu(s)"
+
 #. placeholder {0}: pub.articlesCount
 msgid "{0} écrits"
 msgstr "{0} écrits"
@@ -206,6 +244,10 @@ msgstr "{0} min"
 #. placeholder {0}: article.readingTime || 5
 msgid "{0} min de lecture"
 msgstr "{0} min de lecture"
+
+#. placeholder {0}: Math.round((maxBytes / (1024 * 1024)) * 10) / 10
+msgid "{0} Mo max"
+msgstr "{0} Mo max"
 
 #. placeholder {0}: typedBody.split(' ').filter(Boolean).length.toString()
 msgid "{0} mots"
@@ -299,6 +341,9 @@ msgstr "{authorName} n'a pas encore partagé de pensée publique. Revenez bient�
 msgid "{authorName} vous recommande également :"
 msgstr "{authorName} vous recommande également :"
 
+msgid "{c} / {FREE_EBOOK_QUOTA} livres gratuits"
+msgstr "{c} / {FREE_EBOOK_QUOTA} livres gratuits"
+
 msgid "{collaborationUnsyncedChanges} en attente"
 msgstr "{collaborationUnsyncedChanges} en attente"
 
@@ -323,6 +368,9 @@ msgstr "{count} articles sans image de couverture"
 msgid "{count} brouillons en attente"
 msgstr "{count} brouillons en attente"
 
+msgid "{creditsCount} crédit(s) • {debitsCount} débit(s)"
+msgstr "{creditsCount} crédit(s) • {debitsCount} débit(s)"
+
 #. placeholder {0}: days > 1 ? 's' : ''
 msgid "{days}j restant{0}"
 msgstr "{days}j restant{0}"
@@ -330,12 +378,27 @@ msgstr "{days}j restant{0}"
 #~ msgid "{diffInMinutes}m"
 #~ msgstr "{diffInMinutes}m"
 
+msgid "{drawerMedia} · par {writerSignature}"
+msgstr "{drawerMedia} · par {writerSignature}"
+
 msgid "{failed} suppression(s) ont échoué."
 msgstr "{failed} suppression(s) ont échoué."
+
+#. placeholder {0}: hiddenNames.length > 0 ? ` : ${hiddenNames.join(', ')}` : ''
+msgid "{hiddenCount} autre personne{0}"
+msgstr "{hiddenCount} autre personne{0}"
+
+#. placeholder {0}: hiddenNames.length > 0 ? ` : ${hiddenNames.join(', ')}` : ''
+msgid "{hiddenCount} autres personnes{0}"
+msgstr "{hiddenCount} autres personnes{0}"
 
 #. placeholder {0}: hours > 1 ? 's' : ''
 msgid "{hours}h restante{0}"
 msgstr "{hours}h restante{0}"
+
+#. placeholder {0}: formatDate(new Date(h.until))
+msgid "{kind} (jusqu'au {0})"
+msgstr "{kind} (jusqu'au {0})"
 
 msgid "{label} copié."
 msgstr "{label} copié."
@@ -364,6 +427,9 @@ msgstr "{paidWords} mots après la limite Premium."
 
 msgid "{readingMinutes} min de lecture"
 msgstr "{readingMinutes} min de lecture"
+
+msgid "{remainingChildren, plural, one {Afficher # autre sous-réponse} other {Afficher # autres sous-réponses}}"
+msgstr "{remainingChildren, plural, one {Afficher # autre sous-réponse} other {Afficher # autres sous-réponses}}"
 
 msgid "{replyCount} réponses"
 msgstr "{replyCount} réponses"
@@ -395,6 +461,25 @@ msgstr "@{username} est invité — il devra accepter avec une session vérifié
 msgid "@marcdutronc"
 msgstr "@marcdutronc"
 
+msgid "*Export généré le {dateStr}*\n"
+"\n"
+"---\n"
+"\n"
+""
+msgstr "*Export généré le {dateStr}*\n"
+"\n"
+"---\n"
+"\n"
+""
+
+#. placeholder {0}: group.publisher
+msgid "*Source : {0}*\n"
+"\n"
+""
+msgstr "*Source : {0}*\n"
+"\n"
+""
+
 msgid "/ 10 clés"
 msgstr "/ 10 clés"
 
@@ -404,11 +489,27 @@ msgstr "/ écrit"
 msgid "/ jour"
 msgstr "/ jour"
 
+msgid "/ mois (indicatif)"
+msgstr "/ mois (indicatif)"
+
 msgid "/mois"
 msgstr "/mois"
 
 msgid "#"
 msgstr "#"
+
+msgid "# 📚 Bibliothèque de Surlignages — Qoefi\n"
+"\n"
+""
+msgstr "# 📚 Bibliothèque de Surlignages — Qoefi\n"
+"\n"
+""
+
+#. placeholder {0}: group.title
+msgid "## 📖 {0}\n"
+""
+msgstr "## 📖 {0}\n"
+""
 
 msgid "% lu"
 msgstr "% lu"
@@ -435,6 +536,9 @@ msgstr "+"
 msgid "+ Ajouter une image de couverture (ou glisser-déposer)"
 msgstr "+ Ajouter une image de couverture (ou glisser-déposer)"
 
+msgid "+ Ajouter une option"
+msgstr "+ Ajouter une option"
+
 msgid "+ Email / Contact"
 msgstr "+ Email / Contact"
 
@@ -447,6 +551,20 @@ msgstr "× Auto"
 msgid "<p>Chers abonnés, voici les dernières nouvelles…</p>"
 msgstr "<p>Chers abonnés, voici les dernières nouvelles…</p>"
 
+#. placeholder {0}: item.note
+msgid ">\n"
+"> ✍️ **Annotation :** *{0}*\n"
+""
+msgstr ">\n"
+"> ✍️ **Annotation :** *{0}*\n"
+""
+
+#. placeholder {0}: item.text
+msgid "> « {0} »\n"
+""
+msgstr "> « {0} »\n"
+""
+
 msgid "∞"
 msgstr "∞"
 
@@ -458,6 +576,12 @@ msgstr "● En direct"
 
 msgid "✓"
 msgstr "✓"
+
+msgid "✓ Inclus par défaut avec votre compte"
+msgstr "✓ Inclus par défaut avec votre compte"
+
+msgid "💡 Vous écrivez ou éditez un média ?"
+msgstr "💡 Vous écrivez ou éditez un média ?"
 
 msgid "0"
 msgstr "0"
@@ -780,11 +904,20 @@ msgstr "Abonné(e)"
 msgid "Abonnement"
 msgstr "Abonnement"
 
+msgid "Abonnement annulé"
+msgstr "Abonnement annulé"
+
 msgid "Abonnement confirmé !"
 msgstr "Abonnement confirmé !"
 
 msgid "Abonnement impossible"
 msgstr "Abonnement impossible"
+
+msgid "Abonnement impossible pour le moment."
+msgstr "Abonnement impossible pour le moment."
+
+msgid "Abonnement impossible."
+msgstr "Abonnement impossible."
 
 msgid "Abonnement Plus"
 msgstr "Abonnement Plus"
@@ -800,6 +933,12 @@ msgstr "abonnements"
 
 msgid "Abonnements"
 msgstr "Abonnements"
+
+msgid "Abonnements actifs"
+msgstr "Abonnements actifs"
+
+msgid "Abonnements premium"
+msgstr "Abonnements premium"
 
 msgid "abonnés"
 msgstr "abonnés"
@@ -830,6 +969,9 @@ msgstr "Abonnez-vous à cet auteur pour ne rater aucun de ses écrits"
 
 msgid "Abonnez-vous à la newsletter de {authorName} pour recevoir ses publications directement par email."
 msgstr "Abonnez-vous à la newsletter de {authorName} pour recevoir ses publications directement par email."
+
+msgid "Abonnez-vous à vos auteurs préférés pour débloquer leurs éditions exclusives."
+msgstr "Abonnez-vous à vos auteurs préférés pour débloquer leurs éditions exclusives."
 
 msgid "Abonnez-vous en 1 clic aux auteurs qui partagent cette même vision d'exigence."
 msgstr "Abonnez-vous en 1 clic aux auteurs qui partagent cette même vision d'exigence."
@@ -903,6 +1045,9 @@ msgstr "Accès direct à la modal d’inscription"
 
 msgid "Accès permanent et illimité à cette publication sans engagement."
 msgstr "Accès permanent et illimité à cette publication sans engagement."
+
+msgid "Accès sans restriction au réseau et à l’ensemble des publications libres."
+msgstr "Accès sans restriction au réseau et à l’ensemble des publications libres."
 
 msgid "Accessibilité"
 msgstr "Accessibilité"
@@ -1092,6 +1237,12 @@ msgstr "Affichée sous le titre. Laissez vide pour reprendre le slogan du site."
 msgid "Afficher"
 msgstr "Afficher"
 
+msgid "Afficher {remainingCount} autre réponse"
+msgstr "Afficher {remainingCount} autre réponse"
+
+msgid "Afficher {remainingCount} autres réponses"
+msgstr "Afficher {remainingCount} autres réponses"
+
 msgid "Afficher aussi sur mon profil et mon blog personnel"
 msgstr "Afficher aussi sur mon profil et mon blog personnel"
 
@@ -1107,8 +1258,21 @@ msgstr "Afficher la description (Alt-Text)"
 msgid "Afficher la grille"
 msgstr "Afficher la grille"
 
+msgid "Afficher la réponse de @{profileHandle}"
+msgstr "Afficher la réponse de @{profileHandle}"
+
 msgid "Afficher la suite (aperçu auteur)"
 msgstr "Afficher la suite (aperçu auteur)"
+
+msgid "Afficher la suite du fil ({hiddenIntermediateCount} messages de plus)"
+msgstr "Afficher la suite du fil ({hiddenIntermediateCount} messages de plus)"
+
+msgid "Afficher la suite du fil (1 message de plus)"
+msgstr "Afficher la suite du fil (1 message de plus)"
+
+#. placeholder {0}: replyThoughts.length
+msgid "Afficher les {0} réponses de @{profileHandle}"
+msgstr "Afficher les {0} réponses de @{profileHandle}"
 
 msgid "Afficher les annotations"
 msgstr "Afficher les annotations"
@@ -1177,6 +1341,12 @@ msgstr "Ajouter : {0}"
 msgid "Ajouter aux signets"
 msgstr "Ajouter aux signets"
 
+msgid "Ajouter des images"
+msgstr "Ajouter des images"
+
+msgid "Ajouter la note"
+msgstr "Ajouter la note"
+
 msgid "Ajouter ou modifier un lien"
 msgstr "Ajouter ou modifier un lien"
 
@@ -1224,6 +1394,12 @@ msgstr "Ajouter un mot (facultatif)"
 
 msgid "Ajouter un mot à masquer"
 msgstr "Ajouter un mot à masquer"
+
+msgid "Ajouter un post au fil..."
+msgstr "Ajouter un post au fil..."
+
+msgid "Ajouter un sondage"
+msgstr "Ajouter un sondage"
 
 msgid "Ajouter un texte d'accessibilité"
 msgstr "Ajouter un texte d'accessibilité"
@@ -1592,6 +1768,9 @@ msgstr "Applications OAuth"
 msgid "Appliquer"
 msgstr "Appliquer"
 
+msgid "apporte le confort audio, le hors-ligne et l'intelligence de lecture à ceux qui veulent aller plus loin."
+msgstr "apporte le confort audio, le hors-ligne et l'intelligence de lecture à ceux qui veulent aller plus loin."
+
 msgid "Appréciations & Partages"
 msgstr "Appréciations & Partages"
 
@@ -1777,6 +1956,9 @@ msgstr "Articles, profils et catégories publiques"
 msgid "Articles, profils publics et taxonomies."
 msgstr "Articles, profils publics et taxonomies."
 
+msgid "Assistant IA de lecture (résumé & explication)"
+msgstr "Assistant IA de lecture (résumé & explication)"
+
 msgid "Attribution éditoriale"
 msgstr "Attribution éditoriale"
 
@@ -1789,8 +1971,14 @@ msgstr "Aucun abonné ne correspond à votre recherche."
 msgid "Aucun abonné pour l'instant"
 msgstr "Aucun abonné pour l'instant"
 
+msgid "Aucun abonné pour le moment."
+msgstr "Aucun abonné pour le moment."
+
 msgid "Aucun abonné trouvé"
 msgstr "Aucun abonné trouvé"
+
+msgid "Aucun abonnement premium en cours"
+msgstr "Aucun abonnement premium en cours"
 
 msgid "Aucun abonnement Stripe sur ce compte pour l’instant."
 msgstr "Aucun abonnement Stripe sur ce compte pour l’instant."
@@ -1828,6 +2016,9 @@ msgstr "Aucun article publié pour le moment"
 msgid "Aucun article publié."
 msgstr "Aucun article publié."
 
+msgid "Aucun article rédigé pour le moment."
+msgstr "Aucun article rédigé pour le moment."
+
 msgid "Aucun article trouvé"
 msgstr "Aucun article trouvé"
 
@@ -1861,8 +2052,14 @@ msgstr "Aucun commentaire sur cet article."
 msgid "Aucun contenu programmé."
 msgstr "Aucun contenu programmé."
 
+msgid "Aucun contenu repartagé."
+msgstr "Aucun contenu repartagé."
+
 msgid "Aucun créateur trouvé — les membres actuels du Média sont exclus."
 msgstr "Aucun créateur trouvé — les membres actuels du Média sont exclus."
+
+msgid "Aucun dossier"
+msgstr "Aucun dossier"
 
 msgid "Aucun écrit ne correspond"
 msgstr "Aucun écrit ne correspond"
@@ -1875,6 +2072,9 @@ msgstr "Aucun élément actif dans la barre de navigation. Activez des rubriques
 
 msgid "Aucun élément de lecture configuré."
 msgstr "Aucun élément de lecture configuré."
+
+msgid "Aucun engagement récurrent"
+msgstr "Aucun engagement récurrent"
 
 msgid "Aucun envoi"
 msgstr "Aucun envoi"
@@ -1906,8 +2106,14 @@ msgstr "Aucun lien d'invitation généré pour ce Média."
 msgid "Aucun lien personnalisé ni email de contact configuré."
 msgstr "Aucun lien personnalisé ni email de contact configuré."
 
+msgid "Aucun livre pour l'instant"
+msgstr "Aucun livre pour l'instant"
+
 msgid "Aucun Média"
 msgstr "Aucun Média"
+
+msgid "Aucun média partagé."
+msgstr "Aucun média partagé."
 
 msgid "Aucun message pour l'instant. Dites bonjour 👋"
 msgstr "Aucun message pour l'instant. Dites bonjour 👋"
@@ -1920,6 +2126,15 @@ msgstr "Aucun moyen de soutien n'est configuré pour le moment."
 
 msgid "Aucun point traité ne correspond — décrivez votre cas ci-dessous."
 msgstr "Aucun point traité ne correspond — décrivez votre cas ci-dessous."
+
+msgid "Aucun recours"
+msgstr "Aucun recours"
+
+msgid "Aucun résultat"
+msgstr "Aucun résultat"
+
+msgid "Aucun résultat dans ce livre."
+msgstr "Aucun résultat dans ce livre."
 
 msgid "Aucun résultat trouvé pour"
 msgstr "Aucun résultat trouvé pour"
@@ -2038,11 +2253,23 @@ msgstr "Aucune invitation envoyée."
 msgid "Aucune invitation reçue."
 msgstr "Aucune invitation reçue."
 
+msgid "Aucune lecture ces 14 derniers jours."
+msgstr "Aucune lecture ces 14 derniers jours."
+
 msgid "Aucune livraison enregistrée pour ce webhook."
 msgstr "Aucune livraison enregistrée pour ce webhook."
 
 msgid "Aucune modification à enregistrer."
 msgstr "Aucune modification à enregistrer."
+
+msgid "Aucune note à exporter."
+msgstr "Aucune note à exporter."
+
+msgid "Aucune note pour l’instant"
+msgstr "Aucune note pour l’instant"
+
+msgid "Aucune note sur ce chapitre. Sélectionnez un passage dans le texte, ou écrivez directement ci-dessus."
+msgstr "Aucune note sur ce chapitre. Sélectionnez un passage dans le texte, ou écrivez directement ci-dessus."
 
 msgid "Aucune notification de lancement active."
 msgstr "Aucune notification de lancement active."
@@ -2059,8 +2286,14 @@ msgstr "Aucune page pour le moment."
 msgid "Aucune page."
 msgstr "Aucune page."
 
+msgid "Aucune pensée originale publiée pour le moment."
+msgstr "Aucune pensée originale publiée pour le moment."
+
 msgid "Aucune pensée pour le moment"
 msgstr "Aucune pensée pour le moment"
+
+msgid "Aucune pensée principale publiée pour le moment."
+msgstr "Aucune pensée principale publiée pour le moment."
 
 msgid "Aucune permission API accordée"
 msgstr "Aucune permission API accordée"
@@ -2091,6 +2324,9 @@ msgstr "Aucune source enregistrée"
 
 msgid "Aucune tendance pour le moment."
 msgstr "Aucune tendance pour le moment."
+
+msgid "Aucune transaction trouvée."
+msgstr "Aucune transaction trouvée."
 
 msgid "Aucune version textuelle enregistrée pour l'instant."
 msgstr "Aucune version textuelle enregistrée pour l'instant."
@@ -2124,6 +2360,9 @@ msgstr "Auteur certifié"
 
 msgid "Auteur d'essais sur la réappropriation du temps de cerveau disponible."
 msgstr "Auteur d'essais sur la réappropriation du temps de cerveau disponible."
+
+msgid "Auteur inconnu"
+msgstr "Auteur inconnu"
 
 msgid "Auteur principal"
 msgstr "Auteur principal"
@@ -2205,6 +2444,15 @@ msgstr "Avatar"
 
 msgid "avec"
 msgstr "avec"
+
+msgid "Avec votre compte"
+msgstr "Avec votre compte"
+
+msgid "Avertissement avant redirection vers un site externe."
+msgstr "Avertissement avant redirection vers un site externe."
+
+msgid "Avertissement de contenu"
+msgstr "Avertissement de contenu"
 
 msgid "Axe vertical discret façon Devouring Details"
 msgstr "Axe vertical discret façon Devouring Details"
@@ -2315,8 +2563,11 @@ msgstr "Bloc de code"
 msgid "Blocs"
 msgstr "Blocs"
 
-msgid "Bloquer @{handle}"
-msgstr "Bloquer @{handle}"
+msgid "Bloquer {who}"
+msgstr "Bloquer {who}"
+
+#~ msgid "Bloquer @{handle}"
+#~ msgstr "Bloquer @{handle}"
 
 msgid "Boîte noire centralisée et recommandations forcées"
 msgstr "Boîte noire centralisée et recommandations forcées"
@@ -2382,6 +2633,9 @@ msgstr "Brouillon d'article"
 
 msgid "Brouillon de fil enregistré."
 msgstr "Brouillon de fil enregistré."
+
+msgid "Brouillon de Fil Local (Multi-Post)"
+msgstr "Brouillon de Fil Local (Multi-Post)"
 
 msgid "Brouillon enregistré"
 msgstr "Brouillon enregistré"
@@ -2480,6 +2734,9 @@ msgstr "Catégories publiées"
 msgid "Catégories visibles dans le menu"
 msgstr "Catégories visibles dans le menu"
 
+msgid "ce compte"
+msgstr "ce compte"
+
 msgid "Ce compte est privé"
 msgstr "Ce compte est privé"
 
@@ -2498,6 +2755,12 @@ msgstr "Ce lien d'invitation n'est plus actif, a été révoqué ou a atteint so
 msgid "Ce lien externe passe par la page d'avertissement avant redirection hors de la publication."
 msgstr "Ce lien externe passe par la page d'avertissement avant redirection hors de la publication."
 
+msgid "Ce livre est déjà dans votre bibliothèque."
+msgstr "Ce livre est déjà dans votre bibliothèque."
+
+msgid "Ce livre ne contient aucun chapitre lisible."
+msgstr "Ce livre ne contient aucun chapitre lisible."
+
 msgid "Ce média ne vous est plus accessible : l'article part dans votre profil personnel."
 msgstr "Ce média ne vous est plus accessible : l'article part dans votre profil personnel."
 
@@ -2506,6 +2769,9 @@ msgstr "ce membre"
 
 msgid "Ce mois"
 msgstr "Ce mois"
+
+msgid "Ce navigateur ne permet pas de garder des livres hors-ligne."
+msgstr "Ce navigateur ne permet pas de garder des livres hors-ligne."
 
 msgid "Ce passage est surligné."
 msgstr "Ce passage est surligné."
@@ -2531,11 +2797,17 @@ msgstr "Ce qui crée le réseau reste gratuit : lire, publier, suivre, commenter
 msgid "Ce qui est inclus pour tous, et ce que débloque le forfait Pro."
 msgstr "Ce qui est inclus pour tous, et ce que débloque le forfait Pro."
 
+msgid "Ce qui fait vivre le réseau : lire, explorer, annoter et sauvegarder sans jamais sortir la carte bancaire."
+msgstr "Ce qui fait vivre le réseau : lire, explorer, annoter et sauvegarder sans jamais sortir la carte bancaire."
+
 msgid "Ce slug est réservé par une page du site ; renommez la catégorie dans Articles."
 msgstr "Ce slug est réservé par une page du site ; renommez la catégorie dans Articles."
 
 msgid "Centré"
 msgstr "Centré"
+
+msgid "centre d'aide"
+msgstr "centre d'aide"
 
 msgid "Centre d'aide"
 msgstr "Centre d'aide"
@@ -2594,6 +2866,9 @@ msgstr "Cet article est libre de toute influence corporative ou étatique. qoefi
 msgid "Cet article n'est plus accessible ou est en cours de modification."
 msgstr "Cet article n'est plus accessible ou est en cours de modification."
 
+msgid "cet auteur"
+msgstr "cet auteur"
+
 msgid "Cet écrit approfondi est une exclusivité pour les soutiens et abonnés de "
 msgstr "Cet écrit approfondi est une exclusivité pour les soutiens et abonnés de "
 
@@ -2639,6 +2914,9 @@ msgstr "Cette catégorie contient déjà des sous-catégories et ne peut pas dev
 msgid "Cette catégorie possède déjà des sous-catégories et doit rester une catégorie principale."
 msgstr "Cette catégorie possède déjà des sous-catégories et doit rester une catégorie principale."
 
+msgid "Cette demande de connexion ne peut pas être traitée."
+msgstr "Cette demande de connexion ne peut pas être traitée."
+
 msgid "Cette page du Studio qoefi est introuvable ou a été déplacée."
 msgstr "Cette page du Studio qoefi est introuvable ou a été déplacée."
 
@@ -2653,6 +2931,9 @@ msgstr "Cette personne perd immédiatement l'accès aux contenus du Média."
 
 msgid "cette publication"
 msgstr "cette publication"
+
+msgid "Champ 'file' requis (EPUB)"
+msgstr "Champ 'file' requis (EPUB)"
 
 msgid "Champs invalides"
 msgstr "Champs invalides"
@@ -2693,6 +2974,21 @@ msgstr "Changer le mot de passe"
 msgid "Chapeau"
 msgstr "Chapeau"
 
+#. placeholder {0}: chapterIndex + 1
+#. placeholder {0}: index + 1
+#. placeholder {0}: note.chapterIndex + 1
+msgid "Chapitre {0}"
+msgstr "Chapitre {0}"
+
+#. placeholder {0}: index + 1
+#. placeholder {1}: chapters.length
+msgid "chapitre {0}/{1}"
+msgstr "chapitre {0}/{1}"
+
+#. placeholder {0}: current + 1
+msgid "Chapitre {0}/{chapters} · {pct} %"
+msgstr "Chapitre {0}/{chapters} · {pct} %"
+
 msgid "chapitre(s) sélectionné(s)"
 msgstr "chapitre(s) sélectionné(s)"
 
@@ -2708,6 +3004,9 @@ msgstr "Chaque publication suivie finance directement son auteur dans un écosys
 msgid "Chargement de la médiathèque…"
 msgstr "Chargement de la médiathèque…"
 
+msgid "Chargement de la suite…"
+msgstr "Chargement de la suite…"
+
 msgid "Chargement de vos notifications..."
 msgstr "Chargement de vos notifications..."
 
@@ -2716,6 +3015,9 @@ msgstr "Chargement de vos préférences..."
 
 msgid "Chargement de vos réglages…"
 msgstr "Chargement de vos réglages…"
+
+msgid "Chargement des brouillons..."
+msgstr "Chargement des brouillons..."
 
 msgid "Chargement des clés API..."
 msgstr "Chargement des clés API..."
@@ -2759,6 +3061,12 @@ msgstr "Chargement sécurisé…"
 msgid "Chargement…"
 msgstr "Chargement…"
 
+msgid "Charger"
+msgstr "Charger"
+
+msgid "Charger la suite du fil"
+msgstr "Charger la suite du fil"
+
 msgid "Charger plus"
 msgstr "Charger plus"
 
@@ -2797,6 +3105,9 @@ msgstr "Choisir de lire lentement est un acte politique. C'est refuser l'économ
 
 msgid "Choisir la couverture de l'article"
 msgstr "Choisir la couverture de l'article"
+
+msgid "Choisir un chapitre"
+msgstr "Choisir un chapitre"
 
 msgid "Choisir une couverture"
 msgstr "Choisir une couverture"
@@ -2848,6 +3159,9 @@ msgstr "Choisissez une image déjà envoyée sur votre compte. Elle sera reprise
 
 msgid "Choisissez vos univers de prédilection"
 msgstr "Choisissez vos univers de prédilection"
+
+msgid "Choisissez votre expérience de lecture"
+msgstr "Choisissez votre expérience de lecture"
 
 msgid "Choix de la version"
 msgstr "Choix de la version"
@@ -3016,6 +3330,9 @@ msgstr "Cliquez sur un article pour analyser ses métriques dédiées"
 msgid "Cliquez sur un univers pour débloquer des sujets d'exploration plus pointus."
 msgstr "Cliquez sur un univers pour débloquer des sujets d'exploration plus pointus."
 
+msgid "Clos"
+msgstr "Clos"
+
 msgid "Close modal"
 msgstr "Close modal"
 
@@ -3136,6 +3453,9 @@ msgstr "Compilation impossible pour le moment."
 msgid "Compilation…"
 msgstr "Compilation…"
 
+msgid "Complété"
+msgstr "Complété"
+
 msgid "Complétez les déclarations ci-dessus"
 msgstr "Complétez les déclarations ci-dessus"
 
@@ -3162,6 +3482,9 @@ msgstr "Compte & sécurité"
 
 msgid "compte certifié"
 msgstr "compte certifié"
+
+msgid "Compte lecteur"
+msgstr "Compte lecteur"
 
 msgid "Compte perdu"
 msgstr "Compte perdu"
@@ -3226,6 +3549,9 @@ msgstr "Confirmation"
 msgid "Confirmation de suppression"
 msgstr "Confirmation de suppression"
 
+msgid "Confirmer"
+msgstr "Confirmer"
+
 msgid "CONFIRMER"
 msgstr "CONFIRMER"
 
@@ -3237,6 +3563,9 @@ msgstr "Confirmer l'abandon : l'article reviendra à sa version publiée en lign
 
 msgid "Confirmer l'abonnement"
 msgstr "Confirmer l'abonnement"
+
+msgid "Confirmer l'abonnement à {displayName} ?"
+msgstr "Confirmer l'abonnement à {displayName} ?"
 
 msgid "Confirmer la demande de retouches"
 msgstr "Confirmer la demande de retouches"
@@ -3271,6 +3600,15 @@ msgstr "Connectez-vous"
 msgid "Connectez-vous à votre espace pour suivre vos dossiers et recours —"
 msgstr "Connectez-vous à votre espace pour suivre vos dossiers et recours —"
 
+msgid "Connectez-vous pour accéder à vos livres."
+msgstr "Connectez-vous pour accéder à vos livres."
+
+msgid "Connectez-vous pour accéder à vos messages."
+msgstr "Connectez-vous pour accéder à vos messages."
+
+msgid "Connectez-vous pour accéder à vos recours."
+msgstr "Connectez-vous pour accéder à vos recours."
+
 msgid "Connectez-vous pour aimer ce post et soutenir cet auteur"
 msgstr "Connectez-vous pour aimer ce post et soutenir cet auteur"
 
@@ -3286,11 +3624,17 @@ msgstr "Connectez-vous pour participer à la discussion."
 msgid "Connectez-vous pour surligner ou annoter."
 msgstr "Connectez-vous pour surligner ou annoter."
 
+msgid "Connectez-vous pour voir votre historique."
+msgstr "Connectez-vous pour voir votre historique."
+
 msgid "Connexion"
 msgstr "Connexion"
 
 msgid "Connexion de co-édition interrompue."
 msgstr "Connexion de co-édition interrompue."
+
+msgid "Connexion sécurisée · OpenID Connect"
+msgstr "Connexion sécurisée · OpenID Connect"
 
 msgid "Connexion…"
 msgstr "Connexion…"
@@ -3322,6 +3666,9 @@ msgstr "contact@votre-domaine.com"
 msgid "Contacter le support"
 msgstr "Contacter le support"
 
+msgid "contactez le support"
+msgstr "contactez le support"
+
 msgid "Contactez le support si l'erreur persiste."
 msgstr "Contactez le support si l'erreur persiste."
 
@@ -3334,6 +3681,9 @@ msgstr "Contenu de l'annotation officielle"
 msgid "Contenu de l'article"
 msgstr "Contenu de l'article"
 
+msgid "Contenu du fil vide ou images uniquement"
+msgstr "Contenu du fil vide ou images uniquement"
+
 msgid "Contenu du message"
 msgstr "Contenu du message"
 
@@ -3343,12 +3693,18 @@ msgstr "Contenu inapproprié ou explicite"
 msgid "Contenu injecté dans le gabarit email de la publication."
 msgstr "Contenu injecté dans le gabarit email de la publication."
 
+msgid "Contenu non disponible."
+msgstr "Contenu non disponible."
+
 #. placeholder {0}: activeLang.toUpperCase()
 msgid "Contenu rédigé de l'éditeur ({0})"
 msgstr "Contenu rédigé de l'éditeur ({0})"
 
 msgid "Contenu réservé aux abonnés payants"
 msgstr "Contenu réservé aux abonnés payants"
+
+msgid "Contestation"
+msgstr "Contestation"
 
 msgid "Continuer"
 msgstr "Continuer"
@@ -3569,6 +3925,9 @@ msgstr "Creator"
 msgid "Crédit photo"
 msgstr "Crédit photo"
 
+msgid "Crédits"
+msgstr "Crédits"
+
 msgid "Créée le"
 msgstr "Créée le"
 
@@ -3622,6 +3981,9 @@ msgstr "Créer un nouveau lien"
 
 msgid "Créer un premier écrit"
 msgstr "Créer un premier écrit"
+
+msgid "Créer un sondage"
+msgstr "Créer un sondage"
 
 msgid "Créer une application OAuth"
 msgstr "Créer une application OAuth"
@@ -3716,11 +4078,23 @@ msgstr "De :"
 msgid "de ce Média — seuls les propriétaires et éditeurs peuvent gérer l'équipe."
 msgstr "de ce Média — seuls les propriétaires et éditeurs peuvent gérer l'équipe."
 
+msgid "de ce média."
+msgstr "de ce média."
+
+msgid "Débit instantané"
+msgstr "Débit instantané"
+
+msgid "Débits"
+msgstr "Débits"
+
 msgid "Débloquer"
 msgstr "Débloquer"
 
-msgid "Débloquer @{handle}"
-msgstr "Débloquer @{handle}"
+msgid "Débloquer {who}"
+msgstr "Débloquer {who}"
+
+#~ msgid "Débloquer @{handle}"
+#~ msgstr "Débloquer @{handle}"
 
 msgid "Débloquer cet article"
 msgstr "Débloquer cet article"
@@ -3758,6 +4132,12 @@ msgstr "Découverte hors de votre bulle"
 msgid "Découvrir"
 msgstr "Découvrir"
 
+msgid "Découvrir & Rechercher"
+msgstr "Découvrir & Rechercher"
+
+msgid "Découvrir & Rechercher | qoefi"
+msgstr "Découvrir & Rechercher | qoefi"
+
 msgid "Découvrir des articles"
 msgstr "Découvrir des articles"
 
@@ -3778,6 +4158,9 @@ msgstr "Décrivez la couverture pour les lecteurs d'écran"
 
 msgid "Décrivez la ligne éditoriale du média..."
 msgstr "Décrivez la ligne éditoriale du média..."
+
+msgid "Décrivez le problème…"
+msgstr "Décrivez le problème…"
 
 msgid "Décrivez le problème… *"
 msgstr "Décrivez le problème… *"
@@ -3839,6 +4222,12 @@ msgstr "Demandé"
 msgid "Demande acceptée."
 msgstr "Demande acceptée."
 
+msgid "Demande annulée."
+msgstr "Demande annulée."
+
+msgid "Demande d’abonnement envoyée à {targetName}."
+msgstr "Demande d’abonnement envoyée à {targetName}."
+
 msgid "Demande de retouches impossible."
 msgstr "Demande de retouches impossible."
 
@@ -3871,6 +4260,9 @@ msgstr "Demander l'accès"
 
 msgid "Demander la suppression"
 msgstr "Demander la suppression"
+
+msgid "Demander un accès anticipé"
+msgstr "Demander un accès anticipé"
 
 msgid "Demandes d'abonnement"
 msgstr "Demandes d'abonnement"
@@ -3929,12 +4321,18 @@ msgstr "Déplacez les éléments vers le haut ou vers le bas pour organiser votr
 msgid "Déplier la citation"
 msgstr "Déplier la citation"
 
+msgid "Déposer"
+msgstr "Déposer"
+
 #. placeholder {0}: root.name
 msgid "Déposer ici pour ajouter en sous-catégorie de \"{0}\""
 msgstr "Déposer ici pour ajouter en sous-catégorie de \"{0}\""
 
 msgid "Déposer ici pour promouvoir en catégorie principale"
 msgstr "Déposer ici pour promouvoir en catégorie principale"
+
+msgid "Déposer un recours"
+msgstr "Déposer un recours"
 
 msgid "Déposer une liste d’abonnés"
 msgstr "Déposer une liste d’abonnés"
@@ -3947,6 +4345,9 @@ msgstr "Déposez votre CSV ici"
 
 msgid "Déposez votre image ici"
 msgstr "Déposez votre image ici"
+
+msgid "Dépôt impossible (un recours est peut-être déjà ouvert)."
+msgstr "Dépôt impossible (un recours est peut-être déjà ouvert)."
 
 msgid "Dépublié"
 msgstr "Dépublié"
@@ -4139,6 +4540,9 @@ msgstr "Discussion"
 msgid "display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0.75rem;margin:2rem 0;"
 msgstr "display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0.75rem;margin:2rem 0;"
 
+msgid "Disponible"
+msgstr "Disponible"
+
 msgid "Disponible dès que des visites sont enregistrées"
 msgstr "Disponible dès que des visites sont enregistrées"
 
@@ -4189,6 +4593,12 @@ msgstr "Données complètes envoyées : vues, uniques, timeseries, provenances (
 
 msgid "Donnez un titre à votre livre."
 msgstr "Donnez un titre à votre livre."
+
+msgid "Dossier clos — déposez un nouveau recours si besoin."
+msgstr "Dossier clos — déposez un nouveau recours si besoin."
+
+msgid "Dossier clos — ouvrez-en un nouveau si besoin."
+msgstr "Dossier clos — ouvrez-en un nouveau si besoin."
 
 msgid "Dossier ouvert — demande reçue ✓"
 msgstr "Dossier ouvert — demande reçue ✓"
@@ -4436,17 +4846,26 @@ msgstr "Économie Circulaire"
 msgid "Écoute réservée aux abonnés Plus"
 msgstr "Écoute réservée aux abonnés Plus"
 
+msgid "Écoute vocale Text-to-Speech (TTS)"
+msgstr "Écoute vocale Text-to-Speech (TTS)"
+
 msgid "Écoute vocale TTS, packs hors-ligne, assistant IA de lecture, thèmes confort et bibliothèque EPUB illimitée."
 msgstr "Écoute vocale TTS, packs hors-ligne, assistant IA de lecture, thèmes confort et bibliothèque EPUB illimitée."
 
 msgid "Écouter"
 msgstr "Écouter"
 
+msgid "Écouter ce chapitre (synthèse vocale)"
+msgstr "Écouter ce chapitre (synthèse vocale)"
+
 msgid "Écouter ce passage"
 msgstr "Écouter ce passage"
 
 msgid "Écouter l'article"
 msgstr "Écouter l'article"
+
+msgid "Écoutez les articles et vos livres lus avec une voix naturelle haute fidélité."
+msgstr "Écoutez les articles et vos livres lus avec une voix naturelle haute fidélité."
 
 msgid "Écrire"
 msgstr "Écrire"
@@ -4462,6 +4881,9 @@ msgstr "Écrire un message"
 
 msgid "Écrire un message…"
 msgstr "Écrire un message…"
+
+msgid "Écrire une note sur ce chapitre…"
+msgstr "Écrire une note sur ce chapitre…"
 
 msgid "Écrire, c'est d'abord creuser..."
 msgstr "Écrire, c'est d'abord creuser..."
@@ -4565,6 +4987,9 @@ msgstr "Email :"
 msgid "Email de bienvenue"
 msgstr "Email de bienvenue"
 
+msgid "Email non autorisé"
+msgstr "Email non autorisé"
+
 msgid "Email rédactionnel"
 msgstr "Email rédactionnel"
 
@@ -4586,6 +5011,15 @@ msgstr "Émancipation"
 msgid "Émeraude"
 msgstr "Émeraude"
 
+msgid "Emport impossible pour le moment."
+msgstr "Emport impossible pour le moment."
+
+msgid "Emporter ce livre (lisible sans réseau)"
+msgstr "Emporter ce livre (lisible sans réseau)"
+
+msgid "Emportez vos écrits et chapitres partout avec vous, même sans réseau."
+msgstr "Emportez vos écrits et chapitres partout avec vous, même sans réseau."
+
 msgid "en attente"
 msgstr "en attente"
 
@@ -4600,6 +5034,9 @@ msgstr "En attente de validation par le comité éditorial."
 
 msgid "En attente du consentement du contributeur"
 msgstr "En attente du consentement du contributeur"
+
+msgid "En cours de revue"
+msgstr "En cours de revue"
 
 msgid "En créant votre compte, vous acceptez nos"
 msgstr "En créant votre compte, vous acceptez nos"
@@ -4695,6 +5132,9 @@ msgstr "Enregistré à {0}"
 msgid "Enregistrement auto · {MOD}S pour forcer"
 msgstr "Enregistrement auto · {MOD}S pour forcer"
 
+msgid "Enregistrement du brouillon de fil..."
+msgstr "Enregistrement du brouillon de fil..."
+
 msgid "Enregistrement impossible"
 msgstr "Enregistrement impossible"
 
@@ -4730,6 +5170,9 @@ msgstr "Enregistrer la vue actuelle…"
 
 msgid "Enregistrer le brouillon (le site public ne change pas)"
 msgstr "Enregistrer le brouillon (le site public ne change pas)"
+
+msgid "Enregistrer le brouillon de fil"
+msgstr "Enregistrer le brouillon de fil"
 
 msgid "Enregistrer le Webhook"
 msgstr "Enregistrer le Webhook"
@@ -4785,6 +5228,9 @@ msgstr "Envoi impossible — réessayez dans un instant."
 
 msgid "Envoi impossible pour le moment — réessayez dans un instant."
 msgstr "Envoi impossible pour le moment — réessayez dans un instant."
+
+msgid "Envoi impossible."
+msgstr "Envoi impossible."
 
 msgid "Envoi lancé. L'email part dans quelques minutes."
 msgstr "Envoi lancé. L'email part dans quelques minutes."
@@ -4864,6 +5310,9 @@ msgstr "Épingler à la une"
 
 msgid "Épingler cet article à la une ?"
 msgstr "Épingler cet article à la une ?"
+
+msgid "EPUBs personnels illimités"
+msgstr "EPUBs personnels illimités"
 
 msgid "Épuisé"
 msgstr "Épuisé"
@@ -4946,8 +5395,14 @@ msgstr "Erreur lors de la génération du digest"
 msgid "Erreur lors de la mise à jour."
 msgstr "Erreur lors de la mise à jour."
 
+msgid "Erreur lors de la modification de l'abonnement."
+msgstr "Erreur lors de la modification de l'abonnement."
+
 msgid "Erreur lors de la modification de l'état épinglé."
 msgstr "Erreur lors de la modification de l'état épinglé."
+
+msgid "Erreur lors de la modification du suivi."
+msgstr "Erreur lors de la modification du suivi."
 
 msgid "Erreur lors de la recherche."
 msgstr "Erreur lors de la recherche."
@@ -4981,6 +5436,12 @@ msgstr "Erreur lors de la sauvegarde du brouillon"
 
 msgid "Erreur lors de la suppression de la pensée."
 msgstr "Erreur lors de la suppression de la pensée."
+
+msgid "Erreur lors de la suppression."
+msgstr "Erreur lors de la suppression."
+
+msgid "Erreur lors du blocage."
+msgstr "Erreur lors du blocage."
 
 msgid "Erreur lors du chargement de l'invitation."
 msgstr "Erreur lors du chargement de l'invitation."
@@ -5059,6 +5520,9 @@ msgstr "Essayez d'effacer le tag filtre ou de suivre de nouveaux créateurs dans
 
 msgid "Essayez de modifier vos critères de recherche ou de tri."
 msgstr "Essayez de modifier vos critères de recherche ou de tri."
+
+msgid "Essayez un autre mot : la recherche ignore la casse et les accents."
+msgstr "Essayez un autre mot : la recherche ignore la casse et les accents."
 
 msgid "est désormais disponible !"
 msgstr "est désormais disponible !"
@@ -5184,6 +5648,9 @@ msgstr "Expliquer"
 msgid "Expliquez brièvement le problème..."
 msgstr "Expliquez brièvement le problème..."
 
+msgid "Expliquez pourquoi la mesure est injustifiée…"
+msgstr "Expliquez pourquoi la mesure est injustifiée…"
+
 msgid "Explorer"
 msgstr "Explorer"
 
@@ -5192,6 +5659,15 @@ msgstr "Explorer le blog de {displayName}"
 
 msgid "Explorer le flux (/home)"
 msgstr "Explorer le flux (/home)"
+
+msgid "Explorer les publications"
+msgstr "Explorer les publications"
+
+msgid "Explorez les articles recommandés, les auteurs certifiés et les sujets tendances sur qoefi."
+msgstr "Explorez les articles recommandés, les auteurs certifiés et les sujets tendances sur qoefi."
+
+msgid "Explorez les recommandations, les pensées, les auteurs certifiés et les tendances."
+msgstr "Explorez les recommandations, les pensées, les auteurs certifiés et les tendances."
 
 msgid "Export de mon CMS"
 msgstr "Export de mon CMS"
@@ -5210,6 +5686,9 @@ msgstr "Exporter (.md)"
 
 msgid "Exporter au format Markdown (Notion, Obsidian, Bear)"
 msgstr "Exporter au format Markdown (Notion, Obsidian, Bear)"
+
+msgid "Exporter au format Markdown (Notion, Obsidian)"
+msgstr "Exporter au format Markdown (Notion, Obsidian)"
 
 msgid "Exporter la sélection"
 msgstr "Exporter la sélection"
@@ -5311,6 +5790,9 @@ msgstr "Fichier ré-encodé, sans métadonnées."
 msgid "Fichier tronqué : seule une partie des lignes a été analysée."
 msgstr "Fichier tronqué : seule une partie des lignes a été analysée."
 
+msgid "Fichier trop volumineux (20 Mo max)."
+msgstr "Fichier trop volumineux (20 Mo max)."
+
 msgid "Fil d'Ariane"
 msgstr "Fil d'Ariane"
 
@@ -5386,17 +5868,32 @@ msgstr "Flux d'Articles"
 msgid "Flux encombré de recommandations d'autres auteurs, popups"
 msgstr "Flux encombré de recommandations d'autres auteurs, popups"
 
+msgid "Fonctionnalités"
+msgstr "Fonctionnalités"
+
 msgid "Fond"
 msgstr "Fond"
 
 msgid "Format"
 msgstr "Format"
 
+msgid "Format compact"
+msgstr "Format compact"
+
+msgid "Format de la grille"
+msgstr "Format de la grille"
+
 msgid "Format de présentation"
 msgstr "Format de présentation"
 
 msgid "Format de Présentation"
 msgstr "Format de Présentation"
+
+msgid "Format non reconnu : choisissez un fichier .epub."
+msgstr "Format non reconnu : choisissez un fichier .epub."
+
+msgid "Format panoramique"
+msgstr "Format panoramique"
 
 msgid "Formater en mailto:"
 msgstr "Formater en mailto:"
@@ -5521,8 +6018,20 @@ msgstr "Gérez les personnes dont le contenu ou les interactions doivent être l
 msgid "Gérez vos accès API, webhooks et applications OAuth."
 msgstr "Gérez vos accès API, webhooks et applications OAuth."
 
+msgid "Gérez vos préférences de notifications email et push sur qoefi."
+msgstr "Gérez vos préférences de notifications email et push sur qoefi."
+
 msgid "Gérez votre compte personnel et vos données. Le profil public se modifie depuis votre profil."
 msgstr "Gérez votre compte personnel et vos données. Le profil public se modifie depuis votre profil."
+
+msgid "Gérez votre compte, votre sécurité, votre confidentialité, votre lecture et vos données qoefi."
+msgstr "Gérez votre compte, votre sécurité, votre confidentialité, votre lecture et vos données qoefi."
+
+msgid "Gérez votre solde, vos abonnements créateurs et l’historique de vos transactions."
+msgstr "Gérez votre solde, vos abonnements créateurs et l’historique de vos transactions."
+
+msgid "Gestion de l'abonnement à {pubName} : redirection vers le portail client."
+msgstr "Gestion de l'abonnement à {pubName} : redirection vers le portail client."
 
 msgid "Gestion des catégories"
 msgstr "Gestion des catégories"
@@ -5644,6 +6153,9 @@ msgstr "Historique"
 msgid "Historique de l'écrit"
 msgstr "Historique de l'écrit"
 
+msgid "Historique de lecture"
+msgstr "Historique de lecture"
+
 msgid "Historique de livraison —"
 msgstr "Historique de livraison —"
 
@@ -5656,6 +6168,9 @@ msgstr "Historique de sécurité"
 msgid "Historique des envois"
 msgstr "Historique des envois"
 
+msgid "Historique des transactions"
+msgstr "Historique des transactions"
+
 msgid "Historique des versions"
 msgstr "Historique des versions"
 
@@ -5664,6 +6179,9 @@ msgstr "Homme"
 
 msgid "Hors ligne"
 msgstr "Hors ligne"
+
+msgid "Hors ligne — non enregistré"
+msgstr "Hors ligne — non enregistré"
 
 msgid "https://exemple.com ou /rubrique/article"
 msgstr "https://exemple.com ou /rubrique/article"
@@ -5725,6 +6243,9 @@ msgstr "Identité du site"
 msgid "Identité Média & Moindre privilège"
 msgstr "Identité Média & Moindre privilège"
 
+msgid "Ignorer"
+msgstr "Ignorer"
+
 msgid "II. Les conditions de la profondeur"
 msgstr "II. Les conditions de la profondeur"
 
@@ -5736,6 +6257,9 @@ msgstr "Il est lié à votre e-mail : conservez cette référence."
 
 msgid "Il est ouvert sur votre compte : suivez-le depuis votre espace."
 msgstr "Il est ouvert sur votre compte : suivez-le depuis votre espace."
+
+msgid "Il manque l'éditeur concerné. Revenez sur le site du créateur et réessayez."
+msgstr "Il manque l'éditeur concerné. Revenez sur le site du créateur et réessayez."
 
 msgid "Il sera immédiatement retiré du site public et repassera en brouillon. Le contenu est conservé."
 msgstr "Il sera immédiatement retiré du site public et repassera en brouillon. Le contenu est conservé."
@@ -5814,6 +6338,18 @@ msgstr "Import"
 msgid "Import d'archives (RSS, JSON, CSV)"
 msgstr "Import d'archives (RSS, JSON, CSV)"
 
+msgid "Import en cours…"
+msgstr "Import en cours…"
+
+msgid "Import impossible"
+msgstr "Import impossible"
+
+msgid "Import impossible pour le moment."
+msgstr "Import impossible pour le moment."
+
+msgid "Import interrompu : le serveur ne répond pas (2 min)."
+msgstr "Import interrompu : le serveur ne répond pas (2 min)."
+
 msgid "Importation…"
 msgstr "Importation…"
 
@@ -5828,6 +6364,15 @@ msgstr "Importer dans mon espace personnel"
 
 msgid "Importer des articles"
 msgstr "Importer des articles"
+
+msgid "Importer un EPUB"
+msgstr "Importer un EPUB"
+
+msgid "Importez tous vos livres personnels (5 gratuits, illimité avec Plus)."
+msgstr "Importez tous vos livres personnels (5 gratuits, illimité avec Plus)."
+
+msgid "Importez un EPUB : le texte est extrait et sécurisé (titres, paragraphes, citations), la couverture conservée, et votre progression synchronisée entre vos appareils."
+msgstr "Importez un EPUB : le texte est extrait et sécurisé (titres, paragraphes, citations), la couverture conservée, et votre progression synchronisée entre vos appareils."
 
 msgid "Importez un export CSV depuis votre ancienne plateforme. Le fichier part en revue : aucun email n’est envoyé, aucune adresse n’est rattachée à votre site et aucun contact n’est créé avant validation."
 msgstr "Importez un export CSV depuis votre ancienne plateforme. Le fichier part en revue : aucun email n’est envoyé, aucune adresse n’est rattachée à votre site et aucun contact n’est créé avant validation."
@@ -5877,8 +6422,14 @@ msgstr "Impossible de changer le mot de passe."
 msgid "Impossible de charger cette conversation."
 msgstr "Impossible de charger cette conversation."
 
+msgid "Impossible de charger l'article. Vérifiez votre connexion puis réessayez."
+msgstr "Impossible de charger l'article. Vérifiez votre connexion puis réessayez."
+
 msgid "Impossible de charger l'historique."
 msgstr "Impossible de charger l'historique."
+
+msgid "Impossible de charger la liste."
+msgstr "Impossible de charger la liste."
 
 msgid "Impossible de charger la médiathèque"
 msgstr "Impossible de charger la médiathèque"
@@ -5967,6 +6518,9 @@ msgstr "Impossible de démarrer la vérification."
 msgid "Impossible de déposer la liste d'abonnés."
 msgstr "Impossible de déposer la liste d'abonnés."
 
+msgid "Impossible de finaliser la demande."
+msgstr "Impossible de finaliser la demande."
+
 msgid "Impossible de générer l’export."
 msgstr "Impossible de générer l’export."
 
@@ -5987,6 +6541,9 @@ msgstr "Impossible de lire vos facteurs pour le moment : la vérification ne peu
 
 msgid "Impossible de mettre à jour le favori"
 msgstr "Impossible de mettre à jour le favori"
+
+msgid "Impossible de modifier l'abonnement."
+msgstr "Impossible de modifier l'abonnement."
 
 msgid "Impossible de modifier l'épinglage."
 msgstr "Impossible de modifier l'épinglage."
@@ -6011,6 +6568,9 @@ msgstr "Impossible de préparer cette image."
 
 msgid "Impossible de publier le fil (données de publication manquantes)."
 msgstr "Impossible de publier le fil (données de publication manquantes)."
+
+msgid "Impossible de publier le fil de discussion."
+msgstr "Impossible de publier le fil de discussion."
 
 msgid "Impossible de rafraîchir la liste des clés."
 msgstr "Impossible de rafraîchir la liste des clés."
@@ -6050,6 +6610,9 @@ msgstr "Impossible de retirer le signet"
 
 msgid "Impossible de supprimer la recommandation."
 msgstr "Impossible de supprimer la recommandation."
+
+msgid "Impossible de supprimer le brouillon."
+msgstr "Impossible de supprimer le brouillon."
 
 msgid "Impossible de supprimer le surlignage"
 msgstr "Impossible de supprimer le surlignage"
@@ -6096,8 +6659,14 @@ msgstr "Informations légales"
 msgid "Infrastructure européenne souveraine & Option auto-hébergée"
 msgstr "Infrastructure européenne souveraine & Option auto-hébergée"
 
+msgid "Inscriptions fermées pour le moment. Demandez une invitation."
+msgstr "Inscriptions fermées pour le moment. Demandez une invitation."
+
 msgid "Inscriptions sur invitation — vérifiez votre email"
 msgstr "Inscriptions sur invitation — vérifiez votre email"
+
+msgid "Inscriptions sur invitation : cet email n’est pas invité."
+msgstr "Inscriptions sur invitation : cet email n’est pas invité."
 
 msgid "Inscrit le"
 msgstr "Inscrit le"
@@ -6297,6 +6866,9 @@ msgstr "Julien Roche · Technologie · 5 min"
 msgid "Juridique"
 msgstr "Juridique"
 
+msgid "L'abonnement "
+msgstr "L'abonnement "
+
 msgid "L'abonnement en ligne n'est pas encore ouvert pour cette publication."
 msgstr "L'abonnement en ligne n'est pas encore ouvert pour cette publication."
 
@@ -6366,6 +6938,9 @@ msgstr "L'envoi sans article est réservé au forfait PRO."
 msgid "L'essai sur qoefi privilégie la structure monastique : de grands espaces de respiration, une typographie classique Serif hautement lisible, et l'exclusion de tout distraction pour plonger le lecteur dans un état de flow intellectuel."
 msgstr "L'essai sur qoefi privilégie la structure monastique : de grands espaces de respiration, une typographie classique Serif hautement lisible, et l'exclusion de tout distraction pour plonger le lecteur dans un état de flow intellectuel."
 
+msgid "L’expérience de lecture augmentée : audio haute fidélité, mode hors-ligne, assistant IA et confort visuel — tout en soutenant l'indépendance de la plateforme."
+msgstr "L’expérience de lecture augmentée : audio haute fidélité, mode hors-ligne, assistant IA et confort visuel — tout en soutenant l'indépendance de la plateforme."
+
 msgid "L'expérience sensorielle"
 msgstr "L'expérience sensorielle"
 
@@ -6377,6 +6952,10 @@ msgstr "L'hébergement de nos médias indépendants ne peut plus reposer sur les
 
 msgid "L'historique apparaîtra une fois l'article enregistré une première fois."
 msgstr "L'historique apparaîtra une fois l'article enregistré une première fois."
+
+#. placeholder {0}: file.name
+msgid "L'image {0} dépasse la limite de 8 Mo."
+msgstr "L'image {0} dépasse la limite de 8 Mo."
 
 msgid "L'image d'origine a changé. Rouvrez ses détails pour la remplacer."
 msgstr "L'image d'origine a changé. Rouvrez ses détails pour la remplacer."
@@ -6499,6 +7078,9 @@ msgstr "Lance automatiquement les vidéos et contenus animés."
 msgid "lancement prochain"
 msgstr "lancement prochain"
 
+msgid "Lancement prochain"
+msgstr "Lancement prochain"
+
 msgid "Lancer mon espace"
 msgstr "Lancer mon espace"
 
@@ -6531,6 +7113,9 @@ msgstr "Le Carnet de Sarah"
 
 msgid "Le changement de nom n'affecte pas le secret ni la validité des accès."
 msgstr "Le changement de nom n'affecte pas le secret ni la validité des accès."
+
+msgid "Le chargement a pris trop de temps. Vérifiez votre connexion et réessayez."
+msgstr "Le chargement a pris trop de temps. Vérifiez votre connexion et réessayez."
 
 msgid "Le Cloud Act américain permet aux autorités des États-Unis d'accéder aux données hébergées par des entreprises américaines, où qu'elles soient dans le monde."
 msgstr "Le Cloud Act américain permet aux autorités des États-Unis d'accéder aux données hébergées par des entreprises américaines, où qu'elles soient dans le monde."
@@ -6583,6 +7168,9 @@ msgstr "Le fichier source reste intact."
 msgid "Le fournisseur d’identité n’a pas renvoyé de facteur."
 msgstr "Le fournisseur d’identité n’a pas renvoyé de facteur."
 
+msgid "Le hors-ligne est réservé aux abonnés Plus"
+msgstr "Le hors-ligne est réservé aux abonnés Plus"
+
 msgid "Le journalisme d'enquête à l'ère du numérique"
 msgstr "Le journalisme d'enquête à l'ère du numérique"
 
@@ -6594,6 +7182,9 @@ msgstr "Le lien que vous avez suivi est incorrect ou l'écrit a été retiré pa
 
 msgid "Le livre"
 msgstr "Le livre"
+
+msgid "Le module de recharge sécurisé Stripe sera disponible dans la prochaine mise à jour."
+msgstr "Le module de recharge sécurisé Stripe sera disponible dans la prochaine mise à jour."
 
 msgid "Le mot de passe, l'adresse e-mail, la double authentification et les sessions actives se gèrent depuis les paramètres du compte personnel."
 msgstr "Le mot de passe, l'adresse e-mail, la double authentification et les sessions actives se gèrent depuis les paramètres du compte personnel."
@@ -6616,6 +7207,9 @@ msgstr "Le numérique militant"
 msgid "Le paiement par carte n’est pas encore ouvert. Écrivez-nous pour un accès anticipé."
 msgstr "Le paiement par carte n’est pas encore ouvert. Écrivez-nous pour un accès anticipé."
 
+msgid "Le paiement par carte sera déployé avec Stripe. Pour tester en avant-première, écrivez-nous !"
+msgstr "Le paiement par carte sera déployé avec Stripe. Pour tester en avant-première, écrivez-nous !"
+
 msgid "Le planificateur a publié l'article à l'heure prévue."
 msgstr "Le planificateur a publié l'article à l'heure prévue."
 
@@ -6627,6 +7221,9 @@ msgstr "Le propriétaire peut affiner les permissions de chaque membre (bouton"
 
 msgid "Le reader ne l'annoncera pas aux lecteurs d'écran (alt vide)."
 msgstr "Le reader ne l'annoncera pas aux lecteurs d'écran (alt vide)."
+
+msgid "Le service d'autorisation est indisponible."
+msgstr "Le service d'autorisation est indisponible."
 
 msgid "Le service ne répond pas : impossible de savoir si un accès existe. Rechargez la page — aucune demande n’a été perdue."
 msgstr "Le service ne répond pas : impossible de savoir si un accès existe. Rechargez la page — aucune demande n’a été perdue."
@@ -6642,6 +7239,9 @@ msgstr "Le silence est l'une d'entre elles. Non pas l'absence de son, mais l'abs
 
 msgid "Le site public reflète l'atelier"
 msgstr "Le site public reflète l'atelier"
+
+msgid "Le site tiers ne recevra ni votre session, ni votre adresse — seulement le résultat."
+msgstr "Le site tiers ne recevra ni votre session, ni votre adresse — seulement le résultat."
 
 msgid "Le slug « {candidateSlug} » est réservé par une page du site. Choisissez un autre nom."
 msgstr "Le slug « {candidateSlug} » est réservé par une page du site. Choisissez un autre nom."
@@ -6688,6 +7288,9 @@ msgstr "Lecteur audio"
 msgid "Lecteur audio HTML5 natif"
 msgstr "Lecteur audio HTML5 natif"
 
+msgid "Lecteur Gratuit"
+msgstr "Lecteur Gratuit"
+
 msgid "Lecteur Monastique"
 msgstr "Lecteur Monastique"
 
@@ -6717,6 +7320,9 @@ msgstr "Lecture"
 
 msgid "Lecture automatique des médias"
 msgstr "Lecture automatique des médias"
+
+msgid "Lecture de tous les articles et pensées publics"
+msgstr "Lecture de tous les articles et pensées publics"
 
 msgid "Lecture de vos facteurs…"
 msgstr "Lecture de vos facteurs…"
@@ -6915,6 +7521,9 @@ msgstr "Lien copié dans le presse-papier !"
 msgid "Lien copié dans le presse-papiers."
 msgstr "Lien copié dans le presse-papiers."
 
+msgid "Lien d'abonnement incomplet"
+msgstr "Lien d'abonnement incomplet"
+
 msgid "Lien d’invitation"
 msgstr "Lien d’invitation"
 
@@ -7047,8 +7656,14 @@ msgstr "Lire le manifeste"
 msgid "Lire ou commenter sur le web →"
 msgstr "Lire ou commenter sur le web →"
 
+msgid "Lire, surligner et échanger reste gratuit pour toujours."
+msgstr "Lire, surligner et échanger reste gratuit pour toujours."
+
 msgid "Lire."
 msgstr "Lire."
+
+msgid "Lisez un article pour qu’il apparaisse ici."
+msgstr "Lisez un article pour qu’il apparaisse ici."
 
 msgid "Liste à puces"
 msgstr "Liste à puces"
@@ -7076,6 +7691,18 @@ msgstr "Liste numérotée"
 
 msgid "Listes"
 msgstr "Listes"
+
+msgid "Livre emporté (lisible sans réseau)."
+msgstr "Livre emporté (lisible sans réseau)."
+
+msgid "Livre introuvable."
+msgstr "Livre introuvable."
+
+msgid "Livre retiré du hors-ligne."
+msgstr "Livre retiré du hors-ligne."
+
+msgid "Livre supprimé."
+msgstr "Livre supprimé."
 
 msgid "Livres"
 msgstr "Livres"
@@ -7194,6 +7821,9 @@ msgstr "Masquer la configuration avancée"
 msgid "Masquer la version texte"
 msgstr "Masquer la version texte"
 
+msgid "Masquer le contenu"
+msgstr "Masquer le contenu"
+
 msgid "Masquer le résumé"
 msgstr "Masquer le résumé"
 
@@ -7223,6 +7853,9 @@ msgstr "Média d'investigation"
 
 msgid "Média écologiste"
 msgstr "Média écologiste"
+
+msgid "Média officiel"
+msgstr "Média officiel"
 
 msgid "Médias"
 msgstr "Médias"
@@ -7315,6 +7948,9 @@ msgstr "Mes annotations"
 msgid "Mes annotations uniquement"
 msgstr "Mes annotations uniquement"
 
+msgid "Mes Brouillons"
+msgstr "Mes Brouillons"
+
 msgid "Mes données"
 msgstr "Mes données"
 
@@ -7329,6 +7965,12 @@ msgstr "Mes livres (EPUBs importés)"
 
 msgid "Mes notes"
 msgstr "Mes notes"
+
+msgid "Mes notes de lecture"
+msgstr "Mes notes de lecture"
+
+msgid "Mes notes sur ce chapitre"
+msgstr "Mes notes sur ce chapitre"
 
 msgid "mes recours"
 msgstr "mes recours"
@@ -7348,8 +7990,14 @@ msgstr "Messages"
 msgid "Messages directs"
 msgstr "Messages directs"
 
+msgid "Mesure confirmée"
+msgstr "Mesure confirmée"
+
 msgid "Mesure d’audience"
 msgstr "Mesure d’audience"
+
+msgid "Mesure levée"
+msgstr "Mesure levée"
 
 msgid "Mesurer les distances"
 msgstr "Mesurer les distances"
@@ -7363,8 +8011,11 @@ msgstr "Métriques de lecture et temps de complétion."
 msgid "Mettez à jour le mot de passe de votre compte."
 msgstr "Mettez à jour le mot de passe de votre compte."
 
-msgid "Mettre @{handle} en sourdine"
-msgstr "Mettre @{handle} en sourdine"
+msgid "Mettre {who} en sourdine"
+msgstr "Mettre {who} en sourdine"
+
+#~ msgid "Mettre @{handle} en sourdine"
+#~ msgstr "Mettre @{handle} en sourdine"
 
 msgid "Mettre à jour"
 msgstr "Mettre à jour"
@@ -7389,6 +8040,9 @@ msgstr "Militantisme"
 
 msgid "min de lecture"
 msgstr "min de lecture"
+
+msgid "Mis à jour"
+msgstr "Mis à jour"
 
 msgid "Mise à jour le"
 msgstr "Mise à jour le"
@@ -7440,6 +8094,9 @@ msgstr "Moderate the comments on your articles."
 
 msgid "Modérer les commentaires de vos articles."
 msgstr "Modérer les commentaires de vos articles."
+
+msgid "Modification non enregistrée : réessayez."
+msgstr "Modification non enregistrée : réessayez."
 
 msgid "Modifications annulées."
 msgstr "Modifications annulées."
@@ -7498,6 +8155,9 @@ msgstr "Modifier l'annotation"
 
 msgid "Modifier la catégorie"
 msgstr "Modifier la catégorie"
+
+msgid "Modifier la note"
+msgstr "Modifier la note"
 
 msgid "Modifier la note d'auteur"
 msgstr "Modifier la note d'auteur"
@@ -7573,6 +8233,9 @@ msgstr "Mot masqué ajouté."
 
 msgid "Mot retiré de la liste."
 msgstr "Mot retiré de la liste."
+
+msgid "Motif (ex: Spoilers, Sensible)"
+msgstr "Motif (ex: Spoilers, Sensible)"
 
 msgid "Motif de la demande"
 msgstr "Motif de la demande"
@@ -7655,6 +8318,12 @@ msgstr "Ne pas modifier"
 msgid "Ne plus me prévenir"
 msgstr "Ne plus me prévenir"
 
+msgid "Ne plus me redemander pour cette application (les autorisations restent révocables à tout moment)."
+msgstr "Ne plus me redemander pour cette application (les autorisations restent révocables à tout moment)."
+
+msgid "Ne suit personne pour le moment."
+msgstr "Ne suit personne pour le moment."
+
 msgid "Newsletter"
 msgstr "Newsletter"
 
@@ -7690,6 +8359,9 @@ msgstr "Nom d'expéditeur, reply-to, couleurs, sujets, aperçus, note de pied, c
 
 msgid "Nom d'utilisateur"
 msgstr "Nom d'utilisateur"
+
+msgid "Nom d'utilisateur non autorisé"
+msgstr "Nom d'utilisateur non autorisé"
 
 msgid "Nom de l’ancien service, export utilisé…"
 msgstr "Nom de l’ancien service, export utilisé…"
@@ -7805,6 +8477,9 @@ msgstr "Normal"
 msgid "Note"
 msgstr "Note"
 
+msgid "Note ajoutée à ce chapitre."
+msgstr "Note ajoutée à ce chapitre."
+
 msgid "Note d'auteur"
 msgstr "Note d'auteur"
 
@@ -7813,6 +8488,9 @@ msgstr "Note de la rédaction"
 
 msgid "Note de pied de page (signature)"
 msgstr "Note de pied de page (signature)"
+
+msgid "Note non enregistrée : réessayez."
+msgstr "Note non enregistrée : réessayez."
 
 msgid "Note ou mot de recommandation (optionnel)"
 msgstr "Note ou mot de recommandation (optionnel)"
@@ -7828,11 +8506,17 @@ msgstr "Note privée : {0}"
 msgid "Note publique : {0}"
 msgstr "Note publique : {0}"
 
+msgid "Noter ce passage"
+msgstr "Noter ce passage"
+
 msgid "Notes"
 msgstr "Notes"
 
 msgid "Notes et sources"
 msgstr "Notes et sources"
+
+msgid "Notes exportées en Markdown (.md)"
+msgstr "Notes exportées en Markdown (.md)"
 
 msgid "Notifications"
 msgstr "Notifications"
@@ -7842,6 +8526,9 @@ msgstr "Notifications App / Push"
 
 msgid "Notifications de lancement"
 msgstr "Notifications de lancement"
+
+msgid "Notre engagement : ce qui permet d'apprendre, de lire et de partager le savoir restera toujours accessible et gratuit. Les abonnements soutiennent le développement de fonctionnalités d'exception et les coûts variables de serveurs."
+msgstr "Notre engagement : ce qui permet d'apprendre, de lire et de partager le savoir restera toujours accessible et gratuit. Les abonnements soutiennent le développement de fonctionnalités d'exception et les coûts variables de serveurs."
 
 msgid "Notre équipe de modération va analyser cet élément dans les plus brefs délais."
 msgstr "Notre équipe de modération va analyser cet élément dans les plus brefs délais."
@@ -7963,6 +8650,9 @@ msgstr "Offre découverte"
 msgid "Offres"
 msgstr "Offres"
 
+msgid "Offres & Abonnements"
+msgstr "Offres & Abonnements"
+
 msgid "Onboarding (Centres d'intérêt)"
 msgstr "Onboarding (Centres d'intérêt)"
 
@@ -8010,6 +8700,10 @@ msgstr "ont retiré votre attribution de cet article"
 
 msgid "Opacité"
 msgstr "Opacité"
+
+#. placeholder {0}: idx + 1
+msgid "Option {0}"
+msgstr "Option {0}"
 
 msgid "Option/Alt+clic pour modifier"
 msgstr "Option/Alt+clic pour modifier"
@@ -8066,6 +8760,15 @@ msgstr "Outfit (Moderne)"
 msgid "Outil main / Pan"
 msgstr "Outil main / Pan"
 
+msgid "Ouvert — en attente"
+msgstr "Ouvert — en attente"
+
+msgid "Ouvert — en attente de revue"
+msgstr "Ouvert — en attente de revue"
+
+msgid "Ouverture impossible (un dossier est peut-être déjà ouvert pour ce motif)."
+msgstr "Ouverture impossible (un dossier est peut-être déjà ouvert pour ce motif)."
+
 msgid "Ouvertures, clics, cohortes — au-delà de l’audience de base."
 msgstr "Ouvertures, clics, cohortes — au-delà de l’audience de base."
 
@@ -8080,6 +8783,9 @@ msgstr "Ouvrir cet espace"
 
 msgid "Ouvrir cette modale d'aide des raccourcis"
 msgstr "Ouvrir cette modale d'aide des raccourcis"
+
+msgid "Ouvrir dans une nouvelle page"
+msgstr "Ouvrir dans une nouvelle page"
 
 msgid "Ouvrir l’article"
 msgstr "Ouvrir l’article"
@@ -8132,11 +8838,17 @@ msgstr "Ouvrir ou fermer l'espace de débat."
 msgid "Ouvrir un autre dossier"
 msgstr "Ouvrir un autre dossier"
 
+msgid "Ouvrir un dossier"
+msgstr "Ouvrir un dossier"
+
 msgid "Ouvrir une annotation"
 msgstr "Ouvrir une annotation"
 
 msgid "Ouvrir votre exemplaire personnel de cet essai"
 msgstr "Ouvrir votre exemplaire personnel de cet essai"
+
+msgid "Packs hors-ligne et file d’écoute"
+msgstr "Packs hors-ligne et file d’écoute"
 
 msgid "Page À propos"
 msgstr "Page À propos"
@@ -8165,6 +8877,9 @@ msgstr "Pages vues (30 j)"
 msgid "Pages vues sur la période"
 msgstr "Pages vues sur la période"
 
+msgid "Paiement"
+msgstr "Paiement"
+
 msgid "Paiement momentanément indisponible."
 msgstr "Paiement momentanément indisponible."
 
@@ -8173,6 +8888,9 @@ msgstr "Paiements"
 
 msgid "Paiements sécurisés par Stripe."
 msgstr "Paiements sécurisés par Stripe."
+
+msgid "Palette douce pour les yeux pensée pour les longues sessions de lecture nocturnes."
+msgstr "Palette douce pour les yeux pensée pour les longues sessions de lecture nocturnes."
 
 msgid "Pan"
 msgstr "Pan"
@@ -8322,6 +9040,9 @@ msgstr "Passage annoté"
 msgid "Passage cité avec succès sur le Feed !"
 msgstr "Passage cité avec succès sur le Feed !"
 
+msgid "Passage gardé sans commentaire."
+msgstr "Passage gardé sans commentaire."
+
 msgid "Passage surligné"
 msgstr "Passage surligné"
 
@@ -8349,6 +9070,9 @@ msgstr "Payant"
 msgid "Pays"
 msgstr "Pays"
 
+msgid "Paysage"
+msgstr "Paysage"
+
 msgid "Paywall & abonnements via Stripe Connect"
 msgstr "Paywall & abonnements via Stripe Connect"
 
@@ -8367,6 +9091,9 @@ msgstr "Pensée détachée du profil."
 msgid "Pensée épinglée sur le profil."
 msgstr "Pensée épinglée sur le profil."
 
+msgid "Pensée indisponible pour le moment."
+msgstr "Pensée indisponible pour le moment."
+
 msgid "Pensée programmée"
 msgstr "Pensée programmée"
 
@@ -8381,6 +9108,9 @@ msgstr "Pensée supprimée."
 
 msgid "Pensée sur Qoe"
 msgstr "Pensée sur Qoe"
+
+msgid "pensées"
+msgstr "pensées"
 
 msgid "Pensées"
 msgstr "Pensées"
@@ -8541,6 +9271,12 @@ msgstr "Plan du site"
 msgid "Plan du site — {name}"
 msgstr "Plan du site — {name}"
 
+msgid "Planifié"
+msgstr "Planifié"
+
+msgid "Planifier"
+msgstr "Planifier"
+
 msgid "Plat"
 msgstr "Plat"
 
@@ -8562,6 +9298,9 @@ msgstr "Plateforme d’origine"
 msgid "Plateforme de lecture, d'écriture et d'échanges créateurs. Le flux glissant ci-dessous réunit articles longs et micro-posts en une expérience unifiée."
 msgstr "Plateforme de lecture, d'écriture et d'échanges créateurs. Le flux glissant ci-dessous réunit articles longs et micro-posts en une expérience unifiée."
 
+msgid "Plateforme européenne pour créateurs, médias et lecteurs indépendants."
+msgstr "Plateforme européenne pour créateurs, médias et lecteurs indépendants."
+
 msgid "Plateforme qoefi"
 msgstr "Plateforme qoefi"
 
@@ -8570,6 +9309,12 @@ msgstr "Playfair Display (Serif)"
 
 msgid "Plein écran"
 msgstr "Plein écran"
+
+msgid "Plus"
+msgstr "Plus"
+
+msgid "Plus — imports illimités"
+msgstr "Plus — imports illimités"
 
 msgid "Plus : Nuit chaude & Papier"
 msgstr "Plus : Nuit chaude & Papier"
@@ -8594,6 +9339,9 @@ msgstr "Plus de couleurs"
 
 msgid "Plus qu'une étape !"
 msgstr "Plus qu'une étape !"
+
+msgid "Plus qu’une étape !"
+msgstr "Plus qu’une étape !"
 
 msgid "Plus récent"
 msgstr "Plus récent"
@@ -8636,6 +9384,12 @@ msgstr "Portée des paramètres d'identité"
 
 msgid "Portefeuille"
 msgstr "Portefeuille"
+
+msgid "Portefeuille & abonnements"
+msgstr "Portefeuille & abonnements"
+
+msgid "Portefeuille & Abonnements | Qoe"
+msgstr "Portefeuille & Abonnements | Qoe"
 
 msgid "Portugais"
 msgstr "Portugais"
@@ -8682,6 +9436,9 @@ msgstr "Pourquoi recommandez-vous cette publication à vos lecteurs ?"
 msgid "Pourquoi souhaitez-vous signaler cette publisher ?"
 msgstr "Pourquoi souhaitez-vous signaler cette publisher ?"
 
+msgid "Précédent"
+msgstr "Précédent"
+
 msgid "Précisions (facultatif)"
 msgstr "Précisions (facultatif)"
 
@@ -8709,6 +9466,9 @@ msgstr "Premier brouillon de cet article."
 msgid "Premium"
 msgstr "Premium"
 
+msgid "Premium • Renouvellement auto"
+msgstr "Premium • Renouvellement auto"
+
 msgid "Premium Paywall"
 msgstr "Premium Paywall"
 
@@ -8723,6 +9483,11 @@ msgstr "Préparation du facteur"
 
 msgid "Préparation du facteur…"
 msgstr "Préparation du facteur…"
+
+#. placeholder {0}: i + 1
+#. placeholder {1}: finalNodes.length
+msgid "Préparation et envoi des images ({0}/{1})..."
+msgstr "Préparation et envoi des images ({0}/{1})..."
 
 msgid "Préparation…"
 msgstr "Préparation…"
@@ -8763,6 +9528,9 @@ msgstr "Prêt, avec {0} avertissement"
 msgid "Prêt, avec {0} avertissements"
 msgstr "Prêt, avec {0} avertissements"
 
+msgid "Pris en main"
+msgstr "Pris en main"
+
 msgid "Prise en charge des graphiques interactifs"
 msgstr "Prise en charge des graphiques interactifs"
 
@@ -8793,6 +9561,9 @@ msgstr "Profil démographique agrégé — jamais individuel, déclaré volontai
 
 msgid "Profil du média"
 msgstr "Profil du média"
+
+msgid "Profil indisponible pour le moment."
+msgstr "Profil indisponible pour le moment."
 
 msgid "Profil mis à jour avec succès !"
 msgstr "Profil mis à jour avec succès !"
@@ -8854,6 +9625,9 @@ msgstr "Programmés et brouillons"
 
 msgid "Progression de la demande"
 msgstr "Progression de la demande"
+
+msgid "Progression enregistrée"
+msgstr "Progression enregistrée"
 
 msgid "Promouvoir en catégorie principale"
 msgstr "Promouvoir en catégorie principale"
@@ -8988,6 +9762,9 @@ msgstr "Publisher dans {diffMinutes} min."
 msgid "Publisher dans {hours} h."
 msgstr "Publisher dans {hours} h."
 
+msgid "Publisher de votre fil de discussion..."
+msgstr "Publisher de votre fil de discussion..."
+
 msgid "Publisher en cours..."
 msgstr "Publisher en cours..."
 
@@ -8996,6 +9773,9 @@ msgstr "Publisher impossible"
 
 msgid "Publisher introuvable"
 msgstr "Publisher introuvable"
+
+msgid "Publisher introuvable. Revenez sur le site du créateur et réessayez."
+msgstr "Publisher introuvable. Revenez sur le site du créateur et réessayez."
 
 msgid "Publisher parue"
 msgstr "Publisher parue"
@@ -9048,6 +9828,9 @@ msgstr "qoefi est conçu pour les créateurs qui refusent le compromis de la cen
 msgid "qoefi est en ligne ! Rejoignez-nous."
 msgstr "qoefi est en ligne ! Rejoignez-nous."
 
+msgid "Qoefi Plus"
+msgstr "Qoefi Plus"
+
 msgid "Qoefi Plus pour lecteurs"
 msgstr "Qoefi Plus pour lecteurs"
 
@@ -9072,6 +9855,9 @@ msgstr "Qui peut m'inviter à collaborer"
 msgid "Qui peut répondre"
 msgstr "Qui peut répondre"
 
+msgid "Qui peut répondre ?"
+msgstr "Qui peut répondre ?"
+
 msgid "Quitter sans enregistrer"
 msgstr "Quitter sans enregistrer"
 
@@ -9080,6 +9866,12 @@ msgstr "Quitter sans enregistrer ?"
 
 msgid "Quitter sans publier ?"
 msgstr "Quitter sans publier ?"
+
+msgid "Quota de {FREE_EBOOK_QUOTA} livres gratuits atteint — vos livres restent accessibles, Plus lèvera la limite."
+msgstr "Quota de {FREE_EBOOK_QUOTA} livres gratuits atteint — vos livres restent accessibles, Plus lèvera la limite."
+
+msgid "Quota gratuit atteint (5 livres)"
+msgstr "Quota gratuit atteint (5 livres)"
 
 msgid "Quota IA du mois épuisé — il revient le mois prochain."
 msgstr "Quota IA du mois épuisé — il revient le mois prochain."
@@ -9117,8 +9909,11 @@ msgstr "Rayon"
 msgid "Réactions"
 msgstr "Réactions"
 
-msgid "Réactiver @{handle}"
-msgstr "Réactiver @{handle}"
+msgid "Réactiver {who}"
+msgstr "Réactiver {who}"
+
+#~ msgid "Réactiver @{handle}"
+#~ msgstr "Réactiver @{handle}"
 
 msgid "Réagir à cette annotation..."
 msgstr "Réagir à cette annotation..."
@@ -9131,6 +9926,9 @@ msgstr "Recadrer"
 
 msgid "Recadrer cette image"
 msgstr "Recadrer cette image"
+
+msgid "Recadrer l'image"
+msgstr "Recadrer l'image"
 
 msgid "Recadrer l’image"
 msgstr "Recadrer l’image"
@@ -9180,8 +9978,14 @@ msgstr "Recevez les prochaines parutions directement dans votre boîte mail."
 msgid "Recevoir un lien magique"
 msgstr "Recevoir un lien magique"
 
+msgid "Rechargement"
+msgstr "Rechargement"
+
 msgid "Recharger"
 msgstr "Recharger"
+
+msgid "Recharger le solde"
+msgstr "Recharger le solde"
 
 msgid "Recherche"
 msgstr "Recherche"
@@ -9194,6 +9998,9 @@ msgstr "Recherche des versions disponibles…"
 
 msgid "Recherche en cours..."
 msgstr "Recherche en cours..."
+
+msgid "Recherche sémantique & flashcards espacées"
+msgstr "Recherche sémantique & flashcards espacées"
 
 msgid "Recherche sémantique indisponible pour le moment. La recherche par mots-clés reste accessible."
 msgstr "Recherche sémantique indisponible pour le moment. La recherche par mots-clés reste accessible."
@@ -9210,6 +10017,12 @@ msgstr "Rechercher"
 msgid "Rechercher : compte perdu, confirmation, désabonnement…"
 msgstr "Rechercher : compte perdu, confirmation, désabonnement…"
 
+msgid "Rechercher dans ce livre"
+msgstr "Rechercher dans ce livre"
+
+msgid "Rechercher dans ce livre…"
+msgstr "Rechercher dans ce livre…"
+
 msgid "Rechercher dans la médiathèque"
 msgstr "Rechercher dans la médiathèque"
 
@@ -9218,6 +10031,9 @@ msgstr "Rechercher dans la publication"
 
 msgid "Rechercher dans le journal"
 msgstr "Rechercher dans le journal"
+
+msgid "Rechercher dans mes notes (passage, note, livre, auteur)…"
+msgstr "Rechercher dans mes notes (passage, note, livre, auteur)…"
 
 msgid "Rechercher des écrits, réglages, actions..."
 msgstr "Rechercher des écrits, réglages, actions..."
@@ -9279,6 +10095,9 @@ msgstr "recommandé par IA"
 msgid "Reconnecter la co-édition"
 msgstr "Reconnecter la co-édition"
 
+msgid "Recours déposé — il ne lève rien à lui seul, le staff va le revoir."
+msgstr "Recours déposé — il ne lève rien à lui seul, le staff va le revoir."
+
 msgid "Recueil 2026"
 msgstr "Recueil 2026"
 
@@ -9318,6 +10137,9 @@ msgstr "Rédiger une nouvelle pensée (Nouveau post)"
 msgid "Redirection du CTA (URL)"
 msgstr "Redirection du CTA (URL)"
 
+msgid "Redirection externe | Qoefi"
+msgstr "Redirection externe | Qoefi"
+
 msgid "Réduire"
 msgstr "Réduire"
 
@@ -9335,6 +10157,9 @@ msgstr "Référencement"
 
 msgid "Référencement SEO & Social"
 msgstr "Référencement SEO & Social"
+
+msgid "Refermer"
+msgstr "Refermer"
 
 msgid "Réflexions & notes"
 msgstr "Réflexions & notes"
@@ -9372,8 +10197,14 @@ msgstr "Réglages dans l'inspecteur droit."
 msgid "Réglages de lecture"
 msgstr "Réglages de lecture"
 
+msgid "Réglages de Notifications | qoefi"
+msgstr "Réglages de Notifications | qoefi"
+
 msgid "Réglages du compte"
 msgstr "Réglages du compte"
+
+msgid "Réglages du compte | qoefi"
+msgstr "Réglages du compte | qoefi"
 
 msgid "Réglages du média"
 msgstr "Réglages du média"
@@ -9561,6 +10392,12 @@ msgstr "Republier ou citer cet écrit"
 msgid "Republier sur mon profil"
 msgstr "Republier sur mon profil"
 
+msgid "Requête d'autorisation invalide."
+msgstr "Requête d'autorisation invalide."
+
+msgid "requis"
+msgstr "requis"
+
 msgid "Réseaux"
 msgstr "Réseaux"
 
@@ -9600,11 +10437,17 @@ msgstr "Restauration…"
 msgid "Restaurer"
 msgstr "Restaurer"
 
+msgid "Restaurer le fil"
+msgstr "Restaurer le fil"
+
 msgid "Restaurer le modèle"
 msgstr "Restaurer le modèle"
 
 msgid "Restaurer vers le brouillon"
 msgstr "Restaurer vers le brouillon"
+
+msgid "Restaurer votre brouillon de fil de discussion."
+msgstr "Restaurer votre brouillon de fil de discussion."
 
 msgid "Restez informé des prochaines publications"
 msgstr "Restez informé des prochaines publications"
@@ -9676,11 +10519,17 @@ msgstr "Retirer des signets"
 msgid "Retirer du fil"
 msgstr "Retirer du fil"
 
+msgid "Retirer du hors-ligne"
+msgstr "Retirer du hors-ligne"
+
 msgid "Retirer du Média"
 msgstr "Retirer du Média"
 
 msgid "Retirer l'image de la galerie"
 msgstr "Retirer l'image de la galerie"
+
+msgid "Retirer la citation"
+msgstr "Retirer la citation"
 
 msgid "Retirer la recommandation"
 msgstr "Retirer la recommandation"
@@ -9703,6 +10552,12 @@ msgstr "Retirer le facteur « {label} » ?"
 msgid "Retirer le lien"
 msgstr "Retirer le lien"
 
+msgid "Retirer le passage"
+msgstr "Retirer le passage"
+
+msgid "Retirer le sondage"
+msgstr "Retirer le sondage"
+
 msgid "Retouches demandées"
 msgstr "Retouches demandées"
 
@@ -9715,8 +10570,14 @@ msgstr "Retour"
 msgid "Retour à {backTarget}"
 msgstr "Retour à {backTarget}"
 
+msgid "Retour à la bibliothèque"
+msgstr "Retour à la bibliothèque"
+
 msgid "Retour à la présentation"
 msgstr "Retour à la présentation"
+
+msgid "Retour à mes livres"
+msgstr "Retour à mes livres"
 
 msgid "Retour au feed"
 msgstr "Retour au feed"
@@ -9736,13 +10597,25 @@ msgstr "Retourner aux articles"
 msgid "Retourner aux médias"
 msgstr "Retourner aux médias"
 
+msgid "Retrait du hors-ligne impossible pour le moment."
+msgstr "Retrait du hors-ligne impossible pour le moment."
+
 msgid "Retrait impossible."
 msgstr "Retrait impossible."
+
+msgid "Retrouvez des concepts par le sens et ancrez vos connaissances sur le long terme."
+msgstr "Retrouvez des concepts par le sens et ancrez vos connaissances sur le long terme."
+
+msgid "Retrouvez et modifiez vos pensées enregistrées."
+msgstr "Retrouvez et modifiez vos pensées enregistrées."
 
 msgid "Retrouvez le goût \n"
 "du temps long."
 msgstr "Retrouvez le goût \n"
 "du temps long."
+
+msgid "Retrouvez vos lectures en cours sur tous vos appareils."
+msgstr "Retrouvez vos lectures en cours sur tous vos appareils."
 
 msgid "Revenir à mon compte Qoefi ({connectedEmail})"
 msgstr "Revenir à mon compte Qoefi ({connectedEmail})"
@@ -9797,6 +10670,9 @@ msgstr "Rien à corriger sur ce critère"
 
 msgid "Rien à signaler"
 msgstr "Rien à signaler"
+
+msgid "Rien n'a été inscrit. Vous pouvez fermer cette fenêtre."
+msgstr "Rien n'a été inscrit. Vous pouvez fermer cette fenêtre."
 
 msgid "Rôle"
 msgstr "Rôle"
@@ -9890,6 +10766,9 @@ msgstr "S'inscrire sur qoefi"
 msgid "Saisir un code"
 msgstr "Saisir un code"
 
+msgid "Saisissez la description Alt-Text d'accessibilité pour cette image :"
+msgstr "Saisissez la description Alt-Text d'accessibilité pour cette image :"
+
 msgid "Saisissez le texte..."
 msgstr "Saisissez le texte..."
 
@@ -9949,6 +10828,9 @@ msgstr "Sauvegarder cet écrit"
 
 msgid "Sauvegardez d'abord l'article pour pouvoir envoyer un test."
 msgstr "Sauvegardez d'abord l'article pour pouvoir envoyer un test."
+
+msgid "Sauvegardez vos passages préférés, sans aucune limite de quantité."
+msgstr "Sauvegardez vos passages préférés, sans aucune limite de quantité."
 
 msgid "Sauver"
 msgstr "Sauver"
@@ -10080,6 +10962,12 @@ msgstr "Sélectionnez d'abord un passage de texte à annoter."
 msgid "Sélectionnez un bloc pour voir ses réglages."
 msgstr "Sélectionnez un bloc pour voir ses réglages."
 
+msgid "Sélectionnez un passage dans un de vos livres, ou écrivez quelques mots — tout se retrouvera ici."
+msgstr "Sélectionnez un passage dans un de vos livres, ou écrivez quelques mots — tout se retrouvera ici."
+
+msgid "Sélectionnez un passage ou écrivez quelques mots."
+msgstr "Sélectionnez un passage ou écrivez quelques mots."
+
 msgid "Sélectionnez une catégorie pour la modifier ici, sans quitter la page."
 msgstr "Sélectionnez une catégorie pour la modifier ici, sans quitter la page."
 
@@ -10150,8 +11038,20 @@ msgstr "Seules les permissions accordées sont actives."
 msgid "Seules les personnes mentionnées dans ce message peuvent répondre."
 msgstr "Seules les personnes mentionnées dans ce message peuvent répondre."
 
+msgid "Seules les personnes mentionnées peuvent répondre à ce message."
+msgstr "Seules les personnes mentionnées peuvent répondre à ce message."
+
+msgid "Seules les personnes suivies par @{authorHandle} peuvent répondre."
+msgstr "Seules les personnes suivies par @{authorHandle} peuvent répondre."
+
+msgid "Seules les personnes suivies par cet auteur peuvent répondre."
+msgstr "Seules les personnes suivies par cet auteur peuvent répondre."
+
 msgid "Seules les personnes suivies par l'auteur peuvent répondre."
 msgstr "Seules les personnes suivies par l'auteur peuvent répondre."
+
+msgid "Seuls les abonnés à @{authorHandle} peuvent répondre."
+msgstr "Seuls les abonnés à @{authorHandle} peuvent répondre."
 
 msgid "Seuls les abonnés à cet auteur peuvent répondre."
 msgstr "Seuls les abonnés à cet auteur peuvent répondre."
@@ -10194,6 +11094,9 @@ msgstr "Signet retiré"
 
 msgid "Signets"
 msgstr "Signets"
+
+msgid "Signets et bibliothèque personnelle"
+msgstr "Signets et bibliothèque personnelle"
 
 msgid "Silhouette :"
 msgstr "Silhouette :"
@@ -10247,6 +11150,9 @@ msgstr "Sociologue & Écrivaine"
 msgid "Solde : {0} €"
 msgstr "Solde : {0} €"
 
+msgid "Solde disponible"
+msgstr "Solde disponible"
+
 msgid "Solde insuffisant dans votre portefeuille. Veuillez recharger votre compte sur l'application principale."
 msgstr "Solde insuffisant dans votre portefeuille. Veuillez recharger votre compte sur l'application principale."
 
@@ -10270,6 +11176,9 @@ msgstr "Sortir du cloud : l'infrastructure éthique"
 
 msgid "Sortir du cloud des géants"
 msgstr "Sortir du cloud des géants"
+
+msgid "souhaite accéder à votre compte :"
+msgstr "souhaite accéder à votre compte :"
 
 msgid "Souligné"
 msgstr "Souligné"
@@ -10332,6 +11241,9 @@ msgstr "Souscrire à Qoefi Plus (3,99 €/mois)"
 msgid "Soutenir"
 msgstr "Soutenir"
 
+msgid "Soutien Lecteur"
+msgstr "Soutien Lecteur"
+
 msgid "Souveraineté"
 msgstr "Souveraineté"
 
@@ -10343,6 +11255,9 @@ msgstr "Souveraineté ou Intermédiation ?"
 
 msgid "Souveraineté Totale"
 msgstr "Souveraineté Totale"
+
+msgid "Soyez le premier à exprimer une réponse."
+msgstr "Soyez le premier à exprimer une réponse."
 
 msgid "Space Grotesk (Tech)"
 msgstr "Space Grotesk (Tech)"
@@ -10385,6 +11300,9 @@ msgstr "Statut d’accès momentanément indisponible"
 
 msgid "Statut de membre et permissions du média"
 msgstr "Statut de membre et permissions du média"
+
+msgid "Stockage plein : livre non emporté."
+msgstr "Stockage plein : livre non emporté."
 
 msgid "Stockage sécurisé"
 msgstr "Stockage sécurisé"
@@ -10431,6 +11349,9 @@ msgstr "Suggestions de recherche"
 msgid "Suisse"
 msgstr "Suisse"
 
+msgid "Suivant"
+msgstr "Suivant"
+
 msgid "Suivre"
 msgstr "Suivre"
 
@@ -10453,6 +11374,9 @@ msgstr "Sujet (5 caractères minimum) *"
 msgid "Sujet (5 caractères minimum) et message requis."
 msgstr "Sujet (5 caractères minimum) et message requis."
 
+msgid "Sujet (5-200 caractères)…"
+msgstr "Sujet (5-200 caractères)…"
+
 msgid "Sujet de la confirmation"
 msgstr "Sujet de la confirmation"
 
@@ -10473,6 +11397,9 @@ msgstr "Sujets tendance"
 
 msgid "Super administrateur"
 msgstr "Super administrateur"
+
+msgid "Support"
+msgstr "Support"
 
 msgid "Suppression en attente"
 msgstr "Suppression en attente"
@@ -10507,6 +11434,9 @@ msgstr "Supprimer ce facteur d’authentification ?"
 msgid "Supprimer ce lien"
 msgstr "Supprimer ce lien"
 
+msgid "Supprimer ce livre"
+msgstr "Supprimer ce livre"
+
 msgid "Supprimer ce surlignage"
 msgstr "Supprimer ce surlignage"
 
@@ -10527,6 +11457,9 @@ msgstr "Supprimer cette annotation ? Sa note et sa discussion partent avec."
 
 msgid "Supprimer cette application"
 msgstr "Supprimer cette application"
+
+msgid "Supprimer cette option"
+msgstr "Supprimer cette option"
 
 msgid "Supprimer cette pensée ?"
 msgstr "Supprimer cette pensée ?"
@@ -10563,6 +11496,9 @@ msgstr "Supprimer l'article"
 msgid "Supprimer l'élément"
 msgstr "Supprimer l'élément"
 
+msgid "Supprimer l'image"
+msgstr "Supprimer l'image"
+
 msgid "Supprimer la bannière"
 msgstr "Supprimer la bannière"
 
@@ -10571,6 +11507,9 @@ msgstr "Supprimer la catégorie"
 
 msgid "Supprimer la catégorie \"{name}\" ?"
 msgstr "Supprimer la catégorie \"{name}\" ?"
+
+msgid "Supprimer la note"
+msgstr "Supprimer la note"
 
 #. placeholder {0}: index + 1
 msgid "Supprimer la source {0}"
@@ -10635,6 +11574,9 @@ msgstr "Surlignage supprimé"
 msgid "Surlignages"
 msgstr "Surlignages"
 
+msgid "Surlignages et réflexions personnelles"
+msgstr "Surlignages et réflexions personnelles"
+
 msgid "Surligner"
 msgstr "Surligner"
 
@@ -10672,6 +11614,9 @@ msgstr "Synchronisation bidirectionnelle avec vos bases existantes. Importez vos
 
 msgid "Synchronisation…"
 msgstr "Synchronisation…"
+
+msgid "Synthétisez un article en 3 points ou éclairez un passage complexe en un clic."
+msgstr "Synthétisez un article en 3 points ou éclairez un passage complexe en un clic."
 
 msgid "Système"
 msgstr "Système"
@@ -10837,6 +11782,9 @@ msgstr "Thème minimal + accroche par défaut. Tout se change dans les réglages
 msgid "Thème neutre"
 msgstr "Thème neutre"
 
+msgid "Thèmes de lecture confort (Papier, Nuit chaude)"
+msgstr "Thèmes de lecture confort (Papier, Nuit chaude)"
+
 msgid "This page of qoefi Studio cannot be found or has moved."
 msgstr "This page of qoefi Studio cannot be found or has moved."
 
@@ -10901,6 +11849,9 @@ msgstr "Titre SEO"
 msgid "Titre, méta, couverture et corps."
 msgstr "Titre, méta, couverture et corps."
 
+msgid "Titulaire"
+msgstr "Titulaire"
+
 msgid "Ton adresse :"
 msgstr "Ton adresse :"
 
@@ -10958,6 +11909,12 @@ msgstr "Tous les tokens et consentements associés seront révoqués."
 msgid "Tous vos articles publiés sont au vert"
 msgstr "Tous vos articles publiés sont au vert"
 
+msgid "Tous vos livres confondus — {books} livre, privé et jamais partagé."
+msgstr "Tous vos livres confondus — {books} livre, privé et jamais partagé."
+
+msgid "Tous vos livres confondus — {books} livres, privé et jamais partagé."
+msgstr "Tous vos livres confondus — {books} livres, privé et jamais partagé."
+
 msgid "Tout"
 msgstr "Tout"
 
@@ -10978,6 +11935,9 @@ msgstr "Tout le monde peut répondre"
 
 msgid "Tout marquer comme lu"
 msgstr "Tout marquer comme lu"
+
+msgid "Tout publier"
+msgstr "Tout publier"
 
 msgid "Tout se fait sans quitter le clavier."
 msgstr "Tout se fait sans quitter le clavier."
@@ -11018,6 +11978,12 @@ msgstr "Toutes les sessions OAuth ont été révoquées."
 msgid "Toutes les vues"
 msgstr "Toutes les vues"
 
+msgid "Toutes mes notes de lecture"
+msgstr "Toutes mes notes de lecture"
+
+msgid "Toutes vos interactions, mentions et alertes en temps réel."
+msgstr "Toutes vos interactions, mentions et alertes en temps réel."
+
 msgid "Traducteur"
 msgstr "Traducteur"
 
@@ -11042,11 +12008,17 @@ msgstr "Traduire"
 msgid "Traduire un article avant publication."
 msgstr "Traduire un article avant publication."
 
+msgid "Tranché"
+msgstr "Tranché"
+
 msgid "Tranche d'âge"
 msgstr "Tranche d'âge"
 
 msgid "Tranches d'âge (plateforme)"
 msgstr "Tranches d'âge (plateforme)"
+
+msgid "Transactions"
+msgstr "Transactions"
 
 msgid "Transférer"
 msgstr "Transférer"
@@ -11072,6 +12044,9 @@ msgstr "Transfert en cours…"
 
 msgid "Translate an article before publishing."
 msgstr "Translate an article before publishing."
+
+msgid "Transparence totale sur votre solde, vos abonnements créateurs et vos transactions."
+msgstr "Transparence totale sur votre solde, vos abonnements créateurs et vos transactions."
 
 msgid "Très grande"
 msgstr "Très grande"
@@ -11145,6 +12120,12 @@ msgstr "Un aperçu du corps et de la couverture. La page publique ajoute les ann
 msgid "Un article sans image de couverture"
 msgstr "Un article sans image de couverture"
 
+msgid "un auteur restreint"
+msgstr "un auteur restreint"
+
+msgid "un auteur suspendu"
+msgstr "un auteur suspendu"
+
 msgid "Un brouillon en attente"
 msgstr "Un brouillon en attente"
 
@@ -11187,6 +12168,9 @@ msgstr "Un lien ou une adresse email affichés sur le site."
 msgid "Un lien public aide l’équipe à comprendre le contexte."
 msgstr "Un lien public aide l’équipe à comprendre le contexte."
 
+msgid "Un lien vient de partir vers {email} — cliquez dessus pour activer l'abonnement à {displayName}."
+msgstr "Un lien vient de partir vers {email} — cliquez dessus pour activer l'abonnement à {displayName}."
+
 msgid "Un membre"
 msgstr "Un membre"
 
@@ -11198,6 +12182,9 @@ msgstr "un nouvel article"
 
 msgid "Un portefeuille virtuel intégré permettant de soutenir vos auteurs préférés via WalletTransaction sans intermédiaire."
 msgstr "Un portefeuille virtuel intégré permettant de soutenir vos auteurs préférés via WalletTransaction sans intermédiaire."
+
+msgid "Un problème de compte, de contenu, d'API, d'import ou de livraison ? D'abord, le"
+msgstr "Un problème de compte, de contenu, d'API, d'import ou de livraison ? D'abord, le"
 
 msgid "Un problème, une mesure à contester : ouvrez un dossier, le staff répond."
 msgstr "Un problème, une mesure à contester : ouvrez un dossier, le staff répond."
@@ -11282,6 +12269,9 @@ msgstr "Une limite Paywall est déjà placée"
 
 msgid "Une majuscule"
 msgstr "Une majuscule"
+
+msgid "Une mesure vise votre compte à tort ? Contestez ici. Déposer un recours ne lève rien à lui seul — le staff revoit chaque dossier et tranche : mesure confirmée, ou faux positif avéré (la mesure tombe). Pour tout autre problème,"
+msgstr "Une mesure vise votre compte à tort ? Contestez ici. Déposer un recours ne lève rien à lui seul — le staff revoit chaque dossier et tranche : mesure confirmée, ou faux positif avéré (la mesure tombe). Pour tout autre problème,"
 
 msgid "Une méta description factuelle, à relire avant de l'appliquer."
 msgstr "Une méta description factuelle, à relire avant de l'appliquer."
@@ -11388,6 +12378,9 @@ msgstr "v1.0.2 prêt"
 
 msgid "Valeur totale générée par l'audience"
 msgstr "Valeur totale générée par l'audience"
+
+msgid "Valider"
+msgstr "Valider"
 
 #. placeholder {0}: field.label
 msgid "Valider {0}"
@@ -11511,6 +12504,9 @@ msgstr "Veuillez renseigner votre nom et nom d'utilisateur."
 msgid "Veuillez taper {confirmToken} pour valider le renvoi de mise à jour."
 msgstr "Veuillez taper {confirmToken} pour valider le renvoi de mise à jour."
 
+msgid "Veuillez vous connecter pour suivre cet auteur."
+msgstr "Veuillez vous connecter pour suivre cet auteur."
+
 msgid "Vide : le titre de l’article sera utilisé."
 msgstr "Vide : le titre de l’article sera utilisé."
 
@@ -11586,6 +12582,9 @@ msgstr "Voir la publication"
 msgid "Voir la version texte"
 msgstr "Voir la version texte"
 
+msgid "Voir le dossier"
+msgstr "Voir le dossier"
+
 msgid "Voir le profil"
 msgstr "Voir le profil"
 
@@ -11622,6 +12621,12 @@ msgstr "Voir moins de contenu comme ça"
 msgid "Voir moins de contenu comme ça ?"
 msgstr "Voir moins de contenu comme ça ?"
 
+msgid "Voir mon portefeuille →"
+msgstr "Voir mon portefeuille →"
+
+msgid "Voir tous les brouillons"
+msgstr "Voir tous les brouillons"
+
 msgid "Voir tous les résultats pour « {trimmedDraft} »"
 msgstr "Voir tous les résultats pour « {trimmedDraft} »"
 
@@ -11631,11 +12636,26 @@ msgstr "Voir tout"
 msgid "Volume de lecture sur la période ("
 msgstr "Volume de lecture sur la période ("
 
+msgid "Vos 5 livres restent lisibles et synchronisés. L'abonnement Plus lèvera la limite (bientôt disponible) — pas de suppression, jamais."
+msgstr "Vos 5 livres restent lisibles et synchronisés. L'abonnement Plus lèvera la limite (bientôt disponible) — pas de suppression, jamais."
+
 msgid "Vos applications"
 msgstr "Vos applications"
 
+msgid "Vos articles consultés au cours des 14 derniers jours."
+msgstr "Vos articles consultés au cours des 14 derniers jours."
+
+msgid "Vos contestations apparaîtront ici, avec les réponses du staff."
+msgstr "Vos contestations apparaîtront ici, avec les réponses du staff."
+
 msgid "Vos conversations privées et échanges directs."
 msgstr "Vos conversations privées et échanges directs."
+
+msgid "Vos demandes d'aide apparaîtront ici, avec les réponses."
+msgstr "Vos demandes d'aide apparaîtront ici, avec les réponses."
+
+msgid "Vos EPUBs, strictement personnels — jamais publiés, jamais partagés."
+msgstr "Vos EPUBs, strictement personnels — jamais publiés, jamais partagés."
 
 msgid "Vos formules d’abonnement et le portail de facturation de vos lecteurs."
 msgstr "Vos formules d’abonnement et le portail de facturation de vos lecteurs."
@@ -11673,6 +12693,9 @@ msgstr "Vos pronoms (optionnel)"
 msgid "Vos recommandations actives ("
 msgstr "Vos recommandations actives ("
 
+msgid "Vote enregistré"
+msgstr "Vote enregistré"
+
 msgid "Votre accès a été révoqué"
 msgstr "Votre accès a été révoqué"
 
@@ -11702,6 +12725,9 @@ msgstr "Votre bibliothèque est vide"
 
 msgid "Votre CMS. Votre audience. Votre ligne."
 msgstr "Votre CMS. Votre audience. Votre ligne."
+
+msgid "Votre compte n'est pas membre de l'équipe de ce média."
+msgstr "Votre compte n'est pas membre de l'équipe de ce média."
 
 msgid "Votre compte, votre espace, vos règles."
 msgstr "Votre compte, votre espace, vos règles."
@@ -11747,6 +12773,9 @@ msgstr "Votre média en 3 minutes."
 
 msgid "Votre mot de passe doit contenir au moins 8 caractères."
 msgstr "Votre mot de passe doit contenir au moins 8 caractères."
+
+msgid "Votre mot sur ce passage (optionnel)…"
+msgstr "Votre mot sur ce passage (optionnel)…"
 
 msgid "Votre nom"
 msgstr "Votre nom"
@@ -11849,11 +12878,17 @@ msgstr "Vous avez repartagé"
 msgid "Vous êtes"
 msgstr "Vous êtes"
 
+msgid "Vous êtes connecté en tant que"
+msgstr "Vous êtes connecté en tant que"
+
 msgid "Vous êtes désormais abonné à la newsletter !"
 msgstr "Vous êtes désormais abonné à la newsletter !"
 
 msgid "vous invite à apparaître comme contributeur de cet article"
 msgstr "vous invite à apparaître comme contributeur de cet article"
+
+msgid "Vous n’avez aucun brouillon pour le moment."
+msgstr "Vous n’avez aucun brouillon pour le moment."
 
 msgid "vous ont invité à rejoindre le Média"
 msgstr "vous ont invité à rejoindre le Média"
@@ -11873,11 +12908,20 @@ msgstr "Vous pouvez conserver votre texte en brouillon pour le reprendre plus ta
 msgid "Vous pouvez continuer à écrire et publier normalement. Aucun email n’est envoyé aux abonnés du fait d’un import."
 msgstr "Vous pouvez continuer à écrire et publier normalement. Aucun email n’est envoyé aux abonnés du fait d’un import."
 
+msgid "Vous pouvez fermer cette fenêtre ou retourner sur le site."
+msgstr "Vous pouvez fermer cette fenêtre ou retourner sur le site."
+
+msgid "Vous pouvez fermer cette fenêtre."
+msgstr "Vous pouvez fermer cette fenêtre."
+
 msgid "Vous pouvez revenir sur votre choix concernant les traceurs non essentiels à tout moment."
 msgstr "Vous pouvez revenir sur votre choix concernant les traceurs non essentiels à tout moment."
 
 msgid "Vous pouvez soumettre un nouveau dossier avec un cas d’usage plus détaillé."
 msgstr "Vous pouvez soumettre un nouveau dossier avec un cas d’usage plus détaillé."
+
+msgid "Vous recevrez la newsletter de {displayName} à {email}."
+msgstr "Vous recevrez la newsletter de {displayName} à {email}."
 
 msgid "Vous recevrez un seul email le jour du lancement de chaque fonctionnalité demandée. Retirer une promesse est immédiat et ne ferme aucun autre réglage du compte."
 msgstr "Vous recevrez un seul email le jour du lancement de chaque fonctionnalité demandée. Retirer une promesse est immédiat et ne ferme aucun autre réglage du compte."
@@ -11885,11 +12929,18 @@ msgstr "Vous recevrez un seul email le jour du lancement de chaque fonctionnalit
 msgid "Vous serez ajouté comme auteur principal à la sauvegarde."
 msgstr "Vous serez ajouté comme auteur principal à la sauvegarde."
 
+#. placeholder {0}: user.name ?? ''
+msgid "Vous suivez maintenant {0}"
+msgstr "Vous suivez maintenant {0}"
+
 msgid "Vous suivez maintenant ce créateur."
 msgstr "Vous suivez maintenant ce créateur."
 
 msgid "vous@exemple.com"
 msgstr "vous@exemple.com"
+
+msgid "voyez vos recours"
+msgstr "voyez vos recours"
 
 msgid "vue"
 msgstr "vue"

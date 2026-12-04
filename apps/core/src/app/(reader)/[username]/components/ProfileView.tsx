@@ -228,7 +228,7 @@ export function ProfileView({
 
   const handleFollowToggle = async () => {
     if (!currentUserId) {
-      toast.error('Veuillez vous connecter pour suivre cet auteur.');
+      toast.error(t`Veuillez vous connecter pour suivre cet auteur.`);
       return;
     }
 
@@ -273,14 +273,15 @@ export function ProfileView({
         }
 
         if (nextRequested) {
-          toast.success(`Demande d’abonnement envoyée à ${user.name || 'ce compte'}.`);
+          const targetName = user.name || t`ce compte`;
+          toast.success(t`Demande d’abonnement envoyée à ${targetName}.`);
         } else if (nextFollowing) {
-          toast.success(`Vous suivez maintenant ${user.name}`);
+          toast.success(t`Vous suivez maintenant ${user.name ?? ''}`);
           // Le contenu était masqué côté serveur : on recharge une fois l'accès
           // accordé (follow instantané d'un compte FOLLOWERS).
           if (!canViewContent) router.refresh();
         } else {
-          toast.success(wasRequested ? 'Demande annulée.' : 'Abonnement retiré.');
+          toast.success(wasRequested ? t`Demande annulée.` : t`Abonnement retiré.`);
         }
       },
     });
@@ -377,7 +378,7 @@ export function ProfileView({
           className="text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
         >
           <ArrowLeft />
-          <span>Retour</span>
+          <span>{t`Retour`}</span>
         </Button>
 
         {/* Profile Card Header */}
@@ -575,7 +576,7 @@ export function ProfileView({
                   {user.posts?.length || user._count?.posts || 0}
                 </span>
                 <span className="text-muted-foreground font-medium group-hover:text-foreground transition-colors">
-                  pensées
+                  {t`pensées`}
                 </span>
               </Button>
               <Button
@@ -599,7 +600,7 @@ export function ProfileView({
               >
                 <span className="font-bold text-foreground">{followersCount}</span>
                 <span className="text-muted-foreground font-medium group-hover:text-foreground transition-colors">
-                  abonnés
+                  {t`abonnés`}
                 </span>
               </Button>
             </div>
@@ -655,7 +656,7 @@ export function ProfileView({
                   icon={FileText}
                   count={articlesList.length > 0 ? articlesList.length : undefined}
                 >
-                  Articles
+                  {t`Articles`}
                 </Tab>
                 <Tab
                   id="reposts"
@@ -683,7 +684,7 @@ export function ProfileView({
               {rootThoughts.length === 0 ? (
                 replyThoughts.length > 0 ? (
                   <EmptyState
-                    title="Aucune pensée principale publiée pour le moment."
+                    title={t`Aucune pensée principale publiée pour le moment.`}
                     action={
                       <Button
                         variant="soft"
@@ -691,13 +692,14 @@ export function ProfileView({
                         size="sm"
                         onClick={() => handleTabChange('with_replies')}
                       >
-                        Afficher les {replyThoughts.length} réponse
-                        {replyThoughts.length > 1 ? 's' : ''} de @{profileHandle}
+                        {replyThoughts.length > 1
+                          ? t`Afficher les ${replyThoughts.length} réponses de @${profileHandle}`
+                          : t`Afficher la réponse de @${profileHandle}`}
                       </Button>
                     }
                   />
                 ) : (
-                  <EmptyTabMessage message="Aucune pensée originale publiée pour le moment." />
+                  <EmptyTabMessage message={t`Aucune pensée originale publiée pour le moment.`} />
                 )
               ) : (
                 <>
@@ -706,7 +708,7 @@ export function ProfileView({
                     <div key={post.id} className="relative">
                       <div className="flex items-center gap-1.5 px-1 pt-2 pb-0.5 text-xs font-medium text-muted-foreground">
                         <Pin className="w-3 h-3" />
-                        <span>Épinglé</span>
+                        <span>{t`Épinglé`}</span>
                       </div>
                       <ThoughtCard
                         post={post}
@@ -754,7 +756,7 @@ export function ProfileView({
           {activeTab === 'articles' && (
             <div className="space-y-2">
               {articlesList.length === 0 ? (
-                <EmptyTabMessage message="Aucun article rédigé pour le moment." />
+                <EmptyTabMessage message={t`Aucun article rédigé pour le moment.`} />
               ) : (
                 articlesList.map((article, idx: number) => (
                   <ArticleCard
@@ -791,7 +793,7 @@ export function ProfileView({
           {activeTab === 'reposts' && (
             <div className="space-y-2">
               {repostsList.length === 0 ? (
-                <EmptyTabMessage message="Aucun contenu repartagé." />
+                <EmptyTabMessage message={t`Aucun contenu repartagé.`} />
               ) : (
                 repostsList.map((post) => (
                   <ThoughtCard
@@ -819,7 +821,7 @@ export function ProfileView({
           {activeTab === 'media' && (
             <div className="space-y-2">
               {mediaThoughts.length === 0 ? (
-                <EmptyTabMessage message="Aucun média partagé." />
+                <EmptyTabMessage message={t`Aucun média partagé.`} />
               ) : (
                 /* Grille d'images façon Bluesky (3 colonnes) */
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">

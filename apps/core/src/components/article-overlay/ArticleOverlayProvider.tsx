@@ -24,6 +24,7 @@
 // =====================================================================
 
 import React from 'react';
+import { t } from '@lingui/core/macro';
 import { getArticleThreadAction as getArticleThread } from '@qoe/sdk/actions/feed';
 
 async function fetchArticleThread(slug: string, signal?: AbortSignal) {
@@ -353,10 +354,10 @@ export function ArticleOverlayProvider({
             isLoading: false,
             isError: true,
             errorMessage: timedOut
-              ? 'Le chargement a pris trop de temps. Vérifiez votre connexion et réessayez.'
+              ? t`Le chargement a pris trop de temps. Vérifiez votre connexion et réessayez.`
               : msg === 'article-introuvable' || msg.toLowerCase().includes('introuvable')
-                ? "Cet article n'est plus accessible ou est en cours de modification."
-                : "Impossible de charger l'article. Vérifiez votre connexion puis réessayez.",
+                ? t`Cet article n'est plus accessible ou est en cours de modification.`
+                : t`Impossible de charger l'article. Vérifiez votre connexion puis réessayez.`,
           }));
         });
     },

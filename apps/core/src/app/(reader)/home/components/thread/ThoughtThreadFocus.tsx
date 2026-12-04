@@ -27,7 +27,7 @@ export function ThoughtThreadFocus() {
 
   const { mutate: toggleFollow } = useOptimisticFollow({
     onError: (err) => {
-      toast.error(err.message || "Erreur lors de la modification de l'abonnement.");
+      toast.error(err.message || t`Erreur lors de la modification de l'abonnement.`);
     },
   });
 
@@ -44,7 +44,7 @@ export function ThoughtThreadFocus() {
   if (post.isDeleted) {
     return (
       <div className="p-6 bg-muted/20 border border-border/40 rounded-xl text-center text-sm text-muted-foreground italic my-4 font-sans">
-        Cette pensée a été supprimée par son auteur.
+        {t`Cette pensée a été supprimée par son auteur.`}
       </div>
     );
   }
@@ -84,7 +84,7 @@ export function ThoughtThreadFocus() {
           );
           return { success: true };
         }
-        return { success: false, message: "Impossible de modifier l'abonnement." };
+        return { success: false, message: t`Impossible de modifier l'abonnement.` };
       },
     });
   };

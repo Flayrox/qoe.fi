@@ -75,7 +75,7 @@ export function FollowList({
         setCursor(data.nextCursor ? Number(data.nextCursor) : null);
         setHasMore(data.hasMore);
       } catch {
-        if (seq === requestSeq.current) setError('Impossible de charger la liste.');
+        if (seq === requestSeq.current) setError(t`Impossible de charger la liste.`);
       } finally {
         // Une requête périmée ne doit pas éteindre l'indicateur de la plus récente.
         if (seq === requestSeq.current) {
@@ -104,7 +104,7 @@ export function FollowList({
 
   const handleFollow = async (actor: FollowActor) => {
     if (!currentUserId) {
-      toast.error('Veuillez vous connecter pour suivre cet auteur.');
+      toast.error(t`Veuillez vous connecter pour suivre cet auteur.`);
       return;
     }
     setBusyId(actor.id);
@@ -144,7 +144,7 @@ export function FollowList({
         },
       });
     } catch {
-      toast.error('Erreur lors de la modification du suivi.');
+      toast.error(t`Erreur lors de la modification du suivi.`);
     } finally {
       setBusyId(null);
     }
@@ -204,8 +204,8 @@ export function FollowList({
       {items.length === 0 && !loading && !error && (
         <div className="py-12 text-center text-xs text-muted-foreground italic bg-card/40 border border-border/30 rounded-xl">
           {tab === 'followers'
-            ? 'Aucun abonné pour le moment.'
-            : 'Ne suit personne pour le moment.'}
+            ? t`Aucun abonné pour le moment.`
+            : t`Ne suit personne pour le moment.`}
         </div>
       )}
 
@@ -257,11 +257,11 @@ export function FollowList({
                 )}
               >
                 {actor.viewerFollows ? (
-                  'Abonné'
+                  t`Abonné`
                 ) : (
                   <span className="flex items-center gap-1">
                     <UserPlus className="w-3.5! h-3.5!" />
-                    Suivre
+                    {t`Suivre`}
                   </span>
                 )}
               </Button>
@@ -280,7 +280,7 @@ export function FollowList({
             loading={loading}
             className="flex items-center gap-1.5 p-0 text-xs! font-semibold! text-brand hover:bg-transparent hover:underline leading-[16px]! h-auto! whitespace-normal! justify-normal "
           >
-            Afficher plus
+            {t`Afficher plus`}
           </Button>
         </div>
       )}

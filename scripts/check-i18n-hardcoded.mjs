@@ -38,6 +38,9 @@ const ZONES = process.env.QOE_I18N_ZONES
       // App publique migrée lot L22k (25/11/2026) : la zone entre dans la
       // garde une fois à zéro, sinon elle peut rediverger sans bruit.
       'apps/tenants/src',
+      // Core migré le 2026-12-04 (345 copies → 0) : même règle, la garde
+      // couvre désormais toute la surface lecteur.
+      'apps/core/src',
     ];
 // Exemption assumée par décision produit (R142, 2026-11-23) : `app/dev` est un atelier
 // interne jamais livré (`devRoutesEnabled()` le ferme hors dev/E2E). Ses spécimens sont

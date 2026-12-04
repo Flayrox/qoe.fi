@@ -9,6 +9,7 @@
 // =====================================================================
 
 import { goFetch } from '@qoe/sdk/actions/utils/go-client';
+import { t } from '@lingui/core/macro';
 
 export interface OAuthAuthorizeParams {
   responseType: string;
@@ -92,7 +93,7 @@ export async function beginOAuthAuthorizationAction(
       ok: false,
       error: 'server_error',
       errorDescription:
-        err instanceof Error ? err.message : 'Le service d’autorisation est indisponible.',
+        err instanceof Error ? err.message : t`Le service d'autorisation est indisponible.`,
     };
   }
 }
@@ -114,7 +115,7 @@ export async function decideOAuthAuthorizationAction(
       ok: false,
       error: 'server_error',
       errorDescription:
-        err instanceof Error ? err.message : 'Le service d’autorisation est indisponible.',
+        err instanceof Error ? err.message : t`Le service d'autorisation est indisponible.`,
     };
   }
 }

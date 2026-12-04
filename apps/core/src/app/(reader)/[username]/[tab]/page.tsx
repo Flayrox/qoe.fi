@@ -7,6 +7,7 @@ import type { PublicProfileData } from '@qoe/sdk';
 import type { Metadata } from 'next';
 import { ProfileView } from '../components/ProfileView';
 import { decodeUrlSegment } from '@qoe/config/article-url';
+import { t } from '@lingui/core/macro';
 
 const VALID_TABS = [
   'thoughts',
@@ -160,10 +161,10 @@ export default async function UserProfileTabPage({
     if (!resolved.ok) {
       // Même contrat que `/:username` : seul un NOT_FOUND Go vaut un 404.
       if (resolved.error?.code === 'NOT_FOUND') notFound();
-      throw new Error(resolved.error?.message || 'Profil indisponible pour le moment.');
+      throw new Error(resolved.error?.message || t`Profil indisponible pour le moment.`);
     }
     if (!resolved.data) {
-      throw new Error('Profil indisponible pour le moment.');
+      throw new Error(t`Profil indisponible pour le moment.`);
     }
 
     const {

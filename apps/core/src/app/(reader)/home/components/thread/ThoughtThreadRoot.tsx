@@ -396,7 +396,7 @@ export function ThoughtThreadRoot({
           // toujours (et le refus n'est jamais annoncé).
           const res = await deletePost(targetId);
           if (!res.ok) {
-            toast.error(res.error?.message || 'Erreur lors de la suppression.');
+            toast.error(res.error?.message || t`Erreur lors de la suppression.`);
             return false;
           }
           updatePostShadow(targetId, { isDeleted: true });
@@ -413,7 +413,7 @@ export function ThoughtThreadRoot({
 
       if (!res.ok) {
         if (previousPost) setPost(previousPost);
-        toast.error('Erreur lors de la suppression.');
+        toast.error(t`Erreur lors de la suppression.`);
         return false;
       }
 

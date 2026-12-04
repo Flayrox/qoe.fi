@@ -6,6 +6,7 @@
 // =====================================================================
 
 import { redirect } from 'next/navigation';
+import { t } from '@lingui/core/macro';
 import { getCurrentUser } from '@qoe/auth';
 import {
   beginOAuthAuthorizationAction,
@@ -58,7 +59,7 @@ export default async function OAuthAuthorizePage({
       <OAuthConsentClient
         error={{
           code: result.error ?? 'invalid_request',
-          description: result.errorDescription ?? 'Requête d’autorisation invalide.',
+          description: result.errorDescription ?? t`Requête d'autorisation invalide.`,
         }}
         info={null}
         params={params}

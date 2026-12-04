@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { t } from '@lingui/core/macro';
 import { toast } from '@qoe/ui/toast';
 import { Scale, ShieldCheck } from 'lucide-react';
 import {
@@ -19,11 +20,18 @@ interface AppealsAppProps {
   initialItems: AppealDTO[];
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  open: 'Ouvert — en attente de revue',
-  under_review: 'En cours de revue',
-  decided: 'Tranché',
-};
+function statusLabel(status: string): string {
+  switch (status) {
+    case 'open':
+      return t`Ouvert — en attente de revue`;
+    case 'under_review':
+      return t`En cours de revue`;
+    case 'decided':
+      return t`Tranché`;
+    default:
+      return status;
+  }
+}
 
 export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
   const [items, setItems] = useState<AppealDTO[]>(initialItems ?? []);
@@ -54,14 +62,14 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
     try {
       const res = await openAppealAction({ subjectId: userId, message: message.trim() });
       if (res.ok) {
-        toast.success('Recours déposé — il ne lève rien à lui seul, le staff va le revoir.');
+        toast.success(t`Recours déposé — il ne lève rien à lui seul, le staff va le revoir.`);
         setMessage('');
         await refreshList();
       } else {
         toast.error(
           typeof res.error === 'string'
             ? res.error
-            : 'Dépôt impossible (un recours est peut-être déjà ouvert).'
+            : t`Dépôt impossible (un recours est peut-être déjà ouvert).`
         );
       }
     } finally {
@@ -78,7 +86,7 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
         if (d.ok) setDetail(d.data.appeal);
         return true;
       }
-      toast.error(typeof res.error === 'string' ? res.error : 'Envoi impossible.');
+      toast.error(typeof res.error === 'string' ? res.error : t`Envoi impossible.`);
       return false;
     } finally {
       setLoading(false);
@@ -90,26 +98,24 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
       <div>
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
           <Scale className="w-4 h-4" />
-          Contestation
+          {t`Contestation`}
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">Mes recours</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t`Mes recours`}</h1>
         <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-          Une mesure vise votre compte à tort ? Contestez ici. Déposer un recours ne lève rien à lui
-          seul — le staff revoit chaque dossier et tranche : mesure confirmée, ou faux positif avéré
-          (la mesure tombe). Pour tout autre problème,{' '}
+          {t`Une mesure vise votre compte à tort ? Contestez ici. Déposer un recours ne lève rien à lui seul — le staff revoit chaque dossier et tranche : mesure confirmée, ou faux positif avéré (la mesure tombe). Pour tout autre problème,`}{' '}
           <a href="/support" className="underline underline-offset-2 font-semibold">
-            contactez le support
+            {t`contactez le support`}
           </a>
           .
         </p>
       </div>
 
       <div className="bg-muted/40 border border-border/40 rounded-xl p-4 space-y-2">
-        <h2 className="text-sm font-semibold">Déposer un recours</h2>
+        <h2 className="text-sm font-semibold">{t`Déposer un recours`}</h2>
         <Textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Expliquez pourquoi la mesure est injustifiée…"
+          placeholder={t`Expliquez pourquoi la mesure est injustifiée…`}
           rows={3}
           className="w-full! text-sm! px-3 py-2 rounded-xl border border-border bg-background outline-none leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
         />
@@ -121,7 +127,7 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
           onClick={() => void submitOpen()}
           className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! h-auto! whitespace-normal! justify-normal "
         >
-          Déposer
+          {t`Déposer`}
         </Button>
       </div>
 
@@ -129,9 +135,9 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
         {(items ?? []).length === 0 ? (
           <div className="border border-border/40 rounded-xl p-10 text-center text-muted-foreground space-y-2">
             <ShieldCheck className="w-7 h-7 mx-auto opacity-60" />
-            <p className="text-sm font-semibold">Aucun recours</p>
+            <p className="text-sm font-semibold">{t`Aucun recours`}</p>
             <p className="text-xs">
-              Vos contestations apparaîtront ici, avec les réponses du staff.
+              {t`Vos contestations apparaîtront ici, avec les réponses du staff.`}
             </p>
           </div>
         ) : (
@@ -142,12 +148,22 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
               <div key={a.id} className="border border-border/40 rounded-xl p-4 space-y-2">
                 <div className="flex flex-wrap items-center gap-2 justify-between">
                   <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-muted">
-                    {STATUS_LABEL[a.status] ?? a.status}
+                    {statusLabel(a.status)}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
                     {new Date(a.createdAt).toLocaleString()}
-                    {a.outcome === 'overturned' && ' · Mesure levée'}
-                    {a.outcome === 'upheld' && ' · Mesure confirmée'}
+                    {a.outcome === 'overturned' && (
+                      <>
+                        {' · '}
+                        {t`Mesure levée`}
+                      </>
+                    )}
+                    {a.outcome === 'upheld' && (
+                      <>
+                        {' · '}
+                        {t`Mesure confirmée`}
+                      </>
+                    )}
                   </span>
                 </div>
                 <Button
@@ -156,15 +172,15 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
                   onClick={() => void openDetail(a.id)}
                   className="p-0 text-xs! font-semibold! underline underline-offset-2 hover:bg-transparent leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
                 >
-                  {expanded ? 'Refermer' : 'Voir le dossier'}
+                  {expanded ? t`Refermer` : t`Voir le dossier`}
                 </Button>
                 {expanded && (
                   <DossierThread
                     messages={shown.messages ?? []}
                     viewerId={userId}
                     canWrite={a.status !== 'decided'}
-                    closedHint="Dossier clos — déposez un nouveau recours si besoin."
-                    placeholder="Écrire au dossier…"
+                    closedHint={t`Dossier clos — déposez un nouveau recours si besoin.`}
+                    placeholder={t`Écrire au dossier…`}
                     sending={loading}
                     onSend={(text) => submitMessage(a.id, text)}
                   />

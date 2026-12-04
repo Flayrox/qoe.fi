@@ -65,7 +65,7 @@ export function ThreadNodesList({
   onClearQuotedArticle,
 }: ThreadNodesListProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 font-sans">
       {threadNodes.map((node, idx) => {
         const isActive = idx === activeNodeIndex;
         const isLast = idx === threadNodes.length - 1;
@@ -96,7 +96,7 @@ export function ThreadNodesList({
                     onPaste={onPaste}
                     disabled={isSubmitting}
                     className={cn(
-                      'w-full! font-sans text-sm! focus:outline-none resize-none transition-all duration-200 [font-size:inherit]! whitespace-normal! ',
+                      'w-full! text-sm! focus:outline-none resize-none transition-all duration-200 [font-size:inherit]! whitespace-normal! ',
                       'placeholder:text-muted-foreground/60 text-foreground font-normal p-0',
                       'bg-transparent border-0 focus:ring-0 leading-relaxed! min-h-[44px] whitespace-normal! justify-normal inline-block '
                     )}
@@ -117,7 +117,7 @@ export function ThreadNodesList({
                   <p className="whitespace-pre-wrap leading-relaxed">
                     {displayText || (
                       <span className="text-muted-foreground/35 italic">
-                        Ajouter un post au fil...
+                        {t`Ajouter un post au fil...`}
                       </span>
                     )}
                   </p>
@@ -150,12 +150,12 @@ export function ThreadNodesList({
 
               {idx === 0 && quotedThought && (
                 <div className="relative my-2">
-                  <Tooltip content="Retirer la citation">
+                  <Tooltip content={t`Retirer la citation`}>
                     <Button
                       variant="ghost"
                       onClick={onClearQuotedThought}
                       className="absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer h-[auto]! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                      aria-label="Retirer la citation"
+                      aria-label={t`Retirer la citation`}
                     >
                       <X className="w-3.5! h-3.5!" />
                     </Button>
@@ -166,12 +166,12 @@ export function ThreadNodesList({
 
               {idx === 0 && quotedArticle && (
                 <div className="relative my-2">
-                  <Tooltip content="Retirer la citation">
+                  <Tooltip content={t`Retirer la citation`}>
                     <Button
                       variant="ghost"
                       onClick={onClearQuotedArticle}
                       className="absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer shadow-md h-[auto]! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                      aria-label="Retirer la citation"
+                      aria-label={t`Retirer la citation`}
                     >
                       <X className="w-3.5! h-3.5!" />
                     </Button>

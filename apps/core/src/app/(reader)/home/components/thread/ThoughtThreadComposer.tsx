@@ -42,17 +42,21 @@ export function ThoughtThreadComposer({
     }
   };
 
-  const authorHandle = post?.author?.username || post?.author?.subdomain || "l'auteur";
+  const authorHandle = post?.author?.username || post?.author?.subdomain || '';
 
   // Check threadgate restrictions if not the author
   if (!isAuthor && restriction !== 'everyone') {
     let restrictionText = t`Les réponses à cette pensée sont limitées par l'auteur.`;
     if (restriction === 'subscribers') {
-      restrictionText = `Seuls les abonnés à @${authorHandle} peuvent répondre.`;
+      restrictionText = authorHandle
+        ? t`Seuls les abonnés à @${authorHandle} peuvent répondre.`
+        : t`Seuls les abonnés à cet auteur peuvent répondre.`;
     } else if (restriction === 'following') {
-      restrictionText = `Seules les personnes suivies par @${authorHandle} peuvent répondre.`;
+      restrictionText = authorHandle
+        ? t`Seules les personnes suivies par @${authorHandle} peuvent répondre.`
+        : t`Seules les personnes suivies par cet auteur peuvent répondre.`;
     } else if (restriction === 'mentioned') {
-      restrictionText = `Seules les personnes mentionnées peuvent répondre à ce message.`;
+      restrictionText = t`Seules les personnes mentionnées peuvent répondre à ce message.`;
     }
 
     return (

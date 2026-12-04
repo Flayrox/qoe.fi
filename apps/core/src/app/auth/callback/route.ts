@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { NextResponse } from 'next/server';
 import { createClient } from '@qoe/supabase/server';
 import { goFetch } from '@qoe/sdk/actions/utils/go-client';
@@ -66,7 +67,7 @@ export async function GET(request: Request) {
             await supabase.auth.signOut();
             const msg =
               (syncError instanceof Error && syncError.message) ||
-              'Inscriptions fermées pour le moment. Demandez une invitation.';
+              t`Inscriptions fermées pour le moment. Demandez une invitation.`;
             return NextResponse.redirect(`${base}/login?error=${encodeURIComponent(msg)}`);
           }
           // Autre panne (5xx, timeout, API absente) : la ligne User sera créée

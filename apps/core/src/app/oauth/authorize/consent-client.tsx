@@ -12,6 +12,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { toast } from '@qoe/ui/toast';
+import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
 import { CheckboxInput } from '@qoe/ui/checkbox';
 import {
@@ -45,9 +46,9 @@ export function OAuthConsentClient({
         window.location.assign(res.redirect);
         return;
       }
-      toast.error(res.errorDescription || 'Impossible de finaliser la demande.');
+      toast.error(res.errorDescription || t`Impossible de finaliser la demande.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Une erreur est survenue.');
+      toast.error(err instanceof Error ? err.message : t`Une erreur est survenue.`);
     } finally {
       setDeciding(null);
     }
@@ -63,7 +64,7 @@ export function OAuthConsentClient({
           </div>
           <h1 className="text-xl font-bold">Demande d&apos;autorisation invalide</h1>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            {error?.description ?? 'Cette demande de connexion ne peut pas être traitée.'}
+            {error?.description ?? t`Cette demande de connexion ne peut pas être traitée.`}
           </p>
           {error?.code && (
             <code className="block bg-muted/50 border border-border rounded-xl p-3 font-mono text-xs text-muted-foreground">
@@ -87,7 +88,9 @@ export function OAuthConsentClient({
           </div>
           <div>
             <p className="text-sm font-bold">qoefi</p>
-            <p className="text-xs text-muted-foreground">Connexion sécurisée · OpenID Connect</p>
+            <p className="text-xs text-muted-foreground">
+              {t`Connexion sécurisée · OpenID Connect`}
+            </p>
           </div>
         </div>
 
@@ -148,24 +151,24 @@ export function OAuthConsentClient({
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-bold leading-tight">{publisher.name}</span>
                   <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-background/70 border border-border text-muted-foreground">
-                    Média officiel
+                    {t`Média officiel`}
                   </span>
                 </div>
                 {publisher.isMember ? (
                   <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1.5 font-medium">
                     <CheckCircle2 className="w-3.5 h-3.5 text-success-text shrink-0" />
                     <span>
-                      Vous êtes connecté en tant que{' '}
+                      {t`Vous êtes connecté en tant que`}{' '}
                       <strong className="text-foreground capitalize">
-                        {publisher.memberRole || 'membre'}
+                        {publisher.memberRole || t`membre`}
                       </strong>{' '}
-                      de ce média.
+                      {t`de ce média.`}
                     </span>
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1.5 font-medium">
                     <AlertCircle className="w-3.5 h-3.5 text-highlight shrink-0" />
-                    <span>Votre compte n&apos;est pas membre de l&apos;équipe de ce média.</span>
+                    <span>{t`Votre compte n'est pas membre de l'équipe de ce média.`}</span>
                   </p>
                 )}
               </div>
@@ -175,7 +178,7 @@ export function OAuthConsentClient({
           {/* Autorisation demandée */}
           <div className="space-y-1.5">
             <p className="text-xs font-semibold text-muted-foreground">
-              souhaite accéder à votre compte :
+              {t`souhaite accéder à votre compte :`}
             </p>
             <div className="border border-border/80 rounded-xl divide-y divide-border/60 overflow-hidden">
               {scopes.map((scope) => (
@@ -192,7 +195,7 @@ export function OAuthConsentClient({
                       <code className="text-primary">{scope.name}</code>
                       {scope.required && (
                         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                          requis
+                          {t`requis`}
                         </span>
                       )}
                     </p>
@@ -213,8 +216,7 @@ export function OAuthConsentClient({
               className="mt-0.5 accent-primary h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
             />
             <span className="text-xs text-muted-foreground leading-relaxed">
-              Ne plus me redemander pour cette application (les autorisations restent révocables à
-              tout moment).
+              {t`Ne plus me redemander pour cette application (les autorisations restent révocables à tout moment).`}
             </span>
           </label>
         </div>

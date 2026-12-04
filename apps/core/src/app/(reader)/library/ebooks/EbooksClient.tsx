@@ -6,6 +6,7 @@ import { SafeImage } from '@qoe/ui';
 import { BookOpen, Upload, Trash2, ArrowLeft, Lock, NotebookPen } from 'lucide-react';
 import { deleteEbookAction, type EbookSummary } from '@qoe/sdk';
 import { toast } from '@qoe/ui/toast';
+import { t } from '@lingui/core/macro';
 import { Tooltip } from '@qoe/ui/tooltip';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
@@ -53,11 +54,11 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
     // Garde-fous immédiats (le serveur re-vérifie tout — ce n'est que du
     // confort : on évite d'envoyer 20 Mo pour rien).
     if (!isEpubFileName(file.name)) {
-      setError('Format non reconnu : choisissez un fichier .epub.');
+      setError(t`Format non reconnu : choisissez un fichier .epub.`);
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      setError('Fichier trop volumineux (20 Mo max).');
+      setError(t`Fichier trop volumineux (20 Mo max).`);
       return;
     }
     setUploading(true);
@@ -80,11 +81,11 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
         return;
       }
       setBooks((prev) => [body, ...prev]);
-      toast.success(`« ${body.title} » importé (${body.chapterCount} chapitres)`);
+      toast.success(t`« ${body.title} » importé (${body.chapterCount} chapitres)`);
     } catch (err) {
       setError(
         (err as { name?: string })?.name === 'TimeoutError'
-          ? 'Import interrompu : le serveur ne répond pas (2 min).'
+          ? t`Import interrompu : le serveur ne répond pas (2 min).`
           : describeEbookError(null, null)
       );
     } finally {
@@ -103,11 +104,11 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
         }
         setBooks((prev) => prev.filter((b) => b.id !== id));
         setConfirmId(null);
-        toast.success('Livre supprimé.');
+        toast.success(t`Livre supprimé.`);
       } catch {
         // Sans ce filet, un rejet d'action disparaît : l'utilisateur croit avoir
         // supprimé un livre qui est toujours là.
-        toast.error('Suppression impossible pour le moment.');
+        toast.error(t`Suppression impossible pour le moment.`);
       }
     });
   };
@@ -118,11 +119,11 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <Tooltip content="Retour à la bibliothèque">
+            <Tooltip content={t`Retour à la bibliothèque`}>
               <Link
                 href="/library"
                 className="text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Retour à la bibliothèque"
+                aria-label={t`Retour à la bibliothèque`}
               >
                 <ArrowLeft className="w-4 h-4" />
               </Link>
@@ -135,7 +136,7 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Vos EPUBs, strictement personnels — jamais publiés, jamais partagés.
+            {t`Vos EPUBs, strictement personnels — jamais publiés, jamais partagés.`}
           </p>
         </div>
 
@@ -158,7 +159,7 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
             className="gap-1.5 rounded-xl px-3 py-1.5 text-xs! font-semibold! shadow-2xs leading-[16px]! h-auto! whitespace-normal! justify-normal "
           >
             {!uploading && <Upload className="w-3.5! h-3.5!" />}
-            <span>{uploading ? 'Import en cours…' : 'Importer un EPUB'}</span>
+            <span>{uploading ? t`Import en cours…` : t`Importer un EPUB`}</span>
           </Button>
         </div>
         <Input
@@ -176,11 +177,10 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
         <div className="rounded-xl border border-border/50 bg-muted/30 px-4 py-3">
           <p className="text-xs font-semibold flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-primary" />
-            Quota gratuit atteint (5 livres)
+            {t`Quota gratuit atteint (5 livres)`}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Vos 5 livres restent lisibles et synchronisés. L&apos;abonnement Plus lèvera la limite
-            (bientôt disponible) — pas de suppression, jamais.
+            {t`Vos 5 livres restent lisibles et synchronisés. L'abonnement Plus lèvera la limite (bientôt disponible) — pas de suppression, jamais.`}
           </p>
         </div>
       )}
@@ -195,10 +195,9 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
       {books.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border/60 py-16 text-center space-y-2">
           <BookOpen className="w-8 h-8 mx-auto text-muted-foreground" />
-          <p className="text-sm font-semibold text-foreground">Aucun livre pour l&apos;instant</p>
+          <p className="text-sm font-semibold text-foreground">{t`Aucun livre pour l'instant`}</p>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            Importez un EPUB : le texte est extrait et sécurisé (titres, paragraphes, citations), la
-            couverture conservée, et votre progression synchronisée entre vos appareils.
+            {t`Importez un EPUB : le texte est extrait et sécurisé (titres, paragraphes, citations), la couverture conservée, et votre progression synchronisée entre vos appareils.`}
           </p>
           <Button
             variant="outline"
@@ -207,7 +206,7 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
             className="mt-2 gap-1.5 rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! h-auto! whitespace-normal! justify-normal "
           >
             <Upload className="w-3.5! h-3.5! text-primary" />
-            <span>Importer un EPUB</span>
+            <span>{t`Importer un EPUB`}</span>
           </Button>
         </div>
       ) : (
@@ -250,7 +249,7 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
                     </p>
                   </Link>
                   <p className="text-[11px] text-muted-foreground truncate">
-                    {book.author || 'Auteur inconnu'} · {book.chapterCount} chapitre
+                    {book.author || t`Auteur inconnu`} · {book.chapterCount} chapitre
                     {book.chapterCount > 1 ? 's' : ''}
                   </p>
                   {progress && <p className="text-[10px] text-primary font-medium">{progress}</p>}
@@ -270,7 +269,7 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
                         loading={pendingDelete}
                         className="rounded-md px-2 py-0.5 text-[11px]! font-semibold! h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
                       >
-                        Confirmer
+                        {t`Confirmer`}
                       </Button>
                     ) : (
                       <Button
@@ -279,8 +278,8 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
                         size="xs"
                         onClick={() => setConfirmId(book.id)}
                         className="p-0 text-muted-foreground hover:bg-transparent hover:text-destructive-text h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                        title="Supprimer ce livre"
-                        aria-label="Supprimer ce livre"
+                        title={t`Supprimer ce livre`}
+                        aria-label={t`Supprimer ce livre`}
                       >
                         <Trash2 className="w-3.5! h-3.5!" />
                       </Button>

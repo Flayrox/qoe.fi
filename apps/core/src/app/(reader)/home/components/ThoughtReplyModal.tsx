@@ -46,12 +46,12 @@ export function ThoughtReplyModal({
             shape="icon"
             onClick={onClose}
             className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-            aria-label="Fermer"
+            aria-label={t`Fermer`}
           >
             <X className="w-4! h-4!" />
           </Button>
           <span className="text-xs font-semibold text-muted-foreground">
-            En réponse à <span className="text-foreground font-bold">@{parentHandle}</span>
+            {t`En réponse à`} <span className="text-foreground font-bold">@{parentHandle}</span>
           </span>
           <div className="w-6" /> {/* Balance spacer */}
         </div>

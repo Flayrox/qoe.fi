@@ -50,7 +50,7 @@ export function useComposerImages(onErrorCleared: () => void) {
     const accepted: File[] = [];
     for (const file of incoming) {
       if (file.size > 8 * 1024 * 1024) {
-        toast.error(`L'image ${file.name} dépasse la limite de 8 Mo.`);
+        toast.error(t`L'image ${file.name} dépasse la limite de 8 Mo.`);
         continue;
       }
       accepted.push(file);

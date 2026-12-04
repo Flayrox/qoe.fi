@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { votePollAction } from '@qoe/sdk';
 import { cn } from '@qoe/utils';
 import { Button } from '@qoe/ui/button';
@@ -196,10 +196,10 @@ export function PollBlock({ poll: initialPoll, onVoteSuccess, className }: PollB
       {/* Minimal Footer Info */}
       <div className="flex items-center justify-between text-[11px] text-muted-foreground/70 font-normal pt-0.5 px-0.5">
         <span>
-          {poll.totalVotes} vote{poll.totalVotes > 1 ? 's' : ''} · {getTimeRemainingText()}
+          {plural(poll.totalVotes, { one: '# vote', other: '# votes' })} · {getTimeRemainingText()}
         </span>
         {hasVoted && (
-          <span className="text-foreground/70 font-medium text-[10px]">Vote enregistré</span>
+          <span className="text-foreground/70 font-medium text-[10px]">{t`Vote enregistré`}</span>
         )}
       </div>
     </div>

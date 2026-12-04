@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { CornerDownRight, MessageSquare } from 'lucide-react';
+import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
 import { Skeleton } from '@qoe/ui/skeleton';
 import { ThoughtThreadItem } from './ThoughtThreadItem';
@@ -36,7 +37,7 @@ export function ThoughtThreadList({ children }: ThoughtThreadListProps) {
   if (!post || !post.replies || post.replies.length === 0) {
     return (
       <div className="py-8 text-center text-xs text-muted-foreground font-sans">
-        Soyez le premier à exprimer une réponse.
+        {t`Soyez le premier à exprimer une réponse.`}
       </div>
     );
   }
@@ -70,8 +71,9 @@ export function ThoughtThreadList({ children }: ThoughtThreadListProps) {
           >
             <MessageSquare />
             <span>
-              Afficher {remainingCount} autre{remainingCount > 1 ? 's' : ''} réponse
-              {remainingCount > 1 ? 's' : ''}
+              {remainingCount > 1
+                ? t`Afficher ${remainingCount} autres réponses`
+                : t`Afficher ${remainingCount} autre réponse`}
             </span>
           </Button>
         </div>
@@ -91,7 +93,7 @@ export function ThoughtThreadList({ children }: ThoughtThreadListProps) {
           >
             {!repliesLoadingMore && <CornerDownRight />}
             <span>
-              {repliesLoadingMore ? 'Chargement de la suite…' : 'Charger la suite du fil'}
+              {repliesLoadingMore ? t`Chargement de la suite…` : t`Charger la suite du fil`}
             </span>
           </Button>
         </div>

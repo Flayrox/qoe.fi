@@ -146,7 +146,7 @@ export function ComposerToolbar({
             className="w-56 p-1.5 space-y-0.5 bg-popover border border-border rounded-xl shadow-xl z-[150]"
           >
             <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-              Qui peut répondre ?
+              {t`Qui peut répondre ?`}
             </div>
             <Button
               variant="ghost"
@@ -162,7 +162,7 @@ export function ComposerToolbar({
               )}
             >
               <Globe className="w-3.5 h-3.5" />
-              <span>Tout le monde</span>
+              <span>{t`Tout le monde`}</span>
             </Button>
             <Button
               variant="ghost"
@@ -194,7 +194,7 @@ export function ComposerToolbar({
               )}
             >
               <Users className="w-3.5 h-3.5" />
-              <span>Personnes suivies</span>
+              <span>{t`Personnes suivies`}</span>
             </Button>
             <Button
               variant="ghost"
@@ -249,7 +249,7 @@ export function ComposerToolbar({
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
               )}
             >
-              Tout le monde
+              {t`Tout le monde`}
             </Button>
             <Button
               variant="ghost"
@@ -264,7 +264,7 @@ export function ComposerToolbar({
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
               )}
             >
-              Followers uniquement
+              {t`Abonnés uniquement`}
             </Button>
           </PopoverContent>
         </Popover>
@@ -274,7 +274,7 @@ export function ComposerToolbar({
         <div className="flex items-center gap-1.5">
           <label
             className="cursor-pointer p-2 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-all flex items-center justify-center active:scale-95"
-            title="Ajouter des images"
+            title={t`Ajouter des images`}
           >
             <Image className="w-4 h-4" />
             <Input
@@ -287,7 +287,7 @@ export function ComposerToolbar({
             />
           </label>
 
-          <Tooltip content="Ajouter un sondage">
+          <Tooltip content={t`Ajouter un sondage`}>
             <Button
               variant="ghost"
               onClick={onTogglePollEditor}
@@ -297,7 +297,7 @@ export function ComposerToolbar({
                   ? 'bg-primary/15 border-primary text-primary font-bold'
                   : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
               )}
-              aria-label="Ajouter un sondage"
+              aria-label={t`Ajouter un sondage`}
             >
               <BarChart2 className="w-4 h-4" />
             </Button>
@@ -323,7 +323,7 @@ export function ComposerToolbar({
                       ? 'bg-primary/15 border-primary text-primary font-bold'
                       : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
                   )}
-                  title="Planifier"
+                  title={t`Planifier`}
                 >
                   <CalendarIcon className="w-4 h-4" />
                 </Button>
@@ -335,7 +335,7 @@ export function ComposerToolbar({
             >
               <div className="space-y-1">
                 <span className="text-[9px] uppercase tracking-wider text-muted-foreground block font-bold">
-                  Date de publication
+                  {t`Date de publication`}
                 </span>
                 <Calendar
                   mode="single"
@@ -366,7 +366,7 @@ export function ComposerToolbar({
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-border/50 text-xs gap-4">
                 <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">
-                  Heure
+                  {t`Heure`}
                 </span>
                 <div className="flex items-center gap-1">
                   <TimePickerInput
@@ -398,14 +398,14 @@ export function ComposerToolbar({
                   }}
                   className="px-3 py-1.5 border border-border rounded-lg text-[10px]! font-semibold hover:bg-muted text-muted-foreground h-[auto]! leading-[inherit]!"
                 >
-                  Réinitialiser
+                  {t`Réinitialiser`}
                 </Button>
                 <Button
                   variant="ghost"
                   onClick={() => onShowScheduleDropdownChange(false)}
                   className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-[10px]! font-bold h-[auto]! leading-[inherit]! hover:bg-transparent"
                 >
-                  Valider
+                  {t`Valider`}
                 </Button>
               </div>
             </PopoverContent>
@@ -422,7 +422,7 @@ export function ComposerToolbar({
                       ? 'bg-highlight/10 border-highlight text-highlight font-bold'
                       : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
                   )}
-                  title="Avertissement de contenu"
+                  title={t`Avertissement de contenu`}
                 >
                   <AlertTriangle className="w-4 h-4" />
                 </Button>
@@ -433,7 +433,7 @@ export function ComposerToolbar({
               className="w-60 p-3.5 space-y-3 bg-popover border border-border rounded-xl shadow-xl z-[150] text-xs"
             >
               <label className="flex items-center justify-between cursor-pointer text-xs text-foreground font-medium">
-                <span>Masquer le contenu</span>
+                <span>{t`Masquer le contenu`}</span>
                 <Input
                   type="checkbox"
                   checked={isTriggerWarning}
@@ -444,7 +444,7 @@ export function ComposerToolbar({
               {isTriggerWarning && (
                 <Input
                   type="text"
-                  placeholder="Motif (ex: Spoilers, Sensible)"
+                  placeholder={t`Motif (ex: Spoilers, Sensible)`}
                   value={triggerWarning}
                   onChange={(e) => onTriggerWarningChange(e.target.value)}
                   className="w-full bg-muted/40 border border-border rounded-lg px-2.5 py-1.5 text-[12px]! text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-primary mt-1.5 h-[auto]! leading-[inherit]!"
@@ -517,7 +517,7 @@ export function ComposerToolbar({
                   variant="ghost"
                   className="px-2.5 py-1.5 border border-border/60 rounded-xl text-[12px]! font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 cursor-pointer outline-none transition-colors h-[auto]! leading-[inherit]!"
                 >
-                  Brouillons
+                  {t`Brouillons`}
                 </Button>
               }
             />
@@ -534,7 +534,7 @@ export function ComposerToolbar({
                 }}
                 className="w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors hover:bg-muted/60 text-foreground disabled:pointer-events-none cursor-pointer h-[auto]! leading-[inherit]!"
               >
-                Enregistrer le brouillon de fil
+                {t`Enregistrer le brouillon de fil`}
               </Button>
               <Button
                 variant="ghost"
@@ -544,7 +544,7 @@ export function ComposerToolbar({
                 }}
                 className="w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors hover:bg-muted/60 text-foreground cursor-pointer h-[auto]! leading-[inherit]!"
               >
-                Voir tous les brouillons
+                {t`Voir tous les brouillons`}
               </Button>
             </PopoverContent>
           </Popover>
@@ -557,11 +557,11 @@ export function ComposerToolbar({
           >
             {isSubmitting ? (
               <>
-                Envoi... <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                {t`Envoi...`} <Loader2 className="w-3.5 h-3.5 animate-spin" />
               </>
             ) : (
               <>
-                {isReply ? 'Répondre' : threadNodesCount > 1 ? 'Tout publier' : 'Publier'}{' '}
+                {isReply ? t`Répondre` : threadNodesCount > 1 ? t`Tout publier` : t`Publier`}{' '}
                 <Send className="size-3!" />
               </>
             )}

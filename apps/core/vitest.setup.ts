@@ -47,16 +47,43 @@ if (typeof window !== 'undefined') {
   })) as typeof window.matchMedia;
 }
 
+// `getTranslate` passe par `unstable_cache` (overrides DB) : hors runtime Next,
+// l'invariant « incrementalCache missing » casse les server actions en test.
+// On exécute la fonction directement ; les tests qui ont besoin de compter les
+// revalidations posent leur propre mock local de `next/cache`.
+vi.mock('next/cache', () => ({
+  unstable_cache: (fn: (...args: never[]) => unknown) => fn,
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
+
 // Les macros Lingui ne sont pas transformées par Vitest dans apps/core.
 vi.mock('@lingui/core/macro', () => {
-  const t = (strings: TemplateStringsArray | string, ...values: unknown[]): string => {
-    if (Array.isArray(strings)) {
-      return strings.reduce(
-        (acc, str, i) => acc + str + (values[i] !== undefined ? String(values[i]) : ''),
-        ''
-      );
-    }
-    return String(strings || '');
+  const interpolate = (strings: TemplateStringsArray | string, values: unknown[]): string =>
+    Array.isArray(strings)
+      ? strings.reduce(
+          (acc, str, i) => acc + str + (values[i] !== undefined ? String(values[i]) : ''),
+          ''
+        )
+      : String(strings || '');
+
+  const t = (strings: TemplateStringsArray | string, ...values: unknown[]): string =>
+    interpolate(strings, values);
+  const msg = (strings: TemplateStringsArray | string, ...values: unknown[]) => {
+    const message = interpolate(strings, values);
+    return { id: message, message };
   };
-  return { t };
+  const plural = (count: number, options: Record<string, string>): string => {
+    const value =
+      count === 0 && options.zero
+        ? options.zero
+        : count === 1 && options.one
+          ? options.one
+          : options.other;
+    return (value ?? '').replace(/#/g, String(count));
+  };
+  const select = (value: string, options: Record<string, string>): string =>
+    options[value] ?? options.other ?? '';
+
+  return { t, msg, plural, select };
 });

@@ -428,7 +428,7 @@ export function ThoughtComposer({
       if (res.ok) {
         toast.success(t`Brouillon supprimé.`);
       } else {
-        toast.error('Impossible de supprimer le brouillon.');
+        toast.error(t`Impossible de supprimer le brouillon.`);
         void loadDrafts();
       }
     } catch (err) {
@@ -496,8 +496,8 @@ export function ThoughtComposer({
 
       setSubmitProgress(
         isDraftSubmit
-          ? 'Enregistrement du brouillon de fil...'
-          : 'Publisher de votre fil de discussion...'
+          ? t`Enregistrement du brouillon de fil...`
+          : t`Publisher de votre fil de discussion...`
       );
 
       const res = await createThoughtThreadAction({
@@ -510,7 +510,7 @@ export function ThoughtComposer({
       });
 
       if (!res.ok) {
-        throw new Error(res.error?.message || 'Impossible de publier le fil de discussion.');
+        throw new Error(res.error?.message || t`Impossible de publier le fil de discussion.`);
       }
       if (!res.data?.posts || res.data.posts.length === 0) {
         throw new Error(t`Impossible de publier le fil (données de publication manquantes).`);

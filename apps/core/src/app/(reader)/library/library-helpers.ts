@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { getArticleUrl } from '@qoe/config/routes';
 import type { LibraryBookmark, LibraryHighlight } from './LibraryClient';
 import { formatDate } from '@qoe/formatters';
@@ -79,7 +80,7 @@ export function formatQuoteForClipboard(h: LibraryHighlight): string {
   const pubName = h.article.publisher.name || 'Qoefi';
   const url = getArticleUrl(h.article, { preferTenant: true });
   const fullUrl = url.startsWith('http') ? url : `https://qoe.fi${url}`;
-  return `« ${h.text} »\n— ${pubName}, dans "${h.article.title}"\n${fullUrl}`;
+  return t`« ${h.text} »\n— ${pubName}, dans "${h.article.title}"\n${fullUrl}`;
 }
 
 /**
@@ -126,8 +127,8 @@ export function generateHighlightsMarkdown(
     year: 'numeric',
   });
 
-  let md = `# 📚 Bibliothèque de Surlignages — Qoefi\n\n`;
-  md += `*Export généré le ${dateStr}*\n\n---\n\n`;
+  let md = t`# 📚 Bibliothèque de Surlignages — Qoefi\n\n`;
+  md += t`*Export généré le ${dateStr}*\n\n---\n\n`;
 
   const grouped = new Map<
     string,
@@ -146,12 +147,12 @@ export function generateHighlightsMarkdown(
   });
 
   grouped.forEach((group) => {
-    md += `## 📖 ${group.title}\n`;
-    md += `*Source : ${group.publisher}*\n\n`;
+    md += t`## 📖 ${group.title}\n`;
+    md += t`*Source : ${group.publisher}*\n\n`;
     group.items.forEach((item) => {
-      md += `> « ${item.text} »\n`;
+      md += t`> « ${item.text} »\n`;
       if (item.note) {
-        md += `>\n> ✍️ **Annotation :** *${item.note}*\n`;
+        md += t`>\n> ✍️ **Annotation :** *${item.note}*\n`;
       }
       md += `\n`;
     });

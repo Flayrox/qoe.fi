@@ -28,14 +28,14 @@ export function PollEditorPanel({
       <div className="flex items-center justify-between">
         <span className="text-xs font-bold text-primary flex items-center gap-1.5">
           <BarChart2 className="w-4 h-4" />
-          Créer un sondage
+          {t`Créer un sondage`}
         </span>
-        <Tooltip content="Retirer le sondage">
+        <Tooltip content={t`Retirer le sondage`}>
           <Button
             variant="ghost"
             onClick={onClose}
             className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer h-[auto]! leading-[inherit]!"
-            aria-label="Retirer le sondage"
+            aria-label={t`Retirer le sondage`}
           >
             <X className="w-3.5 h-3.5" />
           </Button>
@@ -47,7 +47,7 @@ export function PollEditorPanel({
           <div key={idx} className="flex items-center gap-2">
             <Input
               type="text"
-              placeholder={`Option ${idx + 1}`}
+              placeholder={t`Option ${idx + 1}`}
               value={opt}
               onChange={(e) => {
                 const updated = [...pollOptions];
@@ -58,12 +58,12 @@ export function PollEditorPanel({
               className="flex-1 bg-background/80 border border-border/60 rounded-lg px-3 py-1.5 text-[12px]! text-foreground focus:outline-none focus:border-primary h-[auto]! leading-[inherit]!"
             />
             {pollOptions.length > 2 && (
-              <Tooltip content="Supprimer cette option">
+              <Tooltip content={t`Supprimer cette option`}>
                 <Button
                   variant="ghost"
                   onClick={() => onOptionsChange(pollOptions.filter((_, i) => i !== idx))}
                   className="p-1.5 text-muted-foreground hover:text-destructive-text transition-colors cursor-pointer hover:bg-transparent h-[auto]! leading-[inherit]!"
-                  aria-label="Supprimer cette option"
+                  aria-label={t`Supprimer cette option`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </Button>
@@ -80,7 +80,7 @@ export function PollEditorPanel({
             onClick={() => onOptionsChange([...pollOptions, ''])}
             className="text-primary font-semibold hover:underline justify-start gap-1 text-[11px]! cursor-pointer hover:bg-transparent h-[auto]! leading-[inherit]! p-0 rounded-none"
           >
-            + Ajouter une option
+            {t`+ Ajouter une option`}
           </Button>
         ) : (
           <span />

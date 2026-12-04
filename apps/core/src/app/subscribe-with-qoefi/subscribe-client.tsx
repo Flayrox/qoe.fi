@@ -14,6 +14,7 @@
 import { useState } from 'react';
 import { subscribeWithQoeFiAction } from './actions';
 import { Button } from '@qoe/ui/button';
+import { t } from '@lingui/core/macro';
 
 interface Props {
   email: string;
@@ -63,7 +64,7 @@ export function SubscribeWithQoeFiClient({
   const confirm = async () => {
     if (!publisherId) {
       setStatus('error');
-      setMessage('Publisher introuvable. Revenez sur le site du créateur et réessayez.');
+      setMessage(t`Publisher introuvable. Revenez sur le site du créateur et réessayez.`);
       return;
     }
     setStatus('loading');
@@ -75,7 +76,7 @@ export function SubscribeWithQoeFiClient({
       notify({ ok: true });
     } else {
       setStatus('error');
-      setMessage(res.error ?? 'Abonnement impossible pour le moment.');
+      setMessage(res.error ?? t`Abonnement impossible pour le moment.`);
     }
   };
 
@@ -87,9 +88,9 @@ export function SubscribeWithQoeFiClient({
   if (cancelled) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center p-6 text-center">
-        <h1 className="text-lg font-semibold">Abonnement annulé</h1>
+        <h1 className="text-lg font-semibold">{t`Abonnement annulé`}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Rien n'a été inscrit. Vous pouvez fermer cette fenêtre.
+          {t`Rien n'a été inscrit. Vous pouvez fermer cette fenêtre.`}
         </p>
         {returnUrl && (
           <a
@@ -107,23 +108,19 @@ export function SubscribeWithQoeFiClient({
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center p-6 text-center">
         <h1 className="text-lg font-semibold">
-          {active ? 'Abonnement confirmé !' : 'Plus qu’une étape !'}
+          {active ? t`Abonnement confirmé !` : t`Plus qu’une étape !`}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {active ? (
-            <>
-              Vous recevrez la newsletter de {displayName} à {email}.
-            </>
+            <>{t`Vous recevrez la newsletter de ${displayName} à ${email}.`}</>
           ) : (
-            <>
-              Un lien vient de partir vers {email} — cliquez dessus pour activer l'abonnement à{' '}
-              {displayName}.
-            </>
+            <>{t`Un lien vient de partir vers ${email} — cliquez dessus pour activer l'abonnement à ${displayName}.`}</>
           )}
         </p>
         <p className="mt-2 text-xs text-muted-foreground">
-          Vous pouvez fermer cette fenêtre
-          {returnUrl ? ' ou retourner sur le site.' : '.'}
+          {returnUrl
+            ? t`Vous pouvez fermer cette fenêtre ou retourner sur le site.`
+            : t`Vous pouvez fermer cette fenêtre.`}
         </p>
         {returnUrl && (
           <a
@@ -140,11 +137,11 @@ export function SubscribeWithQoeFiClient({
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center p-6 text-center">
       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">qoe.fi</p>
-      <h1 className="mt-2 text-xl font-bold">Confirmer l'abonnement à {displayName} ?</h1>
+      <h1 className="mt-2 text-xl font-bold">{t`Confirmer l'abonnement à ${displayName} ?`}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Avec votre compte <span className="font-semibold text-foreground">{email}</span>.
+        {t`Avec votre compte`} <span className="font-semibold text-foreground">{email}</span>.
         <br />
-        Le site tiers ne recevra ni votre session, ni votre adresse — seulement le résultat.
+        {t`Le site tiers ne recevra ni votre session, ni votre adresse — seulement le résultat.`}
       </p>
       {status === 'error' && <p className="mt-3 text-sm text-destructive-text">{message}</p>}
       <div className="mt-6 flex gap-3">
@@ -162,7 +159,7 @@ export function SubscribeWithQoeFiClient({
           disabled={status === 'loading'}
           className="rounded-xl px-6 py-2.5 text-sm! font-semibold! leading-[20px]! h-auto! whitespace-normal!"
         >
-          Annuler
+          {t`Annuler`}
         </Button>
       </div>
     </main>
