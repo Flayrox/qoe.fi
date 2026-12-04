@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T20:19:51.330Z",
-  "total": 461,
+  "generatedAt": "2026-12-04T20:32:53.823Z",
+  "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
     "primitivesTotal": 29,
@@ -69,7 +69,7 @@
           "path": "packages/ui/src/primitives/button/button.tsx",
           "lines": 205,
           "source": "primitives",
-          "usages": 225
+          "usages": 226
         },
         {
           "name": "callout",
@@ -160,7 +160,14 @@
           "path": "packages/ui/src/primitives/dialog/dialog.tsx",
           "lines": 376,
           "source": "primitives",
-          "usages": 48
+          "usages": 49
+        },
+        {
+          "name": "list-dialog",
+          "path": "packages/ui/src/primitives/dialog/list-dialog.tsx",
+          "lines": 145,
+          "source": "primitives",
+          "usages": 0
         },
         {
           "name": "drawer",
@@ -181,7 +188,7 @@
           "path": "packages/ui/src/primitives/empty-state/empty-state.tsx",
           "lines": 77,
           "source": "primitives",
-          "usages": 7
+          "usages": 8
         },
         {
           "name": "field-error",
@@ -209,7 +216,7 @@
           "path": "packages/ui/src/primitives/input/input.tsx",
           "lines": 192,
           "source": "primitives",
-          "usages": 114
+          "usages": 115
         },
         {
           "name": "kbd",
@@ -279,7 +286,7 @@
           "path": "packages/ui/src/primitives/skeleton/skeleton.tsx",
           "lines": 71,
           "source": "primitives",
-          "usages": 6
+          "usages": 7
         },
         {
           "name": "spinner",
@@ -502,7 +509,7 @@
           "path": "packages/ui/src/ui/input.tsx",
           "lines": 10,
           "source": "ui",
-          "usages": 113
+          "usages": 114
         },
         {
           "name": "popover",
@@ -872,7 +879,7 @@
           "path": "packages/ui/src/primitives/button/button.tsx",
           "lines": 205,
           "source": "ui",
-          "usages": 225
+          "usages": 226
         },
         {
           "name": "callout",
@@ -963,7 +970,14 @@
           "path": "packages/ui/src/primitives/dialog/dialog.tsx",
           "lines": 376,
           "source": "ui",
-          "usages": 48
+          "usages": 49
+        },
+        {
+          "name": "list-dialog",
+          "path": "packages/ui/src/primitives/dialog/list-dialog.tsx",
+          "lines": 145,
+          "source": "ui",
+          "usages": 0
         },
         {
           "name": "drawer",
@@ -984,7 +998,7 @@
           "path": "packages/ui/src/primitives/empty-state/empty-state.tsx",
           "lines": 77,
           "source": "ui",
-          "usages": 7
+          "usages": 8
         },
         {
           "name": "field-error",
@@ -1012,7 +1026,7 @@
           "path": "packages/ui/src/primitives/input/input.tsx",
           "lines": 192,
           "source": "ui",
-          "usages": 114
+          "usages": 115
         },
         {
           "name": "kbd",
@@ -1082,7 +1096,7 @@
           "path": "packages/ui/src/primitives/skeleton/skeleton.tsx",
           "lines": 71,
           "source": "ui",
-          "usages": 6
+          "usages": 7
         },
         {
           "name": "spinner",

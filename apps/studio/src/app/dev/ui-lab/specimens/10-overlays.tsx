@@ -27,6 +27,8 @@ import {
 import { Dropdown } from '@qoe/ui/dropdown';
 import { Input, Textarea } from '@qoe/ui/input';
 import { Select } from '@qoe/ui/select';
+import { ListDialog } from '@qoe/ui/list-dialog';
+import { Tab, TabList, Tabs } from '@qoe/ui/tabs';
 import { toast } from '@qoe/ui/toast';
 import { Tooltip } from '@qoe/ui/tooltip';
 import { DefectList, Variant } from '../specimen-frame';
@@ -67,6 +69,16 @@ function LegacyMenu() {
 }
 
 export function OverlaysSpecimen() {
+  const [listOpen, setListOpen] = useState(false);
+  const [listTab, setListTab] = useState<'all' | 'empty'>('all');
+  const [listQuery, setListQuery] = useState('');
+  const listItems =
+    listTab === 'empty'
+      ? []
+      : Array.from({ length: 12 }, (_, i) => `Élément #${i + 1}`).filter((label) =>
+          label.toLowerCase().includes(listQuery.trim().toLowerCase())
+        );
+
   return (
     <div className="grid gap-10">
       <Variant
@@ -265,31 +277,55 @@ export function OverlaysSpecimen() {
             </DialogContent>
           </Dialog>
 
-          <Dialog size="md">
-            <DialogTrigger variant="outline">Modale à hauteur fixe…</DialogTrigger>
-            <DialogContent height="fixed">
-              <DialogHeader>
-                <DialogTitle>Modale unifiée (`height=&quot;fixed&quot;`)</DialogTitle>
-                <DialogDescription>
-                  Reste à hauteur constante quelle que soit la taille de la liste.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogBody className="space-y-2 py-1">
-                {Array.from({ length: 12 }, (_, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between rounded-control border border-border/60 bg-card/60 px-3 py-2 text-xs"
-                  >
-                    <span className="font-medium text-foreground">Élément #{index + 1}</span>
-                    <span className="text-muted-foreground">Défilement interne</span>
-                  </div>
-                ))}
-              </DialogBody>
-              <DialogFooter>
-                <DialogClose>Fermer</DialogClose>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <Button variant="outline" onClick={() => setListOpen(true)}>
+            ListDialog unifiée…
+          </Button>
+          <ListDialog
+            open={listOpen}
+            onOpenChange={setListOpen}
+            title="Modale à liste unifiée (ListDialog)"
+            description="Hauteur fixe, onglets segmentés, recherche et état vide prêts à l’emploi."
+            toolbar={
+              <Tabs
+                variant="segmented"
+                size="sm"
+                value={listTab}
+                onValueChange={(next) => setListTab(next as 'all' | 'empty')}
+              >
+                <TabList aria-label="Exemple d’onglets">
+                  <Tab id="all">Remplie (12)</Tab>
+                  <Tab id="empty">Vide (0)</Tab>
+                </TabList>
+              </Tabs>
+            }
+            search={{
+              value: listQuery,
+              onChange: setListQuery,
+              placeholder: 'Filtrer la liste…',
+            }}
+            isEmpty={listItems.length === 0}
+            emptyState={{
+              title: 'Aucun élément',
+              description: 'La modale conserve exactement la même hauteur.',
+            }}
+            footer={
+              <Button variant="ghost" size="sm" onClick={() => setListOpen(false)}>
+                Fermer
+              </Button>
+            }
+          >
+            <div className="space-y-2 py-1">
+              {listItems.map((label) => (
+                <div
+                  key={label}
+                  className="flex items-center justify-between rounded-control border border-border/60 bg-card/60 px-3 py-2 text-xs"
+                >
+                  <span className="font-medium text-foreground">{label}</span>
+                  <span className="text-muted-foreground">Défilement interne</span>
+                </div>
+              ))}
+            </div>
+          </ListDialog>
         </div>
       </Variant>
 

@@ -60,6 +60,10 @@ const METRICS = {
     label: 'primitives réinventées localement',
     fix: 'importer la primitive partagée au lieu de la réécrire',
   },
+  importantOverrideFiles: {
+    label: 'fichiers avec surcharges !important sur primitives',
+    fix: 'utiliser la bonne primitive/variante (@qoe/ui/tabs, size, etc.) sans h-auto!/[font-size:inherit]!',
+  },
   unusedPrimitives: {
     label: 'primitives jamais importées',
     fix: 'soit on migre ses usages, soit on la supprime — jamais la laisser pourrir',

@@ -349,6 +349,11 @@ export function measure(rawSources) {
     // Un overlay fait main = un piège à focus, un piège à scroll, un piège à Esc.
     handRolledOverlays: countFilesMatching(sources, /fixed inset-0/),
     localPrimitives: countLocalPrimitives(sources),
+    // Surcharges !important qui détournent une primitive (@qoe/ui/button, etc.)
+    importantOverrideFiles: countFilesMatching(
+      sources,
+      /(?:h-auto|leading-\[inherit\]|\[font-size:inherit\]|\[font-weight:inherit\])!/
+    ),
   };
 }
 
