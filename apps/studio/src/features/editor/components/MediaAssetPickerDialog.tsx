@@ -101,7 +101,7 @@ export function MediaAssetPickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()} size="xl">
-      <DialogContent>
+      <DialogContent className="h-[min(38rem,88vh)] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ImageIcon className="size-4 text-primary" aria-hidden />
@@ -124,7 +124,7 @@ export function MediaAssetPickerDialog({
           </InputGroup>
         </div>
 
-        <DialogBody className="min-h-[220px]">
+        <DialogBody className="flex-1 min-h-0 overflow-y-auto">
           {loading && items.length === 0 ? (
             <div className="flex h-56 items-center justify-center text-xs text-muted-foreground">
               <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />

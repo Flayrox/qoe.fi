@@ -96,7 +96,7 @@ export function CmdKList({
   emptyText?: string;
 }) {
   return (
-    <Command.List className="max-h-[300px] overflow-y-auto p-2 custom-scrollbar space-y-2">
+    <Command.List className="h-[300px] overflow-y-auto p-2 custom-scrollbar space-y-2">
       <Command.Empty className="text-center py-6 text-muted-foreground text-xs font-medium">
         {emptyText || t`Aucun résultat trouvé.`}
       </Command.Empty>
