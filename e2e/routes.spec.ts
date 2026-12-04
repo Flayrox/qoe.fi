@@ -41,6 +41,7 @@ const CORE_CASES: RouteCase[] = [
   { path: '/onboarding' },
   { path: '/settings' },
   { path: '/settings/notifications' },
+  { path: '/settings/subscriptions' },
   { path: '/billing' },
   { path: '/library' },
   { path: '/library/ebooks' },
