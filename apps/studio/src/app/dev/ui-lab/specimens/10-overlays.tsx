@@ -203,7 +203,7 @@ export function OverlaysSpecimen() {
       <Variant
         label="Dialog & AlertDialog — modale centrée (@qoe/ui/dialog)"
         kind="candidat"
-        hint="Symétrique à Drawer : voile sémantique (bg-foreground/25, zéro noir en dur), piège du focus et restitution au déclencheur. En `role='alertdialog'`, le clic extérieur est bloqué pour exiger un choix explicite."
+        hint="Symétrique à Drawer : voile sémantique (bg-foreground/25, zéro noir en dur), piège du focus et restitution au déclencheur. En `role='alertdialog'`, le clic extérieur est bloqué pour exiger un choix explicite. `height='fixed' | 'tall'` fige la hauteur des modales à liste ou onglets."
       >
         <div className="flex flex-wrap items-center gap-3">
           <Dialog size="md">
@@ -261,6 +261,32 @@ export function OverlaysSpecimen() {
                 >
                   Dépublier
                 </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog size="md">
+            <DialogTrigger variant="outline">Modale à hauteur fixe…</DialogTrigger>
+            <DialogContent height="fixed">
+              <DialogHeader>
+                <DialogTitle>Modale unifiée (`height=&quot;fixed&quot;`)</DialogTitle>
+                <DialogDescription>
+                  Reste à hauteur constante quelle que soit la taille de la liste.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogBody className="space-y-2 py-1">
+                {Array.from({ length: 12 }, (_, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center justify-between rounded-control border border-border/60 bg-card/60 px-3 py-2 text-xs"
+                  >
+                    <span className="font-medium text-foreground">Élément #{index + 1}</span>
+                    <span className="text-muted-foreground">Défilement interne</span>
+                  </div>
+                ))}
+              </DialogBody>
+              <DialogFooter>
+                <DialogClose>Fermer</DialogClose>
               </DialogFooter>
             </DialogContent>
           </Dialog>
