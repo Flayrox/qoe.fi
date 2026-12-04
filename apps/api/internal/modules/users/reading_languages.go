@@ -4,6 +4,8 @@ import (
 	"context"
 	"regexp"
 	"strings"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const maxReadingLanguages = 10
@@ -81,22 +83,25 @@ func mergeReadingLanguages(explicit []string, fallbackLangCode string, inferred 
 // `[User."languageCode"]`) fusionnées avec les langues inférées de ses 30
 // derniers jours de lectures (`ReadingSession`) et likes (`Interaction` LIKE
 // sur `Post` ou `Article`, seuil `COUNT(*) >= 3`).
-func (s *Service) EffectiveReadingLanguages(ctx context.Context, userID string) ([]string, error) {
-	if s == nil || s.pool == nil || strings.TrimSpace(userID) == "" {
+//
+// Fonction de paquet : le moteur de feed l'appelle avec son propre pool, sans
+// dupliquer la règle de fusion.
+func EffectiveReadingLanguages(ctx context.Context, pool *pgxpool.Pool, userID string) ([]string, error) {
+	if pool == nil || strings.TrimSpace(userID) == "" {
 		return []string{}, nil
 	}
 
 	var explicit []string
 	var langCode string
 	uid := toUUID(userID)
-	if err := s.pool.QueryRow(ctx, `
+	if err := pool.QueryRow(ctx, `
 		SELECT COALESCE("readingLanguages", ARRAY[]::TEXT[]), COALESCE("languageCode", '')
 		FROM "User"
 		WHERE id = $1`, uid).Scan(&explicit, &langCode); err != nil {
 		return nil, err
 	}
 
-	rows, err := s.pool.Query(ctx, `
+	rows, err := pool.Query(ctx, `
 		SELECT lang FROM (
 			SELECT LOWER(SPLIT_PART(REPLACE(a."language", '_', '-'), '-', 1)) AS lang
 			FROM "ReadingSession" rs

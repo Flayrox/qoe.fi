@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/qoefi/api/internal/eligibility"
+	"github.com/qoefi/api/internal/modules/users"
 )
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -78,6 +79,16 @@ func (s *Service) PersonalizedEngine(ctx context.Context, userID string, limit, 
 		vec = nil
 	}
 	muted := s.fetchMutedWords(ctx, userID)
+	// Langues de lecture effectives : boost de classement, jamais un filtre
+	// (le filtre explicite est déjà appliqué dans les requêtes de découverte).
+	preferred := []string{}
+	if userID != "" {
+		if langs, langErr := users.EffectiveReadingLanguages(ctx, s.pool, userID); langErr != nil {
+			log.Printf("[feed] reading languages: %v", langErr)
+		} else {
+			preferred = langs
+		}
+	}
 	cfMap := s.getCoReadCandidates(ctx, userID, cfg)
 	cfThoughtMap := s.getCoReadThoughtCandidates(ctx, userID, cfg)
 
@@ -146,6 +157,7 @@ func (s *Service) PersonalizedEngine(ctx context.Context, userID string, limit, 
 		if b, ok := showMoreBoost[a.id]; ok && b > 0 {
 			score *= 1 + cfg.showMoreBoostMul*b
 		}
+		score *= languageAffinity(a.language, preferred)
 		a.score = score
 	}
 	sort.Slice(articles, func(i, j int) bool { return articles[i].score > articles[j].score })
@@ -179,6 +191,7 @@ func (s *Service) PersonalizedEngine(ctx context.Context, userID string, limit, 
 		if b, ok := showMoreBoost[t.id]; ok && b > 0 {
 			t.score *= 1 + cfg.showMoreBoostMul*b
 		}
+		t.score *= languageAffinity(t.language, preferred)
 	}
 	sort.Slice(thoughts, func(i, j int) bool { return thoughts[i].score > thoughts[j].score })
 

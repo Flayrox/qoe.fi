@@ -383,6 +383,23 @@ func baseLanguage(raw string) string {
 	return code
 }
 
+// LanguageMatches indique si la langue d'un contenu appartient à l'ensemble
+// fourni. `known` vaut false quand la langue du contenu est vide ; `matched`
+// n'a de sens que si `known` est vrai. Sert au filtre d'éligibilité et au
+// classement du feed, pour ne pas dupliquer la comparaison BCP-47.
+func LanguageMatches(content string, languages []string) (known, matched bool) {
+	c := baseLanguage(content)
+	if c == "" {
+		return false, false
+	}
+	for _, raw := range languages {
+		if baseLanguage(raw) == c {
+			return true, true
+		}
+	}
+	return true, false
+}
+
 // languageExcluded vérifie si la langue d'un contenu est absente de l'union
 // des langues du lecteur (ViewerLanguage + ViewerLanguages). Fail-open si la
 // langue du contenu ou les préférences du lecteur sont vides.

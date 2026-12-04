@@ -831,6 +831,31 @@ bilingue n'est plus réduit à son `languageCode`.
 **Preuves.** `go build ./...` ; `go vet` (eligibility, feed, discover) ;
 `go test -count=1 ./internal/eligibility ./internal/modules/feed
 ./internal/modules/discover` (ok, dont le cas bilingue et l'opt-in du prédicat) ;
-`pnpm guard:sqlc` (41 fichiers). Limite : les requêtes inline ne sont pas
-exécutées localement faute de Postgres sur le poste ; leur syntaxe est couverte
-par les tests d'intégration CI avec base.
+`pnpm guard:sqlc` (41 fichiers). Vérification sur la base de dev Hetzner
+(goose 110) : colonnes et index présents, 1 699/1 731 posts et 203/210 articles
+avec langue ; prédicat exécuté sur les vraies tables dans une transaction
+annulée (202 articles FR + 7 sans langue conservés avec `fr`). Les requêtes
+inline complètes restent couvertes par les tests d'intégration CI avec base.
+
+## L50 — boost de classement par langues lues (2026-12-04)
+
+**Décision.** Les langues inférées (`EffectiveReadingLanguages` : lectures et
+likes des 30 derniers jours, `COUNT(*) >= 3`) ne filtrent pas : elles modulent
+le classement du moteur personnalisé. Un contenu dans une langue lue est
+favorisé (×1,08), une langue connue non lue est déclassée (×0,92), une langue
+inconnue ou une absence de préférence laisse le score intact. Le filtre
+explicite de L49 reste seul à retirer du contenu.
+
+**Implémentation.** `users.EffectiveReadingLanguages` devient une fonction de
+paquet réutilisable par le feed (même règle de fusion, aucun second calcul).
+`eligibility.LanguageMatches` porte la comparaison BCP-47 partagée avec
+`Decide`. `languageAffinity` s'applique aux articles et aux pensées après les
+pénalités et avant le tri/MMR. Les quatre requêtes de candidats (avec et sans
+embedding) sélectionnent `language` pour que le boost porte sur les deux
+chemins.
+
+**Preuves.** `go build ./...` ; `go test -count=1 ./internal/eligibility
+./internal/modules/feed ./internal/modules/users` (ok, dont
+`TestLanguageAffinity` et `TestLanguageMatches`) ; smoke test réel sur la base
+de dev Hetzner via un outil temporaire supprimé après coup :
+`PersonalizedEngine` rend 5 items sans erreur et `SurfaceEligibility` répond.

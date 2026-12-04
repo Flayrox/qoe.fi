@@ -18,6 +18,7 @@ import (
 // la pénalité de milieu (item portant un tag rejeté → dévalué).
 type articleCandidate struct {
 	id, title, content, authorID, pubID string
+	language                            string
 	tags                                []string
 	readingTime                         int
 	completionRate                      float64
@@ -30,6 +31,7 @@ type articleCandidate struct {
 // à la pénalité de milieu.
 type thoughtCandidate struct {
 	id, content, authorID              string
+	language                           string
 	tags                               []string
 	likeCount, replyCount, repostCount int
 	sim, freshness, score              float64
@@ -643,7 +645,8 @@ func (s *Service) fetchEngineArticles(ctx context.Context, vec *pgvector.Vector,
 		q := `
 		SELECT a.id, a.title, a.content, a."readingTime", a."completionRate", a."authorId", a."publisherId", a."createdAt", COALESCE(a."semanticTags", '{}'),
 		       (1 - (a."embedding" <=> $1::vector))::float8 AS sim,
-		       EXP(-EXTRACT(EPOCH FROM (NOW() - a."createdAt"))/172800)::float8 AS fresh
+		       EXP(-EXTRACT(EPOCH FROM (NOW() - a."createdAt"))/172800)::float8 AS fresh,
+		       COALESCE(a."language", '') AS language
 		FROM "Article" a JOIN "User" u ON u.id::text = a."authorId"::text
 		WHERE a.published = true AND a."embedding" IS NOT NULL
 		  AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())
@@ -682,7 +685,8 @@ func (s *Service) fetchEngineArticles(ctx context.Context, vec *pgvector.Vector,
 		q := fmt.Sprintf(`
 		SELECT a.id, a.title, a.content, a."readingTime", a."completionRate", a."authorId", a."publisherId", a."createdAt", COALESCE(a."semanticTags", '{}'),
 		       %.2f::float8 AS sim,
-		       EXP(-EXTRACT(EPOCH FROM (NOW() - a."createdAt"))/172800)::float8 AS fresh
+		       EXP(-EXTRACT(EPOCH FROM (NOW() - a."createdAt"))/172800)::float8 AS fresh,
+		       COALESCE(a."language", '') AS language
 		FROM "Article" a JOIN "User" u ON u.id::text = a."authorId"::text
 		WHERE a.published = true AND u."isShadowbanned" = false AND u."isSuspended" = false
 		  AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())
@@ -710,7 +714,7 @@ func (s *Service) fetchEngineArticles(ctx context.Context, vec *pgvector.Vector,
 	for rows.Next() {
 		var c articleCandidate
 		var pubID *string
-		if err := rows.Scan(&c.id, &c.title, &c.content, &c.readingTime, &c.completionRate, &c.authorID, &pubID, &c.createdAt, &c.tags, &c.sim, &c.freshness); err != nil {
+		if err := rows.Scan(&c.id, &c.title, &c.content, &c.readingTime, &c.completionRate, &c.authorID, &pubID, &c.createdAt, &c.tags, &c.sim, &c.freshness, &c.language); err != nil {
 			continue
 		}
 		if pubID != nil {
@@ -733,7 +737,8 @@ func (s *Service) fetchEngineThoughts(ctx context.Context, vec *pgvector.Vector,
 		q := `
 		SELECT p.id, p.content, p."authorId", p."createdAt", p."likeCount", p."replyCount", p."repostCount", COALESCE(p.tags, '{}'),
 		       (1 - (p."embedding" <=> $1::vector))::float8 AS sim,
-		       EXP(-EXTRACT(EPOCH FROM (NOW() - p."createdAt"))/86400)::float8 AS fresh
+		       EXP(-EXTRACT(EPOCH FROM (NOW() - p."createdAt"))/86400)::float8 AS fresh,
+		       COALESCE(p."language", '') AS language
 		FROM "Post" p JOIN "User" u ON u.id = p."authorId"
 		WHERE p."parentId" IS NULL AND p."repostId" IS NULL AND p."deletedAt" IS NULL
 		  AND p."isDraft" = false AND p."isHiddenByAuthor" = false AND p."embedding" IS NOT NULL
@@ -770,7 +775,8 @@ func (s *Service) fetchEngineThoughts(ctx context.Context, vec *pgvector.Vector,
 		q := fmt.Sprintf(`
 		SELECT p.id, p.content, p."authorId", p."createdAt", p."likeCount", p."replyCount", p."repostCount", COALESCE(p.tags, '{}'),
 		       %.2f::float8 AS sim,
-		       EXP(-EXTRACT(EPOCH FROM (NOW() - p."createdAt"))/86400)::float8 AS fresh
+		       EXP(-EXTRACT(EPOCH FROM (NOW() - p."createdAt"))/86400)::float8 AS fresh,
+		       COALESCE(p."language", '') AS language
 		FROM "Post" p JOIN "User" u ON u.id = p."authorId"
 		WHERE p."parentId" IS NULL AND p."repostId" IS NULL AND p."deletedAt" IS NULL
 		  AND p."isDraft" = false AND p."isHiddenByAuthor" = false
@@ -796,7 +802,7 @@ func (s *Service) fetchEngineThoughts(ctx context.Context, vec *pgvector.Vector,
 	out := []thoughtCandidate{}
 	for rows.Next() {
 		var c thoughtCandidate
-		if err := rows.Scan(&c.id, &c.content, &c.authorID, &c.createdAt, &c.likeCount, &c.replyCount, &c.repostCount, &c.tags, &c.sim, &c.freshness); err != nil {
+		if err := rows.Scan(&c.id, &c.content, &c.authorID, &c.createdAt, &c.likeCount, &c.replyCount, &c.repostCount, &c.tags, &c.sim, &c.freshness, &c.language); err != nil {
 			continue
 		}
 		if !mutedOK(c.content, muted) {

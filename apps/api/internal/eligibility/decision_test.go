@@ -172,6 +172,30 @@ func TestDecide_LanguageFilterOnlyOnRecommendationSurfaces(t *testing.T) {
 	}
 }
 
+// Le classement du feed réutilise la même comparaison que la décision : la
+// sous-étiquette BCP-47 et la langue inconnue doivent rester alignées.
+func TestLanguageMatches(t *testing.T) {
+	cases := []struct {
+		content string
+		langs   []string
+		known   bool
+		matched bool
+	}{
+		{content: "", langs: []string{"fr"}, known: false, matched: false},
+		{content: "fr-FR", langs: []string{"fr"}, known: true, matched: true},
+		{content: "en-US", langs: []string{"fr", "en"}, known: true, matched: true},
+		{content: "es", langs: []string{"fr", "en"}, known: true, matched: false},
+		{content: "fr", langs: nil, known: true, matched: false},
+	}
+	for _, tc := range cases {
+		known, matched := LanguageMatches(tc.content, tc.langs)
+		if known != tc.known || matched != tc.matched {
+			t.Fatalf("LanguageMatches(%q, %v) = (%v, %v), attendu (%v, %v)",
+				tc.content, tc.langs, known, matched, tc.known, tc.matched)
+		}
+	}
+}
+
 func TestDecide_LanguageComparisonIsBaseCodeAndFailOpen(t *testing.T) {
 	c := baseCandidate()
 	c.Language = "fr-FR"
