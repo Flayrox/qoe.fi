@@ -136,7 +136,7 @@ describe('actions de compte', () => {
     });
   });
 
-  it('assemble les réglages depuis les cinq sources en un seul objet', async () => {
+  it('assemble les réglages depuis les six sources en un seul objet', async () => {
     mocks.fetchMeProfile.mockResolvedValue({
       id: 'u1',
       email: 'ada@example.org',
@@ -154,6 +154,8 @@ describe('actions de compte', () => {
         return Promise.resolve({ preferences: { email: true } });
       if (url === '/v1/me/account-deletion-request') return Promise.resolve(null);
       if (url === '/v1/me/muted-words') return Promise.resolve({ words: ['spoiler'] });
+      if (url === '/v1/me/reading-languages')
+        return Promise.resolve({ declared: ['fr'], detected: ['en'], effective: ['fr', 'en'] });
       return Promise.reject(new Error(`route inattendue ${url}`));
     });
 
@@ -163,6 +165,7 @@ describe('actions de compte', () => {
     expect(data.preferences).toEqual({ email: true });
     expect(data.deletionRequest).toBeNull();
     expect(data.mutedWords).toEqual(['spoiler']);
+    expect(data.languages.detected).toEqual(['en']);
   });
 
   it('garde le username normalisé dans la mise à jour de profil', async () => {

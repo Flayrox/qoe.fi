@@ -273,6 +273,12 @@ export {
 } from './onboarding/OnboardingFlow';
 export { OnboardingModal, type OnboardingModalProps } from './onboarding/OnboardingModal';
 export {
+  hasReadingLanguage,
+  READING_LANGUAGE_OPTIONS,
+  readingLanguageBase,
+  readingLanguageLabel,
+} from './reading-languages';
+export {
   AuthModalProvider,
   AuthModalContext,
   useAuthModal,

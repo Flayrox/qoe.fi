@@ -84,6 +84,8 @@ interface HomeFeedResult {
   mutedWords: string[];
   featuredArticle: HydrateArticle | null;
   followingHidden: HiddenAuthor[];
+  // Langues explicites qui filtrent Explorer/Recommandé. Vide = fail-open.
+  discoveryLanguages?: string[];
 }
 
 type ArticleFeedItem = ReturnType<typeof mapArticleToFeedItem>;
@@ -103,6 +105,7 @@ interface HomeData {
   widgetRecArticles: ArticleFeedItem[];
   activityData?: number[];
   followingHidden: HiddenAuthor[];
+  discoveryLanguages: string[];
 }
 
 const mapHydrated = (a: HydrateArticle): ArticleFeedItem =>
@@ -155,6 +158,7 @@ export function homeDataFromGo(h: HomeFeedResult, userId?: string): HomeData {
     widgetRecArticles: list(h.recommended.articles).slice(0, 5).map(mapHydrated),
     activityData: h.activityData,
     followingHidden: list(h.followingHidden),
+    discoveryLanguages: list(h.discoveryLanguages).map((l) => l.toLowerCase()),
   };
 }
 
@@ -189,6 +193,7 @@ const EMPTY_HOME_FEED: HomeFeedResult = {
   mutedWords: [],
   featuredArticle: null,
   followingHidden: [],
+  discoveryLanguages: [],
 };
 
 export type FeedDashboardBaseProps = ComponentProps<typeof FeedDashboard>;
@@ -266,5 +271,6 @@ export async function loadHomeFeedData() {
     onboardingSuggestedCreators: onboardingData?.suggestedCreators ?? [],
     activityData: home.activityData,
     followingHidden: home.followingHidden,
+    discoveryLanguages: home.discoveryLanguages,
   };
 }

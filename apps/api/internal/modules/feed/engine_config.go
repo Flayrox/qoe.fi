@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/qoefi/api/internal/language"
 )
 
 // CircadianProfile mirrors getCircadianProfile return in TS.
@@ -54,6 +56,8 @@ const (
 	cfgRerankSim       = "feed.rerank_sim"
 	cfgRerankFresh     = "feed.rerank_fresh"
 	cfgRerankEng       = "feed.rerank_engagement"
+	cfgLanguageBoost   = "feed.rank_language_boost"
+	cfgLanguagePenalty = "feed.rank_language_penalty"
 	cfgMMRLambda       = "feed.mmr_lambda"
 	cfgMMRDupThreshold = "feed.mmr_dup_threshold"
 
@@ -159,6 +163,7 @@ type circadianTuning struct {
 type engineConfig struct {
 	poolSim, poolFresh, poolCompletion float64
 	rerankSim, rerankFresh, rerankEng  float64
+	languageBoost, languagePenalty     float64
 	mmrLambda, mmrDupThreshold         float64
 	adaptK, adaptFloor, adaptCeil      float64
 
@@ -192,6 +197,7 @@ type engineConfig struct {
 
 // loadEngineConfig lit toutes les clés du moteur en UNE requête.
 func (s *Service) loadEngineConfig(ctx context.Context) engineConfig {
+	languageWeights := language.DefaultRankingWeights()
 	cfg := engineConfig{
 		poolSim:         poolSimDefault,
 		poolFresh:       poolFreshDefault,
@@ -199,6 +205,8 @@ func (s *Service) loadEngineConfig(ctx context.Context) engineConfig {
 		rerankSim:       rerankSimDefault,
 		rerankFresh:     rerankFreshDefault,
 		rerankEng:       rerankEngDefault,
+		languageBoost:   languageWeights.Boost,
+		languagePenalty: languageWeights.Penalty,
 		mmrLambda:       mmrLambdaDefault,
 		mmrDupThreshold: mmrDupThresholdDefault,
 		adaptK:          adaptKDefault,
@@ -245,6 +253,7 @@ func (s *Service) loadEngineConfig(ctx context.Context) engineConfig {
 	rows, err := s.pool.Query(ctx, `SELECT key, value FROM "SystemConfig" WHERE key = ANY($1::text[])`,
 		[]string{
 			cfgPoolSim, cfgPoolFresh, cfgPoolCompletion, cfgRerankSim, cfgRerankFresh, cfgRerankEng,
+			cfgLanguageBoost, cfgLanguagePenalty,
 			cfgMMRLambda, cfgMMRDupThreshold, cfgAdaptK, cfgAdaptFloor, cfgAdaptCeil,
 			cfgCircWeekendMin, cfgCircWeekendSigma, cfgCircWeekendThought,
 			cfgCircMorningMin, cfgCircMorningSigma, cfgCircMorningThought,
@@ -285,6 +294,10 @@ func (s *Service) loadEngineConfig(ctx context.Context) engineConfig {
 			cfg.rerankFresh = parseCfgFloat(v, cfg.rerankFresh)
 		case cfgRerankEng:
 			cfg.rerankEng = parseCfgFloat(v, cfg.rerankEng)
+		case cfgLanguageBoost:
+			cfg.languageBoost = parseCfgFloatRange(v, cfg.languageBoost, 0.5, 2)
+		case cfgLanguagePenalty:
+			cfg.languagePenalty = parseCfgFloatRange(v, cfg.languagePenalty, 0.5, 2)
 		case cfgMMRLambda:
 			cfg.mmrLambda = parseCfgFloat(v, cfg.mmrLambda)
 		case cfgMMRDupThreshold:

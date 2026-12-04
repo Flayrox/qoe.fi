@@ -13,6 +13,7 @@ export async function completeOnboarding(data: {
   gender?: string;
   ageRange?: string;
   pronouns?: string;
+  readingLanguages?: string[];
 }) {
   const supabase = await createClient();
   const {

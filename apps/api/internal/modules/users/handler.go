@@ -29,6 +29,7 @@ func NewHandler(svc *Service) *Handler {
 func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/me", h.me)
 	r.Get("/v1/me/entitlements", h.entitlements)
+	r.Get("/v1/me/reading-languages", h.readingLanguages)
 	r.Get("/v1/me/identity", h.identity)
 	r.Get("/v1/me/mfa", h.mfa)
 	r.Post("/v1/me/mfa/totp/enroll", h.mfaEnroll)
@@ -102,6 +103,27 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.OK(w, profile)
+}
+
+// GET /v1/me/reading-languages — préférences de langue résolues par le paquet
+// language : déclarées, détectées et effectives. Utilisé par les réglages pour
+// rendre visibles les langues inférées sans dupliquer la règle côté front.
+func (h *Handler) readingLanguages(w http.ResponseWriter, r *http.Request) {
+	userID, _ := middleware.UserID(r.Context())
+	if userID == "" {
+		response.Unauthorized(w, "Authentification requise")
+		return
+	}
+	prefs, err := h.svc.ReadingLanguages(r.Context(), userID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			response.NotFound(w, "Utilisateur introuvable")
+			return
+		}
+		response.Internal(w)
+		return
+	}
+	response.OK(w, prefs)
 }
 
 // GET /v1/me/entitlements — droits du compte pour les gates front (TTS,
@@ -526,6 +548,7 @@ func (h *Handler) onboardingComplete(w http.ResponseWriter, r *http.Request) {
 		Gender           string   `json:"gender"`
 		AgeRange         string   `json:"ageRange"`
 		Pronouns         string   `json:"pronouns"`
+		ReadingLanguages []string `json:"readingLanguages"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		response.BadRequest(w, "JSON invalide")
@@ -535,6 +558,7 @@ func (h *Handler) onboardingComplete(w http.ResponseWriter, r *http.Request) {
 		Interests: in.Interests, Subtopics: in.Subtopics, OnboardingText: in.OnboardingText,
 		MutedWords: in.MutedWords, CreatorsToFollow: in.CreatorsToFollow,
 		Gender: in.Gender, AgeRange: in.AgeRange, Pronouns: in.Pronouns,
+		ReadingLanguages: in.ReadingLanguages,
 	}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			response.NotFound(w, "Utilisateur introuvable")

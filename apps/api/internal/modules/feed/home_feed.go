@@ -15,6 +15,7 @@ import (
 
 	"github.com/qoefi/api/internal/abuse"
 	"github.com/qoefi/api/internal/eligibility"
+	"github.com/qoefi/api/internal/language/resolver"
 	"github.com/qoefi/api/internal/modules/posts"
 )
 
@@ -51,6 +52,10 @@ type HomeFeedResult struct {
 	// FollowingHidden liste les auteurs suivis masqués du flux Suivis
 	// (TOUJOURS un tableau, jamais null — même contrat que les autres listes).
 	FollowingHidden []HiddenAuthor `json:"followingHidden"`
+	// DiscoveryLanguages est la liste explicite qui filtre Explorer et
+	// Recommandé (jamais les Suivis). Le front s'en sert pour rendre le filtre
+	// visible au lieu de laisser un flux inexplicablement vide.
+	DiscoveryLanguages []string `json:"discoveryLanguages"`
 }
 
 // queryIDs exécute une requête SELECT id et renvoie les ids ordonnés.
@@ -100,15 +105,16 @@ func thoughtEligibility(viewerParam string, requirePublic, languageFilter bool) 
 // HomeFeed construit le bundle de la home lecteur (parité home/page.tsx).
 func (s *Service) HomeFeed(ctx context.Context, userID string) (HomeFeedResult, error) {
 	res := HomeFeedResult{
-		FollowedCreators: []HydratePublisher{},
-		FollowedUserIDs:  []string{},
-		Following:        HomeFeedGroup{Articles: []HydrateArticle{}, Thoughts: []posts.FeedSlice{}},
-		Discover:         HomeFeedGroup{Articles: []HydrateArticle{}, Thoughts: []posts.FeedSlice{}},
-		Recommended:      HomeFeedGroup{Articles: []HydrateArticle{}, Thoughts: []posts.FeedSlice{}},
-		Bookmarks:        []HydrateArticle{},
-		ActivityData:     make([]int, 7),
-		MutedWords:       []string{},
-		FollowingHidden:  []HiddenAuthor{},
+		FollowedCreators:   []HydratePublisher{},
+		FollowedUserIDs:    []string{},
+		Following:          HomeFeedGroup{Articles: []HydrateArticle{}, Thoughts: []posts.FeedSlice{}},
+		Discover:           HomeFeedGroup{Articles: []HydrateArticle{}, Thoughts: []posts.FeedSlice{}},
+		Recommended:        HomeFeedGroup{Articles: []HydrateArticle{}, Thoughts: []posts.FeedSlice{}},
+		Bookmarks:          []HydrateArticle{},
+		ActivityData:       make([]int, 7),
+		MutedWords:         []string{},
+		FollowingHidden:    []HiddenAuthor{},
+		DiscoveryLanguages: []string{},
 	}
 	if userID == "" {
 		// Anonyme : pas de Suivis ni de bibliothèque ; Explorer + Recommandé restent.
@@ -127,6 +133,11 @@ func (s *Service) HomeFeed(ctx context.Context, userID string) (HomeFeedResult, 
 		return res, err
 	}
 	res.FollowedUserIDs = followedUserIDs
+	// Le filtre de découverte est explicite (readingLanguages uniquement).
+	// Une panne de résolution laisse le flux intact : fail-open.
+	if prefs, langErr := resolver.Resolve(ctx, s.pool, userID); langErr == nil {
+		res.DiscoveryLanguages = prefs.Filtering()
+	}
 	// Contrat JSON : followedCreators/followedUserIds sont TOUJOURS des
 	// tableaux (jamais null) — l'appelant fait .map(...), .length et
 	// .includes(...) sur ces champs.

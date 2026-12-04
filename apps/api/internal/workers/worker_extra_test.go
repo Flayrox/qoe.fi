@@ -493,6 +493,21 @@ func newMeiliServer(t *testing.T, primaryOK bool) (*httptest.Server, *meilisearc
 	return srv, m
 }
 
+// Le filtre de langue dépend d'un attribut filtrable : l'oublier dans le
+// Setup rendrait la recherche silencieusement non filtrée.
+func TestSearch_FilterableAttributesIncludeLanguage(t *testing.T) {
+	found := false
+	for _, attr := range searchFilterableAttributes {
+		if attr == "language" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("language absent des attributs filtrables : %v", searchFilterableAttributes)
+	}
+}
+
 func TestSearch_Setup_CreatesIndexWhenMissing(t *testing.T) {
 	srv, mock := newMeiliServer(t, false)
 	t.Setenv("MEILISEARCH_HOST", srv.URL)
@@ -559,7 +574,7 @@ func TestSearch_ReindexAll_BackfillsArticles(t *testing.T) {
 func TestSearchDocMap_IncludesTenantMetadata(t *testing.T) {
 	doc := searchDocMap(
 		"art_1", "Titre", "<p>corps</p>", "titre", []string{"titre"},
-		"author_1", pgtype.Text{String: "cat_1", Valid: true}, "pub_1", true, false,
+		"author_1", pgtype.Text{String: "cat_1", Valid: true}, "pub_1", true, false, "fr-FR",
 		pgtype.Text{String: "https://cdn.test/cover.jpg", Valid: true}, 7,
 		pgtype.Text{}, pgtype.Text{},
 		time.UnixMilli(1000), time.UnixMilli(2000),
@@ -572,6 +587,23 @@ func TestSearchDocMap_IncludesTenantMetadata(t *testing.T) {
 	}
 	if doc["categoryId"] != "cat_1" {
 		t.Fatalf("categoryId = %v", doc["categoryId"])
+	}
+	if doc["language"] != "fr" {
+		t.Fatalf("language = %v, attendu fr (sous-étiquette)", doc["language"])
+	}
+}
+
+// Une langue inconnue ne doit pas créer de champ : le filtre Meilisearch
+// conserve les documents sans `language` (fail-open).
+func TestSearchDocMap_OmitsUnknownLanguage(t *testing.T) {
+	doc := searchDocMap(
+		"art_1", "Titre", "<p>corps</p>", "titre", []string{"titre"},
+		"author_1", pgtype.Text{}, "pub_1", true, false, "",
+		pgtype.Text{}, 7, pgtype.Text{}, pgtype.Text{},
+		time.UnixMilli(1000), time.UnixMilli(2000),
+	)
+	if _, ok := doc["language"]; ok {
+		t.Fatalf("language ne doit pas être indexé pour une langue inconnue : %v", doc["language"])
 	}
 }
 

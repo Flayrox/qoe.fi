@@ -1,48 +1,32 @@
 package users
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 )
 
-func TestNormalizeReadingLanguages(t *testing.T) {
-	got, err := normalizeReadingLanguages([]string{" FR ", "en-US", "fr", "", "PT_br"})
+func TestNormalizeReadingLanguagesUsesDomainRules(t *testing.T) {
+	got, err := normalizeReadingLanguages([]string{" FR ", "fr-CA", "", "en_us"})
 	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+		t.Fatalf("normalizeReadingLanguages: %v", err)
 	}
-	want := []string{"fr", "en-us", "pt-br"}
-	if !reflect.DeepEqual(got, want) {
+	if want := []string{"fr", "fr-ca", "en-us"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 
-	if _, err := normalizeReadingLanguages([]string{"invalid!lang"}); err == nil {
-		t.Fatal("expected error for invalid language code")
+	_, err = normalizeReadingLanguages([]string{"pas une langue"})
+	var validation ValidationError
+	if !errors.As(err, &validation) {
+		t.Fatalf("code invalide : attendu ValidationError, obtenu %T (%v)", err, err)
 	}
 
-	tooMany := []string{"fr", "en", "es", "de", "it", "pt", "nl", "sv", "no", "da", "fi"}
-	if _, err := normalizeReadingLanguages(tooMany); err == nil {
-		t.Fatal("expected error for >10 reading languages")
+	tooMany := make([]string, 0, 11)
+	for _, code := range []string{"fr", "en", "es", "de", "it", "pt", "nl", "ja", "ko", "zh", "ru"} {
+		tooMany = append(tooMany, code)
 	}
-}
-
-func TestMergeReadingLanguages(t *testing.T) {
-	// Sans readingLanguages explicites : repli sur languageCode + inférées
-	got := mergeReadingLanguages(nil, "fr-FR", []string{"en", "fr", "es"})
-	want := []string{"fr-fr", "en", "es"}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %v, want %v", got, want)
-	}
-
-	// Avec readingLanguages explicites : ignore languageCode, fusionne avec inférées
-	got = mergeReadingLanguages([]string{"en", "de"}, "fr", []string{"de", "ja"})
-	want = []string{"en", "de", "ja"}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %v, want %v", got, want)
-	}
-
-	// Aucune langue connue → tranche vide
-	got = mergeReadingLanguages(nil, "", nil)
-	if len(got) != 0 {
-		t.Fatalf("expected empty slice, got %v", got)
+	_, err = normalizeReadingLanguages(tooMany)
+	if !errors.As(err, &validation) {
+		t.Fatalf("trop de langues : attendu ValidationError, obtenu %T (%v)", err, err)
 	}
 }

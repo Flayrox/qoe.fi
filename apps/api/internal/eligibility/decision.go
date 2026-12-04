@@ -25,6 +25,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/qoefi/api/internal/language"
 )
 
 // ErrUnknownSurface est renvoyé pour une surface non répertoriée.
@@ -127,10 +129,9 @@ type Candidate struct {
 	// Language est la langue du contenu (code BCP-47, vide si inconnue).
 	// C'est un instantané pris à l'écriture, jamais une devinette au rendu.
 	Language string
-	// ViewerLanguage est la langue déclarée du lecteur (vide si inconnue).
-	ViewerLanguage string
-	// ViewerLanguages est l'ensemble des langues lues par le lecteur (déclarées
-	// + inférées). Fusionné avec ViewerLanguage pour la rétrocompatibilité.
+	// ViewerLanguages est la liste explicite des langues de lecture du lecteur
+	// (`User."readingLanguages"`). C'est la seule source du filtre : la langue
+	// de profil et les langues inférées ne retirent jamais de contenu.
 	ViewerLanguages []string
 	LikeCount       int
 	ReplyCount      int
@@ -284,7 +285,7 @@ func Decide(surface Surface, c Candidate, w Weights, now time.Time) Decision {
 	// abonnement, un profil ou un fil se lisent dans la langue de leur auteur.
 	// Une langue absente d'un côté ou de l'autre ne masque jamais : le filtre
 	// est fail-open, jamais une devinette.
-	if isRecommendationSurface(surface) && languageExcluded(c.Language, c.ViewerLanguage, c.ViewerLanguages) {
+	if isRecommendationSurface(surface) && language.Excluded(c.Language, c.ViewerLanguages) {
 		return reject(ReasonOtherLanguage)
 	}
 
@@ -371,59 +372,6 @@ func isFeedSurface(surface Surface) bool {
 // choisis. C'est le seul périmètre du filtre de langue.
 func isRecommendationSurface(surface Surface) bool {
 	return surface == SurfaceDiscover || surface == SurfaceRecommended
-}
-
-// baseLanguage réduit un code BCP-47 à sa sous-étiquette principale : `fr-FR`
-// et `fr` désignent la même langue pour ce filtre. Une valeur vide reste vide.
-func baseLanguage(raw string) string {
-	code := strings.ToLower(strings.TrimSpace(raw))
-	if i := strings.IndexAny(code, "-_"); i >= 0 {
-		code = code[:i]
-	}
-	return code
-}
-
-// LanguageMatches indique si la langue d'un contenu appartient à l'ensemble
-// fourni. `known` vaut false quand la langue du contenu est vide ; `matched`
-// n'a de sens que si `known` est vrai. Sert au filtre d'éligibilité et au
-// classement du feed, pour ne pas dupliquer la comparaison BCP-47.
-func LanguageMatches(content string, languages []string) (known, matched bool) {
-	c := baseLanguage(content)
-	if c == "" {
-		return false, false
-	}
-	for _, raw := range languages {
-		if baseLanguage(raw) == c {
-			return true, true
-		}
-	}
-	return true, false
-}
-
-// languageExcluded vérifie si la langue d'un contenu est absente de l'union
-// des langues du lecteur (ViewerLanguage + ViewerLanguages). Fail-open si la
-// langue du contenu ou les préférences du lecteur sont vides.
-func languageExcluded(content, viewerLanguage string, viewerLanguages []string) bool {
-	c := baseLanguage(content)
-	if c == "" {
-		return false
-	}
-	hasViewerLang := false
-	if v := baseLanguage(viewerLanguage); v != "" {
-		hasViewerLang = true
-		if c == v {
-			return false
-		}
-	}
-	for _, raw := range viewerLanguages {
-		if v := baseLanguage(raw); v != "" {
-			hasViewerLang = true
-			if c == v {
-				return false
-			}
-		}
-	}
-	return hasViewerLang
 }
 
 // score calcule le score transparent d'un candidat. Les poids sont normalisés

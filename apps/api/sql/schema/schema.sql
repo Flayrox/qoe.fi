@@ -3007,7 +3007,16 @@ CREATE UNIQUE INDEX "SubscriptionGrant_stripe_subscription_key"
     WHERE "grantedBy" = 'stripe';
 
 
--- Functions: visibility and mute predicates
+-- Functions: visibility, mute and language predicates
+CREATE OR REPLACE FUNCTION language_base(value TEXT)
+RETURNS TEXT
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $$
+  SELECT lower(split_part(replace(btrim(coalesce(value, '')), '_', '-'), '-', 1));
+$$;
+
 CREATE OR REPLACE FUNCTION is_blocked_bidirectional(user_a UUID, user_b UUID)
 RETURNS boolean
 LANGUAGE sql

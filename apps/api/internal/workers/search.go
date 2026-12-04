@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/meilisearch/meilisearch-go"
 	db "github.com/qoefi/api/internal/database"
+	"github.com/qoefi/api/internal/language"
 	"github.com/qoefi/api/internal/queue"
 	"github.com/qoefi/api/internal/resilience"
 )
@@ -30,7 +31,7 @@ const searchIndex = "articles"
 // Elle est réappliquée à chaque Setup : un index existant ne doit pas perdre
 // categoryId/authorId quand on réécrit les attributs filtrables.
 var searchFilterableAttributes = []string{
-	"authorId", "categoryId", "isPremium", "published", "publisherId",
+	"authorId", "categoryId", "isPremium", "published", "publisherId", "language",
 }
 
 // documentSyncer est la surface minimale de Meilisearch utilisée par le
@@ -274,7 +275,8 @@ func (s *SearchWorker) HandleSearchSync(ctx context.Context, t *asynq.Task) erro
 	doc := searchDocMap(article.ID, article.Title, article.Content, article.Slug,
 		appendVariantSlugs(article.Slug, variantSlugs),
 		uuidStr(article.AuthorId), article.CategoryId, article.PublisherId,
-		article.Published, article.IsPremium, article.ImageUrl, article.ReadingTime,
+		article.Published, article.IsPremium, article.Language,
+		article.ImageUrl, article.ReadingTime,
 		article.SeoTitle, article.SeoDescription,
 		article.CreatedAt.Time, article.UpdatedAt.Time)
 	if err := s.breaker().Execute(ctx, func(callCtx context.Context) error {
@@ -325,7 +327,7 @@ func (s *SearchWorker) ReindexAll(ctx context.Context) (total, upserted int, err
 	rows, err := s.pool.Query(ctx, `
 		SELECT a.id, a.title, a.content, a.slug,
 		       a."authorId"::text, a."categoryId", a."publisherId",
-		       a.published, a."isPremium", a."imageUrl", a."readingTime",
+		       a.published, a."isPremium", a."language", a."imageUrl", a."readingTime",
 		       a."seoTitle", a."seoDescription",
 		       a."createdAt", a."updatedAt",
 		       COALESCE(array_agg(s.slug) FILTER (WHERE s.slug IS NOT NULL), ARRAY[]::text[]) AS variant_slugs
@@ -347,6 +349,7 @@ func (s *SearchWorker) ReindexAll(ctx context.Context) (total, upserted int, err
 		PublisherID    string
 		Published      bool
 		IsPremium      bool
+		Language       string
 		ImageURL       pgtype.Text
 		ReadingTime    int32
 		SeoTitle       pgtype.Text
@@ -359,7 +362,7 @@ func (s *SearchWorker) ReindexAll(ctx context.Context) (total, upserted int, err
 	for rows.Next() {
 		var r row
 		if err := rows.Scan(&r.ID, &r.Title, &r.Content, &r.Slug, &r.AuthorID,
-			&r.CategoryID, &r.PublisherID, &r.Published, &r.IsPremium,
+			&r.CategoryID, &r.PublisherID, &r.Published, &r.IsPremium, &r.Language,
 			&r.ImageURL, &r.ReadingTime, &r.SeoTitle, &r.SeoDescription,
 			&r.CreatedAt, &r.UpdatedAt, &r.VariantSlugs); err != nil {
 			return 0, 0, fmt.Errorf("scan article: %w", err)
@@ -367,7 +370,7 @@ func (s *SearchWorker) ReindexAll(ctx context.Context) (total, upserted int, err
 		total++
 		slugs := appendVariantSlugs(r.Slug, r.VariantSlugs)
 		docs = append(docs, searchDocMap(r.ID, r.Title, r.Content, r.Slug, slugs,
-			r.AuthorID, r.CategoryID, r.PublisherID, r.Published, r.IsPremium,
+			r.AuthorID, r.CategoryID, r.PublisherID, r.Published, r.IsPremium, r.Language,
 			r.ImageURL, r.ReadingTime, r.SeoTitle, r.SeoDescription,
 			r.CreatedAt, r.UpdatedAt))
 	}
@@ -397,11 +400,11 @@ func (s *SearchWorker) ReindexAll(ctx context.Context) (total, upserted int, err
 // Meilisearch (utilisée par le sync incrémental et le backfill).
 func searchDocMap(id, title, content, slug string, slugs []string,
 	authorID string, categoryID pgtype.Text,
-	publisherID string, published, isPremium bool,
+	publisherID string, published, isPremium bool, rawLanguage string,
 	imageURL pgtype.Text, readingTime int32,
 	seoTitle, seoDescription pgtype.Text,
 	createdAt, updatedAt time.Time) map[string]any {
-	return map[string]any{
+	doc := map[string]any{
 		"id":             id,
 		"title":          title,
 		"content":        content,
@@ -419,6 +422,12 @@ func searchDocMap(id, title, content, slug string, slugs []string,
 		"createdAt":      createdAt.UnixMilli(),
 		"updatedAt":      updatedAt.UnixMilli(),
 	}
+	// Champ absent = langue inconnue : le filtre Meilisearch le garde via
+	// `language NOT EXISTS` (fail-open). On n'indexe que la sous-étiquette.
+	if lang := language.Base(rawLanguage); lang != "" {
+		doc["language"] = lang
+	}
+	return doc
 }
 
 // appendVariantSlugs agrège le slug canonique + les variantes par auteur

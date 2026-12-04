@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/pgvector/pgvector-go"
 	"github.com/qoefi/api/internal/eligibility"
+	"github.com/qoefi/api/internal/language"
 )
 
 // articleCandidate est un article brut extrait pour le reranking. tags sert à
@@ -692,7 +693,7 @@ func (s *Service) fetchEngineArticles(ctx context.Context, vec *pgvector.Vector,
 		  AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())
 		  AND NOT is_blocked_bidirectional($3, a."authorId")
 		  AND NOT is_muted_by($3, a."authorId")
-		  AND NOT contains_muted_word($3, COALESCE(a.title, '') || ' ' || COALESCE(a.content, ''))`+eligibility.LanguagePredicate("a", "$3")+`
+		  AND NOT contains_muted_word($3, COALESCE(a.title, '') || ' ' || COALESCE(a.content, ''))`+language.Predicate("a", "$3")+`
 		  AND (
 		    COALESCE((SELECT us."profileVisibility"
 		              FROM "Publisher" p
@@ -785,7 +786,7 @@ func (s *Service) fetchEngineThoughts(ctx context.Context, vec *pgvector.Vector,
 		  AND u."isShadowbanned" = false AND u."isSuspended" = false
 		  AND NOT is_blocked_bidirectional($3, p."authorId")
 		  AND NOT is_muted_by($3, p."authorId")
-		  AND NOT contains_muted_word($3, p.content)`+eligibility.LanguagePredicate("p", "$3")+`
+		  AND NOT contains_muted_word($3, p.content)`+language.Predicate("p", "$3")+`
 		  AND (
 		    COALESCE((SELECT us."profileVisibility" FROM "UserSettings" us WHERE us."userId" = u.id), 'PUBLIC') = 'PUBLIC'
 		    OR EXISTS (SELECT 1 FROM "Follows" f WHERE f."readerId"=$3 AND f."publisherId"=u."publisherId")

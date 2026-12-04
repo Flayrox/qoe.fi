@@ -154,10 +154,10 @@ func TestSurfaceEligibility_LanguageRuleAndMetrics(t *testing.T) {
 	q := &surfaceQuerier{
 		candidates: []db.ListEligibilityCandidatesRow{
 			eligibilityRow("meme-langue", func(r *db.ListEligibilityCandidatesRow) {
-				r.Language, r.ViewerLanguage = "fr", "fr-FR"
+				r.Language, r.ViewerLanguages = "fr", []string{"fr-FR"}
 			}),
 			eligibilityRow("autre-langue", func(r *db.ListEligibilityCandidatesRow) {
-				r.Language, r.ViewerLanguage = "en", "fr"
+				r.Language, r.ViewerLanguages = "en", []string{"fr"}
 			}),
 		},
 	}
@@ -192,13 +192,13 @@ func TestSurfaceEligibility_DeclaredReadingLanguagesAreAllAccepted(t *testing.T)
 	q := &surfaceQuerier{
 		candidates: []db.ListEligibilityCandidatesRow{
 			eligibilityRow("fr", func(r *db.ListEligibilityCandidatesRow) {
-				r.Language, r.ViewerLanguage, r.ViewerLanguages = "fr-FR", "fr", []string{"fr", "en"}
+				r.Language, r.ViewerLanguages = "fr-FR", []string{"fr", "en"}
 			}),
 			eligibilityRow("en", func(r *db.ListEligibilityCandidatesRow) {
-				r.Language, r.ViewerLanguage, r.ViewerLanguages = "en-US", "fr", []string{"fr", "en"}
+				r.Language, r.ViewerLanguages = "en-US", []string{"fr", "en"}
 			}),
 			eligibilityRow("es", func(r *db.ListEligibilityCandidatesRow) {
-				r.Language, r.ViewerLanguage, r.ViewerLanguages = "es", "fr", []string{"fr", "en"}
+				r.Language, r.ViewerLanguages = "es", []string{"fr", "en"}
 			}),
 		},
 	}

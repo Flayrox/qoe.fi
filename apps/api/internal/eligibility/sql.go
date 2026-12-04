@@ -11,7 +11,11 @@
 // et 00079. Le viewer est toujours passé en paramètre lié, jamais interpolé.
 package eligibility
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/qoefi/api/internal/language"
+)
 
 // Aliases décrit les alias SQL d'une requête de flux.
 //
@@ -29,6 +33,7 @@ import "fmt"
 //	LanguageFilter : active le filtre de langues de lecture. Réservé aux
 //	              surfaces de découverte/recommandation ; les flux
 //	              d'abonnements, de profil et de fil ne le portent pas.
+//	              Le prédicat est produit par language.Predicate.
 type Aliases struct {
 	Entity         string
 	Authors        []string
@@ -85,34 +90,9 @@ func predicates(a Aliases, contentExpr string) string {
 		out += "\n  AND " + visibilityPredicate(a)
 	}
 	if a.LanguageFilter {
-		out += LanguagePredicate(a.Entity, a.Viewer)
+		out += language.Predicate(a.Entity, a.Viewer)
 	}
 	return out
-}
-
-// LanguagePredicate filtre les contenus dont la langue explicite n'appartient
-// pas aux langues de lecture du lecteur (`User.readingLanguages`).
-//
-// Même sémantique que `Decide` : comparaison sur la sous-étiquette BCP-47
-// (`fr-FR` = `fr`) et fail-open dès que la langue du contenu est inconnue ou
-// que le lecteur n'a déclaré aucune langue. Les langues inférées ne filtrent
-// jamais : elles servent au classement, pas à retirer du contenu.
-//
-// Le prédicat lit la préférence dans la ligne du viewer plutôt que de la
-// passer en paramètre : il s'ajoute aux requêtes existantes sans décaler
-// leurs placeholders, et un viewer NULL (visiteur) reste sans filtre.
-func LanguagePredicate(entity, viewer string) string {
-	return fmt.Sprintf(`
-  AND NOT EXISTS (
-    SELECT 1 FROM "User" v
-    WHERE v.id = %[1]s
-      AND cardinality(v."readingLanguages") > 0
-      AND COALESCE(%[2]s."language", '') <> ''
-      AND lower(split_part(replace(%[2]s."language", '_', '-'), '-', 1)) <> ALL (
-        SELECT lower(split_part(replace(l, '_', '-'), '-', 1))
-        FROM unnest(v."readingLanguages") l
-      )
-  )`, viewer, entity)
 }
 
 // visibilityPredicate reproduit la règle historique : un contenu n'est visible

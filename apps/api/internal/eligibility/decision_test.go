@@ -151,7 +151,7 @@ func TestDecide_LanguageFilterOnlyOnRecommendationSurfaces(t *testing.T) {
 	c := baseCandidate()
 	c.ViewerFollowsAuthor = true
 	c.Language = "en"
-	c.ViewerLanguage = "fr"
+	c.ViewerLanguages = []string{"fr"}
 
 	for _, surface := range []Surface{SurfaceDiscover, SurfaceRecommended} {
 		d := Decide(surface, c, DefaultWeights(), fixedNow)
@@ -172,47 +172,28 @@ func TestDecide_LanguageFilterOnlyOnRecommendationSurfaces(t *testing.T) {
 	}
 }
 
-// Le classement du feed réutilise la même comparaison que la décision : la
-// sous-étiquette BCP-47 et la langue inconnue doivent rester alignées.
-func TestLanguageMatches(t *testing.T) {
-	cases := []struct {
-		content string
-		langs   []string
-		known   bool
-		matched bool
-	}{
-		{content: "", langs: []string{"fr"}, known: false, matched: false},
-		{content: "fr-FR", langs: []string{"fr"}, known: true, matched: true},
-		{content: "en-US", langs: []string{"fr", "en"}, known: true, matched: true},
-		{content: "es", langs: []string{"fr", "en"}, known: true, matched: false},
-		{content: "fr", langs: nil, known: true, matched: false},
-	}
-	for _, tc := range cases {
-		known, matched := LanguageMatches(tc.content, tc.langs)
-		if known != tc.known || matched != tc.matched {
-			t.Fatalf("LanguageMatches(%q, %v) = (%v, %v), attendu (%v, %v)",
-				tc.content, tc.langs, known, matched, tc.known, tc.matched)
-		}
-	}
-}
-
 func TestDecide_LanguageComparisonIsBaseCodeAndFailOpen(t *testing.T) {
 	c := baseCandidate()
 	c.Language = "fr-FR"
-	c.ViewerLanguage = "fr"
+	c.ViewerLanguages = []string{"fr"}
 	if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); !d.Eligible {
 		t.Fatalf("fr-FR et fr désignent la même langue : %+v", d)
 	}
 
 	c.Language = "EN-us"
-	c.ViewerLanguage = "fr"
+	c.ViewerLanguages = []string{"fr"}
 	if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); d.Reason != ReasonOtherLanguage {
 		t.Fatalf("la comparaison doit ignorer la casse : %+v", d)
 	}
 
 	// Langue inconnue d'un côté : aucune conclusion, donc aucune exclusion.
 	for _, pair := range [][2]string{{"", "fr"}, {"en", ""}, {"", ""}} {
-		c.Language, c.ViewerLanguage = pair[0], pair[1]
+		c.Language = pair[0]
+		if pair[1] == "" {
+			c.ViewerLanguages = nil
+		} else {
+			c.ViewerLanguages = []string{pair[1]}
+		}
 		if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); !d.Eligible {
 			t.Fatalf("langue inconnue (%q/%q) : le contenu doit rester éligible, obtenu %+v", pair[0], pair[1], d)
 		}
@@ -238,15 +219,8 @@ func TestDecide_BilingualViewerLanguages(t *testing.T) {
 		t.Fatalf("lecteur bilingue [fr, en] devrait rejeter es : %+v", d)
 	}
 
-	// Union avec ViewerLanguage (rétrocompatibilité)
-	c.ViewerLanguage = "de"
-	c.Language = "de-CH"
-	if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); !d.Eligible {
-		t.Fatalf("l'union ViewerLanguage + ViewerLanguages doit accepter de-CH : %+v", d)
-	}
-
-	// Fail-open quand ViewerLanguages ne contient que des chaînes vides
-	c.ViewerLanguage = ""
+	// Fail-open quand ViewerLanguages ne contient que des chaînes vides : la
+	// langue de profil seule ne filtre jamais.
 	c.ViewerLanguages = []string{"", "  "}
 	c.Language = "ja"
 	if d := Decide(SurfaceDiscover, c, DefaultWeights(), fixedNow); !d.Eligible {

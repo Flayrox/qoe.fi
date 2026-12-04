@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@qoe/supabase/server';
 import { goFetch } from '@qoe/sdk/actions/utils/go-client';
 import { fetchMeProfile } from '@/lib/me';
+import type { ReadingLanguagesDTO } from '@/lib/reading-languages';
 
 // ── Contrats des endpoints Go lecteur ────────────────────────────────────
 interface UserSettingsDTO {
@@ -42,22 +43,33 @@ export interface AccountSettingsData {
   preferences: NotificationPrefs;
   deletionRequest: DeletionRequestDTO | null;
   mutedWords: string[];
+  // Vue calculée par le backend (paquet language) : les réglages affichent
+  // les langues détectées sans réimplémenter la règle côté front.
+  languages: ReadingLanguagesDTO;
 }
 interface DeletionRequestDTO {
   id: string;
   status: string;
   requestedAt: string;
 }
+
 type NotificationPrefs = Record<string, boolean>;
 
 export async function getAccountSettingsAction(): Promise<AccountSettingsData> {
   // Go (backend-of-record, requis en Phase 3) : 5 endpoints parallèles.
-  const [profile, settings, prefs, deletion, muted] = await Promise.all([
+  const [profile, settings, prefs, deletion, muted, languages] = await Promise.all([
     fetchMeProfile(),
     goFetch<UserSettingsDTO>('/v1/settings/preferences'),
     goFetch<{ preferences: NotificationPrefs }>('/v1/notifications/preferences'),
     goFetch<DeletionRequestDTO | null>('/v1/me/account-deletion-request'),
     goFetch<{ words: string[] }>('/v1/me/muted-words'),
+    // Best-effort : une panne de la résolution des langues ne doit pas fermer
+    // toute la page de réglages ; on retombe sur les langues déclarées.
+    goFetch<ReadingLanguagesDTO>('/v1/me/reading-languages').catch(() => ({
+      declared: [],
+      detected: [],
+      effective: [],
+    })),
   ]);
   const rawProfile = profile as typeof profile & { readingLanguages?: string[] };
   return {
@@ -79,6 +91,14 @@ export async function getAccountSettingsAction(): Promise<AccountSettingsData> {
     preferences: prefs.preferences,
     deletionRequest: deletion,
     mutedWords: muted.words,
+    languages: {
+      ...languages,
+      declared: languages.declared.length
+        ? languages.declared
+        : Array.isArray(rawProfile.readingLanguages)
+          ? rawProfile.readingLanguages
+          : [],
+    },
   };
 }
 

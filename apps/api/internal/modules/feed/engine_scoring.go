@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/qoefi/api/internal/eligibility"
+	"github.com/qoefi/api/internal/language"
 )
 
 // computeCircadianFit calcule le fit gaussien de la durée de lecture par rapport
@@ -40,23 +40,14 @@ func pickExplorationRatio(signals int, coldRatio, warmRatio float64, minSignals 
 	return warmRatio
 }
 
-// languageAffinity module le score d'un candidat selon les langues de lecture
-// effectives (déclarées ou inférées). Les langues inférées ne retirent jamais
-// de contenu : elles favorisent doucement ce que le lecteur lit déjà. Une
-// langue inconnue ou une absence de préférence laisse le score intact.
-func languageAffinity(content string, preferred []string) float64 {
-	if len(preferred) == 0 {
-		return 1
-	}
-	known, matched := eligibility.LanguageMatches(content, preferred)
-	switch {
-	case !known:
-		return 1
-	case matched:
-		return 1.08
-	default:
-		return 0.92
-	}
+// languageAffinity applique les coefficients du SystemConfig au score d'un
+// candidat. La règle (sous-étiquette, langue inconnue, absence de préférence)
+// vit dans language.Affinity : ce n'est qu'un passe-plat de configuration.
+func (cfg engineConfig) languageAffinity(content string, preferred []string) float64 {
+	return language.Affinity(content, preferred, language.RankingWeights{
+		Boost:   cfg.languageBoost,
+		Penalty: cfg.languagePenalty,
+	})
 }
 
 // mutedOK retourne false si text contient un mot masqué.

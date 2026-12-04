@@ -8,7 +8,7 @@ import (
 	"strconv"
 
 	"github.com/qoefi/api/internal/eligibility"
-	"github.com/qoefi/api/internal/modules/users"
+	"github.com/qoefi/api/internal/language/resolver"
 )
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -83,10 +83,11 @@ func (s *Service) PersonalizedEngine(ctx context.Context, userID string, limit, 
 	// (le filtre explicite est déjà appliqué dans les requêtes de découverte).
 	preferred := []string{}
 	if userID != "" {
-		if langs, langErr := users.EffectiveReadingLanguages(ctx, s.pool, userID); langErr != nil {
+		prefs, langErr := resolver.Resolve(ctx, s.pool, userID)
+		if langErr != nil {
 			log.Printf("[feed] reading languages: %v", langErr)
 		} else {
-			preferred = langs
+			preferred = prefs.Ranking()
 		}
 	}
 	cfMap := s.getCoReadCandidates(ctx, userID, cfg)
@@ -157,7 +158,7 @@ func (s *Service) PersonalizedEngine(ctx context.Context, userID string, limit, 
 		if b, ok := showMoreBoost[a.id]; ok && b > 0 {
 			score *= 1 + cfg.showMoreBoostMul*b
 		}
-		score *= languageAffinity(a.language, preferred)
+		score *= cfg.languageAffinity(a.language, preferred)
 		a.score = score
 	}
 	sort.Slice(articles, func(i, j int) bool { return articles[i].score > articles[j].score })
@@ -191,7 +192,7 @@ func (s *Service) PersonalizedEngine(ctx context.Context, userID string, limit, 
 		if b, ok := showMoreBoost[t.id]; ok && b > 0 {
 			t.score *= 1 + cfg.showMoreBoostMul*b
 		}
-		t.score *= languageAffinity(t.language, preferred)
+		t.score *= cfg.languageAffinity(t.language, preferred)
 	}
 	sort.Slice(thoughts, func(i, j int) bool { return thoughts[i].score > thoughts[j].score })
 

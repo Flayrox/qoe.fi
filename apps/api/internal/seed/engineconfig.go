@@ -1,5 +1,11 @@
 package seed
 
+import (
+	"strconv"
+
+	"github.com/qoefi/api/internal/language"
+)
+
 // ConfigDefault est une SystemConfig par défaut (clé + valeur + description).
 type ConfigDefault struct {
 	Key         string
@@ -14,6 +20,8 @@ type ConfigDefault struct {
 // feed.engineConfig et oauth.defaultSettings). Une clé absente ou invalide
 // retombe de toute façon sur le défaut du code.
 func DefaultEngineConfigs() []ConfigDefault {
+	// Une seule source pour les coefficients de langue : le domaine language.
+	languageWeights := language.DefaultRankingWeights()
 	return []ConfigDefault{
 		// ── POOL de candidats ────────────────────────────────────────────────
 		{"feed.pool_sim", "0.65", "Poids de la similarité vectorielle dans le score du POOL de candidats (avant rerank)."},
@@ -26,6 +34,8 @@ func DefaultEngineConfigs() []ConfigDefault {
 		{"feed.rerank_engagement", "0.15", "Poids de l'engagement (lectures, likes, marque-pages) dans le score final."},
 		{"feed.rerank_circadian_weight", "0.15", "Poids du fit circadien (durée de lecture visée du créneau) dans le score final article."},
 		{"feed.rerank_cf_weight", "0.15", "Poids du filtrage collaboratif (co-lecture) dans le score final article."},
+		{"feed.rank_language_boost", strconv.FormatFloat(languageWeights.Boost, 'f', 2, 64), "Boost appliqué à un contenu dont la langue fait partie des langues lues (défaut ×1,08, bornes 0,5–2)."},
+		{"feed.rank_language_penalty", strconv.FormatFloat(languageWeights.Penalty, 'f', 2, 64), "Facteur appliqué à un contenu dans une langue connue mais non lue (défaut ×0,92, bornes 0,5–2)."},
 		{"feed.thought_cf_weight", "0.10", "Poids du filtrage collaboratif (co-lecture) dans le score final pensée."},
 		{"feed.thought_morning_bonus", "0.10", "Bonus matinal appliqué aux pensées (créneau matinée)."},
 		{"feed.completion_bonus_base", "0.7", "Base du bonus de complétion : score × (base + pente × taux de complétion)."},

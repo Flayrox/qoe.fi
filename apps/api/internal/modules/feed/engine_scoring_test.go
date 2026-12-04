@@ -2,27 +2,17 @@ package feed
 
 import "testing"
 
-// Les langues inférées favorisent ce que le lecteur lit déjà sans jamais
-// retirer du contenu : une langue inconnue ou aucune préférence laisse le
-// score intact.
-func TestLanguageAffinity(t *testing.T) {
-	cases := []struct {
-		name      string
-		content   string
-		preferred []string
-		want      float64
-	}{
-		{name: "aucune préférence", content: "en-US", preferred: nil, want: 1},
-		{name: "langue inconnue", content: "", preferred: []string{"fr"}, want: 1},
-		{name: "sous-étiquette identique", content: "fr-FR", preferred: []string{"fr"}, want: 1.08},
-		{name: "autre langue déclarée", content: "en-US", preferred: []string{"fr", "en"}, want: 1.08},
-		{name: "langue non lue", content: "es", preferred: []string{"fr", "en"}, want: 0.92},
+// Le boost branché sur le moteur utilise les coefficients chargés depuis
+// SystemConfig, pas des constantes cachées.
+func TestEngineConfigLanguageAffinity(t *testing.T) {
+	cfg := engineConfig{languageBoost: 1.2, languagePenalty: 0.8}
+	if got := cfg.languageAffinity("fr-FR", []string{"fr"}); got != 1.2 {
+		t.Fatalf("boost = %v, attendu 1.2", got)
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := languageAffinity(tc.content, tc.preferred); got != tc.want {
-				t.Fatalf("languageAffinity(%q, %v) = %v, attendu %v", tc.content, tc.preferred, got, tc.want)
-			}
-		})
+	if got := cfg.languageAffinity("es", []string{"fr"}); got != 0.8 {
+		t.Fatalf("pénalité = %v, attendu 0.8", got)
+	}
+	if got := cfg.languageAffinity("", []string{"fr"}); got != 1 {
+		t.Fatalf("langue inconnue = %v, attendu 1", got)
 	}
 }

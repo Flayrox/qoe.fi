@@ -74,7 +74,6 @@ func (s *Service) SurfaceEligibility(ctx context.Context, rawSurface, viewerID s
 			ViewerFollowsAuthor: row.ViewerFollowsAuthor,
 			RootArticleID:       row.RootArticleID,
 			Language:            row.Language,
-			ViewerLanguage:      row.ViewerLanguage,
 			ViewerLanguages:     row.ViewerLanguages,
 			LikeCount:           int(row.LikeCount),
 			ReplyCount:          int(row.ReplyCount),

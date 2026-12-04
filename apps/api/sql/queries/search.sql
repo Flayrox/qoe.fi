@@ -1,5 +1,6 @@
 -- name: GetArticleForSearch :one
 SELECT id, title, content, slug, "authorId", "categoryId", "publisherId", published, "isPremium",
+       COALESCE("language", '') AS language,
        "imageUrl", "readingTime",
        "seoTitle", "seoDescription", "createdAt", "updatedAt"
 FROM "Article"
@@ -24,6 +25,12 @@ WHERE p."isDraft" = false
   -- source, le prédicat canonique en base (le propriétaire voyait auparavant
   -- ses propres pensées privées disparaître de sa recherche).
   AND can_view_profile($4, u.id)
+  -- Langues de lecture explicites : tableau vide = fail-open.
+  AND (
+    COALESCE(cardinality($5::text[]), 0) = 0
+    OR COALESCE(p."language", '') = ''
+    OR language_base(p."language") = ANY($5::text[])
+  )
   AND (
     p.content ILIKE '%' || $1 || '%'
     OR EXISTS (SELECT 1 FROM unnest(p.tags) AS tag WHERE tag ILIKE $1)

@@ -45,24 +45,6 @@ func TestLanguageFilter_IsOptIn(t *testing.T) {
 	}
 }
 
-// Même sémantique que Decide : sous-étiquette BCP-47, fail-open sur une langue
-// inconnue ou une absence de préférence déclarée.
-func TestLanguagePredicate_BaseTagAndFailOpen(t *testing.T) {
-	sql := LanguagePredicate("a", "$2")
-	for _, needle := range []string{
-		`v.id = $2`,
-		`cardinality(v."readingLanguages") > 0`,
-		`COALESCE(a."language", '') <> ''`,
-		`lower(split_part(replace(a."language", '_', '-'), '-', 1))`,
-		`FROM unnest(v."readingLanguages") l`,
-		`<> ALL`,
-	} {
-		if !strings.Contains(sql, needle) {
-			t.Fatalf("prédicat de langue incomplet (%q) :\n%s", needle, sql)
-		}
-	}
-}
-
 func TestArticlePredicates_FullLocks(t *testing.T) {
 	sql := ArticlePredicates(Aliases{
 		Entity:        "a",

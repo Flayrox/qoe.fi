@@ -5,6 +5,11 @@ import { t } from '@lingui/core/macro';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@qoe/utils';
 import { Logo } from '../Logo';
+import {
+  hasReadingLanguage,
+  READING_LANGUAGE_OPTIONS,
+  readingLanguageBase,
+} from '../reading-languages';
 import { Button } from '../primitives/button/button';
 import { Input } from '../ui/input';
 import { SafeAvatar } from '../SafeAvatar';
@@ -59,6 +64,7 @@ export interface OnboardingSubmitData {
   gender?: string;
   ageRange?: string;
   pronouns?: string;
+  readingLanguages?: string[];
 }
 
 export interface OnboardingFlowProps {
@@ -134,6 +140,7 @@ export function OnboardingFlow({
   const [gender, setGender] = useState<string | null>(null);
   const [ageRange, setAgeRange] = useState<string | null>(null);
   const [pronouns, setPronouns] = useState('');
+  const [readingLanguages, setReadingLanguages] = useState<string[]>([]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -197,6 +204,14 @@ export function OnboardingFlow({
     );
   };
 
+  const handleToggleReadingLanguage = (code: string) => {
+    const base = readingLanguageBase(code);
+    const selected = hasReadingLanguage(readingLanguages, code);
+    setReadingLanguages((prev) =>
+      selected ? prev.filter((item) => readingLanguageBase(item) !== base) : [...prev, code]
+    );
+  };
+
   const handleNext = () => {
     if (step === 1 && selectedMacroTopics.length < 2) {
       setError(t`Sélectionnez au moins 2 univers pour débuter.`);
@@ -224,6 +239,7 @@ export function OnboardingFlow({
         gender: gender || undefined,
         ageRange: ageRange || undefined,
         pronouns: pronouns.trim() || undefined,
+        readingLanguages: readingLanguages.length ? readingLanguages : undefined,
       });
 
       if (onDone) {
@@ -594,6 +610,36 @@ export function OnboardingFlow({
                       placeholder={t`ex: iel, il/lui, elle, they/them`}
                       className="rounded-xl bg-muted/40 border-border text-xs h-9"
                     />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-sans uppercase tracking-wider font-bold text-muted-foreground block mb-1">
+                      {t`Langues de lecture`}
+                    </label>
+                    <p className="mb-2 text-[11px] text-muted-foreground">
+                      {t`Elles filtrent les découvertes et affinent vos recommandations. Laissez vide pour tout voir.`}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {READING_LANGUAGE_OPTIONS.map((lang) => {
+                        const selected = hasReadingLanguage(readingLanguages, lang.code);
+                        return (
+                          <button
+                            key={lang.code}
+                            type="button"
+                            onClick={() => handleToggleReadingLanguage(lang.code)}
+                            className={cn(
+                              'flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs transition-all',
+                              selected
+                                ? 'border-foreground bg-foreground font-medium text-background'
+                                : 'border-border/60 bg-muted/40 text-muted-foreground hover:text-foreground'
+                            )}
+                          >
+                            {selected && <Check className="h-3 w-3 stroke-[3]" />}
+                            {lang.label()}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               )}

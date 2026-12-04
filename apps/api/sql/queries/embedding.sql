@@ -75,5 +75,12 @@ WHERE a.published = true
   -- Même règle que la recherche lexicale et la lecture : compte privé et
   -- blocage symétrique passent par le prédicat canonique en base.
   AND can_view_profile($3, u.id)
+  -- Langues de lecture explicites : tableau vide = fail-open. Une langue de
+  -- contenu inconnue reste visible (même règle que L49).
+  AND (
+    COALESCE(cardinality($4::text[]), 0) = 0
+    OR COALESCE(a."language", '') = ''
+    OR language_base(a."language") = ANY($4::text[])
+  )
 ORDER BY a."embedding" <=> $1::vector
 LIMIT $2;

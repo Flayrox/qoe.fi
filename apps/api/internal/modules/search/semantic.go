@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/pgvector/pgvector-go"
 	db "github.com/qoefi/api/internal/database"
+	"github.com/qoefi/api/internal/language/resolver"
 	"github.com/qoefi/api/internal/textutil"
 	"github.com/qoefi/api/internal/vectorfeed"
 )
@@ -178,10 +179,20 @@ func (s *SemanticService) Search(ctx context.Context, query string, limit int, v
 	}
 	vec = vectorfeed.Normalize(vec[:dims])
 
+	// Même filtre explicite que la recherche lexicale et Découvrir. Une panne
+	// de résolution laisse la recherche intacte (fail-open) : la langue est un
+	// raffinement, jamais un prérequis.
+	filtering := []string{}
+	if s.pool != nil && viewerID != "" {
+		if prefs, err := resolver.Resolve(ctx, s.pool, viewerID); err == nil {
+			filtering = prefs.Filtering()
+		}
+	}
 	rows, err := s.q.SearchSemanticArticles(ctx, db.SearchSemanticArticlesParams{
 		Column1:  pgvector.NewVector(vec),
 		Limit:    int32(limit),
 		ViewerID: toUUID(viewerID),
+		Column4:  filtering,
 	})
 	if err != nil {
 		return nil, err
@@ -279,11 +290,18 @@ func (s *SemanticService) SearchThoughts(
 
 	// Une ligne de plus que demandé : elle sert uniquement à savoir s'il reste
 	// une page, sans COUNT() supplémentaire.
+	filtering := []string{}
+	if s.pool != nil && viewerID != "" {
+		if prefs, err := resolver.Resolve(ctx, s.pool, viewerID); err == nil {
+			filtering = prefs.Filtering()
+		}
+	}
 	rows, err := s.q.SearchThoughts(ctx, db.SearchThoughtsParams{
 		Column1:  pgtype.Text{String: escapeLikePattern(query), Valid: true},
 		Limit:    int32(limit + 1),
 		Offset:   int32(offset),
 		ViewerID: toUUID(viewerID),
+		Column5:  filtering,
 	})
 	if err != nil {
 		return nil, false, err

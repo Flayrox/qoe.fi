@@ -811,6 +811,9 @@ type OnboardingCompleteInput struct {
 	Gender           string   `json:"gender"`
 	AgeRange         string   `json:"ageRange"`
 	Pronouns         string   `json:"pronouns"`
+	// ReadingLanguages est optionnel : vide = ne remplace pas une valeur déjà
+	// enregistrée depuis les réglages (onboarding repris ou relancé).
+	ReadingLanguages []string `json:"readingLanguages"`
 }
 
 var validGenders = map[string]bool{
@@ -865,6 +868,10 @@ func (s *Service) OnboardingComplete(ctx context.Context, userID string, in Onbo
 	if len(in.MutedWords) > maxMutedWords {
 		return invalid(errTooManyMutedWords.Error())
 	}
+	readingLanguages, err := normalizeReadingLanguages(in.ReadingLanguages)
+	if err != nil {
+		return err
+	}
 	cleanMuted := make([]string, 0, len(in.MutedWords))
 	for _, word := range in.MutedWords {
 		if strings.TrimSpace(word) == "" {
@@ -893,9 +900,13 @@ func (s *Service) OnboardingComplete(ctx context.Context, userID string, in Onbo
 		    gender = COALESCE(NULLIF($1, '')::"Gender", gender),
 		    "ageRange" = COALESCE(NULLIF($2, '')::"AgeRange", "ageRange"),
 		    pronouns = COALESCE(NULLIF($3, ''), pronouns),
+		    "readingLanguages" = CASE
+		      WHEN cardinality($5::text[]) > 0 THEN $5
+		      ELSE "readingLanguages"
+		    END,
 		    "demographicsUpdatedAt" = now(),
 		    "updatedAt" = now()
-		WHERE id = $4`, gender, ageRange, pronouns, toUUID(userID)); err != nil {
+		WHERE id = $4`, gender, ageRange, pronouns, toUUID(userID), readingLanguages); err != nil {
 		return err
 	}
 

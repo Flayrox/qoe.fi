@@ -15,6 +15,12 @@ import { Select } from '@qoe/ui/select';
 import { Switch } from '@qoe/ui/switch';
 import { Tag, TagGroup, TagList } from '@qoe/ui/tag-group';
 import {
+  hasReadingLanguage,
+  READING_LANGUAGE_OPTIONS,
+  readingLanguageBase,
+  readingLanguageLabel,
+} from '@qoe/ui';
+import {
   Accessibility,
   Bell,
   Check,
@@ -72,15 +78,6 @@ export type AccountSettingsData = Awaited<
 
 type SettingsSection =
   'account' | 'subscriptions' | 'notifications' | 'privacy' | 'appearance' | 'data' | 'security';
-
-const READING_LANGUAGE_OPTIONS: ReadonlyArray<{ code: string; label: () => string }> = [
-  { code: 'fr', label: () => t`Français` },
-  { code: 'en', label: () => t`English` },
-  { code: 'es', label: () => t`Español` },
-  { code: 'de', label: () => t`Deutsch` },
-  { code: 'it', label: () => t`Italiano` },
-  { code: 'pt', label: () => t`Português` },
-];
 
 // Libellés résolus au rendu pour suivre la langue active (tableau au module = figé).
 const sections: Array<{ id: SettingsSection; label: () => string; icon: typeof UserRound }> = [
@@ -152,6 +149,7 @@ export default function AccountSettingsPage({
   const [readingLanguages, setReadingLanguages] = useState<string[]>(
     () => initialData?.user.readingLanguages ?? []
   );
+  const [detectedLanguages] = useState<string[]>(() => initialData?.languages?.detected ?? []);
 
   // Mots masqués (section Confidentialité).
   const [mutedWords, setMutedWords] = useState<string[]>(() => initialData?.mutedWords ?? []);
@@ -208,9 +206,12 @@ export default function AccountSettingsPage({
 
   const toggleReadingLanguage = (code: string, selected: boolean) => {
     const previous = readingLanguages;
+    const base = readingLanguageBase(code);
     const next = selected
-      ? Array.from(new Set([...previous, code]))
-      : previous.filter((item) => item !== code);
+      ? hasReadingLanguage(previous, code)
+        ? previous
+        : [...previous, code]
+      : previous.filter((item) => readingLanguageBase(item) !== base);
     setReadingLanguages(next);
     startTransition(async () => {
       try {
@@ -1144,7 +1145,7 @@ export default function AccountSettingsPage({
                     key={lang.code}
                     size="sm"
                     tone="brand"
-                    isSelected={readingLanguages.includes(lang.code)}
+                    isSelected={hasReadingLanguage(readingLanguages, lang.code)}
                     isDisabled={isPending}
                     onChange={(selected) => toggleReadingLanguage(lang.code, selected)}
                     label={lang.label()}
@@ -1152,6 +1153,32 @@ export default function AccountSettingsPage({
                   />
                 ))}
               </div>
+              {detectedLanguages.length > 0 && (
+                <div className="mt-3 rounded-lg border border-border/50 bg-muted/20 p-3">
+                  <p className="text-xs font-medium">{t`Détectées d’après vos lectures récentes`}</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {detectedLanguages.map((code) => {
+                      const selected = hasReadingLanguage(readingLanguages, code);
+                      return (
+                        <Button
+                          key={code}
+                          size="xs"
+                          variant={selected ? 'soft' : 'ghost'}
+                          tone={selected ? 'brand' : 'neutral'}
+                          disabled={isPending}
+                          onClick={() => toggleReadingLanguage(code, !selected)}
+                        >
+                          {selected ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                          {readingLanguageLabel(code)}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                    {t`Elles améliorent le classement de vos découvertes, sans jamais masquer les autres langues.`}
+                  </p>
+                </div>
+              )}
             </div>
           </SettingsPanel>
         )}

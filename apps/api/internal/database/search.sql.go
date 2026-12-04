@@ -13,6 +13,7 @@ import (
 
 const getArticleForSearch = `-- name: GetArticleForSearch :one
 SELECT id, title, content, slug, "authorId", "categoryId", "publisherId", published, "isPremium",
+       COALESCE("language", '') AS language,
        "imageUrl", "readingTime",
        "seoTitle", "seoDescription", "createdAt", "updatedAt"
 FROM "Article"
@@ -29,6 +30,7 @@ type GetArticleForSearchRow struct {
 	PublisherId    string           `json:"publisherId"`
 	Published      bool             `json:"published"`
 	IsPremium      bool             `json:"isPremium"`
+	Language       string           `json:"language"`
 	ImageUrl       pgtype.Text      `json:"imageUrl"`
 	ReadingTime    int32            `json:"readingTime"`
 	SeoTitle       pgtype.Text      `json:"seoTitle"`
@@ -50,6 +52,7 @@ func (q *Queries) GetArticleForSearch(ctx context.Context, id string) (GetArticl
 		&i.PublisherId,
 		&i.Published,
 		&i.IsPremium,
+		&i.Language,
 		&i.ImageUrl,
 		&i.ReadingTime,
 		&i.SeoTitle,
@@ -100,6 +103,12 @@ WHERE p."isDraft" = false
   -- source, le prédicat canonique en base (le propriétaire voyait auparavant
   -- ses propres pensées privées disparaître de sa recherche).
   AND can_view_profile($4, u.id)
+  -- Langues de lecture explicites : tableau vide = fail-open.
+  AND (
+    COALESCE(cardinality($5::text[]), 0) = 0
+    OR COALESCE(p."language", '') = ''
+    OR language_base(p."language") = ANY($5::text[])
+  )
   AND (
     p.content ILIKE '%' || $1 || '%'
     OR EXISTS (SELECT 1 FROM unnest(p.tags) AS tag WHERE tag ILIKE $1)
@@ -113,6 +122,7 @@ type SearchThoughtsParams struct {
 	Limit    int32       `json:"limit"`
 	Offset   int32       `json:"offset"`
 	ViewerID pgtype.UUID `json:"viewer_id"`
+	Column5  []string    `json:"column_5"`
 }
 
 type SearchThoughtsRow struct {
@@ -137,6 +147,7 @@ func (q *Queries) SearchThoughts(ctx context.Context, arg SearchThoughtsParams) 
 		arg.Limit,
 		arg.Offset,
 		arg.ViewerID,
+		arg.Column5,
 	)
 	if err != nil {
 		return nil, err

@@ -65,6 +65,7 @@ describe('loadHomeFeedData (L20b2b2a)', () => {
           mutedWords: ['Spoiler'],
           featuredArticle: null,
           followingHidden: [],
+          discoveryLanguages: ['FR'],
         };
       }
       if (path === '/v1/home/onboarding') {
@@ -78,6 +79,7 @@ describe('loadHomeFeedData (L20b2b2a)', () => {
     expect(data.initialHighlightsCount).toBe(3);
     expect(data.activityData).toEqual([1, 2]);
     expect(data.mutedWords).toEqual(['spoiler']);
+    expect(data.discoveryLanguages).toEqual(['fr']);
     expect(data.onboardingCategories).toHaveLength(1);
   });
 });

@@ -16,6 +16,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/meilisearch/meilisearch-go"
+	"github.com/qoefi/api/internal/language"
+	"github.com/qoefi/api/internal/language/resolver"
 	"github.com/qoefi/api/internal/middleware"
 	"github.com/qoefi/api/internal/modules/articles"
 	"github.com/qoefi/api/internal/response"
@@ -187,6 +189,7 @@ func (h *Handler) searchArticles(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "Curseur de recherche invalide")
 		return
 	}
+	userID, _ := middleware.UserID(r.Context())
 
 	// Filtres optionnels : publication (scope « mine » du Cmd+K studio) et
 	// catégorie (recherche tenant). Les deux se combinent en AND.
@@ -199,12 +202,22 @@ func (h *Handler) searchArticles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req := &meilisearch.SearchRequest{Limit: int64(limit), Offset: int64(offset)}
-	filters := make([]string, 0, 2)
+	filters := make([]string, 0, 3)
 	if pubID != "" {
 		filters = append(filters, "publisherId = '"+escapeSearchFilterValue(pubID)+"'")
 	}
 	if catID != "" {
 		filters = append(filters, "categoryId = '"+escapeSearchFilterValue(catID)+"'")
+	}
+	// La recherche publique est une surface de découverte : mêmes langues
+	// explicites que Découvrir, avec fail-open sur les documents sans langue.
+	// Le scope « mine » (publisherId) garde tout : on cherche dans SES contenus.
+	if pubID == "" && h.pool != nil && userID != "" {
+		if prefs, langErr := resolver.Resolve(r.Context(), h.pool, userID); langErr != nil {
+			log.Printf("[search] reading languages: %v", langErr)
+		} else if filter := language.SearchFilter("language", prefs.Filtering()); filter != "" {
+			filters = append(filters, filter)
+		}
 	}
 	if len(filters) > 0 {
 		req.Filter = strings.Join(filters, " AND ")
@@ -226,7 +239,6 @@ func (h *Handler) searchArticles(w http.ResponseWriter, r *http.Request) {
 	// les hits sont renvoyés tels quels. Le contenu premium complet n'est servi
 	// que si l'appelant authentifié détient la publication (scope studio) ;
 	// sinon (public, anonyme, ou publication d'un tiers) on retronque.
-	userID, _ := middleware.UserID(r.Context())
 	if !h.ownsPublisher(r.Context(), userID, pubID) {
 		redactPremiumHitContents(hits)
 	}

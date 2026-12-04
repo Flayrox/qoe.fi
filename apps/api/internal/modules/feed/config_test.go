@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/pgvector/pgvector-go"
+	"github.com/qoefi/api/internal/language"
 )
 
 // setCfg écrit une clé SystemConfig (nettoyée après le test).
@@ -39,6 +40,10 @@ func TestLoadEngineConfig_SystemConfigOverrides(t *testing.T) {
 	if cfg.adaptK != 0.40 || cfg.adaptFloor != 0.15 || cfg.adaptCeil != 0.85 {
 		t.Fatalf("défauts mix adaptatif inattendus: %+v", cfg)
 	}
+	languageWeights := language.DefaultRankingWeights()
+	if cfg.languageBoost != languageWeights.Boost || cfg.languagePenalty != languageWeights.Penalty {
+		t.Fatalf("défauts langue inattendus: %+v", cfg)
+	}
 
 	setCfg(t, ctx, cfgPoolSim, "0.80")
 	setCfg(t, ctx, cfgRerankSim, "0.50")
@@ -48,6 +53,8 @@ func TestLoadEngineConfig_SystemConfigOverrides(t *testing.T) {
 	setCfg(t, ctx, cfgAdaptFloor, "0.25")
 	setCfg(t, ctx, cfgAdaptCeil, "0.05") // inférieur au floor → on inverse (borne cohérente)
 	setCfg(t, ctx, cfgPoolFresh, "zzz")  // invalide → défaut
+	setCfg(t, ctx, cfgLanguageBoost, "1.25")
+	setCfg(t, ctx, cfgLanguagePenalty, "0.80")
 
 	cfg2 := svc.loadEngineConfig(ctx)
 	if cfg2.poolSim != 0.80 || cfg2.rerankSim != 0.50 || cfg2.mmrLambda != 0.9 || cfg2.mmrDupThreshold != 0.99 {
@@ -55,6 +62,14 @@ func TestLoadEngineConfig_SystemConfigOverrides(t *testing.T) {
 	}
 	if cfg2.poolFresh != 0.15 {
 		t.Fatalf("clé invalide: poolFresh=%v, attendu défaut 0.15", cfg2.poolFresh)
+	}
+	if cfg2.languageBoost != 1.25 || cfg2.languagePenalty != 0.80 {
+		t.Fatalf("surcharge langue inattendue: %+v", cfg2)
+	}
+	setCfg(t, ctx, cfgLanguageBoost, "3") // hors [0.5, 2] → défaut
+	cfg3 := svc.loadEngineConfig(ctx)
+	if cfg3.languageBoost != languageWeights.Boost {
+		t.Fatalf("langue hors bornes: boost=%v, attendu défaut %v", cfg3.languageBoost, languageWeights.Boost)
 	}
 	// Adapt : surcharge + bornes ré-inversées en cohérence (floor 0.05, ceil 0.25).
 	if cfg2.adaptK != 0.6 || cfg2.adaptFloor != 0.05 || cfg2.adaptCeil != 0.25 {

@@ -165,6 +165,13 @@ WHERE a.published = true
   -- Même règle que la recherche lexicale et la lecture : compte privé et
   -- blocage symétrique passent par le prédicat canonique en base.
   AND can_view_profile($3, u.id)
+  -- Langues de lecture explicites : tableau vide = fail-open. Une langue de
+  -- contenu inconnue reste visible (même règle que L49).
+  AND (
+    COALESCE(cardinality($4::text[]), 0) = 0
+    OR COALESCE(a."language", '') = ''
+    OR language_base(a."language") = ANY($4::text[])
+  )
 ORDER BY a."embedding" <=> $1::vector
 LIMIT $2
 `
@@ -173,6 +180,7 @@ type SearchSemanticArticlesParams struct {
 	Column1  pgvector.Vector `json:"column_1"`
 	Limit    int32           `json:"limit"`
 	ViewerID pgtype.UUID     `json:"viewer_id"`
+	Column4  []string        `json:"column_4"`
 }
 
 type SearchSemanticArticlesRow struct {
@@ -195,7 +203,12 @@ type SearchSemanticArticlesRow struct {
 
 // Recherche sémantique plein corpus (ordre par similarité cosinus).
 func (q *Queries) SearchSemanticArticles(ctx context.Context, arg SearchSemanticArticlesParams) ([]SearchSemanticArticlesRow, error) {
-	rows, err := q.db.Query(ctx, searchSemanticArticles, arg.Column1, arg.Limit, arg.ViewerID)
+	rows, err := q.db.Query(ctx, searchSemanticArticles,
+		arg.Column1,
+		arg.Limit,
+		arg.ViewerID,
+		arg.Column4,
+	)
 	if err != nil {
 		return nil, err
 	}

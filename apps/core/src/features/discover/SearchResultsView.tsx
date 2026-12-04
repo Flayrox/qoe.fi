@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { t } from '@lingui/core/macro';
 import {
   ChevronDown,
   FileText,
+  Globe,
   Loader2,
   MessageSquare,
   Sparkles,
@@ -24,6 +25,7 @@ import { Tooltip } from '@qoe/ui/tooltip';
 import { UserIdentity, resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import { getArticleUrl, routes } from '@qoe/config/routes';
 import { ThoughtCard } from '@/components/social/ThoughtCard';
+import { getReadingLanguagesAction } from '@/lib/reading-languages';
 import {
   hasResultsForTab,
   mergeArticlePages,
@@ -45,12 +47,17 @@ export interface SearchResultsViewProps {
   query: string;
   actions?: DiscoverArticleActions;
   isAuthenticated?: boolean;
+  /** Langues déjà résolues côté serveur (vide = chargement client). */
+  discoveryLanguages?: string[];
 }
+
+const NO_LANGUAGES: string[] = [];
 
 export function SearchResultsView({
   query,
   actions: providedActions,
   isAuthenticated,
+  discoveryLanguages = NO_LANGUAGES,
 }: SearchResultsViewProps) {
   const articleOverlay = useArticleOverlay();
   const thoughtOverlay = useThoughtOverlay();
@@ -59,6 +66,21 @@ export function SearchResultsView({
   );
   const actions = providedActions ?? localActions;
   const [activeTab, setActiveTab] = useState<SearchTab>('all');
+  // Le filtre est déjà appliqué par le backend ; ce chargement ne sert qu'à
+  // l'expliquer. Il est donc non bloquant et échoue en silence (fail-open).
+  const [filterLanguages, setFilterLanguages] = useState<string[]>(discoveryLanguages);
+  useEffect(() => {
+    if (discoveryLanguages.length > 0) return;
+    let active = true;
+    getReadingLanguagesAction()
+      .then((codes) => {
+        if (active) setFilterLanguages(codes);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [discoveryLanguages]);
 
   const hasQuery = query.trim().length > 0;
 
@@ -132,6 +154,24 @@ export function SearchResultsView({
 
   return (
     <div className="space-y-4">
+      {/* Le backend filtre les contenus ; on rend le choix visible ici aussi. */}
+      {filterLanguages.length > 0 && (
+        <div className="flex items-start gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground">
+          <Globe className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+          <p className="leading-relaxed">
+            {t`Résultats de contenus limités à ${filterLanguages
+              .map((code) => code.toUpperCase())
+              .join(', ')}.`}{' '}
+            <Link
+              href={routes.feed.settings('appearance')}
+              className="font-medium text-foreground underline"
+            >
+              {t`Modifier mes langues`}
+            </Link>
+          </p>
+        </div>
+      )}
+
       {/* Onglets */}
       <div className="flex items-center gap-1 overflow-x-auto border-b border-border/40 pb-2 no-scrollbar">
         <Button

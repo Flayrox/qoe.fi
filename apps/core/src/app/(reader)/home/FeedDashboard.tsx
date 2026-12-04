@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ReaderPageLayout } from '@/components/layout/ReaderPageLayout';
-import { BookMarked, AlertCircle } from 'lucide-react';
+import { BookMarked, AlertCircle, Globe } from 'lucide-react';
 import {
   toggleFollowCreatorHomeAction as toggleFollowCreatorHome,
   toggleBookmarkArticleHomeAction as toggleBookmarkArticleHome,
@@ -266,6 +267,8 @@ interface FeedDashboardProps {
   /** Auteurs suivis dont les contenus sont masqués du flux Suivis (fiche 06 §9 :
    * jamais de suppression silencieuse — le bandeau ci-dessous les nomme). */
   followingHidden?: HiddenAuthor[];
+  /** Langues explicites qui filtrent Explorer et Recommandé (vide = tout). */
+  discoveryLanguages?: string[];
 }
 
 // 👁️ Wrapper impression module-level : fire-once par item (IntersectionObserver, batché).
@@ -311,6 +314,7 @@ export function FeedDashboard({
   initialCanonicalDocument = null,
   initialSpotlight = null,
   followingHidden = [],
+  discoveryLanguages = [],
 }: FeedDashboardProps) {
   const [activeFeed, setActiveFeed] = useState<string>('recommandation');
   const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(needsOnboarding);
@@ -828,6 +832,25 @@ export function FeedDashboard({
 
         {/* Main Feed Container */}
         <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6 min-w-0">
+          {/* Le filtre de langue est un choix, pas une panne : on le rend
+              visible sur les seules surfaces qu'il concerne. */}
+          {discoveryLanguages.length > 0 &&
+            (activeFeed === 'recommandation' || activeFeed === 'decouvrir') && (
+              <div className="flex items-start gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground">
+                <Globe className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                <p className="leading-relaxed">
+                  {t`Découverte limitée à ${discoveryLanguages
+                    .map((code) => code.toUpperCase())
+                    .join(', ')}.`}{' '}
+                  <Link
+                    href={routes.feed.settings('appearance')}
+                    className="font-medium text-foreground underline"
+                  >
+                    {t`Modifier mes langues`}
+                  </Link>
+                </p>
+              </div>
+            )}
           <AnimatePresence mode="popLayout">
             <motion.div
               key="feed-list"

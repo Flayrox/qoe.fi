@@ -53,7 +53,8 @@ export const routes = {
     ebook: (id: string) => `/library/ebooks/${encodeURIComponent(id)}`,
     billing: () => '/billing',
     pricing: () => '/pricing',
-    settings: () => '/settings',
+    settings: (section?: 'account' | 'privacy' | 'appearance' | 'data' | 'security') =>
+      section ? `/settings/${section}` : '/settings',
     onboarding: () => '/onboarding',
     profile: (
       username: string,
