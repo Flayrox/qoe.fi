@@ -460,6 +460,11 @@ lot par package, une ligne par fichier ou fonction, avec verdict et preuve.
 
 ### Reste à faire
 
+- **Feed multilingue** : la base de dev ne contient que du `fr` et aucun compte
+  n'a de `readingLanguages` ; le filtre et le boost de langue sont testés mais
+  pas observables en conditions réelles. Jeu de données et scénario détaillés
+  dans `docs/CONTENT-GRAPH-PLAN.md`, section « Reste à faire — jeu de données
+  multilingue ».
 - **`apps/admin`** : octrois `SubscriptionGrant` depuis la console, écrans de
   traduction/frontend (CMS volumineux, surtout du rendu).
 - **`apps/studio`** : compilation EPUB ; le monolithe `Editor.tsx` (2 807

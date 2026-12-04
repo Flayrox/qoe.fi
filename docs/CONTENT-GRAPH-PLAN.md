@@ -859,3 +859,28 @@ chemins.
 `TestLanguageAffinity` et `TestLanguageMatches`) ; smoke test réel sur la base
 de dev Hetzner via un outil temporaire supprimé après coup :
 `PersonalizedEngine` rend 5 items sans erreur et `SurfaceEligibility` répond.
+
+## Reste à faire — jeu de données multilingue (2026-12-04)
+
+**Constat.** La base de dev Hetzner est en goose 110 et porte bien
+`Post.language`, `Article.language` et `User.readingLanguages`, mais tout son
+contenu est en `fr` (1 699 posts, 203 articles) et **aucun** des 516 comptes n'a
+de langue de lecture déclarée. Le filtre explicite (L49) et le boost (L50) sont
+donc prouvés par les tests et exécutés sur la base réelle, mais leur effet
+produit n'est pas observable.
+
+**À faire (lot dédié).**
+
+- Ajouter au seed un jeu multilingue minimal : au moins `fr`, `en`, `es`, avec
+  un auteur et des articles/pensées par langue, plus un compte de test avec
+  `readingLanguages`.
+- Vérifier l'existence avant insertion (base partagée), puis rejouer le seed.
+- Scénario attendu : lecteur `fr` → aucun contenu `en`/`es` en Découvrir,
+  Recommandé et Explorer ; lecteur sans préférence → tout ; lecteur avec trois
+  lectures `en` → boost `en` sans retirer `fr`.
+- Preuve : compteurs `qoe_feed_items_total{reason="other_language"}` non nuls
+  et un test d'intégration feed sur base (ou scénario manuel daté).
+
+**Pourquoi plus tard.** Aucune dépendance produit immédiate, mais le seed touche
+la base partagée et demande des fixtures dédiées : lot séparé pour ne pas
+mélanger données et code.
