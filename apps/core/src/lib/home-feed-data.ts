@@ -113,7 +113,9 @@ const mapHydrated = (a: HydrateArticle): ArticleFeedItem =>
     ...a,
   });
 
-const list = <TItem>(v: TItem[] | null | undefined): TItem[] => v ?? [];
+function list<TItem>(v: TItem[] | null | undefined): TItem[] {
+  return v ?? [];
+}
 
 const feedItemDate = (item: FeedItem): Date | string =>
   'createdAt' in item ? item.createdAt : item.post.createdAt;

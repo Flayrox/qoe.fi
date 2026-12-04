@@ -406,7 +406,10 @@ for (const z of ZONES) walk(path.join(ROOT, z), files);
 const findings = [];
 for (const file of files) {
   const src = fs.readFileSync(file, 'utf8');
-  const sf = ts.createSourceFile(file, src, ts.ScriptTarget.ESNext, true, ts.ScriptKind.TSX);
+  // Un `.ts` n'est pas du TSX : forcer TSX faisait d'un `<T>` de type
+  // générique une balise JSX, et le reste du fichier devenait du texte JSX.
+  const scriptKind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sf = ts.createSourceFile(file, src, ts.ScriptTarget.ESNext, true, scriptKind);
   const rel = path.relative(ROOT, file);
   if (EXEMPT_FILES.has(rel)) continue;
   const report = (node, kind) => {
