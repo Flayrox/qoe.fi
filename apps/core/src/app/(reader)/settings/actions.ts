@@ -36,6 +36,7 @@ export interface AccountSettingsData {
     pronouns: string | null;
     role: string;
     createdAt: string;
+    readingLanguages?: string[];
   };
   settings: UserSettingsDTO;
   preferences: NotificationPrefs;
@@ -58,6 +59,7 @@ export async function getAccountSettingsAction(): Promise<AccountSettingsData> {
     goFetch<DeletionRequestDTO | null>('/v1/me/account-deletion-request'),
     goFetch<{ words: string[] }>('/v1/me/muted-words'),
   ]);
+  const rawProfile = profile as typeof profile & { readingLanguages?: string[] };
   return {
     user: {
       id: profile.id,
@@ -69,12 +71,31 @@ export async function getAccountSettingsAction(): Promise<AccountSettingsData> {
       pronouns: profile.pronouns,
       role: profile.role,
       createdAt: profile.createdAt,
+      readingLanguages: Array.isArray(rawProfile.readingLanguages)
+        ? rawProfile.readingLanguages
+        : [],
     },
     settings,
     preferences: prefs.preferences,
     deletionRequest: deletion,
     mutedWords: muted.words,
   };
+}
+
+export async function updateReadingLanguagesAction(readingLanguages: string[]) {
+  const cleaned = Array.from(
+    new Set(
+      readingLanguages
+        .map((code) => code.trim().toLowerCase())
+        .filter((code) => code.length >= 2 && code.length <= 10)
+    )
+  );
+  await goFetch('/v1/me/profile', {
+    method: 'PATCH',
+    body: { readingLanguages: cleaned },
+  });
+  revalidatePath('/settings');
+  return { success: true, readingLanguages: cleaned };
 }
 
 export async function updateAccountProfileAction(input: {

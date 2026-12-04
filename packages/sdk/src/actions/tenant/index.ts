@@ -60,6 +60,115 @@ export const subscribeToNewsletterAction = safeAction<
   { requireAuth: false }
 );
 
+export interface ReaderSubscriptionItem {
+  id: string;
+  publisherId: string;
+  email?: string | null;
+  isActive: boolean;
+  receiveArticles: boolean;
+  createdAt?: string | null;
+  subscribedAt?: string | null;
+  unsubscribedAt?: string | null;
+  publisher?: {
+    id: string;
+    name?: string | null;
+    slug?: string | null;
+    subdomain?: string | null;
+    customDomain?: string | null;
+    logoUrl?: string | null;
+    type?: 'PERSONAL' | 'MEDIA' | string | null;
+  } | null;
+  publisherName?: string | null;
+  publisherSlug?: string | null;
+  publisherSubdomain?: string | null;
+  publisherCustomDomain?: string | null;
+  publisherLogoUrl?: string | null;
+  publisherType?: 'PERSONAL' | 'MEDIA' | string | null;
+}
+
+export interface SubscriptionStatusResult {
+  subscribed: boolean;
+  receiveArticles: boolean;
+  isActive: boolean;
+  subscriptionId?: string | null;
+}
+
+export const listMySubscriptionsAction = safeAction<
+  void,
+  { subscriptions: ReaderSubscriptionItem[] }
+>(
+  async () => {
+    const res = await goFetch<{ subscriptions?: ReaderSubscriptionItem[] }>('/v1/me/subscriptions');
+    return { subscriptions: res.subscriptions ?? [] };
+  },
+  { requireAuth: true }
+);
+
+export const getMySubscriptionStatusAction = safeAction<string, SubscriptionStatusResult>(
+  async (publisherId, user) => {
+    const empty: SubscriptionStatusResult = {
+      subscribed: false,
+      receiveArticles: false,
+      isActive: false,
+      subscriptionId: null,
+    };
+    if (!user || !publisherId?.trim()) {
+      return empty;
+    }
+    try {
+      const res = await goFetch<Partial<SubscriptionStatusResult>>(
+        `/v1/me/subscriptions/status?publisherId=${encodeURIComponent(publisherId.trim())}`
+      );
+      return {
+        subscribed: Boolean(res?.subscribed),
+        receiveArticles: Boolean(res?.receiveArticles),
+        isActive: Boolean(res?.isActive),
+        subscriptionId: res?.subscriptionId ?? null,
+      };
+    } catch {
+      return empty;
+    }
+  },
+  { requireAuth: false }
+);
+
+export const updateMySubscriptionAction = safeAction<
+  { id: string; receiveArticles: boolean; isActive?: boolean },
+  { success: boolean; receiveArticles: boolean; isActive: boolean }
+>(
+  async ({ id, receiveArticles, isActive }) => {
+    const body: { receiveArticles: boolean; isActive?: boolean } = { receiveArticles };
+    if (isActive !== undefined) {
+      body.isActive = isActive;
+    }
+    const res = await goFetch<{
+      success?: boolean;
+      receiveArticles?: boolean;
+      isActive?: boolean;
+    }>(`/v1/me/subscriptions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body,
+    });
+    return {
+      success: res.success ?? true,
+      receiveArticles: res.receiveArticles ?? receiveArticles,
+      isActive: res.isActive ?? isActive ?? true,
+    };
+  },
+  { requireAuth: true }
+);
+
+export const deleteMySubscriptionAction = safeAction<string, { success: boolean }>(
+  async (id) => {
+    const res = await goFetch<{ success?: boolean }>(
+      `/v1/me/subscriptions/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    );
+    return { success: res.success ?? true };
+  },
+  { requireAuth: true }
+);
+
 // detectLocale lit la locale courante côté serveur (cookie/header x-locale).
 // Import dynamique + try/catch : l'action reste utilisable hors contexte de
 // requête (scripts, tests) — défaut fr. Mêmes signaux que getLanguage

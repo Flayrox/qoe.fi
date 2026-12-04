@@ -5,6 +5,10 @@ import { SubscribeForm } from '../SubscribeForm';
 
 const mocks = vi.hoisted(() => ({
   subscribeToNewsletterAction: vi.fn(),
+  getMySubscriptionStatusAction: vi.fn().mockResolvedValue({
+    ok: true,
+    data: { subscribed: false, receiveArticles: false, isActive: false },
+  }),
   getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),
 }));
 
@@ -22,6 +26,7 @@ vi.mock('@lingui/core/macro', () => ({
 
 vi.mock('@qoe/sdk/actions/tenant', () => ({
   subscribeToNewsletterAction: mocks.subscribeToNewsletterAction,
+  getMySubscriptionStatusAction: mocks.getMySubscriptionStatusAction,
 }));
 
 vi.mock('@qoe/supabase/client', () => ({
@@ -44,6 +49,10 @@ const dummyRecs = [
 describe('SubscribeForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.getMySubscriptionStatusAction.mockResolvedValue({
+      ok: true,
+      data: { subscribed: false, receiveArticles: false, isActive: false },
+    });
   });
 
   it('rend le champ email et le bouton d’abonnement pour un visiteur anonyme', () => {
@@ -208,5 +217,76 @@ describe('SubscribeForm', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Adresse email non autorisée');
+  });
+
+  it('affiche le bandeau « Abonné à la newsletter » quand initialSubscribed est true', () => {
+    render(
+      <SubscribeForm
+        publisherId="pub_test_1"
+        userEmail="abonne@qoefi.com"
+        initialSubscribed={true}
+      />
+    );
+
+    expect(screen.getByText(/Abonné à la newsletter/i)).toBeDefined();
+    const manageLink = screen.getByRole('link', { name: /Gérer mes abonnements/i });
+    expect(manageLink.getAttribute('href')).toContain('/settings/subscriptions');
+    expect(screen.queryByRole('button', { name: /S'abonner/i })).toBeNull();
+    expect(mocks.getMySubscriptionStatusAction).not.toHaveBeenCalled();
+  });
+
+  it('interroge le statut d’abonnement pour un lecteur connecté quand initialSubscribed est omis', async () => {
+    mocks.getMySubscriptionStatusAction.mockResolvedValue({
+      ok: true,
+      data: { subscribed: true, receiveArticles: true, isActive: true, subscriptionId: 'sub_1' },
+    });
+
+    render(<SubscribeForm publisherId="pub_test_1" userEmail="abonne@qoefi.com" />);
+
+    await waitFor(() => {
+      expect(mocks.getMySubscriptionStatusAction).toHaveBeenCalledWith('pub_test_1');
+      expect(screen.getByText(/Abonné à la newsletter/i)).toBeDefined();
+    });
+  });
+
+  it('permet de basculer entre la publication principale (Média) et la cible alternative (Auteur)', async () => {
+    mocks.subscribeToNewsletterAction.mockResolvedValue({
+      ok: true,
+      data: { success: true, active: true },
+    });
+
+    render(
+      <SubscribeForm
+        publisherId="pub_media_1"
+        authorName="Le Média"
+        userEmail="abonne@qoefi.com"
+        initialSubscribed={true}
+        alternateTarget={{
+          publisherId: 'pub_author_2',
+          name: 'Alice Martin',
+          type: 'PERSONAL',
+          subscribed: false,
+        }}
+      />
+    );
+
+    // Sur le média, le lecteur est déjà abonné
+    expect(screen.getByText(/Abonné à la newsletter/i)).toBeDefined();
+
+    // Bascule vers l'auteur alternatif (non abonné)
+    const user = userEvent.setup();
+    const authorBtn = screen.getByRole('button', { name: /Alice Martin/i });
+    await user.click(authorBtn);
+
+    expect(screen.queryByText(/Abonné à la newsletter/i)).toBeNull();
+    const oneClickBtn = screen.getByTitle(/S'abonner immédiatement avec abonne@qoefi.com/i);
+    await user.click(oneClickBtn);
+
+    await waitFor(() => {
+      expect(mocks.subscribeToNewsletterAction).toHaveBeenCalledWith({
+        email: 'abonne@qoefi.com',
+        publisherId: 'pub_author_2',
+      });
+    });
   });
 });

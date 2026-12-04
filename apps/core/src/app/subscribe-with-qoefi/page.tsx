@@ -17,6 +17,7 @@
 import { redirect } from 'next/navigation';
 import { t } from '@lingui/core/macro';
 import { getCurrentUser } from '@qoe/auth';
+import { getMySubscriptionStatusAction } from '@qoe/sdk/actions/tenant';
 import { getSubscribePublisherProfile } from './actions';
 import { SubscribeWithQoeFiClient } from './subscribe-client';
 
@@ -75,6 +76,14 @@ export default async function SubscribeWithQoeFiPage({
 
   const profile = await getSubscribePublisherProfile(publisher);
 
+  let alreadySubscribed = false;
+  if (profile?.id) {
+    const statusRes = await getMySubscriptionStatusAction(profile.id);
+    if (statusRes.ok && statusRes.data?.subscribed) {
+      alreadySubscribed = true;
+    }
+  }
+
   return (
     <SubscribeWithQoeFiClient
       email={user.email}
@@ -82,6 +91,7 @@ export default async function SubscribeWithQoeFiPage({
       publisherId={profile?.id ?? null}
       publisherName={profile?.name ?? null}
       returnUrl={returnUrl}
+      alreadySubscribed={alreadySubscribed}
     />
   );
 }

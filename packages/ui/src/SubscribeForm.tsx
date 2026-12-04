@@ -2,7 +2,10 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { t } from '@lingui/core/macro';
-import { subscribeToNewsletterAction } from '@qoe/sdk/actions/tenant';
+import {
+  subscribeToNewsletterAction,
+  getMySubscriptionStatusAction,
+} from '@qoe/sdk/actions/tenant';
 import { createClient } from '@qoe/supabase/client';
 import { getMainAppUrl } from '@qoe/config';
 import { Check, ChevronDown, Mail, Sparkles } from 'lucide-react';
@@ -10,6 +13,13 @@ import { cn } from '@qoe/utils';
 import { Button } from './primitives/button/button';
 import { Input } from './primitives/input/input';
 import { RecommendationModal, type RecommendedPublisher } from './RecommendationModal';
+
+export interface SubscribeAlternateTarget {
+  publisherId: string;
+  name: string;
+  type?: 'PERSONAL' | 'MEDIA';
+  subscribed?: boolean;
+}
 
 export interface SubscribeFormProps {
   publisherId: string;
@@ -25,6 +35,8 @@ export interface SubscribeFormProps {
   disabled?: boolean;
   size?: 'default' | 'compact';
   mainAppUrl?: string;
+  initialSubscribed?: boolean;
+  alternateTarget?: SubscribeAlternateTarget | null;
 }
 
 export function SubscribeForm({
@@ -41,12 +53,37 @@ export function SubscribeForm({
   disabled = false,
   size = 'default',
   mainAppUrl,
+  initialSubscribed,
+  alternateTarget = null,
 }: SubscribeFormProps) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
   const [submittedEmail, setSubmittedEmail] = useState('');
   const [isDirectActive, setIsDirectActive] = useState(false);
   const [showModal, setShowModal] = useState(false);
+
+  // Choix contextuel Média / Auteur (Lot C)
+  const hasAlternate = Boolean(
+    alternateTarget && alternateTarget.publisherId && alternateTarget.publisherId !== publisherId
+  );
+  const [selectedTarget, setSelectedTarget] = useState<'primary' | 'alternate'>('primary');
+  const activeTarget = hasAlternate ? selectedTarget : 'primary';
+  const activePublisherId =
+    activeTarget === 'alternate' && alternateTarget ? alternateTarget.publisherId : publisherId;
+
+  // Statut d'abonnement par publisherId (garde « Déjà abonné »)
+  const [subscribedByPublisher, setSubscribedByPublisher] = useState<Record<string, boolean>>(
+    () => {
+      const initial: Record<string, boolean> = {};
+      if (initialSubscribed !== undefined) {
+        initial[publisherId] = initialSubscribed;
+      }
+      if (alternateTarget?.publisherId && alternateTarget.subscribed !== undefined) {
+        initial[alternateTarget.publisherId] = alternateTarget.subscribed;
+      }
+      return initial;
+    }
+  );
 
   // 1-Click Subscription State
   const [connectedEmail, setConnectedEmail] = useState<string | null>(userEmail ?? null);
@@ -67,8 +104,9 @@ export function SubscribeForm({
 
   const mainApp = mainAppUrl || getMainAppUrl(currentHostname || undefined);
   const qoefiSubscribeUrl = `${mainApp}/subscribe-with-qoefi?publication=${encodeURIComponent(
-    publisherId
+    activePublisherId
   )}${currentUrl ? `&return=${encodeURIComponent(currentUrl)}` : ''}`;
+  const manageSubscriptionsUrl = `${mainApp}/settings/subscriptions`;
 
   // Auto-detect connected user if not passed explicitly as prop
   useEffect(() => {
@@ -100,6 +138,51 @@ export function SubscribeForm({
     };
   }, [userEmail]);
 
+  const activePropSubscribed =
+    activeTarget === 'alternate' && alternateTarget
+      ? alternateTarget.subscribed
+      : initialSubscribed;
+
+  // Vérification du statut d'abonnement pour l'utilisateur connecté
+  useEffect(() => {
+    if (!connectedEmail || activePropSubscribed !== undefined) return;
+    if (!activePublisherId) return;
+    if (subscribedByPublisher[activePublisherId] !== undefined) return;
+
+    let cancelled = false;
+    Promise.resolve(getMySubscriptionStatusAction(activePublisherId))
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.ok && res.data) {
+          setSubscribedByPublisher((prev) => ({
+            ...prev,
+            [activePublisherId]: Boolean(res.data?.subscribed),
+          }));
+        }
+      })
+      .catch(() => {
+        // Repli silencieux : le formulaire reste utilisable.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [connectedEmail, activePublisherId, activePropSubscribed, subscribedByPublisher]);
+
+  const isPrimarySubscribed = subscribedByPublisher[publisherId] ?? initialSubscribed ?? false;
+  const isAlternateSubscribed = alternateTarget?.publisherId
+    ? (subscribedByPublisher[alternateTarget.publisherId] ?? alternateTarget.subscribed ?? false)
+    : false;
+  const isSubscribed = subscribedByPublisher[activePublisherId] ?? activePropSubscribed ?? false;
+
+  const handleSelectTarget = (target: 'primary' | 'alternate') => {
+    if (target === selectedTarget) return;
+    setSelectedTarget(target);
+    setStatus('idle');
+    setMessage('');
+    setIsDropdownOpen(false);
+  };
+
   // Close dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -122,7 +205,7 @@ export function SubscribeForm({
     setMessage('');
     setSubmittedEmail(email);
 
-    const res = await subscribeToNewsletterAction({ email, publisherId });
+    const res = await subscribeToNewsletterAction({ email, publisherId: activePublisherId });
 
     if (res.ok) {
       setStatus('success');
@@ -154,9 +237,44 @@ export function SubscribeForm({
     void executeSubscribe(email);
   }
 
+  const targetSelector =
+    hasAlternate && alternateTarget ? (
+      <div
+        role="group"
+        aria-label={t`Choisir la newsletter`}
+        className="mb-3 inline-flex items-center gap-1 rounded-xl border border-border/60 bg-muted/40 p-1"
+      >
+        <Button
+          type="button"
+          variant={activeTarget === 'primary' ? 'soft' : 'ghost'}
+          tone={activeTarget === 'primary' ? 'brand' : 'neutral'}
+          size="xs"
+          aria-pressed={activeTarget === 'primary'}
+          onClick={() => handleSelectTarget('primary')}
+          className="gap-1.5 cursor-pointer"
+        >
+          {isPrimarySubscribed && <Check className="w-3 h-3 shrink-0" />}
+          <span className="truncate max-w-[160px]">{authorName || t`Publication`}</span>
+        </Button>
+        <Button
+          type="button"
+          variant={activeTarget === 'alternate' ? 'soft' : 'ghost'}
+          tone={activeTarget === 'alternate' ? 'brand' : 'neutral'}
+          size="xs"
+          aria-pressed={activeTarget === 'alternate'}
+          onClick={() => handleSelectTarget('alternate')}
+          className="gap-1.5 cursor-pointer"
+        >
+          {isAlternateSubscribed && <Check className="w-3 h-3 shrink-0" />}
+          <span className="truncate max-w-[160px]">{alternateTarget.name}</span>
+        </Button>
+      </div>
+    ) : null;
+
   if (status === 'success') {
     return (
       <div className={cn('w-full max-w-md mx-auto', className)}>
+        {targetSelector}
         {recommendations.length > 0 && (
           <RecommendationModal
             isOpen={showModal}
@@ -198,11 +316,41 @@ export function SubscribeForm({
     );
   }
 
+  if (isSubscribed) {
+    return (
+      <div className={cn('w-full max-w-md mx-auto font-[family:inherit]', className)}>
+        {targetSelector}
+        <div
+          className={cn(
+            'flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-left',
+            isBrutalist
+              ? 'border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] bg-background'
+              : size === 'compact'
+                ? 'rounded-lg border border-success/25 bg-success/10'
+                : 'rounded-xl border border-success/25 bg-success/10'
+          )}
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold text-success-text">
+            <Check className="w-4 h-4 shrink-0 stroke-[2.5]" />
+            <span>{t`Abonné à la newsletter`}</span>
+          </div>
+          <a
+            href={manageSubscriptionsUrl}
+            className="text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          >
+            {t`Gérer mes abonnements`}
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   // 1-Click Subscription Mode for connected Qoefi user
   const isOneClickMode = Boolean(connectedEmail && !isOtherEmailMode);
 
   return (
     <div className={cn('w-full max-w-md mx-auto font-[family:inherit]', className)}>
+      {targetSelector}
       {isOneClickMode ? (
         <div className="relative" ref={dropdownRef}>
           <div
@@ -360,7 +508,7 @@ export function SubscribeForm({
 
           <form onSubmit={handleFormSubmit} className="flex flex-col gap-2">
             <div className="flex flex-col sm:flex-row gap-2.5">
-              <input type="hidden" name="publisherId" value={publisherId} />
+              <input type="hidden" name="publisherId" value={activePublisherId} />
               <Input
                 type="email"
                 name="email"
@@ -409,7 +557,7 @@ export function SubscribeForm({
         /* Explicit Other Email Input Mode for connected user */
         <form onSubmit={handleFormSubmit} className="flex flex-col gap-2">
           <div className="flex flex-col sm:flex-row gap-2.5">
-            <input type="hidden" name="publisherId" value={publisherId} />
+            <input type="hidden" name="publisherId" value={activePublisherId} />
             <Input
               type="email"
               name="email"

@@ -911,52 +911,64 @@ function ArticleAnnotatorViewInner({
       />
 
       {/* 💌 Inscription Newsletter (adaptée au tenant de l'artiste uniquement) */}
-      {Boolean(article.publisher?.id || article.originPublisher?.id || article.author?.id) && (
-        <div className="my-12 p-6 sm:p-8 rounded-2xl bg-muted/20 dark:bg-card/40 border border-border/30 text-center space-y-4 not-prose shadow-none">
-          <div className="max-w-md mx-auto space-y-2">
-            {(isMedia
-              ? article.publisher?.logoUrl || article.author?.logoUrl
-              : article.author?.logoUrl) && (
-              <div className="mx-auto w-12 h-12 mb-2 flex items-center justify-center">
-                <SafeAvatar
-                  src={
-                    (isMedia
-                      ? article.publisher?.logoUrl || article.author?.logoUrl
-                      : article.author?.logoUrl) || undefined
-                  }
-                  name={authorName}
-                  username={authorHandle}
-                  size={48}
-                  shape={isMedia ? 'squircle' : 'circle'}
-                  type={isMedia ? 'MEDIA' : 'PERSONAL'}
-                  className="mx-auto shadow-xs"
-                />
+      {Boolean(article.publisher?.id || article.originPublisher?.id || article.author?.id) &&
+        (() => {
+          const primaryNewsletterPublisherId =
+            article.publisher?.id || article.originPublisher?.id || article.author?.id || '';
+          const alternateNewsletterTarget =
+            isMedia && writerId && writerId !== primaryNewsletterPublisherId
+              ? {
+                  publisherId: writerId,
+                  name: writerName,
+                  type: 'PERSONAL' as const,
+                }
+              : null;
+          return (
+            <div className="my-12 p-6 sm:p-8 rounded-2xl bg-muted/20 dark:bg-card/40 border border-border/30 text-center space-y-4 not-prose shadow-none">
+              <div className="max-w-md mx-auto space-y-2">
+                {(isMedia
+                  ? article.publisher?.logoUrl || article.author?.logoUrl
+                  : article.author?.logoUrl) && (
+                  <div className="mx-auto w-12 h-12 mb-2 flex items-center justify-center">
+                    <SafeAvatar
+                      src={
+                        (isMedia
+                          ? article.publisher?.logoUrl || article.author?.logoUrl
+                          : article.author?.logoUrl) || undefined
+                      }
+                      name={authorName}
+                      username={authorHandle}
+                      size={48}
+                      shape={isMedia ? 'squircle' : 'circle'}
+                      type={isMedia ? 'MEDIA' : 'PERSONAL'}
+                      className="mx-auto shadow-xs"
+                    />
+                  </div>
+                )}
+                <h4 className="text-lg font-bold text-foreground">
+                  {t`Restez informé des prochains écrits`}
+                </h4>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  {t`Abonnez-vous à la newsletter de ${authorName} pour recevoir ses publications directement par email.`}
+                </p>
               </div>
-            )}
-            <h4 className="text-lg font-bold text-foreground">
-              {t`Restez informé des prochains écrits`}
-            </h4>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              {t`Abonnez-vous à la newsletter de ${authorName} pour recevoir ses publications directement par email.`}
-            </p>
-          </div>
-          <SubscribeForm
-            publisherId={
-              article.publisher?.id || article.originPublisher?.id || article.author?.id || ''
-            }
-            authorName={authorName || undefined}
-            userEmail={user?.email || null}
-            accentColor={
-              initialSource === 'subdomain'
-                ? article.publisher?.accentColor || article.author?.accentColor || undefined
-                : undefined
-            }
-          />
-          <p className="text-[11px] text-muted-foreground/60 pt-1">
-            {t`Gratuit · 1-clic · Sans spam · Désabonnement facile`}
-          </p>
-        </div>
-      )}
+              <SubscribeForm
+                publisherId={primaryNewsletterPublisherId}
+                authorName={authorName || undefined}
+                userEmail={user?.email || null}
+                alternateTarget={alternateNewsletterTarget}
+                accentColor={
+                  initialSource === 'subdomain'
+                    ? article.publisher?.accentColor || article.author?.accentColor || undefined
+                    : undefined
+                }
+              />
+              <p className="text-[11px] text-muted-foreground/60 pt-1">
+                {t`Gratuit · 1-clic · Sans spam · Désabonnement facile`}
+              </p>
+            </div>
+          );
+        })()}
 
       {/* 🧠 À lire aussi — recommandations sémantiques (pgvector) */}
       <SimilarArticlesSection articleId={article.id} />

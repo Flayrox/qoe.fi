@@ -9,6 +9,7 @@ import { routes } from '@qoe/config/routes';
 import { useTheme } from 'next-themes';
 import { Badge } from '@qoe/ui/badge';
 import { Button, buttonClasses } from '@qoe/ui/button';
+import { Checkbox } from '@qoe/ui/checkbox';
 import { Input } from '@qoe/ui/input';
 import { Select } from '@qoe/ui/select';
 import { Switch } from '@qoe/ui/switch';
@@ -20,6 +21,7 @@ import {
   ChevronRight,
   Download,
   FileText,
+  Globe,
   KeyRound,
   LifeBuoy,
   Lock,
@@ -41,6 +43,7 @@ import {
   type ReadingPreferences,
 } from '@/components/providers/ReadingPreferencesProvider';
 import SecuritySettings from './SecuritySettings';
+import { SubscriptionsClient } from './subscriptions/SubscriptionsClient';
 import {
   cancelAccountDeletionAction,
   changeEmailAction,
@@ -51,6 +54,7 @@ import {
   requestAccountDeletionAction,
   toggleMutedWordAction,
   updateAccountSettingsAction,
+  updateReadingLanguagesAction,
   getBlockedUsersAction,
   getMutedUsersAction,
   getFollowRequestsAction,
@@ -66,11 +70,22 @@ export type AccountSettingsData = Awaited<
   ReturnType<typeof import('./actions').getAccountSettingsAction>
 >;
 
-type SettingsSection = 'account' | 'notifications' | 'privacy' | 'appearance' | 'data' | 'security';
+type SettingsSection =
+  'account' | 'subscriptions' | 'notifications' | 'privacy' | 'appearance' | 'data' | 'security';
+
+const READING_LANGUAGE_OPTIONS: ReadonlyArray<{ code: string; label: () => string }> = [
+  { code: 'fr', label: () => t`Français` },
+  { code: 'en', label: () => t`English` },
+  { code: 'es', label: () => t`Español` },
+  { code: 'de', label: () => t`Deutsch` },
+  { code: 'it', label: () => t`Italiano` },
+  { code: 'pt', label: () => t`Português` },
+];
 
 // Libellés résolus au rendu pour suivre la langue active (tableau au module = figé).
 const sections: Array<{ id: SettingsSection; label: () => string; icon: typeof UserRound }> = [
   { id: 'account', label: () => t`Compte`, icon: UserRound },
+  { id: 'subscriptions', label: () => t`Newsletters`, icon: Mail },
   { id: 'notifications', label: () => t`Notifications`, icon: Bell },
   { id: 'privacy', label: () => t`Confidentialité`, icon: Shield },
   { id: 'appearance', label: () => t`Apparence & lecture`, icon: Palette },
@@ -133,6 +148,11 @@ export default function AccountSettingsPage({
 
   const [deletionConfirmation, setDeletionConfirmation] = useState('');
 
+  // Langues de lecture préférées (multi-sélection, Lot C).
+  const [readingLanguages, setReadingLanguages] = useState<string[]>(
+    () => initialData?.user.readingLanguages ?? []
+  );
+
   // Mots masqués (section Confidentialité).
   const [mutedWords, setMutedWords] = useState<string[]>(() => initialData?.mutedWords ?? []);
   const [mutedInput, setMutedInput] = useState('');
@@ -181,6 +201,33 @@ export default function AccountSettingsPage({
       } catch (error) {
         showMessage(
           error instanceof Error ? error.message : t`Impossible d’enregistrer ce réglage.`
+        );
+      }
+    });
+  };
+
+  const toggleReadingLanguage = (code: string, selected: boolean) => {
+    const previous = readingLanguages;
+    const next = selected
+      ? Array.from(new Set([...previous, code]))
+      : previous.filter((item) => item !== code);
+    setReadingLanguages(next);
+    startTransition(async () => {
+      try {
+        const res = await updateReadingLanguagesAction(next);
+        setReadingLanguages(res.readingLanguages);
+        setData((current) =>
+          current
+            ? { ...current, user: { ...current.user, readingLanguages: res.readingLanguages } }
+            : current
+        );
+        showMessage(t`Langues de lecture enregistrées.`);
+      } catch (error) {
+        setReadingLanguages(previous);
+        showMessage(
+          error instanceof Error
+            ? error.message
+            : t`Impossible d'enregistrer vos langues de lecture.`
         );
       }
     });
@@ -452,6 +499,8 @@ export default function AccountSettingsPage({
         )}
 
         {activeSection === 'security' && <SecuritySettings />}
+
+        {activeSection === 'subscriptions' && <SubscriptionsClient />}
 
         {activeSection === 'account' && (
           <SettingsPanel
@@ -1079,6 +1128,31 @@ export default function AccountSettingsPage({
               checked={settings.highContrast}
               onChange={(value) => patchSettings({ highContrast: value })}
             />
+            <div className="rounded-xl border border-border/60 p-4">
+              <div className="flex items-start gap-3">
+                <Globe className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <div>
+                  <h3 className="text-sm font-semibold">{t`Langues de lecture`}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {t`Cochez les langues dans lesquelles vous souhaitez découvrir et lire des publications.`}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {READING_LANGUAGE_OPTIONS.map((lang) => (
+                  <Checkbox
+                    key={lang.code}
+                    size="sm"
+                    tone="brand"
+                    isSelected={readingLanguages.includes(lang.code)}
+                    isDisabled={isPending}
+                    onChange={(selected) => toggleReadingLanguage(lang.code, selected)}
+                    label={lang.label()}
+                    className="w-full rounded-lg border border-border/50 px-3 py-2 hover:bg-muted/30"
+                  />
+                ))}
+              </div>
+            </div>
           </SettingsPanel>
         )}
 

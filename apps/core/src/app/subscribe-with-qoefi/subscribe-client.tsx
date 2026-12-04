@@ -12,8 +12,10 @@
 // =====================================================================
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { Check } from 'lucide-react';
 import { subscribeWithQoeFiAction } from './actions';
-import { Button } from '@qoe/ui/button';
+import { Button, buttonClasses } from '@qoe/ui/button';
 import { t } from '@lingui/core/macro';
 
 interface Props {
@@ -22,6 +24,7 @@ interface Props {
   publisherId: string | null;
   publisherName: string | null;
   returnUrl: string | null;
+  alreadySubscribed?: boolean;
 }
 
 function returnOrigin(returnUrl: string | null): string | null {
@@ -39,6 +42,7 @@ export function SubscribeWithQoeFiClient({
   publisherId,
   publisherName,
   returnUrl,
+  alreadySubscribed = false,
 }: Props) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [active, setActive] = useState(false);
@@ -84,6 +88,39 @@ export function SubscribeWithQoeFiClient({
     setCancelled(true);
     notify({ cancelled: true });
   };
+
+  if (alreadySubscribed) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center p-6 text-center">
+        <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-success/15 text-success-text">
+          <Check className="size-5 stroke-[2.5]" />
+        </div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          qoe.fi
+        </p>
+        <h1 className="mt-2 text-xl font-bold">{t`Vous êtes déjà abonné à ${displayName}`}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {t`Votre compte ${email} est déjà inscrit à cette newsletter.`}
+        </p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {returnUrl && (
+            <a
+              href={returnUrl}
+              className={buttonClasses({ variant: 'solid', tone: 'neutral', size: 'md' })}
+            >
+              {t`Retourner sur le site`}
+            </a>
+          )}
+          <Link
+            href="/settings/subscriptions"
+            className={buttonClasses({ variant: 'outline', size: 'md' })}
+          >
+            {t`Gérer mes abonnements`}
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   if (cancelled) {
     return (
