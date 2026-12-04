@@ -5,8 +5,10 @@ import { t } from '@lingui/core/macro';
 import { subscribeToNewsletterAction } from '@qoe/sdk/actions/tenant';
 import { createClient } from '@qoe/supabase/client';
 import { getMainAppUrl } from '@qoe/config';
-import { Check, ChevronDown, Loader2, Mail, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, Mail, Sparkles } from 'lucide-react';
 import { cn } from '@qoe/utils';
+import { Button } from './primitives/button/button';
+import { Input } from './primitives/input/input';
 import { RecommendationModal, type RecommendedPublisher } from './RecommendationModal';
 
 export interface SubscribeFormProps {
@@ -178,17 +180,19 @@ export function SubscribeForm({
             {isDirectActive ? t`Abonnement confirmé !` : t`Plus qu'une étape !`}
           </h4>
           <p className="text-sm text-muted-foreground">{message}</p>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={() => {
               setStatus('idle');
               setIsOtherEmailMode(true);
             }}
-            className="mt-4 text-xs font-semibold hover:underline cursor-pointer"
+            className="mt-4 h-auto px-0 py-0 text-xs font-semibold hover:bg-transparent hover:underline cursor-pointer"
             style={accentColor ? { color: accentColor } : undefined}
           >
             {t`S'abonner avec une autre adresse`}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -211,28 +215,28 @@ export function SubscribeForm({
             }`}
           >
             {/* Primary 1-Click Subscribe Action */}
-            <button
+            <Button
               type="button"
-              disabled={disabled || status === 'loading'}
-              aria-busy={status === 'loading'}
+              variant="solid"
+              tone="neutral"
+              disabled={disabled}
+              loading={status === 'loading'}
               onClick={() => void executeSubscribe(connectedEmail!)}
-              className={`flex-1 min-w-0 font-semibold font-[family:inherit] transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 ${
-                size === 'compact' ? 'h-10 px-3.5 text-xs' : 'h-13 px-5 text-base'
-              } ${
+              className={cn(
+                'flex-1 min-w-0 rounded-none font-semibold font-[family:inherit] gap-2.5 cursor-pointer',
+                size === 'compact' ? 'h-10 px-3.5 text-xs' : 'h-13 px-5 text-base',
                 accentColor
-                  ? 'text-white hover:opacity-95'
-                  : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
-              } ${isBrutalist ? 'uppercase tracking-wider' : ''}`}
+                  ? 'bg-transparent text-white hover:bg-transparent hover:opacity-95'
+                  : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90',
+                isBrutalist && 'uppercase tracking-wider'
+              )}
               style={accentColor ? { backgroundColor: accentColor } : undefined}
               title={t`S'abonner immédiatement avec ${connectedEmail || ''}`}
             >
               {/* Le spinner ne remplace jamais le nom accessible : sans ce
                   texte, le bouton devenait « bouton, vide » pendant l'envoi. */}
               {status === 'loading' ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden />
-                  <span className="sr-only">{t`S'abonner avec ${connectedEmail || ''}`}</span>
-                </>
+                <span className="sr-only">{t`S'abonner avec ${connectedEmail || ''}`}</span>
               ) : (
                 <>
                   <Mail className="w-3.5 h-3.5 shrink-0 opacity-85" />
@@ -244,18 +248,21 @@ export function SubscribeForm({
                   </span>
                 </>
               )}
-            </button>
+            </Button>
 
             {/* Chevron Dropdown Trigger - explicit width and shrink-0 to remain visible */}
-            <button
+            <Button
               type="button"
+              variant="solid"
+              tone="neutral"
               disabled={disabled || status === 'loading'}
               onClick={() => setIsDropdownOpen((prev) => !prev)}
-              className={`shrink-0 w-11 border-l flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 ${
+              className={cn(
+                'shrink-0 w-11 h-auto px-0 rounded-none border-l cursor-pointer',
                 accentColor
-                  ? 'border-white/20 text-white hover:bg-black/10'
+                  ? 'bg-transparent border-white/20 text-white hover:bg-black/10'
                   : 'border-background/20 dark:border-black/20 bg-foreground text-background hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
-              }`}
+              )}
               style={accentColor ? { backgroundColor: accentColor } : undefined}
               title={t`Plus d'options d'inscription`}
               aria-label={t`Options d'inscription`}
@@ -263,18 +270,20 @@ export function SubscribeForm({
               <ChevronDown
                 className={`w-4 h-4 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`}
               />
-            </button>
+            </Button>
           </div>
 
           {/* Sub-button to easily switch to another email */}
           <div className="flex justify-center mt-2">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => setIsOtherEmailMode(true)}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer hover:underline"
+              className="h-auto px-0 py-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground hover:underline cursor-pointer"
             >
               {t`Utiliser une autre adresse email`}
-            </button>
+            </Button>
           </div>
 
           {/* Dropdown Menu */}
@@ -286,34 +295,36 @@ export function SubscribeForm({
                   : 'bg-popover border border-border/60 rounded-xl shadow-xl'
               }`}
             >
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => {
                   setIsDropdownOpen(false);
                   void executeSubscribe(connectedEmail!);
                 }}
-                className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg hover:bg-muted/70 transition-colors text-foreground cursor-pointer"
+                className="w-full h-auto justify-between px-3 py-2 text-xs font-medium rounded-lg hover:bg-muted/70 text-foreground cursor-pointer"
               >
-                <div className="flex flex-col min-w-0 pr-2">
+                <div className="flex flex-col min-w-0 pr-2 text-left">
                   <span className="font-semibold">{t`Utiliser mon compte Qoefi`}</span>
                   <span className="text-muted-foreground truncate">{connectedEmail}</span>
                 </div>
                 <Check className="w-3.5 h-3.5 text-primary shrink-0" />
-              </button>
+              </Button>
 
               <div className="h-px bg-border/40 my-1" />
 
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => {
                   setIsDropdownOpen(false);
                   setIsOtherEmailMode(true);
                 }}
-                className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg hover:bg-muted/70 transition-colors text-muted-foreground hover:text-foreground cursor-pointer"
+                className="w-full h-auto justify-start gap-2 px-3 py-2 text-xs font-medium rounded-lg hover:bg-muted/70 text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <Mail className="w-3.5 h-3.5 shrink-0" />
                 <span>{t`S'abonner avec une autre adresse...`}</span>
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -350,47 +361,47 @@ export function SubscribeForm({
           <form onSubmit={handleFormSubmit} className="flex flex-col gap-2">
             <div className="flex flex-col sm:flex-row gap-2.5">
               <input type="hidden" name="publisherId" value={publisherId} />
-              <input
+              <Input
                 type="email"
                 name="email"
                 required
                 disabled={disabled || status === 'loading'}
                 aria-busy={status === 'loading'}
                 placeholder={placeholder || t`Votre adresse email`}
-                className={`flex-1 text-foreground placeholder:text-muted-foreground/60 outline-none font-[family:inherit] transition-all ${
+                className={cn(
+                  'flex-1 font-[family:inherit] transition-all',
                   size === 'compact'
-                    ? 'h-10 px-3.5 text-sm rounded-lg border border-border bg-background shadow-2xs focus:ring-1 focus:ring-foreground'
+                    ? 'h-10 px-3.5 text-sm rounded-lg border-border shadow-2xs focus-visible:ring-1 focus-visible:ring-foreground focus-visible:border-foreground'
                     : isBrutalist
-                      ? 'h-13 px-4 text-base border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] bg-background text-foreground'
-                      : 'h-13 px-4 text-base rounded-xl border border-input bg-background shadow-xs focus:ring-2 focus:ring-foreground/20'
-                }`}
+                      ? 'h-13 px-4 text-base rounded-none border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] bg-background text-foreground focus-visible:ring-0 focus-visible:border-foreground'
+                      : 'h-13 px-4 text-base rounded-xl border-input shadow-xs focus-visible:ring-2 focus-visible:ring-foreground/20 focus-visible:border-input'
+                )}
               />
-              <button
+              <Button
                 type="submit"
-                disabled={disabled || status === 'loading'}
-                aria-busy={status === 'loading'}
-                className={`font-semibold font-[family:inherit] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 ${
+                variant="solid"
+                tone="neutral"
+                disabled={disabled}
+                loading={status === 'loading'}
+                className={cn(
+                  'font-semibold font-[family:inherit] gap-2 cursor-pointer shrink-0',
                   size === 'compact'
                     ? 'h-10 px-4 text-sm rounded-lg shadow-2xs whitespace-nowrap'
                     : isBrutalist
-                      ? 'h-13 px-7 text-base border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] uppercase tracking-wider'
-                      : 'h-13 px-7 text-base rounded-xl shadow-xs'
-                } ${
+                      ? 'h-13 px-7 text-base rounded-none border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] uppercase tracking-wider'
+                      : 'h-13 px-7 text-base rounded-xl shadow-xs',
                   accentColor
-                    ? 'text-white hover:opacity-95'
+                    ? 'bg-transparent text-white hover:bg-transparent hover:opacity-95'
                     : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
-                }`}
+                )}
                 style={accentColor ? { backgroundColor: accentColor } : undefined}
               >
                 {status === 'loading' ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
-                    <span className="sr-only">{buttonText || t`S'abonner`}</span>
-                  </>
+                  <span className="sr-only">{buttonText || t`S'abonner`}</span>
                 ) : (
                   buttonText || t`S'abonner`
                 )}
-              </button>
+              </Button>
             </div>
           </form>
         </div>
@@ -399,57 +410,59 @@ export function SubscribeForm({
         <form onSubmit={handleFormSubmit} className="flex flex-col gap-2">
           <div className="flex flex-col sm:flex-row gap-2.5">
             <input type="hidden" name="publisherId" value={publisherId} />
-            <input
+            <Input
               type="email"
               name="email"
               required
               disabled={disabled || status === 'loading'}
               autoFocus={isOtherEmailMode}
               placeholder={placeholder || t`Votre adresse email`}
-              className={`flex-1 text-foreground placeholder:text-muted-foreground/60 outline-none transition-all ${
+              className={cn(
+                'flex-1 transition-all',
                 size === 'compact'
-                  ? 'h-10 px-3.5 text-sm rounded-lg border border-border bg-background shadow-2xs focus:ring-1 focus:ring-foreground'
+                  ? 'h-10 px-3.5 text-sm rounded-lg border-border shadow-2xs focus-visible:ring-1 focus-visible:ring-foreground focus-visible:border-foreground'
                   : isBrutalist
-                    ? 'h-13 px-4 text-base border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] bg-background text-foreground'
-                    : 'h-13 px-4 text-base rounded-xl border border-input bg-background shadow-xs focus:ring-2 focus:ring-foreground/20'
-              }`}
+                    ? 'h-13 px-4 text-base rounded-none border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] bg-background text-foreground focus-visible:ring-0 focus-visible:border-foreground'
+                    : 'h-13 px-4 text-base rounded-xl border-input shadow-xs focus-visible:ring-2 focus-visible:ring-foreground/20 focus-visible:border-input'
+              )}
             />
-            <button
+            <Button
               type="submit"
-              disabled={disabled || status === 'loading'}
-              aria-busy={status === 'loading'}
-              className={`font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 ${
+              variant="solid"
+              tone="neutral"
+              disabled={disabled}
+              loading={status === 'loading'}
+              className={cn(
+                'font-semibold gap-2 cursor-pointer shrink-0',
                 size === 'compact'
                   ? 'h-10 px-4 text-sm rounded-lg shadow-2xs whitespace-nowrap'
                   : isBrutalist
-                    ? 'h-13 px-7 text-base border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] uppercase tracking-wider'
-                    : 'h-13 px-7 text-base rounded-xl shadow-xs'
-              } ${
+                    ? 'h-13 px-7 text-base rounded-none border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] uppercase tracking-wider'
+                    : 'h-13 px-7 text-base rounded-xl shadow-xs',
                 accentColor
-                  ? 'text-white hover:opacity-95'
+                  ? 'bg-transparent text-white hover:bg-transparent hover:opacity-95'
                   : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
-              }`}
+              )}
               style={accentColor ? { backgroundColor: accentColor } : undefined}
             >
               {status === 'loading' ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
-                  <span className="sr-only">{buttonText || t`S'abonner`}</span>
-                </>
+                <span className="sr-only">{buttonText || t`S'abonner`}</span>
               ) : (
                 buttonText || t`S'abonner`
               )}
-            </button>
+            </Button>
           </div>
 
           {connectedEmail && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => setIsOtherEmailMode(false)}
-              className="self-center text-xs text-muted-foreground hover:text-foreground transition-colors mt-1 cursor-pointer"
+              className="self-center h-auto px-0 py-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground mt-1 cursor-pointer"
             >
               {t`Revenir à mon compte Qoefi (${connectedEmail})`}
-            </button>
+            </Button>
           )}
         </form>
       )}

@@ -18,6 +18,8 @@ import { Link as LinkIcon, Check, Loader2, Mail, MessageSquare, Maximize2 } from
 import { cn } from '@qoe/utils';
 import { PeopleSection } from './PeopleSection';
 import { SafeImage } from '../../SafeImage';
+import { Button } from '../../primitives/button/button';
+import { Input } from '../../primitives/input/input';
 import { sanitizeArticleHtml } from '../../security/article-html';
 import { subscribeToNewsletterAction } from '@qoe/sdk/actions/tenant';
 import type { TemplatePublisherContext, TemplateTeamMember } from '../schema';
@@ -128,11 +130,14 @@ export function AboutPageContent({
           <h1 className="text-2xl sm:text-3xl md:text-[34px] font-bold tracking-tight text-foreground leading-tight">
             {config.title}
           </h1>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            shape="icon"
+            size="xs"
             onClick={handleCopyLink}
             title="Copier le lien direct"
-            className="opacity-0 group-hover/header:opacity-100 focus:opacity-100 transition-opacity p-1.5 rounded-[6px] hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+            className="opacity-0 group-hover/header:opacity-100 focus:opacity-100 transition-opacity p-1.5 h-auto w-auto rounded-[6px] hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
             aria-label="Copier le lien"
           >
             {isCopied ? (
@@ -140,7 +145,7 @@ export function AboutPageContent({
             ) : (
               <LinkIcon className="w-4 h-4" />
             )}
-          </button>
+          </Button>
         </div>
 
         {publisher.heroText && (
@@ -196,21 +201,23 @@ export function AboutPageContent({
             </div>
           ) : (
             <form onSubmit={handleSubscribeSubmit} className="flex flex-col sm:flex-row gap-2">
-              <input
+              <Input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Votre adresse email..."
                 required
-                className="h-10 flex-1 rounded-[6px] border border-border/60 bg-background px-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-foreground"
+                className="h-10 flex-1 rounded-[6px] border-border/60 bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-foreground focus-visible:border-border/60"
               />
-              <button
+              <Button
                 type="submit"
+                variant="solid"
+                tone="neutral"
                 disabled={isLoading || !email.trim()}
-                className="h-10 px-5 rounded-[6px] bg-foreground text-background text-sm font-medium hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                className="h-10 px-5 rounded-[6px] bg-foreground text-background text-sm font-medium hover:bg-foreground hover:opacity-90 transition-all cursor-pointer shrink-0"
               >
                 {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>S'abonner</span>}
-              </button>
+              </Button>
             </form>
           )}
         </div>
@@ -234,14 +241,17 @@ export function AboutPageContent({
 
             {/* Boutons flottants de survol (Plein écran & Partage) */}
             <div className="absolute top-3 right-3 flex items-center gap-1.5 opacity-0 group-hover/figure:opacity-100 transition-opacity">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                shape="icon"
+                size="xs"
                 onClick={() => setIsZoomed((prev) => !prev)}
                 title={isZoomed ? 'Réduire' : 'Plein écran'}
-                className="p-1.5 rounded-[6px] bg-background/80 hover:bg-background text-foreground shadow-2xs backdrop-blur-xs transition-colors cursor-pointer"
+                className="p-1.5 h-auto w-auto rounded-[6px] bg-background/80 hover:bg-background text-foreground shadow-2xs backdrop-blur-xs transition-colors cursor-pointer"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
-              </button>
+              </Button>
             </div>
           </div>
 

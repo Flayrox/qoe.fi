@@ -17,6 +17,8 @@ import { buildArticlePath, cn } from '@qoe/utils';
 import { resolveAppUrl } from '@qoe/config';
 import { SafeAvatar } from '../../SafeAvatar';
 import { SubscribeForm } from '../../SubscribeForm';
+import { Button } from '../../primitives/button/button';
+import { Input } from '../../primitives/input/input';
 import { subscribeToNewsletterAction } from '@qoe/sdk/actions/tenant';
 import type {
   TemplatePublisherContext,
@@ -196,14 +198,16 @@ export function PublisherSidebar({
                           </p>
                         )}
                         {!isSubscribed && !isInputOpen && (
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="xs"
                             onClick={() => handleSubscribeClick(rec)}
                             disabled={isLoading}
-                            className="mt-1.5 text-[11px] font-medium text-muted-foreground underline underline-offset-4 decoration-border hover:text-foreground transition-colors cursor-pointer"
+                            className="mt-1.5 h-auto px-0 py-0 text-[11px] font-medium text-muted-foreground underline underline-offset-4 decoration-border hover:bg-transparent hover:text-foreground cursor-pointer"
                           >
                             {isLoading ? 'Envoi…' : "S'abonner"}
-                          </button>
+                          </Button>
                         )}
                         {isSubscribed && (
                           <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -215,30 +219,35 @@ export function PublisherSidebar({
                             onSubmit={(e) => handleInlineSubscribeSubmit(e, rec.id)}
                             className="mt-2 flex items-center gap-1.5"
                           >
-                            <input
+                            <Input
                               type="email"
+                              size="xs"
                               value={inlineEmail}
                               onChange={(e) => setInlineEmail(e.target.value)}
                               placeholder="Votre email"
                               required
                               autoFocus
-                              className="flex-1 min-w-0 h-7 text-[11px] px-2 bg-transparent border-b border-border focus:outline-none focus:border-foreground text-foreground placeholder:text-muted-foreground"
+                              className="flex-1 min-w-0 h-7 text-[11px] px-2 rounded-none bg-transparent border-0 border-b border-border focus-visible:ring-0 focus-visible:border-foreground text-foreground placeholder:text-muted-foreground"
                             />
-                            <button
+                            <Button
                               type="submit"
+                              variant="ghost"
+                              size="xs"
                               disabled={isLoading}
-                              className="h-7 px-1.5 text-[11px] font-medium text-foreground hover:opacity-70 transition-opacity cursor-pointer shrink-0"
+                              className="h-7 px-1.5 text-[11px] font-medium text-foreground hover:bg-transparent hover:opacity-70 transition-opacity cursor-pointer shrink-0"
                             >
                               {isLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : 'OK'}
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
+                              variant="ghost"
+                              size="xs"
                               onClick={() => setActiveInlineEmailId(null)}
-                              className="h-7 px-1 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
+                              className="h-7 px-1 text-[11px] text-muted-foreground hover:bg-transparent hover:text-foreground cursor-pointer"
                               aria-label="Annuler"
                             >
                               ✕
-                            </button>
+                            </Button>
                           </form>
                         )}
                       </div>

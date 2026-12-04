@@ -20,6 +20,8 @@ import { routes } from '@qoe/config/routes';
 import { UserIdentity } from '../../ui/UserIdentity';
 import { SafeAvatar } from '../../SafeAvatar';
 import { SafeImage } from '../../SafeImage';
+import { Button } from '../../primitives/button/button';
+import { Input } from '../../primitives/input/input';
 import { subscribeToNewsletterAction } from '@qoe/sdk/actions/tenant';
 
 export interface PersonCardProps {
@@ -152,34 +154,41 @@ export function PersonCard({
       <div className="space-y-2 pt-0.5">
         {showEmailInput && !isSubscribed ? (
           <form onSubmit={handleSubscribeSubmit} className="flex items-center gap-1.5">
-            <input
+            <Input
               type="email"
+              size="sm"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Votre email..."
               required
               autoFocus
-              className="h-8 flex-1 rounded-[6px] border border-border/60 bg-background px-2.5 text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-foreground"
+              className="h-8 flex-1 rounded-[6px] border-border/60 bg-background px-2.5 text-xs placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-foreground focus-visible:border-border/60"
             />
-            <button
+            <Button
               type="submit"
+              variant="solid"
+              tone="neutral"
+              size="sm"
               disabled={isLoading || !email.trim()}
-              className="h-8 px-3 rounded-[6px] bg-foreground text-background text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer shrink-0"
+              className="h-8 px-3 rounded-[6px] bg-foreground text-background text-xs font-medium hover:bg-foreground hover:opacity-90 transition-opacity cursor-pointer shrink-0"
             >
               {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'OK'}
-            </button>
+            </Button>
           </form>
         ) : (
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
+              variant={isSubscribed ? 'soft' : 'solid'}
+              tone="neutral"
+              size="sm"
               onClick={handleSubscribeClick}
               disabled={isSubscribed}
               className={cn(
-                'h-8 flex-1 rounded-[6px] text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer',
+                'h-8 flex-1 rounded-[6px] text-xs font-medium transition-all gap-1.5 cursor-pointer',
                 isSubscribed
-                  ? 'bg-muted text-foreground/80 cursor-default'
-                  : 'bg-foreground text-background hover:opacity-90 active:scale-[0.98]'
+                  ? 'bg-muted text-foreground/80 hover:bg-muted cursor-default disabled:opacity-100'
+                  : 'bg-foreground text-background hover:bg-foreground hover:opacity-90 active:scale-[0.98]'
               )}
             >
               {isSubscribed ? (
@@ -190,7 +199,7 @@ export function PersonCard({
               ) : (
                 <span>S'abonner</span>
               )}
-            </button>
+            </Button>
 
             {username ? (
               <Link
