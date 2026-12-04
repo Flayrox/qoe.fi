@@ -233,6 +233,7 @@ export { RelativeTime, type RelativeTimeProps } from './ui/RelativeTime';
 export { UserIdentityGroup, type UserIdentityGroupProps } from './ui/UserIdentityGroup';
 export {
   UserIdentity,
+  resolvePublicHandle,
   type UserIdentityProps,
   type UserIdentityData,
   type UserIdentitySize,

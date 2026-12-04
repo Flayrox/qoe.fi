@@ -96,7 +96,7 @@ function mapThoughtHit(t: SearchThoughtHit): SearchThoughtData {
     authorId: t.authorId,
     author: {
       id: t.authorId,
-      username: t.authorUsername ?? t.authorName,
+      username: t.authorUsername ?? null,
       name: t.authorName,
       subdomain: null,
       logoUrl: t.authorLogo,

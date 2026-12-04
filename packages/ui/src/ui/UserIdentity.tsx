@@ -57,6 +57,16 @@ export interface UserIdentityData {
   type?: 'PERSONAL' | 'MEDIA' | string | null;
 }
 
+/**
+ * Handle public d'un acteur : `username` d'abord, puis `subdomain` média.
+ * Ne fabrique jamais de handle depuis l'id : `@0193f2a1` n'existe pas.
+ */
+export function resolvePublicHandle(
+  user?: Pick<UserIdentityData, 'username' | 'subdomain'> | null
+): string {
+  return (user?.username || user?.subdomain || '').replace(/^@/, '').trim();
+}
+
 export interface UserIdentityProps {
   user?: UserIdentityData | null;
   size?: UserIdentitySize;
@@ -154,7 +164,7 @@ export function UserIdentity({
 
   const displayName =
     user?.name?.trim() || user?.username?.trim() || fallbackName || t`Utilisateur`;
-  const publicHandle = (user?.username || user?.subdomain || '').replace(/^@/, '').trim();
+  const publicHandle = resolvePublicHandle(user);
   // Un handle identique au nom affiché (« camille @camille ») est une
   // répétition, pas une information : on le masque.
   const showHandle =

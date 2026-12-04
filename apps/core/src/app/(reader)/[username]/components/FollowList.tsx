@@ -8,7 +8,7 @@ import { UserCheck, UserPlus, Users } from 'lucide-react';
 import { routes } from '@qoe/config/routes';
 import { cn } from '@qoe/utils';
 import { Button } from '@qoe/ui/button';
-import { UserIdentity } from '@qoe/ui/ui/UserIdentity';
+import { UserIdentity, resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import {
   toggleFollowCreatorHomeAction as toggleFollowCreator,
   getFollowListAction,
@@ -215,14 +215,21 @@ export function FollowList({
             key={actor.id}
             className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 transition-colors"
           >
-            <Link
-              href={routes.feed.profile(actor.username || actor.id)}
-              className="flex items-center gap-3 flex-1 min-w-0"
-            >
-              {/* Une seule certification : elle était rendue deux fois (en
-                  pastille sur l'avatar puis à côté du nom, en 14 puis 13 px). */}
-              <UserIdentity user={actor} size="md" handle="below" interactive="inherit" />
-            </Link>
+            {resolvePublicHandle(actor) ? (
+              <Link
+                href={routes.feed.profile(resolvePublicHandle(actor))}
+                className="flex items-center gap-3 flex-1 min-w-0"
+              >
+                {/* Une seule certification : elle était rendue deux fois (en
+                    pastille sur l'avatar puis à côté du nom, en 14 puis 13 px). */}
+                <UserIdentity user={actor} size="md" handle="below" interactive="inherit" />
+              </Link>
+            ) : (
+              // Sans handle public, `/id` ne résout pas : pas de lien.
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <UserIdentity user={actor} size="md" handle="below" interactive="none" />
+              </div>
+            )}
 
             {isOwnProfile && tab === 'followers' ? (
               <Button

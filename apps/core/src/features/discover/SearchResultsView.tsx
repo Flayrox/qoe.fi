@@ -21,7 +21,7 @@ import type { QuotedArticleData } from '@qoe/ui';
 import { Button } from '@qoe/ui/button';
 import { ArticleCard } from '@qoe/ui/cards';
 import { Tooltip } from '@qoe/ui/tooltip';
-import { UserIdentity } from '@qoe/ui/ui/UserIdentity';
+import { UserIdentity, resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import { getArticleUrl, routes } from '@qoe/config/routes';
 import { ThoughtCard } from '@/components/social/ThoughtCard';
 import {
@@ -210,18 +210,15 @@ export function SearchResultsView({ query }: SearchResultsViewProps) {
                 {t`Profils (${users.length})`}
               </h3>
               <div className="grid gap-2 sm:grid-cols-2">
-                {users.map((u) => (
-                  <Link
-                    key={u.id}
-                    href={routes.feed.profile(u.slug || u.subdomain || u.id)}
-                    className="group flex items-center gap-3 rounded-2xl border border-border/50 bg-card p-3 transition-colors hover:bg-muted/40"
-                  >
+                {users.map((u) => {
+                  const handle = resolvePublicHandle({ username: u.slug, subdomain: u.subdomain });
+                  const content = (
                     <div className="min-w-0 flex-1">
                       <UserIdentity
                         user={{
                           id: u.id,
                           name: u.name,
-                          username: u.slug || u.subdomain || u.id.slice(0, 8),
+                          username: handle || undefined,
                           logoUrl: u.logoUrl,
                           isCertified: u.isCertified,
                         }}
@@ -236,8 +233,25 @@ export function SearchResultsView({ query }: SearchResultsViewProps) {
                         </p>
                       )}
                     </div>
-                  </Link>
-                ))}
+                  );
+                  // Sans handle public, aucun lien : `/id` ne résout pas.
+                  return handle ? (
+                    <Link
+                      key={u.id}
+                      href={routes.feed.profile(handle)}
+                      className="group flex items-center gap-3 rounded-2xl border border-border/50 bg-card p-3 transition-colors hover:bg-muted/40"
+                    >
+                      {content}
+                    </Link>
+                  ) : (
+                    <div
+                      key={u.id}
+                      className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card p-3"
+                    >
+                      {content}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

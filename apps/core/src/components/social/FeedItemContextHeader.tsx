@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Repeat2, Sparkles } from 'lucide-react';
 import { Avatar, AvatarStack } from '@qoe/ui/avatar';
+import { resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
 import { t } from '@lingui/core/macro';
 import { routes } from '@qoe/config/routes';
 import { cn } from '@qoe/utils';
@@ -29,12 +30,14 @@ export interface FeedItemContextHeaderProps {
   className?: string;
 }
 
-function resolveActorHandle(actor: FeedContextActor): string {
-  return actor.username || actor.subdomain || actor.id.slice(0, 8);
+/** Handle réel pour un lien de profil — jamais un fragment d'id. */
+function resolveProfileHandle(actor: FeedContextActor): string {
+  return resolvePublicHandle(actor);
 }
 
+/** Nom affiché ; à défaut un handle lisible, l'id en dernier recours. */
 function resolveActorDisplayName(actor: FeedContextActor): string {
-  return actor.name?.trim() || `@${resolveActorHandle(actor)}`;
+  return actor.name?.trim() || `@${resolveProfileHandle(actor) || actor.id.slice(0, 8)}`;
 }
 
 function resolveReposters({
@@ -82,7 +85,7 @@ export function FeedItemContextHeader({
   }
 
   const primary = reposters[0];
-  const primaryHandle = primary ? resolveActorHandle(primary) : '';
+  const primaryHandle = primary ? resolveProfileHandle(primary) : '';
   const primaryName = primary ? resolveActorDisplayName(primary) : '';
   const isSelfRepost =
     reposters.length === 1 && Boolean(currentUserId && primary && primary.id === currentUserId);
@@ -124,13 +127,17 @@ export function FeedItemContextHeader({
               t`Vous avez repartagé`
             ) : (
               <>
-                <Link
-                  href={routes.feed.profile(primaryHandle)}
-                  onClick={handleProfileClick}
-                  className="font-medium text-foreground transition-colors hover:text-brand hover:underline"
-                >
-                  {primaryName}
-                </Link>{' '}
+                {primaryHandle ? (
+                  <Link
+                    href={routes.feed.profile(primaryHandle)}
+                    onClick={handleProfileClick}
+                    className="font-medium text-foreground transition-colors hover:text-brand hover:underline"
+                  >
+                    {primaryName}
+                  </Link>
+                ) : (
+                  <span className="font-medium text-foreground">{primaryName}</span>
+                )}{' '}
                 {reposters.length === 1
                   ? primary.isFollowing
                     ? t`que vous suivez a repartagé`

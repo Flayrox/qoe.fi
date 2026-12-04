@@ -84,6 +84,17 @@ describe('FeedItemContextHeader', () => {
     expect(html).toContain('href="/alice"');
   });
 
+  it('ne fabrique pas de lien de profil à partir de l’id', () => {
+    const sansHandle: FeedContextActor = {
+      id: 'u_9f3c2a1b',
+      name: 'Sans Handle',
+      logoUrl: null,
+    };
+    const html = renderToStaticMarkup(<FeedItemContextHeader reasonRepost={{ by: sansHandle }} />);
+    expect(html).toContain('Sans Handle');
+    expect(html).not.toContain('href="/9f3c2a1b"');
+  });
+
   it('affiche reason (repost / article_repost) et distingue un compte suivi ou soi-même', () => {
     const reasonHtml = renderToStaticMarkup(
       <FeedItemContextHeader
