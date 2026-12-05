@@ -10387,7 +10387,7 @@ pnpm ui:audit                                  → 17 métriques, aucun dépasse
   (importantOverrideFiles 79, sharedRawButtons 0 / 0)
 pnpm ui:catalog --check                        → 463 composants, 10 familles, signaux identiques
 grep '[&_svg]:size' packages/ui/src            → 52 → 17
-grep '[&_svg]:size' apps                       → 19 → 3
+grep '[&_svg]:size' apps                       → 19 → 2
 ```
 
 **Reste, nommé.** Le dernier `IconButton asChild` (`ArticleReaderDrawer`) est
