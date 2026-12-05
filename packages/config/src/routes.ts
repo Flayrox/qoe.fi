@@ -7,7 +7,7 @@
 // =====================================================================
 
 import { getMonorepoUrl } from './constants';
-import { getMainAppUrl, isMainAppHost } from './domain-hub';
+import { getMainAppUrl, isMainAppHost, resolveAppUrl } from './domain-hub';
 import { buildArticlePath, encodeUrlPath, type CategoryUrlNode } from './article-url';
 
 const studioRoutes = {
@@ -261,18 +261,24 @@ function splitCategorySlug(categorySlug?: string | null): CategoryUrlNode | null
   return parts.length > 1 ? { slug, parentSlug: parts[0] } : { slug };
 }
 
-function getClientHost(): string | undefined {
-  if (typeof globalThis !== 'undefined' && 'window' in globalThis) {
-    const win = (globalThis as { window?: { location?: { host?: string } } }).window;
-    return win?.location?.host;
-  }
-  return undefined;
+/**
+ * Origine de l'application principale, sans jamais lire `window`.
+ *
+ * C'est ce qui rend `getArticleUrl` déterministe au SSR : le serveur et
+ * l'hydratation calculent la même base. Un appelant qui connaît son hôte
+ * (route, layout, test) le passe explicitement ; sinon la configuration fait
+ * foi (`NEXT_PUBLIC_APP_URL` en dev, `qoe.fi` en production).
+ */
+function mainAppBase(host?: string): string {
+  return host ? getMainAppUrl(host) : resolveAppUrl('app', undefined, { allowWindow: false });
 }
 
 /**
  * Génère l'URL d'un article (format feed /:owner/:slug ou format tenant multi-domaine).
- * S'adapte au contexte d'exécution (génère une URL absolue inter-applications si
- * appelée hors de apps/core, ou si options.absolute est activé).
+ *
+ * Ne lit jamais `window` : la cible est un chemin, ou une URL absolue bâtie
+ * sur `options.host` / la configuration. C'est le contrat qui empêche le
+ * mismatch d'hydratation F897 (SSR `/…` contre client `http://…`).
  */
 export function getArticleUrl(
   article: ArticleResolvable,
@@ -299,13 +305,13 @@ export function getArticleUrl(
 
   const owner = getArticleOwner(article, options?.fallbackOwner);
   const relativePath = routes.feed.article(owner, article.slug);
-  const activeHost = options?.host || getClientHost();
+  const activeHost = options?.host;
 
   const shouldBeAbsolute =
     Boolean(options?.absolute) || (activeHost ? !isMainAppHost(activeHost) : false);
 
   if (shouldBeAbsolute) {
-    return `${getMainAppUrl(options?.host)}${relativePath}`;
+    return `${mainAppBase(activeHost)}${relativePath}`;
   }
 
   return relativePath;
@@ -357,13 +363,13 @@ export function getArticleShortUrl(
   }
 
   const relativePath = routes.feed.shortArticle(shortCode);
-  const activeHost = options?.host || getClientHost();
+  const activeHost = options?.host;
 
   const shouldBeAbsolute =
     Boolean(options?.absolute) || (activeHost ? !isMainAppHost(activeHost) : false);
 
   if (shouldBeAbsolute) {
-    return `${getMainAppUrl(options?.host)}${relativePath}`;
+    return `${mainAppBase(activeHost)}${relativePath}`;
   }
 
   return relativePath;
@@ -401,13 +407,13 @@ export function getProfileUrl(
 ): string {
   const cleanUser = (username || 'author').replace(/^@/, '');
   const relativePath = routes.feed.profile(cleanUser, options?.tab);
-  const activeHost = options?.host || getClientHost();
+  const activeHost = options?.host;
 
   const shouldBeAbsolute =
     Boolean(options?.absolute) || (activeHost ? !isMainAppHost(activeHost) : false);
 
   if (shouldBeAbsolute) {
-    return `${getMainAppUrl(options?.host)}${relativePath}`;
+    return `${mainAppBase(activeHost)}${relativePath}`;
   }
 
   return relativePath;

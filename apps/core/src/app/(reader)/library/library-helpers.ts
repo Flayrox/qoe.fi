@@ -78,9 +78,10 @@ export function calculateTotalReadingMinutes(bookmarks: LibraryBookmark[]): numb
  */
 export function formatQuoteForClipboard(h: LibraryHighlight): string {
   const pubName = h.article.publisher.name || 'Qoefi';
-  const url = getArticleUrl(h.article, { preferTenant: true });
-  const fullUrl = url.startsWith('http') ? url : `https://qoe.fi${url}`;
-  return t`« ${h.text} »\n— ${pubName}, dans "${h.article.title}"\n${fullUrl}`;
+  // Une citation collée ailleurs doit porter une URL absolue : `absolute`
+  // remplace le préfixe `https://qoe.fi` codé en dur (et suit l'environnement).
+  const url = getArticleUrl(h.article, { preferTenant: true, absolute: true });
+  return t`« ${h.text} »\n— ${pubName}, dans "${h.article.title}"\n${url}`;
 }
 
 /**

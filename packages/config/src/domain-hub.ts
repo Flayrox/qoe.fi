@@ -20,6 +20,16 @@ export interface ResolveOptions {
   customDomain?: string | null;
   path?: string;
   port?: number;
+  /**
+   * `false` interdit le repli sur `window.location.host`.
+   *
+   * Une URL destinée au SSR doit être calculable sans navigateur : sans cette
+   * option, `parseHostContext('')` lisait l'hôte du client, si bien que le
+   * serveur et l'hydratation résolvaient deux origines différentes. Les
+   * appelants qui veulent une cible identique des deux côtés passent `false`
+   * et fournissent l'hôte, ou acceptent l'origine de configuration.
+   */
+  allowWindow?: boolean;
 }
 
 export interface HostContext {
@@ -57,12 +67,17 @@ export const APP_PROD_SUBDOMAINS: Record<AppService, string | null> = {
 /**
  * Analyse le host courant pour extraire la racine d'environnement.
  */
-export function parseHostContext(hostname?: string): HostContext {
+export function parseHostContext(
+  hostname?: string,
+  options?: { allowWindow?: boolean }
+): HostContext {
   let raw = (hostname || '').trim();
 
-  // Auto-détection côté navigateur si aucun hostname n'est passé ou si seul un sous-domaine isolé est passé
+  // Auto-détection côté navigateur si aucun hostname n'est passé ou si seul un sous-domaine isolé est passé.
+  // `allowWindow: false` coupe ce repli : le rendu serveur ne doit jamais
+  // dépendre d'un `window` présent par accident (jsdom, prérendu, test).
   const win =
-    typeof globalThis !== 'undefined' && 'window' in globalThis
+    options?.allowWindow !== false && typeof globalThis !== 'undefined' && 'window' in globalThis
       ? (globalThis as { window?: { location?: { host?: string } } }).window
       : undefined;
   if (win && win.location?.host) {
@@ -160,7 +175,7 @@ export function resolveAppUrl(
   currentHost?: string,
   options?: ResolveOptions
 ): string {
-  const context = parseHostContext(currentHost);
+  const context = parseHostContext(currentHost, { allowWindow: options?.allowWindow });
   const targetPath = options?.path ? `/${options.path.replace(/^\/+/, '')}` : '';
 
   // 1. Mode Production

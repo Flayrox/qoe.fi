@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { getArticleUrl } from '@qoe/config/routes';
 import {
   resolveLibraryTab,
   cleanArticleExcerpt,
@@ -273,7 +274,14 @@ describe('Library Helpers (Bibliothèque 2026)', () => {
       );
       expect(formatted).toContain('Éditions Minuit');
       expect(formatted).toContain('Éloge de la Lenteur et de l’Attention');
-      expect(formatted).toContain('https://qoe.fi/editions-minuit/a/philosophie-du-calme');
+      // L'origine vient de l'environnement (plus de préfixe qoe.fi en dur) :
+      // on vérifie l'URL absolue réellement produite, pas un hôte de prod.
+      const url = getArticleUrl(mockHighlights[0].article, {
+        preferTenant: true,
+        absolute: true,
+      });
+      expect(url.startsWith('http')).toBe(true);
+      expect(formatted).toContain(url);
     });
 
     it('utilise un nom de repli si le nom de publication est vide', () => {
