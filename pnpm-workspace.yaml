@@ -69,9 +69,10 @@ overrides:
   # de commande via un terminateur de ligne, corrigée en 1.11.0.
   shell-quote: ^1.11.0
   # Avis 2026-12 : branches vulnérables uniquement, jamais un majeur.
-  # cross-spawn 7.0.6 → 7.1.0 (injection Windows) ; node-forge 1.4.0 →
-  # 1.4.4 (forge de signature RSA) ; ws 7.5.13 → 7.5.14 (DoS mémoire).
-  'cross-spawn@<7.1.0': 7.1.0
+  # cross-spawn 7.0.6 → 7.1.0 puis 7.1.1 (injection Windows, avis révisé) ;
+  # node-forge 1.4.0 → 1.4.4 (forge de signature RSA) ; ws 7.5.13 → 7.5.14
+  # (DoS mémoire).
+  'cross-spawn@<7.1.1': 7.1.1
   'node-forge@<1.4.1': 1.4.4
   'ws@<7.5.14': 7.5.14
   'ws@>=8 <8.23.0': 8.23.1
