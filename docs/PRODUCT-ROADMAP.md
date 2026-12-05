@@ -241,7 +241,12 @@ relire — à construire **dans `modules/newsletters`**, pas ailleurs.
 - **Tarif annuel au Checkout** : `checkout` accepte `interval: "month" | "year"` (défaut `"month"`), sélectionne le tarif annuel (`StripePriceIDYearly` / `YearlyPriceCents`) et valide la cadence auprès de Stripe avant création de session (`StartCheckoutInput.interval` côté SDK).
 - **Schéma `schema.sql`** : table `SubscriptionGrant` et index `SubscriptionGrant_stripe_subscription_key` (migration `00093`) synchronisés avec `sqlc generate`.
 
-## État au 2026-11-16
+## État au 2026-11-16 — instantané
+
+> **Note du 2026-12-05.** Ce tableau est un instantané ; la pagination des commentaires et le
+> graphe de contenu (L41→L50) sont livrés depuis. Relire les journaux de
+> `docs/CONTENT-GRAPH-PLAN.md` et la frontière de `docs/AUDIT-CHECKLIST.md` avant d'ouvrir un lot
+> produit.
 
 | #   | Chantier     | État                                                                                                                   | Prochaine étape                               |
 | --- | ------------ | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |

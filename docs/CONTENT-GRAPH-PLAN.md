@@ -1,4 +1,4 @@
-# Graphe de contenu & recommandation — plan vivant (L41 → L43)
+# Graphe de contenu & recommandation — plan vivant (L41 → L50)
 
 > **Rôle de ce fichier.** Plan de chantier du modèle unifié « un post, des arêtes, un
 > item de feed ». Il porte les décisions produit verrouillées, la correspondance avec
@@ -7,7 +7,7 @@
 > preuves. Il se met à jour **dans le même commit** que le code qu'il décrit, comme
 > `docs/AUDIT-CHECKLIST.md`.
 
-Dernière mise à jour : **2026-11-24**.
+Dernière mise à jour : **2026-12-05**.
 
 ## 1. Décisions verrouillées (produit)
 
@@ -72,11 +72,11 @@ Invariants :
 5. La profondeur n'est jamais stockée : elle se calcule (`parentId` récursif) et n'est
    pas bornée à la lecture — elle est paginée (L42).
 
-### 3.2 Arêtes — `Interaction` (cible, **non livrée**)
+### 3.2 Arêtes — `Interaction` (livrée, L45)
 
-> État réel au 2026-11-24 : la table `Interaction` n'existe pas. L41/L42 n'ont livré que
-> `Post.rootArticleId` et les fils ; le like/repost génériques (article, commentaire)
-> restent à faire et ne sont pas annoncés comme disponibles.
+> État au 2026-12-05 : la table `Interaction` est livrée (migration `00099`), like et repost
+> génériques (post, article) compris. Les paragraphes ci-dessous décrivent le modèle cible ;
+> il est en place.
 
 ```
 Interaction(id, userId, kind, subjectType, subjectId, createdAt)
@@ -118,7 +118,7 @@ colonne `rootArticleId` sert de marqueur. Ce down n'est sûr que pendant la fen�
 déploiement L41 — après, il supprimerait des commentaires légitimes (documenté dans le
 fichier de migration).
 
-## 4. Contrat de lecture — `FeedItem` (cible L43, **non livré**)
+## 4. Contrat de lecture — `FeedItem` (livré, L43/L44)
 
 > État réel au 2026-11-25 : la projection `posts.FeedItem` (`{post, reply, reason, why}`)
 > et son miroir SDK sont livrés. `ToFeedItem` dérive le post effectif (repost pur → post
@@ -321,7 +321,7 @@ locale vierge : 3 commentaires legacy → 3 posts, réponse rattachée à sa rac
 Tout ce qui était listé ici a été livré par L42 (section suivante) : **R134** et **R314**
 sont absorbés dans la pagination unique, `ListArticleComments` a disparu au profit de
 `ListThreadPage`, et le tombstone a remplacé la suppression dure. Il ne reste de L41 que la
-suppression de la table `ArticleComment` (migration `00099`, après un cycle de
+suppression de la table `ArticleComment` (migration `00109`, livrée par L48, après un cycle de
 déploiement) — reprise dans le reste-à-faire final.
 
 ### 2026-11-24 — L42 livré (fils paginés, tombstones, R134 + R314 absorbés)
@@ -436,14 +436,17 @@ remplace le trigger par sa forme simplifiée.
   l'article : le total n'est plus connu sans compter le fil (L43 peut l'exposer via un
   compteur serveur si l'UI le veut).
 
-### Reste à faire après L42
+### Reste à faire après L42 (historique)
+
+> **Tout est livré depuis** (L43→L50). Cette liste ne décrit plus l'état courant : la seule
+> frontière qui fait foi est celle du 2026-12-05, en fin de journal.
 
 - **L43** : éligibilité par surface avec `why` ; ranking transparent pondéré
   (`SystemConfig`) ; levée du prédicat `rootArticleId IS NULL` dans les feeds avec rendu
   du contexte d'article ; compteur total de discussion si l'UI le demande ; table
   `Interaction` (like/repost génériques article/commentaire) et métriques de ranking.
-- **Suppression de la table `ArticleComment`** : migration `00099`, après un cycle de
-  déploiement (la table est gelée depuis L41, plus aucun lecteur ni écrivain).
+- **Suppression de la table `ArticleComment`** : migration `00109` (livrée par L48), après un
+  cycle de déploiement (la table est gelée depuis L41, plus aucun lecteur ni écrivain).
 - **Mobile (en pause)** : porte encore la dette du contrat `Thread()` (première page +
   `repliesCursor`) ; à traiter à sa reprise, jamais de sa propre initiative. Le web est
   branché (`getPostThreadRepliesAction` + fusion + bouton), les fils d'article et de
@@ -510,27 +513,21 @@ remplace le trigger par sa forme simplifiée.
   Postgres est disponible ; les tests d'intégration `feed`/`articles` sont sautés faute de
   Docker/testcontainers. Ce qui reste non prouvé est donc **le SQL**, pas la décision.
 
-### Reste à faire après L43
+### Reste réel au 2026-12-05
 
-- **Contexte d'article dans les feeds** : assembler `rootPost`/article et lever le prédicat
-  `rootArticleId IS NULL`, en réutilisant `Decide` (la règle `out_of_surface` existe déjà).
-- **`Interaction`** : table générique (like/repost/bookmark article et commentaire) et
-  compteurs associés — toujours non livrée, ne pas l'annoncer.
-- ~~**`FeedItem`**~~ : projection Go/SDK livrée le 2026-11-25 (`ToFeedItem`,
-  `mapSliceToFeedItem`, `getFeedItemsAction`) ; le transport `FeedSlice` de la home/mobile
-  reste volontairement inchangé.
-- **Raison de tombstone dans `Thread()`** : passer `GetPostsByIDs` par la même expression
-  motivée que `ListThreadPage`, ou faire lire la première page par `ReplyPageFor`.
-- ~~**Compteur total de discussion**~~ : livré (`ReplyPage.TotalCount`, indépendant de la page).
-- ~~**Métriques `feed_items_total`**~~ : livré (`qoe_feed_items_total{surface,reason}`, retenus et exclus).
-- ~~**NDCG hors ligne**~~ : livré en mode holdout réel (`cmd/recsys-eval -holdout`, L47).
-- ~~**Langue**~~ : livré en L47 (`Post."language"`, migration 00108, règle dans `Decide`).
-  Limite nommée : les feeds SQL n'appliquent pas encore le filtre à la récupération ;
-  l'API d'éligibilité est la surface qui l'exécute aujourd'hui.
-- **Suppression de la table `ArticleComment`** : migration `00099`, après un cycle de
-  déploiement.
+Tout ce qui était listé ici est livré : contexte d'article dans les feeds (L44), `Interaction`
+(L45), `FeedItem` (L45), raison de tombstone dans `Thread()` (L45), compteur total, métriques
+et NDCG (L47), filtre de langue à la récupération (L49), boost de classement (L50), et
+suppression d'`ArticleComment` (L48, migration `00109`).
+
+Ce qui reste, nommé :
+
+- **Jeu de données multilingue** : la base de dev est 100 % `fr`, aucun compte n'a de langue
+  déclarée ; le filtre (L49) et le boost (L50) sont prouvés mais leur effet produit n'est pas
+  observable. Lot dédié (seed + fixtures), décrit en fin de journal.
+- **Tests d'intégration Go** (`articles`, `feed`, `notifications`) : Docker/testcontainers
+  requis, exécutés en CI seulement ; le dry-run SQL en tient lieu en local.
 - **Mobile (en pause)** : dette du contrat `Thread()` + pagination, à traiter à sa reprise.
-- **Tests d'intégration Go** : Docker/testcontainers requis, à exécuter en CI.
 
 ---
 
@@ -573,8 +570,8 @@ eslint 0.
 
 - `Interaction` (like/repost génériques) : décision produit (un like de
   commentaire doit-il compter dans le post parent ?), à trancher avant migration.
-- Migration `00099` (drop `ArticleComment`) : ne peut partir qu'après un cycle de
-  déploiement de L41 — sinon le code encore en prod lit une table supprimée.
+- Migration `00109` (drop `ArticleComment`, livrée par L48) : ne pouvait partir qu'après un
+  cycle de déploiement de L41 — sinon le code encore en prod lit une table supprimée.
 - Tests SQL réels (`ListEligibilityCandidates`, feeds) : Docker/Postgres requis ;
   la CI les exécute, pas la machine locale.
 
@@ -628,6 +625,9 @@ commentaires par `Post."rootArticleId" IS NOT NULL` ; (3) retirer la table du
 seed ; (4) migration `00100` `DROP TABLE "ArticleComment"` + retrait du schéma
 sqlc, **après** confirmation que le déploiement de L41 est terminé (pendant un
 rolling deploy, d'anciens pods lisent encore la table).
+
+**Fait depuis (L48, 2026-12-04)** : migration `00109_drop_article_comment.sql` (numéro imposé,
+la base est en 108), schéma sqlc sans la table, seed et tests d'intégration nettoyés ; voir L48.
 
 ### L45b — ARTICLE n'est plus une valeur morte (2026-11-24)
 
@@ -888,3 +888,20 @@ produit n'est pas observable.
 **Pourquoi plus tard.** Aucune dépendance produit immédiate, mais le seed touche
 la base partagée et demande des fixtures dédiées : lot séparé pour ne pas
 mélanger données et code.
+
+## Frontière — 2026-12-05
+
+**L'audit code est clos.** L01→L39 clos, L41→L50 livrés ; le graphe de contenu est complet
+(modèle unifié, interaction, ranking, langues) et `ArticleComment` est supprimée (`00109`).
+Restent **L40** (lot produit post-audit : engagement e-mail, décision `R49` écrite) et **L26
+mobile** (pause explicite).
+
+**Restes nommés, pas implicites :**
+
+1. Jeu de données multilingue (seed + fixtures) : effet produit de L49/L50 non observable.
+2. Tests d'intégration Go sur base réelle (Docker/CI).
+3. L40 (produit, décision R49) et Mobile L26, à sa reprise uniquement.
+
+**La suite est produit**, pas architecture : `docs/PRODUCT-ROADMAP.md` (Connect UI, cadence du
+digest, persistance des livres, versions traduites, export des médias), à relire avec les
+journaux L42→L50 avant d'ouvrir un lot.

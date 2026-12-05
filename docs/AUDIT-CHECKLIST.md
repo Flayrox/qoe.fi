@@ -11,6 +11,24 @@
 > mis à jour dans le même changement que le code : une ligne « durci » sans
 > preuve de commande n'a pas sa place ici.
 
+## Frontière — 2026-12-05
+
+**L'audit code est clos.** L01→L39 clos, L41→L50 livrés (graphe de contenu : modèle unifié,
+interaction, ranking, langues, drop `ArticleComment` par `00109`). Restent **L40** (lot produit
+post-audit : engagement e-mail, décision `R49` écrite, planifié) et **L26 mobile** (pause
+explicite ; reprise seulement sur demande).
+
+**Restes nommés, pas implicites :**
+
+- L40 — engagement e-mail (clics signés, ouvertures estimées) : lot produit, décision R49 écrite ;
+- jeu de données multilingue (seed/fixtures) : filtre et boost prouvés, effet produit non observable ;
+- tests d'intégration Go (`articles`, `feed`, `notifications`) : Docker/CI seulement ;
+- UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;
+- `pnpm verify` n'exécute pas `arch:audit` ni les `guard:*` (la CI les exécute séparément).
+
+**La suite est produit**, pas architecture : voir `docs/PRODUCT-ROADMAP.md` et la frontière de
+`docs/CONTENT-GRAPH-PLAN.md`.
+
 ## Rythme imposé
 
 - **Un lot = un commit.** Le lot se termine par un commit dédié (`audit(<lot>): …`)
