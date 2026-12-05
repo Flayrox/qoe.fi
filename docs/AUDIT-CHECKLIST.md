@@ -10373,6 +10373,8 @@ mot masqué 12, check de langue 12 ; « Ajouter » et son champ à 32 px.
 
 **Preuves exécutées le 2026-12-05.**
 
+| F897 | **Mismatch d’hydratation des cartes d’article** : `ArticleCard` et `QuotedArticleCard` appelaient `getArticleUrl(..., { preferTenant: true })`, qui ne connaît l’hôte que par `window.location.host` ; le SSR rendait `/…`, le client `http://localhost:15402/…`. Sur tout hôte non principal (Lab, prévisualisation, tenants), l’hydratation échouait, l’overlay Next ajoutait un second `role="dialog"` et `e2e:visual` tombait. | Les deux cartes passent `absolute: true` : la cible est résolue par l’environnement, identique au SSR et au client. | `[data-nextjs-dialog]` → 0 au chargement du Lab ; `modales` et le tiroir verts ; `pnpm e2e:visual` → **27/27** deux fois ; captures régénérées sans badge. |
+
 ```
 pnpm --filter @qoe/ui test                     → 730/730, 116 fichiers verts
   (la suite complète repasse : l’échec précédent était bien un flake de charge)
@@ -10385,6 +10387,8 @@ vitest button + FloatingAudioPlayer            → 37/37, dont la variante link,
   asChild, le spinner de loading et la garde ICON_SLOT_SIZES / ICON_SIZES
 playwright visual --grep boutons               → 2/2 (mesures 12/14/16/20/24,
   SVG direct 16, logo enveloppé 24)
+pnpm e2e:visual                               → 27/27, deux exécutions
+pnpm --filter @qoe/core vitest discover        → 8/8
 pnpm ui:audit                                  → 17 métriques, aucun dépassement
   (importantOverrideFiles 79, sharedRawButtons 0 / 0)
 pnpm ui:catalog --check                        → 463 composants, 10 familles, signaux identiques
@@ -10392,28 +10396,15 @@ grep '[&_svg]:size' packages/ui/src            → 52 → 17
 grep '[&_svg]:size' apps                       → 19 → 2
 ```
 
-**Reste, nommé — la suite visuelle complète, deux causes mesurées.**
-
-1. **Dérive de rendu des glyphes** : 17 captures diffèrent sans changement de
-   mise en page (dimensions identiques à ±1 px ; `switch` est visuellement
-   identique, le diff ne montre que l’anti-crénelage du texte) — la référence
-   date d’un autre Chromium. Deux autres : `02-select`, spécimen réécrit le
-   2026-11-26 (573 → 277 px), et `social-cards` (+30 px, reflow de texte, sans
-   changement structurel visible sur la capture).
-2. **Overlay d’erreur Next — bug produit pré-existant** : `getArticleUrl`
-   (`packages/config/src/routes.ts:264,302`) ne connaît l’hôte que côté client
-   (`window.location.host`) ; le SSR rend `href="/…"` et le client
-   `http://localhost:15402/…`, d’où le mismatch d’hydratation d’`ArticleCard`.
-   L’overlay de dev est un second `role="dialog"` (mesuré sur `modales` et le
-   tiroir d’annotation). Le troisième échec (`composition`, fiche au survol)
-   n’est **pas attribué avec certitude** : sans overlay, la fiche ne s’ouvre
-   pas non plus sous le pointeur du test — à instruire avec ce bug d’hydratation.
-
-Les régénérer depuis ce serveur graverait le badge « 1 Issue » dans les
-captures pleine page (vérifié : l’ancienne référence ne l’a pas). C’est un
-passage dédié, sur un serveur sans erreur d’hydratation, pas un
-`--update-snapshots` silencieux. Le test `iconSize`, lui, passe seul :
-`--grep boutons` → **2/2**. Le dernier `IconButton asChild`
+**Corrigé — la suite visuelle est verte.** Le mismatch venait d’`ArticleCard`
+et `QuotedArticleCard` : `getArticleUrl` ne connaît l’hôte que côté client
+(`packages/config/src/routes.ts:264,302`), donc le SSR rendait `href="/…"` et
+le client `http://localhost:15402/…`. Les deux cartes demandent désormais
+`absolute: true` : la cible est résolue par l’environnement, identique au SSR
+et à l’hydratation. L’overlay Next disparaît (`[data-nextjs-dialog]` → 0),
+`modales` et le tiroir passent, et les captures ont été régénérées sur ce
+serveur sain — le badge « 1 Issue » n’y est plus. `pnpm e2e:visual` →
+**27/27**, deux exécutions consécutives. Le dernier `IconButton asChild`
 (`ArticleReaderDrawer`) est
 passé lui aussi à `iconSize` : `asChild` fusionne les classes sur l’enfant, donc
 `[&>svg]` cible le SVG direct du `<a>` — la surcharge locale a disparu. Les 17

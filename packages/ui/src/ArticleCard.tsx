@@ -554,7 +554,11 @@ export function ArticleCard({
   });
   const articleOwner =
     article.publisher?.slug || article.publisher?.subdomain || primaryHandle || undefined;
-  const url = getArticleUrl(article, { preferTenant: true });
+  // `absolute` fige la cible : sans lui, le serveur rend un chemin et le
+  // client une URL absolue dès que l’hôte n’est pas l’app principale (Lab,
+  // previsualisations, tenants), ce qui casse l’hydratation. La cible est
+  // résolue par l’environnement, jamais par `window`.
+  const url = getArticleUrl(article, { preferTenant: true, absolute: true });
 
   const openProfile = (event: React.MouseEvent) => {
     event.preventDefault();

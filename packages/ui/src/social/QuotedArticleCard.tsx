@@ -202,7 +202,9 @@ export function QuotedArticleCard({
       )}`
     : '';
 
-  const baseUrl = getArticleUrl(article, { preferTenant: true });
+  // Même raison qu’`ArticleCard` : la cible doit être identique au SSR et à
+  // l’hydratation, même hors de l’app principale.
+  const baseUrl = getArticleUrl(article, { preferTenant: true, absolute: true });
   const targetUrl = quoteParams ? `${baseUrl}${quoteParams}` : baseUrl;
 
   // F139 — la carte était un `<div onClick>` : aucun rôle, aucun arrêt de
