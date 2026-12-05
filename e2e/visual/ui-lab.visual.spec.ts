@@ -162,10 +162,8 @@ test.describe('primitives — rendu de référence', () => {
       const width = (element: Element | null | undefined) =>
         element ? Math.round(element.getBoundingClientRect().width) : null;
 
-      // Deux boutons « Nouveau » existent dans le spécimen : on prend celui
-      // de la rangée d'icônes, repérée par son bouton « Logo intact ».
-      const iconRow = byText('Logo intact')?.parentElement;
-      const directButton = [...(iconRow?.querySelectorAll('button') ?? [])].find(
+      // `root` est déjà la rangée : le bouton « Nouveau » y est unique.
+      const directButton = [...root.querySelectorAll('button')].find(
         (button) => button.textContent?.trim() === 'Nouveau'
       );
 

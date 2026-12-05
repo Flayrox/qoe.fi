@@ -10394,15 +10394,20 @@ grep '[&_svg]:size' apps                       → 19 → 2
 
 **Reste, nommé — la suite visuelle complète, deux causes mesurées.**
 
-1. **Dérive de rendu des glyphes** : 19 captures diffèrent sans changement de
+1. **Dérive de rendu des glyphes** : 17 captures diffèrent sans changement de
    mise en page (dimensions identiques à ±1 px ; `switch` est visuellement
    identique, le diff ne montre que l’anti-crénelage du texte) — la référence
-   date d’un autre Chromium. `02-select` est à part : son spécimen a été
-   réécrit le 2026-11-26 et passe de 573 à 277 px.
-2. **Overlay d’erreur Next** : un mismatch d’hydratation d’`ArticleCard`
-   (`href` SSR `/…` contre client `http://localhost:15402/…`) ouvre l’overlay
-   de dev, qui est un second `role="dialog"` et intercepte le survol — d’où
-   les 3 échecs comportementaux (`modales`, `composition`, `tiroir`).
+   date d’un autre Chromium. Deux autres : `02-select`, spécimen réécrit le
+   2026-11-26 (573 → 277 px), et `social-cards` (+30 px, reflow de texte, sans
+   changement structurel visible sur la capture).
+2. **Overlay d’erreur Next — bug produit pré-existant** : `getArticleUrl`
+   (`packages/config/src/routes.ts:264,302`) ne connaît l’hôte que côté client
+   (`window.location.host`) ; le SSR rend `href="/…"` et le client
+   `http://localhost:15402/…`, d’où le mismatch d’hydratation d’`ArticleCard`.
+   L’overlay de dev est un second `role="dialog"` (mesuré sur `modales` et le
+   tiroir d’annotation). Le troisième échec (`composition`, fiche au survol)
+   n’est **pas attribué avec certitude** : sans overlay, la fiche ne s’ouvre
+   pas non plus sous le pointeur du test — à instruire avec ce bug d’hydratation.
 
 Les régénérer depuis ce serveur graverait le badge « 1 Issue » dans les
 captures pleine page (vérifié : l’ancienne référence ne l’a pas). C’est un
