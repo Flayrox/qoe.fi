@@ -16,6 +16,7 @@ import {
   Tags,
 } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
+import { cn } from '@qoe/utils';
 import { StudioHeader, StudioPage, StudioSection } from '@/components/studio-page';
 import { t } from '@lingui/core/macro';
 
@@ -173,9 +174,14 @@ export function ContentHealthClient({
                     // Densité complète : l'état actif garde hauteur, graisse et
                     // `nowrap` de `size="xs"` (perdus à la première passe,
                     // la neutralisation n'était conditionnelle qu'à `count === 0`).
-                    className={`h-control-xs px-2 gap-1 type-control-xs font-medium whitespace-nowrap ${
-                      count === 0 ? 'opacity-45 whitespace-normal justify-normal inline-block' : ''
-                    }`}
+                    // `cn` (tailwind-merge) et pas un template : sans lui,
+                    // `whitespace-nowrap` sort après `whitespace-normal` dans
+                    // la feuille et gagne — la puce désactivée ne replierait
+                    // plus son libellé comme avant.
+                    className={cn(
+                      'h-control-xs px-2 gap-1 type-control-xs font-medium whitespace-nowrap',
+                      count === 0 && 'opacity-45 whitespace-normal justify-normal inline-block'
+                    )}
                   >
                     <Icon className="size-3.5!" strokeWidth={1.5} />
                     {issue.label} ({count})
