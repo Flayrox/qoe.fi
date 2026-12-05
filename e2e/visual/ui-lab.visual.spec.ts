@@ -39,6 +39,18 @@ async function prepare(page: Page) {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
 }
 
+/**
+ * Le dialogue du Lab, sans le Dev Overlay de Next.
+ *
+ * Dès qu'une erreur console survient, Next ajoute un `[role="dialog"]`
+ * masqué (`data-nextjs-dialog`) : sur Linux, React signale un écart
+ * d'hydratation d'attributs propre à react-aria, et ce nœud faisait échouer
+ * les locators en « strict mode violation » (2 dialogues pour un). Il est
+ * hors du périmètre des captures — il reste dans le DOM, donc on l'exclut
+ * explicitement au lieu de relâcher l'assertion.
+ */
+const labDialog = (page: Page) => page.locator('[role="dialog"]:not([data-nextjs-dialog])');
+
 /** Le spécimen est rendu et visible — sinon la capture ne prouve rien. */
 async function section(page: Page, id: string) {
   // Sélecteur d'attribut : les ids du lab commencent par un chiffre
@@ -130,7 +142,7 @@ test.describe('primitives — rendu de référence', () => {
     const modals = await section(page, '21-modals');
     await modals.getByRole('button', { name: 'Aide des raccourcis' }).click();
 
-    const dialog = page.locator('[role="dialog"]');
+    const dialog = labDialog(page);
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Raccourcis clavier' })).toBeVisible();
     await expect(dialog).toHaveScreenshot('modals-hotkeys.png');
@@ -383,7 +395,7 @@ test.describe('primitives — rendu de référence', () => {
     page,
   }) => {
     const flow = await section(page, '17-annotation-flow');
-    const dialog = page.locator('[role="dialog"]');
+    const dialog = labDialog(page);
 
     // 1) Une annotation publique avec note : la citation est offerte et
     //    l'aperçu reprend la note + son auteur, pas un commentaire libre.
@@ -431,7 +443,7 @@ test.describe('primitives — rendu de référence', () => {
 
   test('tiroir d’annotation : l’ossature ne bouge pas d’une nature à l’autre', async ({ page }) => {
     const flow = await section(page, '17-annotation-flow');
-    const dialog = page.locator('[role="dialog"]');
+    const dialog = labDialog(page);
     const kinds = [
       ['lab-official-1', 'var(--annotation-official)'],
       ['lab-public-1', 'var(--annotation-public)'],
@@ -458,7 +470,7 @@ test.describe('primitives — rendu de référence', () => {
       // Attendre la fin du ressort : une mesure pendant l'entrée donne des
       // écarts sous-pixel qui ne disent rien de la mise en page.
       await page.waitForFunction(() => {
-        const panel = document.querySelector('[role="dialog"]');
+        const panel = document.querySelector('[role="dialog"]:not([data-nextjs-dialog])');
         return panel ? getComputedStyle(panel).transform === 'none' : false;
       });
 
