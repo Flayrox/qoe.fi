@@ -241,6 +241,74 @@ func (h *Handler) highlightComments(ctx context.Context, publisherID, userID, hi
 	return out, rows.Err()
 }
 
+// effectiveSlugsByArticle charge en UNE requête les variantes de slug de tous
+// les articles d'une page. La liste appelait auparavant withEffectiveSlugs par
+// article : N+1 requêtes pour N résultats.
+func (h *Handler) effectiveSlugsByArticle(ctx context.Context, articleIDs []string) (map[string]map[string]string, error) {
+	out := make(map[string]map[string]string, len(articleIDs))
+	if len(articleIDs) == 0 {
+		return out, nil
+	}
+	rows, err := h.pool.Query(ctx,
+		`SELECT "articleId", "ownerUserId"::text, slug FROM "ArticleSlug" WHERE "articleId" = ANY($1::text[])`,
+		articleIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var articleID, ownerID, slug string
+		if err := rows.Scan(&articleID, &ownerID, &slug); err != nil {
+			return nil, err
+		}
+		if out[articleID] == nil {
+			out[articleID] = map[string]string{}
+		}
+		out[articleID][ownerID] = slug
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// applyEffectiveSlugs pose le slug effectif de chaque auteur (variante
+// personnelle ou slug principal) à partir des surcharges déjà chargées.
+func applyEffectiveSlugs(authors []apiAuthor, baseSlug string, overrides map[string]string) []apiAuthor {
+	for i := range authors {
+		out := baseSlug
+		if v, ok := overrides[authors[i].ID]; ok && v != "" {
+			out = v
+		}
+		authors[i].Slug = out
+	}
+	return authors
+}
+
+// applyPageEffectiveSlugs résout les slugs d'auteurs de toute une page avec
+// une seule requête, quel que soit le nombre d'articles.
+func (h *Handler) applyPageEffectiveSlugs(ctx context.Context, page *apiArticlesPage) {
+	if len(page.Items) == 0 {
+		return
+	}
+	ids := make([]string, 0, len(page.Items))
+	for i := range page.Items {
+		ids = append(ids, page.Items[i].ID)
+	}
+	overrides, err := h.effectiveSlugsByArticle(ctx, ids)
+	if err != nil {
+		// Le slug personnel est un enrichissement : une panne de la table
+		// ArticleSlug ne doit pas vider la liste. On retombe sur le slug
+		// principal, comme le faisait le helper unitaire.
+		log.Printf("[creator] effective slugs page: %v", err)
+	}
+	for i := range page.Items {
+		page.Items[i].Authors = applyEffectiveSlugs(
+			page.Items[i].Authors, page.Items[i].Slug, overrides[page.Items[i].ID],
+		)
+	}
+}
+
 // withEffectiveSlugs remplace le champ slug de chaque auteur par SON slug
 // effectif pour cet article (variant personnel ou slug principal).
 func (h *Handler) withEffectiveSlugs(
@@ -252,29 +320,12 @@ func (h *Handler) withEffectiveSlugs(
 	if len(authors) == 0 {
 		return authors
 	}
-	overrides := map[string]string{}
-	rows, err := h.pool.Query(ctx,
-		`SELECT "ownerUserId"::text, slug FROM "ArticleSlug" WHERE "articleId" = $1`,
-		articleID)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var uid, slug string
-			if err := rows.Scan(&uid, &slug); err == nil {
-				overrides[uid] = slug
-			} else {
-				log.Printf("[creator] effective slugs scan: %v", err)
-			}
-		}
+	overrides, err := h.effectiveSlugsByArticle(ctx, []string{articleID})
+	if err != nil {
+		log.Printf("[creator] effective slugs: %v", err)
+		return applyEffectiveSlugs(authors, baseSlug, nil)
 	}
-	for i := range authors {
-		out := baseSlug
-		if v, ok := overrides[authors[i].ID]; ok && v != "" {
-			out = v
-		}
-		authors[i].Slug = out
-	}
-	return authors
+	return applyEffectiveSlugs(authors, baseSlug, overrides[articleID])
 }
 
 // apiHighlights — GET /v1/creator/highlights : surlignages publics des

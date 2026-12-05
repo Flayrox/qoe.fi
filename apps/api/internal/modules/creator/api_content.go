@@ -402,11 +402,7 @@ func (h *Handler) apiArticles(w http.ResponseWriter, r *http.Request) {
 		response.Internal(w)
 		return
 	}
-	for i := range page.Items {
-		page.Items[i].Authors = h.withEffectiveSlugs(
-			r.Context(), page.Items[i].ID, page.Items[i].Authors, page.Items[i].Slug,
-		)
-	}
+	h.applyPageEffectiveSlugs(r.Context(), &page)
 
 	if len(page.Items) > limit {
 		page.Items = page.Items[:limit]
@@ -688,6 +684,7 @@ func (h *Handler) apiSearch(w http.ResponseWriter, r *http.Request) {
 		response.Internal(w)
 		return
 	}
+	h.applyPageEffectiveSlugs(r.Context(), &page)
 
 	if len(page.Items) > limit {
 		page.Items = page.Items[:limit]
