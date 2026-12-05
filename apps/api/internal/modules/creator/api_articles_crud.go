@@ -69,6 +69,24 @@ func isValidVisibility(v string) bool {
 	return false
 }
 
+// normalizeTags applique la règle documentée de la création : 10 tags au plus,
+// 50 caractères chacun, contenu assaini (XSS compris). Le PATCH doit passer par
+// le même contrôle : sans lui, il contournait la borne et l'assainissement que
+// la création applique.
+func normalizeTags(tags []string) ([]string, error) {
+	if len(tags) > 10 {
+		return nil, errors.New("trop de tags (max 10)")
+	}
+	for i, tag := range tags {
+		cleanTag, err := antispam.SanitizeAndValidateText(tag, 1, 50, antispam.TextOptions{CheckXSS: true})
+		if err != nil {
+			return nil, err
+		}
+		tags[i] = cleanTag
+	}
+	return tags, nil
+}
+
 func isValidImageURL(u string) bool {
 	u = strings.TrimSpace(u)
 	if u == "" {
@@ -152,33 +170,23 @@ func (h *Handler) apiArticleCreate(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
-	if len(in.Tags) > 10 {
-		response.BadRequest(w, "trop de tags (max 10)")
+	tags, err := normalizeTags(in.Tags)
+	if err != nil {
+		response.BadRequest(w, err.Error())
 		return
 	}
-	for i, tag := range in.Tags {
-		cleanTag, terr := antispam.SanitizeAndValidateText(tag, 1, 50, antispam.TextOptions{CheckXSS: true})
-		if terr != nil {
-			response.BadRequest(w, terr.Error())
-			return
-		}
-		in.Tags[i] = cleanTag
-	}
 	if in.CategoryID != "" {
-		var ok bool
+		// La catégorie doit appartenir à la publication de l'article : sans ce
+		// filtre, une clé rattachait son article à la catégorie d'une autre
+		// publication.
+		var categoryID string
 		if err := h.pool.QueryRow(r.Context(),
-			`SELECT EXISTS(SELECT 1 FROM "Category" WHERE id = $1 OR slug = $2)`,
-			in.CategoryID, in.CategoryID).Scan(&ok); err != nil || !ok {
-			response.BadRequest(w, "categoryId inconnue")
+			`SELECT id FROM "Category" WHERE (id = $1 OR slug = $1) AND "publisherId" = $2`,
+			in.CategoryID, publisherID).Scan(&categoryID); err != nil {
+			response.BadRequest(w, "categoryId inconnue pour cette publication")
 			return
 		}
-		// Résout le slug vers l'id si besoin.
-		if err := h.pool.QueryRow(r.Context(),
-			`SELECT id FROM "Category" WHERE id = $1 OR slug = $2`,
-			in.CategoryID, in.CategoryID).Scan(&in.CategoryID); err != nil {
-			response.BadRequest(w, "categoryId inconnue")
-			return
-		}
+		in.CategoryID = categoryID
 	}
 
 	visibility := "PUBLIC"
@@ -279,7 +287,6 @@ func (h *Handler) apiArticleCreate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	tags := in.Tags
 	if tags == nil {
 		tags = []string{}
 	}
@@ -658,10 +665,19 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 	if in.CategoryID != nil {
 		catID := sql.NullString{}
 		if *in.CategoryID != "" {
+			// Même règle qu'à la création : la catégorie doit appartenir à la
+			// publication de l'article, pas à celle de la clé (un auteur peut
+			// écrire pour un média dont la clé n'est pas la sienne).
+			var articlePublisherID string
 			if err := h.pool.QueryRow(r.Context(),
-				`SELECT id FROM "Category" WHERE id = $1 OR slug = $1`,
-				*in.CategoryID).Scan(&catID); err != nil {
-				response.BadRequest(w, "categoryId inconnue")
+				`SELECT "publisherId" FROM "Article" WHERE id = $1`, id).Scan(&articlePublisherID); err != nil {
+				response.NotFound(w, "Article introuvable")
+				return
+			}
+			if err := h.pool.QueryRow(r.Context(),
+				`SELECT id FROM "Category" WHERE (id = $1 OR slug = $1) AND "publisherId" = $2`,
+				*in.CategoryID, articlePublisherID).Scan(&catID); err != nil {
+				response.BadRequest(w, "categoryId inconnue pour cette publication")
 				return
 			}
 		}
@@ -673,9 +689,13 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	// Tags.
+	// Tags — même validation qu'à la création (borne et XSS).
 	if in.Tags != nil {
-		tags := in.Tags
+		tags, err := normalizeTags(in.Tags)
+		if err != nil {
+			response.BadRequest(w, err.Error())
+			return
+		}
 		if tags == nil || len(tags) == 0 {
 			tags = []string{}
 		}

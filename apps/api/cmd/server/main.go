@@ -763,6 +763,9 @@ func newRouter(d RouterDeps) *chi.Mux {
 		apiKey.Use(authmw.APIKeyAuth(db.New(pool)))
 		// Quota dédié PAR CLÉ API (le limiteur global par IP reste en plus).
 		apiKey.Use(authmw.RateLimitAPIKey("apikey", rc, time.Minute, d.APIKeyRateLimit))
+		// Même idempotence que le groupe protégé : un POST/PATCH par clé porteur
+		// d'un Idempotency-Key est rejoué, jamais dupliqué.
+		apiKey.Use(authmw.Idempotency(rc, 24*time.Hour))
 		creatorHandler := creator.NewHandler(pool, umami.NewClient(d.UmamiAPIURL, d.UmamiAPIKey, d.UmamiUser, d.UmamiPass), d.DefaultUmamiSite).
 			SetSecurityGuard(secGuard)
 		creatorHandler.WithMediaUpload(mediaStore, mediaAssetsSvc).WithMediaCDNBase(d.MediaCDNBaseURL)

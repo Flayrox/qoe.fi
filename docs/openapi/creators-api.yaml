@@ -15,7 +15,9 @@
 #   par CombinedAuth). Un compte qui gère N médias utilise N clés — l'API n'a
 #   jamais de « workspace actif » implicite. Le cookie de workspace ne concerne
 #   que le Studio.
-# - Idempotency-Key : obligatoire sur POST/PATCH pour des réessais sûrs.
+# - Idempotency-Key : honoré sur POST/PATCH des groupes protégé et par clé ;
+#   recommandé pour des réessais sûrs, jamais exigé (sans en-tête, la requête
+#   passe normalement).
 # - Les endpoints webhooks (sortants) sont servis par le backend Go.
 # - Une opération absente du routeur doit être marquée `x-implementation: planned` ;
 #   apps/api/cmd/server/api_surface_test.go vérifie les deux sens.
@@ -32,6 +34,10 @@ info:
     diffusion (publier sur qoe.fi depuis leur CMS) ou comme CMS headless
     (diffuser leurs articles sur leur propre site). Contrat stable — les
     changements sont versionnés, jamais cassants.
+
+    Toute opération authentifiée par clé peut en outre renvoyer `429` (quota
+    global par clé) ou `503` (vérification de la clé momentanément
+    indisponible), en plus des statuts listés sur chaque opération.
   contact:
     name: qoe.fi
     url: https://qoe.fi
@@ -1198,6 +1204,8 @@ paths:
         passe en `PUBLISHED` ; `scheduledAt` le place en `SCHEDULED`. Le slug
         reçoit automatiquement le code court de l'article s'il n'en porte pas.
         Scope WRITE.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -1259,9 +1267,12 @@ paths:
       summary: Met à jour un de ses articles (partiel)
       description: >-
         Seuls les champs fournis changent. `publish` publie ou repasse en
-        brouillon ; `regenerateSlug` recalcule le slug depuis le titre (avec
-        historique 301 s'il était publié). Un article publié refuse un
-        changement de visibilité (409). Scope WRITE.
+        brouillon ; `regenerateSlug` recalcule le slug depuis le titre fourni
+        dans la même requête (avec historique 301 s'il était publié). Un article
+        publié refuse toute fourniture de `visibility` ou `isPremium` (409).
+        Scope WRITE.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -1328,6 +1339,8 @@ paths:
         est normalisé, borné à 3–80 caractères, refuse les valeurs réservées
         (`admin`, `api`, `login`, `_next`, `oauth`, `settings`, `article`) et
         reçoit un suffixe `-1`, `-2`… s'il est déjà pris. Scope WRITE.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -1524,6 +1537,8 @@ paths:
         contenu est dédoublonné par SHA-256 pour l'utilisateur ; un doublon
         renvoie `deduped: true` sans réécrire le stockage. L'URL renvoyée est
         déjà réécrite vers le CDN public. Scope WRITE, quota 30 requêtes/min.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -1558,6 +1573,8 @@ paths:
           description: Trop d'uploads (30/min) ou throttle de la médiathèque.
         '502':
           description: Échec de l'upload vers le stockage.
+        '500':
+          $ref: '#/components/responses/InternalError'
         '503':
           description: Upload non configuré sur cette instance.
   /v1/creator/subscribers:
@@ -1601,6 +1618,8 @@ paths:
         devient destinataire qu'après son propre clic. Une adresse désabonnée
         n'est jamais réactivée silencieusement. Scope WRITE, quota 30
         requêtes/min.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -2467,14 +2486,14 @@ components:
         allowDownload:
           type: boolean
         scheduledAt:
-          type: [string, 'null']
-          description: RFC3339 pour programmer ; chaîne vide pour effacer la programmation.
+          type: string
+          description: RFC3339 pour programmer ; chaîne vide pour effacer la programmation (`null` est ignoré).
         publish:
           type: boolean
           description: true publie (409 si contenu vide), false repasse en brouillon.
         regenerateSlug:
           type: boolean
-          description: Recalcule le slug principal depuis le titre (historique 301 si déjà publié).
+          description: Recalcule le slug principal depuis le titre fourni dans la même requête (historique 301 si déjà publié) ; sans `title`, aucun effet.
     CreatorSlugInput:
       type: object
       required: [slug]

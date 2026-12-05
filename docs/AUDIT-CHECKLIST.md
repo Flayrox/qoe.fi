@@ -45,7 +45,9 @@ le 2026-11-23 ; R49 → L40.
   être servi par clé ou CombinedAuth). `creators-api.yaml` est validé par Redocly en OpenAPI 3.1
   (0 erreur, 25 avertissements) ; `app-api.yaml` reste à nettoyer (228 erreurs antérieures :
   `nullable`, réponses sans description, chemins identiques). L'export d'annotations sérialise
-  désormais `blocks: []` sur un article vide (contrat `CanonDocument`) ;
+  désormais `blocks: []` sur un article vide (contrat `CanonDocument`) ; le PATCH créateur valide
+  les tags comme la création et scope la catégorie à la publication de l'article ; l'idempotence
+  est montée sur le groupe par clé (en-tête honoré, jamais exigé) ;
 - jeu de données multilingue (seed/fixtures) : filtre et boost prouvés, effet produit non observable ;
 - tests d'intégration Go (`articles`, `feed`, `notifications`) : Docker/CI seulement ;
 - UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;
