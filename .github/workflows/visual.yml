@@ -30,6 +30,9 @@ on:
       - 'apps/studio/src/**'
       - 'e2e/visual/**'
       - 'playwright.visual.config.ts'
+      # Mêmes chemins qu'en `pull_request` : la liste différait (un changement
+      # de dépendances ou de scripts ne relançait pas la comparaison au push).
+      - 'package.json'
       - 'pnpm-lock.yaml'
       - '.github/workflows/visual.yml'
   workflow_dispatch:
