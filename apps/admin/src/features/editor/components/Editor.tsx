@@ -331,9 +331,10 @@ export function Editor({
         <div className="flex items-center gap-3">
           {onBack && (
             <Button
+              size="auto"
               variant="outline"
               onClick={onBack}
-              className="h-9! w-9! rounded-lg flex items-center justify-center border border-border bg-muted/50 hover:bg-secondary hover:text-foreground text-muted-foreground transition-colors cursor-pointer [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! "
+              className="px-3 gap-1.5 h-9! w-9! rounded-lg flex items-center justify-center border border-border bg-muted/50 hover:bg-secondary hover:text-foreground text-muted-foreground transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-4! w-4!" />
             </Button>
@@ -361,13 +362,13 @@ export function Editor({
           {/* Premium Toggle */}
           <Button
             variant="outline"
-            size="sm"
+            size="auto"
             onClick={togglePremium}
             className={cn(
-              'h-9! px-3 rounded-lg flex items-center gap-2 border border-border font-sans text-xs! font-medium! transition-colors cursor-pointer [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+              'h-9! px-3 rounded-lg flex items-center gap-2 border border-border font-sans text-xs! font-medium! transition-colors cursor-pointer ',
               isPremium
                 ? 'bg-highlight/10 border-highlight/80 text-highlight hover:bg-highlight/20'
-                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px]! whitespace-normal! justify-normal py-0 '
+                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px]! justify-normal py-0 '
             )}
             title="Premium content will be hidden behind a paywall"
           >
@@ -389,13 +390,13 @@ export function Editor({
           {/* Published Toggle */}
           <Button
             variant="outline"
-            size="sm"
+            size="auto"
             onClick={togglePublished}
             className={cn(
-              'h-9! px-3 rounded-lg flex items-center gap-2 border border-border font-sans text-xs! font-medium! transition-colors cursor-pointer [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+              'h-9! px-3 rounded-lg flex items-center gap-2 border border-border font-sans text-xs! font-medium! transition-colors cursor-pointer ',
               published
                 ? 'bg-success/10 border-success/80 text-success-text hover:bg-success/20'
-                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px]! whitespace-normal! justify-normal py-0 '
+                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px]! justify-normal py-0 '
             )}
           >
             {published ? (
@@ -416,7 +417,7 @@ export function Editor({
             variant="outline"
             size="sm"
             onClick={handlePublishAndEmail}
-            className="h-9! px-3 rounded-lg flex items-center gap-2 border border-neural-blue/50 bg-neural-blue/10 text-neural-blue hover:bg-neural-blue/20 font-sans text-xs! font-medium! transition-colors cursor-pointer leading-[16px]! whitespace-normal! justify-normal py-0 "
+            className="h-9! px-3 rounded-lg flex items-center gap-2 border border-neural-blue/50 bg-neural-blue/10 text-neural-blue hover:bg-neural-blue/20 font-sans text-xs! font-medium! transition-colors cursor-pointer leading-[16px]! whitespace-normal! justify-normal py-0"
             title="Publish and email to subscribers"
           >
             <Send className="h-3.5! w-3.5!" />
@@ -429,7 +430,7 @@ export function Editor({
             size="sm"
             onClick={handleManualSave}
             disabled={isSaving || isAutoSaving}
-            className="h-9! px-4 bg-foreground text-background font-sans text-xs! font-semibold! rounded-lg flex items-center gap-2 hover:bg-foreground/80 transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer leading-[16px]! whitespace-normal! justify-normal py-0 "
+            className="h-9! px-4 bg-foreground text-background font-sans text-xs! font-semibold! rounded-lg flex items-center gap-2 hover:bg-foreground/80 transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer leading-[16px]! whitespace-normal! justify-normal py-0"
           >
             <Save className="h-3.5! w-3.5!" />
             <span className="hidden sm:inline">
@@ -454,11 +455,12 @@ export function Editor({
               Article Title
             </label>
             <Input
+              size="auto"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="The sovereign manifestation of independent media..."
-              className="w-full! bg-muted/30 border border-border rounded-lg p-3 text-lg! font-bold! font-sans text-foreground focus:outline-none focus:border-foreground placeholder:text-muted-foreground transition-colors leading-[28px]! h-auto! whitespace-normal! justify-normal inline-block "
+              className="w-full! bg-muted/30 border border-border rounded-lg p-3 text-lg! font-bold! font-sans text-foreground focus:outline-none focus:border-foreground placeholder:text-muted-foreground transition-colors leading-[28px]!"
             />
           </div>
 
@@ -467,11 +469,12 @@ export function Editor({
               Slug Identifier
             </label>
             <Input
+              size="auto"
               type="text"
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_-]+/g, '-'))}
               placeholder="e.g. sovereign-manifesto"
-              className="w-full! bg-muted/10 border border-border rounded-lg p-3 text-sm! tabular-nums text-muted-foreground focus:outline-none focus:border-foreground focus:text-foreground transition-colors leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="w-full! bg-muted/10 border border-border rounded-lg p-3 text-sm! tabular-nums text-muted-foreground focus:outline-none focus:border-foreground focus:text-foreground transition-colors leading-[20px]!"
             />
           </div>
         </div>
@@ -576,7 +579,7 @@ export function Editor({
               ref={fileInputRef}
               onChange={handleFileSelect}
               accept="image/*"
-              className="hidden h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+              className="hidden"
             />
             <ToolbarButton
               onClick={() => fileInputRef.current?.click()}
@@ -640,17 +643,18 @@ function ToolbarButton({ active, onClick, icon, tooltip, disabled }: ToolbarButt
   return (
     <Button
       variant="ghost"
-      size="sm"
+      size="auto"
       type="button"
       onClick={onClick}
       title={tooltip}
       disabled={disabled}
       className={cn(
-        'hover:bg-transparent h-8! w-8! flex items-center justify-center rounded-md transition-colors font-sans text-sm! cursor-pointer [font-size:inherit]! leading-[inherit]! whitespace-normal! ',
+        'px-2.5 gap-1.5',
+        'hover:bg-transparent h-8! w-8! flex items-center justify-center rounded-md transition-colors font-sans text-sm! cursor-pointer ',
         active
           ? 'bg-foreground text-background font-medium'
           : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60',
-        disabled && 'opacity-50 cursor-not-allowed leading-[20px]! whitespace-normal! '
+        disabled && 'opacity-50 cursor-not-allowed leading-[20px]! '
       )}
     >
       {icon}

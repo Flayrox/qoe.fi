@@ -81,13 +81,13 @@ export function DevicesAndGeoBlock({ devices, browsers, countries }: DevicesAndG
             <Button
               key={tab.id}
               variant="ghost"
-              size="xs"
+              size="auto"
               onClick={() => setActiveTab(tab.id)}
-              className={`rounded-md px-3 py-1 text-xs! font-medium! hover:bg-transparent ${
+              className={`gap-1 rounded-md px-3 py-1 text-xs! font-medium! hover:bg-transparent ${
                 activeTab === tab.id
                   ? 'bg-card text-foreground font-semibold shadow-sm border border-border/30'
                   : 'text-muted-foreground hover:text-foreground'
-              } leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block `}
+              } leading-[16px]! justify-normal inline-block `}
             >
               {tab.label}
             </Button>

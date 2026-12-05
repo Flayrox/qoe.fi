@@ -251,14 +251,14 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
               ref={bannerInputRef}
               onChange={handleBannerFileChange}
               accept="image/*"
-              className="hidden h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+              className="hidden"
             />
             <Button
               variant="soft"
-              size="xs"
+              size="auto"
               loading={isUploadingBanner}
               onClick={() => bannerInputRef.current?.click()}
-              className="bg-background/90 shadow-xs backdrop-blur-md hover:bg-background h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="px-2 gap-1 bg-background/90 shadow-xs backdrop-blur-md hover:bg-background justify-normal inline-block"
             >
               {!isUploadingBanner && <Camera className="text-primary" aria-hidden />}
               <span>{isUploadingBanner ? t`Upload...` : t`Changer la bannière`}</span>
@@ -268,10 +268,10 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
               <Button
                 variant="soft"
                 tone="danger"
-                size="xs"
+                size="auto"
                 shape="icon"
                 onClick={() => setCurrent((prev) => ({ ...prev, headerImageUrl: null }))}
-                className="bg-background/90 shadow-xs backdrop-blur-md h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                className="px-0 gap-1 bg-background/90 shadow-xs backdrop-blur-md justify-normal inline-block"
                 aria-label={t`Supprimer la bannière`}
                 title={t`Supprimer la bannière`}
               >
@@ -291,13 +291,13 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                 ref={logoInputRef}
                 onChange={handleLogoFileChange}
                 accept="image/*"
-                className="hidden h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+                className="hidden"
               />
               <Button
                 variant="ghost"
                 onClick={() => logoInputRef.current?.click()}
                 aria-label={current.logoUrl ? t`Changer le logo` : t`Ajouter un logo`}
-                className="relative flex h-24! w-24! cursor-pointer items-center justify-center overflow-hidden rounded-xl border-4 border-card bg-muted/60 p-0 shadow-lg transition-transform hover:scale-105 hover:bg-transparent sm:h-28 sm:w-28 [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! "
+                className="relative flex h-24! w-24! cursor-pointer items-center justify-center overflow-hidden rounded-xl border-4 border-card bg-muted/60 p-0 shadow-lg transition-transform hover:scale-105 hover:bg-transparent sm:h-28 sm:w-28"
                 style={{ backgroundColor: accentColor }}
               >
                 {current.logoUrl ? (
@@ -324,10 +324,10 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                 <Button
                   variant="soft"
                   tone="danger"
-                  size="xs"
+                  size="auto"
                   shape="icon"
                   onClick={() => setCurrent((prev) => ({ ...prev, logoUrl: null }))}
-                  className="absolute -top-1 -right-1 z-10 rounded-full border border-border/60 bg-background opacity-0 shadow-xs transition-opacity group-hover/logo:opacity-100 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  className="px-0 gap-1 absolute -top-1 -right-1 z-10 rounded-full border border-border/60 bg-background opacity-0 shadow-xs transition-opacity group-hover/logo:opacity-100 justify-normal inline-block"
                   aria-label={t`Supprimer le logo`}
                   title={t`Supprimer le logo`}
                 >
@@ -351,12 +351,13 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
             <div className="space-y-1">
               <div className="flex items-center gap-2 group/title">
                 <Input
+                  size="auto"
                   type="text"
                   value={current.name || ''}
                   onChange={(e) => setCurrent((prev) => ({ ...prev, name: e.target.value }))}
                   placeholder={t`Nom du média (ex. L'Écho Indépendant)`}
                   aria-label={t`Nom du média`}
-                  className="border-x-0 border-t-0 border-b border-transparent bg-transparent pb-0.5 text-xl! font-black! hover:border-border/60 focus-visible:border-primary/80 focus-visible:ring-0 sm:text-2xl leading-[32px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                  className="border-x-0 border-t-0 border-b border-transparent bg-transparent pb-0.5 text-xl! font-black! hover:border-border/60 focus-visible:border-primary/80 focus-visible:ring-0 sm:text-2xl leading-[32px]! px-0"
                 />
                 <Edit2 className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover/title:opacity-60 shrink-0 pointer-events-none" />
               </div>
@@ -371,12 +372,13 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                 {t`Ligne éditoriale du média (visible publiquement) :`}
               </label>
               <Textarea
+                size="auto"
                 value={current.heroText || ''}
                 onChange={(e) => setCurrent((prev) => ({ ...prev, heroText: e.target.value }))}
                 rows={2}
                 placeholder={t`Décrivez en quelques mots la mission, les valeurs et les thématiques couvertes par votre média...`}
                 aria-label={t`Ligne éditoriale du média`}
-                className="bg-muted/20 p-3 text-xs! leading-relaxed! hover:bg-muted/30 focus:bg-background sm:text-[13px] h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                className="bg-muted/20 p-3 text-xs! leading-relaxed! hover:bg-muted/30 focus:bg-background sm:text-[13px]"
               />
             </div>
 
@@ -392,10 +394,10 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                     {field.readOnly ? (
                       <Button
                         variant="outline"
-                        size="xs"
+                        size="auto"
                         disabled
                         title={field.readOnlyHint}
-                        className="max-w-full h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                        className="px-2 gap-1 max-w-full justify-normal inline-block"
                       >
                         <IconComponent className="text-primary" aria-hidden />
                         <span className="max-w-[200px] truncate">
@@ -405,15 +407,16 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                     ) : !isEditing ? (
                       <Button
                         variant={value ? 'soft' : 'outline'}
-                        size="xs"
+                        size="auto"
                         onClick={() => {
                           setActiveMetadataModal(field.id);
                           setEditingDraft(value);
                         }}
                         className={cn(
-                          'max-w-full h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+                          'px-2 gap-1',
+                          'max-w-full ',
                           !value &&
-                            'border-dashed text-muted-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block '
+                            'border-dashed text-muted-foreground justify-normal inline-block '
                         )}
                         title={t`Modifier : ${field.label}`}
                       >
@@ -428,7 +431,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                         <IconComponent className="w-3.5 h-3.5 text-primary ml-1 shrink-0" />
                         <Input
                           type="text"
-                          size="xs"
+                          size="auto"
                           value={editingDraft}
                           onChange={(e) => setEditingDraft(e.target.value)}
                           autoFocus
@@ -446,7 +449,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                             field.setValue(editingDraft.trim(), setCurrent);
                             setActiveMetadataModal(null);
                           }}
-                          className="min-w-[220px] border-0 bg-transparent px-2 py-0.5 focus-visible:ring-0 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                          className="min-w-[220px] border-0 bg-transparent px-2 py-0.5 focus-visible:ring-0"
                         />
                         <Button
                           variant="ghost"

@@ -138,13 +138,13 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
               <li key={article.id}>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="auto"
                   onClick={() => setSelectedId(article.id)}
                   className={`flex w-full! justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors ${
                     active
                       ? 'bg-muted font-semibold text-foreground'
                       : 'text-muted-foreground hover:bg-muted/60'
-                  } h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! `}
+                  } `}
                 >
                   <span className="line-clamp-2">{article.title}</span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[10px] tabular-nums">
@@ -200,9 +200,9 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
                   {!comment.tombstone && (
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="auto"
                       onClick={() => void remove(comment.id)}
-                      className="shrink-0 gap-1 rounded-lg border border-border px-2 py-1 font-medium! text-muted-foreground transition-colors hover:bg-transparent hover:text-destructive-text h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
+                      className="shrink-0 gap-1 rounded-lg border border-border px-2 py-1 font-medium! text-muted-foreground transition-colors hover:bg-transparent hover:text-destructive-text justify-normal"
                     >
                       <Trash2 />
                       {t`Supprimer`}
@@ -216,11 +216,11 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
         {hasMore && !loading && (
           <Button
             variant="ghost"
-            size="xs"
+            size="auto"
             iconSize="xs"
             onClick={() => void loadMore()}
             loading={loadingMore}
-            className="mt-3 gap-1.5 rounded-lg border border-border px-3 py-1.5 font-medium! text-muted-foreground hover:bg-transparent hover:text-foreground [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
+            className="mt-3 gap-1.5 rounded-lg border border-border px-3 py-1.5 font-medium! text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal"
           >
             {t`Afficher plus`}
           </Button>

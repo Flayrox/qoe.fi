@@ -303,7 +303,7 @@ export function MessagesApp() {
           tone="brand"
           size="auto"
           onClick={() => setComposing((v) => !v)}
-          className="items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs! font-semibold! leading-[16px]! justify-normal "
+          className="items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs! font-semibold! leading-[16px]! justify-normal"
         >
           <PenLine className="w-3.5! h-3.5!" />
           {t`Nouveau message`}
@@ -329,6 +329,7 @@ export function MessagesApp() {
               <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2">
                 <Search className="w-4 h-4 text-muted-foreground shrink-0" />
                 <Input
+                  size="auto"
                   autoFocus
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -336,7 +337,7 @@ export function MessagesApp() {
                     if (e.key === 'Escape') setComposing(false);
                   }}
                   placeholder={t`Chercher un membre…`}
-                  className="flex-1 bg-transparent text-sm! outline-none placeholder:text-muted-foreground leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  className="px-3 flex-1 bg-transparent text-sm! outline-none placeholder:text-muted-foreground leading-[20px]!"
                 />
               </div>
               <div className="space-y-1 max-h-56 overflow-y-auto">
@@ -353,7 +354,7 @@ export function MessagesApp() {
                       variant="ghost"
                       block
                       onClick={() => void startConversation(u)}
-                      className="w-full! items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-muted/60 justify-normal "
+                      className="w-full! items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-muted/60 justify-normal"
                     >
                       <SafeAvatar
                         src={u.logoUrl}
@@ -542,16 +543,17 @@ export function MessagesApp() {
                   }}
                   rows={Math.min(4, Math.max(1, draft.split('\n').length))}
                   placeholder={t`Écrire un message…`}
-                  className="flex-1 resize-none rounded-xl border border-border/70 bg-background px-3 py-2 text-sm! outline-none focus:border-primary/60 min-h-[42px] max-h-32 leading-[20px]! justify-normal inline-block "
+                  className="flex-1 resize-none rounded-xl border border-border/70 bg-background px-3 py-2 text-sm! outline-none focus:border-primary/60 min-h-[42px] max-h-32 leading-[20px]! justify-normal inline-block"
                 />
                 <Button
+                  size="auto"
                   type="submit"
                   variant="solid"
                   tone="brand"
                   shape="icon"
                   disabled={!draft.trim()}
                   loading={sending}
-                  className="h-10! w-10! shrink-0 rounded-full [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  className="px-0 gap-1.5 h-10! w-10! shrink-0 rounded-full justify-normal inline-block"
                   aria-label={t`Envoyer`}
                 >
                   {!sending && <Send className="w-4! h-4!" />}

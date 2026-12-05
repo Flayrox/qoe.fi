@@ -252,14 +252,15 @@ function MacDot({
 }) {
   return (
     <Button
+      size="auto"
       variant="ghost"
       shape="icon"
       title={label}
       onClick={onClick}
       className={cn(
-        'relative w-3! shrink-0 rounded-full p-0 hover:bg-transparent hover:brightness-90 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
-        pulsing &&
-          'ring-2 ring-offset-1 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block '
+        'gap-1.5',
+        'relative w-3! shrink-0 rounded-full p-0 hover:bg-transparent hover:brightness-90 ',
+        pulsing && 'ring-2 ring-offset-1 justify-normal inline-block '
       )}
       style={{ background: bg, ...(pulsing ? { ringColor: bg } : {}) }}
     >
@@ -533,10 +534,11 @@ function PlateauPreview({
 
             {/* Hidden ref element on red dot position for cursor targeting */}
             <Button
+              size="auto"
               ref={redDotRef}
               variant="ghost"
               data-reddot
-              className="pointer-events-none absolute -top-9 left-3 h-3! w-3! p-0 opacity-0 hover:bg-transparent [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="gap-1.5 pointer-events-none absolute -top-9 left-3 h-3! w-3! p-0 opacity-0 hover:bg-transparent justify-normal inline-block"
               aria-hidden
             />
 

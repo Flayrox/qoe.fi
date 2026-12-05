@@ -69,10 +69,10 @@ export function ApiAccessModulesToggles({ initialModules }: { initialModules: Ap
         </div>
         <Button
           variant="soft"
-          size="sm"
+          size="auto"
           onClick={handleSave}
           loading={saving}
-          className="rounded-lg bg-secondary px-3 py-1.5 text-sm! font-medium! hover:bg-border leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block "
+          className="gap-1.5 rounded-lg bg-secondary px-3 py-1.5 text-sm! font-medium! hover:bg-border leading-[20px]! justify-normal inline-block"
         >
           {saving ? 'Sauvegarde…' : 'Enregistrer'}
         </Button>
@@ -94,7 +94,7 @@ export function ApiAccessModulesToggles({ initialModules }: { initialModules: Ap
                     <Button
                       key={m.key}
                       variant={enabled ? 'solid' : 'outline'}
-                      size="xs"
+                      size="auto"
                       aria-pressed={enabled}
                       onClick={() => {
                         setModules((prev) =>
@@ -103,10 +103,10 @@ export function ApiAccessModulesToggles({ initialModules }: { initialModules: Ap
                         setMessage(null);
                       }}
                       className={cn(
-                        'flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition-colors cursor-pointer h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+                        'flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition-colors cursor-pointer ',
                         enabled
                           ? 'border-primary/40 bg-primary/5'
-                          : 'border-border bg-transparent opacity-60 hover:opacity-100 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal '
+                          : 'border-border bg-transparent opacity-60 hover:opacity-100 justify-normal '
                       )}
                     >
                       <span className="flex w-full items-center justify-between gap-2">

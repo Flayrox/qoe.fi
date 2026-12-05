@@ -295,10 +295,10 @@ function ReaderSimulationBuilder({
         </span>
         <Button
           variant="outline"
-          size="xs"
+          size="auto"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center gap-1 text-[11px]! text-muted-foreground hover:text-foreground border border-border px-2.5 py-1 rounded-md bg-muted hover:bg-secondary transition-colors h-auto! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+          className="inline-flex items-center gap-1 text-[11px]! text-muted-foreground hover:text-foreground border border-border px-2.5 py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>
@@ -336,10 +336,11 @@ function ReaderSimulationBuilder({
               {/* Text Input (hidden if divider) */}
               {item.type !== 'divider' ? (
                 <Textarea
+                  size="auto"
                   value={item.text || ''}
                   onChange={(e) => updateItemField(idx, 'text', e.target.value)}
                   placeholder={t`Saisissez le texte...`}
-                  className="flex-1 min-w-0 bg-transparent border-none p-0 text-sm! font-medium! text-foreground focus:ring-0 focus:outline-none resize-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block "
+                  className="flex-1 min-w-0 bg-transparent border-none p-0 text-sm! font-medium! text-foreground focus:ring-0 focus:outline-none resize-none leading-[20px]!"
                   rows={item.text?.length > 100 ? 2 : 1}
                 />
               ) : (
@@ -349,28 +350,31 @@ function ReaderSimulationBuilder({
               {/* Action buttons (arrows, delete) */}
               <div className="flex items-center gap-1.5 shrink-0">
                 <Button
+                  size="auto"
                   variant="ghost"
                   type="button"
                   onClick={() => moveItem(idx, -1)}
                   disabled={idx === 0}
-                  className="hover:bg-transparent p-1 rounded text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  className="gap-1.5 hover:bg-transparent p-1 rounded text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground justify-normal inline-block"
                 >
                   <ArrowUp className="w-3.5! h-3.5!" />
                 </Button>
                 <Button
+                  size="auto"
                   variant="ghost"
                   type="button"
                   onClick={() => moveItem(idx, 1)}
                   disabled={idx === items.length - 1}
-                  className="hover:bg-transparent p-1 rounded text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  className="gap-1.5 hover:bg-transparent p-1 rounded text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground justify-normal inline-block"
                 >
                   <ArrowDown className="w-3.5! h-3.5!" />
                 </Button>
                 <Button
+                  size="auto"
                   variant="ghost"
                   type="button"
                   onClick={() => deleteItem(idx)}
-                  className="hover:bg-transparent p-1 rounded text-muted-foreground hover:text-destructive-text transition-colors h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  className="gap-1.5 hover:bg-transparent p-1 rounded text-muted-foreground hover:text-destructive-text transition-colors justify-normal inline-block"
                 >
                   <Trash2 className="w-3.5! h-3.5!" />
                 </Button>
@@ -382,10 +386,10 @@ function ReaderSimulationBuilder({
 
       <Button
         variant="outline"
-        size="sm"
+        size="auto"
         type="button"
         onClick={addItem}
-        className="w-full! flex items-center justify-center gap-1.5 border border-dashed border-border hover:border-border text-muted-foreground hover:text-foreground text-xs! font-semibold! py-2.5 rounded-xl bg-card hover:bg-muted transition-colors shadow-sm leading-[16px]! h-auto! whitespace-normal! px-0 "
+        className="w-full! flex items-center justify-center gap-1.5 border border-dashed border-border hover:border-border text-muted-foreground hover:text-foreground text-xs! font-semibold! py-2.5 rounded-xl bg-card hover:bg-muted transition-colors shadow-sm leading-[16px]! px-0"
       >
         <Plus className="w-4! h-4!" /> {t`Ajouter un bloc de lecture`}
       </Button>
@@ -483,15 +487,15 @@ function CreatorHubTabsBuilder({
           {tabsData.map((t, idx) => (
             <Button
               variant="solid"
-              size="sm"
+              size="auto"
               key={idx}
               type="button"
               onClick={() => setActiveTabIdx(idx)}
-              className={`px-3 py-1.5 rounded-lg text-xs! font-semibold! transition-all ${
+              className={`gap-1.5 px-3 py-1.5 rounded-lg text-xs! font-semibold! transition-all ${
                 activeTabIdx === idx
                   ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted text-muted-foreground hover:text-foreground border border-border'
-              } leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block `}
+              } leading-[16px]! justify-normal inline-block `}
             >
               {t.tab}
             </Button>
@@ -499,10 +503,10 @@ function CreatorHubTabsBuilder({
         </div>
         <Button
           variant="outline"
-          size="xs"
+          size="auto"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center gap-1 text-[11px]! text-muted-foreground hover:text-foreground border border-border px-2.5 py-1 rounded-md bg-muted hover:bg-secondary transition-colors h-auto! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+          className="inline-flex items-center gap-1 text-[11px]! text-muted-foreground hover:text-foreground border border-border px-2.5 py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>
@@ -516,10 +520,11 @@ function CreatorHubTabsBuilder({
               {t`Nom de l'onglet`}
             </label>
             <Input
+              size="auto"
               type="text"
               value={currentTab.tab || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'tab', e.target.value)}
-              className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block "
+              className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]!"
             />
           </div>
 
@@ -528,10 +533,11 @@ function CreatorHubTabsBuilder({
               {t`Surtitre / Cible`}
             </label>
             <Input
+              size="auto"
               type="text"
               value={currentTab.eyebrow || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'eyebrow', e.target.value)}
-              className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block "
+              className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]!"
             />
           </div>
         </div>
@@ -541,10 +547,11 @@ function CreatorHubTabsBuilder({
             {t`Accroche / Titre`}
           </label>
           <Input
+            size="auto"
             type="text"
             value={currentTab.headline || ''}
             onChange={(e) => updateTabField(activeTabIdx, 'headline', e.target.value)}
-            className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block "
+            className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]!"
           />
         </div>
 
@@ -553,9 +560,10 @@ function CreatorHubTabsBuilder({
             {t`Description`}
           </label>
           <Textarea
+            size="auto"
             value={currentTab.body || ''}
             onChange={(e) => updateTabField(activeTabIdx, 'body', e.target.value)}
-            className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block "
+            className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]!"
             rows={3}
           />
         </div>
@@ -570,16 +578,18 @@ function CreatorHubTabsBuilder({
               <div key={featIdx} className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                 <Input
+                  size="auto"
                   type="text"
                   value={feat}
                   onChange={(e) => updateFeature(activeTabIdx, featIdx, e.target.value)}
-                  className="flex-1 bg-card border border-border rounded-lg py-1.5 px-2.5 text-xs! font-medium! text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+                  className="flex-1 bg-card border border-border rounded-lg py-1.5 px-2.5 text-xs! font-medium! text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]!"
                 />
                 <Button
+                  size="auto"
                   variant="ghost"
                   type="button"
                   onClick={() => deleteFeature(activeTabIdx, featIdx)}
-                  className="hover:bg-transparent p-1.5 rounded text-muted-foreground hover:text-destructive-text transition-colors h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  className="gap-1.5 hover:bg-transparent p-1.5 rounded text-muted-foreground hover:text-destructive-text transition-colors justify-normal inline-block"
                 >
                   <Trash2 className="w-3.5! h-3.5!" />
                 </Button>
@@ -588,10 +598,10 @@ function CreatorHubTabsBuilder({
           </div>
           <Button
             variant="ghost"
-            size="sm"
+            size="auto"
             type="button"
             onClick={() => addFeature(activeTabIdx)}
-            className="hover:bg-transparent inline-flex items-center gap-1 text-xs! text-muted-foreground hover:text-foreground transition-colors py-1.5 leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal px-0 "
+            className="hover:bg-transparent inline-flex items-center gap-1 text-xs! text-muted-foreground hover:text-foreground transition-colors py-1.5 leading-[16px]! justify-normal px-0"
           >
             <Plus className="w-3.5! h-3.5!" /> {t`Ajouter une fonctionnalité`}
           </Button>
@@ -604,10 +614,11 @@ function CreatorHubTabsBuilder({
               {t`Texte du CTA`}
             </label>
             <Input
+              size="auto"
               type="text"
               value={currentTab.cta || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'cta', e.target.value)}
-              className="w-full! bg-card border border-border rounded-lg p-2.5 text-xs! font-semibold! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+              className="w-full! bg-card border border-border rounded-lg p-2.5 text-xs! font-semibold! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]!"
             />
           </div>
 
@@ -616,10 +627,11 @@ function CreatorHubTabsBuilder({
               {t`Redirection du CTA (URL)`}
             </label>
             <Input
+              size="auto"
               type="text"
               value={currentTab.ctaHref || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'ctaHref', e.target.value)}
-              className="w-full! bg-card border border-border rounded-lg p-2.5 text-xs! font-semibold! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+              className="w-full! bg-card border border-border rounded-lg p-2.5 text-xs! font-semibold! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]!"
             />
           </div>
         </div>
@@ -726,10 +738,10 @@ function FooterColumnsBuilder({
         </span>
         <Button
           variant="outline"
-          size="xs"
+          size="auto"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center gap-1 text-[11px]! text-muted-foreground hover:text-foreground border border-border px-2.5 py-1 rounded-md bg-muted hover:bg-secondary transition-colors h-auto! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+          className="inline-flex items-center gap-1 text-[11px]! text-muted-foreground hover:text-foreground border border-border px-2.5 py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>
@@ -744,17 +756,19 @@ function FooterColumnsBuilder({
             {/* Column Header */}
             <div className="flex items-center justify-between border-b border-border pb-2">
               <Input
+                size="auto"
                 type="text"
                 value={col.title}
                 onChange={(e) => updateColumnTitle(colIdx, e.target.value)}
                 placeholder={t`Titre du groupe`}
-                className="bg-transparent border-none p-0 text-sm! font-bold! text-foreground focus:ring-0 outline-none w-3/4! leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block "
+                className="bg-transparent border-none p-0 text-sm! font-bold! text-foreground focus:ring-0 outline-none w-3/4! leading-[20px]!"
               />
               <Button
+                size="auto"
                 variant="ghost"
                 type="button"
                 onClick={() => deleteColumn(colIdx)}
-                className="hover:bg-transparent p-1 rounded text-muted-foreground hover:text-destructive-text opacity-0 group-hover/column:opacity-100 transition-opacity h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                className="gap-1.5 hover:bg-transparent p-1 rounded text-muted-foreground hover:text-destructive-text opacity-0 group-hover/column:opacity-100 transition-opacity justify-normal inline-block"
               >
                 <Trash2 className="w-3.5! h-3.5!" />
               </Button>
@@ -769,36 +783,38 @@ function FooterColumnsBuilder({
                 >
                   <div className="flex items-center gap-2">
                     <Input
+                      size="auto"
                       type="text"
                       value={link.label}
                       onChange={(e) => updateLinkField(colIdx, linkIdx, 'label', e.target.value)}
                       placeholder={t`Libellé du lien`}
-                      className="flex-1 bg-card border border-border rounded-lg py-1.5 px-2.5 text-xs! font-semibold! text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+                      className="flex-1 bg-card border border-border rounded-lg py-1.5 px-2.5 text-xs! font-semibold! text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]!"
                     />
 
                     {/* External link indicator toggle */}
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="auto"
                       type="button"
                       title={link.isExternal ? t`Lien externe` : t`Lien interne`}
                       onClick={() =>
                         updateLinkField(colIdx, linkIdx, 'isExternal', !link.isExternal)
                       }
-                      className={`p-1.5 rounded-lg border text-xs! flex items-center justify-center shrink-0 ${
+                      className={`px-2.5 gap-1.5 p-1.5 rounded-lg border text-xs! flex items-center justify-center shrink-0 ${
                         link.isExternal
                           ? 'bg-primary/10 border-primary/20 text-primary'
                           : 'bg-card border-border text-muted-foreground hover:text-muted-foreground'
-                      } leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! `}
+                      } leading-[16px]! `}
                     >
                       <ExternalLink className="w-3.5! h-3.5!" />
                     </Button>
 
                     <Button
+                      size="auto"
                       variant="ghost"
                       type="button"
                       onClick={() => deleteLinkFromCol(colIdx, linkIdx)}
-                      className="hover:bg-transparent p-1.5 rounded text-muted-foreground hover:text-destructive-text transition-colors shrink-0 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      className="gap-1.5 hover:bg-transparent p-1.5 rounded text-muted-foreground hover:text-destructive-text transition-colors shrink-0 justify-normal inline-block"
                     >
                       <Trash2 className="w-3.5! h-3.5!" />
                     </Button>
@@ -807,11 +823,12 @@ function FooterColumnsBuilder({
                   <div className="flex items-center gap-1.5 pl-2.5 text-muted-foreground">
                     <LinkIcon className="w-3.5 h-3.5 shrink-0" />
                     <Input
+                      size="auto"
                       type="text"
                       value={link.href}
                       onChange={(e) => updateLinkField(colIdx, linkIdx, 'href', e.target.value)}
                       placeholder={t`URL (ex: /login, https://...)`}
-                      className="w-full! bg-transparent border-none p-0 text-[11px]! font-medium! text-muted-foreground focus:ring-0 focus:outline-none h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+                      className="w-full! bg-transparent border-none p-0 text-[11px]! font-medium! text-muted-foreground focus:ring-0 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -820,10 +837,10 @@ function FooterColumnsBuilder({
 
             <Button
               variant="outline"
-              size="xs"
+              size="auto"
               type="button"
               onClick={() => addLinkToCol(colIdx)}
-              className="w-full! flex items-center justify-center gap-1 border border-dashed border-border hover:border-border text-[11px]! font-semibold! text-muted-foreground hover:text-muted-foreground py-1.5 rounded-lg bg-card/40 hover:bg-card transition-colors h-auto! leading-[inherit]! whitespace-normal! px-0 "
+              className="w-full! flex items-center justify-center gap-1 border border-dashed border-border hover:border-border text-[11px]! font-semibold! text-muted-foreground hover:text-muted-foreground py-1.5 rounded-lg bg-card/40 hover:bg-card transition-colors px-0"
             >
               <Plus className="w-3! h-3!" /> {t`Ajouter un lien`}
             </Button>
@@ -833,10 +850,10 @@ function FooterColumnsBuilder({
 
       <Button
         variant="outline"
-        size="sm"
+        size="auto"
         type="button"
         onClick={addColumn}
-        className="w-full! flex items-center justify-center gap-1.5 border border-dashed border-border hover:border-border text-muted-foreground hover:text-foreground text-xs! font-semibold! py-2.5 rounded-xl bg-card hover:bg-muted transition-colors shadow-sm leading-[16px]! h-auto! whitespace-normal! px-0 "
+        className="w-full! flex items-center justify-center gap-1.5 border border-dashed border-border hover:border-border text-muted-foreground hover:text-foreground text-xs! font-semibold! py-2.5 rounded-xl bg-card hover:bg-muted transition-colors shadow-sm leading-[16px]! px-0"
       >
         <Plus className="w-4! h-4!" /> {t`Ajouter un groupe de liens`}
       </Button>
@@ -893,6 +910,7 @@ function OnboardingInterestsBuilder({
 
       <div className="flex gap-2">
         <Input
+          size="auto"
           type="text"
           value={newInterest}
           onChange={(e) => setNewInterest(e.target.value)}
@@ -903,14 +921,14 @@ function OnboardingInterestsBuilder({
             }
           }}
           placeholder={t`Ajouter un centre d'intérêt (ex: Technologie, Économie...)`}
-          className="flex-1 bg-card border border-border rounded-lg p-2 text-sm! focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+          className="flex-1 bg-card border border-border rounded-lg p-2 text-sm! focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]!"
         />
         <Button
           variant="solid"
-          size="sm"
+          size="auto"
           type="button"
           onClick={handleAdd}
-          className="bg-foreground text-background hover:bg-secondary px-4 py-2 rounded-lg text-sm! font-semibold! transition-colors shrink-0 leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block "
+          className="gap-1.5 bg-foreground text-background hover:bg-secondary px-4 py-2 rounded-lg text-sm! font-semibold! transition-colors shrink-0 leading-[20px]! justify-normal inline-block"
         >
           {t`Ajouter`}
         </Button>
@@ -929,10 +947,11 @@ function OnboardingInterestsBuilder({
             >
               <span>{interest}</span>
               <Button
+                size="auto"
                 variant="ghost"
                 type="button"
                 onClick={() => handleDelete(idx)}
-                className="hover:bg-transparent text-muted-foreground hover:text-destructive-text transition-colors h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                className="px-3 gap-1.5 hover:bg-transparent text-muted-foreground hover:text-destructive-text transition-colors justify-normal inline-block"
               >
                 <Trash2 className="w-3.5! h-3.5!" />
               </Button>
@@ -1085,18 +1104,18 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
           return (
             <Button
               variant="ghost"
-              size="sm"
+              size="auto"
               key={tab.key}
               type="button"
               onClick={() => {
                 setActiveTab(tab.key);
                 setSaveStatus('idle');
               }}
-              className={`flex-shrink-0 text-left px-4 py-2.5 rounded-lg text-sm! font-medium! transition-all relative ${
+              className={`gap-1.5 flex-shrink-0 text-left px-4 py-2.5 rounded-lg text-sm! font-medium! transition-all relative ${
                 isActive
                   ? 'text-foreground bg-secondary/80'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              } leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block `}
+              } leading-[20px]! justify-normal inline-block `}
             >
               {tab.label}
               {isActive && (
@@ -1131,15 +1150,16 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                 <div className="flex items-center gap-1 bg-muted p-0.5 rounded-lg">
                   {ALL_LANGUAGES.map((lang) => (
                     <Button
+                      size="auto"
                       variant="ghost"
                       key={lang}
                       type="button"
                       onClick={() => setActiveLang(lang)}
-                      className={`hover:bg-transparent px-3 py-1.5 rounded-md font-medium! transition-all ${
+                      className={`gap-1.5 hover:bg-transparent px-3 py-1.5 rounded-md font-medium! transition-all ${
                         activeLang === lang
                           ? 'bg-card text-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground'
-                      } h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal inline-block `}
+                      } justify-normal inline-block `}
                     >
                       {lang === 'fr'
                         ? 'Français'
@@ -1178,7 +1198,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                               e.target.checked ? 'true' : 'false'
                             )
                           }
-                          className="sr-only peer h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                          className="sr-only peer"
                         />
                         <div className="w-11 h-6 bg-input peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-background after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-background after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                       </label>
@@ -1189,10 +1209,11 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         {t`Texte de l'annonce`}
                       </label>
                       <Textarea
+                        size="auto"
                         value={formValues['GLOBAL_BANNER_TEXT'] || ''}
                         onChange={(e) => updateValue('GLOBAL_BANNER_TEXT', e.target.value)}
                         placeholder={t`qoefi est en ligne ! Rejoignez-nous.`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 resize-none transition-colors outline-none leading-[24px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 resize-none transition-colors outline-none leading-[24px]! px-0"
                         rows={2}
                       />
                     </div>
@@ -1202,11 +1223,12 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         {t`Lien optionnel`}
                       </label>
                       <Input
+                        size="auto"
                         type="text"
                         value={formValues['GLOBAL_BANNER_LINK'] || ''}
                         onChange={(e) => updateValue('GLOBAL_BANNER_LINK', e.target.value)}
                         placeholder="https://qoe.fi/changelog"
-                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! px-0"
                       />
                     </div>
                   </div>
@@ -1220,13 +1242,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         {t`Titre de l'éditeur simulé (${activeLang.toUpperCase()})`}
                       </label>
                       <Input
+                        size="auto"
                         type="text"
                         value={formValues[`hero_editor_title_${activeLang}`] || ''}
                         onChange={(e) =>
                           updateValue(`hero_editor_title_${activeLang}`, e.target.value)
                         }
                         placeholder={t`L'architecture du silence`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! px-0"
                       />
                     </div>
 
@@ -1235,12 +1258,13 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         {t`Contenu rédigé de l'éditeur (${activeLang.toUpperCase()})`}
                       </label>
                       <Textarea
+                        size="auto"
                         value={formValues[`hero_editor_body_${activeLang}`] || ''}
                         onChange={(e) =>
                           updateValue(`hero_editor_body_${activeLang}`, e.target.value)
                         }
                         placeholder={t`Écrire, c'est d'abord creuser...`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         rows={5}
                       />
                     </div>
@@ -1264,13 +1288,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         {t`Titre principal (${activeLang.toUpperCase()})`}
                       </label>
                       <Input
+                        size="auto"
                         type="text"
                         value={formValues[`featured_title_${activeLang}`] || ''}
                         onChange={(e) =>
                           updateValue(`featured_title_${activeLang}`, e.target.value)
                         }
                         placeholder={t`Publishers récentes`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! px-0"
                       />
                     </div>
 
@@ -1279,13 +1304,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         {t`Surtitre / Tagline (${activeLang.toUpperCase()})`}
                       </label>
                       <Input
+                        size="auto"
                         type="text"
                         value={formValues[`featured_tagline_${activeLang}`] || ''}
                         onChange={(e) =>
                           updateValue(`featured_tagline_${activeLang}`, e.target.value)
                         }
                         placeholder={t`Écrits sélectionnés`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! px-0"
                       />
                     </div>
 
@@ -1297,10 +1323,11 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         {t`Ces concepts défilent horizontalement en arrière-plan de la section.`}
                       </p>
                       <Textarea
+                        size="auto"
                         value={formValues['featured_background_words'] || ''}
                         onChange={(e) => updateValue('featured_background_words', e.target.value)}
                         placeholder={t`Phénoménologie, Dialectique, Épistémologie, Herméneutique, Ontologie...`}
-                        className="w-full! bg-card border border-border rounded-xl p-3 text-sm! text-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                        className="w-full! bg-card border border-border rounded-xl p-3 text-sm! text-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]!"
                         rows={5}
                       />
                     </div>
@@ -1316,13 +1343,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           Titre principal ({activeLang.toUpperCase()})
                         </label>
                         <Input
+                          size="auto"
                           type="text"
                           value={formValues[`creator_hub_title_${activeLang}`] || ''}
                           onChange={(e) =>
                             updateValue(`creator_hub_title_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Une infrastructure pour ceux qui pensent.`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         />
                       </div>
 
@@ -1331,13 +1359,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           {t`Tagline / Surtitre (${activeLang.toUpperCase()})`}
                         </label>
                         <Input
+                          size="auto"
                           type="text"
                           value={formValues[`creator_hub_tagline_${activeLang}`] || ''}
                           onChange={(e) =>
                             updateValue(`creator_hub_tagline_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Rejoignez l'écosystème`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         />
                       </div>
                     </div>
@@ -1348,13 +1377,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           {t`Titre de conviction bas de page (${activeLang.toUpperCase()})`}
                         </label>
                         <Input
+                          size="auto"
                           type="text"
                           value={formValues[`creator_hub_conviction_${activeLang}`] || ''}
                           onChange={(e) =>
                             updateValue(`creator_hub_conviction_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Zéro VC. Zéro GAFAM. Zéro compromis.`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         />
                       </div>
 
@@ -1363,13 +1393,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           {t`Label du bouton manifeste (${activeLang.toUpperCase()})`}
                         </label>
                         <Input
+                          size="auto"
                           type="text"
                           value={formValues[`creator_hub_manifesto_${activeLang}`] || ''}
                           onChange={(e) =>
                             updateValue(`creator_hub_manifesto_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Lire le manifeste`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         />
                       </div>
                     </div>
@@ -1379,12 +1410,13 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         {t`Texte de conviction (${activeLang.toUpperCase()})`}
                       </label>
                       <Textarea
+                        size="auto"
                         value={formValues[`creator_hub_conviction_sub_${activeLang}`] || ''}
                         onChange={(e) =>
                           updateValue(`creator_hub_conviction_sub_${activeLang}`, e.target.value)
                         }
                         placeholder={t`Bootstrapé par conviction. Hébergé en Allemagne...`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         rows={2}
                       />
                     </div>
@@ -1409,11 +1441,12 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           {t`Surtitre Eyebrow (${activeLang.toUpperCase()})`}
                         </label>
                         <Input
+                          size="auto"
                           type="text"
                           value={formValues[`cta_eyebrow_${activeLang}`] || ''}
                           onChange={(e) => updateValue(`cta_eyebrow_${activeLang}`, e.target.value)}
                           placeholder={t`Pour ceux qui veulent se cultiver`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         />
                       </div>
 
@@ -1422,13 +1455,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           {t`Titre H2 (${activeLang.toUpperCase()})`}
                         </label>
                         <Input
+                          size="auto"
                           type="text"
                           value={formValues[`cta_headline_${activeLang}`] || ''}
                           onChange={(e) =>
                             updateValue(`cta_headline_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Du temps bien dépensé.`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         />
                       </div>
                     </div>
@@ -1438,10 +1472,11 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         {t`Description / Paragraphe (${activeLang.toUpperCase()})`}
                       </label>
                       <Textarea
+                        size="auto"
                         value={formValues[`cta_subline_${activeLang}`] || ''}
                         onChange={(e) => updateValue(`cta_subline_${activeLang}`, e.target.value)}
                         placeholder={t`Pas de scroll toxique. Pas d'algorithme marchand...`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         rows={3}
                       />
                     </div>
@@ -1452,13 +1487,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           {t`Bouton Principal (${activeLang.toUpperCase()})`}
                         </label>
                         <Input
+                          size="auto"
                           type="text"
                           value={formValues[`cta_btn_primary_${activeLang}`] || ''}
                           onChange={(e) =>
                             updateValue(`cta_btn_primary_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Commencer à lire`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         />
                       </div>
 
@@ -1467,13 +1503,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           {t`Bouton Secondaire (${activeLang.toUpperCase()})`}
                         </label>
                         <Input
+                          size="auto"
                           type="text"
                           value={formValues[`cta_btn_secondary_${activeLang}`] || ''}
                           onChange={(e) =>
                             updateValue(`cta_btn_secondary_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Se cultiver, gratuitement`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         />
                       </div>
                     </div>
@@ -1483,13 +1520,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         {t`Mentions de rassurance en bas de page (${activeLang.toUpperCase()})`}
                       </label>
                       <Input
+                        size="auto"
                         type="text"
                         value={formValues[`cta_social_proof_${activeLang}`] || ''}
                         onChange={(e) =>
                           updateValue(`cta_social_proof_${activeLang}`, e.target.value)
                         }
                         placeholder={t`Gratuit · Aucune carte bancaire requise · Données hébergées en Europe`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                       />
                     </div>
                   </div>
@@ -1503,10 +1541,11 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         {t`Texte de Copyright global`}
                       </label>
                       <Textarea
+                        size="auto"
                         value={formValues['footer_copyright'] || ''}
                         onChange={(e) => updateValue('footer_copyright', e.target.value)}
                         placeholder={t`© 2024 QOEFI. Crafted for the curious minds in the European creator economy.`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
                         rows={2}
                       />
                     </div>
@@ -1555,14 +1594,14 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
 
             <Button
               variant="solid"
-              size="sm"
+              size="auto"
               type="submit"
               disabled={isSaving}
               className={`inline-flex items-center gap-2 text-sm! font-semibold! px-5 py-2.5 rounded-xl text-background transition-all shadow-md ${
                 isSaving
                   ? 'bg-border cursor-not-allowed shadow-none'
                   : 'bg-foreground hover:bg-secondary hover:shadow-lg'
-              } leading-[20px]! h-auto! whitespace-normal! justify-normal `}
+              } leading-[20px]! justify-normal `}
             >
               {isSaving ? (
                 <>

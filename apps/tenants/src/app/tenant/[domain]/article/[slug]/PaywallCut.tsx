@@ -286,14 +286,15 @@ export function PaywallOverlay({
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             {/* Achat à l'unité */}
             <Button
+              size="auto"
               variant="ghost"
               onClick={handleUnlock}
               loading={unlocking}
-              className={`flex-col items-stretch justify-between rounded-xl p-4 text-left hover:bg-transparent ${
+              className={`gap-1.5 flex-col items-stretch justify-between rounded-xl p-4 text-left hover:bg-transparent ${
                 isBrutalist
                   ? 'border-2 border-foreground hover:bg-muted'
                   : 'border border-border/70 bg-background hover:-translate-y-0.5 hover:border-[var(--tenant-accent)]/50 hover:shadow-md'
-              } h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! `}
+              } `}
             >
               <div>
                 <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--tenant-accent)]">
@@ -329,14 +330,15 @@ export function PaywallOverlay({
 
             {/* Abonnement — Checkout Stripe réel (ou message honnête) */}
             <Button
+              size="auto"
               variant="ghost"
               onClick={handleSubscribe}
               loading={subscribing}
-              className={`flex-col items-stretch justify-between rounded-xl p-4 text-left hover:bg-transparent ${
+              className={`gap-1.5 flex-col items-stretch justify-between rounded-xl p-4 text-left hover:bg-transparent ${
                 isBrutalist
                   ? 'border-2 border-foreground hover:bg-muted'
                   : 'border border-border/70 bg-background hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-md'
-              } h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! `}
+              } `}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">

@@ -487,21 +487,21 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
         <div className="inline-flex rounded-xl border border-border bg-card p-1">
           <Button
             variant="ghost"
-            size="sm"
+            size="auto"
             onClick={() => setTab('documents')}
             className={`hover:bg-transparent inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs! font-semibold! transition-colors ${
               tab === 'documents' ? 'bg-muted text-foreground' : 'text-muted-foreground'
-            } leading-[16px]! h-auto! whitespace-normal! justify-normal `}
+            } leading-[16px]! justify-normal `}
           >
             <FileText className="h-3.5! w-3.5!" /> Documents
           </Button>
           <Button
             variant="ghost"
-            size="sm"
+            size="auto"
             onClick={() => setTab('consents')}
             className={`hover:bg-transparent inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs! font-semibold! transition-colors ${
               tab === 'consents' ? 'bg-muted text-foreground' : 'text-muted-foreground'
-            } leading-[16px]! h-auto! whitespace-normal! justify-normal `}
+            } leading-[16px]! justify-normal `}
           >
             <ShieldCheck className="h-3.5! w-3.5!" /> Consentements
           </Button>
@@ -510,19 +510,19 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            size="sm"
+            size="auto"
             onClick={seed}
             disabled={isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted disabled:opacity-50 leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted disabled:opacity-50 leading-[16px]! justify-normal"
           >
             <Sparkles className="h-3.5! w-3.5!" /> Installer les manquants
           </Button>
           <Button
             variant="outline"
-            size="sm"
+            size="auto"
             onClick={refresh}
             disabled={isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted disabled:opacity-50 leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted disabled:opacity-50 leading-[16px]! justify-normal"
           >
             <RefreshCw className={`h-3.5! w-3.5! ${isPending ? 'animate-spin' : ''}`} /> Actualiser
           </Button>
@@ -552,12 +552,11 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
+                size="auto"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Rechercher un document…"
-                className={inputClass(
-                  'pl-9 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block py-0 '
-                )}
+                className={inputClass('pl-9 py-0 ')}
               />
             </div>
 
@@ -567,14 +566,15 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                 const isActive = doc.id === selectedId;
                 return (
                   <Button
+                    size="auto"
                     variant="outline"
                     key={doc.id}
                     onClick={() => selectDocument(doc.id)}
-                    className={`w-full! rounded-lg border px-4 py-3 text-left transition-colors ${
+                    className={`gap-1.5 w-full! rounded-lg border px-4 py-3 text-left transition-colors ${
                       isActive
                         ? 'border-primary/40 bg-primary/5'
                         : 'border-border bg-card hover:bg-muted/40'
-                    } h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block `}
+                    } justify-normal inline-block `}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-semibold text-foreground">
@@ -636,9 +636,9 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
 
             <Button
               variant="outline"
-              size="sm"
+              size="auto"
               onClick={() => setCreatingDoc(true)}
-              className="inline-flex w-full! items-center justify-center gap-1.5 rounded-xl border border-dashed border-border px-3 py-2 text-xs! font-semibold! text-muted-foreground hover:bg-muted leading-[16px]! h-auto! whitespace-normal! "
+              className="inline-flex w-full! items-center justify-center gap-1.5 rounded-xl border border-dashed border-border px-3 py-2 text-xs! font-semibold! text-muted-foreground hover:bg-muted leading-[16px]!"
             >
               <Plus className="h-3.5! w-3.5!" /> Nouveau document
             </Button>
@@ -703,12 +703,12 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                     </div>
                     <Button
                       variant="solid"
-                      size="sm"
+                      size="auto"
                       onClick={() => {
                         setDraft({ ...EMPTY_VERSION });
                         setShowPreview(false);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-2.5 py-1.5 text-xs! font-semibold! text-background hover:opacity-90 leading-[16px]! h-auto! whitespace-normal! justify-normal "
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-2.5 py-1.5 text-xs! font-semibold! text-background hover:opacity-90 leading-[16px]! justify-normal"
                     >
                       <Plus className="h-3.5! w-3.5!" /> Nouvelle version
                     </Button>
@@ -757,37 +757,37 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                             <>
                               <Button
                                 variant="outline"
-                                size="xs"
+                                size="auto"
                                 onClick={() => editVersion(version)}
-                                className="rounded-lg border border-border px-2 py-1 text-[11px]! font-semibold! text-foreground hover:bg-muted h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+                                className="gap-1 rounded-lg border border-border px-2 py-1 text-[11px]! font-semibold! text-foreground hover:bg-muted justify-normal inline-block"
                               >
                                 Éditer
                               </Button>
                               <Button
                                 variant="solid"
                                 tone="success"
-                                size="xs"
+                                size="auto"
                                 onClick={() => publish(version)}
                                 disabled={isPending}
-                                className="inline-flex items-center gap-1 rounded-lg bg-success px-2 py-1 text-[11px]! font-semibold! text-success-foreground hover:opacity-90 disabled:opacity-50 h-auto! leading-[inherit]! whitespace-normal! justify-normal "
+                                className="inline-flex items-center gap-1 rounded-lg bg-success px-2 py-1 text-[11px]! font-semibold! text-success-foreground hover:opacity-90 disabled:opacity-50 justify-normal"
                               >
                                 <Rocket className="h-3! w-3!" /> Publier
                               </Button>
                               <Button
                                 variant="outline"
-                                size="xs"
+                                size="auto"
                                 onClick={() => requestApproval(version)}
                                 disabled={isPending}
                                 data-testid={`legal-request-approval-${version.id}`}
                                 aria-label="Demander la double validation"
                                 title="Demander la validation d’une seconde personne (obligatoire pour publier)"
-                                className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px]! font-semibold! text-foreground hover:bg-muted disabled:opacity-50 h-auto! leading-[inherit]! whitespace-normal! justify-normal "
+                                className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px]! font-semibold! text-foreground hover:bg-muted disabled:opacity-50 justify-normal"
                               >
                                 <Handshake className="h-3! w-3!" /> Valider à deux
                               </Button>
                               <Button
                                 variant="outline"
-                                size="xs"
+                                size="auto"
                                 onClick={() => schedule(version)}
                                 disabled={isPending}
                                 aria-label="Planifier la publication"
@@ -796,19 +796,20 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                                     ? 'Modifier ou annuler la planification'
                                     : 'Planifier la publication automatique'
                                 }
-                                className={`rounded-lg border px-2 py-1 text-[11px]! font-semibold! hover:bg-muted disabled:opacity-50 ${
+                                className={`gap-1 rounded-lg border px-2 py-1 text-[11px]! font-semibold! hover:bg-muted disabled:opacity-50 ${
                                   version.scheduledAt
                                     ? 'border-primary text-primary'
                                     : 'border-border text-foreground'
-                                } h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block `}
+                                } justify-normal inline-block `}
                               >
                                 <Clock className="h-3! w-3!" />
                               </Button>
                               <Button
+                                size="auto"
                                 variant="solid"
                                 tone="danger"
                                 onClick={() => removeDraft(version)}
-                                className="rounded-lg border border-border p-1 text-destructive-text hover:bg-destructive/5 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                                className="gap-1.5 rounded-lg border border-border p-1 text-destructive-text hover:bg-destructive/5 justify-normal inline-block"
                                 aria-label="Supprimer le brouillon"
                               >
                                 <Trash2 className="h-3.5! w-3.5!" />
@@ -818,10 +819,10 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                           {version.status === 'PUBLISHED' && (
                             <Button
                               variant="outline"
-                              size="xs"
+                              size="auto"
                               onClick={() => archive(version)}
                               disabled={isPending}
-                              className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px]! font-semibold! text-foreground hover:bg-muted disabled:opacity-50 h-auto! leading-[inherit]! whitespace-normal! justify-normal "
+                              className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px]! font-semibold! text-foreground hover:bg-muted disabled:opacity-50 justify-normal"
                             >
                               <Archive className="h-3! w-3!" /> Archiver
                             </Button>
@@ -1022,9 +1023,9 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
           <Button
             variant="solid"
             tone="danger"
-            size="xs"
+            size="auto"
             onClick={onDelete}
-            className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px]! font-semibold! text-destructive-text hover:bg-destructive/5 h-auto! leading-[inherit]! whitespace-normal! justify-normal "
+            className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px]! font-semibold! text-destructive-text hover:bg-destructive/5 justify-normal"
           >
             <Trash2 className="h-3! w-3!" /> Supprimer
           </Button>
@@ -1086,7 +1087,7 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
           <CheckboxInput
             checked={requiresAcceptance}
             onChange={(e) => setRequiresAcceptance(e.target.checked)}
-            className="mt-0.5 h-4! w-4! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            className="mt-0.5 h-4! w-4!"
           />
           <span className="text-xs text-foreground">
             <span className="font-semibold">Consentement obligatoire</span>
@@ -1100,7 +1101,7 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
           <CheckboxInput
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
-            className="mt-0.5 h-4! w-4! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            className="mt-0.5 h-4! w-4!"
           />
           <span className="text-xs text-foreground">
             <span className="font-semibold">Publié sur les sites</span>
@@ -1114,7 +1115,7 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
       <div className="flex justify-end border-t border-border px-5 py-4">
         <Button
           variant="solid"
-          size="sm"
+          size="auto"
           onClick={() =>
             onSave({
               slug,
@@ -1126,7 +1127,7 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
             })
           }
           disabled={pending}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-3 py-2 text-xs! font-semibold! text-background hover:opacity-90 disabled:opacity-50 leading-[16px]! h-auto! whitespace-normal! justify-normal "
+          className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-3 py-2 text-xs! font-semibold! text-background hover:opacity-90 disabled:opacity-50 leading-[16px]! justify-normal"
         >
           <Save className="h-3.5! w-3.5!" /> Enregistrer
         </Button>
@@ -1205,11 +1206,12 @@ function VersionEditorModal({
               Version (semver)
             </span>
             <Input
+              size="auto"
               value={draft.version}
               disabled={isEdit}
               onChange={(e) => onChange({ ...draft, version: e.target.value })}
               placeholder="1.1.0"
-              className="tabular-nums h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="px-3 tabular-nums"
             />
           </label>
 
@@ -1218,7 +1220,8 @@ function VersionEditorModal({
               Titre
             </span>
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              size="auto"
+              className="px-3"
               value={draft.title}
               onChange={(e) => onChange({ ...draft, title: e.target.value })}
             />
@@ -1229,7 +1232,8 @@ function VersionEditorModal({
               Résumé (meta description)
             </span>
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              size="auto"
+              className="px-3"
               value={draft.summary}
               onChange={(e) => onChange({ ...draft, summary: e.target.value })}
             />
@@ -1240,7 +1244,8 @@ function VersionEditorModal({
               Entrée en vigueur
             </span>
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              size="auto"
+              className="px-3"
               type="date"
               value={draft.effectiveAt}
               onChange={(e) => onChange({ ...draft, effectiveAt: e.target.value })}
@@ -1252,7 +1257,8 @@ function VersionEditorModal({
               Journal des modifications
             </span>
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              size="auto"
+              className="px-3"
               value={draft.changelog}
               onChange={(e) => onChange({ ...draft, changelog: e.target.value })}
               placeholder="Ex. : ajout de l'article 9 sur les paiements"
@@ -1276,10 +1282,11 @@ function VersionEditorModal({
               />
             ) : (
               <Textarea
+                size="auto"
                 value={draft.body}
                 onChange={(e) => onChange({ ...draft, body: e.target.value })}
                 rows={18}
-                className="tabular-nums text-[12px]! leading-relaxed! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                className="px-3 py-2 tabular-nums text-[12px]! leading-relaxed!"
               />
             )}
           </div>
@@ -1354,10 +1361,11 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
               Slug
             </span>
             <Input
+              size="auto"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="politique-remboursement"
-              className="tabular-nums h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="px-3 tabular-nums"
             />
           </label>
           <label className="space-y-1.5">
@@ -1365,7 +1373,8 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
               Titre
             </span>
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              size="auto"
+              className="px-3"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
@@ -1401,7 +1410,8 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
               Résumé
             </span>
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              size="auto"
+              className="px-3"
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
             />
@@ -1411,10 +1421,11 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
               Contenu (markdown)
             </span>
             <Textarea
+              size="auto"
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={10}
-              className="tabular-nums text-[12px]! h-auto! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="px-3 py-2 tabular-nums text-[12px]!"
             />
           </label>
           <div

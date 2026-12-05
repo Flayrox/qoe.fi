@@ -72,13 +72,14 @@ export function AiSuggestionDialog({
               {suggestions.map((suggestion, index) => (
                 <li key={`${index}-${suggestion}`}>
                   <Button
+                    size="auto"
                     variant="ghost"
                     block
                     onClick={() => {
                       onApply(suggestion);
                       onClose();
                     }}
-                    className="group w-full! items-start gap-2 rounded-control border border-border/45 bg-muted/10 px-3 py-2 text-left text-sm! hover:border-primary/40 hover:bg-primary/5 leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal "
+                    className="group w-full! items-start gap-2 rounded-control border border-border/45 bg-muted/10 px-3 py-2 text-left text-sm! hover:border-primary/40 hover:bg-primary/5 leading-[20px]! justify-normal"
                   >
                     <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
                       {index + 1}

@@ -92,6 +92,7 @@ export function DeveloperRequestForm({ rejected = false }: { rejected?: boolean 
 
                 return (
                   <Button
+                    size="auto"
                     key={preset.id}
                     variant="ghost"
                     block
@@ -101,8 +102,8 @@ export function DeveloperRequestForm({ rejected = false }: { rejected?: boolean 
                     }}
                     className={
                       selected
-                        ? 'items-start justify-start gap-2.5 rounded-lg border border-primary/40 bg-primary/5 p-3 text-left hover:bg-primary/5 [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! '
-                        : 'items-start gap-2.5 rounded-lg border border-border/60 bg-muted/20 p-3 text-left hover:border-border hover:bg-muted/40 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal '
+                        ? 'items-start justify-start gap-2.5 rounded-lg border border-primary/40 bg-primary/5 p-3 text-left hover:bg-primary/5 '
+                        : 'items-start gap-2.5 rounded-lg border border-border/60 bg-muted/20 p-3 text-left hover:border-border hover:bg-muted/40 justify-normal '
                     }
                   >
                     <span
@@ -154,7 +155,8 @@ export function DeveloperRequestForm({ rejected = false }: { rejected?: boolean 
             htmlFor="developer-project-url"
           >
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              size="auto"
+              className="px-3"
               id="developer-project-url"
               type="url"
               value={projectUrl}

@@ -146,13 +146,14 @@ export function FeatureFlagsToggles({ initialFlags }: { initialFlags: FeatureFla
             <Button
               key={cat}
               variant="ghost"
-              size="xs"
+              size="auto"
               onClick={() => setActiveCategory(cat)}
               className={cn(
-                'rounded-md px-2.5 py-1 hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! ',
+                'gap-1',
+                'rounded-md px-2.5 py-1 hover:bg-transparent ',
                 activeCategory === cat
                   ? 'bg-card font-semibold text-foreground shadow-xs hover:bg-card'
-                  : 'text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal inline-block '
+                  : 'text-muted-foreground hover:text-foreground justify-normal inline-block '
               )}
             >
               {label}

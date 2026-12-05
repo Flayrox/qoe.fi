@@ -88,8 +88,8 @@ export default async function AdminAccessDecisionsPage({ searchParams }: Decisio
             name="capability"
             defaultValue={params.capability ?? ''}
             placeholder="admin.users.moderate"
-            size="sm"
-            className="w-64! h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            size="auto"
+            className="px-2.5 w-64!"
           />
         </label>
         <label className="text-[11px] text-muted-foreground space-y-1 block">
@@ -99,8 +99,8 @@ export default async function AdminAccessDecisionsPage({ searchParams }: Decisio
             type="number"
             min={1}
             defaultValue={windowHours}
-            size="sm"
-            className="w-28! h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            size="auto"
+            className="px-2.5 w-28!"
           />
         </label>
         <label className="flex items-center gap-2 text-[11px] text-muted-foreground mb-1 cursor-pointer">
@@ -110,7 +110,7 @@ export default async function AdminAccessDecisionsPage({ searchParams }: Decisio
             name="denied"
             value="all"
             defaultChecked={!onlyDenied}
-            className="rounded border-border h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            className="rounded border-border"
           />
           Toutes les décisions (accords compris)
         </label>{' '}

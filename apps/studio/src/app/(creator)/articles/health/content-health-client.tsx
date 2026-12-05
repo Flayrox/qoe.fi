@@ -165,16 +165,14 @@ export function ContentHealthClient({
                     key={issue.id}
                     type="button"
                     variant={active ? 'solid' : 'outline'}
-                    size="xs"
+                    size="auto"
                     onClick={() => setFilter(active ? 'all' : issue.id)}
                     aria-pressed={active}
                     disabled={count === 0}
                     title={issue.hint}
-                    className={
-                      count === 0
-                        ? 'opacity-45 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block '
-                        : undefined
-                    }
+                    className={`px-2 gap-1 type-control-xs ${
+                      count === 0 ? 'opacity-45 justify-normal inline-block' : ''
+                    }`}
                   >
                     <Icon className="size-3.5!" strokeWidth={1.5} />
                     {issue.label} ({count})

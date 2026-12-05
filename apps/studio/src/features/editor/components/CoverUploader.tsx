@@ -103,7 +103,7 @@ export function CoverUploader({
         ref={inputRef}
         type="file"
         accept="image/*"
-        className="hidden h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+        className="hidden"
         aria-label={t`Choisir la couverture de l'article`}
         onChange={(event) => handleFiles(event.target.files?.[0])}
       />
@@ -138,10 +138,10 @@ export function CoverUploader({
             <Button
               type="button"
               variant="soft"
-              size="sm"
+              size="auto"
               onClick={() => inputRef.current?.click()}
               disabled={isUploading}
-              className="rounded-xl border border-border/40 bg-background/90 px-3.5 py-1.5 shadow-lg backdrop-blur-md h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="gap-1.5 rounded-xl border border-border/40 bg-background/90 px-3.5 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
             >
               <ImageIcon className="w-3.5! h-3.5! text-primary" />
               <span>{t`Changer l'image`}</span>
@@ -150,10 +150,10 @@ export function CoverUploader({
               <Button
                 type="button"
                 variant="soft"
-                size="sm"
+                size="auto"
                 onClick={() => setShowLibrary(true)}
                 disabled={isUploading}
-                className="rounded-xl border border-border/40 bg-background/90 px-3.5 py-1.5 shadow-lg backdrop-blur-md h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                className="gap-1.5 rounded-xl border border-border/40 bg-background/90 px-3.5 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
               >
                 <Images className="h-3.5! w-3.5! text-primary" />
                 <span>{t`Médiathèque`}</span>
@@ -163,9 +163,9 @@ export function CoverUploader({
               type="button"
               variant="soft"
               tone="danger"
-              size="sm"
+              size="auto"
               onClick={onRemove}
-              className="rounded-xl border border-destructive/30 bg-background/90 px-3.5 py-1.5 shadow-lg backdrop-blur-md h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="gap-1.5 rounded-xl border border-destructive/30 bg-background/90 px-3.5 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
             >
               <Trash2 className="w-3.5! h-3.5!" />
               <span>{t`Supprimer`}</span>
@@ -178,14 +178,15 @@ export function CoverUploader({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="auto"
               onClick={() => inputRef.current?.click()}
               disabled={isUploading}
               className={cn(
-                'max-w-full rounded-xl border-dashed px-3.5 py-2 text-left shadow-2xs h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+                'gap-1.5',
+                'max-w-full rounded-xl border-dashed px-3.5 py-2 text-left shadow-2xs ',
                 isDragOver
                   ? 'border-primary bg-primary/10 text-primary ring-2 ring-primary/30'
-                  : 'border-border/60 bg-muted/10 text-muted-foreground hover:border-primary/50 hover:bg-muted/30 hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block '
+                  : 'border-border/60 bg-muted/10 text-muted-foreground hover:border-primary/50 hover:bg-muted/30 hover:text-foreground justify-normal inline-block '
               )}
             >
               {isUploading ? (
@@ -222,10 +223,10 @@ export function CoverUploader({
               {t`Description de la couverture (alt)`}
             </span>
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="px-2.5"
               id="cover-alt"
               type="text"
-              size="sm"
+              size="auto"
               value={coverDecorative ? '' : coverAlt}
               disabled={coverDecorative}
               onChange={(event) => onCoverAltChange(event.target.value)}
@@ -246,7 +247,7 @@ export function CoverUploader({
             <CheckboxInput
               checked={coverDecorative}
               onChange={(event) => onCoverDecorativeChange(event.target.checked)}
-              className="mt-0.5 size-3.5! rounded border-border accent-primary [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="mt-0.5 size-3.5! rounded border-border accent-primary"
             />
             <span>
               {t`Image purement décorative`}

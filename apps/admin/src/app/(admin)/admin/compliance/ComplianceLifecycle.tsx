@@ -83,8 +83,8 @@ export function ComplianceLifecycle({
             <Button
               type="submit"
               variant="outline"
-              size="xs"
-              className="rounded-xl px-3 py-1.5 text-[11px]! font-semibold! text-foreground hover:bg-muted h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+              size="auto"
+              className="gap-1 rounded-xl px-3 py-1.5 text-[11px]! font-semibold! text-foreground hover:bg-muted justify-normal inline-block"
             >
               Lancer le cycle maintenant
             </Button>
@@ -149,23 +149,19 @@ export function ComplianceLifecycle({
                       Ouvrir l&apos;éditeur
                     </Link>
                     <form action={dismissLegalReviewAction} className="flex items-center gap-1.5">
+                      <Input type="hidden" name="reviewId" value={review.id} />
                       <Input
-                        className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                        type="hidden"
-                        name="reviewId"
-                        value={review.id}
-                      />
-                      <Input
+                        size="auto"
                         name="notes"
                         required
                         placeholder="Motif de clôture"
-                        className="w-[180px]! rounded-lg border border-border bg-background px-2 py-1 text-[11px]! text-foreground h-auto! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                        className="w-[180px]! rounded-lg border border-border bg-background px-2 py-1 text-[11px]! text-foreground"
                       />
                       <Button
                         type="submit"
                         variant="outline"
-                        size="xs"
-                        className="rounded-lg px-2 py-1 text-[11px]! font-semibold! text-muted-foreground hover:bg-muted h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+                        size="auto"
+                        className="gap-1 rounded-lg px-2 py-1 text-[11px]! font-semibold! text-muted-foreground hover:bg-muted justify-normal inline-block"
                       >
                         Clore
                       </Button>

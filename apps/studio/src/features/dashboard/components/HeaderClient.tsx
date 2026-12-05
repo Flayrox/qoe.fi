@@ -33,16 +33,17 @@ export function HeaderClient() {
             variant="outline"
             shape="icon"
             onClick={() => window.dispatchEvent(new CustomEvent('toggle-mobile-sidebar'))}
-            className="rounded-lg border-border/30 bg-muted/50 p-2 text-muted-foreground active:scale-95 hover:text-foreground md:hidden h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+            className="rounded-lg border-border/30 bg-muted/50 p-2 text-muted-foreground active:scale-95 hover:text-foreground md:hidden justify-normal"
             aria-label={t`Ouvrir la navigation`}
           >
             <Menu className="w-4! h-4! shrink-0" strokeWidth={1.5} />
           </Button>
 
           <Button
+            size="auto"
             variant="ghost"
             onClick={() => setIsOpen(true)}
-            className="w-48! items-center justify-between rounded-lg border border-transparent bg-muted/50 px-3.5 py-1.5 font-sans text-xs! text-muted-foreground/80 hover:bg-muted hover:text-foreground sm:w-72 md:w-80 leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! "
+            className="gap-1.5 w-48! items-center justify-between rounded-lg border border-transparent bg-muted/50 px-3.5 py-1.5 font-sans text-xs! text-muted-foreground/80 hover:bg-muted hover:text-foreground sm:w-72 md:w-80 leading-[16px]!"
           >
             <div className="flex items-center gap-2.5">
               <Search
@@ -65,12 +66,13 @@ export function HeaderClient() {
           <nav className="hidden lg:flex items-center gap-5">
             {[t`Writer`, t`Studio`, t`Advanced`].map((label) => (
               <Button
+                size="auto"
                 key={label}
                 variant="ghost"
                 disabled
                 aria-disabled="true"
                 title={t`Bientôt disponible`}
-                className="select-none rounded-none border-b-2 border-transparent py-1.5 text-muted-foreground/45 opacity-60 hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block px-0 "
+                className="gap-1.5 select-none rounded-none border-b-2 border-transparent py-1.5 text-muted-foreground/45 opacity-60 hover:bg-transparent justify-normal inline-block px-0"
               >
                 {label}
               </Button>

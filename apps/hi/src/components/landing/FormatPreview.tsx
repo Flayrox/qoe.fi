@@ -108,6 +108,7 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
                 const Icon = f.icon;
                 return (
                   <Button
+                    size="auto"
                     key={f.id}
                     variant="ghost"
                     block
@@ -116,7 +117,7 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
                       activeFormat === f.id
                         ? 'bg-card border border-border/40 text-foreground font-bold shadow-md'
                         : 'text-muted-foreground hover:text-foreground'
-                    } leading-[16px]! h-auto! whitespace-normal! justify-normal `}
+                    } leading-[16px]! justify-normal `}
                   >
                     <Icon className={`w-4! h-4! ${f.color}`} />
                     <span>{f.label}</span>

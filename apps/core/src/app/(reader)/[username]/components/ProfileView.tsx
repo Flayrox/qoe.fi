@@ -380,7 +380,7 @@ export function ProfileView({
         {/* Back navigation */}
         <Button
           variant="ghost"
-          size="xs"
+          size="auto"
           onClick={() => {
             if (typeof window !== 'undefined' && window.history.length > 1) {
               window.history.back();
@@ -388,7 +388,7 @@ export function ProfileView({
               router.push(routes.feed.home());
             }
           }}
-          className="text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+          className="px-2 gap-1 text-muted-foreground hover:text-foreground justify-normal inline-block"
         >
           <ArrowLeft />
           <span>{t`Retour`}</span>
@@ -438,13 +438,13 @@ export function ProfileView({
                     <Button
                       variant={effectiveFollowing ? 'outline' : 'solid'}
                       tone="neutral"
-                      size="sm"
+                      size="auto"
                       onClick={handleFollowToggle}
-                      className={
-                        effectiveFollowing
-                          ? 'hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive-text h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block '
-                          : undefined
-                      }
+                      className={cn(
+                        'px-2.5 gap-1.5 type-control-sm',
+                        effectiveFollowing &&
+                          'hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive-text justify-normal inline-block'
+                      )}
                     >
                       {effectiveFollowing ? t`Abonné` : followRequested ? t`Demandé` : t`Suivre`}
                     </Button>
@@ -583,7 +583,7 @@ export function ProfileView({
                         : 'thoughts'
                   )
                 }
-                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal "
+                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal"
               >
                 <span className="font-bold text-foreground">
                   {user.posts?.length || user._count?.posts || 0}
@@ -596,7 +596,7 @@ export function ProfileView({
                 variant="ghost"
                 size="auto"
                 onClick={() => canViewContent && setFollowsModalTab('following')}
-                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal "
+                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal"
               >
                 <span className="font-bold text-foreground">
                   {user._count?.following || user._count?.follows || 0}
@@ -609,7 +609,7 @@ export function ProfileView({
                 variant="ghost"
                 size="auto"
                 onClick={() => canViewContent && setFollowsModalTab('followers')}
-                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal "
+                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal"
               >
                 <span className="font-bold text-foreground">{followersCount}</span>
                 <span className="text-muted-foreground font-medium group-hover:text-foreground transition-colors">

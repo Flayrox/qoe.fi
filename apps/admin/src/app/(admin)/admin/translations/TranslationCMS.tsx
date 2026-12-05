@@ -413,7 +413,8 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
         <div className="flex-1 w-full">
           <InputGroup size="sm" left={<Search />}>
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              size="auto"
+              className="px-3"
               type="text"
               placeholder="Rechercher par clé ou texte..."
               value={searchTerm}
@@ -445,13 +446,13 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
         {/* Untranslated Filter Toggle */}
         <Button
           variant="ghost"
-          size="xs"
+          size="auto"
           onClick={() => setShowUntranslatedOnly((v) => !v)}
           className={`items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px]! font-bold! hover:bg-transparent ${
             showUntranslatedOnly
               ? 'bg-highlight text-highlight-foreground border-highlight'
               : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground'
-          } h-auto! leading-[inherit]! whitespace-normal! justify-normal `}
+          } justify-normal `}
         >
           <AlertCircle className="w-3.5! h-3.5!" />
           Non traduites ({untranslatedKeys.length})
@@ -496,9 +497,9 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
           </span>
           <Button
             variant="ghost"
-            size="xs"
+            size="auto"
             onClick={() => setShowUntranslatedOnly(true)}
-            className="ml-auto p-0 text-[10px]! font-bold! underline underline-offset-2 hover:bg-transparent hover:opacity-80 h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+            className="gap-1 ml-auto p-0 text-[10px]! font-bold! underline underline-offset-2 hover:bg-transparent hover:opacity-80 justify-normal inline-block"
           >
             Voir
           </Button>
@@ -577,6 +578,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                       Défaut: {defaultFrVal}
                     </span>
                     <Input
+                      size="auto"
                       type="text"
                       value={overrides.fr?.[key] ?? ''}
                       placeholder={defaultFrVal}
@@ -585,7 +587,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                         isOverriddenFr
                           ? 'border-primary/40 bg-destructive/10 font-medium'
                           : 'border-border'
-                      } h-auto! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block `}
+                      } `}
                     />
                   </div>
 
@@ -602,6 +604,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                       Default: {defaultEnVal || '—'}
                     </span>
                     <Input
+                      size="auto"
                       type="text"
                       value={overrides.en?.[key] ?? ''}
                       placeholder={defaultEnVal || (defaultFrVal ? 'Traduire en anglais…' : '')}
@@ -612,7 +615,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                           : isUntranslated
                             ? 'border-highlight/50 bg-highlight/10 placeholder:text-highlight/60'
                             : 'border-border'
-                      } h-auto! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block `}
+                      } `}
                     />
                   </div>
 
@@ -622,10 +625,10 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                       <Button
                         variant="ghost"
                         shape="icon"
-                        size="xs"
+                        size="auto"
                         onClick={() => handleClearKey(key)}
                         title="Réinitialiser"
-                        className="rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive-text h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                        className="gap-1 rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive-text justify-normal inline-block"
                       >
                         <Trash2 className="w-3.5! h-3.5!" />
                       </Button>
@@ -650,10 +653,11 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
             </span>
           </div>
           <Button
+            size="auto"
             variant="solid"
             tone="brand"
             onClick={() => setShowModal(true)}
-            className="items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs! font-bold! shadow-sm leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs! font-bold! shadow-sm leading-[16px]! justify-normal"
           >
             <Save className="w-4! h-4!" /> Enregistrer
           </Button>

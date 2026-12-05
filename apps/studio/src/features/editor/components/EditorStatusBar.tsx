@@ -164,10 +164,10 @@ export function EditorStatusBar({
         <Tooltip content={t`Corriger la première image sans description`}>
           <Button
             variant="ghost"
-            size="xs"
+            size="auto"
             onMouseDown={(event) => event.preventDefault()}
             onClick={onFixAltMissing}
-            className="items-center gap-1.5 rounded-md border border-highlight/25 bg-highlight/10 px-2 py-1 font-semibold! text-highlight hover:bg-highlight/15 h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
+            className="items-center gap-1.5 rounded-md border border-highlight/25 bg-highlight/10 px-2 py-1 font-semibold! text-highlight hover:bg-highlight/15 justify-normal"
           >
             <ImageOff className="h-3! w-3! shrink-0" aria-hidden="true" />
             {stats.altMissing} {stats.altMissing === 1 ? t`image sans alt` : t`images sans alt`}
@@ -179,10 +179,10 @@ export function EditorStatusBar({
           <Tooltip content={t`Vérifier l'article avant publication`}>
             <Button
               variant="outline"
-              size="xs"
+              size="auto"
               onMouseDown={(event) => event.preventDefault()}
               onClick={onOpenPreflight}
-              className="items-center gap-1.5 rounded-md border-border/50 bg-background/60 px-2 py-1 font-semibold! text-foreground hover:bg-muted/60 h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
+              className="items-center gap-1.5 rounded-md border-border/50 bg-background/60 px-2 py-1 font-semibold! text-foreground hover:bg-muted/60 justify-normal"
             >
               <ShieldCheck className="h-3! w-3!" aria-hidden="true" />
               {t`Prêt à publier`}
@@ -193,10 +193,10 @@ export function EditorStatusBar({
           <Tooltip content={t`Afficher les raccourcis`}>
             <Button
               variant="ghost"
-              size="xs"
+              size="auto"
               onMouseDown={(event) => event.preventDefault()}
               onClick={onOpenShortcuts}
-              className="items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px]! text-muted-foreground hover:bg-muted/60 hover:text-foreground h-auto! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+              className="items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px]! text-muted-foreground hover:bg-muted/60 hover:text-foreground justify-normal"
             >
               <Keyboard className="h-3! w-3!" aria-hidden="true" />
               {t`Raccourcis`}

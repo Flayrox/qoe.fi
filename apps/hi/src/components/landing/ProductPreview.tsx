@@ -67,13 +67,14 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                 <div className="flex gap-2">
                   {['text-base', 'text-lg', 'text-xl'].map((size) => (
                     <Button
+                      size="auto"
                       key={size}
                       onClick={() => setFontSize(size as FontSize)}
-                      className={`flex-1 rounded-xl border py-3 text-sm! ${
+                      className={`gap-1.5 flex-1 rounded-xl border py-3 text-sm! ${
                         fontSize === size
                           ? 'bg-white text-black border-white'
                           : 'bg-white/5 text-white/40 border-white/10 hover:border-white/20'
-                      } leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block px-0 `}
+                      } leading-[20px]! justify-normal inline-block px-0 `}
                     >
                       {size === 'text-base' ? 'A' : size === 'text-lg' ? 'A+' : 'A++'}
                     </Button>
@@ -87,12 +88,13 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                 </label>
                 <div className="grid grid-cols-1 gap-3">
                   <Button
+                    size="auto"
                     onClick={() => setReadingMode('classic')}
                     className={`items-center justify-start gap-4 rounded-xl border p-4 hover:bg-transparent ${
                       readingMode === 'classic'
                         ? 'bg-white/10 border-white/40'
                         : 'bg-white/5 border-white/10 hover:border-white/20'
-                    } h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal `}
+                    } justify-normal `}
                   >
                     <div className="w-6 h-6 rounded-full bg-[#fcfbf9] border border-border" />
                     <span className="text-white text-sm font-medium">
@@ -100,23 +102,25 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                     </span>
                   </Button>
                   <Button
+                    size="auto"
                     onClick={() => setReadingMode('sepia')}
                     className={`items-center justify-start gap-4 rounded-xl border p-4 hover:bg-transparent ${
                       readingMode === 'sepia'
                         ? 'bg-[#f4ecd8]/10 border-[#d3c1a5]/40'
                         : 'bg-white/5 border-white/10 hover:border-white/20'
-                    } h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal `}
+                    } justify-normal `}
                   >
                     <div className="w-6 h-6 rounded-full bg-[#f4ecd8] border border-[#d3c1a5]" />
                     <span className="text-white text-sm font-medium">{t`Sépia (Reposant)`}</span>
                   </Button>
                   <Button
+                    size="auto"
                     onClick={() => setReadingMode('dyslexia')}
                     className={`items-center justify-start gap-4 rounded-xl border p-4 hover:bg-transparent ${
                       readingMode === 'dyslexia'
                         ? 'bg-white/10 border-white/40'
                         : 'bg-white/5 border-white/10 hover:border-white/20'
-                    } h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal `}
+                    } justify-normal `}
                   >
                     <Accessibility className="w-6! h-6! text-white" />
                     <span className="text-white text-sm font-medium">{t`Dyslexia Friendly`}</span>

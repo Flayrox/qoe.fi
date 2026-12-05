@@ -80,9 +80,9 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
       <div>
         <Button
           variant="solid"
-          size="sm"
+          size="auto"
           onClick={() => setShowNew((v) => !v)}
-          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! h-auto! whitespace-normal! justify-normal "
+          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal"
         >
           <Plus className="w-3! h-3!" />
           Octroyer un palier
@@ -148,11 +148,11 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
             />
             <Button
               variant="solid"
-              size="sm"
+              size="auto"
               loading={loadingId === 'new'}
               disabled={subjectId.trim().length < 1}
               onClick={() => void grant()}
-              className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! h-auto! whitespace-normal! justify-normal "
+              className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal"
             >
               Octroyer
             </Button>
@@ -189,10 +189,10 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
                   {item.effective && (
                     <Button
                       variant="outline"
-                      size="xs"
+                      size="auto"
                       loading={loadingId === item.id}
                       onClick={() => void revoke(item)}
-                      className="items-center gap-1.5 rounded-full border-border bg-card px-3 py-1.5 text-xs! font-semibold! hover:bg-muted leading-[16px]! h-auto! whitespace-normal! justify-normal "
+                      className="items-center gap-1.5 rounded-full border-border bg-card px-3 py-1.5 text-xs! font-semibold! hover:bg-muted leading-[16px]! justify-normal"
                     >
                       Révoquer
                     </Button>

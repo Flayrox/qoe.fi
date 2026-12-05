@@ -213,7 +213,7 @@ export function OAuthConsentClient({
             <CheckboxInput
               checked={remember}
               onChange={(e) => setRemember(e.target.checked)}
-              className="mt-0.5 accent-primary h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="mt-0.5 accent-primary"
             />
             <span className="text-xs text-muted-foreground leading-relaxed">
               {t`Ne plus me redemander pour cette application (les autorisations restent révocables à tout moment).`}
@@ -224,22 +224,24 @@ export function OAuthConsentClient({
         {/* Actions */}
         <div className="px-8 py-5 border-t border-border/80 bg-muted/10 flex items-center justify-end gap-2.5">
           <Button
+            size="auto"
             variant="outline"
             onClick={() => decide('deny')}
             loading={deciding === 'deny'}
             disabled={deciding !== null}
-            className="items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs! font-semibold! text-muted-foreground hover:bg-muted/60 hover:text-foreground leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs! font-semibold! text-muted-foreground hover:bg-muted/60 hover:text-foreground leading-[16px]! justify-normal"
           >
             {deciding !== 'deny' && <X className="w-3.5! h-3.5!" />}
             Refuser
           </Button>
           <Button
+            size="auto"
             variant="solid"
             tone="brand"
             onClick={() => decide('approve')}
             loading={deciding === 'approve'}
             disabled={deciding !== null}
-            className="items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs! font-semibold! shadow-xs leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs! font-semibold! shadow-xs leading-[16px]! justify-normal"
           >
             {deciding !== 'approve' && <Check className="w-3.5! h-3.5!" />}
             Autoriser

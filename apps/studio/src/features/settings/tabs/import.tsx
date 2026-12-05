@@ -240,9 +240,9 @@ function SubscribersImport() {
 
           <StudioField label={t`Précisions (facultatif)`} htmlFor="import-source-detail">
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="px-2.5"
               id="import-source-detail"
-              size="sm"
+              size="auto"
               value={sourceDetail}
               onChange={(event) => setSourceDetail(event.target.value)}
               placeholder={t`Nom de l’ancien service, export utilisé…`}
@@ -251,9 +251,9 @@ function SubscribersImport() {
 
           <StudioField label={t`Période de collecte`} htmlFor="import-collection-period">
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="px-2.5"
               id="import-collection-period"
-              size="sm"
+              size="auto"
               value={collectionPeriod}
               onChange={(event) => setCollectionPeriod(event.target.value)}
               placeholder={t`ex. mars 2019 – juin 2024`}
@@ -265,9 +265,9 @@ function SubscribersImport() {
             htmlFor="import-opt-in"
           >
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="px-2.5"
               id="import-opt-in"
-              size="sm"
+              size="auto"
               value={optInMethod}
               onChange={(event) => setOptInMethod(event.target.value)}
               placeholder={t`ex. formulaire avec double confirmation`}
@@ -281,9 +281,9 @@ function SubscribersImport() {
           hint={t`Obligatoire pour que la liste puisse être examinée.`}
         >
           <Input
-            className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            className="px-2.5"
             id="import-consent-purpose"
-            size="sm"
+            size="auto"
             value={consentPurpose}
             onChange={(event) => setConsentPurpose(event.target.value)}
             placeholder={t`ex. recevoir la newsletter hebdomadaire de cette publication`}
@@ -323,7 +323,7 @@ function SubscribersImport() {
           type="file"
           accept=".csv,text/csv"
           onChange={handleFileInput}
-          className="sr-only h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+          className="sr-only"
         />
 
         <label

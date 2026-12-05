@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T13:06:09.527Z",
+  "generatedAt": "2026-12-05T14:31:40.040Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
@@ -1948,7 +1948,7 @@
         {
           "name": "HeaderClient",
           "path": "apps/studio/src/features/dashboard/components/HeaderClient.tsx",
-          "lines": 86,
+          "lines": 88,
           "source": "studio",
           "usages": null
         },
@@ -2011,7 +2011,7 @@
         {
           "name": "developer-request-form",
           "path": "apps/studio/src/features/developer/components/developer-request-form.tsx",
-          "lines": 186,
+          "lines": 188,
           "source": "studio",
           "usages": null
         },
@@ -2067,14 +2067,14 @@
         {
           "name": "AiSuggestionDialog",
           "path": "apps/studio/src/features/editor/components/AiSuggestionDialog.tsx",
-          "lines": 109,
+          "lines": 110,
           "source": "studio",
           "usages": null
         },
         {
           "name": "AnnotationNotePanel",
           "path": "apps/studio/src/features/editor/components/AnnotationNotePanel.tsx",
-          "lines": 186,
+          "lines": 187,
           "source": "studio",
           "usages": null
         },
@@ -2116,14 +2116,14 @@
         {
           "name": "CoverUploader",
           "path": "apps/studio/src/features/editor/components/CoverUploader.tsx",
-          "lines": 284,
+          "lines": 285,
           "source": "studio",
           "usages": null
         },
         {
           "name": "Editor",
           "path": "apps/studio/src/features/editor/components/Editor.tsx",
-          "lines": 2640,
+          "lines": 2642,
           "source": "studio",
           "usages": null
         },
@@ -2158,7 +2158,7 @@
         {
           "name": "EditorToolbar",
           "path": "apps/studio/src/features/editor/components/EditorToolbar.tsx",
-          "lines": 605,
+          "lines": 606,
           "source": "studio",
           "usages": null
         },
@@ -2172,14 +2172,14 @@
         {
           "name": "LinkEditorPanel",
           "path": "apps/studio/src/features/editor/components/LinkEditorPanel.tsx",
-          "lines": 209,
+          "lines": 210,
           "source": "studio",
           "usages": null
         },
         {
           "name": "MediaAssetPickerDialog",
           "path": "apps/studio/src/features/editor/components/MediaAssetPickerDialog.tsx",
-          "lines": 209,
+          "lines": 210,
           "source": "studio",
           "usages": null
         },
@@ -2221,7 +2221,7 @@
         {
           "name": "SelectionToolbar",
           "path": "apps/studio/src/features/editor/components/SelectionToolbar.tsx",
-          "lines": 173,
+          "lines": 175,
           "source": "studio",
           "usages": null
         },
@@ -2410,7 +2410,7 @@
         {
           "name": "wizard",
           "path": "apps/studio/src/features/onboarding/components/wizard.tsx",
-          "lines": 511,
+          "lines": 513,
           "source": "studio",
           "usages": null
         },
@@ -2466,7 +2466,7 @@
         {
           "name": "MediaProfilePreviewEditor",
           "path": "apps/studio/src/features/settings/components/MediaProfilePreviewEditor.tsx",
-          "lines": 505,
+          "lines": 508,
           "source": "studio",
           "usages": null
         },
@@ -2836,7 +2836,7 @@
         {
           "name": "MessagesApp",
           "path": "apps/core/src/components/messages/MessagesApp.tsx",
-          "lines": 567,
+          "lines": 569,
           "source": "core",
           "usages": null
         },
@@ -3274,14 +3274,14 @@
         {
           "name": "FormatPreview",
           "path": "apps/hi/src/components/landing/FormatPreview.tsx",
-          "lines": 188,
+          "lines": 189,
           "source": "hi",
           "usages": null
         },
         {
           "name": "Hero",
           "path": "apps/hi/src/components/landing/Hero.tsx",
-          "lines": 949,
+          "lines": 951,
           "source": "hi",
           "usages": null
         },
@@ -3295,7 +3295,7 @@
         {
           "name": "ProductPreview",
           "path": "apps/hi/src/components/landing/ProductPreview.tsx",
-          "lines": 178,
+          "lines": 182,
           "source": "hi",
           "usages": null
         },

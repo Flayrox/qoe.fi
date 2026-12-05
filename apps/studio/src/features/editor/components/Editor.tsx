@@ -2094,7 +2094,7 @@ export function Editor({
               </div>
               <Button
                 type="button"
-                size="sm"
+                size="auto"
                 variant="solid"
                 tone="brand"
                 onClick={() => {
@@ -2104,7 +2104,7 @@ export function Editor({
                   }
                   setShowRecoverModal(true);
                 }}
-                className="shrink-0 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                className="px-2.5 gap-1.5 shrink-0 justify-normal inline-block"
               >
                 <GitFork className="w-3.5! h-3.5!" />
                 {initialSovereignCopyId
@@ -2126,7 +2126,7 @@ export function Editor({
               </div>
               <Button
                 type="button"
-                size="xs"
+                size="auto"
                 variant="outline"
                 disabled={revisionPending}
                 onClick={async () => {
@@ -2141,7 +2141,7 @@ export function Editor({
                     toast.error(res.error.message);
                   }
                 }}
-                className="shrink-0 gap-1.5 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+                className="px-2 shrink-0 gap-1.5 justify-normal"
               >
                 <Send className="w-3! h-3!" />
                 {revisionPending ? t`Envoi...` : t`Proposer cette révision au média`}
@@ -2180,6 +2180,7 @@ export function Editor({
           )}
           <div className="space-y-3">
             <Input
+              size="auto"
               id="article-title"
               type="text"
               value={title}
@@ -2188,17 +2189,17 @@ export function Editor({
                 if (initialCanEdit) setTitle(event.target.value);
               }}
               placeholder={t`Titre de votre article...`}
-              className="w-full! bg-transparent border-0 text-3xl! md:text-4xl font-bold! tracking-tight text-foreground focus:outline-none placeholder:text-muted-foreground/30 font-sans leading-tight! h-auto! whitespace-normal! justify-normal inline-block "
+              className="px-3 w-full! bg-transparent border-0 text-3xl! md:text-4xl font-bold! tracking-tight text-foreground focus:outline-none placeholder:text-muted-foreground/30 font-sans leading-tight!"
             />
             {initialCanEdit ? (
               <div className="flex justify-end">
                 <Button
                   type="button"
                   variant="ghost"
-                  size="xs"
+                  size="auto"
                   onClick={() => void runEditorAssist('title')}
                   disabled={aiDialog?.loading}
-                  className="text-muted-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  className="px-2 gap-1 text-muted-foreground justify-normal inline-block"
                 >
                   {aiDialog?.loading && aiDialog.task === 'title' ? (
                     <Loader2 className="size-3! animate-spin" />
@@ -2215,13 +2216,14 @@ export function Editor({
                 slug:
               </span>
               <Input
+                size="auto"
                 type="text"
                 value={slug}
                 onChange={(event) =>
                   setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9_-]+/g, '-'))
                 }
                 placeholder="slug-url"
-                className="bg-transparent border-0 p-0 text-xs! font-sans font-medium! text-muted-foreground focus:outline-none flex-1 min-w-0 leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+                className="bg-transparent border-0 p-0 text-xs! font-sans font-medium! text-muted-foreground focus:outline-none flex-1 min-w-0 leading-[16px]!"
               />
             </div>
           </div>
@@ -2281,7 +2283,7 @@ export function Editor({
               ref={bodyImageInputRef}
               type="file"
               accept="image/*"
-              className="hidden h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+              className="hidden"
               aria-label={t`Insérer image`}
               onChange={(event) => {
                 const file = event.target.files?.[0];
@@ -2294,7 +2296,7 @@ export function Editor({
               type="file"
               accept="image/*"
               multiple
-              className="hidden h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+              className="hidden"
               aria-label={t`Insérer une galerie`}
               onChange={(event) => {
                 const files = Array.from(event.target.files ?? []);
@@ -2306,7 +2308,7 @@ export function Editor({
               ref={replaceImageInputRef}
               type="file"
               accept="image/*"
-              className="hidden h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+              className="hidden"
               aria-label={t`Remplacer l'image`}
               onChange={(event) => {
                 const file = event.target.files?.[0];

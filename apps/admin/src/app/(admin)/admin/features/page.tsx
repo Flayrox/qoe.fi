@@ -57,12 +57,7 @@ export default async function AdminFeaturesPage() {
               action={updateFeatureAction}
               className="grid gap-3 rounded-lg border border-border/60 bg-card p-5 shadow-sm md:grid-cols-[1fr_1fr_1fr_auto] md:items-end"
             >
-              <Input
-                className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                type="hidden"
-                name="key"
-                value={feature.key}
-              />
+              <Input type="hidden" name="key" value={feature.key} />
               <div>
                 <p className="tabular-nums text-xs text-muted-foreground">{feature.key}</p>
                 <p className="mt-1 text-sm font-semibold">
@@ -88,21 +83,23 @@ export default async function AdminFeaturesPage() {
                 <label className="text-[11px] text-muted-foreground space-y-1 block">
                   Flag lié
                   <Input
+                    size="auto"
                     name="flagKey"
                     defaultValue={feature.flagKey ?? ''}
                     disabled={!canWrite}
                     placeholder="ex. reader-plus-banner"
-                    className="w-full! rounded-xl border border-border bg-background px-3 py-2 text-xs! leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                    className="w-full! rounded-xl border border-border bg-background px-3 py-2 text-xs! leading-[16px]!"
                   />
                 </label>
                 <label className="text-[11px] text-muted-foreground space-y-1 block">
                   Page de destination
                   <Input
+                    size="auto"
                     name="href"
                     defaultValue={feature.href ?? ''}
                     disabled={!canWrite}
                     placeholder="/settings/domain"
-                    className="w-full! rounded-xl border border-border bg-background px-3 py-2 text-xs! leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                    className="w-full! rounded-xl border border-border bg-background px-3 py-2 text-xs! leading-[16px]!"
                   />
                 </label>
               </div>
@@ -120,9 +117,9 @@ export default async function AdminFeaturesPage() {
                   type="submit"
                   variant="solid"
                   tone="brand"
-                  size="sm"
+                  size="auto"
                   disabled={!canWrite}
-                  className="rounded-xl px-3 py-2 text-xs! font-bold! leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+                  className="gap-1.5 rounded-xl px-3 py-2 text-xs! font-bold! leading-[16px]! justify-normal inline-block"
                 >
                   Enregistrer
                 </Button>

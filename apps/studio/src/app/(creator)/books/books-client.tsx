@@ -90,7 +90,7 @@ export function BooksClient({ articles }: { articles: BookArticle[] }) {
                   <CheckboxInput
                     checked={order >= 0}
                     onChange={() => toggle(article.id)}
-                    className="h-4! w-4! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                    className="h-4! w-4!"
                   />
                   <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                     {article.title}
@@ -113,19 +113,21 @@ export function BooksClient({ articles }: { articles: BookArticle[] }) {
           <label className="block text-xs font-medium text-foreground">
             {t`Titre`}
             <Input
+              size="auto"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder={t`Recueil 2026`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]!"
             />
           </label>
           <label className="block text-xs font-medium text-foreground">
             {t`Auteur (optionnel)`}
             <Input
+              size="auto"
               value={author}
               onChange={(event) => setAuthor(event.target.value)}
               placeholder={t`Votre nom de publication`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]!"
             />
           </label>
         </div>
@@ -140,11 +142,12 @@ export function BooksClient({ articles }: { articles: BookArticle[] }) {
         )}
 
         <Button
+          size="auto"
           variant="solid"
           block
           onClick={() => void compile()}
           loading={loading}
-          className="mt-4 items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! h-auto! whitespace-normal! "
+          className="mt-4 items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]!"
         >
           {loading ? t`Compilation…` : t`Télécharger l’EPUB`}
         </Button>

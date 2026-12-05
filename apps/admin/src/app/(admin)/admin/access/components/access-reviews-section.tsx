@@ -87,10 +87,10 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
           <Button
             variant="solid"
             tone="brand"
-            size="sm"
+            size="auto"
             onClick={() => setIsSnapshotting(true)}
             disabled={loadingId === 'snapshot'}
-            className="items-center gap-1.5 rounded-xl px-3 py-2 text-xs! font-bold! leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="items-center gap-1.5 rounded-xl px-3 py-2 text-xs! font-bold! leading-[16px]! justify-normal"
             data-testid="access-snapshot-trigger"
           >
             <Camera className="w-3.5! h-3.5!" />
@@ -111,28 +111,29 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
           </p>
           <div className="flex flex-col sm:flex-row gap-2">
             <Input
+              size="auto"
               type="text"
               value={snapshotReason}
               onChange={(e) => setSnapshotReason(e.target.value)}
               placeholder="Motif de la revue (ex. : Audit trimestriel Q4 2026)…"
-              className="text-xs! px-3 py-2 rounded-xl border border-border bg-background outline-none flex-1 leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="text-xs! px-3 py-2 rounded-xl border border-border bg-background outline-none flex-1 leading-[16px]!"
             />
             <div className="flex gap-2">
               <Button
                 variant="solid"
                 tone="brand"
-                size="sm"
+                size="auto"
                 onClick={handleSnapshot}
                 disabled={loadingId === 'snapshot' || snapshotReason.trim().length < 5}
-                className="rounded-xl px-3 py-2 text-xs! font-bold! leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+                className="gap-1.5 rounded-xl px-3 py-2 text-xs! font-bold! leading-[16px]! justify-normal inline-block"
               >
                 Confirmer le scellement
               </Button>
               <Button
                 variant="outline"
-                size="sm"
+                size="auto"
                 onClick={() => setIsSnapshotting(false)}
-                className="rounded-xl px-3 py-2 text-xs! leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                className="gap-1.5 rounded-xl px-3 py-2 text-xs! leading-[16px]! justify-normal inline-block"
               >
                 Annuler
               </Button>
@@ -227,9 +228,9 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
         <div className="space-y-3">
           <Button
             variant="ghost"
-            size="xs"
+            size="auto"
             onClick={() => setShowHistory(!showHistory)}
-            className="items-center gap-2 p-0 text-xs! font-semibold! text-muted-foreground hover:bg-transparent hover:text-foreground leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="items-center gap-2 p-0 text-xs! font-semibold! text-muted-foreground hover:bg-transparent hover:text-foreground leading-[16px]! justify-normal"
           >
             {showHistory ? (
               <ChevronUp className="w-3.5! h-3.5!" />

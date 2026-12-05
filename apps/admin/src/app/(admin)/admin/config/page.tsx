@@ -189,10 +189,11 @@ export default async function AdminConfig() {
           <div className="flex-1 w-full space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">Key</label>
             <Input
+              size="auto"
               type="text"
               name="key"
               placeholder="ALLOW_NEW_REGISTRATIONS"
-              className="w-full! bg-transparent border-none py-1.5 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+              className="w-full! bg-transparent border-none py-1.5 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px]! px-0"
               required
             />
           </div>
@@ -200,10 +201,11 @@ export default async function AdminConfig() {
           <div className="flex-1 w-full space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">Value</label>
             <Input
+              size="auto"
               type="text"
               name="value"
               placeholder="true"
-              className="w-full! bg-transparent border-none py-1.5 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+              className="w-full! bg-transparent border-none py-1.5 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px]! px-0"
               required
             />
           </div>
@@ -211,19 +213,20 @@ export default async function AdminConfig() {
           <div className="flex-1 w-full space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">Description</label>
             <Input
+              size="auto"
               type="text"
               name="description"
               placeholder="Context..."
-              className="w-full! bg-transparent border-none py-1.5 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px]! h-auto! whitespace-normal! justify-normal inline-block px-0 "
+              className="w-full! bg-transparent border-none py-1.5 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px]! px-0"
             />
           </div>
 
           <div className="shrink-0 mb-1">
             <Button
               type="submit"
-              size="sm"
+              size="auto"
               variant="outline"
-              className="text-sm! font-medium! leading-[20px]! h-auto! whitespace-normal! justify-normal inline-block "
+              className="px-2.5 gap-1.5 text-sm! font-medium! leading-[20px]! justify-normal inline-block"
             >
               Add
             </Button>
@@ -254,19 +257,15 @@ export default async function AdminConfig() {
               successMessage="Identifiants protégés enregistrés"
               className="space-y-3"
             >
-              <Input
-                className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                type="hidden"
-                name="kind"
-                value={kind}
-              />
+              <Input type="hidden" name="kind" value={kind} />
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium">{label}</span>
                 <Textarea
+                  size="auto"
                   name="values"
                   defaultValue={formatReservedIdentifiers(values)}
                   rows={8}
-                  className="w-full! rounded-lg border border-border bg-transparent px-3 py-2 tabular-nums text-sm! leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  className="w-full! rounded-lg border border-border bg-transparent px-3 py-2 tabular-nums text-sm! leading-[20px]!"
                   aria-label={`${label} protégés`}
                 />
               </label>
@@ -303,36 +302,33 @@ export default async function AdminConfig() {
                     action={handleUpdateConfig}
                     successMessage={`${c.key} enregistrée`}
                   >
-                    <Input
-                      className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                      type="hidden"
-                      name="key"
-                      value={c.key}
-                    />
+                    <Input type="hidden" name="key" value={c.key} />
                     <Textarea
+                      size="auto"
                       name="value"
                       defaultValue={c.value}
                       rows={c.value.length > 80 || c.value.includes('\n') ? 3 : 1}
-                      className="w-full! bg-transparent border border-border/50 px-2 py-1 text-xs! text-foreground focus:ring-1 focus:ring-ring resize-y shadow-none tabular-nums rounded outline-none leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      className="w-full! bg-transparent border border-border/50 px-2 py-1 text-xs! text-foreground focus:ring-1 focus:ring-ring resize-y shadow-none tabular-nums rounded outline-none leading-[16px]!"
                     />
                   </FeedbackForm>
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <Input
+                      size="auto"
                       type="text"
                       form={`form-val-${c.key}`}
                       name="description"
                       defaultValue={c.description || ''}
-                      className="w-full! bg-transparent border border-border/50 px-2 py-1 text-xs! text-foreground focus:ring-1 focus:ring-ring shadow-none rounded outline-none leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      className="w-full! bg-transparent border border-border/50 px-2 py-1 text-xs! text-foreground focus:ring-1 focus:ring-ring shadow-none rounded outline-none leading-[16px]!"
                       placeholder="Add a description..."
                     />
                     <Button
                       type="submit"
                       form={`form-val-${c.key}`}
                       variant="outline"
-                      size="xs"
-                      className="opacity-0 group-hover:opacity-100 transition-opacity h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      size="auto"
+                      className="px-2 gap-1 opacity-0 group-hover:opacity-100 transition-opacity justify-normal inline-block"
                     >
                       Save
                     </Button>
@@ -345,12 +341,7 @@ export default async function AdminConfig() {
                     refreshOnSuccess
                     className="inline-block opacity-0 group-hover:opacity-100 transition-opacity"
                   >
-                    <Input
-                      className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-                      type="hidden"
-                      name="key"
-                      value={c.key}
-                    />
+                    <Input type="hidden" name="key" value={c.key} />
                     <Button type="submit" variant="ghost" tone="danger" size="xs">
                       Delete
                     </Button>

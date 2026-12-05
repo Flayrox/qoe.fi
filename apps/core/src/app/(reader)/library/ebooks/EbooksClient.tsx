@@ -156,7 +156,7 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
             size="auto"
             onClick={onPick}
             loading={uploading}
-            className="gap-1.5 rounded-xl px-3 py-1.5 text-xs! font-semibold! shadow-2xs leading-[16px]! justify-normal "
+            className="gap-1.5 rounded-xl px-3 py-1.5 text-xs! font-semibold! shadow-2xs leading-[16px]! justify-normal"
           >
             {!uploading && <Upload className="w-3.5! h-3.5!" />}
             <span>{uploading ? t`Import en cours…` : t`Importer un EPUB`}</span>
@@ -166,7 +166,7 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
           ref={inputRef}
           type="file"
           accept=".epub,application/epub+zip"
-          className="hidden h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+          className="hidden"
           onChange={(e) => void onFile(e.target.files?.[0])}
         />
       </div>
@@ -203,7 +203,7 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
             variant="outline"
             size="auto"
             onClick={onPick}
-            className="mt-2 gap-1.5 rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! justify-normal "
+            className="mt-2 gap-1.5 rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! justify-normal"
           >
             <Upload className="w-3.5! h-3.5! text-primary" />
             <span>{t`Importer un EPUB`}</span>

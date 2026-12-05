@@ -97,10 +97,11 @@ export function MonetizationClient({
             </p>
           </div>
           <Button
+            size="auto"
             variant="outline"
             onClick={openPortal}
             disabled={isPending}
-            className="rounded-xl px-3 py-2 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+            className="gap-1.5 rounded-xl px-3 py-2 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! justify-normal inline-block"
           >
             {t`Portail de facturation`}
           </Button>
@@ -162,40 +163,44 @@ export function MonetizationClient({
           <label className="text-xs font-medium text-foreground">
             {t`Nom`}
             <Input
+              size="auto"
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={t`Membre Premium`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]!"
             />
           </label>
 
           <label className="text-xs font-medium text-foreground">
             {t`Prix mensuel (€)`}
             <Input
+              size="auto"
               value={priceEuro}
               onChange={(event) => setPriceEuro(event.target.value)}
               inputMode="decimal"
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]!"
             />
           </label>
 
           <label className="text-xs font-medium text-foreground sm:col-span-2">
             {t`Description (optionnel)`}
             <Input
+              size="auto"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder={t`Accès aux archives et aux articles réservés.`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]!"
             />
           </label>
 
           <label className="text-xs font-medium text-foreground sm:col-span-2">
             {t`Tarif Stripe mensuel (price_…)`}
             <Input
+              size="auto"
               value={stripePriceId}
               onChange={(event) => setStripePriceId(event.target.value)}
               placeholder="price_1P…"
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 font-mono text-sm! leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 font-mono text-sm! leading-[20px]!"
             />
             <span className="mt-1 block font-normal text-muted-foreground">
               {t`Créez le prix dans Stripe, puis collez son identifiant : sans lui, la formule reste affichée mais non payable.`}
@@ -204,10 +209,11 @@ export function MonetizationClient({
 
           <div className="sm:col-span-2">
             <Button
+              size="auto"
               type="submit"
               variant="solid"
               loading={isPending}
-              className="rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+              className="gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal inline-block"
             >
               {isPending ? t`Création…` : t`Créer la formule`}
             </Button>

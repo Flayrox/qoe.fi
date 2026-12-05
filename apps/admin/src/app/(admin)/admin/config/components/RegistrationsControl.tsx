@@ -166,6 +166,7 @@ export function RegistrationsControl({
 
         <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3">
           <Input
+            size="auto"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -176,9 +177,10 @@ export function RegistrationsControl({
               }
             }}
             placeholder="adresse@domaine.fr"
-            className="bg-muted border border-border px-3 py-2 rounded-lg text-sm! outline-none focus:border-border leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            className="bg-muted border border-border px-3 py-2 rounded-lg text-sm! outline-none focus:border-border leading-[20px]!"
           />
           <Input
+            size="auto"
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -189,14 +191,15 @@ export function RegistrationsControl({
               }
             }}
             placeholder="Note (optionnel)"
-            className="bg-muted border border-border px-3 py-2 rounded-lg text-sm! outline-none focus:border-border leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            className="bg-muted border border-border px-3 py-2 rounded-lg text-sm! outline-none focus:border-border leading-[20px]!"
           />
           <Button
+            size="auto"
             variant="solid"
             tone="brand"
             disabled={isPending || !email.trim()}
             onClick={handleAdd}
-            className="items-center justify-center gap-2 rounded-lg bg-[var(--qoe-vermillion)] px-5 py-2 text-sm! font-bold! text-primary-foreground hover:bg-[var(--qoe-vermillion)]/90 leading-[20px]! h-auto! whitespace-normal! "
+            className="items-center justify-center gap-2 rounded-lg bg-[var(--qoe-vermillion)] px-5 py-2 text-sm! font-bold! text-primary-foreground hover:bg-[var(--qoe-vermillion)]/90 leading-[20px]!"
           >
             <UserPlus className="w-4! h-4!" />
             Inviter
@@ -223,10 +226,11 @@ export function RegistrationsControl({
                   </p>
                 </div>
                 <Button
+                  size="auto"
                   variant="ghost"
                   shape="icon"
                   onClick={() => handleDelete(e.email)}
-                  className="p-1.5 text-muted-foreground hover:bg-transparent hover:text-destructive-text h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  className="gap-1.5 p-1.5 text-muted-foreground hover:bg-transparent hover:text-destructive-text justify-normal inline-block"
                   title="Retirer l'invitation"
                   aria-label="Retirer l'invitation"
                 >

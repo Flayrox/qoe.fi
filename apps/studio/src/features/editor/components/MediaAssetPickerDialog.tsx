@@ -115,7 +115,8 @@ export function MediaAssetPickerDialog({
         <div className="py-1">
           <InputGroup left={<Search className="size-3.5 text-muted-foreground" />}>
             <Input
-              className=" h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              size="auto"
+              className="px-3"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t`Rechercher par adresse d'image…`}
@@ -159,7 +160,7 @@ export function MediaAssetPickerDialog({
                       variant="ghost"
                       block
                       onClick={() => choose(asset)}
-                      className="group w-full! overflow-hidden rounded-control border border-border/45 bg-muted/10 text-left hover:border-primary/45 hover:bg-muted/25 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      className="group w-full! overflow-hidden rounded-control border border-border/45 bg-muted/10 text-left hover:border-primary/45 hover:bg-muted/25 justify-normal inline-block"
                       aria-label={t`Utiliser l'image ${index + 1}`}
                     >
                       <span className="relative block aspect-[4/3] overflow-hidden bg-muted/30">
