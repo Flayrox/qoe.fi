@@ -223,10 +223,10 @@ export function CoverUploader({
               {t`Description de la couverture (alt)`}
             </span>
             <Input
-              className="px-2.5"
               id="cover-alt"
               type="text"
               size="auto"
+              spacing="sm"
               value={coverDecorative ? '' : coverAlt}
               disabled={coverDecorative}
               onChange={(event) => onCoverAltChange(event.target.value)}

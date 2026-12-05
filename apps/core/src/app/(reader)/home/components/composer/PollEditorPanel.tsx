@@ -48,6 +48,7 @@ export function PollEditorPanel({
           <div key={idx} className="flex items-center gap-2">
             <Input
               size="auto"
+              spacing="md"
               type="text"
               placeholder={t`Option ${idx + 1}`}
               value={opt}
@@ -57,7 +58,7 @@ export function PollEditorPanel({
                 onOptionsChange(updated);
               }}
               maxLength={80}
-              className="flex-1 bg-background/80 border border-border/60 rounded-lg px-3 py-1.5 text-[12px]! text-foreground focus:outline-none focus:border-primary "
+              className="flex-1 bg-background/80 border border-border/60 rounded-lg py-1.5 text-[12px]! text-foreground focus:outline-none focus:border-primary"
             />
             {pollOptions.length > 2 && (
               <Tooltip content={t`Supprimer cette option`}>

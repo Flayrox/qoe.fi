@@ -224,9 +224,10 @@ export function FollowList({
                 variant="outline"
                 tone="danger"
                 size="auto"
+                spacing="md"
                 onClick={() => void handleRemoveFollower(actor)}
                 loading={removingId === actor.id}
-                className="gap-1.5 shrink-0 rounded-lg border-border/60 bg-card px-3 py-1.5 text-xs! font-medium! text-muted-foreground leading-[16px]! justify-normal inline-block"
+                className="shrink-0 rounded-lg border-border/60 bg-card py-1.5 text-xs! font-medium! text-muted-foreground leading-[16px]! justify-normal inline-block"
                 title={t`Retirer cet abonné`}
               >
                 {t`Retirer`}
@@ -267,7 +268,7 @@ export function FollowList({
             size="auto"
             onClick={() => void load(false)}
             loading={loading}
-            className="flex items-center gap-1.5 p-0 text-xs! font-semibold! text-brand hover:bg-transparent hover:underline leading-[16px]! justify-normal "
+            className="flex items-center gap-1.5 p-0 text-xs! font-semibold! text-brand hover:bg-transparent hover:underline leading-[16px]! justify-normal"
           >
             {t`Afficher plus`}
           </Button>

@@ -88,9 +88,10 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
             variant="solid"
             tone="brand"
             size="auto"
+            spacing="md"
             onClick={() => setIsSnapshotting(true)}
             disabled={loadingId === 'snapshot'}
-            className="items-center gap-1.5 rounded-xl px-3 py-2 text-xs! font-bold! leading-[16px]! justify-normal"
+            className="items-center rounded-xl py-2 text-xs! font-bold! leading-[16px]! justify-normal"
             data-testid="access-snapshot-trigger"
           >
             <Camera className="w-3.5! h-3.5!" />
@@ -112,28 +113,31 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
           <div className="flex flex-col sm:flex-row gap-2">
             <Input
               size="auto"
+              spacing="md"
               type="text"
               value={snapshotReason}
               onChange={(e) => setSnapshotReason(e.target.value)}
               placeholder="Motif de la revue (ex. : Audit trimestriel Q4 2026)…"
-              className="text-xs! px-3 py-2 rounded-xl border border-border bg-background outline-none flex-1 leading-[16px]!"
+              className="text-xs! py-2 rounded-xl border border-border bg-background outline-none flex-1 leading-[16px]!"
             />
             <div className="flex gap-2">
               <Button
                 variant="solid"
                 tone="brand"
                 size="auto"
+                spacing="md"
                 onClick={handleSnapshot}
                 disabled={loadingId === 'snapshot' || snapshotReason.trim().length < 5}
-                className="gap-1.5 rounded-xl px-3 py-2 text-xs! font-bold! leading-[16px]! justify-normal inline-block"
+                className="rounded-xl py-2 text-xs! font-bold! leading-[16px]! justify-normal inline-block"
               >
                 Confirmer le scellement
               </Button>
               <Button
                 variant="outline"
                 size="auto"
+                spacing="md"
                 onClick={() => setIsSnapshotting(false)}
-                className="gap-1.5 rounded-xl px-3 py-2 text-xs! leading-[16px]! justify-normal inline-block"
+                className="rounded-xl py-2 text-xs! leading-[16px]! justify-normal inline-block"
               >
                 Annuler
               </Button>

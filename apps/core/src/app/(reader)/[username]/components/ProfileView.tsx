@@ -381,6 +381,7 @@ export function ProfileView({
         <Button
           variant="ghost"
           size="auto"
+          spacing="xs"
           onClick={() => {
             if (typeof window !== 'undefined' && window.history.length > 1) {
               window.history.back();
@@ -388,7 +389,7 @@ export function ProfileView({
               router.push(routes.feed.home());
             }
           }}
-          className="px-2 gap-1 text-muted-foreground hover:text-foreground justify-normal inline-block"
+          className="text-muted-foreground hover:text-foreground justify-normal inline-block"
         >
           <ArrowLeft />
           <span>{t`Retour`}</span>
@@ -439,13 +440,14 @@ export function ProfileView({
                       variant={effectiveFollowing ? 'outline' : 'solid'}
                       tone="neutral"
                       size="auto"
+                      spacing="sm"
                       onClick={handleFollowToggle}
                       // La densité est portée en entier : l'état actif garde la
                       // hauteur, la graisse et le `nowrap` que `size="sm"`
                       // fournissait avant la migration. Seuls la couleur et
                       // l'alignement changent quand on est déjà abonné.
                       className={cn(
-                        'h-control-sm gap-1.5 px-2.5 type-control-sm font-medium whitespace-nowrap',
+                        'h-control-sm type-control-sm font-medium whitespace-nowrap',
                         effectiveFollowing &&
                           'hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive-text whitespace-normal justify-normal inline-block'
                       )}

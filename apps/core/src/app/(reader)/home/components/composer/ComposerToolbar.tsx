@@ -123,10 +123,11 @@ export function ComposerToolbar({
             render={
               <Button
                 size="auto"
+                spacing="sm"
                 variant="ghost"
                 iconSize="xs"
                 className={cn(
-                  'px-2.5 py-1 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 text-[11px]! font-semibold hover:bg-transparent',
+                  ' py-1 rounded-full border transition-all cursor-pointer flex items-center text-[11px]! font-semibold hover:bg-transparent',
                   replyRestriction !== 'everyone'
                     ? 'bg-primary/10 border-primary/40 text-primary'
                     : 'border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -226,10 +227,11 @@ export function ComposerToolbar({
             render={
               <Button
                 size="auto"
+                spacing="sm"
                 variant="ghost"
                 iconSize="xs"
                 className={cn(
-                  'px-2.5 py-1 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 text-[11px]! font-semibold hover:bg-transparent',
+                  ' py-1 rounded-full border transition-all cursor-pointer flex items-center text-[11px]! font-semibold hover:bg-transparent',
                   visibility !== 'public'
                     ? 'bg-primary/10 border-primary/40 text-primary'
                     : 'border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -246,14 +248,14 @@ export function ComposerToolbar({
           >
             <Button
               size="auto"
+              spacing="sm"
               variant="ghost"
               onClick={() => {
                 onVisibilityChange('public');
                 onShowVisibilityDropdownChange(false);
               }}
               className={cn(
-                'gap-1.5',
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px]! transition-colors cursor-pointer hover:bg-transparent',
                 visibility === 'public'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -263,14 +265,14 @@ export function ComposerToolbar({
             </Button>
             <Button
               size="auto"
+              spacing="sm"
               variant="ghost"
               onClick={() => {
                 onVisibilityChange('followers');
                 onShowVisibilityDropdownChange(false);
               }}
               className={cn(
-                'gap-1.5',
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px]! transition-colors cursor-pointer hover:bg-transparent',
                 visibility === 'followers'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -410,21 +412,23 @@ export function ComposerToolbar({
               <div className="flex justify-end gap-2 pt-2 border-t border-border/50">
                 <Button
                   size="auto"
+                  spacing="md"
                   variant="ghost"
                   onClick={() => {
                     onIsScheduledChange(false);
                     onScheduledDateChange(undefined);
                     onShowScheduleDropdownChange(false);
                   }}
-                  className="gap-1.5 px-3 py-1.5 border border-border rounded-lg text-[10px]! font-semibold hover:bg-muted text-muted-foreground"
+                  className="py-1.5 border border-border rounded-lg text-[10px]! font-semibold hover:bg-muted text-muted-foreground"
                 >
                   {t`Réinitialiser`}
                 </Button>
                 <Button
                   size="auto"
+                  spacing="md"
                   variant="ghost"
                   onClick={() => onShowScheduleDropdownChange(false)}
-                  className="gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-[10px]! font-bold hover:bg-transparent"
+                  className="py-1.5 bg-primary text-primary-foreground rounded-lg text-[10px]! font-bold hover:bg-transparent"
                 >
                   {t`Valider`}
                 </Button>
@@ -469,11 +473,12 @@ export function ComposerToolbar({
               {isTriggerWarning && (
                 <Input
                   size="auto"
+                  spacing="sm"
                   type="text"
                   placeholder={t`Motif (ex: Spoilers, Sensible)`}
                   value={triggerWarning}
                   onChange={(e) => onTriggerWarningChange(e.target.value)}
-                  className="w-full bg-muted/40 border border-border rounded-lg px-2.5 py-1.5 text-[12px]! text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-primary mt-1.5 "
+                  className="w-full bg-muted/40 border border-border rounded-lg py-1.5 text-[12px]! text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-primary mt-1.5"
                 />
               )}
             </PopoverContent>
@@ -543,8 +548,9 @@ export function ComposerToolbar({
               render={
                 <Button
                   size="auto"
+                  spacing="sm"
                   variant="ghost"
-                  className="gap-1.5 px-2.5 py-1.5 border border-border/60 rounded-xl text-[12px]! font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 cursor-pointer outline-none transition-colors"
+                  className="py-1.5 border border-border/60 rounded-xl text-[12px]! font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 cursor-pointer outline-none transition-colors"
                 >
                   {t`Brouillons`}
                 </Button>
@@ -556,24 +562,26 @@ export function ComposerToolbar({
             >
               <Button
                 size="auto"
+                spacing="sm"
                 variant="ghost"
                 disabled={!postText.trim() && imagesCount === 0}
                 onClick={(e) => {
                   onShowDraftPopoverChange(false);
                   onSaveDraft(e);
                 }}
-                className="gap-1.5 w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors hover:bg-muted/60 text-foreground disabled:pointer-events-none cursor-pointer"
+                className="w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px]! transition-colors hover:bg-muted/60 text-foreground disabled:pointer-events-none cursor-pointer"
               >
                 {t`Enregistrer le brouillon de fil`}
               </Button>
               <Button
                 size="auto"
+                spacing="sm"
                 variant="ghost"
                 onClick={() => {
                   onShowDraftPopoverChange(false);
                   onOpenDrafts();
                 }}
-                className="gap-1.5 w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors hover:bg-muted/60 text-foreground cursor-pointer"
+                className="w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px]! transition-colors hover:bg-muted/60 text-foreground cursor-pointer"
               >
                 {t`Voir tous les brouillons`}
               </Button>
@@ -585,7 +593,7 @@ export function ComposerToolbar({
             type="submit"
             variant="ghost"
             disabled={!isPublishable || isSubmitting || isOverLimit}
-            className="bg-primary text-primary-foreground hover:opacity-95 hover:bg-primary disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground transition-all duration-150 px-4 py-2 rounded-xl text-[12px]! font-bold flex items-center gap-1.5 cursor-pointer outline-none shadow-sm shrink-0 active:scale-[0.98] "
+            className="bg-primary text-primary-foreground hover:opacity-95 hover:bg-primary disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground transition-all duration-150 px-4 py-2 rounded-xl text-[12px]! font-bold flex items-center gap-1.5 cursor-pointer outline-none shadow-sm shrink-0 active:scale-[0.98]"
           >
             {isSubmitting ? (
               <>

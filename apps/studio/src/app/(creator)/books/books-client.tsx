@@ -114,20 +114,22 @@ export function BooksClient({ articles }: { articles: BookArticle[] }) {
             {t`Titre`}
             <Input
               size="auto"
+              spacing="md"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder={t`Recueil 2026`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]!"
+              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 text-sm! leading-[20px]!"
             />
           </label>
           <label className="block text-xs font-medium text-foreground">
             {t`Auteur (optionnel)`}
             <Input
               size="auto"
+              spacing="md"
               value={author}
               onChange={(event) => setAuthor(event.target.value)}
               placeholder={t`Votre nom de publication`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]!"
+              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 text-sm! leading-[20px]!"
             />
           </label>
         </div>

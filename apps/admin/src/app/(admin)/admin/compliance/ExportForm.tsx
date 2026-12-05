@@ -110,20 +110,22 @@ export function ExportForm({ documents }: { documents: { slug: string; title?: s
         Destinataire / contexte
         <Input
           size="auto"
+          spacing="xs"
           name="subject"
           maxLength={200}
           placeholder="CNIL — contrôle du 12/09"
-          className="mt-1 w-full! rounded-lg border border-border bg-background px-2 py-1.5 text-xs! font-normal! text-foreground leading-[16px]!"
+          className="mt-1 w-full! rounded-lg border border-border bg-background py-1.5 text-xs! font-normal! text-foreground leading-[16px]!"
         />
       </label>
       <label className="text-[11px] font-semibold text-muted-foreground">
         Motif
         <Input
           size="auto"
+          spacing="xs"
           name="reason"
           maxLength={500}
           placeholder="Demande de pièces"
-          className="mt-1 w-full! rounded-lg border border-border bg-background px-2 py-1.5 text-xs! font-normal! text-foreground leading-[16px]!"
+          className="mt-1 w-full! rounded-lg border border-border bg-background py-1.5 text-xs! font-normal! text-foreground leading-[16px]!"
         />
       </label>
       <div className="text-[11px] font-semibold text-muted-foreground">
@@ -145,9 +147,10 @@ export function ExportForm({ documents }: { documents: { slug: string; title?: s
         Depuis (optionnel)
         <Input
           size="auto"
+          spacing="xs"
           type="date"
           name="from"
-          className="mt-1 w-full! rounded-lg border border-border bg-background px-2 py-1.5 text-xs! font-normal! text-foreground leading-[16px]!"
+          className="mt-1 w-full! rounded-lg border border-border bg-background py-1.5 text-xs! font-normal! text-foreground leading-[16px]!"
         />
       </label>
       <div className="sm:col-span-2 lg:col-span-4">

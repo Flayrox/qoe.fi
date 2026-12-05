@@ -488,14 +488,15 @@ function CreatorHubTabsBuilder({
             <Button
               variant="solid"
               size="auto"
+              spacing="md"
               key={idx}
               type="button"
               onClick={() => setActiveTabIdx(idx)}
-              className={`gap-1.5 px-3 py-1.5 rounded-lg text-xs! font-semibold! transition-all ${
+              className={`py-1.5 rounded-lg text-xs! font-semibold! transition-all ${
                 activeTabIdx === idx
                   ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted text-muted-foreground hover:text-foreground border border-border'
-              } leading-[16px]! justify-normal inline-block `}
+              } leading-[16px]! justify-normal inline-block`}
             >
               {t.tab}
             </Button>
@@ -579,10 +580,11 @@ function CreatorHubTabsBuilder({
                 <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                 <Input
                   size="auto"
+                  spacing="sm"
                   type="text"
                   value={feat}
                   onChange={(e) => updateFeature(activeTabIdx, featIdx, e.target.value)}
-                  className="flex-1 bg-card border border-border rounded-lg py-1.5 px-2.5 text-xs! font-medium! text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]!"
+                  className="flex-1 bg-card border border-border rounded-lg py-1.5 text-xs! font-medium! text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]!"
                 />
                 <Button
                   size="auto"
@@ -784,27 +786,29 @@ function FooterColumnsBuilder({
                   <div className="flex items-center gap-2">
                     <Input
                       size="auto"
+                      spacing="sm"
                       type="text"
                       value={link.label}
                       onChange={(e) => updateLinkField(colIdx, linkIdx, 'label', e.target.value)}
                       placeholder={t`Libellé du lien`}
-                      className="flex-1 bg-card border border-border rounded-lg py-1.5 px-2.5 text-xs! font-semibold! text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]!"
+                      className="flex-1 bg-card border border-border rounded-lg py-1.5 text-xs! font-semibold! text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]!"
                     />
 
                     {/* External link indicator toggle */}
                     <Button
                       variant="outline"
                       size="auto"
+                      spacing="sm"
                       type="button"
                       title={link.isExternal ? t`Lien externe` : t`Lien interne`}
                       onClick={() =>
                         updateLinkField(colIdx, linkIdx, 'isExternal', !link.isExternal)
                       }
-                      className={`px-2.5 gap-1.5 p-1.5 rounded-lg border text-xs! flex items-center justify-center shrink-0 ${
+                      className={`p-1.5 rounded-lg border text-xs! flex items-center justify-center shrink-0 ${
                         link.isExternal
                           ? 'bg-primary/10 border-primary/20 text-primary'
                           : 'bg-card border-border text-muted-foreground hover:text-muted-foreground'
-                      } leading-[16px]! `}
+                      } leading-[16px]!`}
                     >
                       <ExternalLink className="w-3.5! h-3.5!" />
                     </Button>
@@ -948,10 +952,11 @@ function OnboardingInterestsBuilder({
               <span>{interest}</span>
               <Button
                 size="auto"
+                spacing="md"
                 variant="ghost"
                 type="button"
                 onClick={() => handleDelete(idx)}
-                className="px-3 gap-1.5 hover:bg-transparent text-muted-foreground hover:text-destructive-text transition-colors justify-normal inline-block"
+                className="hover:bg-transparent text-muted-foreground hover:text-destructive-text transition-colors justify-normal inline-block"
               >
                 <Trash2 className="w-3.5! h-3.5!" />
               </Button>
@@ -1115,7 +1120,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                 isActive
                   ? 'text-foreground bg-secondary/80'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              } leading-[20px]! justify-normal inline-block `}
+              } leading-[20px]! justify-normal inline-block`}
             >
               {tab.label}
               {isActive && (
@@ -1151,15 +1156,16 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                   {ALL_LANGUAGES.map((lang) => (
                     <Button
                       size="auto"
+                      spacing="md"
                       variant="ghost"
                       key={lang}
                       type="button"
                       onClick={() => setActiveLang(lang)}
-                      className={`gap-1.5 hover:bg-transparent px-3 py-1.5 rounded-md font-medium! transition-all ${
+                      className={`hover:bg-transparent py-1.5 rounded-md font-medium! transition-all ${
                         activeLang === lang
                           ? 'bg-card text-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground'
-                      } justify-normal inline-block `}
+                      } justify-normal inline-block`}
                     >
                       {lang === 'fr'
                         ? 'Français'
@@ -1601,7 +1607,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                 isSaving
                   ? 'bg-border cursor-not-allowed shadow-none'
                   : 'bg-foreground hover:bg-secondary hover:shadow-lg'
-              } leading-[20px]! justify-normal `}
+              } leading-[20px]! justify-normal`}
             >
               {isSaving ? (
                 <>

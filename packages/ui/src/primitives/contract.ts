@@ -65,6 +65,44 @@ export const FIELD_SIZES: Record<Size, string> = {
 };
 
 /**
+ * Espacement seul — la part de `SIZE_CLASSES`/`FIELD_SIZES` qu’un écran
+ * recopiait à la main.
+ *
+ * Un contrôle en `size="auto"` choisit sa hauteur et sa typographie, mais son
+ * rythme horizontal reste celui d’une densité. Sans ces échelles, chaque appel
+ * recopiait `gap-1.5 px-3` : changer l’espacement de `md` ne touchait plus les
+ * écrans. `spacing="md"` le redistribue depuis le contrat.
+ *
+ * Trois constantes littérales et non une dérivation : Tailwind lit des
+ * littéraux dans le source, `[gap, px].join(' ')` ne produirait aucun CSS. Un
+ * test (`primitives/__tests__/spacing.test.tsx`) vérifie qu’elles restent
+ * exactement contenues dans `SIZE_CLASSES`, `FIELD_SIZES` et `TEXTAREA_SIZES`
+ * — la dérive est détectée, pas espérée.
+ */
+export const CONTROL_SPACING: Record<Size, string> = {
+  xs: 'gap-1 px-2',
+  sm: 'gap-1.5 px-2.5',
+  md: 'gap-1.5 px-3',
+  lg: 'gap-2 px-3.5',
+};
+
+/** Espacement d’un champ : padding horizontal seul (pas de gouttière). */
+export const FIELD_SPACING: Record<Size, string> = {
+  xs: 'px-2',
+  sm: 'px-2.5',
+  md: 'px-3',
+  lg: 'px-3.5',
+};
+
+/** Espacement d’une zone de texte : padding horizontal et vertical. */
+export const TEXTAREA_SPACING: Record<Size, string> = {
+  xs: 'px-2 py-1',
+  sm: 'px-2.5 py-1.5',
+  md: 'px-3 py-2',
+  lg: 'px-3.5 py-2.5',
+};
+
+/**
  * Densité des éléments de liste (menu, options de sélecteur, de combobox).
  *
  * Un `size` qui ne change que le déclencheur ment : la liste s'ouvre à la

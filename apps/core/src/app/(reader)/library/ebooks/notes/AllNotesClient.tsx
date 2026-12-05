@@ -109,8 +109,9 @@ export function AllNotesClient({
           <Button
             variant="outline"
             size="auto"
+            spacing="md"
             onClick={exportMarkdown}
-            className="gap-1.5 self-start rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground shadow-2xs hover:bg-muted sm:self-auto leading-[16px]! justify-normal "
+            className="self-start rounded-xl border-border/50 bg-muted/60 py-1.5 text-xs! font-semibold! text-foreground shadow-2xs hover:bg-muted sm:self-auto leading-[16px]! justify-normal"
           >
             <Download className="w-3.5! h-3.5! text-primary" />
             <span>{t`Exporter (.md)`}</span>
@@ -126,7 +127,7 @@ export function AllNotesClient({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t`Rechercher dans mes notes (passage, note, livre, auteur)…`}
-          className="w-full! text-xs! pl-9 pr-3 py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px]! justify-normal inline-block "
+          className="w-full! text-xs! pl-9 pr-3 py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px]! justify-normal inline-block"
         />
       </div>
 

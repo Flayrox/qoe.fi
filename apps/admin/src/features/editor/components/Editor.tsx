@@ -332,9 +332,10 @@ export function Editor({
           {onBack && (
             <Button
               size="auto"
+              spacing="md"
               variant="outline"
               onClick={onBack}
-              className="px-3 gap-1.5 h-9! w-9! rounded-lg flex items-center justify-center border border-border bg-muted/50 hover:bg-secondary hover:text-foreground text-muted-foreground transition-colors cursor-pointer"
+              className="h-9! w-9! rounded-lg flex items-center justify-center border border-border bg-muted/50 hover:bg-secondary hover:text-foreground text-muted-foreground transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-4! w-4!" />
             </Button>
@@ -644,12 +645,13 @@ function ToolbarButton({ active, onClick, icon, tooltip, disabled }: ToolbarButt
     <Button
       variant="ghost"
       size="auto"
+      spacing="sm"
       type="button"
       onClick={onClick}
       title={tooltip}
       disabled={disabled}
       className={cn(
-        'px-2.5 gap-1.5',
+        ' ',
         'hover:bg-transparent h-8! w-8! flex items-center justify-center rounded-md transition-colors font-sans text-sm! cursor-pointer ',
         active
           ? 'bg-foreground text-background font-medium'

@@ -70,9 +70,10 @@ export function ApiAccessModulesToggles({ initialModules }: { initialModules: Ap
         <Button
           variant="soft"
           size="auto"
+          spacing="md"
           onClick={handleSave}
           loading={saving}
-          className="gap-1.5 rounded-lg bg-secondary px-3 py-1.5 text-sm! font-medium! hover:bg-border leading-[20px]! justify-normal inline-block"
+          className="rounded-lg bg-secondary py-1.5 text-sm! font-medium! hover:bg-border leading-[20px]! justify-normal inline-block"
         >
           {saving ? 'Sauvegarde…' : 'Enregistrer'}
         </Button>

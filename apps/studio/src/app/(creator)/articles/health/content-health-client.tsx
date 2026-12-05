@@ -167,6 +167,7 @@ export function ContentHealthClient({
                     type="button"
                     variant={active ? 'solid' : 'outline'}
                     size="auto"
+                    spacing="xs"
                     onClick={() => setFilter(active ? 'all' : issue.id)}
                     aria-pressed={active}
                     disabled={count === 0}
@@ -179,7 +180,7 @@ export function ContentHealthClient({
                     // la feuille et gagne — la puce désactivée ne replierait
                     // plus son libellé comme avant.
                     className={cn(
-                      'h-control-xs px-2 gap-1 type-control-xs font-medium whitespace-nowrap',
+                      'h-control-xs type-control-xs font-medium whitespace-nowrap',
                       count === 0 && 'opacity-45 whitespace-normal justify-normal inline-block'
                     )}
                   >

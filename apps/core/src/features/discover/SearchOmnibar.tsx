@@ -180,7 +180,7 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
             }}
             placeholder={t`Rechercher une pensée, un profil ou une thématique...`}
             aria-label={t`Rechercher`}
-            className="w-full! pl-11 pr-14 py-3 bg-card border border-border/60 rounded-2xl text-sm! text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-all shadow-2xs leading-[20px]! justify-normal inline-block "
+            className="w-full! pl-11 pr-14 py-3 bg-card border border-border/60 rounded-2xl text-sm! text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-all shadow-2xs leading-[20px]! justify-normal inline-block"
           />
           {draftQuery.length > 0 ? (
             <Tooltip content={t`Effacer`}>
@@ -285,12 +285,13 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
                 {suggestions.articles.map((art) => (
                   <Button
                     size="auto"
+                    spacing="sm"
                     key={art.id}
                     type="button"
                     variant="ghost"
                     block
                     onClick={() => submitQuery(art.title)}
-                    className="gap-1.5 justify-start rounded-xl px-2.5 py-2 text-left text-xs! font-medium! text-foreground hover:bg-muted/60"
+                    className="justify-start rounded-xl py-2 text-left text-xs! font-medium! text-foreground hover:bg-muted/60"
                   >
                     <span className="line-clamp-1">{art.title}</span>
                   </Button>
@@ -312,8 +313,9 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
                     type="button"
                     variant="outline"
                     size="auto"
+                    spacing="sm"
                     onClick={() => submitQuery(`#${tag.hashtag}`)}
-                    className="gap-1.5 rounded-full px-2.5 py-1 text-[11px]! font-semibold!"
+                    className="rounded-full py-1 text-[11px]! font-semibold!"
                   >
                     #{tag.hashtag}
                   </Button>
@@ -325,11 +327,12 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
           <div className="bg-muted/20 p-1.5">
             <Button
               size="auto"
+              spacing="md"
               type="button"
               variant="ghost"
               block
               onClick={() => submitQuery(trimmedDraft)}
-              className="gap-1.5 justify-start rounded-xl px-3 py-2 text-xs! font-semibold! text-primary hover:bg-primary/10"
+              className="justify-start rounded-xl py-2 text-xs! font-semibold! text-primary hover:bg-primary/10"
             >
               <SearchIcon className="h-3.5 w-3.5 mr-2 shrink-0" />
               <span>{t`Voir tous les résultats pour « ${trimmedDraft} »`}</span>

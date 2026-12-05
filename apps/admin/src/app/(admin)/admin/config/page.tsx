@@ -225,8 +225,9 @@ export default async function AdminConfig() {
             <Button
               type="submit"
               size="auto"
+              spacing="sm"
               variant="outline"
-              className="px-2.5 gap-1.5 text-sm! font-medium! leading-[20px]! justify-normal inline-block"
+              className="text-sm! font-medium! leading-[20px]! justify-normal inline-block"
             >
               Add
             </Button>
@@ -262,10 +263,11 @@ export default async function AdminConfig() {
                 <span className="text-sm font-medium">{label}</span>
                 <Textarea
                   size="auto"
+                  spacing="md"
                   name="values"
                   defaultValue={formatReservedIdentifiers(values)}
                   rows={8}
-                  className="w-full! rounded-lg border border-border bg-transparent px-3 py-2 tabular-nums text-sm! leading-[20px]!"
+                  className="w-full! rounded-lg border border-border bg-transparent tabular-nums text-sm! leading-[20px]!"
                   aria-label={`${label} protégés`}
                 />
               </label>
@@ -305,10 +307,11 @@ export default async function AdminConfig() {
                     <Input type="hidden" name="key" value={c.key} />
                     <Textarea
                       size="auto"
+                      spacing="xs"
                       name="value"
                       defaultValue={c.value}
                       rows={c.value.length > 80 || c.value.includes('\n') ? 3 : 1}
-                      className="w-full! bg-transparent border border-border/50 px-2 py-1 text-xs! text-foreground focus:ring-1 focus:ring-ring resize-y shadow-none tabular-nums rounded outline-none leading-[16px]!"
+                      className="w-full! bg-transparent border border-border/50 text-xs! text-foreground focus:ring-1 focus:ring-ring resize-y shadow-none tabular-nums rounded outline-none leading-[16px]!"
                     />
                   </FeedbackForm>
                 </TableCell>
@@ -316,11 +319,12 @@ export default async function AdminConfig() {
                   <div className="flex items-center gap-2">
                     <Input
                       size="auto"
+                      spacing="xs"
                       type="text"
                       form={`form-val-${c.key}`}
                       name="description"
                       defaultValue={c.description || ''}
-                      className="w-full! bg-transparent border border-border/50 px-2 py-1 text-xs! text-foreground focus:ring-1 focus:ring-ring shadow-none rounded outline-none leading-[16px]!"
+                      className="w-full! bg-transparent border border-border/50 py-1 text-xs! text-foreground focus:ring-1 focus:ring-ring shadow-none rounded outline-none leading-[16px]!"
                       placeholder="Add a description..."
                     />
                     <Button
@@ -328,7 +332,8 @@ export default async function AdminConfig() {
                       form={`form-val-${c.key}`}
                       variant="outline"
                       size="auto"
-                      className="px-2 gap-1 opacity-0 group-hover:opacity-100 transition-opacity justify-normal inline-block"
+                      spacing="xs"
+                      className="opacity-0 group-hover:opacity-100 transition-opacity justify-normal inline-block"
                     >
                       Save
                     </Button>

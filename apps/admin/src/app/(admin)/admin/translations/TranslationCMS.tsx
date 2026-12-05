@@ -414,7 +414,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
           <InputGroup size="sm" left={<Search />}>
             <Input
               size="auto"
-              className="px-3"
+              spacing="md"
               type="text"
               placeholder="Rechercher par clé ou texte..."
               value={searchTerm}
@@ -447,12 +447,13 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
         <Button
           variant="ghost"
           size="auto"
+          spacing="md"
           onClick={() => setShowUntranslatedOnly((v) => !v)}
-          className={`items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px]! font-bold! hover:bg-transparent ${
+          className={`items-center rounded-lg border py-1.5 text-[11px]! font-bold! hover:bg-transparent ${
             showUntranslatedOnly
               ? 'bg-highlight text-highlight-foreground border-highlight'
               : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground'
-          } justify-normal `}
+          } justify-normal`}
         >
           <AlertCircle className="w-3.5! h-3.5!" />
           Non traduites ({untranslatedKeys.length})
@@ -579,15 +580,16 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                     </span>
                     <Input
                       size="auto"
+                      spacing="xs"
                       type="text"
                       value={overrides.fr?.[key] ?? ''}
                       placeholder={defaultFrVal}
                       onChange={(e) => handleOverrideChange('fr', key, e.target.value)}
-                      className={`w-full! bg-muted/30 border rounded-lg px-2 py-1 text-[11px]! focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
+                      className={`w-full! bg-muted/30 border rounded-lg py-1 text-[11px]! focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
                         isOverriddenFr
                           ? 'border-primary/40 bg-destructive/10 font-medium'
                           : 'border-border'
-                      } `}
+                      }`}
                     />
                   </div>
 
@@ -605,17 +607,18 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                     </span>
                     <Input
                       size="auto"
+                      spacing="xs"
                       type="text"
                       value={overrides.en?.[key] ?? ''}
                       placeholder={defaultEnVal || (defaultFrVal ? 'Traduire en anglais…' : '')}
                       onChange={(e) => handleOverrideChange('en', key, e.target.value)}
-                      className={`w-full! bg-muted/30 border rounded-lg px-2 py-1 text-[11px]! focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
+                      className={`w-full! bg-muted/30 border rounded-lg py-1 text-[11px]! focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
                         isOverriddenEn
                           ? 'border-primary/40 bg-destructive/10 font-medium'
                           : isUntranslated
                             ? 'border-highlight/50 bg-highlight/10 placeholder:text-highlight/60'
                             : 'border-border'
-                      } `}
+                      }`}
                     />
                   </div>
 

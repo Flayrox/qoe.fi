@@ -116,7 +116,7 @@ export function MediaAssetPickerDialog({
           <InputGroup left={<Search className="size-3.5 text-muted-foreground" />}>
             <Input
               size="auto"
-              className="px-3"
+              spacing="md"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t`Rechercher par adresse d'image…`}

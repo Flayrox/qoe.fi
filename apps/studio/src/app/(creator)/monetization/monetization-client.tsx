@@ -98,10 +98,11 @@ export function MonetizationClient({
           </div>
           <Button
             size="auto"
+            spacing="md"
             variant="outline"
             onClick={openPortal}
             disabled={isPending}
-            className="gap-1.5 rounded-xl px-3 py-2 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! justify-normal inline-block"
+            className="rounded-xl py-2 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! justify-normal inline-block"
           >
             {t`Portail de facturation`}
           </Button>
@@ -164,10 +165,11 @@ export function MonetizationClient({
             {t`Nom`}
             <Input
               size="auto"
+              spacing="md"
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={t`Membre Premium`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]!"
+              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 text-sm! leading-[20px]!"
             />
           </label>
 
@@ -175,10 +177,11 @@ export function MonetizationClient({
             {t`Prix mensuel (€)`}
             <Input
               size="auto"
+              spacing="md"
               value={priceEuro}
               onChange={(event) => setPriceEuro(event.target.value)}
               inputMode="decimal"
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]!"
+              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 text-sm! leading-[20px]!"
             />
           </label>
 
@@ -186,10 +189,11 @@ export function MonetizationClient({
             {t`Description (optionnel)`}
             <Input
               size="auto"
+              spacing="md"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder={t`Accès aux archives et aux articles réservés.`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 text-sm! leading-[20px]!"
+              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 text-sm! leading-[20px]!"
             />
           </label>
 
@@ -197,10 +201,11 @@ export function MonetizationClient({
             {t`Tarif Stripe mensuel (price_…)`}
             <Input
               size="auto"
+              spacing="md"
               value={stripePriceId}
               onChange={(event) => setStripePriceId(event.target.value)}
               placeholder="price_1P…"
-              className="mt-1 w-full! rounded-xl border border-border bg-background px-3 py-2 font-mono text-sm! leading-[20px]!"
+              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 font-mono text-sm! leading-[20px]!"
             />
             <span className="mt-1 block font-normal text-muted-foreground">
               {t`Créez le prix dans Stripe, puis collez son identifiant : sans lui, la formule reste affichée mais non payable.`}

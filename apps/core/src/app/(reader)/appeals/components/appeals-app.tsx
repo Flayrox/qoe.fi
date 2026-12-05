@@ -114,11 +114,12 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
         <h2 className="text-sm font-semibold">{t`Déposer un recours`}</h2>
         <Textarea
           size="auto"
+          spacing="md"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder={t`Expliquez pourquoi la mesure est injustifiée…`}
           rows={3}
-          className="w-full! text-sm! px-3 py-2 rounded-xl border border-border bg-background outline-none leading-[20px]! justify-normal inline-block "
+          className="w-full! text-sm! rounded-xl border border-border bg-background outline-none leading-[20px]! justify-normal inline-block"
         />
         <Button
           variant="solid"
@@ -126,7 +127,7 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
           loading={loading}
           disabled={message.trim().length < 1}
           onClick={() => void submitOpen()}
-          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal "
+          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal"
         >
           {t`Déposer`}
         </Button>

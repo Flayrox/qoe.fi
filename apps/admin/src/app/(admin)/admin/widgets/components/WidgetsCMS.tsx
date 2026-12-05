@@ -271,7 +271,7 @@ export function WidgetsCMS({
                 <InputGroup size="sm" left={<Search className="w-4 h-4 text-muted-foreground" />}>
                   <Input
                     size="auto"
-                    className="px-3"
+                    spacing="md"
                     type="text"
                     placeholder="Rechercher un article ou un auteur..."
                     value={searchQuery}
@@ -348,12 +348,12 @@ export function WidgetsCMS({
                     Hashtag
                   </label>
                   <Input
-                    className="px-2.5"
                     type="text"
                     value={newHashtag}
                     onChange={(e) => setNewHashtag(e.target.value)}
                     placeholder="#attention"
                     size="auto"
+                    spacing="sm"
                     required
                   />
                 </div>
@@ -363,12 +363,12 @@ export function WidgetsCMS({
                     Volume (lectures)
                   </label>
                   <Input
-                    className="px-2.5"
                     type="number"
                     value={newCount}
                     onChange={(e) => setNewCount(parseInt(e.target.value) || 0)}
                     placeholder="1200"
                     size="auto"
+                    spacing="sm"
                     required
                   />
                 </div>
@@ -406,7 +406,8 @@ export function WidgetsCMS({
                               defaultValue={t.count}
                               onBlur={(e) => handleUpdateTrend(t.id, parseInt(e.target.value) || 0)}
                               size="auto"
-                              className="px-2 w-24! tabular-nums"
+                              spacing="xs"
+                              className="w-24! tabular-nums"
                             />
                             <span className="text-[10px] text-muted-foreground">
                               (Sortir du champ pour enregistrer)
@@ -447,12 +448,12 @@ export function WidgetsCMS({
                       Titre du widget
                     </label>
                     <Input
-                      className="px-2.5"
                       type="text"
                       value={promoTitle}
                       onChange={(e) => setPromoTitle(e.target.value)}
                       placeholder="qoe.premium"
                       size="auto"
+                      spacing="sm"
                       required
                     />
                   </div>
@@ -462,12 +463,12 @@ export function WidgetsCMS({
                       Texte du bouton (CTA)
                     </label>
                     <Input
-                      className="px-2.5"
                       type="text"
                       value={promoCtaText}
                       onChange={(e) => setPromoCtaText(e.target.value)}
                       placeholder="Découvrir l'offre"
                       size="auto"
+                      spacing="sm"
                     />
                   </div>
                 </div>
@@ -482,7 +483,8 @@ export function WidgetsCMS({
                     placeholder="Soutenez le journalisme libre et sans bruit..."
                     rows={3}
                     size="auto"
-                    className="px-2.5 py-1.5 resize-none"
+                    spacing="sm"
+                    className="resize-none"
                     required
                   />
                 </div>
@@ -493,12 +495,12 @@ export function WidgetsCMS({
                       Lien de destination (CTA URL)
                     </label>
                     <Input
-                      className="px-2.5"
                       type="text"
                       value={promoCtaUrl}
                       onChange={(e) => setPromoCtaUrl(e.target.value)}
                       placeholder="/billing"
                       size="auto"
+                      spacing="sm"
                     />
                   </div>
 
@@ -524,7 +526,8 @@ export function WidgetsCMS({
                     variant="solid"
                     tone="brand"
                     size="auto"
-                    className="px-3 gap-1.5 w-full! md:w-auto justify-normal inline-block"
+                    spacing="md"
+                    className="w-full! md:w-auto justify-normal inline-block"
                   >
                     Créer le widget publicitaire
                   </Button>

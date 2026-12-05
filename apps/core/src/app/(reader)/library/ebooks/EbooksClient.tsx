@@ -154,9 +154,10 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
             variant="solid"
             tone="brand"
             size="auto"
+            spacing="md"
             onClick={onPick}
             loading={uploading}
-            className="gap-1.5 rounded-xl px-3 py-1.5 text-xs! font-semibold! shadow-2xs leading-[16px]! justify-normal"
+            className="rounded-xl py-1.5 text-xs! font-semibold! shadow-2xs leading-[16px]! justify-normal"
           >
             {!uploading && <Upload className="w-3.5! h-3.5!" />}
             <span>{uploading ? t`Import en cours…` : t`Importer un EPUB`}</span>
@@ -202,8 +203,9 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
           <Button
             variant="outline"
             size="auto"
+            spacing="md"
             onClick={onPick}
-            className="mt-2 gap-1.5 rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! justify-normal"
+            className="mt-2 rounded-xl border-border/50 bg-muted/60 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! justify-normal"
           >
             <Upload className="w-3.5! h-3.5! text-primary" />
             <span>{t`Importer un EPUB`}</span>

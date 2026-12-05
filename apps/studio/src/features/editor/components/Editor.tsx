@@ -2095,6 +2095,7 @@ export function Editor({
               <Button
                 type="button"
                 size="auto"
+                spacing="sm"
                 variant="solid"
                 tone="brand"
                 onClick={() => {
@@ -2104,7 +2105,7 @@ export function Editor({
                   }
                   setShowRecoverModal(true);
                 }}
-                className="px-2.5 gap-1.5 shrink-0 justify-normal inline-block"
+                className="shrink-0 justify-normal inline-block"
               >
                 <GitFork className="w-3.5! h-3.5!" />
                 {initialSovereignCopyId
@@ -2181,6 +2182,7 @@ export function Editor({
           <div className="space-y-3">
             <Input
               size="auto"
+              spacing="md"
               id="article-title"
               type="text"
               value={title}
@@ -2189,7 +2191,7 @@ export function Editor({
                 if (initialCanEdit) setTitle(event.target.value);
               }}
               placeholder={t`Titre de votre article...`}
-              className="px-3 w-full! bg-transparent border-0 text-3xl! md:text-4xl font-bold! tracking-tight text-foreground focus:outline-none placeholder:text-muted-foreground/30 font-sans leading-tight!"
+              className="w-full! bg-transparent border-0 text-3xl! md:text-4xl font-bold! tracking-tight text-foreground focus:outline-none placeholder:text-muted-foreground/30 font-sans leading-tight!"
             />
             {initialCanEdit ? (
               <div className="flex justify-end">
@@ -2197,9 +2199,10 @@ export function Editor({
                   type="button"
                   variant="ghost"
                   size="auto"
+                  spacing="xs"
                   onClick={() => void runEditorAssist('title')}
                   disabled={aiDialog?.loading}
-                  className="px-2 gap-1 text-muted-foreground justify-normal inline-block"
+                  className="text-muted-foreground justify-normal inline-block"
                 >
                   {aiDialog?.loading && aiDialog.task === 'title' ? (
                     <Loader2 className="size-3! animate-spin" />

@@ -14,6 +14,7 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@qoe/utils';
 
 import {
+  CONTROL_SPACING,
   DISABLED,
   FOCUS_RING,
   ICON_SLOT,
@@ -86,6 +87,16 @@ export interface ButtonStyleOptions {
    * `[font-weight:inherit]!` et `leading-[inherit]!`.
    */
   size?: Size | 'auto';
+  /**
+   * Espacement d’une densité — padding et gouttière — **sans** sa hauteur, sa
+   * typographie ni son `nowrap`.
+   *
+   * C’est l’axe qu’un contrôle `auto` recopiait : `gap-1.5 px-3` collés au
+   * point d’appel. Changer l’espacement de `md` se fait maintenant dans le
+   * contrat, pas dans chaque écran. `link` l’ignore (une action texte n’a pas
+   * de padding) ; donné avec une densité, il remplace son espacement.
+   */
+  spacing?: Size;
   shape?: 'default' | 'icon';
   block?: boolean;
   iconSize?: IconSize;
@@ -104,6 +115,7 @@ export function buttonClasses({
   variant = 'soft',
   tone = 'neutral',
   size = 'md',
+  spacing,
   shape = 'default',
   block = false,
   iconSize,
@@ -134,6 +146,7 @@ export function buttonClasses({
     return cn(
       'inline-flex select-none items-center justify-center',
       'rounded-control transition-colors duration-150',
+      spacing && CONTROL_SPACING[spacing],
       SURFACES[variant][tone],
       FOCUS_RING,
       DISABLED,
@@ -148,6 +161,8 @@ export function buttonClasses({
     'inline-flex select-none items-center justify-center whitespace-nowrap',
     'rounded-control font-medium transition-colors duration-150',
     SIZE_CLASSES[size],
+    // Après la densité : à valeurs différentes, tailwind-merge garde celle-ci.
+    spacing && CONTROL_SPACING[spacing],
     shape === 'icon' && 'aspect-square px-0',
     SURFACES[variant][tone],
     FOCUS_RING,
@@ -168,6 +183,12 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    *  l'action texte hérite de la typographie et de la cible de son parent.
    *  `auto` ne pose ni hauteur, ni padding, ni typographie, ni `nowrap`. */
   size?: Size | 'auto';
+  /**
+   * Espacement seul d'une densité (padding + gouttière), sans hauteur ni
+   * typographie. Pour un contrôle `auto` qui garde son propre gabarit mais
+   * doit suivre le rythme du contrat.
+   */
+  spacing?: Size;
   /**
    * `icon` donne un bouton carré (même largeur que hauteur), sans padding
    * horizontal — le cas de la croix de fermeture ou de l'action de barre.
@@ -254,6 +275,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     variant = 'soft',
     tone = 'neutral',
     size = 'md',
+    spacing,
     shape = 'default',
     block = false,
     iconSize,
@@ -269,7 +291,16 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   },
   ref
 ) {
-  const classes = buttonClasses({ variant, tone, size, shape, block, iconSize, className });
+  const classes = buttonClasses({
+    variant,
+    tone,
+    size,
+    spacing,
+    shape,
+    block,
+    iconSize,
+    className,
+  });
 
   if (asChild) {
     // `Children.only` lève si l'appelant passe plusieurs enfants : c'est

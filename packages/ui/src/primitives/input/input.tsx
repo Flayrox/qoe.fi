@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { cn } from '@qoe/utils';
 
-import { DISABLED, FIELD_SIZES, type Size } from '../contract';
+import { DISABLED, FIELD_SIZES, FIELD_SPACING, TEXTAREA_SPACING, type Size } from '../contract';
 
 /**
  * Le `size` natif d'un `<input>` est un nombre de caractères — on le retire
@@ -21,6 +21,11 @@ import { DISABLED, FIELD_SIZES, type Size } from '../contract';
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
   /** `auto` : ni hauteur, ni padding, ni typographie (champ libre). */
   size?: Size | 'auto';
+  /**
+   * Espacement seul d'une densité (padding horizontal), sans hauteur ni
+   * typographie : le champ garde son gabarit et suit le rythme du contrat.
+   */
+  spacing?: Size;
   /** Pose `aria-invalid` et l'anneau destructif : un seul booléen, pas trois classes. */
   invalid?: boolean;
 }
@@ -40,7 +45,7 @@ const InputGroupContext = createContext<{ invalid: boolean } | null>(null);
  * signal. `FieldError` s'y rattache par `aria-describedby`.
  */
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { size = 'md', invalid, className, ...props },
+  { size = 'md', spacing, invalid, className, ...props },
   ref
 ) {
   const group = useContext(InputGroupContext);
@@ -57,6 +62,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         'focus-visible:outline-none',
         'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
         size !== 'auto' && FIELD_SIZES[size],
+        spacing && FIELD_SPACING[spacing],
         DISABLED,
         className
       )}
@@ -76,7 +82,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
  * reste du formulaire ; ici la densité règle la typographie et le padding,
  * et `rows` garde la main sur le nombre de lignes.
  */
-const TEXTAREA_SIZES: Record<Size, string> = {
+export const TEXTAREA_SIZES: Record<Size, string> = {
   xs: 'px-2 py-1 type-control-xs',
   sm: 'px-2.5 py-1.5 type-control-sm',
   md: 'px-3 py-2 type-control-md',
@@ -86,6 +92,8 @@ const TEXTAREA_SIZES: Record<Size, string> = {
 export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> {
   /** `auto` : ni hauteur, ni padding, ni typographie (zone libre). */
   size?: Size | 'auto';
+  /** Espacement seul d'une densité (padding horizontal et vertical). */
+  spacing?: Size;
   invalid?: boolean;
 }
 
@@ -97,7 +105,7 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
  * en page. L'appelant peut la rendre (`resize-y`) s'il en a besoin.
  */
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
-  { size = 'md', invalid, className, rows = 3, ...props },
+  { size = 'md', spacing, invalid, className, rows = 3, ...props },
   ref
 ) {
   return (
@@ -112,6 +120,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         'focus-visible:outline-none',
         'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
         size !== 'auto' && TEXTAREA_SIZES[size],
+        spacing && TEXTAREA_SPACING[spacing],
         DISABLED,
         className
       )}

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T14:31:40.040Z",
+  "generatedAt": "2026-12-05T16:53:53.232Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
@@ -70,7 +70,7 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 340,
+          "lines": 371,
           "source": "primitives",
           "usages": 263
         },
@@ -217,7 +217,7 @@
         {
           "name": "input",
           "path": "packages/ui/src/primitives/input/input.tsx",
-          "lines": 194,
+          "lines": 203,
           "source": "primitives",
           "usages": 115
         },
@@ -880,7 +880,7 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 340,
+          "lines": 371,
           "source": "ui",
           "usages": 263
         },
@@ -1027,7 +1027,7 @@
         {
           "name": "input",
           "path": "packages/ui/src/primitives/input/input.tsx",
-          "lines": 194,
+          "lines": 203,
           "source": "ui",
           "usages": 115
         },
@@ -2123,7 +2123,7 @@
         {
           "name": "Editor",
           "path": "apps/studio/src/features/editor/components/Editor.tsx",
-          "lines": 2642,
+          "lines": 2645,
           "source": "studio",
           "usages": null
         },
@@ -2466,7 +2466,7 @@
         {
           "name": "MediaProfilePreviewEditor",
           "path": "apps/studio/src/features/settings/components/MediaProfilePreviewEditor.tsx",
-          "lines": 508,
+          "lines": 512,
           "source": "studio",
           "usages": null
         },
@@ -2787,7 +2787,7 @@
         {
           "name": "DossierThread",
           "path": "apps/core/src/components/dossiers/DossierThread.tsx",
-          "lines": 92,
+          "lines": 94,
           "source": "core",
           "usages": null
         },
@@ -2836,7 +2836,7 @@
         {
           "name": "MessagesApp",
           "path": "apps/core/src/components/messages/MessagesApp.tsx",
-          "lines": 569,
+          "lines": 571,
           "source": "core",
           "usages": null
         },

@@ -152,16 +152,18 @@ export function ComplianceLifecycle({
                       <Input type="hidden" name="reviewId" value={review.id} />
                       <Input
                         size="auto"
+                        spacing="xs"
                         name="notes"
                         required
                         placeholder="Motif de clôture"
-                        className="w-[180px]! rounded-lg border border-border bg-background px-2 py-1 text-[11px]! text-foreground"
+                        className="w-[180px]! rounded-lg border border-border bg-background py-1 text-[11px]! text-foreground"
                       />
                       <Button
                         type="submit"
                         variant="outline"
                         size="auto"
-                        className="gap-1 rounded-lg px-2 py-1 text-[11px]! font-semibold! text-muted-foreground hover:bg-muted justify-normal inline-block"
+                        spacing="xs"
+                        className="rounded-lg py-1 text-[11px]! font-semibold! text-muted-foreground hover:bg-muted justify-normal inline-block"
                       >
                         Clore
                       </Button>

@@ -144,7 +144,7 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
                     active
                       ? 'bg-muted font-semibold text-foreground'
                       : 'text-muted-foreground hover:bg-muted/60'
-                  } `}
+                  }`}
                 >
                   <span className="line-clamp-2">{article.title}</span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[10px] tabular-nums">
@@ -201,8 +201,9 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
                     <Button
                       variant="ghost"
                       size="auto"
+                      spacing="xs"
                       onClick={() => void remove(comment.id)}
-                      className="shrink-0 gap-1 rounded-lg border border-border px-2 py-1 font-medium! text-muted-foreground transition-colors hover:bg-transparent hover:text-destructive-text justify-normal"
+                      className="shrink-0 rounded-lg border border-border py-1 font-medium! text-muted-foreground transition-colors hover:bg-transparent hover:text-destructive-text justify-normal"
                     >
                       <Trash2 />
                       {t`Supprimer`}
@@ -217,10 +218,11 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
           <Button
             variant="ghost"
             size="auto"
+            spacing="md"
             iconSize="xs"
             onClick={() => void loadMore()}
             loading={loadingMore}
-            className="mt-3 gap-1.5 rounded-lg border border-border px-3 py-1.5 font-medium! text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal"
+            className="mt-3 rounded-lg border border-border py-1.5 font-medium! text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal"
           >
             {t`Afficher plus`}
           </Button>

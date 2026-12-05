@@ -108,11 +108,11 @@ export function LinkEditorPanel({
       </div>
 
       <Input
-        className="px-2.5"
         autoFocus
         type="text"
         inputMode="url"
         size="auto"
+        spacing="sm"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
@@ -137,8 +137,8 @@ export function LinkEditorPanel({
           </p>
           <InputGroup size="sm" left={<Search className="size-3.5 text-muted-foreground" />}>
             <Input
-              className="px-2.5"
               size="auto"
+              spacing="sm"
               value={internalQuery}
               onChange={(event) => setInternalQuery(event.target.value)}
               placeholder={t`Rechercher un titre…`}

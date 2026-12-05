@@ -85,9 +85,10 @@ export function DraftsSheet({
                 </Button>
                 <Button
                   size="auto"
+                  spacing="sm"
                   variant="ghost"
                   onClick={onRestoreLocalThreadDraft}
-                  className="gap-1.5 text-[10px]! font-bold text-white bg-primary hover:opacity-95 hover:bg-transparent px-2.5 py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
+                  className="text-[10px]! font-bold text-white bg-primary hover:opacity-95 hover:bg-transparent py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
                 >
                   {t`Restaurer le fil`}
                 </Button>
@@ -153,9 +154,10 @@ export function DraftsSheet({
 
                     <Button
                       size="auto"
+                      spacing="sm"
                       variant="ghost"
                       onClick={() => onLoadDraft(draft)}
-                      className="gap-1.5 text-[10px]! font-bold text-[var(--qoe-vermillion)] hover:text-[#d63d20] hover:bg-transparent bg-[var(--qoe-vermillion-08)] px-2.5 py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
+                      className="text-[10px]! font-bold text-[var(--qoe-vermillion)] hover:text-[#d63d20] hover:bg-transparent bg-[var(--qoe-vermillion-08)] py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
                     >
                       {t`Charger`}
                     </Button>

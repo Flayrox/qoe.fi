@@ -217,11 +217,12 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                 </label>
                 <Input
                   size="auto"
+                  spacing="md"
                   type="text"
                   value={customSlot}
                   onChange={(e) => setCustomSlot(e.target.value)}
                   placeholder="ex: reader.modal.welcome"
-                  className="w-full! rounded-xl border border-border bg-card px-3 py-2 text-xs! leading-[16px]!"
+                  className="w-full! rounded-xl border border-border bg-card py-2 text-xs! leading-[16px]!"
                 />
               </div>
             )}
@@ -291,10 +292,11 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
               </label>
               <Input
                 size="auto"
+                spacing="md"
                 type="number"
                 value={priority}
                 onChange={(e) => setPriority(Number(e.target.value))}
-                className="w-full! rounded-xl border border-border bg-card px-3 py-2 text-xs! leading-[16px]!"
+                className="w-full! rounded-xl border border-border bg-card py-2 text-xs! leading-[16px]!"
               />
             </div>
           </div>
@@ -304,10 +306,11 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
               <label className="block text-xs font-semibold text-foreground mb-1">Titre</label>
               <Input
                 size="auto"
+                spacing="md"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full! rounded-xl border border-border bg-card px-3 py-2 text-xs! leading-[16px]!"
+                className="w-full! rounded-xl border border-border bg-card py-2 text-xs! leading-[16px]!"
               />
             </div>
 
@@ -317,10 +320,11 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
               </label>
               <Textarea
                 size="auto"
+                spacing="md"
                 rows={2}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                className="w-full! rounded-xl border border-border bg-card px-3 py-2 text-xs! leading-[16px]!"
+                className="w-full! rounded-xl border border-border bg-card text-xs! leading-[16px]!"
               />
             </div>
 
@@ -330,10 +334,11 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
               </label>
               <Input
                 size="auto"
+                spacing="md"
                 type="text"
                 value={ctaLabel}
                 onChange={(e) => setCtaLabel(e.target.value)}
-                className="w-full! rounded-xl border border-border bg-card px-3 py-2 text-xs! leading-[16px]!"
+                className="w-full! rounded-xl border border-border bg-card py-2 text-xs! leading-[16px]!"
               />
             </div>
 
@@ -343,10 +348,11 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
               </label>
               <Input
                 size="auto"
+                spacing="md"
                 type="text"
                 value={ctaUrl}
                 onChange={(e) => setCtaUrl(e.target.value)}
-                className="w-full! rounded-xl border border-border bg-card px-3 py-2 text-xs! leading-[16px]!"
+                className="w-full! rounded-xl border border-border bg-card py-2 text-xs! leading-[16px]!"
               />
             </div>
           </div>
@@ -421,13 +427,14 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                   <Button
                     variant="ghost"
                     size="auto"
+                    spacing="md"
                     onClick={() => handleToggleActive(p.id!, p.isActive)}
                     disabled={isPending}
-                    className={`items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs! font-medium! hover:bg-transparent ${
+                    className={`items-center rounded-lg py-1.5 text-xs! font-medium! hover:bg-transparent ${
                       p.isActive
                         ? 'bg-success/10 text-success-text border border-success/30 hover:bg-success/20'
                         : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                    } leading-[16px]! justify-normal `}
+                    } leading-[16px]! justify-normal`}
                   >
                     {p.isActive ? (
                       <>

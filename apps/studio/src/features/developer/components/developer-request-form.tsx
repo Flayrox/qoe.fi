@@ -156,7 +156,7 @@ export function DeveloperRequestForm({ rejected = false }: { rejected?: boolean 
           >
             <Input
               size="auto"
-              className="px-3"
+              spacing="md"
               id="developer-project-url"
               type="url"
               value={projectUrl}

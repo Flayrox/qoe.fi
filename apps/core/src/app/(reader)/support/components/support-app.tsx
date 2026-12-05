@@ -139,19 +139,21 @@ export function SupportApp({ initialItems }: SupportAppProps) {
           />
           <Input
             size="auto"
+            spacing="md"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder={t`Sujet (5-200 caractères)…`}
-            className="flex-1 text-xs! px-3 py-2 rounded-xl border border-border bg-background outline-none leading-[16px]! justify-normal inline-block "
+            className="flex-1 text-xs! py-2 rounded-xl border border-border bg-background outline-none leading-[16px]! justify-normal inline-block"
           />
         </div>
         <Textarea
           size="auto"
+          spacing="md"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder={t`Décrivez le problème…`}
           rows={3}
-          className="w-full! text-sm! px-3 py-2 rounded-xl border border-border bg-background outline-none leading-[20px]! justify-normal inline-block "
+          className="w-full! text-sm! rounded-xl border border-border bg-background outline-none leading-[20px]! justify-normal inline-block"
         />
         <Button
           variant="solid"
@@ -159,7 +161,7 @@ export function SupportApp({ initialItems }: SupportAppProps) {
           loading={loading}
           disabled={subject.trim().length < 5 || message.trim().length < 1}
           onClick={() => void submitOpen()}
-          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal "
+          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal"
         >
           {t`Ouvrir`}
         </Button>

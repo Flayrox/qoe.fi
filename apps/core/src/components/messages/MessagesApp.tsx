@@ -330,6 +330,7 @@ export function MessagesApp() {
                 <Search className="w-4 h-4 text-muted-foreground shrink-0" />
                 <Input
                   size="auto"
+                  spacing="md"
                   autoFocus
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -337,7 +338,7 @@ export function MessagesApp() {
                     if (e.key === 'Escape') setComposing(false);
                   }}
                   placeholder={t`Chercher un membre…`}
-                  className="px-3 flex-1 bg-transparent text-sm! outline-none placeholder:text-muted-foreground leading-[20px]!"
+                  className="flex-1 bg-transparent text-sm! outline-none placeholder:text-muted-foreground leading-[20px]!"
                 />
               </div>
               <div className="space-y-1 max-h-56 overflow-y-auto">
@@ -415,7 +416,7 @@ export function MessagesApp() {
                   onClick={() => void openConversation(c)}
                   className={`w-full! items-center gap-3 rounded-none px-3 py-3 text-left hover:bg-transparent ${
                     active ? 'bg-primary/10' : 'hover:bg-muted/40'
-                  } justify-normal `}
+                  } justify-normal`}
                 >
                   <Avatar conversation={c} />
                   <div className="min-w-0 flex-1">
@@ -533,6 +534,7 @@ export function MessagesApp() {
               >
                 <Textarea
                   size="auto"
+                  spacing="md"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
@@ -543,7 +545,7 @@ export function MessagesApp() {
                   }}
                   rows={Math.min(4, Math.max(1, draft.split('\n').length))}
                   placeholder={t`Écrire un message…`}
-                  className="flex-1 resize-none rounded-xl border border-border/70 bg-background px-3 py-2 text-sm! outline-none focus:border-primary/60 min-h-[42px] max-h-32 leading-[20px]! justify-normal inline-block"
+                  className="flex-1 resize-none rounded-xl border border-border/70 bg-background text-sm! outline-none focus:border-primary/60 min-h-[42px] max-h-32 leading-[20px]! justify-normal inline-block"
                 />
                 <Button
                   size="auto"

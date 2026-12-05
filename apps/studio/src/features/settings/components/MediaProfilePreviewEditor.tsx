@@ -256,9 +256,10 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
             <Button
               variant="soft"
               size="auto"
+              spacing="xs"
               loading={isUploadingBanner}
               onClick={() => bannerInputRef.current?.click()}
-              className="px-2 gap-1 bg-background/90 shadow-xs backdrop-blur-md hover:bg-background justify-normal inline-block"
+              className="bg-background/90 shadow-xs backdrop-blur-md hover:bg-background justify-normal inline-block"
             >
               {!isUploadingBanner && <Camera className="text-primary" aria-hidden />}
               <span>{isUploadingBanner ? t`Upload...` : t`Changer la bannière`}</span>
@@ -395,9 +396,10 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                       <Button
                         variant="outline"
                         size="auto"
+                        spacing="xs"
                         disabled
                         title={field.readOnlyHint}
-                        className="px-2 gap-1 max-w-full justify-normal inline-block"
+                        className="max-w-full justify-normal inline-block"
                       >
                         <IconComponent className="text-primary" aria-hidden />
                         <span className="max-w-[200px] truncate">
@@ -408,12 +410,13 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                       <Button
                         variant={value ? 'soft' : 'outline'}
                         size="auto"
+                        spacing="xs"
                         onClick={() => {
                           setActiveMetadataModal(field.id);
                           setEditingDraft(value);
                         }}
                         className={cn(
-                          'px-2 gap-1',
+                          ' ',
                           'max-w-full ',
                           !value &&
                             'border-dashed text-muted-foreground justify-normal inline-block '
@@ -432,6 +435,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                         <Input
                           type="text"
                           size="auto"
+                          spacing="xs"
                           value={editingDraft}
                           onChange={(e) => setEditingDraft(e.target.value)}
                           autoFocus
@@ -449,7 +453,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                             field.setValue(editingDraft.trim(), setCurrent);
                             setActiveMetadataModal(null);
                           }}
-                          className="min-w-[220px] border-0 bg-transparent px-2 py-0.5 focus-visible:ring-0"
+                          className="min-w-[220px] border-0 bg-transparent py-0.5 focus-visible:ring-0"
                         />
                         <Button
                           variant="ghost"

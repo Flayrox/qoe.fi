@@ -190,9 +190,10 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
                     <Button
                       variant="outline"
                       size="auto"
+                      spacing="md"
                       loading={loadingId === item.id}
                       onClick={() => void revoke(item)}
-                      className="items-center gap-1.5 rounded-full border-border bg-card px-3 py-1.5 text-xs! font-semibold! hover:bg-muted leading-[16px]! justify-normal"
+                      className="items-center rounded-full border-border bg-card py-1.5 text-xs! font-semibold! hover:bg-muted leading-[16px]! justify-normal"
                     >
                       Révoquer
                     </Button>

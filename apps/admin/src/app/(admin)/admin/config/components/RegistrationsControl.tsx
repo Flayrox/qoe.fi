@@ -167,6 +167,7 @@ export function RegistrationsControl({
         <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3">
           <Input
             size="auto"
+            spacing="md"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -177,10 +178,11 @@ export function RegistrationsControl({
               }
             }}
             placeholder="adresse@domaine.fr"
-            className="bg-muted border border-border px-3 py-2 rounded-lg text-sm! outline-none focus:border-border leading-[20px]!"
+            className="bg-muted border border-border py-2 rounded-lg text-sm! outline-none focus:border-border leading-[20px]!"
           />
           <Input
             size="auto"
+            spacing="md"
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -191,7 +193,7 @@ export function RegistrationsControl({
               }
             }}
             placeholder="Note (optionnel)"
-            className="bg-muted border border-border px-3 py-2 rounded-lg text-sm! outline-none focus:border-border leading-[20px]!"
+            className="bg-muted border border-border py-2 rounded-lg text-sm! outline-none focus:border-border leading-[20px]!"
           />
           <Button
             size="auto"
