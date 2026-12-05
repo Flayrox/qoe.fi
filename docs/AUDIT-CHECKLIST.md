@@ -42,9 +42,10 @@ le 2026-11-23 ; R49 → L40.
   `TestAPISurfaceCreatorContract` (cible `x-implementation: planned` uniquement pour
   `GET /v1/search/articles`) et `TestAPISurfaceCreatorKeyRoutesDocumented` (surface dérivée de
   `RegisterAPIKey` : toute route par clé doit être au contrat, et tout `/v1/creator/*` documenté doit
-  être servi par clé ou CombinedAuth). `creators-api.yaml` est validé par Redocly en OpenAPI 3.1
-  (0 erreur, 25 avertissements) ; `app-api.yaml` reste à nettoyer (228 erreurs antérieures :
-  `nullable`, réponses sans description, chemins identiques). L'export d'annotations sérialise
+  être servi par clé ou CombinedAuth). Les deux specs sont validées par Redocly en OpenAPI 3.1
+  (0 erreur ; 85 avertissements côté app, 25 côté créateurs) et gardées par trois tests structurels :
+  `TestOpenAPI_NoNullable`, `TestOpenAPI_ResponseDescriptions`, `TestOpenAPI_PathTemplates` (slash
+  final et templates identiques). L'export d'annotations sérialise
   désormais `blocks: []` sur un article vide (contrat `CanonDocument`) ; le PATCH créateur valide
   les tags comme la création et scope la catégorie à la publication de l'article ; le PATCH est
   transactionnel (une validation refusée n'écrit rien) ; l'idempotence est montée sur le groupe par

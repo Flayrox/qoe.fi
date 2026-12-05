@@ -79,7 +79,7 @@ paths:
                   status:
                     type: string
                     example: ok
-  /v1/feed/:
+  /v1/feed:
     get:
       operationId: getFeed
       tags: [feed]
@@ -109,6 +109,7 @@ paths:
         - $ref: '#/components/parameters/Limit20'
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -124,6 +125,7 @@ paths:
         - $ref: '#/components/parameters/Limit20'
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -141,6 +143,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -171,6 +174,7 @@ paths:
         - $ref: '#/components/parameters/Limit20'
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -191,6 +195,7 @@ paths:
         - $ref: '#/components/parameters/Limit20'
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -211,6 +216,7 @@ paths:
               $ref: '#/components/schemas/CreateThoughtInput'
       responses:
         '201':
+          description: Ressource créée.
           content:
             application/json:
               schema:
@@ -233,6 +239,7 @@ paths:
               $ref: '#/components/schemas/CreateThoughtInput'
       responses:
         '201':
+          description: Ressource créée.
           content:
             application/json:
               schema:
@@ -250,6 +257,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -269,6 +277,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -294,6 +303,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -316,6 +326,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -338,6 +349,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -360,6 +372,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -392,6 +405,7 @@ paths:
                   type: string
       responses:
         '201':
+          description: Ressource créée.
           content:
             application/json:
               schema:
@@ -421,6 +435,7 @@ paths:
                   enum: [thought, article]
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -443,6 +458,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -465,6 +481,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -497,6 +514,7 @@ paths:
                   type: string
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -517,6 +535,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -536,6 +555,7 @@ paths:
         - $ref: '#/components/parameters/Limit50'
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -555,6 +575,7 @@ paths:
         - $ref: '#/components/parameters/Limit50'
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -574,6 +595,7 @@ paths:
         - $ref: '#/components/parameters/Limit50'
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -593,6 +615,7 @@ paths:
           schema: { type: string, description: userId cible }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -615,6 +638,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -644,6 +668,7 @@ paths:
                 details: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -662,6 +687,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -683,6 +709,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -706,6 +733,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -734,6 +762,7 @@ paths:
         - $ref: '#/components/parameters/Limit50'
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -753,6 +782,7 @@ paths:
         - $ref: '#/components/parameters/Limit50'
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -807,6 +837,7 @@ paths:
           schema: { type: integer, default: 6 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -837,6 +868,7 @@ paths:
           schema: { type: integer, default: 20, minimum: 1, maximum: 50 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -871,9 +903,10 @@ paths:
               required: [content]
               properties:
                 content: { type: string }
-                parentId: { type: string, nullable: true }
+                parentId: { type: [string, 'null'] }
       responses:
         '201':
+          description: Ressource créée.
           content:
             application/json:
               schema:
@@ -894,6 +927,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -915,6 +949,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -942,10 +977,11 @@ paths:
               required: [text]
               properties:
                 text: { type: string }
-                note: { type: string, nullable: true }
+                note: { type: [string, 'null'] }
                 isPublic: { type: boolean }
       responses:
         '201':
+          description: Ressource créée.
           content:
             application/json:
               schema:
@@ -965,6 +1001,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -988,6 +1025,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1010,6 +1048,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1039,6 +1078,7 @@ paths:
                 content: { type: string }
       responses:
         '201':
+          description: Ressource créée.
           content:
             application/json:
               schema:
@@ -1058,6 +1098,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1083,6 +1124,7 @@ paths:
           schema: { type: integer, default: 20, maximum: 100 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1099,6 +1141,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReaderProfile' }
@@ -1113,6 +1156,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1138,6 +1182,7 @@ paths:
             schema: { $ref: '#/components/schemas/ReaderProfileUpdate' }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReaderProfile' }
@@ -1153,6 +1198,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1181,6 +1227,7 @@ paths:
                 word: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1201,6 +1248,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1221,6 +1269,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1246,6 +1295,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1271,6 +1321,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1291,6 +1342,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1307,6 +1359,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/DeletionRequest' }
@@ -1320,6 +1373,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
@@ -1334,6 +1388,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1361,6 +1416,7 @@ paths:
                 newPassword: { type: string, minLength: 12, maxLength: 128 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
@@ -1376,6 +1432,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1401,6 +1458,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
@@ -1416,6 +1474,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
@@ -1431,6 +1490,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
@@ -1449,6 +1509,7 @@ paths:
           schema: { type: integer, default: 14, minimum: 1, maximum: 365 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1470,6 +1531,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1498,6 +1560,7 @@ paths:
                 articleId: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1528,6 +1591,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1546,6 +1610,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BillingData' }
@@ -1565,6 +1630,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1587,6 +1653,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1646,6 +1713,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/EbookDetail' }
@@ -1665,6 +1733,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1710,6 +1779,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1746,6 +1816,7 @@ paths:
                 note: { type: string, maxLength: 4000 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/EbookNote' }
@@ -1780,6 +1851,7 @@ paths:
                 note: { type: string, maxLength: 4000 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/EbookNote' }
@@ -1804,6 +1876,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1828,6 +1901,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/EbookOfflinePack' }
@@ -1859,6 +1933,7 @@ paths:
                 paragraph: { type: integer }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
@@ -1875,6 +1950,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1898,6 +1974,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1924,6 +2001,7 @@ paths:
           schema: { type: string, description: Offset entier }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/FollowRequestPage' }
@@ -1943,6 +2021,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1968,6 +2047,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -1988,6 +2068,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Identity' }
@@ -2007,6 +2088,7 @@ paths:
           schema: { type: string, default: fr }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2028,6 +2110,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2048,6 +2131,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2072,6 +2156,7 @@ paths:
                 friendly_name: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2104,6 +2189,7 @@ paths:
               additionalProperties: true
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2126,6 +2212,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
@@ -2141,6 +2228,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2183,6 +2271,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReadingLanguages' }
@@ -2198,6 +2287,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2218,6 +2308,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2236,6 +2327,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2265,6 +2357,7 @@ paths:
                 publisherId: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2300,6 +2393,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SubscriptionStatus' }
@@ -2330,6 +2424,7 @@ paths:
                 isActive: { type: boolean }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2356,6 +2451,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
@@ -2381,6 +2477,7 @@ paths:
                 newEmail: { type: string, format: email }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2401,6 +2498,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2447,6 +2545,7 @@ paths:
                   items: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
@@ -2472,6 +2571,7 @@ paths:
                 creatorId: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
@@ -2494,6 +2594,7 @@ paths:
           schema: { type: integer, default: 20 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2510,6 +2611,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HighlightQuota' }
@@ -2534,6 +2636,7 @@ paths:
           schema: { type: integer, default: 0 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2548,6 +2651,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2575,6 +2679,7 @@ paths:
                   items: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2593,6 +2698,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2618,6 +2724,7 @@ paths:
                 pushLikes: false
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2638,6 +2745,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2664,6 +2772,7 @@ paths:
           schema: { type: integer, default: 10 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2694,6 +2803,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2715,6 +2825,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2742,6 +2853,7 @@ paths:
           schema: { type: integer, default: 5, maximum: 50 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2769,6 +2881,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2796,6 +2909,7 @@ paths:
               additionalProperties: true
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { type: object }
@@ -2819,6 +2933,7 @@ paths:
                 subdomain: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2852,6 +2967,7 @@ paths:
                       url: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2884,6 +3000,7 @@ paths:
                       url: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2909,6 +3026,7 @@ paths:
                 reason: { type: string, minLength: 10 }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2935,6 +3053,7 @@ paths:
                   items: { type: string, enum: [READ, WRITE, ANALYTICS] }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2957,6 +3076,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -2984,6 +3104,7 @@ paths:
                 layoutStyle: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3013,6 +3134,7 @@ paths:
                 data: { type: object }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3028,6 +3150,7 @@ paths:
       security: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3058,6 +3181,7 @@ paths:
                 publisherId: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3088,6 +3212,7 @@ paths:
                 publisherId: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3102,6 +3227,7 @@ paths:
       security: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3114,6 +3240,7 @@ paths:
       security: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3144,6 +3271,7 @@ paths:
                 client_secret: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3172,6 +3300,7 @@ paths:
                 client_secret: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3202,6 +3331,7 @@ paths:
         - bearerAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3222,6 +3352,7 @@ paths:
                 access_token: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3261,6 +3392,7 @@ paths:
           schema: { type: string, enum: [S256, plain] }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema: { type: object }
@@ -3290,6 +3422,7 @@ paths:
                 remember: { type: boolean }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3307,6 +3440,7 @@ paths:
         - apiKeyAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3335,6 +3469,7 @@ paths:
                   items: { type: string }
       responses:
         '201':
+          description: Ressource créée.
           content:
             application/json:
               schema:
@@ -3357,6 +3492,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3378,6 +3514,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3447,6 +3584,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3471,6 +3609,7 @@ paths:
         - jwtAuth: []
       responses:
         '200':
+          description: Succès.
           content:
             application/json:
               schema:
@@ -3551,9 +3690,9 @@ components:
       required: [id, isCertified]
       properties:
         id: { type: string }
-        name: { type: string, nullable: true }
-        username: { type: string, nullable: true }
-        logoUrl: { type: string, nullable: true }
+        name: { type: [string, 'null'] }
+        username: { type: [string, 'null'] }
+        logoUrl: { type: [string, 'null'] }
         isCertified: { type: boolean }
         isFollowing: { type: boolean }
     FeedAttachment:
@@ -3563,9 +3702,9 @@ components:
         thoughtId: { type: string }
         type: { type: string }
         url: { type: string }
-        altText: { type: string, nullable: true }
-        width: { type: integer, nullable: true }
-        height: { type: integer, nullable: true }
+        altText: { type: [string, 'null'] }
+        width: { type: [integer, 'null'] }
+        height: { type: [integer, 'null'] }
         order: { type: integer }
     FeedPollOption:
       type: object
@@ -3583,7 +3722,7 @@ components:
         expiresAt: { type: string, format: date-time }
         isExpired: { type: boolean }
         totalVotes: { type: integer }
-        userVotedOptionId: { type: string, nullable: true }
+        userVotedOptionId: { type: [string, 'null'] }
         options:
           type: array
           items: { $ref: '#/components/schemas/FeedPollOption' }
@@ -3596,13 +3735,13 @@ components:
         authorId: { type: string }
         createdAt: { type: string, format: date-time }
         tags: { type: array, items: { type: string } }
-        imageUrl: { type: string, nullable: true }
+        imageUrl: { type: [string, 'null'] }
         likeCount: { type: integer }
         repostCount: { type: integer }
         replyCount: { type: integer }
-        parentId: { type: string, nullable: true }
-        rootId: { type: string, nullable: true }
-        repostId: { type: string, nullable: true }
+        parentId: { type: [string, 'null'] }
+        rootId: { type: [string, 'null'] }
+        repostId: { type: [string, 'null'] }
         replyRestriction: { type: string, enum: [everyone, subscribers, following, mentioned] }
         isPinned: { type: boolean }
         isHiddenByAuthor: { type: boolean }
@@ -3666,7 +3805,7 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/FeedSlice' }
-        nextCursor: { type: string, nullable: true }
+        nextCursor: { type: [string, 'null'] }
         hasMore: { type: boolean }
     ArticleFeedResult:
       type: object
@@ -3674,7 +3813,7 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/FeedArticle' }
-        nextCursor: { type: string, nullable: true }
+        nextCursor: { type: [string, 'null'] }
         hasMore: { type: boolean }
     FeedArticle:
       type: object
@@ -3692,9 +3831,9 @@ components:
           type: object
           properties:
             id: { type: string }
-            name: { type: string, nullable: true }
-            username: { type: string, nullable: true }
-            logoUrl: { type: string, nullable: true }
+            name: { type: [string, 'null'] }
+            username: { type: [string, 'null'] }
+            logoUrl: { type: [string, 'null'] }
             isCertified: { type: boolean }
             type: { type: string }
         publisher:
@@ -3703,8 +3842,8 @@ components:
             id: { type: string }
             name: { type: string }
             slug: { type: string }
-            subdomain: { type: string, nullable: true }
-            logoUrl: { type: string, nullable: true }
+            subdomain: { type: [string, 'null'] }
+            logoUrl: { type: [string, 'null'] }
             type: { type: string }
         category:
           oneOf:
@@ -3719,9 +3858,9 @@ components:
       properties:
         content: { type: string }
         tags: { type: array, items: { type: string } }
-        imageUrl: { type: string, nullable: true }
-        parentId: { type: string, nullable: true }
-        repostId: { type: string, nullable: true }
+        imageUrl: { type: [string, 'null'] }
+        parentId: { type: [string, 'null'] }
+        repostId: { type: [string, 'null'] }
         replyRestriction: { type: string }
         attachments:
           type: array
@@ -3730,9 +3869,9 @@ components:
             properties:
               url: { type: string }
               type: { type: string }
-              altText: { type: string, nullable: true }
-              width: { type: integer, nullable: true }
-              height: { type: integer, nullable: true }
+              altText: { type: [string, 'null'] }
+              width: { type: [integer, 'null'] }
+              height: { type: [integer, 'null'] }
         poll:
           type: object
           properties:
@@ -3749,9 +3888,9 @@ components:
             type: object
             properties:
               id: { type: string }
-              name: { type: string, nullable: true }
-              username: { type: string, nullable: true }
-              logoUrl: { type: string, nullable: true }
+              name: { type: [string, 'null'] }
+              username: { type: [string, 'null'] }
+              logoUrl: { type: [string, 'null'] }
               isCertified: { type: boolean }
               followedAt: { type: string, format: date-time }
         nextCursor: { type: string }
@@ -3773,10 +3912,10 @@ components:
             type: object
             properties:
               id: { type: string }
-              publisherId: { type: string, nullable: true }
-              name: { type: string, nullable: true }
-              username: { type: string, nullable: true }
-              logoUrl: { type: string, nullable: true }
+              publisherId: { type: [string, 'null'] }
+              name: { type: [string, 'null'] }
+              username: { type: [string, 'null'] }
+              logoUrl: { type: [string, 'null'] }
               isCertified: { type: boolean }
               followedAt: { type: string, format: date-time }
               viewerFollows: { type: boolean }
@@ -3787,21 +3926,21 @@ components:
       properties:
         id: { type: string }
         email: { type: string }
-        username: { type: string, nullable: true }
-        name: { type: string, nullable: true }
+        username: { type: [string, 'null'] }
+        name: { type: [string, 'null'] }
         role: { type: string }
         isCertified: { type: boolean }
         isShadowbanned: { type: boolean }
         isSuspended: { type: boolean }
-        suspendReason: { type: string, nullable: true }
+        suspendReason: { type: [string, 'null'] }
         forceStandardTheme: { type: boolean }
-        onboardingText: { type: string, nullable: true }
-        logoUrl: { type: string, nullable: true }
-        publisherId: { type: string, nullable: true }
+        onboardingText: { type: [string, 'null'] }
+        logoUrl: { type: [string, 'null'] }
+        publisherId: { type: [string, 'null'] }
         advancedSettingsMode: { type: boolean }
         hasCompletedOnboarding: { type: boolean }
         apiAccessStatus: { type: string }
-        apiApplicationReason: { type: string, nullable: true }
+        apiApplicationReason: { type: [string, 'null'] }
         walletBalanceCents: { type: integer }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
@@ -3814,17 +3953,17 @@ components:
       type: object
       properties:
         id: { type: string }
-        ownerUserId: { type: string, nullable: true }
-        name: { type: string, nullable: true }
+        ownerUserId: { type: [string, 'null'] }
+        name: { type: [string, 'null'] }
         slug: { type: string }
-        subdomain: { type: string, nullable: true }
-        customDomain: { type: string, nullable: true }
-        heroText: { type: string, nullable: true }
-        logoUrl: { type: string, nullable: true }
-        headerImageUrl: { type: string, nullable: true }
+        subdomain: { type: [string, 'null'] }
+        customDomain: { type: [string, 'null'] }
+        heroText: { type: [string, 'null'] }
+        logoUrl: { type: [string, 'null'] }
+        headerImageUrl: { type: [string, 'null'] }
         isCertified: { type: boolean }
         isFollowing: { type: boolean }
-        pronouns: { type: string, nullable: true }
+        pronouns: { type: [string, 'null'] }
         createdAt: { type: string, format: date-time }
         type: { type: string, enum: [PERSONAL, MEDIA] }
         _count:
@@ -3847,7 +3986,7 @@ components:
         isPremium: { type: boolean }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
-        paywallMeta: { type: object, nullable: true }
+        paywallMeta: { type: [object, 'null'] }
         category:
           oneOf:
             - type: object
@@ -3860,9 +3999,9 @@ components:
           type: object
           properties:
             id: { type: string }
-            name: { type: string, nullable: true }
-            username: { type: string, nullable: true }
-            logoUrl: { type: string, nullable: true }
+            name: { type: [string, 'null'] }
+            username: { type: [string, 'null'] }
+            logoUrl: { type: [string, 'null'] }
             isCertified: { type: boolean }
             type: { type: string }
         publisher:
@@ -3871,9 +4010,9 @@ components:
             id: { type: string }
             name: { type: string }
             slug: { type: string }
-            subdomain: { type: string, nullable: true }
-            logoUrl: { type: string, nullable: true }
-            customDomain: { type: string, nullable: true }
+            subdomain: { type: [string, 'null'] }
+            logoUrl: { type: [string, 'null'] }
+            customDomain: { type: [string, 'null'] }
             type: { type: string }
     CreatorItem:
       type: object
@@ -3895,9 +4034,9 @@ components:
                 id: { type: string }
                 name: { type: string }
                 slug: { type: string }
-                description: { type: string, nullable: true }
+                description: { type: [string, 'null'] }
             - type: 'null'
-        paywallMeta: { type: object, nullable: true }
+        paywallMeta: { type: [object, 'null'] }
     SimilarArticle:
       type: object
       properties:
@@ -3909,17 +4048,17 @@ components:
         createdAt: { type: string, format: date-time }
         publisherId: { type: string }
         authorId: { type: string }
-        authorName: { type: string, nullable: true }
-        authorUsername: { type: string, nullable: true }
-        authorLogo: { type: string, nullable: true }
-        publisherName: { type: string, nullable: true }
+        authorName: { type: [string, 'null'] }
+        authorUsername: { type: [string, 'null'] }
+        authorLogo: { type: [string, 'null'] }
+        publisherName: { type: [string, 'null'] }
         score: { type: number }
     Highlight:
       type: object
       properties:
         id: { type: string }
         text: { type: string }
-        note: { type: string, nullable: true }
+        note: { type: [string, 'null'] }
         isPublic: { type: boolean }
         isOfficial: { type: boolean }
         upvotesCount: { type: integer }
@@ -3930,9 +4069,9 @@ components:
           type: object
           properties:
             id: { type: string }
-            name: { type: string, nullable: true }
-            username: { type: string, nullable: true }
-            logoUrl: { type: string, nullable: true }
+            name: { type: [string, 'null'] }
+            username: { type: [string, 'null'] }
+            logoUrl: { type: [string, 'null'] }
         viewerUpvoted: { type: boolean }
         commentsCount: { type: integer }
     AnnotationComment:
@@ -3946,9 +4085,9 @@ components:
           type: object
           properties:
             id: { type: string }
-            name: { type: string, nullable: true }
-            username: { type: string, nullable: true }
-            logoUrl: { type: string, nullable: true }
+            name: { type: [string, 'null'] }
+            username: { type: [string, 'null'] }
+            logoUrl: { type: [string, 'null'] }
     BookmarkItem:
       type: object
       properties:
@@ -3963,20 +4102,20 @@ components:
         publisherId: { type: string }
         publisherName: { type: string }
         publisherSlug: { type: string }
-        subdomain: { type: string, nullable: true }
+        subdomain: { type: [string, 'null'] }
         author:
           type: object
           properties:
             id: { type: string }
-            name: { type: string, nullable: true }
-            username: { type: string, nullable: true }
-            logoUrl: { type: string, nullable: true }
+            name: { type: [string, 'null'] }
+            username: { type: [string, 'null'] }
+            logoUrl: { type: [string, 'null'] }
     MyHighlight:
       type: object
       properties:
         id: { type: string }
         text: { type: string }
-        note: { type: string, nullable: true }
+        note: { type: [string, 'null'] }
         isPublic: { type: boolean }
         isOfficial: { type: boolean }
         upvotesCount: { type: integer }
@@ -3997,14 +4136,14 @@ components:
         updatedAt: { type: string, format: date-time }
         articleId: { type: string }
         authorId: { type: string }
-        parentId: { type: string, nullable: true }
+        parentId: { type: [string, 'null'] }
         author:
           type: object
           properties:
             id: { type: string }
-            name: { type: string, nullable: true }
-            username: { type: string, nullable: true }
-            logoUrl: { type: string, nullable: true }
+            name: { type: [string, 'null'] }
+            username: { type: [string, 'null'] }
+            logoUrl: { type: [string, 'null'] }
             isCertified: { type: boolean }
     ReplyItem:
       type: object
@@ -4012,8 +4151,8 @@ components:
       required: [id, createdAt, content, tombstone, replyCount, likeCount, repostCount]
       properties:
         id: { type: string }
-        parentId: { type: string, nullable: true }
-        rootId: { type: string, nullable: true }
+        parentId: { type: [string, 'null'] }
+        rootId: { type: [string, 'null'] }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         content: { type: string }
@@ -4024,13 +4163,12 @@ components:
         likeCount: { type: integer }
         repostCount: { type: integer }
         author:
-          type: object
-          nullable: true
+          type: [object, 'null']
           properties:
             id: { type: string }
-            name: { type: string, nullable: true }
-            username: { type: string, nullable: true }
-            logoUrl: { type: string, nullable: true }
+            name: { type: [string, 'null'] }
+            username: { type: [string, 'null'] }
+            logoUrl: { type: [string, 'null'] }
             isCertified: { type: boolean }
     NotificationResult:
       type: object
@@ -4044,11 +4182,11 @@ components:
               type: { type: string }
               isRead: { type: boolean }
               createdAt: { type: string, format: date-time }
-              thoughtId: { type: string, nullable: true }
-              articleId: { type: string, nullable: true }
-              thought: { type: object, nullable: true }
-              article: { type: object, nullable: true }
-              publisher: { type: object, nullable: true }
+              thoughtId: { type: [string, 'null'] }
+              articleId: { type: [string, 'null'] }
+              thought: { type: [object, 'null'] }
+              article: { type: [object, 'null'] }
+              publisher: { type: [object, 'null'] }
               senders:
                 type: array
                 items: { type: object }

@@ -732,6 +732,78 @@ func TestAPISurfacePublicDocumentedAsOpen(t *testing.T) {
 	}
 }
 
+// TestOpenAPI_NoNullable interdit le retour de `nullable`, propriété Swagger
+// 2.0 qui invalide une spec OpenAPI 3.1 : une valeur nullable s'écrit
+// `type: [string, 'null']` (JSON Schema 2020-12).
+func TestOpenAPI_NoNullable(t *testing.T) {
+	nullable := regexp.MustCompile(`(?m)^\s*nullable\s*:`)
+	for _, name := range []string{"app-api.yaml", "creators-api.yaml"} {
+		raw, err := os.ReadFile(openAPISpecFile(name))
+		if err != nil {
+			t.Fatalf("lecture de %s : %v", name, err)
+		}
+		if match := nullable.FindString(string(raw)); match != "" {
+			t.Errorf("%s contient %q (invalide en OpenAPI 3.1 ; utiliser type: [T, 'null'])", name, strings.TrimSpace(match))
+		}
+	}
+}
+
+// TestOpenAPI_ResponseDescriptions exige une description sur chaque réponse
+// littérale : un client généré affiche ce texte, et Redocly refuse la spec
+// sans lui. Un `$ref` vers components/responses porte déjà sa description.
+func TestOpenAPI_ResponseDescriptions(t *testing.T) {
+	for _, name := range []string{"app-api.yaml", "creators-api.yaml"} {
+		doc := loadOpenAPIDocument(t, name)
+		paths, _ := doc["paths"].(map[string]any)
+		for path, rawItem := range paths {
+			item, _ := rawItem.(map[string]any)
+			for method, rawOp := range item {
+				if !httpMethods[strings.ToUpper(method)] {
+					continue
+				}
+				op, _ := rawOp.(map[string]any)
+				responses, _ := op["responses"].(map[string]any)
+				for code, rawResp := range responses {
+					resp, _ := rawResp.(map[string]any)
+					if resp == nil {
+						continue
+					}
+					if _, ref := resp["$ref"]; ref {
+						continue
+					}
+					if desc, _ := resp["description"].(string); strings.TrimSpace(desc) == "" {
+						t.Errorf("%s : %s %s réponse %s sans description", name, strings.ToUpper(method), path, code)
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestOpenAPI_PathTemplates garde deux règles structurelles : pas de slash
+// final (le routeur Go ne le sert pas) et pas deux templates identiques à
+// noms de paramètres près (OpenAPI l'interdit ; défaut déjà vu avec
+// /v1/articles/{slug} et /v1/articles/{id}).
+func TestOpenAPI_PathTemplates(t *testing.T) {
+	template := regexp.MustCompile(`\{[^}]+\}`)
+	for _, name := range []string{"app-api.yaml", "creators-api.yaml"} {
+		doc := loadOpenAPIDocument(t, name)
+		paths, _ := doc["paths"].(map[string]any)
+		seen := map[string]string{}
+		for path := range paths {
+			if path != "/" && strings.HasSuffix(path, "/") {
+				t.Errorf("%s : chemin %q avec slash final", name, path)
+			}
+			normalized := template.ReplaceAllString(path, "{}")
+			if previous, ok := seen[normalized]; ok {
+				t.Errorf("%s : chemins identiques à noms de paramètres près : %q et %q", name, previous, path)
+				continue
+			}
+			seen[normalized] = path
+		}
+	}
+}
+
 // TestOpenAPI_OperationIDs exige un identifiant stable et unique par opération :
 // sans lui, aucun client ne peut être généré depuis la spec.
 func TestOpenAPI_OperationIDs(t *testing.T) {
