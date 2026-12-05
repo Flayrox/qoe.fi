@@ -10374,7 +10374,7 @@ mot masqué 12, check de langue 12 ; « Ajouter » et son champ à 32 px.
 
 **Preuves exécutées le 2026-12-05.**
 
-| F897 | **Mismatch d’hydratation des cartes d’article** : `ArticleCard` et `QuotedArticleCard` appelaient `getArticleUrl(..., { preferTenant: true })`, qui ne connaît l’hôte que par `window.location.host` ; le SSR rendait `/…`, le client `http://localhost:15402/…`. Sur tout hôte non principal (Lab, prévisualisation, tenants), l’hydratation échouait, l’overlay Next ajoutait un second `role="dialog"` et `e2e:visual` tombait. | Les deux cartes passent `absolute: true` : la cible est résolue par l’environnement, identique au SSR et au client. | `[data-nextjs-dialog]` → 0 au chargement du Lab ; `modales` et le tiroir verts ; `pnpm e2e:visual` → **27/27** deux fois ; captures régénérées sans badge. |
+| F897 | **Mismatch d’hydratation des cartes d’article** : `ArticleCard` et `QuotedArticleCard` appelaient `getArticleUrl(..., { preferTenant: true })`, qui ne connaît l’hôte que par `window.location.host` ; le SSR rendait `/…`, le client `http://localhost:15402/…`. Sur tout hôte non principal (Lab, prévisualisation, tenants), l’hydratation échouait, l’overlay Next ajoutait un second `role="dialog"` et `e2e:visual` tombait. | Les deux cartes passent `absolute: true` : la cible est résolue par l’environnement, identique au SSR et au client. | `[data-nextjs-dialog]` → 0 au chargement du Lab ; `modales` et le tiroir verts ; `pnpm e2e:visual` → **27/27**, trois exécutions consécutives ; captures régénérées sans badge ; test unitaire `article-card-absolute-url` 2/2. |
 
 ```
 pnpm --filter @qoe/ui test                     → 730/730, 116 fichiers verts
@@ -10391,6 +10391,7 @@ playwright visual --grep boutons               → 2/2 (mesures 12/14/16/20/24,
 pnpm e2e:visual                               → 27/27, trois exécutions consécutives
 pnpm --filter @qoe/core vitest discover        → 8/8
 vitest profile-hover-card                     → 13/13 (enrich, NOT_FOUND)
+vitest article-card-absolute-url              → 2/2 (absolute: true, les deux cartes)
 pnpm ui:audit                                  → 17 métriques, aucun dépassement
   (importantOverrideFiles 79, sharedRawButtons 0 / 0)
 pnpm ui:catalog --check                        → 463 composants, 10 familles, signaux identiques
@@ -10419,8 +10420,8 @@ statistique, frise) et 3 mentions de prose ou de test ; aucune ne vise un
 bouton. Le JSDoc de `iconSize` nomme les deux couplages : le spinner de
 `loading` suit la prop, et un SVG enveloppé garde sa taille.
 
-**Reste, nommé.** Pas de test unitaire de parité SSR pour `ArticleCard` et
-`QuotedArticleCard` — le garde est `e2e:visual` ; `e2e:visual` n’est pas dans
-la CI et ses références sont darwin-only ; les lightboxes, l’audio et
+**Reste, nommé.** Le garde de F897 est un test de contrat (`absolute: true`
+sur les deux cartes), pas un rendu SSR sans `window` ; `e2e:visual` n’est pas
+dans la CI et ses références sont darwin-only ; les lightboxes, l’audio et
 l’onboarding n’ont pas de test permanent ; 8 points d’appel d’apps migrés ne
 sont pas rendus dans le Lab.
