@@ -168,10 +168,6 @@ const detail = {
   ],
 };
 
-function mediaDetail(overrides: Record<string, unknown> = {}) {
-  return { ...detail, ...overrides };
-}
-
 function grantResult(overrides: Record<string, unknown> = {}) {
   return {
     success: true,

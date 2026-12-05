@@ -7,7 +7,6 @@ import {
   mapArticleToFeedItem,
   mapPublisherToAuthor,
   mapSliceToFeedItem,
-  type ArticleWithDetails,
   type FeedItem,
   type HydrateArticle,
   type HydratePublisher,

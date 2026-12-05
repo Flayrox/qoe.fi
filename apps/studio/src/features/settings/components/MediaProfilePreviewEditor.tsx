@@ -103,7 +103,7 @@ export const MEDIA_METADATA_CONFIG = (): MediaMetadataField[] => [
     placeholder: 'assez.qoe.fi',
     icon: Globe,
     getValue: (p) => p.customDomain || (p.subdomain ? `${p.subdomain}.qoe.fi` : ''),
-    setValue: (_val, _setCurrent) => {
+    setValue: () => {
       // Le sous-domaine canonique et le domaine personnalisé se gèrent
       // dans l'onglet dédié « Domaine » pour préserver l'intégrité du tenant.
     },

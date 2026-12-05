@@ -12,7 +12,8 @@ import React from 'react';
 import { SeoPreview } from '../seo-preview';
 
 vi.mock('next/image', () => ({
-  default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
+  // Rendu neutre : le test vérifie le contenu SEO, pas l'optimisation d'image.
+  default: ({ alt }: { alt?: string }) => <span role="img" aria-label={alt} />,
 }));
 
 vi.mock('@/components/studio-page', () => ({

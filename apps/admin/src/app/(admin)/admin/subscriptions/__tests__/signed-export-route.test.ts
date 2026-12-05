@@ -12,7 +12,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const { goFetchRaw } = vi.hoisted(() => ({
-  goFetchRaw: vi.fn(async (..._args: unknown[]) => ({
+  goFetchRaw: vi.fn<
+    (...args: unknown[]) => Promise<{
+      status: number;
+      headers: Record<string, string>;
+      text: string;
+      contentType: string;
+      contentDisposition: string;
+    }>
+  >(async () => ({
     status: 200,
     headers: {},
     text: '{"ok":true}',

@@ -12,7 +12,11 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const grantRoleAction = vi.fn(async (_input: { userId: string }) => ({ ok: true }));
+// Le mock n'inspecte pas son argument : la signature générique garde le typage
+// de mock.calls (user_a / user_b) sans déclarer de paramètre inutilisé.
+const grantRoleAction = vi.fn<(input: { userId: string }) => Promise<{ ok: boolean }>>(
+  async () => ({ ok: true })
+);
 const refresh = vi.fn();
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));

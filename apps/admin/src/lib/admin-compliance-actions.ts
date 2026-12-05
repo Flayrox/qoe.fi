@@ -12,7 +12,7 @@ import { revalidatePath } from 'next/cache';
 import { goFetch } from '@qoe/sdk/actions/utils/go-client';
 import { authzTrailers } from '@/lib/action-result';
 import { assertCapability } from '@/lib/admin-identity';
-import type { DeletionRequestItem, ErasureReceipt, RetentionPurgeSummary } from '@/lib/admin-data';
+import type { ErasureReceipt, RetentionPurgeSummary } from '@/lib/admin-data';
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;

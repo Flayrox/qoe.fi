@@ -17,6 +17,7 @@ import { LogoSymbol } from '@qoe/ui';
 import { useI18n } from '@qoe/i18n';
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { cn } from '@qoe/utils';
 import { URLS } from '@qoe/config';
 import { isFilledString, isRecord, parseJsonArray } from '@/lib/config-json';
@@ -882,10 +883,12 @@ export const Hero = ({ config }: HeroProps) => {
               className="absolute top-0 h-[112vh] inset-x-0 z-0 pointer-events-none select-none overflow-hidden will-change-transform"
               style={{ y: bgY, maskImage: bgMask, WebkitMaskImage: bgMask }}
             >
-              <img
+              <Image
                 src="/sahara-4-3.jpeg"
                 alt=""
-                className="w-full h-full object-cover object-[50%_70%]"
+                fill
+                sizes="100vw"
+                className="object-cover object-[50%_70%]"
               />
               {/* Voile orange subtil pour incorporer l'image à la charte */}
               <div className="absolute inset-0 bg-[#F97316]/20 mix-blend-multiply" />

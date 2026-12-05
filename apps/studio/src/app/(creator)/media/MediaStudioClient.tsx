@@ -459,17 +459,6 @@ export function MediaStudioClient({
     }));
   }, [inviteLinks, inviteSort, copiedLinkId]);
 
-  const linkStatus = (
-    link: MediaInviteLinkDTO
-  ): { label: string; tone: 'danger' | 'neutral' | 'success' } => {
-    if (link.isRevoked) return { label: t`Révoqué`, tone: 'danger' };
-    if (link.expiresAt && new Date(link.expiresAt).getTime() < Date.now())
-      return { label: t`Expiré`, tone: 'neutral' };
-    if (link.maxUses > 0 && link.usedCount >= link.maxUses)
-      return { label: t`Épuisé`, tone: 'neutral' };
-    return { label: t`Actif`, tone: 'success' };
-  };
-
   const handleCreateInviteLink = async () => {
     if (!detail) return;
     setCreatingLink(true);

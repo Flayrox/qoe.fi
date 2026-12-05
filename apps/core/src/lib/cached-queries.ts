@@ -7,6 +7,9 @@ import { fetchMeProfile } from './me';
 export type MeProfile = ReaderProfileData;
 
 export const getRequestDbUser = cache(async (id: string) => {
+  // Le paramètre est la clé de cache() : sans lui, deux utilisateurs d'une
+  // même requête partageraient l'entrée. Le JWT reste la source d'identité.
+  if (!id) throw new Error('getRequestDbUser: id requis pour la clé de cache');
   // Go (backend-of-record, requis en Phase 3) : GET /v1/me (le JWT identifie
   // l'utilisateur — le paramètre id reste pour la signature cache()).
   // L'auto-réparation d'un 404 (ligne User absente) est centralisée dans

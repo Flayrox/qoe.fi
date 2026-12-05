@@ -17,7 +17,6 @@ import {
   XCircle,
   User,
 } from 'lucide-react';
-import { cn } from '@qoe/utils';
 import { Button } from '@qoe/ui/button';
 import { Badge } from '@qoe/ui/badge';
 import { Tab, TabList, Tabs } from '@qoe/ui/tabs';

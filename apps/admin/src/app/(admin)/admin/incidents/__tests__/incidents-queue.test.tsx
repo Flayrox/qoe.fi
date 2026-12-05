@@ -12,10 +12,14 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const updateIncident = vi.fn(async (_input: { incidentId?: string; measure?: string }) => ({
+// Les mocks n'inspectent pas leurs arguments : la signature générique garde le
+// typage des appels sans déclarer de paramètre inutilisé.
+const updateIncident = vi.fn<
+  (input: { incidentId?: string; measure?: string }) => Promise<{ ok: boolean }>
+>(async () => ({ ok: true }));
+const openIncident = vi.fn<(input: unknown) => Promise<{ ok: boolean }>>(async () => ({
   ok: true,
 }));
-const openIncident = vi.fn(async (_input: unknown) => ({ ok: true }));
 
 vi.mock('@qoe/sdk/actions/admin', () => ({
   updateAbuseIncidentAction: (input: { incidentId?: string; measure?: string }) =>
