@@ -157,6 +157,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * qu'elle porte. C'est la prop qui remplace les `[&_svg]:size-*` et les
    * `size-4` collés sur chaque icône d'appel.
    *
+   * `asChild` garde la règle : les classes sont fusionnées sur l'enfant,
+   * donc `[&>svg]` cible les SVG directs de cet enfant (un lien-bouton),
+   * et un SVG enveloppé dans un `<span>` garde sa propre taille. Le
+   * spinner de `loading` est un SVG direct : il suit aussi `iconSize`.
+   *
    * ```tsx
    * <IconButton label="Fermer" iconSize="lg"><X /></IconButton>
    * ```

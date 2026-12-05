@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T11:20:54.889Z",
+  "generatedAt": "2026-12-05T11:27:25.860Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
@@ -70,7 +70,7 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 311,
+          "lines": 316,
           "source": "primitives",
           "usages": 263
         },
@@ -817,7 +817,7 @@
         {
           "name": "OnboardingFlow",
           "path": "packages/ui/src/onboarding/OnboardingFlow.tsx",
-          "lines": 758,
+          "lines": 754,
           "source": "ui",
           "usages": 2
         },
@@ -880,7 +880,7 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 311,
+          "lines": 316,
           "source": "ui",
           "usages": 263
         },
@@ -1377,7 +1377,7 @@
         {
           "name": "ShareMenu",
           "path": "packages/ui/src/social/ShareMenu.tsx",
-          "lines": 222,
+          "lines": 219,
           "source": "ui",
           "usages": 2
         },
@@ -2913,7 +2913,7 @@
         {
           "name": "ArticleReaderDrawer",
           "path": "apps/core/src/components/social/ArticleReaderDrawer.tsx",
-          "lines": 271,
+          "lines": 270,
           "source": "core",
           "usages": null
         },

@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { Button } from '../button/button';
 import { ButtonGroup } from '../button/button-group';
 import { IconButton } from '../icon-button/icon-button';
+import { ICON_SIZES, ICON_SLOT_SIZES } from '../contract';
 
 describe('Button', () => {
   it('est un <button type="button"> par défaut (pas de submit accidentel)', () => {
@@ -56,7 +57,19 @@ describe('Button', () => {
     expect(screen.getByRole('button').className).toContain('qoe-icon-slot');
   });
 
-  it('iconSize suit la variante link et passe par IconButton', () => {
+  it('iconSize garde la même échelle sur la variante link', () => {
+    render(
+      <Button variant="link" iconSize="md">
+        <svg />
+      </Button>
+    );
+    const className = screen.getByRole('button').className;
+
+    expect(className).toContain('[&>svg]:size-4');
+    expect(className).not.toContain('h-control');
+  });
+
+  it('iconSize passe par IconButton', () => {
     render(
       <IconButton label="Fermer" iconSize="md" tooltip={false}>
         <svg />
@@ -66,6 +79,12 @@ describe('Button', () => {
 
     expect(button.className).toContain('[&>svg]:size-4');
     expect(button.className).toContain('aspect-square');
+  });
+
+  it('garde ICON_SLOT_SIZES aligné sur ICON_SIZES', () => {
+    for (const size of Object.keys(ICON_SIZES) as Array<keyof typeof ICON_SIZES>) {
+      expect(ICON_SLOT_SIZES[size]).toBe(`[&>svg]:${ICON_SIZES[size]}`);
+    }
   });
 
   it('traduit variante et ton en tokens sémantiques', () => {

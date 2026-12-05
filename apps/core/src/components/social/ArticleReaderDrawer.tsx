@@ -194,8 +194,6 @@ function ArticleReaderDrawerContent({
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 pointer-events-auto ml-auto">
                   {isDocked && <DockedReaderToolbar articleTitle={article.title} />}
 
-                  {/* `iconSize` ne cible que les SVG directs : ici l'icône vit
-                      dans le lien `asChild`, la classe reste donc locale. */}
                   <Tooltip content={t`Ouvrir dans une nouvelle page`} placement="bottom">
                     <IconButton
                       asChild
@@ -203,7 +201,8 @@ function ArticleReaderDrawerContent({
                       tooltip={false}
                       variant="outline"
                       size="md"
-                      className="shrink-0 rounded-full border-border/20 bg-background/80 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground [&_svg]:size-4"
+                      iconSize="md"
+                      className="shrink-0 rounded-full border-border/20 bg-background/80 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground"
                     >
                       <a
                         href={externalUrl}

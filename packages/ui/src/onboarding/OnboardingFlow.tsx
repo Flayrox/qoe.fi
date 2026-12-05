@@ -548,11 +548,11 @@ export function OnboardingFlow({
                         value={mutedInput}
                         onChange={(e) => setMutedInput(e.target.value)}
                         placeholder={t`ex: télé-réalité, spoils, etc.`}
-                        className="rounded-xl bg-muted/40 border-border text-xs h-10"
+                        className="rounded-xl bg-muted/40 border-border text-xs"
                       />
-                      {/* Même densité que le champ voisin (32 px) : `h-10`
-                          était neutralisé par `h-control-lg` et laissait le
-                          bouton 4 px plus haut que l'input. */}
+                      {/* Le bouton `lg` restait à 36 px (`h-control-xl`
+                          n'existe pas) quand l'`Input` rendait 32 px
+                          (`h-control-md` gagne la cascade) : 4 px d'écart. */}
                       <Button type="submit" variant="soft" size="md" className="shrink-0">
                         {t`Ajouter`}
                       </Button>
