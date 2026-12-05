@@ -88,36 +88,18 @@ func TestOpenAPI_DocumentedRoutesExist(t *testing.T) {
 
 func TestOpenAPI_MeSDKCoverage(t *testing.T) {
 	spec := loadOpenAPIRoutes(t)
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "packages", "sdk", "src", "client.ts"))
-	if err != nil {
-		t.Fatalf("lecture de client.ts : %v", err)
-	}
-	text := string(raw)
-	matches := sdkRoutePattern.FindAllStringSubmatchIndex(text, -1)
-	checked := 0
-	paths := map[string]bool{}
-	for _, m := range matches {
-		norm := normalizeRoute(text[m[2]:m[3]])
-		if !isMeRoute(norm) {
-			continue
+	calls := collectAppMeCalls(t)
+	for route := range calls {
+		if !spec[route] {
+			t.Errorf("appel %s absent de docs/openapi/app-api.yaml", route)
 		}
-		paths[norm] = true
-		method := callMethod(text, m[0])
-		if !spec[method+" "+norm] {
-			t.Errorf("client.ts appelle %s %s, absent de docs/openapi/app-api.yaml", method, norm)
-		}
-		checked++
 	}
-	if checked < 10 {
-		t.Fatalf("trop peu d'appels /v1/me extraits de client.ts (%d) : le motif a changé ?", checked)
+	paths := meCallPaths(calls)
+	if len(calls) < 54 || len(paths) < 46 {
+		t.Fatalf("couverture /v1/me incomplète : %d couples sur %d chemins (attendu au moins 54/46)", len(calls), len(paths))
 	}
-	t.Logf("%d appels /v1/me de client.ts documentés sur %d chemins", checked, len(paths))
+	t.Logf("%d couples méthode/chemin /v1/me appelés par les apps/SDK documentés sur %d chemins", len(calls), len(paths))
 }
-
-// TestRouter_AppMeCallsExist vérifie que chaque couple méthode/chemin /v1/me
-// appelé par une app ou le SDK existe sur le routeur Go. Le test de parité
-// historique ne lit que client.ts ; les Server Actions et les apps appellent
-// goFetch directement, et ces routes n'étaient couvertes par aucun test.
 
 // callMethod extrait le method: 'X' de l'appel qui contient le littéral, en
 // s'arrêtant à la parenthèse fermante de cet appel (pas à une fenêtre fixe,
@@ -145,9 +127,12 @@ func callMethod(text string, start int) string {
 	return "GET"
 }
 
-func TestRouter_AppMeCallsExist(t *testing.T) {
+// collectAppMeCalls parcourt les mêmes racines que la vérification du routeur :
+// SDK, auth et chaque app/*/src, hors tests. Le couple méthode/chemin est
+// résolu par callMethod pour ne pas confondre un POST avec le GET voisin.
+func collectAppMeCalls(t *testing.T) map[string]bool {
+	t.Helper()
 	root := filepath.Join("..", "..", "..", "..")
-	router := loadRouterRoutes(t)
 	roots := []string{
 		filepath.Join(root, "packages", "sdk", "src"),
 		filepath.Join(root, "packages", "auth", "src"),
@@ -204,19 +189,34 @@ func TestRouter_AppMeCallsExist(t *testing.T) {
 			t.Fatalf("parcours %s : %v", base, err)
 		}
 	}
-	for route := range seen {
-		if !router[route] {
-			t.Errorf("appel /v1/me sans route Go : %s", route)
-		}
-	}
-	if len(seen) < 10 {
-		t.Fatalf("trop peu d'appels /v1/me trouvés dans les apps (%d)", len(seen))
-	}
+	return seen
+}
+
+func meCallPaths(calls map[string]bool) map[string]bool {
 	paths := map[string]bool{}
-	for route := range seen {
+	for route := range calls {
 		if i := strings.Index(route, " "); i >= 0 {
 			paths[route[i+1:]] = true
 		}
 	}
-	t.Logf("%d couples méthode/chemin /v1/me appelés par les apps/SDK vérifiés sur %d chemins", len(seen), len(paths))
+	return paths
+}
+
+// TestRouter_AppMeCallsExist vérifie que chaque couple méthode/chemin /v1/me
+// appelé par une app ou le SDK existe sur le routeur Go. Le test de parité
+// historique ne lit que client.ts ; les Server Actions et les apps appellent
+// goFetch directement, et ces routes n'étaient couvertes par aucun test.
+func TestRouter_AppMeCallsExist(t *testing.T) {
+	router := loadRouterRoutes(t)
+	calls := collectAppMeCalls(t)
+	for route := range calls {
+		if !router[route] {
+			t.Errorf("appel /v1/me sans route Go : %s", route)
+		}
+	}
+	paths := meCallPaths(calls)
+	if len(calls) < 54 || len(paths) < 46 {
+		t.Fatalf("trop peu d'appels /v1/me trouvés dans les apps (%d couples, %d chemins)", len(calls), len(paths))
+	}
+	t.Logf("%d couples méthode/chemin /v1/me appelés par les apps/SDK vérifiés sur %d chemins", len(calls), len(paths))
 }

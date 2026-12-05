@@ -10,7 +10,8 @@
     "./roles": "./src/roles.ts",
     "./permissions": "./src/permissions.ts",
     "./media": "./src/media.ts",
-    "./current-user": "./src/current-user.ts"
+    "./current-user": "./src/current-user.ts",
+    "./reader-profile": "./src/reader-profile.ts"
   },
   "scripts": {
     "lint": "eslint .",

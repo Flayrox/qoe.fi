@@ -17,27 +17,10 @@ import { isSafeRedirectTarget } from './redirect';
 import { can, PermissionError, type Action } from './permissions';
 import { fetchMeWithSync, isGoEnabled } from './go-client';
 
-/**
- * 👤 Utilisateur DB (parité ReaderProfile Go — GET /v1/me).
- */
-export interface DbUser {
-  id: string;
-  email: string;
-  name: string | null;
-  username: string | null;
-  logoUrl: string | null;
-  onboardingText: string | null;
-  pronouns: string | null;
-  role: string;
-  walletBalanceCents: number;
-  hasCompletedOnboarding: boolean;
-  isCertified: boolean;
-  advancedSettingsMode: boolean;
-  readingLanguages?: string[];
-  createdAt: string;
-  followsCount: number;
-  mutedWordsCount: number;
-}
+import type { ReaderProfile } from './reader-profile';
+
+/** Utilisateur DB — alias de la shape canonique `ReaderProfile`. */
+export type DbUser = ReaderProfile;
 
 /**
  * 👤 Récupère l'utilisateur Supabase authentifié (depuis le cookie).

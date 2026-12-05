@@ -1,24 +1,10 @@
 import { cache } from 'react';
 import { goFetch } from '@qoe/sdk/actions/utils/go-client';
+import type { ReaderProfileData } from '@qoe/sdk';
 import { fetchMeProfile } from './me';
 
-// GET /v1/me — profil lecteur Go (identité + compteurs bibliothèque).
-export interface MeProfile {
-  id: string;
-  email: string;
-  name: string | null;
-  username: string | null;
-  logoUrl: string | null;
-  onboardingText: string | null;
-  pronouns: string | null;
-  role: string;
-  walletBalanceCents: number;
-  hasCompletedOnboarding: boolean;
-  readingLanguages?: string[];
-  createdAt: string;
-  followsCount: number;
-  mutedWordsCount: number;
-}
+/** GET /v1/me — alias de la shape canonique `ReaderProfileData`. */
+export type MeProfile = ReaderProfileData;
 
 export const getRequestDbUser = cache(async (id: string) => {
   // Go (backend-of-record, requis en Phase 3) : GET /v1/me (le JWT identifie

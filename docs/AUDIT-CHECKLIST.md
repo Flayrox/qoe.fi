@@ -28,12 +28,12 @@ le 2026-11-23 ; R49 → L40.
 **Restes techniques nommés :**
 
 - contrat HTTP : pilote `/v1/me` livré — 54 couples méthode/chemin (46 chemins) référencés par les
-  apps/SDK/auth sont servis (`TestRouter_AppMeCallsExist`) ; la spec documente 18 chemins `/v1/me`,
-  dont les 17 de `client.ts` (20 appels) gardés par `TestOpenAPI_MeSDKCoverage` (deux routes
-  fantômes retirées). Types alignés à la main dans le SDK, `packages/auth` et `apps/core` (pas
-  générés ; cinq propriétaires de la shape, dette) ; spec partielle et non validée par un linter
-  OpenAPI 3.1. Restent les appels directs des apps à documenter (`/v1/me/reading-languages`, MFA,
-  e-mail…) et les autres routes `/v1` ;
+  apps/SDK/auth sont servis (`TestRouter_AppMeCallsExist`) **et documentés** (`TestOpenAPI_MeSDKCoverage`,
+  même collecteur, hors `client.ts` seul) ; la spec couvre les 46 chemins `/v1/me` (54 opérations)
+  et les deux routes fantômes ont été retirées. Une seule shape : `ReaderProfile` dans
+  `packages/auth/src/reader-profile.ts`, ré-exportée en `ReaderProfileData` par le SDK ; `DbUser`,
+  `MeProfile` et `MeProfileDTO` en sont des alias (plus de copies à aligner). Restent les autres
+  routes `/v1` et la validation de la spec par un linter OpenAPI 3.1 ;
 - jeu de données multilingue (seed/fixtures) : filtre et boost prouvés, effet produit non observable ;
 - tests d'intégration Go (`articles`, `feed`, `notifications`) : Docker/CI seulement ;
 - UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;

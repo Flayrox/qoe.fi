@@ -1,3 +1,5 @@
+import type { ReaderProfile } from '@qoe/auth/reader-profile';
+
 // =====================================================================
 // 🧬 types.ts — Contrats de données partagés (web + mobile)
 // =====================================================================
@@ -680,25 +682,8 @@ export interface ArticleFeedResult {
 // /v1/settings/preferences, /v1/notifications/preferences)
 // ─────────────────────────────────────────────────────────────────────
 
-/** Profil lecteur (GET /v1/me — shape Go `ReaderProfile`). */
-export interface ReaderProfileData {
-  id: string;
-  email: string;
-  name: string | null;
-  username: string | null;
-  logoUrl: string | null;
-  onboardingText: string | null;
-  pronouns: string | null;
-  role: string;
-  walletBalanceCents: number;
-  hasCompletedOnboarding: boolean;
-  isCertified: boolean;
-  advancedSettingsMode: boolean;
-  readingLanguages: string[];
-  createdAt: string;
-  followsCount: number;
-  mutedWordsCount: number;
-}
+/** Profil lecteur (GET /v1/me) — alias de la shape canonique `@qoe/auth`. */
+export type ReaderProfileData = ReaderProfile;
 
 /** Corps de PATCH /v1/me/profile (tous champs optionnels). */
 export interface MyProfileUpdateInput {

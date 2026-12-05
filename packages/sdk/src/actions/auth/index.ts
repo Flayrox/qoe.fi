@@ -16,22 +16,10 @@
 
 import { createClient } from '@qoe/supabase/server';
 import { fetchMeWithSync } from '../utils/go-client';
+import type { ReaderProfileData } from '../../types';
 
-// Contrat GET /v1/me (module users Go) — profil lecteur complet.
-export interface MeProfileDTO {
-  id: string;
-  email: string;
-  name: string | null;
-  username: string | null;
-  logoUrl: string | null;
-  role: string;
-  pronouns?: string | null;
-  hasCompletedOnboarding: boolean;
-  followsCount: number;
-  mutedWordsCount: number;
-  readingLanguages?: string[];
-  createdAt: string;
-}
+/** Contrat GET /v1/me — alias de la shape canonique `ReaderProfileData`. */
+export type MeProfileDTO = ReaderProfileData;
 
 export async function getCurrentUserAction() {
   const supabase = await createClient();

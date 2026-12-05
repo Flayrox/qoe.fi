@@ -1371,6 +1371,756 @@ paths:
                     items: { $ref: '#/components/schemas/ReadingHistoryItem' }
                   count: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/billing:
+    get:
+      tags: [users]
+      summary: Portefeuille, transactions et abonnements premium
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingData' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/ebook-notes:
+    get:
+      tags: [bookmarks]
+      summary: Toutes mes notes de lecture, tous livres confondus
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, truncated]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/EbookNoteRef' }
+                  total: { type: integer }
+                  truncated: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/ebooks:
+    get:
+      tags: [bookmarks]
+      summary: Ma bibliothèque EPUB (sans chapitres ni couverture)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/EbookSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/ebooks/{id}:
+    get:
+      tags: [bookmarks]
+      summary: Un livre et ses chapitres
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EbookDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [bookmarks]
+      summary: Supprime un livre (le brut n'est jamais conservé)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/ebooks/{id}/cover:
+    get:
+      tags: [bookmarks]
+      summary: Couverture binaire du livre
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Image de couverture
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/ebooks/{id}/notes:
+    get:
+      tags: [bookmarks]
+      summary: Mes notes sur un livre
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/EbookNote' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [bookmarks]
+      summary: Crée une note de lecture
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                chapter: { type: integer }
+                chapterTitle: { type: string }
+                excerpt: { type: string, maxLength: 1000 }
+                note: { type: string, maxLength: 4000 }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EbookNote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/ebooks/{id}/notes/{noteId}:
+    patch:
+      tags: [bookmarks]
+      summary: Modifie le texte d'une note
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: noteId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: { type: string, maxLength: 4000 }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EbookNote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [bookmarks]
+      summary: Supprime une note
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: noteId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/ebooks/{id}/offline-pack:
+    get:
+      tags: [bookmarks]
+      summary: Paquet hors-ligne versionné du livre
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EbookOfflinePack' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/ebooks/{id}/progress:
+    patch:
+      tags: [bookmarks]
+      summary: Synchronise la progression de lecture
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [chapter, pct]
+              properties:
+                chapter: { type: integer }
+                pct: { type: number }
+                paragraph: { type: integer }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/entitlements:
+    get:
+      tags: [users]
+      summary: Droits du compte pour les gates front
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [plus]
+                properties:
+                  plus: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/followers/{userId}:
+    delete:
+      tags: [users]
+      summary: Retire un abonné de ma publication
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [removed]
+                properties:
+                  removed: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/follow-requests:
+    get:
+      tags: [users]
+      summary: Demandes d'abonnement en attente (comptes privés)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50, maximum: 100 }
+        - name: cursor
+          in: query
+          schema: { type: string, description: Offset entier }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FollowRequestPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/follow-requests/{id}/accept:
+    post:
+      tags: [users]
+      summary: Accepte une demande d'abonnement
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted]
+                properties:
+                  accepted: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/follow-requests/{id}/reject:
+    post:
+      tags: [users]
+      summary: Refuse une demande d'abonnement
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rejected]
+                properties:
+                  rejected: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/identity:
+    get:
+      tags: [users]
+      summary: Identité minimale du compte (email)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email]
+                properties:
+                  email: { type: string, format: email }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/legal-pending:
+    get:
+      tags: [users]
+      summary: Documents légaux à (re)consentir
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: locale
+          in: query
+          schema: { type: string, default: fr }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, count]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/PendingAcceptance' }
+                  count: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/mfa:
+    get:
+      tags: [users]
+      summary: Facteurs MFA du compte (GoTrue)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/mfa/totp/enroll:
+    post:
+      tags: [users]
+      summary: Enrôle un facteur TOTP
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                friendly_name: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/mfa/totp/{factorId}:
+    delete:
+      tags: [users]
+      summary: Désenrôle un facteur TOTP
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: factorId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/publisher:
+    get:
+      tags: [users]
+      summary: Publication personnelle (créée si absente)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [publisherId]
+                properties:
+                  publisherId: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/reading-languages:
+    get:
+      tags: [users]
+      summary: Langues déclarées, détectées et effectives
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadingLanguages' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/security-events:
+    get:
+      tags: [users]
+      summary: Historique récent des événements de sécurité
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events]
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: '#/components/schemas/SecurityEvent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/subscriptions:
+    get:
+      tags: [users]
+      summary: Mes abonnements newsletters
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscriptions]
+                properties:
+                  subscriptions:
+                    type: array
+                    items: { $ref: '#/components/schemas/ReaderSubscription' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [users]
+      summary: Abonne mon compte à une publication
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, publisherId]
+              properties:
+                email: { type: string, format: email }
+                publisherId: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, active]
+                properties:
+                  success: { type: boolean }
+                  active: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/subscriptions/status:
+    get:
+      tags: [users]
+      summary: État d'abonnement pour une publication
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: publisherId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubscriptionStatus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/subscriptions/{id}:
+    patch:
+      tags: [users]
+      summary: Modifie la réception ou réactive un abonnement
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receiveArticles]
+              properties:
+                receiveArticles: { type: boolean }
+                isActive: { type: boolean }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, receiveArticles, isActive]
+                properties:
+                  success: { type: boolean }
+                  receiveArticles: { type: boolean }
+                  isActive: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [users]
+      summary: Désabonne mon compte d'une publication
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/email-change:
+    post:
+      tags: [users]
+      summary: Change l'e-mail du compte (vérification requise)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newEmail]
+              properties:
+                currentPassword: { type: string }
+                newEmail: { type: string, format: email }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, verificationRequired]
+                properties:
+                  success: { type: boolean }
+                  verificationRequired: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/onboarding-complete:
+    post:
+      tags: [users]
+      summary: Finalise l'onboarding lecteur
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                interests:
+                  type: array
+                  items: { type: string }
+                subtopics:
+                  type: array
+                  items: { type: string }
+                onboardingText: { type: string }
+                mutedWords:
+                  type: array
+                  items: { type: string }
+                creatorsToFollow:
+                  type: array
+                  items: { type: string }
+                gender: { type: string }
+                ageRange: { type: string }
+                pronouns: { type: string }
+                readingLanguages:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/wallet/unlock:
+    post:
+      tags: [users]
+      summary: Débloque un article via le portefeuille
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [creatorId]
+              properties:
+                creatorId: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/highlights:
     get:
       tags: [bookmarks]
@@ -2900,7 +3650,25 @@ components:
         conversionRatePercent: { type: number }
     ReaderProfile:
       type: object
-      required: [id, email, role, walletBalanceCents, hasCompletedOnboarding, isCertified, advancedSettingsMode, readingLanguages, createdAt, followsCount, mutedWordsCount]
+      required:
+        [
+          id,
+          email,
+          name,
+          username,
+          logoUrl,
+          onboardingText,
+          pronouns,
+          role,
+          walletBalanceCents,
+          hasCompletedOnboarding,
+          isCertified,
+          advancedSettingsMode,
+          readingLanguages,
+          createdAt,
+          followsCount,
+          mutedWordsCount,
+        ]
       properties:
         id: { type: string }
         email: { type: string, format: email }
@@ -2992,3 +3760,206 @@ components:
         dwellSeconds: { type: integer }
         createdAt: { type: string, format: date-time }
         article: { $ref: '#/components/schemas/ReadingHistoryArticle' }
+    EbookSummary:
+      type: object
+      required:
+        [
+          id,
+          title,
+          author,
+          language,
+          chapterCount,
+          hasCover,
+          progressChapter,
+          progressPct,
+          progressParagraph,
+          createdAt,
+        ]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        author: { type: string }
+        language: { type: string }
+        chapterCount: { type: integer }
+        hasCover: { type: boolean }
+        progressChapter: { type: integer }
+        progressPct: { type: number }
+        progressParagraph: { type: integer }
+        createdAt: { type: string, format: date-time }
+    EbookChapter:
+      type: object
+      required: [title, html]
+      properties:
+        title: { type: string }
+        html: { type: string }
+    EbookDetail:
+      allOf:
+        - $ref: '#/components/schemas/EbookSummary'
+        - type: object
+          required: [chapters]
+          properties:
+            chapters:
+              type: array
+              items: { $ref: '#/components/schemas/EbookChapter' }
+    EbookNote:
+      type: object
+      required: [id, chapterIndex, chapterTitle, excerpt, note, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        chapterIndex: { type: integer }
+        chapterTitle: { type: string }
+        excerpt: { type: string }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    EbookNoteRef:
+      allOf:
+        - $ref: '#/components/schemas/EbookNote'
+        - type: object
+          required: [ebookId, ebookTitle, ebookAuthor]
+          properties:
+            ebookId: { type: string }
+            ebookTitle: { type: string }
+            ebookAuthor: { type: string }
+    EbookOfflinePack:
+      type: object
+      required: [version, generatedAt, book]
+      properties:
+        version: { type: integer }
+        generatedAt: { type: string, format: date-time }
+        book: { $ref: '#/components/schemas/EbookDetail' }
+    BillingTransaction:
+      type: object
+      required: [id, type, amountCents, createdAt]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        amountCents: { type: integer }
+        createdAt: { type: string, format: date-time }
+    BillingPublisher:
+      type: object
+      required: [slug]
+      properties:
+        name: { type: [string, 'null'] }
+        logoUrl: { type: [string, 'null'] }
+        slug: { type: string }
+    BillingSubscription:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+        publisher:
+          oneOf:
+            - { $ref: '#/components/schemas/BillingPublisher' }
+            - { type: 'null' }
+    BillingData:
+      type: object
+      required: [walletBalanceCents, walletTransactions, subscriptions]
+      properties:
+        walletBalanceCents: { type: integer }
+        walletTransactions:
+          type: array
+          items: { $ref: '#/components/schemas/BillingTransaction' }
+        subscriptions:
+          type: array
+          items: { $ref: '#/components/schemas/BillingSubscription' }
+    FollowRequestActor:
+      type: object
+      required: [id, requestId, isCertified, requestedAt]
+      properties:
+        id: { type: string }
+        requestId: { type: string }
+        publisherId: { type: [string, 'null'] }
+        name: { type: [string, 'null'] }
+        username: { type: [string, 'null'] }
+        logoUrl: { type: [string, 'null'] }
+        isCertified: { type: boolean }
+        requestedAt: { type: string, format: date-time }
+    FollowRequestPage:
+      type: object
+      required: [items, hasMore, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/FollowRequestActor' }
+        hasMore: { type: boolean }
+        nextCursor: { type: [integer, 'null'] }
+    PendingAcceptance:
+      type: object
+      required: [id, slug, category, audience, versionId, version, title, pastEffective]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        category: { type: string }
+        audience: { type: string }
+        versionId: { type: string }
+        version: { type: string }
+        title: { type: string }
+        effectiveAt: { type: [string, 'null'], format: date-time }
+        pastEffective: { type: boolean }
+        declinedAt: { type: [string, 'null'], format: date-time }
+    SecurityEvent:
+      type: object
+      required: [id, eventType, createdAt]
+      properties:
+        id: { type: string }
+        eventType: { type: string }
+        ipSubnet: { type: string }
+        userAgent: { type: string }
+        metadata:
+          type: object
+          additionalProperties: true
+        createdAt: { type: string, format: date-time }
+    SubscriptionPublisher:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: [string, 'null'] }
+        slug: { type: [string, 'null'] }
+        subdomain: { type: [string, 'null'] }
+        customDomain: { type: [string, 'null'] }
+        logoUrl: { type: [string, 'null'] }
+        type: { type: [string, 'null'] }
+    ReaderSubscription:
+      type: object
+      required: [id, publisherId, isActive, receiveArticles]
+      properties:
+        id: { type: string }
+        publisherId: { type: string }
+        email: { type: [string, 'null'] }
+        isActive: { type: boolean }
+        receiveArticles: { type: boolean }
+        createdAt: { type: [string, 'null'], format: date-time }
+        subscribedAt: { type: [string, 'null'], format: date-time }
+        unsubscribedAt: { type: [string, 'null'], format: date-time }
+        publisher:
+          oneOf:
+            - { $ref: '#/components/schemas/SubscriptionPublisher' }
+            - { type: 'null' }
+        publisherName: { type: [string, 'null'] }
+        publisherSlug: { type: [string, 'null'] }
+        publisherSubdomain: { type: [string, 'null'] }
+        publisherCustomDomain: { type: [string, 'null'] }
+        publisherLogoUrl: { type: [string, 'null'] }
+        publisherType: { type: [string, 'null'] }
+    SubscriptionStatus:
+      type: object
+      required: [subscribed, receiveArticles, isActive]
+      properties:
+        subscribed: { type: boolean }
+        receiveArticles: { type: boolean }
+        isActive: { type: boolean }
+        subscriptionId: { type: [string, 'null'] }
+    ReadingLanguages:
+      type: object
+      required: [declared, detected, effective]
+      properties:
+        declared:
+          type: array
+          items: { type: string }
+        detected:
+          type: array
+          items: { type: string }
+        effective:
+          type: array
+          items: { type: string }
