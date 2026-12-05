@@ -40,9 +40,12 @@ le 2026-11-23 ; R49 → L40.
   documentées, 354 hors contrat. Le fichier est généré par `TestAPISurfaceInventory` et gardé par
   `TestAPISurfaceClassification` (seuils par classe, littéraux existants),
   `TestAPISurfaceCreatorContract` (cible `x-implementation: planned` uniquement pour
-  `GET /v1/search/articles`) et `TestAPISurfaceCreatorKeyRoutesDocumented` (toute route `APIKeyAuth`
-  doit être au contrat, et tout `/v1/creator/*` documenté doit appartenir à cette surface).
-  Reste la validation des deux specs par un linter OpenAPI 3.1 ;
+  `GET /v1/search/articles`) et `TestAPISurfaceCreatorKeyRoutesDocumented` (surface dérivée de
+  `RegisterAPIKey` : toute route par clé doit être au contrat, et tout `/v1/creator/*` documenté doit
+  être servi par clé ou CombinedAuth). `creators-api.yaml` est validé par Redocly en OpenAPI 3.1
+  (0 erreur, 25 avertissements) ; `app-api.yaml` reste à nettoyer (228 erreurs antérieures :
+  `nullable`, réponses sans description, chemins identiques). L'export d'annotations sérialise
+  désormais `blocks: []` sur un article vide (contrat `CanonDocument`) ;
 - jeu de données multilingue (seed/fixtures) : filtre et boost prouvés, effet produit non observable ;
 - tests d'intégration Go (`articles`, `feed`, `notifications`) : Docker/CI seulement ;
 - UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;

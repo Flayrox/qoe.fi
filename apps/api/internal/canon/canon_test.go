@@ -1,9 +1,30 @@
 package canon
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
+
+// Le contrat de l'export créateur (CanonDocument) type blocks et segments en
+// tableaux : un document vide doit sérialiser [] et non null, sinon un client
+// qui itère dessus casse sur un article sans contenu.
+func TestParseEmptyDocumentSerializesArrays(t *testing.T) {
+	doc := Parse("")
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if strings.Contains(string(raw), `"blocks":null`) {
+		t.Errorf("blocks sérialisé null : %s", raw)
+	}
+	if strings.Contains(string(raw), `"segments":null`) {
+		t.Errorf("segments sérialisé null : %s", raw)
+	}
+	if !strings.Contains(string(raw), `"blocks":[]`) {
+		t.Errorf("blocks attendu [], obtenu %s", raw)
+	}
+}
 
 func TestParseParagraphsEntitiesAndInline(t *testing.T) {
 	doc := Parse(`<p>Salut <b>le monde</b> !</p><p>Ça va ? &eacute;t&eacute;</p>`)

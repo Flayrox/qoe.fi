@@ -149,7 +149,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /v1/articles/{slug}:
+  /v1/articles/{idOrSlug}:
     get:
       tags: [articles]
       operationId: getArticleBySlug
@@ -160,9 +160,10 @@ paths:
         sauf si le lecteur (JWT `viewerEmail`) a les droits.
       security: []
       parameters:
-        - name: slug
+        - name: idOrSlug
           in: path
           required: true
+          description: Slug de l'article publié.
           schema:
             type: string
         - name: publisherId
@@ -192,6 +193,69 @@ paths:
           $ref: '#/components/responses/NotFound'
         '400':
           $ref: '#/components/responses/BadRequest'
+    patch:
+      tags: [articles]
+      operationId: updateArticle
+      summary: Met à jour un article
+      description: >-
+        Modification réservée au propriétaire ou aux membres autorisés de la
+        publication. Le chemin attend l'id interne de l'article, pas son slug.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - name: idOrSlug
+          in: path
+          required: true
+          description: Id de l'article.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArticleUpdateInput'
+      responses:
+        '200':
+          description: Article mis à jour
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updated:
+                    type: boolean
+                    example: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [articles]
+      operationId: deleteArticle
+      summary: Supprime un article
+      description: >-
+        Suppression réservée au propriétaire ou aux membres autorisés de la
+        publication. Le chemin attend l'id interne de l'article.
+      parameters:
+        - name: idOrSlug
+          in: path
+          required: true
+          description: Id de l'article.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Article supprimé
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                    example: true
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/articles/bulk:
     patch:
       tags: [articles]
@@ -220,62 +284,6 @@ paths:
                       type: string
         '400':
           $ref: '#/components/responses/BadRequest'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-  /v1/articles/{id}:
-    patch:
-      tags: [articles]
-      operationId: updateArticle
-      summary: Met à jour un article
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ArticleUpdateInput'
-      responses:
-        '200':
-          description: Article mis à jour
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  updated:
-                    type: boolean
-                    example: true
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-    delete:
-      tags: [articles]
-      operationId: deleteArticle
-      summary: Supprime un article
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Article supprimé
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  deleted:
-                    type: boolean
-                    example: true
         '403':
           $ref: '#/components/responses/Forbidden'
   /v1/articles/{id}/publish:
@@ -372,11 +380,10 @@ paths:
                 publisherId: { type: string }
                 name: { type: string }
                 slug: { type: string, description: auto-slugify si vide }
-                description: { type: string, nullable: true }
+                description: { type: [string, 'null'] }
                 parentId:
                   {
-                    type: string,
-                    nullable: true,
+                    type: [string, 'null'],
                     description: ID de la catégorie parente (limite 2 niveaux),
                   }
       responses:
@@ -408,11 +415,10 @@ paths:
                 publisherId: { type: string }
                 name: { type: string }
                 slug: { type: string }
-                description: { type: string, nullable: true }
+                description: { type: [string, 'null'] }
                 parentId:
                   {
-                    type: string,
-                    nullable: true,
+                    type: [string, 'null'],
                     description: ID de la catégorie parente ou null/vide pour détacher,
                   }
       responses:
@@ -479,6 +485,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Capacités d'édition de l'appelant.
           content:
             application/json:
               schema:
@@ -488,7 +495,7 @@ paths:
                   canPublish: { type: boolean }
                   canSubmit: { type: boolean }
                   canReview: { type: boolean }
-                  role: { type: string, nullable: true }
+                  role: { type: [string, 'null'] }
                   workspaceName: { type: string }
   /v1/articles/{id}/review:
     post:
@@ -510,6 +517,7 @@ paths:
                 approve: { type: boolean }
       responses:
         '200':
+          description: Article relu, avec son nouveau statut.
           content:
             application/json:
               schema:
@@ -531,6 +539,7 @@ paths:
           schema: { type: integer, default: 6 }
       responses:
         '200':
+          description: Articles similaires, du plus proche au moins proche.
           content:
             application/json:
               schema:
@@ -565,6 +574,7 @@ paths:
           schema: { type: integer, default: 20, minimum: 1, maximum: 50 }
       responses:
         '200':
+          description: Page de commentaires (curseur opaque).
           content:
             application/json:
               schema:
@@ -596,9 +606,10 @@ paths:
               required: [content]
               properties:
                 content: { type: string }
-                parentId: { type: string, nullable: true }
+                parentId: { type: [string, 'null'] }
       responses:
         '201':
+          description: Commentaire créé.
           content:
             application/json:
               schema: { type: object }
@@ -614,6 +625,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Commentaire supprimé.
           content:
             application/json:
               schema:
@@ -633,6 +645,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Indicateurs financiers de la publication.
           content:
             application/json:
               schema:
@@ -657,6 +670,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Répartition de l'audience.
           content:
             application/json:
               schema:
@@ -681,6 +695,7 @@ paths:
           schema: { type: integer, default: 5, maximum: 50 }
       responses:
         '200':
+          description: Contenus les plus lus.
           content:
             application/json:
               schema:
@@ -854,6 +869,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Nouvel état de l'abonnement.
           content:
             application/json:
               schema:
@@ -880,6 +896,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Résultat de la livraison de test.
           content:
             application/json:
               schema:
@@ -933,6 +950,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Disponibilité du sous-domaine.
           content:
             application/json:
               schema:
@@ -957,6 +975,7 @@ paths:
                   items: { type: string, enum: [READ, WRITE, ANALYTICS] }
       responses:
         '200':
+          description: Clé API générée (affichée une seule fois).
           content:
             application/json:
               schema:
@@ -1027,6 +1046,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Intérêt agrégé par fonctionnalité.
           content:
             application/json:
               schema:
@@ -1051,6 +1071,7 @@ paths:
         - jwtAuth: []
       responses:
         '200':
+          description: Fonctionnalités déjà demandées par l'appelant.
           content:
             application/json:
               schema:
@@ -1263,7 +1284,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Publication impossible (contenu vide) ou visibilité d'un article publié.
+          description: Publication impossible (contenu vide) ou fourniture de `visibility`/`isPremium` sur un article déjà publié.
         '429':
           description: Quota d'édition atteint (limiteur de sécurité).
         '500':
@@ -1397,8 +1418,8 @@ paths:
       parameters:
         - name: q
           in: query
-          required: true
-          description: Terme recherché (2 caractères minimum pour des résultats)
+          required: false
+          description: Terme recherché ; vide ou d'un seul caractère rend une page vide.
           schema: { type: string }
         - name: category
           in: query
@@ -1417,7 +1438,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CreatorSearchPage'
+                $ref: '#/components/schemas/CreatorArticlesPage'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1851,11 +1872,9 @@ components:
         slug:
           type: string
         shortCode:
-          type: string
-          nullable: true
+          type: [string, 'null']
         imageUrl:
-          type: string
-          nullable: true
+          type: [string, 'null']
         contentHtml:
           type: string
           description: Contenu tronqué au paywall (zéro-fuite)
@@ -2353,20 +2372,6 @@ components:
         nextCursor:
           type: string
           description: Offset de la page suivante (chaîne vide en fin de liste).
-    CreatorSearchPage:
-      type: object
-      required: [items, total, hasMore, nextCursor]
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/CreatorArticleSummary'
-        total:
-          type: integer
-        hasMore:
-          type: boolean
-        nextCursor:
-          type: string
     CreatorArticleCreateInput:
       type: object
       required: [title]

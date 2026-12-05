@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/qoefi/api/internal/modules/creator"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -170,30 +171,35 @@ POST /v1/feed/show-less
 POST /v1/feed/show-more
 `)
 
-// apiSurfaceCreatorKeyRoutes : montées dans le groupe `APIKeyAuth` seul (une
-// clé `qoe_live_*` est obligatoire, un JWT est refusé). Elles font donc partie
-// de l'API publique par clé, qu'elles soient ou non dans le contrat publié.
-var apiSurfaceCreatorKeyRoutes = routeSet(`
-GET /v1/analytics/stats
-GET /v1/creator/me
-GET /v1/creator/articles
-GET /v1/creator/articles/{param}
-GET /v1/creator/categories
-GET /v1/creator/search
-POST /v1/creator/articles
-PATCH /v1/creator/articles/{param}
-PATCH /v1/creator/articles/{param}/slug
-DELETE /v1/creator/articles/{param}
-GET /v1/creator/highlights
-GET /v1/creator/highlights/{param}/comments
-GET /v1/creator/articles/{param}/annotations
-POST /v1/creator/media
-GET /v1/creator/subscribers
-GET /v1/creator/subscribers/stats
-POST /v1/creator/subscribers
-DELETE /v1/creator/subscribers/{param}
-GET /v1/creator/publisher
-`)
+// apiSurfaceCreatorKeyRoutes est dérivée du routeur réel de RegisterAPIKey :
+// c'est la seule liste qui décide ce qu'une clé `qoe_live_*` peut appeler.
+// Maintenue à la main, elle laissait une nouvelle route passer sous le radar du
+// contrat ; ici, l'oublier fait échouer TestAPISurfaceCreatorKeyRoutesDocumented.
+var apiSurfaceCreatorKeyRoutes = creatorRoutes(func(h *creator.Handler, r chi.Router) {
+	h.RegisterAPIKey(r)
+})
+
+// apiSurfaceCreatorProtectedRoutes : routes `/v1/creator/*` servies par
+// CombinedAuth (JWT ou clé). Elles ne sont pas réservées aux clés, mais rester
+// documentables dans le contrat créateur n'est pas un mensonge pour autant.
+var apiSurfaceCreatorProtectedRoutes = creatorRoutes(func(h *creator.Handler, r chi.Router) {
+	h.RegisterProtected(r, func(string) func(http.Handler) http.Handler {
+		return func(next http.Handler) http.Handler { return next }
+	})
+})
+
+// creatorRoutes enregistre les routes d'un Handler créateur sans base : les
+// handlers ne sont jamais exécutés, seule la table de routage est lue.
+func creatorRoutes(register func(*creator.Handler, chi.Router)) map[string]bool {
+	r := chi.NewRouter()
+	register(creator.NewHandler(nil, nil, ""), r)
+	set := map[string]bool{}
+	_ = chi.Walk(r, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
+		set[method+" "+normalizeRoute(route)] = true
+		return nil
+	})
+	return set
+}
 
 // apiSurfaceInfraAuth porte la seule information que la classe ne donne pas :
 // le mode d'accès exact des routes d'infrastructure.
@@ -691,8 +697,8 @@ func TestAPISurfaceCreatorKeyRoutesDocumented(t *testing.T) {
 		if !strings.Contains(key, " /v1/creator/") {
 			continue
 		}
-		if !apiSurfaceCreatorKeyRoutes[key] {
-			t.Errorf("%s documentée dans le contrat créateur mais absente de la surface par clé API", key)
+		if !apiSurfaceCreatorKeyRoutes[key] && !apiSurfaceCreatorProtectedRoutes[key] {
+			t.Errorf("%s documentée dans le contrat créateur mais absente de la surface servie (clé ou CombinedAuth)", key)
 		}
 	}
 }
@@ -851,7 +857,7 @@ func TestOpenAPI_ArticleCommentsArePaged(t *testing.T) {
 func TestOpenAPI_CreatorArticleBySlugShape(t *testing.T) {
 	doc := loadOpenAPIDocument(t, "creators-api.yaml")
 	paths, _ := doc["paths"].(map[string]any)
-	pathItem, _ := paths["/v1/articles/{slug}"].(map[string]any)
+	pathItem, _ := paths["/v1/articles/{idOrSlug}"].(map[string]any)
 	get, _ := pathItem["get"].(map[string]any)
 	responses, _ := get["responses"].(map[string]any)
 	ok, _ := responses["200"].(map[string]any)

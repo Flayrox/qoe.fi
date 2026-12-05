@@ -720,8 +720,15 @@ func (p *parser) document() *Document {
 	}
 	text := b.String()
 	sum := sha256.Sum256([]byte(text))
+	// Un document vide doit sérialiser `blocks: []`, jamais `null` : le
+	// contrat d'export créateur type ce champ en tableau et un client qui
+	// itère dessus casserait sur null.
+	blocks := p.blocks
+	if blocks == nil {
+		blocks = []Block{}
+	}
 	return &Document{
-		Blocks:   p.blocks,
+		Blocks:   blocks,
 		Segments: segs,
 		Text:     text,
 		Sha:      hex.EncodeToString(sum[:]),
