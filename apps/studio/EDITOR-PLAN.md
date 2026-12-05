@@ -35,21 +35,21 @@ Contraintes :
 
 Derniers commits du chantier :
 
-| Commit     | Contenu                                                                                   |
-| ---------- | ----------------------------------------------------------------------------------------- |
-| *(courant)* | Temps de lecture unifié (corps + annotations + images) et modale groupée d'auto-annotation au collage (`==Texte==[Note]`, `[[Texte|Note]]`) |
-| `63cf082f` | Raccourci alinéa `Mod+Alt+A`, hors du conflit DevTools macOS                              |
-| `8495cb3d` | Toolbar ARIA à arrêt unique, lettrine canonique et snap de gouttière                      |
-| `109123c7` | Suite API Go verte (67 paquets), correctifs des 9 paquets rouges                          |
-| `0bfccbe8` | Tolérance de 32 px autour du début de ligne visuelle, y compris sur les lignes coupées    |
-| `403ada88` | `Tab` libéré pour les paragraphes ; l’alinéa reste dans les barres d’outils               |
-| `4193684a` | Ouverture tactile des annotations + bouton « Modifier la note d’auteur » dans le bandeau  |
-| `fd56f4f7` | Retours à la ligne conservés dans les citations d’annotation multi-paragraphes            |
-| `000f4393` | Bouton « Légende et crédit de l’image » désactivé tant qu’aucune image n’est sélectionnée |
-| `97e71e0a` | `Tab` rendu au navigateur dans les listes ; boutons d’imbrication dans la barre d’outils  |
-| `2412f4b4` | Galeries éditables : alt, déplacement et retrait d’une image                              |
-| `fcf13e44` | Actions de couverture visibles au tactile et au focus clavier                             |
-| `0a84e005` | Panneau d’annotation refondu : bandeau, citation, zone d’écriture et actions séparées     |
+| Commit      | Contenu                                                                                                                            |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| _(courant)_ | Temps de lecture unifié (corps + annotations + images) et modale groupée d'auto-annotation au collage (`==Texte==[Note]`, `[[Texte | Note]]`) |
+| `63cf082f`  | Raccourci alinéa `Mod+Alt+A`, hors du conflit DevTools macOS                                                                       |
+| `8495cb3d`  | Toolbar ARIA à arrêt unique, lettrine canonique et snap de gouttière                                                               |
+| `109123c7`  | Suite API Go verte (67 paquets), correctifs des 9 paquets rouges                                                                   |
+| `0bfccbe8`  | Tolérance de 32 px autour du début de ligne visuelle, y compris sur les lignes coupées                                             |
+| `403ada88`  | `Tab` libéré pour les paragraphes ; l’alinéa reste dans les barres d’outils                                                        |
+| `4193684a`  | Ouverture tactile des annotations + bouton « Modifier la note d’auteur » dans le bandeau                                           |
+| `fd56f4f7`  | Retours à la ligne conservés dans les citations d’annotation multi-paragraphes                                                     |
+| `000f4393`  | Bouton « Légende et crédit de l’image » désactivé tant qu’aucune image n’est sélectionnée                                          |
+| `97e71e0a`  | `Tab` rendu au navigateur dans les listes ; boutons d’imbrication dans la barre d’outils                                           |
+| `2412f4b4`  | Galeries éditables : alt, déplacement et retrait d’une image                                                                       |
+| `fcf13e44`  | Actions de couverture visibles au tactile et au focus clavier                                                                      |
+| `0a84e005`  | Panneau d’annotation refondu : bandeau, citation, zone d’écriture et actions séparées                                              |
 
 Vérifications passées à chaque étape :
 
