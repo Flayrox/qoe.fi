@@ -367,8 +367,13 @@ function readSpacingTuples() {
     const steps = [...(block ?? '').matchAll(/^\s*\w+:\s*'([^']+)',?$/gm)].map((match) =>
       match[1].split(/\s+/).filter(Boolean)
     );
-    if (steps.length === 0) {
-      throw new Error(`ui-scan: ${constant} illisible dans packages/ui/src/primitives/contract.ts`);
+    // Les quatre pas, pas « au moins un » : un commentaire en fin de ligne
+    // ou un reformatage qui mange un pas rendrait le garde aveugle en
+    // silence au lieu d'échouer.
+    if (steps.length !== 4) {
+      throw new Error(
+        `ui-scan: ${constant} — 4 pas attendus dans contract.ts, ${steps.length} lus`
+      );
     }
     tuples[family] = steps;
   }
