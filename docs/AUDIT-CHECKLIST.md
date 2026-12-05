@@ -29,8 +29,9 @@ le 2026-11-23 ; R49 → L40.
 
 - contrat HTTP : pilote `/v1/me` livré — 54 couples méthode/chemin (46 chemins) référencés par les
   apps/SDK/auth sont servis (`TestRouter_AppMeCallsExist`) **et documentés** (`TestOpenAPI_MeSDKCoverage`,
-  même collecteur, hors `client.ts` seul) ; la spec couvre les 46 chemins `/v1/me` (54 opérations)
-  et les deux routes fantômes ont été retirées. Une seule shape : `ReaderProfile` dans
+  même collecteur, hors `client.ts` seul) ; la spec couvre désormais les 53 chemins / 63 opérations
+  `/v1/me` du routeur dans les deux sens (`TestOpenAPI_DocumentedRoutesExist` pour spec → routeur,
+  `TestOpenAPI_MeRouterCoverage` pour routeur → spec), et les deux routes fantômes ont été retirées. Une seule shape : `ReaderProfile` dans
   `packages/auth/src/reader-profile.ts`, ré-exportée en `ReaderProfileData` par le SDK ; `DbUser`,
   `MeProfile` et `MeProfileDTO` en sont des alias (plus de copies à aligner). Restent les autres
   routes `/v1` et la validation de la spec par un linter OpenAPI 3.1 ;

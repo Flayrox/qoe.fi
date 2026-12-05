@@ -101,6 +101,38 @@ func TestOpenAPI_MeSDKCoverage(t *testing.T) {
 	t.Logf("%d couples méthode/chemin /v1/me appelés par les apps/SDK documentés sur %d chemins", len(calls), len(paths))
 }
 
+const (
+	minMeOperations = 63
+	minMePaths      = 53
+)
+
+// TestOpenAPI_MeRouterCoverage ferme l'autre sens du pilote /v1/me : toute
+// route servie sous /v1/me doit être documentée. Le test des appels SDK ne
+// couvre que ce que les clients appellent ; les routes média (/v1/media-assets)
+// sont exclues par isMeRoute.
+func TestOpenAPI_MeRouterCoverage(t *testing.T) {
+	spec := loadOpenAPIRoutes(t)
+	router := loadRouterRoutes(t)
+	paths := map[string]bool{}
+	operations := map[string]bool{}
+	for route := range router {
+		i := strings.Index(route, " ")
+		if i < 0 || !isMeRoute(route[i+1:]) {
+			continue
+		}
+		operations[route] = true
+		paths[route[i+1:]] = true
+		if !spec[route] {
+			t.Errorf("route /v1/me servie mais absente de docs/openapi/app-api.yaml : %s", route)
+		}
+	}
+	if len(operations) < minMeOperations || len(paths) < minMePaths {
+		t.Fatalf("couverture /v1/me incomplète : %d opérations sur %d chemins (attendu au moins %d/%d)",
+			len(operations), len(paths), minMeOperations, minMePaths)
+	}
+	t.Logf("%d opérations /v1/me sur %d chemins servies par le routeur et documentées", len(operations), len(paths))
+}
+
 // callMethod extrait le method: 'X' de l'appel qui contient le littéral, en
 // s'arrêtant à la parenthèse fermante de cet appel (pas à une fenêtre fixe,
 // qui empruntait le method: de l'appel suivant).

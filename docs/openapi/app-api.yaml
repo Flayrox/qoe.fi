@@ -1055,6 +1055,7 @@ paths:
                   created: { type: boolean }
                   needsOnboarding: { type: boolean }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /v1/me/profile:
     patch:
       tags: [users]
@@ -1179,6 +1180,7 @@ paths:
                 required: [blocked]
                 properties:
                   blocked: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/muted-users/{id}/toggle:
@@ -1202,6 +1204,7 @@ paths:
                 required: [muted]
                 properties:
                   muted: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/account-deletion-request:
@@ -1259,6 +1262,7 @@ paths:
                 type: object
                 additionalProperties: true
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/password-change:
     post:
       tags: [users]
@@ -1333,6 +1337,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/sessions/revoke-all:
     post:
@@ -1371,6 +1376,79 @@ paths:
                     items: { $ref: '#/components/schemas/ReadingHistoryItem' }
                   count: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/listen-later:
+    get:
+      tags: [bookmarks]
+      summary: Ma file d'écoute ordonnée (métadonnées du player)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ListenItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [bookmarks]
+      summary: Ajoute un article en fin de file (idempotent, gratuit)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [articleId]
+              properties:
+                articleId: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Article non téléchargeable (code OFFLINE_NOT_DOWNLOADABLE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/listen-later/{articleId}:
+    delete:
+      tags: [bookmarks]
+      summary: Retire un article de la file (idempotent)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: articleId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [removed]
+                properties:
+                  removed: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/billing:
     get:
       tags: [users]
@@ -1384,6 +1462,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/BillingData' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/ebook-notes:
     get:
       tags: [bookmarks]
@@ -1428,6 +1507,39 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/EbookSummary' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [bookmarks]
+      summary: Importe un EPUB (multipart, 20 Mo max)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Livre importé (le corps brut n'est jamais conservé)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EbookSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Quota de livres gratuits atteint (code EBOOK_QUOTA_EXCEEDED)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Livre déjà importé (même empreinte)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /v1/me/ebooks/{id}:
     get:
       tags: [bookmarks]
@@ -1772,12 +1884,9 @@ paths:
         '200':
           content:
             application/json:
-              schema:
-                type: object
-                required: [email]
-                properties:
-                  email: { type: string, format: email }
+              schema: { $ref: '#/components/schemas/Identity' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/legal-pending:
     get:
       tags: [users]
@@ -1801,6 +1910,25 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/PendingAcceptance' }
                   count: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/legal-acceptances:
+    get:
+      tags: [users]
+      summary: Historique de consentement du lecteur
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Acceptance' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/mfa:
     get:
@@ -1832,6 +1960,37 @@ paths:
               type: object
               properties:
                 friendly_name: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/mfa/totp/verify:
+    post:
+      tags: [users]
+      summary: Vérifie un facteur TOTP (relais GoTrue restreint)
+      description: >-
+        `path` doit viser `/auth/v1/factors/<id>/verify` ou `/challenge` ;
+        les autres champs sont transmis à GoTrue. Un `path` libre est refusé.
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path:
+                  type: string
+                  pattern: '^/auth/v1/factors/.+/(verify|challenge)$'
+              additionalProperties: true
       responses:
         '200':
           content:
@@ -1877,6 +2036,29 @@ paths:
                 properties:
                   publisherId: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/media/{mediaId}:
+    get:
+      tags: [users]
+      summary: Publication d'un média dont l'appelant est membre actif
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: mediaId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: publisherId vide si l'appelant n'est pas membre actif
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [publisherId]
+                properties:
+                  publisherId: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/reading-languages:
     get:
       tags: [users]
@@ -1890,6 +2072,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ReadingLanguages' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/security-events:
     get:
       tags: [users]
@@ -1908,6 +2091,23 @@ paths:
                   events:
                     type: array
                     items: { $ref: '#/components/schemas/SecurityEvent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/security-login-check:
+    post:
+      tags: [users]
+      summary: Détecte un nouvel environnement de connexion
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [newEnvironment]
+                properties:
+                  newEnvironment: { type: boolean }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/subscriptions:
     get:
@@ -1956,6 +2156,16 @@ paths:
                   active: { type: boolean }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: L'e-mail fourni ne correspond pas au compte connecté
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Inscriptions suspendues (en-tête Retry-After)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /v1/me/subscriptions/status:
     get:
       tags: [users]
@@ -2058,6 +2268,25 @@ paths:
                   verificationRequired: { type: boolean }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/email-migrate-subscriptions:
+    post:
+      tags: [users]
+      summary: Migre la réception des newsletters vers l'e-mail vérifié
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, migrated]
+                properties:
+                  success: { type: boolean }
+                  migrated: { type: integer, description: Nombre d'abonnements déplacés }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/onboarding-complete:
     post:
       tags: [users]
@@ -2098,6 +2327,7 @@ paths:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/wallet/unlock:
     post:
       tags: [users]
@@ -2154,11 +2384,8 @@ paths:
         '200':
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  count:
-                    type: integer
+              schema: { $ref: '#/components/schemas/HighlightQuota' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/notifications:
     get:
       tags: [notifications]
@@ -3146,6 +3373,7 @@ components:
       required: [error]
       properties:
         error: { type: string }
+        code: { type: string, description: Code stable pour les erreurs métier }
     SuccessResponse:
       type: object
       required: [success]
@@ -3760,6 +3988,29 @@ components:
         dwellSeconds: { type: integer }
         createdAt: { type: string, format: date-time }
         article: { $ref: '#/components/schemas/ReadingHistoryArticle' }
+    ListenItem:
+      type: object
+      required: [id, articleId, title, position, createdAt]
+      properties:
+        id: { type: string }
+        articleId: { type: string }
+        title: { type: string }
+        position: { type: integer }
+        createdAt:
+          type: string
+          description: RFC3339 ; vide si l'horodatage de l'article est indisponible
+    HighlightQuota:
+      type: object
+      required: [count, limit, plus]
+      properties:
+        count: { type: integer }
+        limit: { type: integer, description: '-1 = illimité (surlignages gratuits pour tous)' }
+        plus: { type: boolean }
+    Identity:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email }
     EbookSummary:
       type: object
       required:
@@ -3783,7 +4034,7 @@ components:
         chapterCount: { type: integer }
         hasCover: { type: boolean }
         progressChapter: { type: integer }
-        progressPct: { type: number }
+        progressPct: { type: integer }
         progressParagraph: { type: integer }
         createdAt: { type: string, format: date-time }
     EbookChapter:
@@ -3898,6 +4149,23 @@ components:
         effectiveAt: { type: [string, 'null'], format: date-time }
         pastEffective: { type: boolean }
         declinedAt: { type: [string, 'null'], format: date-time }
+    Acceptance:
+      type: object
+      required: [id, documentId, versionId, version, locale, acceptedAt, source, method]
+      properties:
+        id: { type: string }
+        documentId: { type: string }
+        documentSlug: { type: string }
+        category: { type: string }
+        versionId: { type: string }
+        version: { type: string }
+        locale: { type: string }
+        acceptedAt: { type: [string, 'null'], format: date-time }
+        source: { type: string }
+        method: { type: string }
+        ip: { type: string }
+        userAgent: { type: string }
+        userEmail: { type: string }
     SecurityEvent:
       type: object
       required: [id, eventType, createdAt]
