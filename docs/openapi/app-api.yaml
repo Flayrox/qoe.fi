@@ -1241,11 +1241,7 @@ paths:
         '200':
           content:
             application/json:
-              schema:
-                type: object
-                required: [success]
-                properties:
-                  success: { type: boolean }
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/data-export:
     get:
@@ -1283,11 +1279,7 @@ paths:
         '200':
           content:
             application/json:
-              schema:
-                type: object
-                required: [success]
-                properties:
-                  success: { type: boolean }
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/sessions:
@@ -1325,11 +1317,7 @@ paths:
         '200':
           content:
             application/json:
-              schema:
-                type: object
-                required: [success]
-                properties:
-                  success: { type: boolean }
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/sessions/revoke-others:
@@ -1343,11 +1331,7 @@ paths:
         '200':
           content:
             application/json:
-              schema:
-                type: object
-                required: [success]
-                properties:
-                  success: { type: boolean }
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/sessions/revoke-all:
     post:
@@ -1360,11 +1344,7 @@ paths:
         '200':
           content:
             application/json:
-              schema:
-                type: object
-                required: [success]
-                properties:
-                  success: { type: boolean }
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/reading-history:
     get:
@@ -1376,7 +1356,7 @@ paths:
       parameters:
         - name: days
           in: query
-          schema: { type: integer, default: 14, minimum: 1, maximum: 30 }
+          schema: { type: integer, default: 14, minimum: 1, maximum: 365 }
       responses:
         '200':
           content:
@@ -2415,6 +2395,11 @@ components:
       required: [error]
       properties:
         error: { type: string }
+    SuccessResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
     FeedAuthor:
       type: object
       required: [id, isCertified]
@@ -2928,6 +2913,9 @@ components:
         hasCompletedOnboarding: { type: boolean }
         isCertified: { type: boolean }
         advancedSettingsMode: { type: boolean }
+        readingLanguages:
+          type: array
+          items: { type: string }
         createdAt: { type: string, format: date-time }
         followsCount: { type: integer }
         mutedWordsCount: { type: integer }
@@ -2939,6 +2927,9 @@ components:
         onboardingText: { type: string, nullable: true }
         logoUrl: { type: string, nullable: true }
         pronouns: { type: string, nullable: true }
+        readingLanguages:
+          type: array
+          items: { type: string }
     SocialControlUser:
       type: object
       required: [id]

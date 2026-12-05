@@ -96,16 +96,7 @@ func TestOpenAPI_MeSDKCoverage(t *testing.T) {
 			continue
 		}
 		norm := normalizeRoute(path)
-		// Le method: 'X' éventuel est dans le même corps de méthode ; on s'arrête
-		// à la méthode publique suivante pour ne pas emprunter celui d'après.
-		tail := text[m[1]:]
-		if i := strings.Index(tail, "\n  public "); i >= 0 {
-			tail = tail[:i]
-		}
-		method := "GET"
-		if mm := sdkMethodPattern.FindStringSubmatch(tail); mm != nil {
-			method = mm[1]
-		}
+		method := callMethod(text, m[0])
 		if !spec[method+" "+norm] {
 			t.Errorf("client.ts appelle %s %s, absent de docs/openapi/app-api.yaml", method, norm)
 		}
@@ -117,21 +108,56 @@ func TestOpenAPI_MeSDKCoverage(t *testing.T) {
 	t.Logf("%d appels /v1/me de client.ts documentés", checked)
 }
 
-// TestRouter_AppMeCallsExist vérifie que chaque route /v1/me appelée par une
-// app ou le SDK existe réellement sur le routeur Go. Le test de parité
+// TestRouter_AppMeCallsExist vérifie que chaque couple méthode/chemin /v1/me
+// appelé par une app ou le SDK existe sur le routeur Go. Le test de parité
 // historique ne lit que client.ts ; les Server Actions et les apps appellent
 // goFetch directement, et ces routes n'étaient couvertes par aucun test.
+
+// callMethod extrait le method: 'X' de l'appel qui contient le littéral, en
+// s'arrêtant à la parenthèse fermante de cet appel (pas à une fenêtre fixe,
+// qui empruntait le method: de l'appel suivant).
+func callMethod(text string, start int) string {
+	open := strings.LastIndex(text[:start], "(")
+	if open < 0 {
+		return "GET"
+	}
+	depth := 0
+	for i := open; i < len(text); i++ {
+		switch text[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				if mm := sdkMethodPattern.FindStringSubmatch(text[open : i+1]); mm != nil {
+					return mm[1]
+				}
+				return "GET"
+			}
+		}
+	}
+	return "GET"
+}
+
 func TestRouter_AppMeCallsExist(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "..")
-	router := map[string]bool{}
-	for route := range loadRouterRoutes(t) {
-		parts := strings.SplitN(route, " ", 2)
-		if len(parts) == 2 {
-			router[parts[1]] = true
+	router := loadRouterRoutes(t)
+	roots := []string{filepath.Join(root, "packages", "sdk", "src")}
+	appsDir := filepath.Join(root, "apps")
+	entries, err := os.ReadDir(appsDir)
+	if err != nil {
+		t.Fatalf("lecture de apps/ : %v", err)
+	}
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		src := filepath.Join(appsDir, e.Name(), "src")
+		if info, statErr := os.Stat(src); statErr == nil && info.IsDir() {
+			roots = append(roots, src)
 		}
 	}
 	seen := map[string]bool{}
-	roots := []string{filepath.Join(root, "packages", "sdk", "src"), filepath.Join(root, "apps")}
 	for _, base := range roots {
 		err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
@@ -155,12 +181,13 @@ func TestRouter_AppMeCallsExist(t *testing.T) {
 			if readErr != nil {
 				return nil
 			}
-			for _, m := range appMeRoutePattern.FindAllStringSubmatch(string(raw), -1) {
-				norm := normalizeRoute(m[1])
+			text := string(raw)
+			for _, loc := range appMeRoutePattern.FindAllStringSubmatchIndex(text, -1) {
+				norm := normalizeRoute(text[loc[2]:loc[3]])
 				if !strings.HasPrefix(norm, "/v1/me") || strings.HasPrefix(norm, "/v1/media") {
 					continue
 				}
-				seen[norm] = true
+				seen[callMethod(text, loc[0])+" "+norm] = true
 			}
 			return nil
 		})
@@ -176,5 +203,5 @@ func TestRouter_AppMeCallsExist(t *testing.T) {
 	if len(seen) < 10 {
 		t.Fatalf("trop peu d'appels /v1/me trouvés dans les apps (%d)", len(seen))
 	}
-	t.Logf("%d routes /v1/me appelées par les apps/SDK vérifiées", len(seen))
+	t.Logf("%d couples méthode/chemin /v1/me appelés par les apps/SDK vérifiés", len(seen))
 }
