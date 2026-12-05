@@ -27,6 +27,10 @@ le 2026-11-23 ; R49 → L40.
 
 **Restes techniques nommés :**
 
+- contrat HTTP : pilote `/v1/me` livré — 46 routes appelées par les apps/SDK sont servies
+  (`TestRouter_AppMeCallsExist`), les 20 appels de `client.ts` sont documentés et gardés
+  (`TestOpenAPI_MeSDKCoverage`, deux routes fantômes retirées de la spec). Restent les appels
+  directs des apps à documenter (`/v1/me/reading-languages`, MFA, e-mail…) et les autres routes `/v1` ;
 - jeu de données multilingue (seed/fixtures) : filtre et boost prouvés, effet produit non observable ;
 - tests d'intégration Go (`articles`, `feed`, `notifications`) : Docker/CI seulement ;
 - UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;

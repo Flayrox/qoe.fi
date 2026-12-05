@@ -1,6 +1,8 @@
 # 📱 qoe.fi — API App (mobile + web) — OpenAPI 3.1
-# Source de vérité: apps/api/cmd/server/main.go + apps/api/internal/modules/*/handler.go
-# Généré 2026-08-21 — vérifié contre le code Go.
+# Sous-ensemble documenté de l'API : le routeur Go (apps/api/cmd/server/main.go) fait foi.
+# Vérifié par apps/api/cmd/server/openapi_contract_test.go : aucune route documentée
+# n'est absente du routeur, et toutes les routes /v1/me de packages/sdk/src/client.ts
+# sont documentées. Les autres routes restent à couvrir.
 openapi: 3.1.0
 info:
   title: qoe.fi — API App
@@ -1021,6 +1023,373 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/BookmarkItem'
+  /v1/me:
+    get:
+      tags: [users]
+      summary: Profil lecteur complet (email, rôle, compteurs)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReaderProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/sync:
+    post:
+      tags: [users]
+      summary: Synchronise l'utilisateur Supabase avec PostgreSQL
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [created, needsOnboarding]
+                properties:
+                  created: { type: boolean }
+                  needsOnboarding: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/profile:
+    patch:
+      tags: [users]
+      summary: Met à jour le profil lecteur
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReaderProfileUpdate' }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReaderProfile' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/muted-words:
+    get:
+      tags: [users]
+      summary: Mots masqués du fil
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [words]
+                properties:
+                  words:
+                    type: array
+                    items: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [users]
+      summary: Bascule un mot masqué
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [word]
+              properties:
+                word: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [muted, word]
+                properties:
+                  muted: { type: boolean }
+                  word: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/blocked-users:
+    get:
+      tags: [users]
+      summary: Utilisateurs bloqués
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: '#/components/schemas/SocialControlUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/muted-users:
+    get:
+      tags: [users]
+      summary: Utilisateurs masqués
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: '#/components/schemas/SocialControlUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/blocked-users/{id}/toggle:
+    post:
+      tags: [users]
+      summary: Bloque ou débloque un utilisateur
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [blocked]
+                properties:
+                  blocked: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/muted-users/{id}/toggle:
+    post:
+      tags: [users]
+      summary: Masque ou démasque un utilisateur
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [muted]
+                properties:
+                  muted: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/account-deletion-request:
+    get:
+      tags: [users]
+      summary: Dernière demande de suppression (null si aucune)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/DeletionRequest' }
+                  - { type: 'null' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [users]
+      summary: Demande de suppression de compte (idempotent)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeletionRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [users]
+      summary: Annule les demandes de suppression PENDING
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/data-export:
+    get:
+      tags: [users]
+      summary: Export GDPR complet (JSON brut)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/password-change:
+    post:
+      tags: [users]
+      summary: Change le mot de passe (réauthentification requise)
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 12, maxLength: 128 }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/sessions:
+    get:
+      tags: [users]
+      summary: Sessions OAuth actives
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessions]
+                properties:
+                  sessions:
+                    type: array
+                    items: { $ref: '#/components/schemas/AccountSession' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/sessions/{id}:
+    delete:
+      tags: [users]
+      summary: Révoque une session
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/me/sessions/revoke-others:
+    post:
+      tags: [users]
+      summary: Déconnecte les autres sessions
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/sessions/revoke-all:
+    post:
+      tags: [users]
+      summary: Déconnecte toutes les sessions sauf la courante
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/reading-history:
+    get:
+      tags: [bookmarks]
+      summary: Historique de lecture dédupliqué par article
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: days
+          in: query
+          schema: { type: integer, default: 14, minimum: 1, maximum: 30 }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessions, count]
+                properties:
+                  sessions:
+                    type: array
+                    items: { $ref: '#/components/schemas/ReadingHistoryItem' }
+                  count: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/highlights:
     get:
       tags: [bookmarks]
@@ -1165,60 +1534,6 @@ paths:
                 properties:
                   preferences:
                     $ref: '#/components/schemas/NotificationPreferences'
-  /v1/notifications/media-invite:
-    post:
-      tags: [notifications]
-      summary: Notif invitation média
-      security:
-        - jwtAuth: []
-        - apiKeyAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [recipientId, publicationId]
-              properties:
-                recipientId: { type: string }
-                publicationId: { type: string }
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    example: true
-  /v1/notifications/media-member-joined:
-    post:
-      tags: [notifications]
-      summary: Notif membre rejoint
-      security:
-        - jwtAuth: []
-        - apiKeyAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [recipientId, publicationId]
-              properties:
-                recipientId: { type: string }
-                publicationId: { type: string }
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    example: true
   /search/articles:
     get:
       tags: [search]
@@ -2597,3 +2912,91 @@ components:
         activeSubscribersCount: { type: integer }
         freeSubscribersCount: { type: integer }
         conversionRatePercent: { type: number }
+    ReaderProfile:
+      type: object
+      required: [id, email, role, walletBalanceCents, hasCompletedOnboarding, isCertified, advancedSettingsMode, createdAt, followsCount, mutedWordsCount]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        name: { type: string, nullable: true }
+        username: { type: string, nullable: true }
+        logoUrl: { type: string, nullable: true }
+        onboardingText: { type: string, nullable: true }
+        pronouns: { type: string, nullable: true }
+        role: { type: string }
+        walletBalanceCents: { type: integer }
+        hasCompletedOnboarding: { type: boolean }
+        isCertified: { type: boolean }
+        advancedSettingsMode: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        followsCount: { type: integer }
+        mutedWordsCount: { type: integer }
+    ReaderProfileUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        username: { type: string }
+        onboardingText: { type: string, nullable: true }
+        logoUrl: { type: string, nullable: true }
+        pronouns: { type: string, nullable: true }
+    SocialControlUser:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+        username: { type: string, nullable: true }
+        name: { type: string, nullable: true }
+        logoUrl: { type: string, nullable: true }
+    AccountSession:
+      type: object
+      required: [id, clientId, scopes, createdAt, expiresAt, current]
+      properties:
+        id: { type: string }
+        clientId: { type: string }
+        scopes:
+          type: array
+          items: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time }
+        current: { type: boolean }
+    DeletionRequest:
+      type: object
+      required: [id, status, requestedAt]
+      properties:
+        id: { type: string }
+        status: { type: string }
+        requestedAt: { type: string, format: date-time }
+    ReadingHistoryPublisher:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        slug: { type: string }
+        subdomain: { type: string, nullable: true }
+    ReadingHistoryArticle:
+      type: object
+      required: [id, title, slug, readingTime, createdAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        slug: { type: string }
+        imageUrl: { type: string, nullable: true }
+        readingTime: { type: integer }
+        createdAt: { type: string, format: date-time }
+        publisher:
+          oneOf:
+            - { $ref: '#/components/schemas/ReadingHistoryPublisher' }
+            - { type: 'null' }
+    ReadingHistoryItem:
+      type: object
+      required: [id, source, status, scrollDepth, dwellSeconds, createdAt, article]
+      properties:
+        id: { type: string }
+        source: { type: string }
+        status: { type: string }
+        scrollDepth: { type: number }
+        dwellSeconds: { type: integer }
+        createdAt: { type: string, format: date-time }
+        article: { $ref: '#/components/schemas/ReadingHistoryArticle' }
