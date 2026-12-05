@@ -222,7 +222,9 @@ func (h *Handler) apiArticleCreate(w http.ResponseWriter, r *http.Request) {
 			response.BadRequest(w, "scheduledAt doit être au format ISO 8601 (RFC3339)")
 			return
 		}
-		scheduledTime = sql.NullTime{Time: t, Valid: true}
+		// La colonne est un TIMESTAMP sans fuseau : on y stocke l'instant UTC,
+		// jamais l'heure locale de l'offset fourni par le client.
+		scheduledTime = sql.NullTime{Time: t.UTC(), Valid: true}
 		status = "SCHEDULED"
 	} else if in.Published && strings.TrimSpace(in.Content) != "" {
 		status = "PUBLISHED"
@@ -674,7 +676,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			}
 			if _, err := db.Exec(r.Context(),
 				`UPDATE "Article" SET "scheduledAt" = $2, status = 'SCHEDULED', published = false, "updatedAt" = now() WHERE id = $1`,
-				id, t); err != nil {
+				id, t.UTC()); err != nil {
 				log.Printf("[creator] set scheduledAt: %v", err)
 				response.Internal(w)
 				return

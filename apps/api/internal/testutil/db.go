@@ -10,6 +10,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -81,6 +82,10 @@ func startDatabase(ctx context.Context) (*pgxpool.Pool, error) {
 		if err := validateTestDatabaseURL(url); err != nil {
 			return nil, err
 		}
+		url, err := withUTCTimezone(url)
+		if err != nil {
+			return nil, err
+		}
 		if err := resetSchemaIfRequested(url); err != nil {
 			return nil, err
 		}
@@ -112,6 +117,11 @@ func startDatabase(ctx context.Context) (*pgxpool.Pool, error) {
 		stopContainer()
 		return nil, fmt.Errorf("connection string: %w", err)
 	}
+	url, err = withUTCTimezone(url)
+	if err != nil {
+		stopContainer()
+		return nil, err
+	}
 	if err := applyMigrations(url); err != nil {
 		stopContainer()
 		return nil, err
@@ -125,6 +135,29 @@ func startDatabase(ctx context.Context) (*pgxpool.Pool, error) {
 	stopOnce := sync.OnceFunc(stopContainer)
 	tcStop = append(tcStop, func() { stopOnce() })
 	return p, nil
+}
+
+// withUTCTimezone fixe la session PostgreSQL en UTC. Les colonnes
+// temporelles applicatives sont des TIMESTAMP(3) sans fuseau qui stockent des
+// instants UTC ; sans ce réglage, `now()` est interprété dans le fuseau du
+// serveur et une publication programmée peut être vue comme due en avance.
+// Fonction pure, testée sans base.
+func withUTCTimezone(rawURL string) (string, error) {
+	if _, err := pgxpool.ParseConfig(rawURL); err != nil {
+		return "", fmt.Errorf("URL base de test invalide: %w", err)
+	}
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return "", fmt.Errorf("URL base de test invalide: %w", err)
+	}
+	// DSN mot-clé libpq (host=… dbname=…) : on ajoute le paramètre tel quel.
+	if u.Scheme == "" {
+		return rawURL + " timezone=UTC", nil
+	}
+	q := u.Query()
+	q.Set("timezone", "UTC")
+	u.RawQuery = q.Encode()
+	return u.String(), nil
 }
 
 // validateTestDatabaseURL refuse les bases qui ne sont pas explicitement des
@@ -229,6 +262,8 @@ func connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("parse base de test: %w", err)
 	}
 	cfg.MaxConns = 4
+	// Même fuseau que l'application : les TIMESTAMP stockent des instants UTC.
+	cfg.ConnConfig.RuntimeParams["timezone"] = "UTC"
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("creation pool: %w", err)

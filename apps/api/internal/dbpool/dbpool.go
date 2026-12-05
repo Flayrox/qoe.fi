@@ -12,6 +12,29 @@ import (
 
 // New crée et valide un pool pgx calibré pour un VPS.
 func New(ctx context.Context, url string, poolSize int32) (*pgxpool.Pool, error) {
+	cfg, err := newConfig(url, poolSize)
+	if err != nil {
+		return nil, err
+	}
+
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return nil, fmt.Errorf("create pool: %w", err)
+	}
+
+	pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if err := pool.Ping(pingCtx); err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("ping postgres: %w", err)
+	}
+
+	return pool, nil
+}
+
+// newConfig construit la configuration du pool. Séparé de New pour être
+// vérifiable sans base (fuseau de session, timeouts, mode PgBouncer).
+func newConfig(url string, poolSize int32) (*pgxpool.Config, error) {
 	if url == "" {
 		return nil, fmt.Errorf("DATABASE_URL est vide")
 	}
@@ -34,6 +57,14 @@ func New(ctx context.Context, url string, poolSize int32) (*pgxpool.Pool, error)
 	// pgxpool gère le health check ; on calibre aussi les timeouts.
 	cfg.ConnConfig.ConnectTimeout = 10 * time.Second
 
+	// Les colonnes temporelles applicatives sont des TIMESTAMP(3) sans fuseau
+	// qui stockent des instants UTC, alors que `now()` rend un timestamptz
+	// interprété dans le fuseau de session. Sans session UTC, un article
+	// programmé à +1 h UTC paraît dû en Europe/Paris (UTC+1) et le
+	// planificateur le publie jusqu'à une heure en avance. `timezone` est un
+	// paramètre de démarrage accepté par PgBouncer (mode transaction).
+	cfg.ConnConfig.RuntimeParams["timezone"] = "UTC"
+
 	// Compatibilité PgBouncer / Supabase transaction pooler :
 	// Désactive le cache de prepared statements nommés ("stmtcache_...") qui échoue
 	// en mode transaction (SQLSTATE 26000).
@@ -51,17 +82,5 @@ func New(ctx context.Context, url string, poolSize int32) (*pgxpool.Pool, error)
 		return nil
 	}
 
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		return nil, fmt.Errorf("create pool: %w", err)
-	}
-
-	pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	if err := pool.Ping(pingCtx); err != nil {
-		pool.Close()
-		return nil, fmt.Errorf("ping postgres: %w", err)
-	}
-
-	return pool, nil
+	return cfg, nil
 }

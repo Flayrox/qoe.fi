@@ -197,7 +197,7 @@ func (s *Service) CreateFull(ctx context.Context, authorID string, in CreateFull
 
 	scheduledAt := pgtype.Timestamp{}
 	if in.ScheduledAt != nil {
-		scheduledAt = pgtype.Timestamp{Time: *in.ScheduledAt, Valid: true}
+		scheduledAt = pgtype.Timestamp{Time: in.ScheduledAt.UTC(), Valid: true}
 	}
 	triggerWarning := pgtype.Text{}
 	if in.TriggerWarning != nil && *in.TriggerWarning != "" {

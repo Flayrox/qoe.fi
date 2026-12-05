@@ -10,6 +10,22 @@ import (
 	"time"
 )
 
+// TestParseScheduledAt_NormalizesToUTC — un offset client (+02:00) doit être
+// converti en instant UTC avant stockage : la colonne TIMESTAMP ne porte pas de
+// fuseau et pgx conserve l'heure murale, pas l'instant.
+func TestParseScheduledAt_NormalizesToUTC(t *testing.T) {
+	got, err := parseScheduledAt("2026-12-07T10:00:00+02:00")
+	if err != nil {
+		t.Fatalf("parseScheduledAt: %v", err)
+	}
+	if got.Location() != time.UTC {
+		t.Fatalf("location = %v, want UTC", got.Location())
+	}
+	if want := time.Date(2026, 12, 7, 8, 0, 0, 0, time.UTC); !got.Equal(want) {
+		t.Fatalf("scheduledAt = %v, want %v", got, want)
+	}
+}
+
 func articleState(t *testing.T, ctx context.Context, id string) (status string, published bool, scheduledAt *time.Time) {
 	t.Helper()
 	var statusRaw string

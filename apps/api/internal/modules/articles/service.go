@@ -1078,7 +1078,7 @@ func (s *Service) Update(ctx context.Context, articleID, userID string, in Updat
 			effectiveStatus = "SCHEDULED"
 			effectivePublished = false
 		}
-		scheduledAt = pgtype.Timestamp{Time: *in.ScheduledAt, Valid: true}
+		scheduledAt = pgtype.Timestamp{Time: in.ScheduledAt.UTC(), Valid: true}
 	}
 
 	finalSlug := s.uniqueSlug(ctx, row.PublisherId, articleID, in.Slug)

@@ -32,7 +32,7 @@ func (s *Service) SetStatus(ctx context.Context, articleID, userID, status strin
 	}
 	newScheduledAt := row.ScheduledAt
 	if scheduledAt != nil && !scheduledAt.IsZero() {
-		newScheduledAt = pgtype.Timestamp{Time: *scheduledAt, Valid: true}
+		newScheduledAt = pgtype.Timestamp{Time: scheduledAt.UTC(), Valid: true}
 	}
 	if _, err := s.q.SetArticleStatus(ctx, db.SetArticleStatusParams{
 		ID: articleID, Status: status, Published: published, ScheduledAt: newScheduledAt,
@@ -172,7 +172,7 @@ func (s *Service) Schedule(ctx context.Context, articleID, userID string, schedu
 	}
 	if _, err := s.q.SetArticleStatus(ctx, db.SetArticleStatusParams{
 		ID: articleID, Status: "SCHEDULED", Published: false,
-		ScheduledAt: pgtype.Timestamp{Time: *scheduledAt, Valid: true},
+		ScheduledAt: pgtype.Timestamp{Time: scheduledAt.UTC(), Valid: true},
 	}); err != nil {
 		return err
 	}

@@ -59,6 +59,11 @@ le 2026-11-23 ; R49 → L40.
   dans la liste **et** la recherche ; `TestEffectiveSlugsByArticle_OneQueryForWholePage` compte la
   requête (3 articles = 1 requête). R215 reste ouvert : une panne de `ArticleSlug` retombe toujours
   sur le slug principal (décision produit).
+- **Fuseau DB (2026-12-05)** : les sessions applicatives (`dbpool`) et de test sont épinglées
+  `timezone=UTC`, et les écritures `scheduledAt` normalisent l'instant en UTC. Sans cela, un article
+  programmé à +1 h UTC était publié immédiatement en Europe/Paris (le worker comparait un TIMESTAMP
+  UTC à `now()` local) ; `TestRunScheduledPublisherOnce_PublishesDueOnly` et
+  `TestPoolSessionUsesUTC` verrouillent le comportement.
 - **Contrat OpenAPI (2026-12-05)** : 0 erreur et 0 avertissement mécanique sur les deux specs
   (licence, serveur, tags décrits, réponse 4XX générique sur chaque opération, `nullable`).
   Restent 8 avertissements `no-ambiguous-paths` (3 app, 5 créateurs) : les corriger exige de

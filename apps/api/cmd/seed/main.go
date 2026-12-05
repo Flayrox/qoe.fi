@@ -35,7 +35,13 @@ func main() {
 		log.Fatal("DATABASE_URL non définie (ex: postgresql://user:pass@host:5432/db)")
 	}
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, dsn)
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		log.Fatalf("connexion: %v", err)
+	}
+	// Même fuseau que l'application : les TIMESTAMP stockent des instants UTC.
+	cfg.ConnConfig.RuntimeParams["timezone"] = "UTC"
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		log.Fatalf("connexion: %v", err)
 	}

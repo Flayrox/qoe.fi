@@ -309,6 +309,9 @@ func newTestDatabaseAt(t *testing.T, version int64) *testDatabase {
 		t.Fatalf("parse de l'URL de test: %v", err)
 	}
 	cfg.MaxConns = 4
+	// Même session UTC que l'application (dbpool) : les colonnes temporelles
+	// sont des TIMESTAMP sans fuseau stockant des instants UTC.
+	cfg.ConnConfig.RuntimeParams["timezone"] = "UTC"
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

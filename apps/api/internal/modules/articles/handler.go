@@ -1185,6 +1185,8 @@ func parseScheduledAt(raw string) (*time.Time, error) {
 	if err != nil {
 		return nil, errors.New("scheduledAt invalide (format RFC3339 attendu)")
 	}
+	// La colonne TIMESTAMP ne porte aucun fuseau : on y stocke l'instant UTC.
+	t = t.UTC()
 	return &t, nil
 }
 

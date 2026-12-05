@@ -79,7 +79,7 @@ func timestampPtr(t *time.Time) pgtype.Timestamp {
 	if t == nil || t.IsZero() {
 		return pgtype.Timestamp{}
 	}
-	return pgtype.Timestamp{Time: *t, Valid: true}
+	return pgtype.Timestamp{Time: t.UTC(), Valid: true}
 }
 
 func stringPtrVal(p *string) string {

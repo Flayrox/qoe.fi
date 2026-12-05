@@ -41,3 +41,25 @@ func TestNew_EmptyPoolSizeOrDefault(t *testing.T) {
 		t.Fatalf("DSN valide ne doit pas échouer au parse: %v", err)
 	}
 }
+
+func TestNewConfig_PinsSessionToUTC(t *testing.T) {
+	cfg, err := newConfig("postgresql://qoe:secret@127.0.0.1:5432/qoe?sslmode=disable", 4)
+	if err != nil {
+		t.Fatalf("newConfig: %v", err)
+	}
+	if got := cfg.ConnConfig.RuntimeParams["timezone"]; got != "UTC" {
+		t.Fatalf("timezone de session = %q, want UTC", got)
+	}
+	if cfg.MaxConns != 4 {
+		t.Fatalf("MaxConns = %d, want 4", cfg.MaxConns)
+	}
+	if cfg.ConnConfig.StatementCacheCapacity != 0 {
+		t.Fatalf("StatementCacheCapacity = %d, want 0 (PgBouncer)", cfg.ConnConfig.StatementCacheCapacity)
+	}
+}
+
+func TestNewConfig_RejectsEmptyURL(t *testing.T) {
+	if _, err := newConfig("", 4); err == nil {
+		t.Fatal("newConfig(\"\") doit refuser une URL vide")
+	}
+}

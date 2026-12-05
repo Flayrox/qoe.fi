@@ -1,6 +1,11 @@
 package testutil
 
-import "testing"
+import (
+	"context"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
 
 func TestValidateTestDatabaseURL(t *testing.T) {
 	tests := []struct {
@@ -40,5 +45,36 @@ func TestValidateTestDatabaseURL(t *testing.T) {
 				t.Fatalf("validateTestDatabaseURL() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestWithUTCTimezone(t *testing.T) {
+	got, err := withUTCTimezone("postgresql://qoe:qoe@127.0.0.1:55432/qoe_test?sslmode=disable")
+	if err != nil {
+		t.Fatalf("withUTCTimezone: %v", err)
+	}
+	cfg, err := pgxpool.ParseConfig(got)
+	if err != nil {
+		t.Fatalf("parse du résultat: %v", err)
+	}
+	if cfg.ConnConfig.RuntimeParams["timezone"] != "UTC" {
+		t.Fatalf("timezone = %q, want UTC", cfg.ConnConfig.RuntimeParams["timezone"])
+	}
+	if cfg.ConnConfig.Database != "qoe_test" {
+		t.Fatalf("base = %q, want qoe_test", cfg.ConnConfig.Database)
+	}
+}
+
+// TestPoolSessionUsesUTC prouve que le harnais de test parle à PostgreSQL dans
+// le même fuseau que l'application : sans cela, un article programmé à +1 h
+// UTC est publié en avance en Europe/Paris (défaut F-scheduled-publisher).
+func TestPoolSessionUsesUTC(t *testing.T) {
+	p := MustPool(t)
+	var tz string
+	if err := p.QueryRow(context.Background(), "SHOW TimeZone").Scan(&tz); err != nil {
+		t.Fatalf("SHOW TimeZone: %v", err)
+	}
+	if tz != "UTC" {
+		t.Fatalf("TimeZone de session = %q, want UTC", tz)
 	}
 }
