@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/hibiken/asynq"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/middleware"
@@ -20,7 +21,10 @@ import (
 )
 
 type Handler struct {
-	pool       pooler
+	pool pooler
+	// begin ouvre une transaction (nil sur les faux pools de test : le PATCH
+	// retombe alors sur des écritures directes, comme avant).
+	begin      func(context.Context) (pgx.Tx, error)
 	q          ServiceQuerier
 	umami      *umami.Client
 	defaultWeb string
@@ -86,7 +90,11 @@ func (h *Handler) apiBurstLimiter(bucket string, max int) func(http.Handler) htt
 }
 
 func NewHandler(pool *pgxpool.Pool, umamiCli *umami.Client, defaultWebsiteID string) *Handler {
-	return &Handler{pool: pool, q: db.New(pool), umami: umamiCli, defaultWeb: defaultWebsiteID}
+	h := &Handler{pool: pool, q: db.New(pool), umami: umamiCli, defaultWeb: defaultWebsiteID}
+	if pool != nil {
+		h.begin = pool.Begin
+	}
+	return h
 }
 
 // RegisterAPIKey — routes créateur authentifiées par clé API (qoe_live_…).

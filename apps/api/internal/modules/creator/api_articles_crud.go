@@ -450,6 +450,26 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Toutes les écritures passent par une transaction : un PATCH refusé en
+	// cours de route (tag invalide, visibilité d'un article publié, catégorie
+	// étrangère…) ne laisse pas l'article à moitié modifié. Sur un faux pool
+	// de test, `begin` est nil et les écritures restent directes.
+	var tx pgx.Tx
+	db := h.pool
+	if h.begin != nil {
+		var err error
+		tx, err = h.begin(r.Context())
+		if err != nil {
+			log.Printf("[creator] update begin: %v", err)
+			response.Internal(w)
+			return
+		}
+		defer func() { _ = tx.Rollback(context.Background()) }()
+		db = tx
+	}
+	needsReanchor := false
+	publishedNow := false
+
 	// Titre.
 	if in.Title != nil && strings.TrimSpace(*in.Title) != "" {
 		title, terr := antispam.SanitizeAndValidateText(*in.Title, 1, 300, antispam.TextOptions{CheckXSS: true})
@@ -457,7 +477,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			response.BadRequest(w, terr.Error())
 			return
 		}
-		if _, err := h.pool.Exec(r.Context(),
+		if _, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET title = $2, "updatedAt" = now() WHERE id = $1`,
 			id, title); err != nil {
 			log.Printf("[creator] update title: %v", err)
@@ -468,7 +488,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			var oldSlug, status string
 			var published bool
 			var shortCode sql.NullString
-			if err := h.pool.QueryRow(r.Context(),
+			if err := db.QueryRow(r.Context(),
 				`SELECT slug, published, status, "shortCode" FROM "Article" WHERE id = $1`, id).
 				Scan(&oldSlug, &published, &status, &shortCode); err != nil {
 				log.Printf("[creator] regen slug read: %v", err)
@@ -492,7 +512,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			if newSlug != oldSlug && oldSlug != "" {
 				wasPublished := published || status == "PUBLISHED"
 				if !wasPublished {
-					if err := h.pool.QueryRow(r.Context(),
+					if err := db.QueryRow(r.Context(),
 						`SELECT EXISTS(SELECT 1 FROM "ArticleSnapshot" WHERE "articleId" = $1 AND reason = 'PUBLISHED')`,
 						id).Scan(&wasPublished); err != nil {
 						log.Printf("[creator] regen slug snapshot: %v", err)
@@ -501,7 +521,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 				if wasPublished {
-					if _, err := h.pool.Exec(r.Context(),
+					if _, err := db.Exec(r.Context(),
 						`INSERT INTO "ArticleSlugHistory" (id, "articleId", slug) VALUES (gen_random_uuid()::text, $1, $2) ON CONFLICT (slug) DO NOTHING`,
 						id, oldSlug); err != nil {
 						log.Printf("[creator] regen slug history: %v", err)
@@ -510,7 +530,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 			}
-			if _, err := h.pool.Exec(r.Context(),
+			if _, err := db.Exec(r.Context(),
 				`UPDATE "Article" SET slug = $2, "updatedAt" = now() WHERE id = $1`, id, newSlug); err != nil {
 				log.Printf("[creator] regen slug write: %v", err)
 				response.Internal(w)
@@ -534,7 +554,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		normalized := articles.NormalizeContent(cleanContent, format)
-		if _, err := h.pool.Exec(r.Context(),
+		if _, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET content = $2, "readingTime" = $3, "updatedAt" = now() WHERE id = $1`,
 			id, normalized, readingTimeFromHTML(normalized)); err != nil {
 			log.Printf("[creator] update content: %v", err)
@@ -542,8 +562,8 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		// Le contenu a changé → les offsets canoniques des surlignages peuvent
-		// être périmés : passe de ré-ancrage (jamais bloquante).
-		anchors.ReanchorArticle(r.Context(), h.pool, id)
+		// être périmés : passe de ré-ancrage après le commit (jamais bloquante).
+		needsReanchor = true
 	}
 	// Image de couverture, SEO & paramètres de discussion/téléchargement.
 	if in.ImageURL != nil {
@@ -551,7 +571,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			response.BadRequest(w, "imageUrl invalide (http://, https:// ou chemin relatif attendu)")
 			return
 		}
-		if _, err := h.pool.Exec(r.Context(),
+		if _, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET "imageUrl" = NULLIF($2,''), "updatedAt" = now() WHERE id = $1`,
 			id, strings.TrimSpace(*in.ImageURL)); err != nil {
 			log.Printf("[creator] update imageUrl: %v", err)
@@ -565,7 +585,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			response.BadRequest(w, serr.Error())
 			return
 		}
-		if _, err := h.pool.Exec(r.Context(),
+		if _, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET "seoTitle" = NULLIF($2,''), "updatedAt" = now() WHERE id = $1`,
 			id, strings.TrimSpace(cleanSEO)); err != nil {
 			log.Printf("[creator] update seoTitle: %v", err)
@@ -579,7 +599,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			response.BadRequest(w, derr.Error())
 			return
 		}
-		if _, err := h.pool.Exec(r.Context(),
+		if _, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET "seoDescription" = NULLIF($2,''), "updatedAt" = now() WHERE id = $1`,
 			id, strings.TrimSpace(cleanDesc)); err != nil {
 			log.Printf("[creator] update seoDescription: %v", err)
@@ -588,7 +608,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if in.AllowComments != nil {
-		if _, err := h.pool.Exec(r.Context(),
+		if _, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET "allowComments" = $2, "updatedAt" = now() WHERE id = $1`,
 			id, *in.AllowComments); err != nil {
 			log.Printf("[creator] update allowComments: %v", err)
@@ -597,7 +617,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if in.AllowPublicAnnotations != nil {
-		if _, err := h.pool.Exec(r.Context(),
+		if _, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET "allowPublicAnnotations" = $2, "updatedAt" = now() WHERE id = $1`,
 			id, *in.AllowPublicAnnotations); err != nil {
 			log.Printf("[creator] update allowPublicAnnotations: %v", err)
@@ -606,7 +626,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if in.AllowDownload != nil {
-		if _, err := h.pool.Exec(r.Context(),
+		if _, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET "allowDownload" = $2, "updatedAt" = now() WHERE id = $1`,
 			id, *in.AllowDownload); err != nil {
 			log.Printf("[creator] update allowDownload: %v", err)
@@ -621,7 +641,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		isPrem := *in.Visibility == "PAID_SUBSCRIBERS" || *in.Visibility == "TIER_SPECIFIC"
-		tag, err := h.pool.Exec(r.Context(),
+		tag, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET visibility = $2, "isPremium" = $3, "updatedAt" = now() WHERE id = $1 AND status <> 'PUBLISHED'`,
 			id, *in.Visibility, isPrem)
 		if err != nil {
@@ -639,7 +659,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 	// Programmation (scheduledAt).
 	if in.ScheduledAt != nil {
 		if strings.TrimSpace(*in.ScheduledAt) == "" {
-			if _, err := h.pool.Exec(r.Context(),
+			if _, err := db.Exec(r.Context(),
 				`UPDATE "Article" SET "scheduledAt" = NULL, "updatedAt" = now() WHERE id = $1 AND status = 'SCHEDULED'`,
 				id); err != nil {
 				log.Printf("[creator] clear scheduledAt: %v", err)
@@ -652,7 +672,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 				response.BadRequest(w, "scheduledAt doit être au format ISO 8601 (RFC3339)")
 				return
 			}
-			if _, err := h.pool.Exec(r.Context(),
+			if _, err := db.Exec(r.Context(),
 				`UPDATE "Article" SET "scheduledAt" = $2, status = 'SCHEDULED', published = false, "updatedAt" = now() WHERE id = $1`,
 				id, t); err != nil {
 				log.Printf("[creator] set scheduledAt: %v", err)
@@ -669,19 +689,19 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 			// publication de l'article, pas à celle de la clé (un auteur peut
 			// écrire pour un média dont la clé n'est pas la sienne).
 			var articlePublisherID string
-			if err := h.pool.QueryRow(r.Context(),
+			if err := db.QueryRow(r.Context(),
 				`SELECT "publisherId" FROM "Article" WHERE id = $1`, id).Scan(&articlePublisherID); err != nil {
 				response.NotFound(w, "Article introuvable")
 				return
 			}
-			if err := h.pool.QueryRow(r.Context(),
+			if err := db.QueryRow(r.Context(),
 				`SELECT id FROM "Category" WHERE (id = $1 OR slug = $1) AND "publisherId" = $2`,
 				*in.CategoryID, articlePublisherID).Scan(&catID); err != nil {
 				response.BadRequest(w, "categoryId inconnue pour cette publication")
 				return
 			}
 		}
-		if _, err := h.pool.Exec(r.Context(),
+		if _, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET "categoryId" = NULLIF($2,''), "updatedAt" = now() WHERE id = $1`,
 			id, catID.String); err != nil {
 			log.Printf("[creator] update category: %v", err)
@@ -699,7 +719,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 		if tags == nil || len(tags) == 0 {
 			tags = []string{}
 		}
-		if _, err := h.pool.Exec(r.Context(),
+		if _, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET "semanticTags" = $2, "updatedAt" = now() WHERE id = $1`,
 			id, tags); err != nil {
 			log.Printf("[creator] update tags: %v", err)
@@ -713,7 +733,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 		if *in.IsPremium {
 			vis = "PAID_SUBSCRIBERS"
 		}
-		tag, err := h.pool.Exec(r.Context(),
+		tag, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET "isPremium" = $2, visibility = $3, "updatedAt" = now() WHERE id = $1 AND status <> 'PUBLISHED'`,
 			id, *in.IsPremium, vis)
 		if err != nil {
@@ -729,7 +749,7 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 	// Publication / dépublication.
 	if in.Publish != nil {
 		if *in.Publish {
-			tag, err := h.pool.Exec(r.Context(),
+			tag, err := db.Exec(r.Context(),
 				`UPDATE "Article" SET published = true, status = 'PUBLISHED', "updatedAt" = now()
 				 WHERE id = $1 AND COALESCE(content,'') <> ''`, id)
 			if err != nil {
@@ -743,12 +763,12 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 				response.Error(w, http.StatusConflict, "Impossible de publier un article vide")
 				return
 			}
-			// Publication → dernière passe de ré-ancrage avant exposition + les
+			// Publication → dernière passe de ré-ancrage après le commit + les
 			// annotations officielles du studio deviennent des entités ancrées
 			// (l'auteur est lu en base — correct en co-écriture).
-			anchors.ReanchorArticle(r.Context(), h.pool, id)
-			anchors.SyncOfficialMarks(r.Context(), h.pool, id)
-		} else if _, err := h.pool.Exec(r.Context(),
+			needsReanchor = true
+			publishedNow = true
+		} else if _, err := db.Exec(r.Context(),
 			`UPDATE "Article" SET published = false, status = 'DRAFT', "updatedAt" = now() WHERE id = $1`,
 			id); err != nil {
 			log.Printf("[creator] unpublish: %v", err)
@@ -757,6 +777,21 @@ func (h *Handler) apiArticleUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if tx != nil {
+		if err := tx.Commit(r.Context()); err != nil {
+			log.Printf("[creator] update commit: %v", err)
+			response.Internal(w)
+			return
+		}
+	}
+	if needsReanchor {
+		// Après le commit : le ré-ancrage lit l'article réellement publié, pas
+		// la version encore non validée de la transaction.
+		anchors.ReanchorArticle(r.Context(), h.pool, id)
+	}
+	if publishedNow {
+		anchors.SyncOfficialMarks(r.Context(), h.pool, id)
+	}
 	if h.asynq != nil {
 		_ = queue.PublishSearchSync(h.asynq, queue.SearchSyncPayload{ArticleID: id, Action: "upsert"})
 	}

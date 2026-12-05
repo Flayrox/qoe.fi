@@ -8,8 +8,9 @@
 #
 # - Auth : clé API `qoe_live_*` (médias/créateurs, délivrée après revue) ;
 #          OAuth 2.0 (apps tierces — à construire) ; JWT Supabase (app mobile).
-#          Les opérations `/v1/creator/*` sont servies par clé API uniquement :
-#          un JWT y est refusé (surface par clé, hors session de l'app).
+#          Les 18 opérations `/v1/creator/*` documentées ici sont servies par
+#          clé API uniquement (un JWT y est refusé) ; les routes de
+#          recommandations, montées en CombinedAuth, ne sont pas au contrat.
 # - Formats de contenu : markdown ET html (WordPress vs Ghost/Payload).
 # - Multi-médias : une clé API est liée à UNE publication (`publisherId` injecté
 #   par CombinedAuth). Un compte qui gère N médias utilise N clés — l'API n'a
@@ -37,7 +38,9 @@ info:
 
     Toute opération authentifiée par clé peut en outre renvoyer `429` (quota
     global par clé) ou `503` (vérification de la clé momentanément
-    indisponible), en plus des statuts listés sur chaque opération.
+    indisponible), en plus des statuts listés sur chaque opération. Un rejeu
+    simultané portant la même `Idempotency-Key` peut renvoyer `409` (requête
+    déjà en cours).
   contact:
     name: qoe.fi
     url: https://qoe.fi
