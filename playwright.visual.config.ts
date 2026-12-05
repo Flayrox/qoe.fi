@@ -74,6 +74,13 @@ export default defineConfig({
       HOSTNAME: '127.0.0.1',
       NEXT_TELEMETRY_DISABLED: '1',
       SKIP_ENV_VALIDATION: 'true',
+      // Le contexte navigateur est déjà en `Europe/Paris` (voir `use`), mais
+      // un runner Linux tourne en UTC : le serveur rendait « 09:12 » et le
+      // client « 10:12 », React régénérait l’arbre et l’overlay d’erreur de
+      // Next ajoutait un second `[role=dialog]` qui masquait les vrais
+      // overlays testés (4 échecs Linux sur 27). Le serveur de test suit donc
+      // le même fuseau que le navigateur, sur n’importe quelle machine.
+      TZ: 'Europe/Paris',
     },
   },
 
