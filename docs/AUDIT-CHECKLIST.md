@@ -59,6 +59,11 @@ le 2026-11-23 ; R49 → L40.
   dans la liste **et** la recherche ; `TestEffectiveSlugsByArticle_OneQueryForWholePage` compte la
   requête (3 articles = 1 requête). R215 reste ouvert : une panne de `ArticleSlug` retombe toujours
   sur le slug principal (décision produit).
+- **Contrat OpenAPI (2026-12-05)** : 0 erreur et 0 avertissement mécanique sur les deux specs
+  (licence, serveur, tags décrits, réponse 4XX générique sur chaque opération, `nullable`).
+  Restent 8 avertissements `no-ambiguous-paths` (3 app, 5 créateurs) : les corriger exige de
+  renommer ou restructurer des routes publiques — changement cassant, décision produit. R212–R215
+  restent ouverts pour la même raison.
 
 **La suite est produit** : `docs/PRODUCT-ROADMAP.md`, à relire avec les journaux L42→L50.
 

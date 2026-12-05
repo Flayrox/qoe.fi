@@ -44,11 +44,16 @@ info:
   contact:
     name: qoe.fi
     url: https://qoe.fi
+  license:
+    name: Propriétaire — tous droits réservés
+    url: https://qoe.fi/mentions-legales
 servers:
-  - url: https://api.qoe.fi
-    description: Production (backend Go)
-  - url: http://localhost:8080
-    description: Développement local
+  - url: https://{host}
+    description: API qoe.fi (hôte surchargeable en développement)
+    variables:
+      host:
+        default: api.qoe.fi
+        description: api.qoe.fi en production, localhost:8080 en développement local
 tags:
   - name: articles
     description: CRUD + workflow éditorial des articles
@@ -506,6 +511,7 @@ paths:
                   canReview: { type: boolean }
                   role: { type: [string, 'null'] }
                   workspaceName: { type: string }
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/articles/{id}/review:
     post:
       tags: [articles]
@@ -563,6 +569,7 @@ paths:
                         title: { type: string }
                         slug: { type: string }
                         score: { type: number }
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/articles/{id}/comments:
     get:
       tags: [articles]
@@ -597,6 +604,7 @@ paths:
                   nextCursor: { type: string }
                   hasMore: { type: boolean }
                   totalCount: { type: integer }
+        '4XX': { $ref: '#/components/responses/ClientError' }
     post:
       tags: [articles]
       operationId: createComment
@@ -622,6 +630,7 @@ paths:
           content:
             application/json:
               schema: { type: object }
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/articles/comments/{commentId}:
     delete:
       tags: [articles]
@@ -641,6 +650,7 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean, example: true }
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/analytics/financial:
     get:
       tags: [analytics]
@@ -666,6 +676,7 @@ paths:
                   activeSubscribersCount: { type: integer }
                   freeSubscribersCount: { type: integer }
                   conversionRatePercent: { type: number }
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/analytics/audience:
     get:
       tags: [analytics]
@@ -688,6 +699,7 @@ paths:
                   total: { type: integer }
                   active: { type: integer }
                   premium: { type: integer }
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/analytics/top-content:
     get:
       tags: [analytics]
@@ -710,6 +722,7 @@ paths:
               schema:
                 type: array
                 items: { type: object }
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/analytics/stats:
     get:
       tags: [analytics]
@@ -784,6 +797,7 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/ArticleItem'
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/webhooks:
     get:
       tags: [webhooks]
@@ -808,6 +822,7 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/WebhookSubscription'
+        '4XX': { $ref: '#/components/responses/ClientError' }
     post:
       tags: [webhooks]
       operationId: createWebhookSubscription
@@ -833,6 +848,7 @@ paths:
                 properties:
                   data:
                     $ref: '#/components/schemas/WebhookSubscription'
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/webhooks/{id}:
     delete:
       tags: [webhooks]
@@ -859,6 +875,7 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean, example: true }
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/webhooks/{id}/toggle:
     post:
       tags: [webhooks]
@@ -886,6 +903,7 @@ paths:
                 properties:
                   success: { type: boolean, example: true }
                   active: { type: boolean }
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/webhooks/{id}/test:
     post:
       tags: [webhooks]
@@ -914,6 +932,7 @@ paths:
                   success: { type: boolean }
                   status: { type: integer }
                   response: { type: string }
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/webhooks/{id}/deliveries:
     get:
       tags: [webhooks]
@@ -946,6 +965,7 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/WebhookDelivery'
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/settings/subdomain/check:
     get:
       operationId: getSettingsSubdomainCheck
@@ -967,6 +987,7 @@ paths:
                 properties:
                   available: { type: boolean }
                   reason: { type: string }
+        '4XX': { $ref: '#/components/responses/ClientError' }
   /v1/settings/api-keys:
     post:
       tags: [webhooks]
@@ -1089,6 +1110,7 @@ paths:
                   features:
                     type: array
                     items: { type: string, example: custom-domain }
+        '4XX': { $ref: '#/components/responses/ClientError' }
 
   # ───────────────────────────────────────────────────────────────────
   # Surface servie par clé API — APIKeyAuth seul
@@ -1742,16 +1764,6 @@ components:
       type: http
       scheme: bearer
       description: JWT Supabase (app mobile)
-    oauth2: # ⚠️ à construire
-      type: oauth2
-      flows:
-        authorizationCode:
-          authorizationUrl: https://auth.qoe.fi/authorize
-          tokenUrl: https://auth.qoe.fi/token
-          scopes:
-            articles:read: Lire les articles
-            articles:write: Créer/modifier des articles
-            analytics:read: Lire les statistiques
   parameters:
     Limit:
       name: limit
@@ -1804,6 +1816,12 @@ components:
             $ref: '#/components/schemas/Error'
     InternalError:
       description: Erreur interne (message générique, détails en logs)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ClientError:
+      description: Erreur client générique (4XX, dont 429 quota par clé).
       content:
         application/json:
           schema:
