@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Plus, Trash2, X } from 'lucide-react';
+import { Globe, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
 import { ButtonGroup } from '@qoe/ui/button-group';
 import { CopyButton } from '@qoe/ui/copy-button';
@@ -180,7 +180,7 @@ export function ButtonSpecimen() {
       <Variant
         label="Icônes — une échelle, pas une classe"
         kind="candidat"
-        hint="`iconSize` lit ICON_SIZES (12, 14, 16, 20, 24 px) et dimensionne les SVG directs du bouton. Plus aucune classe `[&_svg]:size-*` au point d’appel : la taille d’icône reste une décision du contrat, et un logo enveloppé garde la sienne."
+        hint="`iconSize` lit ICON_SIZES (12, 14, 16, 20, 24 px) et dimensionne les SVG directs du bouton. Plus aucune classe `[&_svg]:size-*` sur un bouton au point d’appel : la taille d’icône reste une décision du contrat, et un logo enveloppé garde la sienne."
       >
         <div className="flex flex-wrap items-end gap-4">
           {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((size) => (
@@ -199,13 +199,19 @@ export function ButtonSpecimen() {
           <Button variant="solid" tone="brand" iconSize="md">
             <Plus /> Nouveau
           </Button>
+          <Button variant="outline" iconSize="xs">
+            <span className="inline-flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <Globe className="size-6" />
+            </span>
+            Logo intact
+          </Button>
         </div>
 
         <DefectList
           items={[
             '`iconSize` remplace les `[&_svg]:size-4` et les `size-5` collés sur chaque icône',
             'Le 14 px par défaut continue de vivre dans base.css, sous `:where()`',
-            'Une icône enveloppée (logo, motion.div) n’est jamais redimensionnée par le bouton',
+            'Une icône enveloppée (logo, motion.div) garde sa taille propre, même sous `iconSize` — le sélecteur reste `> svg`',
           ]}
         />
       </Variant>

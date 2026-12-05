@@ -81,6 +81,32 @@ describe('Button', () => {
     expect(button.className).toContain('aspect-square');
   });
 
+  it('applique iconSize aux SVG directs de l’enfant asChild (lien-bouton)', () => {
+    render(
+      <Button asChild iconSize="md">
+        <a href="#cible">
+          <svg />
+        </a>
+      </Button>
+    );
+    const link = screen.getByRole('link');
+
+    expect(link.getAttribute('href')).toBe('#cible');
+    expect(link.className).toContain('[&>svg]:size-4');
+  });
+
+  it('couvre le spinner de loading, qui est un SVG direct', () => {
+    render(
+      <Button loading iconSize="xs">
+        Charger
+      </Button>
+    );
+    const button = screen.getByRole('button');
+
+    expect(button.className).toContain('[&>svg]:size-3');
+    expect(button.firstElementChild?.tagName.toLowerCase()).toBe('svg');
+  });
+
   it('garde ICON_SLOT_SIZES aligné sur ICON_SIZES', () => {
     for (const size of Object.keys(ICON_SIZES) as Array<keyof typeof ICON_SIZES>) {
       expect(ICON_SLOT_SIZES[size]).toBe(`[&>svg]:${ICON_SIZES[size]}`);

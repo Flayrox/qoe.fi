@@ -217,6 +217,7 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
           <Button
             variant="ghost"
             size="xs"
+            iconSize="xs"
             onClick={() => void loadMore()}
             loading={loadingMore}
             className="mt-3 gap-1.5 rounded-lg border border-border px-3 py-1.5 font-medium! text-muted-foreground hover:bg-transparent hover:text-foreground [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
