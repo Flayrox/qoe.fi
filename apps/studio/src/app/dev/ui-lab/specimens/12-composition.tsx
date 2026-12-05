@@ -200,7 +200,7 @@ export function CompositionSpecimen() {
         >
           <span className="text-sm font-semibold tracking-tight">qoe.fi</span>
           <div className="flex items-center gap-2">
-            <ProfileHoverCard user={PEOPLE[0]} username={PEOPLE[0].username}>
+            <ProfileHoverCard user={PEOPLE[0]} username={PEOPLE[0].username} enrich={false}>
               <span className="flex items-center gap-2 rounded-full border border-border/50 bg-card py-1 pr-3 pl-1">
                 <SafeAvatar
                   id={PEOPLE[0].id}
@@ -214,7 +214,7 @@ export function CompositionSpecimen() {
               </span>
             </ProfileHoverCard>
 
-            <ProfileHoverCard user={PEOPLE[1]} username={PEOPLE[1].username}>
+            <ProfileHoverCard user={PEOPLE[1]} username={PEOPLE[1].username} enrich={false}>
               <SafeAvatar
                 id={PEOPLE[1].id}
                 src={PEOPLE[1].logoUrl}

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T12:31:55.827Z",
+  "generatedAt": "2026-12-05T12:37:45.933Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
@@ -1342,7 +1342,7 @@
         {
           "name": "ProfileHoverCard",
           "path": "packages/ui/src/social/ProfileHoverCard.tsx",
-          "lines": 542,
+          "lines": 544,
           "source": "ui",
           "usages": 13
         },

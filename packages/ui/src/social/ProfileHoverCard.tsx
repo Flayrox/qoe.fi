@@ -58,6 +58,13 @@ export interface ProfileHoverCardProps {
    * cela, un nom cliquable créait deux arrêts pour un seul geste.
    */
   triggerTabIndex?: number;
+  /**
+   * `false` : la surface fournit déjà le profil complet (nom, avatar, bio,
+   * compteurs) et aucun appel réseau ne doit décider de la visibilité de la
+   * carte. Utilisé par le UI Lab, qui n’a pas d’API.
+   * @default true
+   */
+  enrich?: boolean;
 }
 
 // ── In-Memory client cache for resolved profiles ────────────────────
@@ -100,6 +107,7 @@ export function ProfileHoverCard({
   sideOffset = 6,
   isBlocked: isBlockedProp = false,
   triggerTabIndex = 0,
+  enrich = true,
 }: ProfileHoverCardProps) {
   // Un id n'est pas un handle : sans pseudo public, la carte ne peut ni
   // s'ouvrir, ni suivre, ni naviguer vers un profil.
@@ -184,7 +192,7 @@ export function ProfileHoverCard({
   // Lazy fetch full details on open if counts/bio missing
   const handleOpenChange = useCallback(
     async (open: boolean) => {
-      if (!open || hasFetched || !cleanHandle) return;
+      if (!enrich || !open || hasFetched || !cleanHandle) return;
 
       const cacheKey = cleanHandle.toLowerCase();
       if (profileHoverCache.has(cacheKey)) {
@@ -245,12 +253,8 @@ export function ProfileHoverCard({
           setFollowingCount(resolvedData.followingCount);
           setArticlesCount(resolvedData.articlesCount);
         } else if (res && !res.ok && res.error?.code === 'NOT_FOUND') {
-          // Un profil déjà fourni par l'appelant reste affichable : fermer
-          // ferait dépendre la carte d'un appel réseau (UI Lab sans API).
-          if (!user?.name) {
-            setIsResolvedBlocked(true);
-            setIsOpen(false);
-          }
+          setIsResolvedBlocked(true);
+          setIsOpen(false);
         }
       } catch (err: unknown) {
         if (
@@ -259,14 +263,12 @@ export function ProfileHoverCard({
           'status' in err &&
           (err as { status: number }).status === 404
         ) {
-          if (!user?.name) {
-            setIsResolvedBlocked(true);
-            setIsOpen(false);
-          }
+          setIsResolvedBlocked(true);
+          setIsOpen(false);
         }
       }
     },
-    [cleanHandle, hasFetched, user?.id]
+    [cleanHandle, hasFetched, user?.id, enrich]
   );
 
   const handleClick = (e: React.MouseEvent) => {

@@ -10370,7 +10370,7 @@ pastilles 24×8 / 8×8. ZoomableLightbox : zoom et reset 16, fermeture 20,
 flèches 24. Lecteur audio : lecture 16, quatre boutons 14, jauge de vitesse 12,
 fermeture 16. Onboarding : check de sous-thème 12, icône de créateur 12, œil de
 mot masqué 12, check de langue 12 ; « Ajouter » et son champ à 32 px.
-| F898 | **La fiche de profil du Lab se refermait toute seule** : `ProfileHoverCard` fermait la carte sur `NOT_FOUND` ou un 404, même quand l’appelant avait fourni le profil complet. Sans API, le test visuel `composition` dépendait donc d’une course réseau (passait parfois, échouait 2/2 en isolation). | La fermeture n’a lieu que si aucun nom n’a été fourni (`user.name`) : un profil déjà connu reste affichable, l’enrichissement devient optionnel. | `composition` → 3/3 seul ; `e2e:visual` → **27/27**, trois exécutions consécutives ; `profile-hover-card` + `annotation-drawer` + `hover-card` → 38/38. |
+| F898 | **La fiche de profil du Lab se refermait toute seule** : `ProfileHoverCard` ferme la carte sur `NOT_FOUND` ou un 404 ; sans API, le test visuel `composition` dépendait donc d’une course réseau (échouait 2/2 en isolation). Une première correction (ne pas fermer si `user.name` existe) rendait interactive une identité supprimée. | Nouvelle prop `enrich={false}` (défaut `true`) : la surface fournit le profil complet et aucun appel ne décide de la visibilité ; les deux cartes du Lab l’utilisent. Le 404 garde sa sémantique — fermeture et identité statique — désormais testée. | `composition` → 3/3 seul ; `e2e:visual` → **27/27**, trois exécutions consécutives ; `profile-hover-card` → 13/13, dont `enrich={false}` (aucun appel) et `NOT_FOUND` (carte fermée). |
 
 **Preuves exécutées le 2026-12-05.**
 
@@ -10390,7 +10390,7 @@ playwright visual --grep boutons               → 2/2 (mesures 12/14/16/20/24,
   SVG direct 16, logo enveloppé 24)
 pnpm e2e:visual                               → 27/27, trois exécutions consécutives
 pnpm --filter @qoe/core vitest discover        → 8/8
-vitest profile-hover-card + drawer + hover     → 38/38
+vitest profile-hover-card                     → 13/13 (enrich, NOT_FOUND)
 pnpm ui:audit                                  → 17 métriques, aucun dépassement
   (importantOverrideFiles 79, sharedRawButtons 0 / 0)
 pnpm ui:catalog --check                        → 463 composants, 10 familles, signaux identiques
@@ -10406,9 +10406,10 @@ le client `http://localhost:15402/…`. Les deux cartes demandent désormais
 et à l’hydratation. L’overlay Next disparaît (`[data-nextjs-dialog]` → 0),
 `modales` et le tiroir passent, et les captures ont été régénérées sur ce
 serveur sain — le badge « 1 Issue » n’y est plus. `composition` refermait
-encore la fiche de profil sur un `NOT_FOUND` alors que l’appelant fournissait
-déjà la personne : elle ne se ferme plus dans ce cas (voir F898). `pnpm
-e2e:visual` → **27/27**, trois exécutions consécutives après ce correctif. Le dernier `IconButton asChild`
+encore la fiche de profil sur un `NOT_FOUND` faute d’API : le Lab la rend
+désormais avec `enrich={false}`, sans toucher à la sémantique 404 (voir
+F898). `pnpm e2e:visual` → **27/27**, trois exécutions consécutives après
+ce correctif. Le dernier `IconButton asChild`
 (`ArticleReaderDrawer`) est
 passé lui aussi à `iconSize` : `asChild` fusionne les classes sur l’enfant, donc
 `[&>svg]` cible le SVG direct du `<a>` — la surcharge locale a disparu. Les 17
@@ -10417,3 +10418,9 @@ primitives (badge, fil d’Ariane, encart, menu, champ, en-tête de section,
 statistique, frise) et 3 mentions de prose ou de test ; aucune ne vise un
 bouton. Le JSDoc de `iconSize` nomme les deux couplages : le spinner de
 `loading` suit la prop, et un SVG enveloppé garde sa taille.
+
+**Reste, nommé.** Pas de test unitaire de parité SSR pour `ArticleCard` et
+`QuotedArticleCard` — le garde est `e2e:visual` ; `e2e:visual` n’est pas dans
+la CI et ses références sont darwin-only ; les lightboxes, l’audio et
+l’onboarding n’ont pas de test permanent ; 8 points d’appel d’apps migrés ne
+sont pas rendus dans le Lab.

@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { ProfileHoverCard } from '../ProfileHoverCard';
 import { resolveProfileAction, toggleFollowCreatorHomeAction } from '@qoe/sdk/actions/feed';
@@ -56,6 +56,50 @@ describe('ProfileHoverCard — navigation', () => {
     fireEvent.click(screen.getByText('Camille'));
 
     expect(onOpenProfile).toHaveBeenCalledWith('camille');
+  });
+});
+
+describe('ProfileHoverCard — enrichissement', () => {
+  beforeEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    // clearAllMocks ne retire pas l’implémentation : sans ce reset, le
+    // NOT_FOUND de ce bloc fuirait dans les tests suivants.
+    vi.mocked(resolveProfileAction).mockReset();
+  });
+
+  it('n’appelle pas l’API quand `enrich={false}` (surface complète, ex. UI Lab)', () => {
+    render(
+      <ProfileHoverCard user={user} enrich={false}>
+        <span>Ouvrir Camille</span>
+      </ProfileHoverCard>
+    );
+
+    fireEvent.focus(screen.getByText('Ouvrir Camille'));
+
+    expect(document.querySelector('[data-profile-hover-content]')).not.toBeNull();
+    expect(resolveProfileAction).not.toHaveBeenCalled();
+  });
+
+  it('sur NOT_FOUND, ferme la carte — un profil supprimé ne redevient pas interactif', async () => {
+    vi.mocked(resolveProfileAction).mockResolvedValue({
+      ok: false,
+      error: { code: 'NOT_FOUND' },
+    } as never);
+
+    render(
+      <ProfileHoverCard user={user}>
+        <span>Ouvrir Camille</span>
+      </ProfileHoverCard>
+    );
+
+    fireEvent.focus(screen.getByText('Ouvrir Camille'));
+
+    await waitFor(() => expect(resolveProfileAction).toHaveBeenCalled());
+    await waitFor(() => expect(document.querySelector('[data-profile-hover-content]')).toBeNull());
   });
 });
 
