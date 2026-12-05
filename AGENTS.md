@@ -104,7 +104,7 @@ pnpm ui:catalog          # régénère le catalogue du UI lab
 - **On ne travaille sur `apps/mobile/**` que si l'utilisateur le demande explicitement**
   (un message qui nomme le mobile). Sinon : on saute, on note le défaut repéré dans la
   checklist mobile et on continue la feuille de route sur les lots web/Go.
-- **État au 2026-12-05** : lots clos (L01→L39, L41→L50) ; zones en pause : **Stage** et **L26
+- **État au 2026-12-05** : lots clos (L01→L25, L27→L39 ; L41→L50) ; zones en pause : **Stage** et **L26
   mobile** ; **L40** planifié (produit, `R49`). La frontière canonique est en tête de
   `docs/AUDIT-CHECKLIST.md` ; la suite est produit, pas architecture.
 - Un défaut mobile **mesuré** mais non corrigé reste listé avec sa raison (`reporté en fin de

@@ -118,7 +118,7 @@ colonne `rootArticleId` sert de marqueur. Ce down n'est sûr que pendant la fen�
 déploiement L41 — après, il supprimerait des commentaires légitimes (documenté dans le
 fichier de migration).
 
-## 4. Contrat de lecture — `FeedItem` (livré, L43/L44)
+## 4. Contrat de lecture — `FeedItem` (livré, L43 — complément du 2026-11-25)
 
 > État réel au 2026-11-25 : la projection `posts.FeedItem` (`{post, reply, reason, why}`)
 > et son miroir SDK sont livrés. `ToFeedItem` dérive le post effectif (repost pur → post
@@ -516,7 +516,8 @@ remplace le trigger par sa forme simplifiée.
 ### Reste réel au 2026-12-05
 
 Tout ce qui était listé ici est livré : contexte d'article dans les feeds (L44), `Interaction`
-(L45), `FeedItem` (L45), raison de tombstone dans `Thread()` (L45), compteur total, métriques
+(L45), `FeedItem` (L43, complément du 2026-11-25), raison de tombstone dans `Thread()` (L45),
+compteur total, métriques
 et NDCG (L47), filtre de langue à la récupération (L49), boost de classement (L50), et
 suppression d'`ArticleComment` (L48, migration `00109`).
 
@@ -622,7 +623,7 @@ Le DROP n'est pas encore possible : trois lecteurs subsistent, nommés —
 `DeleteArticleComment`/`GetArticleCommentAuthor` lisent `Post`. Séquence :
 (1) repointier la jointure notification sur `Post` ; (2) compter les
 commentaires par `Post."rootArticleId" IS NOT NULL` ; (3) retirer la table du
-seed ; (4) migration `00100` `DROP TABLE "ArticleComment"` + retrait du schéma
+seed ; (4) migration `00109` `DROP TABLE "ArticleComment"` + retrait du schéma
 sqlc, **après** confirmation que le déploiement de L41 est terminé (pendant un
 rolling deploy, d'anciens pods lisent encore la table).
 
