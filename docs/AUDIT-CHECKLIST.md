@@ -10361,6 +10361,7 @@ et le `h-10` de l’`Input` perdait face à `h-control-md`.
 | F893 | « Ajouter » (onboarding) : 36 px contre un champ de 32 px. `h-control-xl` n’existe pas (le bouton gardait `h-control-lg`) et l’`Input` en `h-10` rendait 32 px (`h-control-md` gagne la cascade).                                                    | `size="md"` (32 px), sans classe de hauteur ; `h-10` mort retiré de l’`Input` ; commentaire qui nomme la vraie cause.                                                                                                                                                                                                                                                  | Mesure : champ **32 px**, bouton **32 px**.                                                                                                                                                                                 |
 | F894 | Les tailles d’icônes n’étaient prouvées qu’en jsdom, qui ne mesure pas : aucune preuve des 12/14/16/20 px sur les trois surfaces.                                                                                                            | Mesures Playwright/Chromium à 1280×900, sur le DOM rendu, plus captures des trois surfaces et des quatre étapes d’onboarding.                                                                                                                                                                                                                                                                                                        | Tableau ci-dessous ; aucune erreur console.                                                                                                                                                                                 |
 | F895 | En retirant `[&_svg]:size-3!` du bouton « Afficher plus » (community), le spinner de `loading` — un SVG direct — serait passé de 12 à 14 px sans que rien ne le dise. Aucun test ne couvrait `asChild + iconSize` ni ce couplage.          | `iconSize="xs"` conserve les 12 px d’origine ; deux tests couvrent la composition `asChild` (classe fusionnée sur le `<a>`, `href` intact) et le spinner (premier enfant `<svg>` du bouton). Le spécimen 08 montre un logo enveloppé qui garde ses 24 px sous `iconSize="xs"`.                                                                                        | `vitest button + audio` → **37/37**.                                                                                                                                                                                        |
+| F896 | **La preuve visuelle du lot n’était pas rejouable** : elle vivait dans un harnais temporaire supprimé, donc les 12/14/16/20/24 px ne se vérifiaient plus après coup. La rangée `iconSize` du spécimen 08 n’avait par ailleurs aucun garde : une classe Tailwind absente du CSS rendrait 14 px partout sans qu’une capture le dise. | Test Playwright permanent dans `e2e/visual/ui-lab.visual.spec.ts` : il lit les cinq tailles dans le navigateur, vérifie le SVG direct de « Nouveau » (16 px) et le logo enveloppé (24 px sous `iconSize="xs"`). La capture `button.png` du spécimen 08 est régénérée et revue (rangée ajoutée, 24 px visibles). | `playwright test --config=playwright.visual.config.ts --grep boutons` → **2/2** ; capture `button.png` relue.                                                                                                                 |
 
 **Mesures navigateur.** `iconSize` rend **12 / 14 / 16 / 20 / 24 px**,
 identiquement sur `Button` et `IconButton`. MediaLightbox : flèches 24 px
@@ -10373,9 +10374,8 @@ mot masqué 12, check de langue 12 ; « Ajouter » et son champ à 32 px.
 **Preuves exécutées le 2026-12-05.**
 
 ```
-pnpm --filter @qoe/ui test                     → 707/708 ; l’unique échec
-  (selection-creation-gesture, sous charge) repasse 2/2 seul — flake de charge,
-  suite à 2 799 évaluations de modules
+pnpm --filter @qoe/ui test                     → 730/730, 116 fichiers verts
+  (la suite complète repasse : l’échec précédent était bien un flake de charge)
 pnpm --filter @qoe/ui typecheck                → 0
 pnpm --filter @qoe/core typecheck              → 0
 pnpm --filter @qoe/studio typecheck            → 0
@@ -10383,6 +10383,8 @@ pnpm --filter @qoe/ui lint                     → 0 erreur
 pnpm --filter @qoe/core lint                   → 0 erreur (8 avertissements préexistants)
 vitest button + FloatingAudioPlayer            → 37/37, dont la variante link,
   asChild, le spinner de loading et la garde ICON_SLOT_SIZES / ICON_SIZES
+playwright visual --grep boutons               → 2/2 (mesures 12/14/16/20/24,
+  SVG direct 16, logo enveloppé 24)
 pnpm ui:audit                                  → 17 métriques, aucun dépassement
   (importantOverrideFiles 79, sharedRawButtons 0 / 0)
 pnpm ui:catalog --check                        → 463 composants, 10 familles, signaux identiques
@@ -10390,7 +10392,13 @@ grep '[&_svg]:size' packages/ui/src            → 52 → 17
 grep '[&_svg]:size' apps                       → 19 → 2
 ```
 
-**Reste, nommé.** Le dernier `IconButton asChild` (`ArticleReaderDrawer`) est
+**Reste, nommé.** La suite visuelle complète reste rouge sur des baselines
+**antérieures au lot** : 22 des 27 captures datent du 2026-11-22 alors que
+plusieurs spécimens ont été réécrits depuis (le 2026-11-26 pour `02-select`,
+qui passe de 573 à 277 px) ; seules les captures du spécimen 08 sont
+régénérées ici, et revues. Les régénérer toutes demande de relire chaque
+image — lot séparé, pas un `--update-snapshots` silencieux. Le dernier
+`IconButton asChild` (`ArticleReaderDrawer`) est
 passé lui aussi à `iconSize` : `asChild` fusionne les classes sur l’enfant, donc
 `[&>svg]` cible le SVG direct du `<a>` — la surcharge locale a disparu. Les 17
 occurrences restantes de `packages/ui` sont 14 surcharges assumées d’autres

@@ -149,6 +149,40 @@ test.describe('primitives — rendu de référence', () => {
     await expect(await section(page, '08-button')).toHaveScreenshot('button.png');
   });
 
+  test('boutons : iconSize rend cinq pas et épargne un logo enveloppé', async ({ page }) => {
+    const buttons = await section(page, '08-button');
+
+    // 🎯 Les cinq pas de ICON_SIZES, lus dans le navigateur : une classe
+    // Tailwind absente du CSS rendrait 14 px partout sans que la capture le
+    // dise. Le logo enveloppé prouve la limite du sélecteur `> svg`.
+    const measured = await buttons.evaluate((root) => {
+      const byLabel = (name: string) => root.querySelector(`button[aria-label="${name}"] svg`);
+      const byText = (text: string) =>
+        [...root.querySelectorAll('button')].find((button) => button.textContent?.trim() === text);
+      const width = (element: Element | null | undefined) =>
+        element ? Math.round(element.getBoundingClientRect().width) : null;
+
+      // Deux boutons « Nouveau » existent dans le spécimen : on prend celui
+      // de la rangée d'icônes, repérée par son bouton « Logo intact ».
+      const iconRow = byText('Logo intact')?.parentElement;
+      const directButton = [...(iconRow?.querySelectorAll('button') ?? [])].find(
+        (button) => button.textContent?.trim() === 'Nouveau'
+      );
+
+      return {
+        xs: width(byLabel('Fermer — taille xs')),
+        sm: width(byLabel('Fermer — taille sm')),
+        md: width(byLabel('Fermer — taille md')),
+        lg: width(byLabel('Fermer — taille lg')),
+        xl: width(byLabel('Fermer — taille xl')),
+        direct: width(directButton?.querySelector('svg')),
+        wrapped: width(byText('Logo intact')?.querySelector('span svg')),
+      };
+    });
+
+    expect(measured).toEqual({ xs: 12, sm: 14, md: 16, lg: 20, xl: 24, direct: 16, wrapped: 24 });
+  });
+
   test('champs : densités, erreur reliée, groupe à icône', async ({ page }) => {
     // L'erreur doit être annoncée, pas seulement peinte : si le câblage
     // ARIA casse, on veut le voir tomber ici plutôt que dans la capture.
