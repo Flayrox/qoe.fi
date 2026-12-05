@@ -14,6 +14,7 @@ export interface MeProfile {
   role: string;
   walletBalanceCents: number;
   hasCompletedOnboarding: boolean;
+  readingLanguages?: string[];
   createdAt: string;
   followsCount: number;
   mutedWordsCount: number;

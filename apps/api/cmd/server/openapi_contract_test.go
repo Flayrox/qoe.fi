@@ -23,10 +23,15 @@ var httpMethods = map[string]bool{
 	"DELETE": true, "HEAD": true, "OPTIONS": true,
 }
 
-var sdkMethodPattern = regexp.MustCompile(`method:\s*'(GET|POST|PUT|PATCH|DELETE)'`)
+var sdkMethodPattern = regexp.MustCompile("method:\\s*[\"'](GET|POST|PUT|PATCH|DELETE)[\"']")
 
 // Tous les appels /v1/me écrits dans le SDK ou dans une app (hors tests).
-var appMeRoutePattern = regexp.MustCompile("['\x60](/v1/me[^'\x60?\\s]*)")
+var appMeRoutePattern = regexp.MustCompile("['\"\x60](/v1/me[^'\"\x60?\\s]*)")
+
+// isMeRoute évite que /v1/media ou /v1/members passent pour /v1/me.
+func isMeRoute(path string) bool {
+	return path == "/v1/me" || strings.HasPrefix(path, "/v1/me/")
+}
 
 type openAPISpec struct {
 	Paths map[string]map[string]any `yaml:"paths"`
@@ -90,12 +95,13 @@ func TestOpenAPI_MeSDKCoverage(t *testing.T) {
 	text := string(raw)
 	matches := sdkRoutePattern.FindAllStringSubmatchIndex(text, -1)
 	checked := 0
+	paths := map[string]bool{}
 	for _, m := range matches {
-		path := text[m[2]:m[3]]
-		if !strings.HasPrefix(path, "/v1/me") {
+		norm := normalizeRoute(text[m[2]:m[3]])
+		if !isMeRoute(norm) {
 			continue
 		}
-		norm := normalizeRoute(path)
+		paths[norm] = true
 		method := callMethod(text, m[0])
 		if !spec[method+" "+norm] {
 			t.Errorf("client.ts appelle %s %s, absent de docs/openapi/app-api.yaml", method, norm)
@@ -105,7 +111,7 @@ func TestOpenAPI_MeSDKCoverage(t *testing.T) {
 	if checked < 10 {
 		t.Fatalf("trop peu d'appels /v1/me extraits de client.ts (%d) : le motif a changé ?", checked)
 	}
-	t.Logf("%d appels /v1/me de client.ts documentés", checked)
+	t.Logf("%d appels /v1/me de client.ts documentés sur %d chemins", checked, len(paths))
 }
 
 // TestRouter_AppMeCallsExist vérifie que chaque couple méthode/chemin /v1/me
@@ -142,7 +148,10 @@ func callMethod(text string, start int) string {
 func TestRouter_AppMeCallsExist(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "..")
 	router := loadRouterRoutes(t)
-	roots := []string{filepath.Join(root, "packages", "sdk", "src")}
+	roots := []string{
+		filepath.Join(root, "packages", "sdk", "src"),
+		filepath.Join(root, "packages", "auth", "src"),
+	}
 	appsDir := filepath.Join(root, "apps")
 	entries, err := os.ReadDir(appsDir)
 	if err != nil {
@@ -184,7 +193,7 @@ func TestRouter_AppMeCallsExist(t *testing.T) {
 			text := string(raw)
 			for _, loc := range appMeRoutePattern.FindAllStringSubmatchIndex(text, -1) {
 				norm := normalizeRoute(text[loc[2]:loc[3]])
-				if !strings.HasPrefix(norm, "/v1/me") || strings.HasPrefix(norm, "/v1/media") {
+				if !isMeRoute(norm) {
 					continue
 				}
 				seen[callMethod(text, loc[0])+" "+norm] = true
@@ -203,5 +212,11 @@ func TestRouter_AppMeCallsExist(t *testing.T) {
 	if len(seen) < 10 {
 		t.Fatalf("trop peu d'appels /v1/me trouvés dans les apps (%d)", len(seen))
 	}
-	t.Logf("%d couples méthode/chemin /v1/me appelés par les apps/SDK vérifiés", len(seen))
+	paths := map[string]bool{}
+	for route := range seen {
+		if i := strings.Index(route, " "); i >= 0 {
+			paths[route[i+1:]] = true
+		}
+	}
+	t.Logf("%d couples méthode/chemin /v1/me appelés par les apps/SDK vérifiés sur %d chemins", len(seen), len(paths))
 }

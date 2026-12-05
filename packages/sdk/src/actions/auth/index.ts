@@ -29,6 +29,7 @@ export interface MeProfileDTO {
   hasCompletedOnboarding: boolean;
   followsCount: number;
   mutedWordsCount: number;
+  readingLanguages?: string[];
   createdAt: string;
 }
 

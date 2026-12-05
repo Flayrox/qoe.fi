@@ -9,11 +9,12 @@ info:
   version: 1.0.0
   description: >-
     API consommée par l'app mobile (apps/mobile) et le web via
-    QoeApiClient (packages/api-client/src/client.ts). Auth JWT Supabase
-    (OptionalAuth vs CombinedAuth), rate-limit 120/min public + 600/min
-    user, pagination cursor/offset vs page (créateurs). Le code Go
-    (`apps/api/internal/modules/*/handler.go`) fait foi : `docs/API_COMPLETE.md`
-    a été supprimé, ce contrat est le seul document d'API.
+    QoeApiClient (packages/sdk/src/client.ts) et les Server Actions. Auth JWT
+    Supabase (OptionalAuth vs CombinedAuth), rate-limit 120/min public + 600/min
+    user, pagination cursor/offset vs page (créateurs). Le routeur Go
+    (`apps/api/cmd/server/main.go` + `apps/api/internal/modules/*/handler.go`)
+    fait foi ; cette spec est un sous-ensemble documenté, et
+    `docs/openapi/creators-api.yaml` couvre l'API créateurs.
   contact:
     name: qoe.fi
     url: https://qoe.fi
@@ -2899,15 +2900,15 @@ components:
         conversionRatePercent: { type: number }
     ReaderProfile:
       type: object
-      required: [id, email, role, walletBalanceCents, hasCompletedOnboarding, isCertified, advancedSettingsMode, createdAt, followsCount, mutedWordsCount]
+      required: [id, email, role, walletBalanceCents, hasCompletedOnboarding, isCertified, advancedSettingsMode, readingLanguages, createdAt, followsCount, mutedWordsCount]
       properties:
         id: { type: string }
         email: { type: string, format: email }
-        name: { type: string, nullable: true }
-        username: { type: string, nullable: true }
-        logoUrl: { type: string, nullable: true }
-        onboardingText: { type: string, nullable: true }
-        pronouns: { type: string, nullable: true }
+        name: { type: [string, 'null'] }
+        username: { type: [string, 'null'] }
+        logoUrl: { type: [string, 'null'] }
+        onboardingText: { type: [string, 'null'] }
+        pronouns: { type: [string, 'null'] }
         role: { type: string }
         walletBalanceCents: { type: integer }
         hasCompletedOnboarding: { type: boolean }
@@ -2924,9 +2925,9 @@ components:
       properties:
         name: { type: string }
         username: { type: string }
-        onboardingText: { type: string, nullable: true }
-        logoUrl: { type: string, nullable: true }
-        pronouns: { type: string, nullable: true }
+        onboardingText: { type: [string, 'null'] }
+        logoUrl: { type: [string, 'null'] }
+        pronouns: { type: [string, 'null'] }
         readingLanguages:
           type: array
           items: { type: string }
@@ -2935,9 +2936,9 @@ components:
       required: [id]
       properties:
         id: { type: string }
-        username: { type: string, nullable: true }
-        name: { type: string, nullable: true }
-        logoUrl: { type: string, nullable: true }
+        username: { type: [string, 'null'] }
+        name: { type: [string, 'null'] }
+        logoUrl: { type: [string, 'null'] }
     AccountSession:
       type: object
       required: [id, clientId, scopes, createdAt, expiresAt, current]
@@ -2965,7 +2966,7 @@ components:
         id: { type: string }
         name: { type: string }
         slug: { type: string }
-        subdomain: { type: string, nullable: true }
+        subdomain: { type: [string, 'null'] }
     ReadingHistoryArticle:
       type: object
       required: [id, title, slug, readingTime, createdAt]
@@ -2973,7 +2974,7 @@ components:
         id: { type: string }
         title: { type: string }
         slug: { type: string }
-        imageUrl: { type: string, nullable: true }
+        imageUrl: { type: [string, 'null'] }
         readingTime: { type: integer }
         createdAt: { type: string, format: date-time }
         publisher:

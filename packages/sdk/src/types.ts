@@ -694,6 +694,7 @@ export interface ReaderProfileData {
   hasCompletedOnboarding: boolean;
   isCertified: boolean;
   advancedSettingsMode: boolean;
+  readingLanguages: string[];
   createdAt: string;
   followsCount: number;
   mutedWordsCount: number;
@@ -706,6 +707,7 @@ export interface MyProfileUpdateInput {
   onboardingText?: string | null;
   logoUrl?: string | null;
   pronouns?: string | null;
+  readingLanguages?: string[];
 }
 
 /** Corps de PATCH /v1/settings/profile (champs créateur, sans publisherId). */

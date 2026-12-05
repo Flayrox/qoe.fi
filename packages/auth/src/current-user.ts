@@ -33,6 +33,7 @@ export interface DbUser {
   hasCompletedOnboarding: boolean;
   isCertified: boolean;
   advancedSettingsMode: boolean;
+  readingLanguages?: string[];
   createdAt: string;
   followsCount: number;
   mutedWordsCount: number;
