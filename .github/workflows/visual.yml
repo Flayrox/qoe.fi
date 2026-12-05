@@ -49,6 +49,13 @@ jobs:
     name: Visual (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # Le Lab valide les variables client au chargement
+      # (`packages/config/src/env.ts`) : sans elles, Next inligne `undefined`
+      # et la page lève avant le premier rendu. Le Lab ne parle jamais à
+      # Supabase — des valeurs factices suffisent, comme dans la CI.
+      NEXT_PUBLIC_SUPABASE_URL: 'https://placeholder.supabase.co'
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'placeholder_anon_key'
 
     steps:
       - name: Checkout Repository
