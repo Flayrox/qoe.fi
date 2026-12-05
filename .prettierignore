@@ -19,6 +19,10 @@ pnpm-lock.yaml
 *.pdf
 *.min.js
 
+# Répertoire généré depuis le routeur Go : le test de dérive compare le fichier
+# octet pour octet, il ne doit donc pas être reformaté par Prettier.
+docs/openapi/API-SURFACE.md
+
 # Env & secrets
 .env
 .env.*

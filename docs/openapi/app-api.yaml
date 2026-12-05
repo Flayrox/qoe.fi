@@ -1,8 +1,10 @@
 # 📱 qoe.fi — API App (mobile + web) — OpenAPI 3.1
 # Sous-ensemble documenté de l'API : le routeur Go (apps/api/cmd/server/main.go) fait foi.
 # Vérifié par apps/api/cmd/server/openapi_contract_test.go : aucune route documentée
-# n'est absente du routeur, et toutes les routes /v1/me de packages/sdk/src/client.ts
-# sont documentées. Les autres routes restent à couvrir.
+# n'est absente du routeur, et toutes les routes /v1/me sont documentées dans les deux
+# sens (spec → routeur et routeur → spec).
+# Ce fichier ne couvre pas toute la surface : l'inventaire exhaustif, route par route,
+# avec la frontière API publique / API interne, est docs/openapi/API-SURFACE.md.
 openapi: 3.1.0
 info:
   title: qoe.fi — API App
@@ -10,11 +12,13 @@ info:
   description: >-
     API consommée par l'app mobile (apps/mobile) et le web via
     QoeApiClient (packages/sdk/src/client.ts) et les Server Actions. Auth JWT
-    Supabase (OptionalAuth vs CombinedAuth), rate-limit 120/min public + 600/min
-    user, pagination cursor/offset vs page (créateurs). Le routeur Go
-    (`apps/api/cmd/server/main.go` + `apps/api/internal/modules/*/handler.go`)
-    fait foi ; cette spec est un sous-ensemble documenté, et
-    `docs/openapi/creators-api.yaml` couvre l'API créateurs.
+    Supabase (OptionalAuth vs CombinedAuth), rate-limit global 600/min par IP
+    puis 600/min par utilisateur authentifié, pagination cursor/offset vs page
+    (créateurs). Le routeur Go (`apps/api/cmd/server/main.go` +
+    `apps/api/internal/modules/*/handler.go`) fait foi ; cette spec est un
+    sous-ensemble documenté, `docs/openapi/creators-api.yaml` porte le contrat
+    public des créateurs, et `docs/openapi/API-SURFACE.md` inventorie toutes
+    les routes servies, documentées ou non.
   contact:
     name: qoe.fi
     url: https://qoe.fi
@@ -33,6 +37,7 @@ tags:
   - name: bookmarks
   - name: notifications
   - name: search
+  - name: analytics
   - name: settings
   - name: billing
   - name: internal
