@@ -47,7 +47,7 @@ var apiSurfaceClassInfo = map[apiSurfaceClass]struct {
 	surfacePublic: {
 		Title:    "API publique ouverte",
 		Audience: "Tout venant : lecture de contenu, recherche, profils, pages légales, OAuth, newsletters, suivi anonyme.",
-		Auth:     "Aucune authentification ; JWT optionnel quand la route personnalise la réponse.",
+		Auth:     "Anonyme par défaut ; JWT optionnel et Bearer OAuth sur les endpoints qui l'exigent.",
 	},
 	surfaceCreator: {
 		Title:    "API publique — API Créateurs",
@@ -77,20 +77,11 @@ var apiSurfaceClassInfo = map[apiSurfaceClass]struct {
 }
 
 // apiSurfacePublicRoutes : routes montées hors du groupe protégé (auth
-// optionnelle au plus). Liste exacte, volontairement lisible : un préfixe
-// large classerait une route protégée du même arbre comme publique.
+// optionnelle au plus), hors infrastructure et hors exceptions internes.
+// Liste exacte, volontairement lisible : un préfixe large classerait une route
+// protégée du même arbre comme publique. Chaque entrée est censée produire la
+// classe « public » ; TestAPISurfaceClassification le vérifie.
 var apiSurfacePublicRoutes = routeSet(`
-GET /healthz
-GET /health
-GET /livez
-GET /readyz
-GET /metrics
-GET /internal/tls-ask
-POST /internal/events/article-published
-POST /internal/events/subscriber-created
-POST /internal/events/mail-events
-POST /v1/webhooks/stripe
-POST /v1/webhooks/supabase
 GET /v1/security/challenge
 GET /v1/flags
 GET /search/articles
@@ -123,7 +114,6 @@ GET /v1/users/{param}/posts
 GET /v1/users/{param}/articles
 GET /v1/feed/articles
 GET /v1/seo/sitemap-articles
-GET /v1/posts/drafts
 GET /v1/posts/{param}
 GET /v1/posts/{param}/likes
 GET /v1/posts/{param}/reposts
@@ -167,8 +157,6 @@ GET /v1/features/unsubscribe
 POST /v1/features/unsubscribe
 POST /v1/tracking/reading-session
 POST /v1/tracking/feed-impression
-POST /v1/feed/show-less
-POST /v1/feed/show-more
 GET /v1/billing/tiers
 `)
 
@@ -239,14 +227,14 @@ type apiSurfaceEntry struct {
 	Class    apiSurfaceClass
 	Auth     string
 	Contract string
-	Summary  string
 }
 
 type openAPIOperation struct {
-	Key     string
-	Summary string
-	Planned bool
-	Open    bool // security: [] explicite
+	Key         string
+	OperationID string
+	Summary     string
+	Planned     bool
+	Open        bool // security: [] explicite
 }
 
 func routeSet(raw string) map[string]bool {
@@ -299,6 +287,9 @@ func loadOpenAPIOperations(t *testing.T, name string) map[string]openAPIOperatio
 			op := openAPIOperation{Key: key}
 			if summary, ok := fields["summary"].(string); ok {
 				op.Summary = summary
+			}
+			if id, ok := fields["operationId"].(string); ok {
+				op.OperationID = id
 			}
 			op.Planned = fields["x-implementation"] == "planned"
 			if security, exists := fields["security"]; exists {
@@ -523,10 +514,10 @@ func renderAPISurface(t *testing.T, entries []apiSurfaceEntry, creators map[stri
 		}
 	}
 	b.WriteString("\n## Ce que ce répertoire ne prouve pas\n\n")
-	b.WriteString("- Il inventorie les routes **enregistrées**, pas les schémas de requête/réponse : une route ")
-	b.WriteString("peut être listée sans être décrite dans une spec.\n")
+	b.WriteString("- Il inventorie les routes **enregistrées**, pas les paramètres, les corps ni les schémas : ")
+	b.WriteString("une route peut être listée et rester mal décrite dans une spec.\n")
 	b.WriteString("- Les statuts et les corps restent ceux des handlers Go ; les tests de contrat OpenAPI ne ")
-	b.WriteString("couvrent que les chemins et méthodes.\n")
+	b.WriteString("couvrent que les chemins, méthodes, operationIds et la frontière d'authentification.\n")
 	return b.String()
 }
 
@@ -581,25 +572,38 @@ func TestAPISurfaceInventory(t *testing.T) {
 }
 
 // TestAPISurfaceClassification vérifie que la classification ne peut pas
-// dériver silencieusement : chaque littéral doit exister, et chaque classe
-// garde un plancher. Sans plancher, une faute de frappe dans la liste publique
-// ferait basculer des dizaines de routes en « interne » sans rien casser.
+// dériver silencieusement : chaque littéral doit exister ET produire la classe
+// attendue, et chaque classe garde un plancher. Sans cela, une faute de frappe
+// dans la liste publique ferait basculer des dizaines de routes en « interne »
+// sans rien casser.
 func TestAPISurfaceClassification(t *testing.T) {
 	router := loadRouterRoutes(t)
-	for name, set := range map[string]map[string]bool{
-		"publiques":        apiSurfacePublicRoutes,
-		"internes (garde)": apiSurfaceInternalOverrides,
-		"clé API créateur": apiSurfaceCreatorKeyRoutes,
+	creatorsForClass := loadOpenAPIOperations(t, "creators-api.yaml")
+	for name, tc := range map[string]struct {
+		set  map[string]bool
+		want apiSurfaceClass
+	}{
+		"publiques":        {apiSurfacePublicRoutes, surfacePublic},
+		"internes (garde)": {apiSurfaceInternalOverrides, surfaceInternal},
+		"clé API créateur": {apiSurfaceCreatorKeyRoutes, surfaceCreator},
 	} {
-		for route := range set {
+		for route := range tc.set {
 			if !router[route] {
 				t.Errorf("route %s classée %s mais absente du routeur", route, name)
+				continue
+			}
+			if got := classifyAPIRoute(route, creatorsForClass); got != tc.want {
+				t.Errorf("route %s listée %s mais classée %s", route, name, got)
 			}
 		}
 	}
 	for route := range apiSurfaceInfraAuth {
 		if !router[route] {
 			t.Errorf("route d'infrastructure %s absente du routeur", route)
+			continue
+		}
+		if got := classifyAPIRoute(route, creatorsForClass); got != surfaceInfrastructure {
+			t.Errorf("route %s listée infrastructure mais classée %s", route, got)
 		}
 	}
 
@@ -670,21 +674,64 @@ func TestAPISurfaceCreatorContract(t *testing.T) {
 	}
 }
 
-// TestAPISurfacePublicDocumentedAsOpen vérifie le sens dangereux de la
-// frontière : une opération documentée `security: []` doit être réellement
-// publique (ou d'infrastructure, comme les webhooks entrants).
+// apiPublicAuthExceptions : routes classées publiques (aucune session requise)
+// mais qui exigent un Bearer OAuth à elles seules. Elles documentent leur
+// sécurité explicitement, donc `security: []` serait faux.
+var apiPublicAuthExceptions = map[string]bool{
+	"GET /v1/oauth/userinfo":  true,
+	"POST /v1/oauth/userinfo": true,
+}
+
+// TestAPISurfacePublicDocumentedAsOpen vérifie la frontière dans les deux
+// sens : une opération documentée `security: []` doit être publiquement
+// servie, et une opération publique documentée doit déclarer `security: []`
+// (sauf les endpoints OAuth qui exigent un Bearer). C'est ce second sens qui
+// manquait : quatre routes publiques du contrat créateurs héritaient de
+// l'apiKeyAuth global.
 func TestAPISurfacePublicDocumentedAsOpen(t *testing.T) {
 	creators := loadOpenAPIOperations(t, "creators-api.yaml")
 	for _, name := range []string{"app-api.yaml", "creators-api.yaml"} {
 		for key, op := range loadOpenAPIOperations(t, name) {
-			if !op.Open {
+			class := classifyAPIRoute(key, creators)
+			switch {
+			case op.Open && class != surfacePublic && class != surfaceInfrastructure:
+				t.Errorf("%s : %s documentée security: [] mais classée %s", name, key, class)
+			case !op.Open && class == surfacePublic && !apiPublicAuthExceptions[key]:
+				t.Errorf("%s : %s classée publique mais sans security: [] explicite", name, key)
+			}
+		}
+	}
+}
+
+// TestOpenAPI_OperationIDs exige un identifiant stable et unique par opération :
+// sans lui, aucun client ne peut être généré depuis la spec.
+func TestOpenAPI_OperationIDs(t *testing.T) {
+	for _, name := range []string{"app-api.yaml", "creators-api.yaml"} {
+		seen := map[string]string{}
+		for key, op := range loadOpenAPIOperations(t, name) {
+			if op.OperationID == "" {
+				t.Errorf("%s : %s sans operationId", name, key)
 				continue
 			}
-			switch class := classifyAPIRoute(key, creators); class {
-			case surfacePublic, surfaceInfrastructure:
-			default:
-				t.Errorf("%s : %s documentée security: [] mais classée %s", name, key, class)
+			if previous, ok := seen[op.OperationID]; ok {
+				t.Errorf("%s : operationId %q réutilisé par %s et %s", name, op.OperationID, previous, key)
 			}
+			seen[op.OperationID] = key
+		}
+	}
+}
+
+// TestOpenAPI_NoLegacyPublicationID interdit le retour du nom de colonne
+// supprimé par la migration 00081 : les handlers Go ne lisent plus que
+// `publisherId`, et un client qui suit l'ancien nom reçoit 400.
+func TestOpenAPI_NoLegacyPublicationID(t *testing.T) {
+	for _, name := range []string{"app-api.yaml", "creators-api.yaml"} {
+		raw, err := os.ReadFile(openAPISpecFile(name))
+		if err != nil {
+			t.Fatalf("lecture de %s : %v", name, err)
+		}
+		if strings.Contains(string(raw), "publicationId") {
+			t.Errorf("%s contient encore publicationId (renommé publisherId par la migration 00081)", name)
 		}
 	}
 }

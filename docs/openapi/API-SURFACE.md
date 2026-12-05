@@ -11,7 +11,7 @@ Deux contrats OpenAPI décrivent une partie de cette surface : `app-api.yaml` (A
 
 | Classe | Public visé | Accès |
 | --- | --- | --- |
-| **API publique ouverte** | Tout venant : lecture de contenu, recherche, profils, pages légales, OAuth, newsletters, suivi anonyme. | Aucune authentification ; JWT optionnel quand la route personnalise la réponse. |
+| **API publique ouverte** | Tout venant : lecture de contenu, recherche, profils, pages légales, OAuth, newsletters, suivi anonyme. | Anonyme par défaut ; JWT optionnel et Bearer OAuth sur les endpoints qui l'exigent. |
 | **API publique — API Créateurs** | Médias et créateurs tiers : publication, catégories, analytics, webhooks, clés API (contrat publié et surface par clé). | Clé API `qoe_live_*` ; JWT accepté sur le contrat publié. |
 | **API interne — première partie** | Apps qoe.fi (web, mobile, Studio, Tenants) via le SDK et les Server Actions. | JWT Supabase (clé API acceptée par `CombinedAuth`, hors contrat). |
 | **Exploitation — console d'administration** | Staff qoe.fi : capacités `adminauthz`, revue et actes lourds. | JWT superadmin + capacité, step-up sur les actes sensibles. |
@@ -613,5 +613,5 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 
 ## Ce que ce répertoire ne prouve pas
 
-- Il inventorie les routes **enregistrées**, pas les schémas de requête/réponse : une route peut être listée sans être décrite dans une spec.
-- Les statuts et les corps restent ceux des handlers Go ; les tests de contrat OpenAPI ne couvrent que les chemins et méthodes.
+- Il inventorie les routes **enregistrées**, pas les paramètres, les corps ni les schémas : une route peut être listée et rester mal décrite dans une spec.
+- Les statuts et les corps restent ceux des handlers Go ; les tests de contrat OpenAPI ne couvrent que les chemins, méthodes, operationIds et la frontière d'authentification.

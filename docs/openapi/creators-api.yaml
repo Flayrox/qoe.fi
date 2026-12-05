@@ -9,7 +9,7 @@
 # - Auth : clé API `qoe_live_*` (médias/créateurs, délivrée après revue) ;
 #          OAuth 2.0 (apps tierces — à construire) ; JWT Supabase (app mobile).
 # - Formats de contenu : markdown ET html (WordPress vs Ghost/Payload).
-# - Multi-médias : une clé API est liée à UNE publication (PublicationID injecté
+# - Multi-médias : une clé API est liée à UNE publication (`publisherId` injecté
 #   par CombinedAuth). Un compte qui gère N médias utilise N clés — l'API n'a
 #   jamais de « workspace actif » implicite. Le cookie de workspace ne concerne
 #   que le Studio.
@@ -145,18 +145,20 @@ paths:
       operationId: getArticleBySlug
       summary: Lit un article publié par slug (public, avec paywall)
       description: >-
-        Lecture publique : `publicationId` requis en query. Le contenu payant
-        est tronqué sauf si le lecteur (JWT `viewerEmail`) a les droits.
+        Lecture publique : `publisherId` requis en query hors clé API. Le
+        contenu payant est tronqué sauf si le lecteur (JWT `viewerEmail`) a
+        les droits.
+      security: []
       parameters:
         - name: slug
           in: path
           required: true
           schema:
             type: string
-        - name: publicationId
+        - name: publisherId
           in: query
-          required: true
-          description: Publication (personnelle ou média) de l'article
+          required: false
+          description: Publication (personnelle ou média) de l'article ; injectée par la clé API si absente.
           schema:
             type: string
         - name: viewerEmail
@@ -323,7 +325,7 @@ paths:
       operationId: listCategories
       summary: Liste les catégories de la publication avec le comptage d'articles publiés
       parameters:
-        - name: publicationId
+        - name: publisherId
           in: query
           description: Publication (résolu depuis clé API si absent)
           schema:
@@ -355,9 +357,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [publicationId, name]
+              required: [publisherId, name]
               properties:
-                publicationId: { type: string }
+                publisherId: { type: string }
                 name: { type: string }
                 slug: { type: string, description: auto-slugify si vide }
                 description: { type: string, nullable: true }
@@ -393,7 +395,7 @@ paths:
             schema:
               type: object
               properties:
-                publicationId: { type: string }
+                publisherId: { type: string }
                 name: { type: string }
                 slug: { type: string }
                 description: { type: string, nullable: true }
@@ -456,7 +458,7 @@ paths:
       operationId: getCapabilities
       summary: Capacités d'édition (isMedia, canPublish, canSubmit, canReview)
       parameters:
-        - name: publicationId
+        - name: publisherId
           in: query
           required: true
           schema: { type: string }
@@ -508,6 +510,7 @@ paths:
       tags: [articles]
       operationId: similarArticles
       summary: Recommandations sémantiques pgvector
+      security: []
       parameters:
         - name: id
           in: path
@@ -537,6 +540,7 @@ paths:
       tags: [articles]
       operationId: listComments
       summary: Commentaires d'article (public)
+      security: []
       parameters:
         - name: id
           in: path
@@ -597,9 +601,10 @@ paths:
       operationId: getFinancial
       summary: MRR/ARR/volume + conversion (RBAC owner/editor)
       parameters:
-        - name: publicationId
+        - name: publisherId
           in: query
-          required: true
+          required: false
+          description: Publication ; injectée par la clé API si absente.
           schema: { type: string }
       responses:
         '200':
@@ -620,9 +625,10 @@ paths:
       operationId: getAudience
       summary: Répartition abonnés (total/actifs/premium)
       parameters:
-        - name: publicationId
+        - name: publisherId
           in: query
-          required: true
+          required: false
+          description: Publication ; injectée par la clé API si absente.
           schema: { type: string }
       responses:
         '200':
@@ -640,9 +646,10 @@ paths:
       operationId: getTopContent
       summary: Top contenus (articles + pensées)
       parameters:
-        - name: publicationId
+        - name: publisherId
           in: query
-          required: true
+          required: false
+          description: Publication ; injectée par la clé API si absente.
           schema: { type: string }
         - name: limit
           in: query
@@ -733,6 +740,12 @@ paths:
       tags: [webhooks]
       operationId: listWebhookSubscriptions
       summary: Liste les abonnements webhooks de la publication
+      parameters:
+        - name: publisherId
+          in: query
+          required: false
+          description: Publication ; injectée par la clé API si absente.
+          schema: { type: string }
       responses:
         '200':
           description: Abonnements
@@ -782,9 +795,10 @@ paths:
           required: true
           schema:
             type: string
-        - name: publicationId
+        - name: publisherId
           in: query
-          required: true
+          required: false
+          description: Publication ; injectée par la clé API si absente.
           schema:
             type: string
       responses:
@@ -807,9 +821,10 @@ paths:
           required: true
           schema:
             type: string
-        - name: publicationId
+        - name: publisherId
           in: query
-          required: true
+          required: false
+          description: Publication ; injectée par la clé API si absente.
           schema:
             type: string
       responses:
@@ -832,9 +847,10 @@ paths:
           required: true
           schema:
             type: string
-        - name: publicationId
+        - name: publisherId
           in: query
-          required: true
+          required: false
+          description: Publication ; injectée par la clé API si absente.
           schema:
             type: string
       responses:
@@ -858,9 +874,10 @@ paths:
           required: true
           schema:
             type: string
-        - name: publicationId
+        - name: publisherId
           in: query
-          required: true
+          required: false
+          description: Publication ; injectée par la clé API si absente.
           schema: { type: string }
         - name: limit
           in: query
@@ -880,8 +897,10 @@ paths:
                       $ref: '#/components/schemas/WebhookDelivery'
   /v1/settings/subdomain/check:
     get:
+      operationId: getSettingsSubdomainCheck
       tags: [webhooks]
       summary: Check subdomain (public)
+      security: []
       parameters:
         - name: subdomain
           in: query
@@ -927,7 +946,7 @@ paths:
       summary: Signale l'intérêt pour une fonctionnalité à venir / Pro
       description: >-
         Attribué à l'espace actif de l'appelant (publication personnelle du
-        créateur ou média) quand publicationId est fourni, sinon à sa
+        créateur ou média) quand publisherId est fourni, sinon à sa
         publication personnelle. Les vues sont dédupliquées sur 24 h ; une
         demande « me prévenir » est unique par utilisateur et fonctionnalité.
       security:
@@ -952,7 +971,7 @@ paths:
                   type: string
                   enum: [studio, site]
                   default: studio
-                publicationId:
+                publisherId:
                   type: string
                   description: Publication ciblée ; contrôlée (owner/editor) côté serveur.
       responses:
@@ -977,7 +996,7 @@ paths:
         - jwtAuth: []
         - apiKeyAuth: []
       parameters:
-        - name: publicationId
+        - name: publisherId
           in: query
           required: true
           schema: { type: string }
@@ -1226,7 +1245,7 @@ components:
               type: boolean
             status:
               $ref: '#/components/schemas/ArticleStatus'
-            publicationId:
+            publisherId:
               type: string
             authorId:
               type: string
@@ -1272,9 +1291,9 @@ components:
     ArticleInput:
       type: object
       description: Création d'article — accepte markdown OU html (normalisé en interne)
-      required: [publicationId, title]
+      required: [publisherId, title]
       properties:
-        publicationId:
+        publisherId:
           type: string
         title:
           type: string
@@ -1404,6 +1423,9 @@ components:
       type: object
       required: [url, events]
       properties:
+        publisherId:
+          type: string
+          description: Publication ; injectée par la clé API ou le query param si absente.
         url:
           type: string
           format: uri

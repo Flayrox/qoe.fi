@@ -47,6 +47,7 @@ security:
 paths:
   /healthz:
     get:
+      operationId: getHealthz
       tags: [health]
       summary: Healthcheck
       security: []
@@ -63,6 +64,7 @@ paths:
                     example: ok
   /health:
     get:
+      operationId: getHealth
       tags: [health]
       summary: Healthcheck alias
       security: []
@@ -79,6 +81,7 @@ paths:
                     example: ok
   /v1/feed/:
     get:
+      operationId: getFeed
       tags: [feed]
       summary: Feed abonnements (following) — protégé
       security:
@@ -97,6 +100,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/feed/trending:
     get:
+      operationId: getFeedTrending
       tags: [feed]
       summary: Feed trending 7j — public (OptionalAuth)
       security: []
@@ -111,6 +115,7 @@ paths:
                 $ref: '#/components/schemas/FeedResult'
   /v1/feed/articles:
     get:
+      operationId: getFeedArticles
       tags: [feed]
       summary: Articles récents (feed mobile) — public
       security: []
@@ -125,6 +130,7 @@ paths:
                 $ref: '#/components/schemas/ArticleFeedResult'
   /v1/posts/{id}/thread:
     get:
+      operationId: getPostsByIdThread
       tags: [feed]
       summary: Fil complet d'un post (ancêtres + replies)
       security: []
@@ -152,6 +158,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/users/{username}/posts:
     get:
+      operationId: getUsersByUsernamePosts
       tags: [feed]
       summary: Pensées d'un profil (public, slug/subdomain)
       security: []
@@ -171,6 +178,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/users/{username}/articles:
     get:
+      operationId: getUsersByUsernameArticles
       tags: [feed]
       summary: Articles d'un profil (public)
       security: []
@@ -189,6 +197,7 @@ paths:
                 $ref: '#/components/schemas/ArticleFeedResult'
   /v1/posts:
     post:
+      operationId: postPosts
       tags: [posts]
       summary: Créer une pensée (ou citation si repostId)
       security:
@@ -210,6 +219,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/thoughts:
     post:
+      operationId: postThoughts
       tags: [posts]
       summary: Alias /v1/posts
       security:
@@ -229,6 +239,7 @@ paths:
                 $ref: '#/components/schemas/FeedPost'
   /v1/posts/{id}:
     get:
+      operationId: getPostsById
       tags: [posts]
       summary: Lire une pensée
       security: []
@@ -245,6 +256,7 @@ paths:
                 $ref: '#/components/schemas/FeedPost'
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
+      operationId: deletePostsById
       tags: [posts]
       summary: Supprimer sa pensée (soft)
       security:
@@ -269,6 +281,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/posts/{id}/like:
     post:
+      operationId: postPostsByIdLike
       tags: [posts]
       summary: Toggle like
       security:
@@ -290,6 +303,7 @@ paths:
                     type: boolean
   /v1/thoughts/{id}/like:
     post:
+      operationId: postThoughtsByIdLike
       tags: [posts]
       summary: Alias like
       security:
@@ -311,6 +325,7 @@ paths:
                     type: boolean
   /v1/posts/{id}/repost:
     post:
+      operationId: postPostsByIdRepost
       tags: [posts]
       summary: Toggle repost pur
       security:
@@ -332,6 +347,7 @@ paths:
                     type: boolean
   /v1/thoughts/{id}/repost:
     post:
+      operationId: postThoughtsByIdRepost
       tags: [posts]
       summary: Alias repost
       security:
@@ -353,6 +369,7 @@ paths:
                     type: boolean
   /v1/posts/{id}/reply:
     post:
+      operationId: postPostsByIdReply
       tags: [posts]
       summary: Répondre (threadgate vérifié)
       security:
@@ -382,6 +399,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
   /v1/posts/{id}/bookmark:
     post:
+      operationId: postPostsByIdBookmark
       tags: [posts]
       summary: Toggle bookmark article (targetType ignoré côté Go)
       security:
@@ -412,6 +430,7 @@ paths:
                     type: boolean
   /v1/thoughts/{id}/bookmark:
     post:
+      operationId: postThoughtsByIdBookmark
       tags: [posts]
       summary: Alias bookmark
       security:
@@ -433,6 +452,7 @@ paths:
                     type: boolean
   /v1/posts/{id}/pin:
     post:
+      operationId: postPostsByIdPin
       tags: [posts]
       summary: Toggle pin profil
       security:
@@ -454,6 +474,7 @@ paths:
                     type: boolean
   /v1/posts/{id}/poll/vote:
     post:
+      operationId: postPostsByIdPollVote
       tags: [posts]
       summary: Voter sondage
       security:
@@ -483,6 +504,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
   /v1/posts/{id}/poll/unvote:
     post:
+      operationId: postPostsByIdPollUnvote
       tags: [posts]
       summary: Retirer vote
       security:
@@ -501,6 +523,7 @@ paths:
                 $ref: '#/components/schemas/Poll'
   /v1/posts/{id}/likes:
     get:
+      operationId: getPostsByIdLikes
       tags: [posts]
       summary: Users ayant liké (paginé)
       security: []
@@ -519,6 +542,7 @@ paths:
                 $ref: '#/components/schemas/EngagementPage'
   /v1/posts/{id}/reposts:
     get:
+      operationId: getPostsByIdReposts
       tags: [posts]
       summary: Users ayant reposté
       security: []
@@ -537,6 +561,7 @@ paths:
                 $ref: '#/components/schemas/EngagementPage'
   /v1/posts/{id}/quotes:
     get:
+      operationId: getPostsByIdQuotes
       tags: [posts]
       summary: Citations (repostId + texte, FeedPost)
       security: []
@@ -555,6 +580,7 @@ paths:
                 $ref: '#/components/schemas/QuotesPage'
   /v1/users/{id}/block:
     post:
+      operationId: postUsersByIdBlock
       tags: [users]
       summary: Toggle block
       security:
@@ -576,6 +602,7 @@ paths:
                     type: boolean
   /v1/users/{id}/mute:
     post:
+      operationId: postUsersByIdMute
       tags: [users]
       summary: Toggle mute
       security:
@@ -597,6 +624,7 @@ paths:
                     type: boolean
   /v1/reports:
     post:
+      operationId: postReports
       tags: [posts]
       summary: Signaler un contenu
       security:
@@ -626,6 +654,7 @@ paths:
                     example: true
   /v1/users/me:
     get:
+      operationId: getUsersMe
       tags: [users]
       summary: Profil courant (enveloppé data)
       security:
@@ -643,6 +672,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/users/{username}:
     get:
+      operationId: getUsersByUsername
       tags: [users]
       summary: Profil public (slug/subdomain -> publication)
       security: []
@@ -663,8 +693,9 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/users/{id}/follow:
     post:
+      operationId: postUsersByIdFollow
       tags: [users]
-      summary: Toggle follow (id = publicationId ou slug)
+      summary: Toggle follow (id = publisherId, slug, sous-domaine ou username)
       security:
         - jwtAuth: []
         - apiKeyAuth: []
@@ -690,6 +721,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
   /v1/users/{username}/followers:
     get:
+      operationId: getUsersByUsernameFollowers
       tags: [users]
       summary: Abonnés d'une publication
       security: []
@@ -708,6 +740,7 @@ paths:
                 $ref: '#/components/schemas/FollowPage'
   /v1/users/{username}/following:
     get:
+      operationId: getUsersByUsernameFollowing
       tags: [users]
       summary: Abonnements d'un user (via owner de la publication)
       security: []
@@ -726,6 +759,7 @@ paths:
                 $ref: '#/components/schemas/FollowPage'
   /v1/articles/{slug}:
     get:
+      operationId: getArticlesBySlug
       tags: [articles-public]
       summary: Lecture publique article (paywall) — double mode clé API vs viewer
       security: []
@@ -734,7 +768,7 @@ paths:
           in: path
           required: true
           schema: { type: string }
-        - name: publicationId
+        - name: publisherId
           in: query
           required: false
           description: requis en mode public (sans clé API)
@@ -759,6 +793,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/articles/{id}/similar:
     get:
+      operationId: getArticlesByIdSimilar
       tags: [articles-public]
       summary: Recommandations sémantiques pgvector
       security: []
@@ -784,6 +819,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/articles/{id}/comments:
     get:
+      operationId: getArticlesByIdComments
       tags: [articles-public]
       summary: Commentaires d'article
       security: []
@@ -801,6 +837,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/Comment'
     post:
+      operationId: postArticlesByIdComments
       tags: [articles-public]
       summary: Créer commentaire
       security:
@@ -830,6 +867,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
   /v1/articles/comments/{commentId}:
     delete:
+      operationId: deleteArticlesCommentsByCommentId
       tags: [articles-public]
       summary: Supprimer son commentaire (auteur uniquement)
       security:
@@ -852,6 +890,7 @@ paths:
                     example: true
   /v1/articles/{id}/highlights:
     get:
+      operationId: getArticlesByIdHighlights
       tags: [highlights]
       summary: Surlignages d'un article (publics + siens)
       security: []
@@ -869,6 +908,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/Highlight'
     post:
+      operationId: postArticlesByIdHighlights
       tags: [highlights]
       summary: Créer surlignage
       security:
@@ -898,6 +938,7 @@ paths:
                 $ref: '#/components/schemas/Highlight'
   /v1/highlights/{id}:
     delete:
+      operationId: deleteHighlightsById
       tags: [highlights]
       summary: Supprimer son surlignage
       security:
@@ -920,6 +961,7 @@ paths:
                     example: true
   /v1/highlights/{id}/upvote:
     post:
+      operationId: postHighlightsByIdUpvote
       tags: [highlights]
       summary: Toggle upvote
       security:
@@ -941,6 +983,7 @@ paths:
                   upvotesCount: { type: integer }
   /v1/highlights/{id}/comments:
     get:
+      operationId: getHighlightsByIdComments
       tags: [highlights]
       summary: Commentaires d'annotation
       security:
@@ -960,6 +1003,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/AnnotationComment'
     post:
+      operationId: postHighlightsByIdComments
       tags: [highlights]
       summary: Créer commentaire d'annotation
       security:
@@ -987,6 +1031,7 @@ paths:
                 $ref: '#/components/schemas/AnnotationComment'
   /v1/highlights/comments/{commentId}:
     delete:
+      operationId: deleteHighlightsCommentsByCommentId
       tags: [highlights]
       summary: Supprimer son commentaire d'annotation
       security:
@@ -1009,6 +1054,7 @@ paths:
                     example: true
   /v1/bookmarks:
     get:
+      operationId: getBookmarks
       tags: [bookmarks]
       summary: Bibliothèque bookmarks paginés (offset)
       security:
@@ -1031,6 +1077,7 @@ paths:
                   $ref: '#/components/schemas/BookmarkItem'
   /v1/me:
     get:
+      operationId: getMe
       tags: [users]
       summary: Profil lecteur complet (email, rôle, compteurs)
       security:
@@ -1044,6 +1091,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/sync:
     post:
+      operationId: postMeSync
       tags: [users]
       summary: Synchronise l'utilisateur Supabase avec PostgreSQL
       security:
@@ -1063,6 +1111,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
   /v1/me/profile:
     patch:
+      operationId: patchMeProfile
       tags: [users]
       summary: Met à jour le profil lecteur
       security:
@@ -1082,6 +1131,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/muted-words:
     get:
+      operationId: getMeMutedWords
       tags: [users]
       summary: Mots masqués du fil
       security:
@@ -1100,6 +1150,7 @@ paths:
                     items: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
+      operationId: postMeMutedWords
       tags: [users]
       summary: Bascule un mot masqué
       security:
@@ -1128,6 +1179,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/blocked-users:
     get:
+      operationId: getMeBlockedUsers
       tags: [users]
       summary: Utilisateurs bloqués
       security:
@@ -1147,6 +1199,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/muted-users:
     get:
+      operationId: getMeMutedUsers
       tags: [users]
       summary: Utilisateurs masqués
       security:
@@ -1166,6 +1219,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/blocked-users/{id}/toggle:
     post:
+      operationId: postMeBlockedUsersByIdToggle
       tags: [users]
       summary: Bloque ou débloque un utilisateur
       security:
@@ -1190,6 +1244,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/muted-users/{id}/toggle:
     post:
+      operationId: postMeMutedUsersByIdToggle
       tags: [users]
       summary: Masque ou démasque un utilisateur
       security:
@@ -1214,6 +1269,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/account-deletion-request:
     get:
+      operationId: getMeAccountDeletionRequest
       tags: [users]
       summary: Dernière demande de suppression (null si aucune)
       security:
@@ -1229,6 +1285,7 @@ paths:
                   - { type: 'null' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
+      operationId: postMeAccountDeletionRequest
       tags: [users]
       summary: Demande de suppression de compte (idempotent)
       security:
@@ -1241,6 +1298,7 @@ paths:
               schema: { $ref: '#/components/schemas/DeletionRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     delete:
+      operationId: deleteMeAccountDeletionRequest
       tags: [users]
       summary: Annule les demandes de suppression PENDING
       security:
@@ -1254,6 +1312,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/data-export:
     get:
+      operationId: getMeDataExport
       tags: [users]
       summary: Export GDPR complet (JSON brut)
       security:
@@ -1270,6 +1329,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/password-change:
     post:
+      operationId: postMePasswordChange
       tags: [users]
       summary: Change le mot de passe (réauthentification requise)
       security:
@@ -1294,6 +1354,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/sessions:
     get:
+      operationId: getMeSessions
       tags: [users]
       summary: Sessions OAuth actives
       security:
@@ -1313,6 +1374,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/sessions/{id}:
     delete:
+      operationId: deleteMeSessionsById
       tags: [users]
       summary: Révoque une session
       security:
@@ -1332,6 +1394,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/sessions/revoke-others:
     post:
+      operationId: postMeSessionsRevokeOthers
       tags: [users]
       summary: Déconnecte les autres sessions
       security:
@@ -1346,6 +1409,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/sessions/revoke-all:
     post:
+      operationId: postMeSessionsRevokeAll
       tags: [users]
       summary: Déconnecte toutes les sessions sauf la courante
       security:
@@ -1359,6 +1423,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/reading-history:
     get:
+      operationId: getMeReadingHistory
       tags: [bookmarks]
       summary: Historique de lecture dédupliqué par article
       security:
@@ -1383,6 +1448,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/listen-later:
     get:
+      operationId: getMeListenLater
       tags: [bookmarks]
       summary: Ma file d'écoute ordonnée (métadonnées du player)
       security:
@@ -1401,6 +1467,7 @@ paths:
                     items: { $ref: '#/components/schemas/ListenItem' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
+      operationId: postMeListenLater
       tags: [bookmarks]
       summary: Ajoute un article en fin de file (idempotent, gratuit)
       security:
@@ -1434,6 +1501,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/listen-later/{articleId}:
     delete:
+      operationId: deleteMeListenLaterByArticleId
       tags: [bookmarks]
       summary: Retire un article de la file (idempotent)
       security:
@@ -1456,6 +1524,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/billing:
     get:
+      operationId: getMeBilling
       tags: [users]
       summary: Portefeuille, transactions et abonnements premium
       security:
@@ -1470,6 +1539,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/ebook-notes:
     get:
+      operationId: getMeEbookNotes
       tags: [bookmarks]
       summary: Toutes mes notes de lecture, tous livres confondus
       security:
@@ -1495,6 +1565,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/ebooks:
     get:
+      operationId: getMeEbooks
       tags: [bookmarks]
       summary: Ma bibliothèque EPUB (sans chapitres ni couverture)
       security:
@@ -1513,6 +1584,7 @@ paths:
                     items: { $ref: '#/components/schemas/EbookSummary' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
+      operationId: postMeEbooks
       tags: [bookmarks]
       summary: Importe un EPUB (multipart, 20 Mo max)
       security:
@@ -1547,6 +1619,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
   /v1/me/ebooks/{id}:
     get:
+      operationId: getMeEbooksById
       tags: [bookmarks]
       summary: Un livre et ses chapitres
       security:
@@ -1565,6 +1638,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
+      operationId: deleteMeEbooksById
       tags: [bookmarks]
       summary: Supprime un livre (le brut n'est jamais conservé)
       security:
@@ -1588,6 +1662,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/ebooks/{id}/cover:
     get:
+      operationId: getMeEbooksByIdCover
       tags: [bookmarks]
       summary: Couverture binaire du livre
       security:
@@ -1608,6 +1683,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/ebooks/{id}/notes:
     get:
+      operationId: getMeEbooksByIdNotes
       tags: [bookmarks]
       summary: Mes notes sur un livre
       security:
@@ -1632,6 +1708,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
     post:
+      operationId: postMeEbooksByIdNotes
       tags: [bookmarks]
       summary: Crée une note de lecture
       security:
@@ -1663,6 +1740,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/ebooks/{id}/notes/{noteId}:
     patch:
+      operationId: patchMeEbooksByIdNotesByNoteId
       tags: [bookmarks]
       summary: Modifie le texte d'une note
       security:
@@ -1695,6 +1773,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
+      operationId: deleteMeEbooksByIdNotesByNoteId
       tags: [bookmarks]
       summary: Supprime une note
       security:
@@ -1722,6 +1801,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/ebooks/{id}/offline-pack:
     get:
+      operationId: getMeEbooksByIdOfflinePack
       tags: [bookmarks]
       summary: Paquet hors-ligne versionné du livre
       security:
@@ -1741,6 +1821,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/ebooks/{id}/progress:
     patch:
+      operationId: patchMeEbooksByIdProgress
       tags: [bookmarks]
       summary: Synchronise la progression de lecture
       security:
@@ -1772,6 +1853,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/entitlements:
     get:
+      operationId: getMeEntitlements
       tags: [users]
       summary: Droits du compte pour les gates front
       security:
@@ -1789,6 +1871,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/followers/{userId}:
     delete:
+      operationId: deleteMeFollowersByUserId
       tags: [users]
       summary: Retire un abonné de ma publication
       security:
@@ -1812,6 +1895,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/follow-requests:
     get:
+      operationId: getMeFollowRequests
       tags: [users]
       summary: Demandes d'abonnement en attente (comptes privés)
       security:
@@ -1832,6 +1916,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/follow-requests/{id}/accept:
     post:
+      operationId: postMeFollowRequestsByIdAccept
       tags: [users]
       summary: Accepte une demande d'abonnement
       security:
@@ -1856,6 +1941,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/follow-requests/{id}/reject:
     post:
+      operationId: postMeFollowRequestsByIdReject
       tags: [users]
       summary: Refuse une demande d'abonnement
       security:
@@ -1880,6 +1966,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/identity:
     get:
+      operationId: getMeIdentity
       tags: [users]
       summary: Identité minimale du compte (email)
       security:
@@ -1894,6 +1981,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/legal-pending:
     get:
+      operationId: getMeLegalPending
       tags: [users]
       summary: Documents légaux à (re)consentir
       security:
@@ -1918,6 +2006,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/legal-acceptances:
     get:
+      operationId: getMeLegalAcceptances
       tags: [users]
       summary: Historique de consentement du lecteur
       security:
@@ -1937,6 +2026,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/mfa:
     get:
+      operationId: getMeMfa
       tags: [users]
       summary: Facteurs MFA du compte (GoTrue)
       security:
@@ -1952,6 +2042,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/mfa/totp/enroll:
     post:
+      operationId: postMeMfaTotpEnroll
       tags: [users]
       summary: Enrôle un facteur TOTP
       security:
@@ -1976,6 +2067,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/mfa/totp/verify:
     post:
+      operationId: postMeMfaTotpVerify
       tags: [users]
       summary: Vérifie un facteur TOTP (relais GoTrue restreint)
       description: >-
@@ -2007,6 +2099,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/mfa/totp/{factorId}:
     delete:
+      operationId: deleteMeMfaTotpByFactorId
       tags: [users]
       summary: Désenrôle un facteur TOTP
       security:
@@ -2026,6 +2119,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/publisher:
     get:
+      operationId: getMePublisher
       tags: [users]
       summary: Publication personnelle (créée si absente)
       security:
@@ -2043,6 +2137,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/media/{mediaId}:
     get:
+      operationId: getMeMediaByMediaId
       tags: [users]
       summary: Publication d'un média dont l'appelant est membre actif
       security:
@@ -2066,6 +2161,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/reading-languages:
     get:
+      operationId: getMeReadingLanguages
       tags: [users]
       summary: Langues déclarées, détectées et effectives
       security:
@@ -2080,6 +2176,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/security-events:
     get:
+      operationId: getMeSecurityEvents
       tags: [users]
       summary: Historique récent des événements de sécurité
       security:
@@ -2099,6 +2196,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/security-login-check:
     post:
+      operationId: postMeSecurityLoginCheck
       tags: [users]
       summary: Détecte un nouvel environnement de connexion
       security:
@@ -2116,6 +2214,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/subscriptions:
     get:
+      operationId: getMeSubscriptions
       tags: [users]
       summary: Mes abonnements newsletters
       security:
@@ -2134,6 +2233,7 @@ paths:
                     items: { $ref: '#/components/schemas/ReaderSubscription' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
+      operationId: postMeSubscriptions
       tags: [users]
       summary: Abonne mon compte à une publication
       security:
@@ -2173,6 +2273,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
   /v1/me/subscriptions/status:
     get:
+      operationId: getMeSubscriptionsStatus
       tags: [users]
       summary: État d'abonnement pour une publication
       security:
@@ -2192,6 +2293,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/subscriptions/{id}:
     patch:
+      operationId: patchMeSubscriptionsById
       tags: [users]
       summary: Modifie la réception ou réactive un abonnement
       security:
@@ -2227,6 +2329,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
+      operationId: deleteMeSubscriptionsById
       tags: [users]
       summary: Désabonne mon compte d'une publication
       security:
@@ -2246,6 +2349,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/email-change:
     post:
+      operationId: postMeEmailChange
       tags: [users]
       summary: Change l'e-mail du compte (vérification requise)
       security:
@@ -2275,6 +2379,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/email-migrate-subscriptions:
     post:
+      operationId: postMeEmailMigrateSubscriptions
       tags: [users]
       summary: Migre la réception des newsletters vers l'e-mail vérifié
       security:
@@ -2294,6 +2399,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/onboarding-complete:
     post:
+      operationId: postMeOnboardingComplete
       tags: [users]
       summary: Finalise l'onboarding lecteur
       security:
@@ -2335,6 +2441,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/me/wallet/unlock:
     post:
+      operationId: postMeWalletUnlock
       tags: [users]
       summary: Débloque un article via le portefeuille
       security:
@@ -2358,6 +2465,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/highlights:
     get:
+      operationId: getMeHighlights
       tags: [bookmarks]
       summary: Mes highlights paginés (offset)
       security:
@@ -2380,6 +2488,7 @@ paths:
                   $ref: '#/components/schemas/MyHighlight'
   /v1/me/highlights/count:
     get:
+      operationId: getMeHighlightsCount
       tags: [bookmarks]
       summary: Nombre de mes highlights
       security:
@@ -2393,6 +2502,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/notifications:
     get:
+      operationId: getNotifications
       tags: [notifications]
       summary: Liste groupée 48h
       security:
@@ -2416,6 +2526,7 @@ paths:
                 $ref: '#/components/schemas/NotificationResult'
   /v1/notifications/unread-count:
     get:
+      operationId: getNotificationsUnreadCount
       tags: [notifications]
       summary: Compteur non-lu
       security:
@@ -2432,6 +2543,7 @@ paths:
                     type: integer
   /v1/notifications/read:
     post:
+      operationId: postNotificationsRead
       tags: [notifications]
       summary: Marquer lu (vide = tout)
       security:
@@ -2459,6 +2571,7 @@ paths:
                     example: true
   /v1/notifications/preferences:
     get:
+      operationId: getNotificationsPreferences
       tags: [notifications]
       summary: Préférences
       security:
@@ -2474,6 +2587,7 @@ paths:
                   preferences:
                     $ref: '#/components/schemas/NotificationPreferences'
     patch:
+      operationId: patchNotificationsPreferences
       tags: [notifications]
       summary: Merge partiel préférences
       security:
@@ -2499,6 +2613,7 @@ paths:
                     $ref: '#/components/schemas/NotificationPreferences'
   /search/articles:
     get:
+      operationId: getSearchArticles
       tags: [search]
       summary: Recherche lexicale Meilisearch
       security: []
@@ -2521,6 +2636,7 @@ paths:
                     type: integer
   /search/semantic:
     get:
+      operationId: getSearchSemantic
       tags: [search]
       summary: Recherche sémantique pgvector
       security: []
@@ -2550,15 +2666,17 @@ paths:
                 $ref: '#/components/schemas/Error'
   /v1/analytics/financial:
     get:
+      operationId: getAnalyticsFinancial
       tags: [settings]
       summary: Financial (MRR/ARR) — RBAC owner/editor
       security:
         - jwtAuth: []
         - apiKeyAuth: []
       parameters:
-        - name: publicationId
+        - name: publisherId
           in: query
-          required: true
+          required: false
+          description: Publication ; injectée par la clé API si absente.
           schema: { type: string }
       responses:
         '200':
@@ -2569,15 +2687,17 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
   /v1/analytics/audience:
     get:
+      operationId: getAnalyticsAudience
       tags: [settings]
       summary: Audience
       security:
         - jwtAuth: []
         - apiKeyAuth: []
       parameters:
-        - name: publicationId
+        - name: publisherId
           in: query
-          required: true
+          required: false
+          description: Publication ; injectée par la clé API si absente.
           schema: { type: string }
       responses:
         '200':
@@ -2591,15 +2711,17 @@ paths:
                   premium: { type: integer }
   /v1/analytics/top-content:
     get:
+      operationId: getAnalyticsTopContent
       tags: [settings]
       summary: Top contenus
       security:
         - jwtAuth: []
         - apiKeyAuth: []
       parameters:
-        - name: publicationId
+        - name: publisherId
           in: query
-          required: true
+          required: false
+          description: Publication ; injectée par la clé API si absente.
           schema: { type: string }
         - name: limit
           in: query
@@ -2622,6 +2744,7 @@ paths:
                     repostsCount: { type: integer }
   /v1/settings/subdomain/check:
     get:
+      operationId: getSettingsSubdomainCheck
       tags: [settings]
       summary: Check subdomain dispo (public)
       security: []
@@ -2641,6 +2764,7 @@ paths:
                   reason: { type: string }
   /v1/settings/profile:
     patch:
+      operationId: patchSettingsProfile
       tags: [settings]
       summary: Update profil publication (partiel)
       security:
@@ -2652,9 +2776,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [publicationId]
+              required: [publisherId]
               properties:
-                publicationId: { type: string }
+                publisherId: { type: string }
               additionalProperties: true
       responses:
         '200':
@@ -2663,6 +2787,7 @@ paths:
               schema: { type: object }
   /v1/settings/subdomain:
     post:
+      operationId: postSettingsSubdomain
       tags: [settings]
       summary: Change subdomain
       security:
@@ -2674,9 +2799,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [publicationId, subdomain]
+              required: [publisherId, subdomain]
               properties:
-                publicationId: { type: string }
+                publisherId: { type: string }
                 subdomain: { type: string }
       responses:
         '200':
@@ -2689,6 +2814,7 @@ paths:
                   subdomain: { type: string }
   /v1/settings/navigation:
     put:
+      operationId: putSettingsNavigation
       tags: [settings]
       summary: Save navigation
       security:
@@ -2700,9 +2826,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [publicationId, links]
+              required: [publisherId, links]
               properties:
-                publicationId: { type: string }
+                publisherId: { type: string }
                 links:
                   type: array
                   items:
@@ -2720,6 +2846,7 @@ paths:
                   success: { type: boolean, example: true }
   /v1/settings/social:
     put:
+      operationId: putSettingsSocial
       tags: [settings]
       summary: Save social links
       security:
@@ -2731,9 +2858,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [publicationId, links]
+              required: [publisherId, links]
               properties:
-                publicationId: { type: string }
+                publisherId: { type: string }
                 links:
                   type: array
                   items:
@@ -2751,6 +2878,7 @@ paths:
                   success: { type: boolean, example: true }
   /v1/settings/api-application:
     post:
+      operationId: postSettingsApiApplication
       tags: [settings]
       summary: Demande accès API
       security:
@@ -2775,6 +2903,7 @@ paths:
                   success: { type: boolean, example: true }
   /v1/settings/api-keys:
     post:
+      operationId: postSettingsApiKeys
       tags: [settings]
       summary: Génère clé API (approved uniquement)
       security:
@@ -2801,6 +2930,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
   /v1/settings/api-keys/{id}:
     delete:
+      operationId: deleteSettingsApiKeysById
       tags: [settings]
       summary: Révoque clé API
       security:
@@ -2821,6 +2951,7 @@ paths:
                   success: { type: boolean, example: true }
   /v1/settings/onboarding:
     post:
+      operationId: postSettingsOnboarding
       tags: [settings]
       summary: Finalise onboarding
       security:
@@ -2847,6 +2978,7 @@ paths:
                   success: { type: boolean, example: true }
   /v1/webhooks/stripe:
     post:
+      operationId: postWebhooksStripe
       tags: [billing]
       summary: Webhook Stripe (HMAC)
       security: []
@@ -2876,6 +3008,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/webhooks/supabase:
     post:
+      operationId: postWebhooksSupabase
       tags: [billing]
       summary: Stub Supabase
       security: []
@@ -2889,6 +3022,7 @@ paths:
                   received: { type: boolean, example: true }
   /internal/events/article-published:
     post:
+      operationId: postInternalEventsArticlePublished
       tags: [internal]
       summary: Enqueue article published (asynq)
       security:
@@ -2904,10 +3038,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [articleId, publicationId]
+              required: [articleId, publisherId]
               properties:
                 articleId: { type: string }
-                publicationId: { type: string }
+                publisherId: { type: string }
       responses:
         '200':
           content:
@@ -2918,6 +3052,7 @@ paths:
                   queued: { type: boolean, example: true }
   /internal/events/subscriber-created:
     post:
+      operationId: postInternalEventsSubscriberCreated
       tags: [internal]
       summary: Enqueue subscriber created
       security:
@@ -2933,10 +3068,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email, publicationId]
+              required: [email, publisherId]
               properties:
                 email: { type: string, format: email }
-                publicationId: { type: string }
+                publisherId: { type: string }
       responses:
         '200':
           content:
@@ -2947,6 +3082,7 @@ paths:
                   queued: { type: boolean, example: true }
   /.well-known/openid-configuration:
     get:
+      operationId: getWellKnownOpenidConfiguration
       tags: [oauth]
       summary: Discovery OIDC
       security: []
@@ -2958,6 +3094,7 @@ paths:
                 type: object
   /.well-known/jwks.json:
     get:
+      operationId: getWellKnownJwksJson
       tags: [oauth]
       summary: JWKS ES256
       security: []
@@ -2973,6 +3110,7 @@ paths:
                     items: { type: object }
   /v1/oauth/token:
     post:
+      operationId: postOauthToken
       tags: [oauth]
       summary: Token (authorization_code + refresh_token) — 30/min IP
       security: []
@@ -3004,6 +3142,7 @@ paths:
                   token_type: { type: string, example: Bearer }
   /v1/oauth/introspect:
     post:
+      operationId: postOauthIntrospect
       tags: [oauth]
       summary: Introspection RFC7662
       security: []
@@ -3025,6 +3164,7 @@ paths:
                 type: object
   /v1/oauth/revoke:
     post:
+      operationId: postOauthRevoke
       tags: [oauth]
       summary: Revocation RFC7009
       security: []
@@ -3041,6 +3181,7 @@ paths:
         '200': { description: ok }
   /v1/oauth/userinfo:
     get:
+      operationId: getOauthUserinfo
       tags: [oauth]
       summary: UserInfo OIDC
       security:
@@ -3053,6 +3194,7 @@ paths:
                 type: object
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
+      operationId: postOauthUserinfo
       tags: [oauth]
       summary: UserInfo POST
       security:
@@ -3072,6 +3214,7 @@ paths:
                 type: object
   /v1/oauth/authorize:
     get:
+      operationId: getOauthAuthorize
       tags: [oauth]
       summary: Begin authorize (JWT Supabase)
       security:
@@ -3108,6 +3251,7 @@ paths:
             application/json:
               schema: { type: object }
     post:
+      operationId: postOauthAuthorize
       tags: [oauth]
       summary: Decide authorize approve/deny
       security:
@@ -3141,6 +3285,7 @@ paths:
                     type: string
   /v1/oauth/clients:
     get:
+      operationId: getOauthClients
       tags: [oauth]
       summary: List mes clients OAuth
       security:
@@ -3157,6 +3302,7 @@ paths:
                     type: array
                     items: { type: object }
     post:
+      operationId: postOauthClients
       tags: [oauth]
       summary: Créer client OAuth
       security:
@@ -3184,6 +3330,7 @@ paths:
                   client_secret: { type: string }
   /v1/oauth/clients/{id}/rotate-secret:
     post:
+      operationId: postOauthClientsByIdRotateSecret
       tags: [oauth]
       summary: Rotate secret
       security:
@@ -3204,6 +3351,7 @@ paths:
                   clientSecret: { type: string }
   /v1/oauth/clients/{id}:
     delete:
+      operationId: deleteOauthClientsById
       tags: [oauth]
       summary: Révoque client
       security:
@@ -3229,7 +3377,7 @@ paths:
       summary: Signale l'intérêt pour une fonctionnalité à venir / Pro
       description: >-
         Attribué à l'espace actif de l'appelant (publication personnelle du
-        créateur ou média) quand publicationId est fourni, sinon à sa
+        créateur ou média) quand publisherId est fourni, sinon à sa
         publication personnelle. Les vues sont dédupliquées sur 24 h ; une
         demande « me prévenir » est unique par utilisateur et fonctionnalité.
       security:
@@ -3254,7 +3402,7 @@ paths:
                   type: string
                   enum: [studio, site]
                   default: studio
-                publicationId:
+                publisherId:
                   type: string
                   description: Publication ciblée ; contrôlée (owner/editor) côté serveur.
       responses:
@@ -3279,7 +3427,7 @@ paths:
         - jwtAuth: []
         - apiKeyAuth: []
       parameters:
-        - name: publicationId
+        - name: publisherId
           in: query
           required: true
           schema: { type: string }
@@ -3525,7 +3673,7 @@ components:
         visibility: { type: string }
         readingTime: { type: integer }
         createdAt: { type: string, format: date-time }
-        publicationId: { type: string }
+        publisherId: { type: string }
         author:
           type: object
           properties:
@@ -3610,7 +3758,7 @@ components:
             type: object
             properties:
               id: { type: string }
-              publicationId: { type: string, nullable: true }
+              publisherId: { type: string, nullable: true }
               name: { type: string, nullable: true }
               username: { type: string, nullable: true }
               logoUrl: { type: string, nullable: true }
@@ -3634,7 +3782,7 @@ components:
         forceStandardTheme: { type: boolean }
         onboardingText: { type: string, nullable: true }
         logoUrl: { type: string, nullable: true }
-        publicationId: { type: string, nullable: true }
+        publisherId: { type: string, nullable: true }
         advancedSettingsMode: { type: boolean }
         hasCompletedOnboarding: { type: boolean }
         apiAccessStatus: { type: string }
@@ -3739,7 +3887,7 @@ components:
         isPremium: { type: boolean }
         readingTime: { type: integer }
         createdAt: { type: string, format: date-time }
-        publicationId: { type: string }
+        publisherId: { type: string }
         authorId: { type: string }
         authorName: { type: string, nullable: true }
         authorUsername: { type: string, nullable: true }
@@ -3792,7 +3940,7 @@ components:
         readingTime: { type: integer }
         isPremium: { type: boolean }
         articleCreatedAt: { type: string, format: date-time }
-        publicationId: { type: string }
+        publisherId: { type: string }
         publicationName: { type: string }
         publicationSlug: { type: string }
         subdomain: { type: string, nullable: true }
@@ -3817,7 +3965,7 @@ components:
         createdAt: { type: string, format: date-time }
         articleTitle: { type: string }
         articleSlug: { type: string }
-        publicationId: { type: string }
+        publisherId: { type: string }
         publicationName: { type: string }
         publicationSlug: { type: string }
     Comment:
