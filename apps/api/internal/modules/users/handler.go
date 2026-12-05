@@ -750,14 +750,9 @@ func (h *Handler) securityLoginCheck(w http.ResponseWriter, r *http.Request) {
 		response.Unauthorized(w, "Authentification requise")
 		return
 	}
-	rawIP := r.Header.Get("X-Forwarded-For")
-	if rawIP == "" {
-		rawIP = r.Header.Get("X-Real-Ip")
-	}
-	if rawIP == "" {
-		rawIP = r.RemoteAddr
-	}
-	isNew, err := h.svc.CheckLoginEnvironment(r.Context(), userID, rawIP, r.UserAgent())
+	// Même règle que requestIP : un en-tête fourni par le client ne choisit
+	// jamais l'IP d'un événement de sécurité.
+	isNew, err := h.svc.CheckLoginEnvironment(r.Context(), userID, requestIP(r), r.UserAgent())
 	if err != nil {
 		response.Internal(w)
 		return
