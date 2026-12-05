@@ -49,7 +49,8 @@ async function prepare(page: Page) {
  * hors du périmètre des captures — il reste dans le DOM, donc on l'exclut
  * explicitement au lieu de relâcher l'assertion.
  */
-const labDialog = (page: Page) => page.locator('[role="dialog"]:not([data-nextjs-dialog])');
+const LAB_DIALOG = '[role="dialog"]:not([data-nextjs-dialog])';
+const labDialog = (page: Page) => page.locator(LAB_DIALOG);
 
 /** Le spécimen est rendu et visible — sinon la capture ne prouve rien. */
 async function section(page: Page, id: string) {
@@ -469,10 +470,10 @@ test.describe('primitives — rendu de référence', () => {
       await expect(dialog.locator('#annotation-drawer-title')).toBeVisible();
       // Attendre la fin du ressort : une mesure pendant l'entrée donne des
       // écarts sous-pixel qui ne disent rien de la mise en page.
-      await page.waitForFunction(() => {
-        const panel = document.querySelector('[role="dialog"]:not([data-nextjs-dialog])');
+      await page.waitForFunction((selector) => {
+        const panel = document.querySelector(selector);
         return panel ? getComputedStyle(panel).transform === 'none' : false;
-      });
+      }, LAB_DIALOG);
 
       rows.push(
         await dialog.evaluate((panel) => {

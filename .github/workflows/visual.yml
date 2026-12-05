@@ -2,15 +2,14 @@ name: Visual regression (UI Lab)
 
 # La suite visuelle compare le rendu du UI Lab à des captures versionnées.
 # Elle tourne sur Linux : les références `darwin` ne sont pas comparables
-# (anti-crénelage et polices différents). Les références `linux` n'existent
-# pas encore dans le dépôt ; le job les génère au premier passage et publie
-# l'artefact à committer. Tant qu'elles manquent, le job échoue avec la
-# marche à suivre — il ne saute jamais en silence.
+# (anti-crénelage et polices différents). Les deux jeux vivent côte à côte
+# sous `e2e/visual/__screenshots__/{platform}/` ; la CI ne lit que `linux`.
 #
-# Pour (re)générer les références : Actions → « Visual regression (UI Lab) »
-# → Run workflow, `update_baselines` coché, puis télécharger l'artefact
-# `visual-baselines-linux` et le committer sous
-# e2e/visual/__screenshots__/linux/.
+# Le job COMPARE aux 24 références Linux committées. Pour les (re)générer :
+# Actions → « Visual regression (UI Lab) » → Run workflow, `update_baselines`
+# coché, puis télécharger l'artefact `visual-baselines-linux` et le committer
+# sous e2e/visual/__screenshots__/linux/. Si le dossier disparaît, le job le
+# régénère et échoue avec la marche à suivre : il ne saute jamais en silence.
 
 on:
   pull_request:
