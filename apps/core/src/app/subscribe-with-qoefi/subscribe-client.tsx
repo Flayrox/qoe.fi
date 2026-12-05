@@ -177,18 +177,20 @@ export function SubscribeWithQoeFiClient({
       {status === 'error' && <p className="mt-3 text-sm text-destructive-text">{message}</p>}
       <div className="mt-6 flex gap-3">
         <Button
+          size="auto"
           variant="solid"
           onClick={() => void confirm()}
           loading={status === 'loading'}
-          className="rounded-xl bg-foreground px-6 py-2.5 text-sm! font-semibold! text-background leading-[20px]! h-auto! whitespace-normal!"
+          className="gap-1.5 rounded-xl bg-foreground px-6 py-2.5 text-sm! font-semibold! text-background leading-[20px]!"
         >
           {status === 'loading' ? 'Confirmation…' : "Oui, m'abonner"}
         </Button>
         <Button
+          size="auto"
           variant="outline"
           onClick={cancel}
           disabled={status === 'loading'}
-          className="rounded-xl px-6 py-2.5 text-sm! font-semibold! leading-[20px]! h-auto! whitespace-normal!"
+          className="gap-1.5 rounded-xl px-6 py-2.5 text-sm! font-semibold! leading-[20px]!"
         >
           {t`Annuler`}
         </Button>

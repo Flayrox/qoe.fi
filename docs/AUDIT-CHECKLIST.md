@@ -10372,6 +10372,7 @@ fermeture 16. Onboarding : check de sous-thème 12, icône de créateur 12, œil
 mot masqué 12, check de langue 12 ; « Ajouter » et son champ à 32 px.
 | F898 | **La fiche de profil du Lab se refermait toute seule** : `ProfileHoverCard` ferme la carte sur `NOT_FOUND` ou un 404 ; sans API, le test visuel `composition` dépendait donc d’une course réseau (échouait 2/2 en isolation). Une première correction (ne pas fermer si `user.name` existe) rendait interactive une identité supprimée. | Nouvelle prop `enrich={false}` (défaut `true`) : la surface fournit le profil complet et aucun appel ne décide de la visibilité ; les deux cartes du Lab l’utilisent. Le 404 garde sa sémantique — fermeture et identité statique — désormais testée. | `composition` → 3/3 seul ; `e2e:visual` → **27/27**, trois exécutions consécutives ; `profile-hover-card` → 13/13, dont `enrich={false}` (aucun appel) et `NOT_FOUND` (carte fermée). |
 | F899 | **Cause racine de F897** : `getArticleUrl` choisissait l’absolu en lisant `window.location.host` (`getClientHost`), si bien que SSR et hydratation ne calculaient pas la même cible. `getArticleShortUrl` et `getProfileUrl` avaient le même défaut. | Les trois fonctions n’observent plus `window` : l’hôte vient de `options.host`, sinon de l’origine de configuration. `domain-hub` expose `allowWindow: false` pour couper le repli navigateur ; le presse-papier de la bibliothèque passe `absolute: true` et perd son préfixe `https://qoe.fi` codé en dur. | `article-url-ssr` **5/5** (node, window hostile ignoré, absolu identique avec et sans window) ; config **108/108** ; bibliothèque **73/73** ; typechecks config/core/ui 0. |
+| F900 | **Surcharges `!important` sur les primitives** : 79 fichiers neutralisaient à la main la hauteur, le poids et la typographie de `Button`/`Input`/`Textarea` (`h-auto!`, `[font-size:inherit]!`, `leading-[inherit]!`, `[font-weight:inherit]!`) au lieu d’exprimer une densité. | `size="auto"` sur `Button`, `Input` et `Textarea` : ni hauteur, ni padding, ni typographie, ni `nowrap` ; l’écran fournit `px-*`, `text-*` et `gap-*`. Vague 1 : composeur complet + surfaces lecteur (24 fichiers) ; `ui-budget` **79 → 55**. | `button.test.tsx` 28/28 (`auto` ne pose ni `h-control`, ni `type-control`, ni `nowrap`, ni `font-medium`) ; core **449/449** ; typecheck et lint core/ui 0 ; `ui:audit` 55 ; catalogue à jour. |
 
 **Preuves exécutées le 2026-12-05.**
 
@@ -10394,6 +10395,9 @@ pnpm --filter @qoe/core vitest discover        → 8/8
 vitest profile-hover-card                     → 13/13 (enrich, NOT_FOUND)
 vitest article-card-absolute-url              → 2/2 (absolute: true, les deux cartes)
 vitest article-url-ssr (node)                 → 5/5 (window ignoré, absolu stable)
+vitest button (size auto)                     → 28/28
+core (package complet)                        → 449/449
+ui:audit !important                           → 79 → 55 fichiers
 config (package complet)                      → 108/108
 bibliothèque core (helpers + tests)           → 73/73
 pnpm ui:audit                                  → 17 métriques, aucun dépassement
@@ -10423,6 +10427,12 @@ primitives (badge, fil d’Ariane, encart, menu, champ, en-tête de section,
 statistique, frise) et 3 mentions de prose ou de test ; aucune ne vise un
 bouton. Le JSDoc de `iconSize` nomme les deux couplages : le spinner de
 `loading` suit la prop, et un SVG enveloppé garde sa taille.
+
+**Reste, nommé (F900).** 55 fichiers portent encore ces surcharges : 17
+admin, 31 studio (dont 9 en `features/stage/**`, pause totale — non touchés),
+4 core (tags sans padding propre, laissés au cas par cas), 3 hi, 1 tenants.
+La prochaine vague suit la même règle : `size="auto"` sur la primitive,
+l’écran garde son padding et son `gap`.
 
 **Reste, nommé.** Le job visuel Linux existe (`.github/workflows/visual.yml`)
 mais ses références doivent être générées une fois par `workflow_dispatch`

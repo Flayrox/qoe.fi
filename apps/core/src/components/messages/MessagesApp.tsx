@@ -301,9 +301,9 @@ export function MessagesApp() {
         <Button
           variant="soft"
           tone="brand"
-          size="sm"
+          size="auto"
           onClick={() => setComposing((v) => !v)}
-          className="items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs! font-semibold! leading-[16px]! h-auto! whitespace-normal! justify-normal "
+          className="items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs! font-semibold! leading-[16px]! justify-normal "
         >
           <PenLine className="w-3.5! h-3.5!" />
           {t`Nouveau message`}
@@ -348,11 +348,12 @@ export function MessagesApp() {
                 {!searching &&
                   searchResults.map((u) => (
                     <Button
+                      size="auto"
                       key={u.id}
                       variant="ghost"
                       block
                       onClick={() => void startConversation(u)}
-                      className="w-full! items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-muted/60 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+                      className="w-full! items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-muted/60 justify-normal "
                     >
                       <SafeAvatar
                         src={u.logoUrl}
@@ -406,13 +407,14 @@ export function MessagesApp() {
               const active = c.id === selectedId;
               return (
                 <Button
+                  size="auto"
                   key={c.id}
                   variant="ghost"
                   block
                   onClick={() => void openConversation(c)}
                   className={`w-full! items-center gap-3 rounded-none px-3 py-3 text-left hover:bg-transparent ${
                     active ? 'bg-primary/10' : 'hover:bg-muted/40'
-                  } h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal `}
+                  } justify-normal `}
                 >
                   <Avatar conversation={c} />
                   <div className="min-w-0 flex-1">
@@ -461,10 +463,11 @@ export function MessagesApp() {
             <>
               <header className="flex items-center gap-3 px-4 py-3 border-b border-border/60">
                 <Button
+                  size="auto"
                   variant="ghost"
                   shape="icon"
                   onClick={() => setSelectedId(null)}
-                  className="-ml-1.5 rounded-lg p-1.5 hover:bg-muted/60 md:hidden h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+                  className="gap-1.5 -ml-1.5 rounded-lg p-1.5 hover:bg-muted/60 md:hidden justify-normal"
                   aria-label={t`Retour`}
                 >
                   <ArrowLeft className="w-5! h-5!" />
@@ -528,6 +531,7 @@ export function MessagesApp() {
                 }}
               >
                 <Textarea
+                  size="auto"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
@@ -538,7 +542,7 @@ export function MessagesApp() {
                   }}
                   rows={Math.min(4, Math.max(1, draft.split('\n').length))}
                   placeholder={t`Écrire un message…`}
-                  className="flex-1 resize-none rounded-xl border border-border/70 bg-background px-3 py-2 text-sm! outline-none focus:border-primary/60 min-h-[42px] max-h-32 leading-[20px]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  className="flex-1 resize-none rounded-xl border border-border/70 bg-background px-3 py-2 text-sm! outline-none focus:border-primary/60 min-h-[42px] max-h-32 leading-[20px]! justify-normal inline-block "
                 />
                 <Button
                   type="submit"

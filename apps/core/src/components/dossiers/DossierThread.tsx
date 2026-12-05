@@ -60,12 +60,14 @@ export function DossierThread({
       {canWrite ? (
         <div className="flex gap-2">
           <Input
+            size="auto"
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder={placeholder}
-            className="flex-1 text-xs! px-3 py-2 rounded-xl border border-border outline-none leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            className="flex-1 text-xs! px-3 py-2 rounded-xl border border-border outline-none leading-[16px]! justify-normal inline-block "
           />
           <Button
+            size="auto"
             variant="solid"
             shape="icon"
             aria-label={t`Envoyer`}
@@ -76,7 +78,7 @@ export function DossierThread({
                 if (ok) setBody('');
               })
             }
-            className="rounded-xl bg-foreground px-3 py-2 text-xs! font-bold! text-background leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+            className="gap-1.5 rounded-xl bg-foreground px-3 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal inline-block"
           >
             <Send className="w-3! h-3!" />
           </Button>

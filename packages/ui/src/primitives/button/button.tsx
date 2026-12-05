@@ -76,7 +76,16 @@ const SURFACES: Record<Variant, Record<Tone, string>> = {
 export interface ButtonStyleOptions {
   variant?: Variant;
   tone?: Tone;
-  size?: Size;
+  /**
+   * `auto` : aucune hauteur, padding, typographie ni `nowrap` imposés.
+   *
+   * Une action de barre d'outils porte souvent ses propres `px-*`, `text-*`
+   * et `gap-*` ; elle n'a besoin ni de la hauteur de contrôle, ni de
+   * `font-medium`, ni de l'interlignage du bouton. C'est ce que les écrans
+   * neutralisaient avec `h-auto!`, `[font-size:inherit]!`,
+   * `[font-weight:inherit]!` et `leading-[inherit]!`.
+   */
+  size?: Size | 'auto';
   shape?: 'default' | 'icon';
   block?: boolean;
   iconSize?: IconSize;
@@ -121,6 +130,20 @@ export function buttonClasses({
     );
   }
 
+  if (size === 'auto') {
+    return cn(
+      'inline-flex select-none items-center justify-center',
+      'rounded-control transition-colors duration-150',
+      SURFACES[variant][tone],
+      FOCUS_RING,
+      DISABLED,
+      ICON_SLOT,
+      iconSize && ICON_SLOT_SIZES[iconSize],
+      block && 'w-full',
+      className
+    );
+  }
+
   return cn(
     'inline-flex select-none items-center justify-center whitespace-nowrap',
     'rounded-control font-medium transition-colors duration-150',
@@ -142,8 +165,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Intention. Défaut `neutral` — la couleur est un choix, pas un défaut. */
   tone?: Tone;
   /** Densité, alignée sur `--control-h-*`. Défaut `md`. `link` l'ignore :
-   *  l'action texte hérite de la typographie et de la cible de son parent. */
-  size?: Size;
+   *  l'action texte hérite de la typographie et de la cible de son parent.
+   *  `auto` ne pose ni hauteur, ni padding, ni typographie, ni `nowrap`. */
+  size?: Size | 'auto';
   /**
    * `icon` donne un bouton carré (même largeur que hauteur), sans padding
    * horizontal — le cas de la croix de fermeture ou de l'action de barre.

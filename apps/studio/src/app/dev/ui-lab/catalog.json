@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T12:37:45.933Z",
+  "generatedAt": "2026-12-05T13:06:09.527Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
@@ -70,7 +70,7 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 316,
+          "lines": 340,
           "source": "primitives",
           "usages": 263
         },
@@ -217,7 +217,7 @@
         {
           "name": "input",
           "path": "packages/ui/src/primitives/input/input.tsx",
-          "lines": 192,
+          "lines": 194,
           "source": "primitives",
           "usages": 115
         },
@@ -880,7 +880,7 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 316,
+          "lines": 340,
           "source": "ui",
           "usages": 263
         },
@@ -1027,7 +1027,7 @@
         {
           "name": "input",
           "path": "packages/ui/src/primitives/input/input.tsx",
-          "lines": 192,
+          "lines": 194,
           "source": "ui",
           "usages": 115
         },
@@ -2787,7 +2787,7 @@
         {
           "name": "DossierThread",
           "path": "apps/core/src/components/dossiers/DossierThread.tsx",
-          "lines": 90,
+          "lines": 92,
           "source": "core",
           "usages": null
         },
@@ -2836,7 +2836,7 @@
         {
           "name": "MessagesApp",
           "path": "apps/core/src/components/messages/MessagesApp.tsx",
-          "lines": 563,
+          "lines": 567,
           "source": "core",
           "usages": null
         },
@@ -2857,7 +2857,7 @@
         {
           "name": "InAppPlacement",
           "path": "apps/core/src/components/placements/InAppPlacement.tsx",
-          "lines": 190,
+          "lines": 191,
           "source": "core",
           "usages": null
         },

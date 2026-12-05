@@ -76,16 +76,18 @@ export function DraftsSheet({
               </div>
               <div className="flex justify-between items-center pt-2.5 border-t border-primary/10">
                 <Button
+                  size="auto"
                   variant="ghost"
                   onClick={onClearLocalThreadDraft}
-                  className="text-[10px]! font-semibold text-muted-foreground hover:text-destructive-text hover:bg-destructive/10 px-2 py-1 rounded-[var(--radius-button)] transition-colors cursor-pointer h-[auto]! leading-[inherit]!"
+                  className="gap-1.5 text-[10px]! font-semibold text-muted-foreground hover:text-destructive-text hover:bg-destructive/10 px-2 py-1 rounded-[var(--radius-button)] transition-colors cursor-pointer"
                 >
                   {t`Effacer`}
                 </Button>
                 <Button
+                  size="auto"
                   variant="ghost"
                   onClick={onRestoreLocalThreadDraft}
-                  className="text-[10px]! font-bold text-white bg-primary hover:opacity-95 hover:bg-transparent px-2.5 py-1 rounded-[var(--radius-button)] transition-all cursor-pointer h-[auto]! leading-[inherit]!"
+                  className="gap-1.5 text-[10px]! font-bold text-white bg-primary hover:opacity-95 hover:bg-transparent px-2.5 py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
                 >
                   {t`Restaurer le fil`}
                 </Button>
@@ -150,9 +152,10 @@ export function DraftsSheet({
                     </span>
 
                     <Button
+                      size="auto"
                       variant="ghost"
                       onClick={() => onLoadDraft(draft)}
-                      className="text-[10px]! font-bold text-[var(--qoe-vermillion)] hover:text-[#d63d20] hover:bg-transparent bg-[var(--qoe-vermillion-08)] px-2.5 py-1 rounded-[var(--radius-button)] transition-all cursor-pointer h-[auto]! leading-[inherit]!"
+                      className="gap-1.5 text-[10px]! font-bold text-[var(--qoe-vermillion)] hover:text-[#d63d20] hover:bg-transparent bg-[var(--qoe-vermillion-08)] px-2.5 py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
                     >
                       {t`Charger`}
                     </Button>
@@ -160,9 +163,10 @@ export function DraftsSheet({
 
                   <Tooltip content={t`Supprimer le brouillon`}>
                     <Button
+                      size="auto"
                       variant="ghost"
                       onClick={() => onDeleteDraft(draft.id)}
-                      className="absolute top-4 right-4 text-[var(--text-quaternary)] hover:text-[var(--qoe-vermillion)] transition-colors p-1.5 rounded-[var(--radius-button)] cursor-pointer h-[auto]! leading-[inherit]! hover:bg-transparent"
+                      className="gap-1.5 absolute top-4 right-4 text-[var(--text-quaternary)] hover:text-[var(--qoe-vermillion)] transition-colors p-1.5 rounded-[var(--radius-button)] cursor-pointer hover:bg-transparent"
                       aria-label={t`Supprimer le brouillon`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />

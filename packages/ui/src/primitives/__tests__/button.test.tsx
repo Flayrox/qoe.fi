@@ -148,6 +148,25 @@ describe('Button', () => {
     expect(className).toContain('text-destructive-text');
   });
 
+  it('size="auto" laisse l’écran fournir hauteur, padding et typographie', () => {
+    render(
+      <Button size="auto" className="gap-1.5 px-2.5 py-1 text-[11px] font-semibold">
+        Brouillon
+      </Button>
+    );
+    const className = screen.getByRole('button', { name: 'Brouillon' }).className;
+
+    // C'est ce que les écrans neutralisaient avec `h-auto!`, `[font-size:inherit]!`,
+    // `[font-weight:inherit]!` et `leading-[inherit]!`.
+    expect(className).not.toContain('h-control');
+    expect(className).not.toContain('type-control');
+    expect(className).not.toContain('whitespace-nowrap');
+    expect(className).not.toContain('font-medium');
+    expect(className).toContain('px-2.5');
+    expect(className).toContain('text-[11px]');
+    expect(className).toContain('rounded-control');
+  });
+
   it('fusionne le className du point d’appel sans écraser l’identité', () => {
     render(<Button className="ml-auto">x</Button>);
     const className = screen.getByRole('button').className;

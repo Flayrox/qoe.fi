@@ -136,10 +136,10 @@ export function ProfileReplies({
       {hasMore && (
         <Button
           variant="ghost"
-          size="sm"
+          size="auto"
           onClick={() => void loadMore()}
           loading={loadingMore}
-          className="mx-auto flex gap-1.5 rounded-xl border border-border px-3 py-2 font-medium! text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal "
+          className="mx-auto flex gap-1.5 rounded-xl border border-border px-3 py-2 font-medium! text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground justify-normal "
         >
           {t`Charger plus de réponses`}
         </Button>

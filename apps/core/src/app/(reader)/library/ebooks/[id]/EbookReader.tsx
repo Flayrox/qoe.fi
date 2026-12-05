@@ -401,13 +401,14 @@ function EbookReaderInner({
               }
             >
               <Button
+                size="auto"
                 variant="ghost"
                 onClick={listen}
                 className={cn(
-                  'items-center gap-1 p-0 hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+                  'items-center gap-1 p-0 hover:bg-transparent ',
                   tts?.isPlaying
                     ? 'text-primary hover:text-primary'
-                    : 'text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal '
+                    : 'text-muted-foreground hover:text-foreground justify-normal '
                 )}
                 aria-label={
                   plus
@@ -420,14 +421,15 @@ function EbookReaderInner({
               </Button>
             </Tooltip>
             <Button
+              size="auto"
               variant="ghost"
               onClick={() => void takeOffline()}
               loading={busy}
               className={cn(
-                'items-center gap-1 p-0 hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+                'items-center gap-1 p-0 hover:bg-transparent ',
                 offline
                   ? 'text-primary hover:text-primary'
-                  : 'text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal '
+                  : 'text-muted-foreground hover:text-foreground justify-normal '
               )}
               title={
                 offline
@@ -442,13 +444,14 @@ function EbookReaderInner({
             </Button>
             <Tooltip content={t`Mes notes sur ce chapitre`}>
               <Button
+                size="auto"
                 variant="ghost"
                 onClick={() => setNotesOpen((v) => !v)}
                 className={cn(
-                  'items-center gap-1 p-0 hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+                  'items-center gap-1 p-0 hover:bg-transparent ',
                   notesOpen
                     ? 'text-primary hover:text-primary'
-                    : 'text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal '
+                    : 'text-muted-foreground hover:text-foreground justify-normal '
                 )}
                 aria-label={t`Mes notes sur ce chapitre`}
               >
@@ -460,12 +463,13 @@ function EbookReaderInner({
             </Tooltip>
             <Tooltip content={t`Rechercher dans ce livre`}>
               <Button
+                size="auto"
                 variant="ghost"
                 onClick={() => {
                   setSearchOpen((v) => !v);
                   setQuery('');
                 }}
-                className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                className="gap-1.5 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
                 aria-label={t`Rechercher dans ce livre`}
               >
                 {searchOpen ? <X className="w-4! h-4!" /> : <Search className="w-4! h-4!" />}
@@ -477,11 +481,12 @@ function EbookReaderInner({
         {searchOpen && (
           <div className="space-y-2">
             <Input
+              size="auto"
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t`Rechercher dans ce livre…`}
-              className="w-full! text-xs! px-3 py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="w-full! text-xs! px-3 py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px]! justify-normal inline-block "
             />
             {query.trim().length >= 2 && (
               <div className="rounded-xl border border-border/50 bg-card max-h-64 overflow-y-auto divide-y divide-border/40">
@@ -492,14 +497,14 @@ function EbookReaderInner({
                 ) : (
                   hits.map((hit, i) => (
                     <Button
+                      size="auto"
                       key={`${hit.chapterIndex}-${i}`}
                       variant="ghost"
                       block
                       onClick={() => setIndex(hit.chapterIndex)}
                       className={cn(
-                        'w-full! flex-col items-start justify-start gap-0 rounded-none px-3 py-2 text-left hover:bg-muted/40 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
-                        hit.chapterIndex === index &&
-                          'bg-muted/30 h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal '
+                        'w-full! flex-col items-start justify-start gap-0 rounded-none px-3 py-2 text-left hover:bg-muted/40 ',
+                        hit.chapterIndex === index && 'bg-muted/30 justify-normal '
                       )}
                     >
                       <span className="block text-[10px] font-semibold text-primary mb-0.5">
@@ -550,10 +555,10 @@ function EbookReaderInner({
       <div className="flex items-center justify-between gap-3 border-t border-border/40 pt-4">
         <Button
           variant="outline"
-          size="sm"
+          size="auto"
           onClick={() => setIndex((i) => clampChapter(i - 1, chapters.length))}
           disabled={index === 0}
-          className="items-center gap-1.5 rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! h-auto! whitespace-normal! justify-normal "
+          className="items-center gap-1.5 rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! justify-normal "
         >
           <ChevronLeft className="w-3.5! h-3.5!" />
           <span>{t`Précédent`}</span>
@@ -575,10 +580,10 @@ function EbookReaderInner({
         <Button
           variant="solid"
           tone="brand"
-          size="sm"
+          size="auto"
           onClick={() => setIndex((i) => clampChapter(i + 1, chapters.length))}
           disabled={index >= chapters.length - 1}
-          className="items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs! font-semibold! leading-[16px]! h-auto! whitespace-normal! justify-normal "
+          className="items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs! font-semibold! leading-[16px]! justify-normal "
         >
           <span>{t`Suivant`}</span>
           <ChevronRight className="w-3.5! h-3.5!" />
@@ -599,22 +604,23 @@ function EbookReaderInner({
             <Button
               variant="solid"
               tone="brand"
-              size="sm"
+              size="auto"
               onClick={() => {
                 setDraftExcerpt(selection);
                 setNotesOpen(true);
                 setSelection(null);
               }}
-              className="shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px]! font-semibold! h-auto! leading-[inherit]! whitespace-normal! justify-normal "
+              className="shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px]! font-semibold! justify-normal "
             >
               <StickyNote className="w-3.5! h-3.5!" />
               <span>{t`Noter ce passage`}</span>
             </Button>
             <Button
+              size="auto"
               variant="ghost"
               shape="icon"
               onClick={() => setSelection(null)}
-              className="shrink-0 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="gap-1.5 shrink-0 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
               title={t`Ignorer`}
               aria-label={t`Ignorer`}
             >

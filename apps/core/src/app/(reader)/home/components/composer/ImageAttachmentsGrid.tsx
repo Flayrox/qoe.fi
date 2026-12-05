@@ -57,9 +57,10 @@ export function ImageAttachmentsGrid({
                   {idx > 0 && (
                     <Tooltip content={t`Déplacer vers la gauche`}>
                       <Button
+                        size="auto"
                         variant="ghost"
                         onClick={() => onMove(idx, 'left')}
-                        className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
+                        className="gap-1.5 bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors"
                         aria-label={t`Déplacer vers la gauche`}
                       >
                         <ArrowLeft className="w-3.5 h-3.5" />
@@ -69,9 +70,10 @@ export function ImageAttachmentsGrid({
                   {idx < images.length - 1 && (
                     <Tooltip content={t`Déplacer vers la droite`}>
                       <Button
+                        size="auto"
                         variant="ghost"
                         onClick={() => onMove(idx, 'right')}
-                        className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
+                        className="gap-1.5 bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors"
                         aria-label={t`Déplacer vers la droite`}
                       >
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -87,6 +89,7 @@ export function ImageAttachmentsGrid({
                     }
                   >
                     <Button
+                      size="auto"
                       variant="ghost"
                       onClick={() => {
                         const newAlt = prompt(
@@ -98,7 +101,8 @@ export function ImageAttachmentsGrid({
                         }
                       }}
                       className={cn(
-                        'px-2 py-1 rounded-[var(--radius-button)] text-[11px]! font-bold cursor-pointer transition-colors border h-[auto]! leading-[inherit]! hover:bg-transparent',
+                        'gap-1.5',
+                        'px-2 py-1 rounded-[var(--radius-button)] text-[11px]! font-bold cursor-pointer transition-colors border hover:bg-transparent',
                         img.altText
                           ? 'bg-primary text-primary-foreground border-primary'
                           : 'bg-black/60 hover:bg-black/85 text-white border-white/20'
@@ -109,9 +113,10 @@ export function ImageAttachmentsGrid({
                   </Tooltip>
                   <Tooltip content={t`Recadrer l'image`}>
                     <Button
+                      size="auto"
                       variant="ghost"
                       onClick={() => onCrop(img)}
-                      className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
+                      className="gap-1.5 bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors"
                       aria-label={t`Recadrer l'image`}
                     >
                       <CropIcon className="w-3.5 h-3.5" />
@@ -119,9 +124,10 @@ export function ImageAttachmentsGrid({
                   </Tooltip>
                   <Tooltip content={t`Remplacer l'image`}>
                     <Button
+                      size="auto"
                       variant="ghost"
                       onClick={() => onReplaceClick(img.id)}
-                      className="bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
+                      className="gap-1.5 bg-black/60 hover:bg-black/85 text-white p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors"
                       aria-label={t`Remplacer l'image`}
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
@@ -133,9 +139,10 @@ export function ImageAttachmentsGrid({
               <div className="flex justify-end">
                 <Tooltip content={t`Supprimer l'image`}>
                   <Button
+                    size="auto"
                     variant="ghost"
                     onClick={() => onRemove(img.id)}
-                    className="bg-destructive/80 hover:bg-destructive text-background p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors h-[auto]! leading-[inherit]!"
+                    className="gap-1.5 bg-destructive/80 hover:bg-destructive text-background p-1.5 rounded-[var(--radius-button)] cursor-pointer transition-colors"
                     aria-label={t`Supprimer l'image`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />

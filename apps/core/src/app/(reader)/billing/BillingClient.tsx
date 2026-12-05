@@ -84,9 +84,9 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           <Button
             variant="solid"
             tone="brand"
-            size="sm"
+            size="auto"
             onClick={handleTopUp}
-            className="gap-1.5 rounded-xl px-4 py-2 text-xs! font-semibold! shadow-xs leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="gap-1.5 rounded-xl px-4 py-2 text-xs! font-semibold! shadow-xs leading-[16px]! justify-normal "
           >
             <Plus className="w-3.5! h-3.5!" />
             {t`Recharger le solde`}
@@ -267,9 +267,9 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
 
                   <Button
                     variant="outline"
-                    size="sm"
+                    size="auto"
                     onClick={() => handleCancelSub(pubName)}
-                    className="shrink-0 items-center gap-1 rounded-lg border-border/60 px-3 py-1.5 text-[11px]! font-semibold! text-muted-foreground hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive-text h-auto! leading-[inherit]! whitespace-normal! justify-normal "
+                    className="shrink-0 items-center gap-1 rounded-lg border-border/60 px-3 py-1.5 text-[11px]! font-semibold! text-muted-foreground hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive-text justify-normal "
                   >
                     <ShieldX className="w-3.5! h-3.5!" />
                     {t`Gérer`}
@@ -295,39 +295,42 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           <div className="inline-flex items-center p-0.5 bg-muted/50 border border-border/50 rounded-xl">
             <Button
               variant="ghost"
-              size="sm"
+              size="auto"
               onClick={() => setFilter('all')}
               className={cn(
-                'rounded-lg px-3 py-1 text-xs! font-semibold! hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! ',
+                'gap-1.5',
+                'rounded-lg px-3 py-1 text-xs! font-semibold! hover:bg-transparent ',
                 filter === 'all'
                   ? 'bg-card font-bold text-foreground shadow-2xs hover:bg-card'
-                  : 'text-muted-foreground hover:text-foreground leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block '
+                  : 'text-muted-foreground hover:text-foreground leading-[16px]! justify-normal inline-block '
               )}
             >
               {t`Toutes`} ({totalTransactions})
             </Button>
             <Button
               variant="ghost"
-              size="sm"
+              size="auto"
               onClick={() => setFilter('credits')}
               className={cn(
-                'rounded-lg px-3 py-1 text-xs! font-semibold! hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! ',
+                'gap-1.5',
+                'rounded-lg px-3 py-1 text-xs! font-semibold! hover:bg-transparent ',
                 filter === 'credits'
                   ? 'bg-card font-bold text-foreground shadow-2xs hover:bg-card'
-                  : 'text-muted-foreground hover:text-foreground leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block '
+                  : 'text-muted-foreground hover:text-foreground leading-[16px]! justify-normal inline-block '
               )}
             >
               {t`Crédits`} ({creditsCount})
             </Button>
             <Button
               variant="ghost"
-              size="sm"
+              size="auto"
               onClick={() => setFilter('debits')}
               className={cn(
-                'rounded-lg px-3 py-1 text-xs! font-semibold! hover:bg-transparent h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! ',
+                'gap-1.5',
+                'rounded-lg px-3 py-1 text-xs! font-semibold! hover:bg-transparent ',
                 filter === 'debits'
                   ? 'bg-card font-bold text-foreground shadow-2xs hover:bg-card'
-                  : 'text-muted-foreground hover:text-foreground leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block '
+                  : 'text-muted-foreground hover:text-foreground leading-[16px]! justify-normal inline-block '
               )}
             >
               {t`Débits`} ({debitsCount})

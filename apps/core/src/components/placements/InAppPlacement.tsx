@@ -143,10 +143,11 @@ export function InAppPlacement({
         >
           {placement.dismissible && (
             <Button
+              size="auto"
               variant="ghost"
               shape="icon"
               onClick={handleDismiss}
-              className="absolute right-3 top-3 rounded-full p-1 text-muted-foreground/60 hover:bg-muted/50 hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+              className="gap-1.5 absolute right-3 top-3 rounded-full p-1 text-muted-foreground/60 hover:bg-muted/50 hover:text-foreground justify-normal inline-block"
               aria-label={t`Fermer cette notification`}
             >
               <X className="w-4! h-4!" />

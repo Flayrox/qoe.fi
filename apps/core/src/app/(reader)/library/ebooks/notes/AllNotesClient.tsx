@@ -108,9 +108,9 @@ export function AllNotesClient({
         <Tooltip content={t`Exporter au format Markdown (Notion, Obsidian)`}>
           <Button
             variant="outline"
-            size="sm"
+            size="auto"
             onClick={exportMarkdown}
-            className="gap-1.5 self-start rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground shadow-2xs hover:bg-muted sm:self-auto leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="gap-1.5 self-start rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground shadow-2xs hover:bg-muted sm:self-auto leading-[16px]! justify-normal "
           >
             <Download className="w-3.5! h-3.5! text-primary" />
             <span>{t`Exporter (.md)`}</span>
@@ -122,10 +122,11 @@ export function AllNotesClient({
       <div className="relative">
         <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
         <Input
+          size="auto"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t`Rechercher dans mes notes (passage, note, livre, auteur)…`}
-          className="w-full! text-xs! pl-9 pr-3 py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+          className="w-full! text-xs! pl-9 pr-3 py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px]! justify-normal inline-block "
         />
       </div>
 

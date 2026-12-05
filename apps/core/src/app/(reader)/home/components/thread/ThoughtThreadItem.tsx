@@ -89,9 +89,9 @@ export function ThoughtThreadItem({ reply, depth = 0 }: ThoughtThreadItemProps) 
           <Button
             variant="ghost"
             tone="brand"
-            size="xs"
+            size="auto"
             onClick={() => setShowHidden(true)}
-            className="p-0 font-medium! text-brand hover:bg-transparent hover:underline h-auto! [font-size:inherit]! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+            className="gap-1.5 p-0 font-medium! text-brand hover:bg-transparent hover:underline justify-normal inline-block"
           >
             {t`Afficher`}
           </Button>
@@ -141,9 +141,9 @@ export function ThoughtThreadItem({ reply, depth = 0 }: ThoughtThreadItemProps) 
               <Button
                 variant="ghost"
                 tone="brand"
-                size="xs"
+                size="auto"
                 onClick={() => setShowAllChildren(true)}
-                className="flex items-center gap-1.5 py-1 text-[11px]! font-medium! text-brand hover:bg-transparent hover:underline h-auto! leading-[inherit]! whitespace-normal! justify-normal px-0 "
+                className="flex items-center gap-1.5 py-1 text-[11px]! font-medium! text-brand hover:bg-transparent hover:underline justify-normal px-0 "
               >
                 <CornerDownRight className="w-3! h-3!" />
                 <span>

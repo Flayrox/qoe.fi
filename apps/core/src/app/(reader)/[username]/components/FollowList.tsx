@@ -223,10 +223,10 @@ export function FollowList({
               <Button
                 variant="outline"
                 tone="danger"
-                size="sm"
+                size="auto"
                 onClick={() => void handleRemoveFollower(actor)}
                 loading={removingId === actor.id}
-                className="shrink-0 rounded-lg border-border/60 bg-card px-3 py-1.5 text-xs! font-medium! text-muted-foreground leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+                className="gap-1.5 shrink-0 rounded-lg border-border/60 bg-card px-3 py-1.5 text-xs! font-medium! text-muted-foreground leading-[16px]! justify-normal inline-block"
                 title={t`Retirer cet abonné`}
               >
                 {t`Retirer`}
@@ -234,14 +234,15 @@ export function FollowList({
             ) : currentUserId && actor.id !== currentUserId ? (
               <Button
                 variant={actor.viewerFollows ? 'outline' : 'solid'}
-                size="sm"
+                size="auto"
                 onClick={() => void handleFollow(actor)}
                 loading={busyId === actor.id}
                 className={cn(
-                  'shrink-0 rounded-lg px-4 py-1.5 text-xs! font-semibold! h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! ',
+                  'gap-1.5',
+                  'shrink-0 rounded-lg px-4 py-1.5 text-xs! font-semibold! ',
                   actor.viewerFollows
                     ? 'border-border/60 bg-card text-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive-text'
-                    : 'bg-foreground text-background hover:bg-foreground/90 leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block '
+                    : 'bg-foreground text-background hover:bg-foreground/90 leading-[16px]! justify-normal inline-block '
                 )}
               >
                 {actor.viewerFollows ? (
@@ -263,10 +264,10 @@ export function FollowList({
           <Button
             variant="ghost"
             tone="brand"
-            size="sm"
+            size="auto"
             onClick={() => void load(false)}
             loading={loading}
-            className="flex items-center gap-1.5 p-0 text-xs! font-semibold! text-brand hover:bg-transparent hover:underline leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="flex items-center gap-1.5 p-0 text-xs! font-semibold! text-brand hover:bg-transparent hover:underline leading-[16px]! justify-normal "
           >
             {t`Afficher plus`}
           </Button>

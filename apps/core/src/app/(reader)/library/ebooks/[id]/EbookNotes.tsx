@@ -159,9 +159,9 @@ export function EbookNotes({
               <Button
                 variant="ghost"
                 shape="icon"
-                size="xs"
+                size="auto"
                 onClick={() => setExcerpt('')}
-                className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                className="gap-1.5 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
                 aria-label={t`Retirer le passage`}
               >
                 <X className="w-3! h-3!" />
@@ -170,6 +170,7 @@ export function EbookNotes({
           </div>
         )}
         <Textarea
+          size="auto"
           ref={textareaRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -177,18 +178,18 @@ export function EbookNotes({
           placeholder={
             excerpt ? t`Votre mot sur ce passage (optionnel)…` : t`Écrire une note sur ce chapitre…`
           }
-          className="w-full! text-xs! px-3 py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 resize-y leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+          className="w-full! text-xs! px-3 py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 resize-y leading-[16px]! justify-normal inline-block "
         />
         <div className="flex items-center justify-end gap-2">
           {(excerpt || text) && (
             <Button
               variant="ghost"
-              size="xs"
+              size="auto"
               onClick={() => {
                 setExcerpt('');
                 setText('');
               }}
-              className="p-0 text-[11px]! font-semibold! text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+              className="gap-1.5 p-0 text-[11px]! font-semibold! text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
             >
               {t`Annuler`}
             </Button>
@@ -196,10 +197,10 @@ export function EbookNotes({
           <Button
             variant="solid"
             tone="brand"
-            size="sm"
+            size="auto"
             onClick={() => void save()}
             loading={saving}
-            className="gap-1.5 rounded-xl px-3 py-1.5 text-[11px]! font-semibold! h-auto! leading-[inherit]! whitespace-normal! justify-normal "
+            className="gap-1.5 rounded-xl px-3 py-1.5 text-[11px]! font-semibold! justify-normal "
           >
             <span>{t`Ajouter la note`}</span>
           </Button>
@@ -221,28 +222,29 @@ export function EbookNotes({
               {editingId === note.id ? (
                 <div className="space-y-1.5">
                   <Textarea
+                    size="auto"
                     value={editText}
                     onChange={(e) => setEditText(e.target.value)}
                     rows={2}
                     autoFocus
-                    className="w-full! text-xs! px-2 py-1.5 rounded-lg bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                    className="w-full! text-xs! px-2 py-1.5 rounded-lg bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px]! justify-normal inline-block "
                   />
                   <div className="flex items-center justify-end gap-2">
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="auto"
                       onClick={() => setEditingId(null)}
-                      className="p-0 text-[11px]! font-semibold! text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+                      className="gap-1.5 p-0 text-[11px]! font-semibold! text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
                     >
                       {t`Annuler`}
                     </Button>
                     <Button
                       variant="solid"
                       tone="brand"
-                      size="xs"
+                      size="auto"
                       onClick={() => void saveEdit(note.id)}
                       loading={pendingId === note.id}
-                      className="rounded-lg px-2.5 py-1 text-[11px]! font-semibold! h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+                      className="gap-1.5 rounded-lg px-2.5 py-1 text-[11px]! font-semibold! justify-normal inline-block"
                     >
                       {t`Enregistrer`}
                     </Button>
@@ -270,12 +272,12 @@ export function EbookNotes({
                     <Button
                       variant="ghost"
                       shape="icon"
-                      size="xs"
+                      size="auto"
                       onClick={() => {
                         setEditingId(note.id);
                         setEditText(note.note);
                       }}
-                      className="p-0 text-muted-foreground hover:bg-transparent hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      className="gap-1.5 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
                       aria-label={t`Modifier la note`}
                     >
                       <Pencil className="w-3! h-3!" />
@@ -285,10 +287,10 @@ export function EbookNotes({
                     <Button
                       variant="ghost"
                       shape="icon"
-                      size="xs"
+                      size="auto"
                       onClick={() => void remove(note.id)}
                       loading={pendingId === note.id}
-                      className="p-0 text-muted-foreground hover:bg-transparent hover:text-destructive-text h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      className="gap-1.5 p-0 text-muted-foreground hover:bg-transparent hover:text-destructive-text justify-normal inline-block"
                       aria-label={t`Supprimer la note`}
                     >
                       <Trash2 className="w-3! h-3!" />

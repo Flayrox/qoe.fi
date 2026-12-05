@@ -122,10 +122,11 @@ export function ComposerToolbar({
           <PopoverTrigger
             render={
               <Button
+                size="auto"
                 variant="ghost"
                 iconSize="xs"
                 className={cn(
-                  'px-2.5 py-1 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 text-[11px]! font-semibold h-[auto]! leading-[inherit]! hover:bg-transparent',
+                  'px-2.5 py-1 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 text-[11px]! font-semibold hover:bg-transparent',
                   replyRestriction !== 'everyone'
                     ? 'bg-primary/10 border-primary/40 text-primary'
                     : 'border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -150,13 +151,14 @@ export function ComposerToolbar({
               {t`Qui peut répondre ?`}
             </div>
             <Button
+              size="auto"
               variant="ghost"
               onClick={() => {
                 onReplyRestrictionChange('everyone');
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer h-[auto]! leading-[inherit]! hover:bg-transparent',
+                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer hover:bg-transparent',
                 replyRestriction === 'everyone'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -166,13 +168,14 @@ export function ComposerToolbar({
               <span>{t`Tout le monde`}</span>
             </Button>
             <Button
+              size="auto"
               variant="ghost"
               onClick={() => {
                 onReplyRestrictionChange('subscribers');
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer h-[auto]! leading-[inherit]! hover:bg-transparent',
+                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer hover:bg-transparent',
                 replyRestriction === 'subscribers'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -182,13 +185,14 @@ export function ComposerToolbar({
               <span>{t`Abonnés uniquement`}</span>
             </Button>
             <Button
+              size="auto"
               variant="ghost"
               onClick={() => {
                 onReplyRestrictionChange('following');
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer h-[auto]! leading-[inherit]! hover:bg-transparent',
+                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer hover:bg-transparent',
                 replyRestriction === 'following'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -198,13 +202,14 @@ export function ComposerToolbar({
               <span>{t`Personnes suivies`}</span>
             </Button>
             <Button
+              size="auto"
               variant="ghost"
               onClick={() => {
                 onReplyRestrictionChange('mentioned');
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer h-[auto]! leading-[inherit]! hover:bg-transparent',
+                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer hover:bg-transparent',
                 replyRestriction === 'mentioned'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -220,10 +225,11 @@ export function ComposerToolbar({
           <PopoverTrigger
             render={
               <Button
+                size="auto"
                 variant="ghost"
                 iconSize="xs"
                 className={cn(
-                  'px-2.5 py-1 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 text-[11px]! font-semibold h-[auto]! leading-[inherit]! hover:bg-transparent',
+                  'px-2.5 py-1 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 text-[11px]! font-semibold hover:bg-transparent',
                   visibility !== 'public'
                     ? 'bg-primary/10 border-primary/40 text-primary'
                     : 'border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -239,13 +245,15 @@ export function ComposerToolbar({
             className="w-44 p-1.5 space-y-0.5 bg-popover border border-border rounded-xl shadow-xl z-[150]"
           >
             <Button
+              size="auto"
               variant="ghost"
               onClick={() => {
                 onVisibilityChange('public');
                 onShowVisibilityDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors cursor-pointer h-[auto]! leading-[inherit]! hover:bg-transparent',
+                'gap-1.5',
+                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors cursor-pointer hover:bg-transparent',
                 visibility === 'public'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -254,13 +262,15 @@ export function ComposerToolbar({
               {t`Tout le monde`}
             </Button>
             <Button
+              size="auto"
               variant="ghost"
               onClick={() => {
                 onVisibilityChange('followers');
                 onShowVisibilityDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors cursor-pointer h-[auto]! leading-[inherit]! hover:bg-transparent',
+                'gap-1.5',
+                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors cursor-pointer hover:bg-transparent',
                 visibility === 'followers'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -280,6 +290,7 @@ export function ComposerToolbar({
           >
             <Image className="w-4 h-4" />
             <Input
+              size="auto"
               type="file"
               accept="image/*"
               className="hidden"
@@ -291,11 +302,13 @@ export function ComposerToolbar({
 
           <Tooltip content={t`Ajouter un sondage`}>
             <Button
+              size="auto"
               variant="ghost"
               iconSize="md"
               onClick={onTogglePollEditor}
               className={cn(
-                'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 h-[auto]! leading-[inherit]! hover:bg-transparent',
+                'gap-1.5',
+                'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 hover:bg-transparent',
                 showPollEditor
                   ? 'bg-primary/15 border-primary text-primary font-bold'
                   : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -319,10 +332,12 @@ export function ComposerToolbar({
             <PopoverTrigger
               render={
                 <Button
+                  size="auto"
                   variant="ghost"
                   iconSize="md"
                   className={cn(
-                    'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 h-[auto]! leading-[inherit]! hover:bg-transparent',
+                    'gap-1.5',
+                    'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 hover:bg-transparent',
                     isScheduled
                       ? 'bg-primary/15 border-primary text-primary font-bold'
                       : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -394,20 +409,22 @@ export function ComposerToolbar({
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t border-border/50">
                 <Button
+                  size="auto"
                   variant="ghost"
                   onClick={() => {
                     onIsScheduledChange(false);
                     onScheduledDateChange(undefined);
                     onShowScheduleDropdownChange(false);
                   }}
-                  className="px-3 py-1.5 border border-border rounded-lg text-[10px]! font-semibold hover:bg-muted text-muted-foreground h-[auto]! leading-[inherit]!"
+                  className="gap-1.5 px-3 py-1.5 border border-border rounded-lg text-[10px]! font-semibold hover:bg-muted text-muted-foreground"
                 >
                   {t`Réinitialiser`}
                 </Button>
                 <Button
+                  size="auto"
                   variant="ghost"
                   onClick={() => onShowScheduleDropdownChange(false)}
-                  className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-[10px]! font-bold h-[auto]! leading-[inherit]! hover:bg-transparent"
+                  className="gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-[10px]! font-bold hover:bg-transparent"
                 >
                   {t`Valider`}
                 </Button>
@@ -419,10 +436,12 @@ export function ComposerToolbar({
             <PopoverTrigger
               render={
                 <Button
+                  size="auto"
                   variant="ghost"
                   iconSize="md"
                   className={cn(
-                    'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 h-[auto]! leading-[inherit]! hover:bg-transparent',
+                    'gap-1.5',
+                    'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 hover:bg-transparent',
                     isTriggerWarning
                       ? 'bg-highlight/10 border-highlight text-highlight font-bold'
                       : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -440,19 +459,21 @@ export function ComposerToolbar({
               <label className="flex items-center justify-between cursor-pointer text-xs text-foreground font-medium">
                 <span>{t`Masquer le contenu`}</span>
                 <Input
+                  size="auto"
                   type="checkbox"
                   checked={isTriggerWarning}
                   onChange={(e) => onIsTriggerWarningChange(e.target.checked)}
-                  className="accent-primary cursor-pointer h-[auto]! leading-[inherit]! w-auto rounded-none border-0 bg-transparent p-0"
+                  className="accent-primary cursor-pointer w-auto rounded-none border-0 bg-transparent p-0"
                 />
               </label>
               {isTriggerWarning && (
                 <Input
+                  size="auto"
                   type="text"
                   placeholder={t`Motif (ex: Spoilers, Sensible)`}
                   value={triggerWarning}
                   onChange={(e) => onTriggerWarningChange(e.target.value)}
-                  className="w-full bg-muted/40 border border-border rounded-lg px-2.5 py-1.5 text-[12px]! text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-primary mt-1.5 h-[auto]! leading-[inherit]!"
+                  className="w-full bg-muted/40 border border-border rounded-lg px-2.5 py-1.5 text-[12px]! text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-primary mt-1.5 "
                 />
               )}
             </PopoverContent>
@@ -506,11 +527,12 @@ export function ComposerToolbar({
           )}
 
           <Button
+            size="auto"
             variant="ghost"
             iconSize="md"
             onClick={onAddThreadNode}
             disabled={isSubmitting}
-            className="p-2 rounded-xl border border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all cursor-pointer flex items-center justify-center active:scale-95 shrink-0 h-[auto]! leading-[inherit]!"
+            className="gap-1.5 p-2 rounded-xl border border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all cursor-pointer flex items-center justify-center active:scale-95 shrink-0"
             title={t`Ajouter une autre pensée à ce fil de discussion`}
           >
             <Plus className="text-primary" />
@@ -520,8 +542,9 @@ export function ComposerToolbar({
             <PopoverTrigger
               render={
                 <Button
+                  size="auto"
                   variant="ghost"
-                  className="px-2.5 py-1.5 border border-border/60 rounded-xl text-[12px]! font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 cursor-pointer outline-none transition-colors h-[auto]! leading-[inherit]!"
+                  className="gap-1.5 px-2.5 py-1.5 border border-border/60 rounded-xl text-[12px]! font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 cursor-pointer outline-none transition-colors"
                 >
                   {t`Brouillons`}
                 </Button>
@@ -532,23 +555,25 @@ export function ComposerToolbar({
               className="w-56 p-1.5 space-y-0.5 bg-popover border border-border rounded-xl shadow-xl z-[150]"
             >
               <Button
+                size="auto"
                 variant="ghost"
                 disabled={!postText.trim() && imagesCount === 0}
                 onClick={(e) => {
                   onShowDraftPopoverChange(false);
                   onSaveDraft(e);
                 }}
-                className="w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors hover:bg-muted/60 text-foreground disabled:pointer-events-none cursor-pointer h-[auto]! leading-[inherit]!"
+                className="gap-1.5 w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors hover:bg-muted/60 text-foreground disabled:pointer-events-none cursor-pointer"
               >
                 {t`Enregistrer le brouillon de fil`}
               </Button>
               <Button
+                size="auto"
                 variant="ghost"
                 onClick={() => {
                   onShowDraftPopoverChange(false);
                   onOpenDrafts();
                 }}
-                className="w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors hover:bg-muted/60 text-foreground cursor-pointer h-[auto]! leading-[inherit]!"
+                className="gap-1.5 w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors hover:bg-muted/60 text-foreground cursor-pointer"
               >
                 {t`Voir tous les brouillons`}
               </Button>
@@ -556,10 +581,11 @@ export function ComposerToolbar({
           </Popover>
 
           <Button
+            size="auto"
             type="submit"
             variant="ghost"
             disabled={!isPublishable || isSubmitting || isOverLimit}
-            className="bg-primary text-primary-foreground hover:opacity-95 hover:bg-primary disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground transition-all duration-150 px-4 py-2 rounded-xl text-[12px]! font-bold flex items-center gap-1.5 cursor-pointer outline-none shadow-sm shrink-0 active:scale-[0.98] h-[auto]! leading-[inherit]!"
+            className="bg-primary text-primary-foreground hover:opacity-95 hover:bg-primary disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground transition-all duration-150 px-4 py-2 rounded-xl text-[12px]! font-bold flex items-center gap-1.5 cursor-pointer outline-none shadow-sm shrink-0 active:scale-[0.98] "
           >
             {isSubmitting ? (
               <>

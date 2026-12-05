@@ -53,7 +53,7 @@ function ArticleCarouselShelf({ shelf, actions }: ShelfSectionProps) {
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="auto"
             onClick={() =>
               actions.onOpenArticle({
                 id: shelf.anchor!.id,
@@ -61,7 +61,7 @@ function ArticleCarouselShelf({ shelf, actions }: ShelfSectionProps) {
                 slug: shelf.anchor!.slug ?? undefined,
               })
             }
-            className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border/60 bg-muted/40 px-3 py-1 text-xs! font-normal! text-muted-foreground hover:bg-muted hover:text-foreground h-auto!"
+            className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border/60 bg-muted/40 px-3 py-1 text-xs! font-normal! text-muted-foreground hover:bg-muted hover:text-foreground "
           >
             <span>{t`Parce que vous avez aimé « ${shelf.anchor.title} »`}</span>
             {shelf.anchor.slug && <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />}

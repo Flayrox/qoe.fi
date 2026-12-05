@@ -153,10 +153,10 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
           <Button
             variant="solid"
             tone="brand"
-            size="sm"
+            size="auto"
             onClick={onPick}
             loading={uploading}
-            className="gap-1.5 rounded-xl px-3 py-1.5 text-xs! font-semibold! shadow-2xs leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="gap-1.5 rounded-xl px-3 py-1.5 text-xs! font-semibold! shadow-2xs leading-[16px]! justify-normal "
           >
             {!uploading && <Upload className="w-3.5! h-3.5!" />}
             <span>{uploading ? t`Import en cours…` : t`Importer un EPUB`}</span>
@@ -201,9 +201,9 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
           </p>
           <Button
             variant="outline"
-            size="sm"
+            size="auto"
             onClick={onPick}
-            className="mt-2 gap-1.5 rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! h-auto! whitespace-normal! justify-normal "
+            className="mt-2 gap-1.5 rounded-xl border-border/50 bg-muted/60 px-3 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! justify-normal "
           >
             <Upload className="w-3.5! h-3.5! text-primary" />
             <span>{t`Importer un EPUB`}</span>
@@ -264,10 +264,10 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
                       <Button
                         variant="soft"
                         tone="danger"
-                        size="xs"
+                        size="auto"
                         onClick={() => onDelete(book.id)}
                         loading={pendingDelete}
-                        className="rounded-md px-2 py-0.5 text-[11px]! font-semibold! h-auto! leading-[inherit]! whitespace-normal! justify-normal inline-block "
+                        className="gap-1.5 rounded-md px-2 py-0.5 text-[11px]! font-semibold! justify-normal inline-block"
                       >
                         {t`Confirmer`}
                       </Button>
@@ -275,9 +275,9 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
                       <Button
                         variant="ghost"
                         shape="icon"
-                        size="xs"
+                        size="auto"
                         onClick={() => setConfirmId(book.id)}
-                        className="p-0 text-muted-foreground hover:bg-transparent hover:text-destructive-text h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                        className="gap-1.5 p-0 text-muted-foreground hover:bg-transparent hover:text-destructive-text justify-normal inline-block"
                         title={t`Supprimer ce livre`}
                         aria-label={t`Supprimer ce livre`}
                       >

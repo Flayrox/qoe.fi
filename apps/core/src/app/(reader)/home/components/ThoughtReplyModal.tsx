@@ -42,10 +42,11 @@ export function ThoughtReplyModal({
         {/* Modal Top Navigation Header Bar */}
         <div className="flex items-center justify-between pb-3 mb-2 border-b border-border/30">
           <Button
+            size="auto"
             variant="ghost"
             shape="icon"
             onClick={onClose}
-            className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+            className="gap-1.5 rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground justify-normal inline-block"
             aria-label={t`Fermer`}
           >
             <X className="w-4! h-4!" />

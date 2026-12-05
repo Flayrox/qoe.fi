@@ -19,7 +19,8 @@ import { DISABLED, FIELD_SIZES, type Size } from '../contract';
  * system incohérent : deux sens pour un même nom.
  */
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
-  size?: Size;
+  /** `auto` : ni hauteur, ni padding, ni typographie (champ libre). */
+  size?: Size | 'auto';
   /** Pose `aria-invalid` et l'anneau destructif : un seul booléen, pas trois classes. */
   invalid?: boolean;
 }
@@ -55,7 +56,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25',
         'focus-visible:outline-none',
         'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
-        FIELD_SIZES[size],
+        size !== 'auto' && FIELD_SIZES[size],
         DISABLED,
         className
       )}
@@ -83,7 +84,8 @@ const TEXTAREA_SIZES: Record<Size, string> = {
 };
 
 export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> {
-  size?: Size;
+  /** `auto` : ni hauteur, ni padding, ni typographie (zone libre). */
+  size?: Size | 'auto';
   invalid?: boolean;
 }
 
@@ -109,7 +111,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25',
         'focus-visible:outline-none',
         'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
-        TEXTAREA_SIZES[size],
+        size !== 'auto' && TEXTAREA_SIZES[size],
         DISABLED,
         className
       )}

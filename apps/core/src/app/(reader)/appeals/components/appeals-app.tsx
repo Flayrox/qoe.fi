@@ -113,19 +113,20 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
       <div className="bg-muted/40 border border-border/40 rounded-xl p-4 space-y-2">
         <h2 className="text-sm font-semibold">{t`Déposer un recours`}</h2>
         <Textarea
+          size="auto"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder={t`Expliquez pourquoi la mesure est injustifiée…`}
           rows={3}
-          className="w-full! text-sm! px-3 py-2 rounded-xl border border-border bg-background outline-none leading-[20px]! h-auto! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+          className="w-full! text-sm! px-3 py-2 rounded-xl border border-border bg-background outline-none leading-[20px]! justify-normal inline-block "
         />
         <Button
           variant="solid"
-          size="sm"
+          size="auto"
           loading={loading}
           disabled={message.trim().length < 1}
           onClick={() => void submitOpen()}
-          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! h-auto! whitespace-normal! justify-normal "
+          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal "
         >
           {t`Déposer`}
         </Button>
@@ -168,9 +169,9 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
                 </div>
                 <Button
                   variant="ghost"
-                  size="xs"
+                  size="auto"
                   onClick={() => void openDetail(a.id)}
-                  className="p-0 text-xs! font-semibold! underline underline-offset-2 hover:bg-transparent leading-[16px]! h-auto! whitespace-normal! justify-normal inline-block "
+                  className="gap-1.5 p-0 text-xs! font-semibold! underline underline-offset-2 hover:bg-transparent leading-[16px]! justify-normal inline-block"
                 >
                   {expanded ? t`Refermer` : t`Voir le dossier`}
                 </Button>

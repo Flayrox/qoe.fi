@@ -573,7 +573,7 @@ export function ProfileView({
             <div className="flex items-center gap-6 pt-4 text-xs">
               <Button
                 variant="ghost"
-                size="sm"
+                size="auto"
                 onClick={() =>
                   handleTabChange(
                     rootThoughts.length > 0
@@ -583,7 +583,7 @@ export function ProfileView({
                         : 'thoughts'
                   )
                 }
-                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal "
               >
                 <span className="font-bold text-foreground">
                   {user.posts?.length || user._count?.posts || 0}
@@ -594,9 +594,9 @@ export function ProfileView({
               </Button>
               <Button
                 variant="ghost"
-                size="sm"
+                size="auto"
                 onClick={() => canViewContent && setFollowsModalTab('following')}
-                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal "
               >
                 <span className="font-bold text-foreground">
                   {user._count?.following || user._count?.follows || 0}
@@ -607,9 +607,9 @@ export function ProfileView({
               </Button>
               <Button
                 variant="ghost"
-                size="sm"
+                size="auto"
                 onClick={() => canViewContent && setFollowsModalTab('followers')}
-                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal "
               >
                 <span className="font-bold text-foreground">{followersCount}</span>
                 <span className="text-muted-foreground font-medium group-hover:text-foreground transition-colors">
@@ -839,9 +839,10 @@ export function ProfileView({
                   {mediaThoughts.map((post) =>
                     post.imageUrl ? (
                       <Button
+                        size="auto"
                         key={post.id}
                         variant="ghost"
-                        className="group relative aspect-square overflow-hidden rounded-xl bg-muted p-0 hover:bg-muted h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                        className="gap-1.5 group relative aspect-square overflow-hidden rounded-xl bg-muted p-0 hover:bg-muted justify-normal inline-block"
                         aria-label={t`Ouvrir la pensée`}
                         onClick={() =>
                           openThought(

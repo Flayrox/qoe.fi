@@ -85,6 +85,7 @@ export function ThreadNodesList({
               {isActive ? (
                 <div className="space-y-2">
                   <Textarea
+                    size="auto"
                     ref={textareaRef}
                     placeholder={
                       idx === 0 ? defaultPlaceholder : t`Ajouter une autre pensée à ce fil...`
@@ -96,9 +97,9 @@ export function ThreadNodesList({
                     onPaste={onPaste}
                     disabled={isSubmitting}
                     className={cn(
-                      'w-full! text-sm! focus:outline-none resize-none transition-all duration-200 [font-size:inherit]! whitespace-normal! ',
+                      'w-full! text-sm! focus:outline-none resize-none transition-all duration-200 ',
                       'placeholder:text-muted-foreground/60 text-foreground font-normal p-0',
-                      'bg-transparent border-0 focus:ring-0 leading-relaxed! min-h-[44px] whitespace-normal! justify-normal inline-block '
+                      'bg-transparent border-0 focus:ring-0 leading-relaxed! min-h-[44px] justify-normal inline-block '
                     )}
                     style={{ height: 'auto' }}
                   />
@@ -152,9 +153,10 @@ export function ThreadNodesList({
                 <div className="relative my-2">
                   <Tooltip content={t`Retirer la citation`}>
                     <Button
+                      size="auto"
                       variant="ghost"
                       onClick={onClearQuotedThought}
-                      className="absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer h-[auto]! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      className="gap-1.5 absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer justify-normal inline-block"
                       aria-label={t`Retirer la citation`}
                     >
                       <X className="w-3.5! h-3.5!" />
@@ -168,9 +170,10 @@ export function ThreadNodesList({
                 <div className="relative my-2">
                   <Tooltip content={t`Retirer la citation`}>
                     <Button
+                      size="auto"
                       variant="ghost"
                       onClick={onClearQuotedArticle}
-                      className="absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer shadow-md h-[auto]! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                      className="gap-1.5 absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer shadow-md justify-normal inline-block"
                       aria-label={t`Retirer la citation`}
                     >
                       <X className="w-3.5! h-3.5!" />
@@ -187,10 +190,11 @@ export function ThreadNodesList({
             {threadNodes.length > 1 && (
               <Tooltip content={t`Supprimer cette pensée du fil`}>
                 <Button
+                  size="auto"
                   variant="ghost"
                   iconSize="md"
                   onClick={() => onRemoveNode(node.id)}
-                  className="p-1.5 rounded-full text-muted-foreground/50 hover:text-destructive-text hover:bg-destructive/10 cursor-pointer shrink-0 self-start mt-0.5 transition-all outline-none h-[auto]! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+                  className="gap-1.5 p-1.5 rounded-full text-muted-foreground/50 hover:text-destructive-text hover:bg-destructive/10 cursor-pointer shrink-0 self-start mt-0.5 transition-all outline-none justify-normal"
                   aria-label={t`Supprimer cette pensée du fil`}
                 >
                   <Trash2 />
