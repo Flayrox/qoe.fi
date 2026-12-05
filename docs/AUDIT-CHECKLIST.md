@@ -10436,11 +10436,14 @@ fichiers Stage** (`features/stage/**`, pause totale), mesurés mais non touchés
 ramènera à 0 avec la même règle (`size="auto"`, padding et `gap` portés par
 l’écran). Vérifié par `ui:audit` : 9.
 
-**Reste, nommé.** Le job visuel Linux existe (`.github/workflows/visual.yml`)
-mais ses références doivent être générées une fois par `workflow_dispatch`
-(`update_baselines`) puis committées sous
-`e2e/visual/__screenshots__/linux` ; tant qu’elles manquent, le job échoue
-avec la marche à suivre — jamais un skip. Le garde de F897 reste un test de
-contrat (`absolute: true` sur les deux cartes) ; les lightboxes, l’audio et
-l’onboarding n’ont pas de test permanent ; 8 points d’appel d’apps migrés ne
-sont pas rendus dans le Lab.
+**CI visuelle Linux — en place.** `.github/workflows/visual.yml` compare
+maintenant à **24 captures committées** sous
+`e2e/visual/__screenshots__/linux` (run 47534900713 : **27/27**), et chaque
+push touchant le Lab rejoue la comparaison. Trois blocages ont dû être
+corrigés pour y arriver : variables client absentes en CI (le Lab levait avant
+rendu), fuseau du serveur (UTC) différent de celui du navigateur
+(`Europe/Paris`) — d’où un overlay d’hydratation qui masquait les dialogues —
+et le `[role="dialog"]` masqué de cet overlay, exclu par `labDialog(page)`.
+Le garde de F897 reste un test de contrat (`absolute: true` sur les deux
+cartes) ; les lightboxes, l’audio et l’onboarding n’ont pas de test permanent ;
+8 points d’appel d’apps migrés ne sont pas rendus dans le Lab.
