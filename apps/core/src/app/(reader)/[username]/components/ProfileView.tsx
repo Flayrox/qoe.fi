@@ -440,10 +440,14 @@ export function ProfileView({
                       tone="neutral"
                       size="auto"
                       onClick={handleFollowToggle}
+                      // La densité est portée en entier : l'état actif garde la
+                      // hauteur, la graisse et le `nowrap` que `size="sm"`
+                      // fournissait avant la migration. Seuls la couleur et
+                      // l'alignement changent quand on est déjà abonné.
                       className={cn(
-                        'px-2.5 gap-1.5 type-control-sm',
+                        'h-control-sm gap-1.5 px-2.5 type-control-sm font-medium whitespace-nowrap',
                         effectiveFollowing &&
-                          'hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive-text justify-normal inline-block'
+                          'hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive-text whitespace-normal justify-normal inline-block'
                       )}
                     >
                       {effectiveFollowing ? t`Abonné` : followRequested ? t`Demandé` : t`Suivre`}

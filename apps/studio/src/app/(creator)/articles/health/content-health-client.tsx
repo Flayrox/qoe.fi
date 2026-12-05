@@ -170,8 +170,11 @@ export function ContentHealthClient({
                     aria-pressed={active}
                     disabled={count === 0}
                     title={issue.hint}
-                    className={`px-2 gap-1 type-control-xs ${
-                      count === 0 ? 'opacity-45 justify-normal inline-block' : ''
+                    // Densité complète : l'état actif garde hauteur, graisse et
+                    // `nowrap` de `size="xs"` (perdus à la première passe,
+                    // la neutralisation n'était conditionnelle qu'à `count === 0`).
+                    className={`h-control-xs px-2 gap-1 type-control-xs font-medium whitespace-nowrap ${
+                      count === 0 ? 'opacity-45 whitespace-normal justify-normal inline-block' : ''
                     }`}
                   >
                     <Icon className="size-3.5!" strokeWidth={1.5} />
