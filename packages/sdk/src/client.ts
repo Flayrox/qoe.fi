@@ -5,7 +5,8 @@
 // ⚠️ Utilisé principalement par le mobile (apps/mobile) pour appeler
 //    directement l'API Go (apps/api). L'enveloppe `{data: …}` du Go est
 //    dépliée automatiquement : on lit toujours `res.data.<champ>`.
-//    Les shapes exactes sont documentées dans docs/API_CONTRACT.md.
+//    Les shapes exactes vivent dans packages/sdk/src/types.ts ; le contrat HTTP
+//    partiel est dans docs/openapi/app-api.yaml.
 // =====================================================================
 
 import type {

@@ -12,8 +12,8 @@
 //
 // ⚠️ L'API Go renvoie des **FeedSlice** (avec targetPost imbriqué) sur le
 //    feed, et des **Thought** (avec viewerLiked/viewerReposted) sur les
-//    endpoints posts. Les deux shapes sont documentées ci-dessous — voir
-//    docs/API_CONTRACT.md §8 pour les gaps à corriger.
+//    endpoints posts. Les deux shapes sont documentées ci-dessous ; le contrat
+//    HTTP partiel est dans docs/openapi/app-api.yaml.
 // =====================================================================
 
 export type ApiResponse<T> = {

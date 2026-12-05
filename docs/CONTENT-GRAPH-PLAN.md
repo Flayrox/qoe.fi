@@ -889,19 +889,13 @@ produit n'est pas observable.
 la base partagée et demande des fixtures dédiées : lot séparé pour ne pas
 mélanger données et code.
 
-## Frontière — 2026-12-05
+## Reste du graphe — 2026-12-05
 
-**L'audit code est clos.** L01→L39 clos, L41→L50 livrés ; le graphe de contenu est complet
-(modèle unifié, interaction, ranking, langues) et `ArticleComment` est supprimée (`00109`).
-Restent **L40** (lot produit post-audit : engagement e-mail, décision `R49` écrite) et **L26
-mobile** (pause explicite).
+Le graphe est livré (L41→L50) et `ArticleComment` est supprimée (`00109`). Il ne reste au
+chantier que deux validations nommées :
 
-**Restes nommés, pas implicites :**
+1. **Jeu de données multilingue** (seed + fixtures) : effet produit de L49/L50 non observable.
+2. **Tests d'intégration Go** (`articles`, `feed`, `notifications`) : Docker/CI seulement.
 
-1. Jeu de données multilingue (seed + fixtures) : effet produit de L49/L50 non observable.
-2. Tests d'intégration Go sur base réelle (Docker/CI).
-3. L40 (produit, décision R49) et Mobile L26, à sa reprise uniquement.
-
-**La suite est produit**, pas architecture : `docs/PRODUCT-ROADMAP.md` (Connect UI, cadence du
-digest, persistance des livres, versions traduites, export des médias), à relire avec les
-journaux L42→L50 avant d'ouvrir un lot.
+L'état complet du dépôt (zones en pause, L40, dettes produit) est dans la frontière canonique de
+`docs/AUDIT-CHECKLIST.md`.

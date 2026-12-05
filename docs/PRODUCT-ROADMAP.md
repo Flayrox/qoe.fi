@@ -243,10 +243,9 @@ relire — à construire **dans `modules/newsletters`**, pas ailleurs.
 
 ## État au 2026-11-16 — instantané
 
-> **Note du 2026-12-05.** Ce tableau est un instantané ; la pagination des commentaires et le
-> graphe de contenu (L41→L50) sont livrés depuis. Relire les journaux de
-> `docs/CONTENT-GRAPH-PLAN.md` et la frontière de `docs/AUDIT-CHECKLIST.md` avant d'ouvrir un lot
-> produit.
+> **Note du 2026-12-05.** Ce tableau est un instantané. L'état courant (lots clos, zones en pause,
+> restes nommés) est en tête de `docs/AUDIT-CHECKLIST.md` ; les journaux L42→L50 sont dans
+> `docs/CONTENT-GRAPH-PLAN.md`.
 
 | #   | Chantier     | État                                                                                                                   | Prochaine étape                               |
 | --- | ------------ | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
