@@ -348,21 +348,34 @@ function countLocalPrimitives(sources) {
  * occurrences, pas les fichiers : recopier un tuple dans un deuxième bouton
  * du même écran est une deuxième dette.
  */
-const COPIED_SPACING = {
-  Button: [
-    ['gap-1', 'px-2'],
-    ['gap-1.5', 'px-2.5'],
-    ['gap-1.5', 'px-3'],
-    ['gap-2', 'px-3.5'],
-  ],
-  Input: [['px-2'], ['px-2.5'], ['px-3'], ['px-3.5']],
-  Textarea: [
-    ['px-2', 'py-1'],
-    ['px-2.5', 'py-1.5'],
-    ['px-3', 'py-2'],
-    ['px-3.5', 'py-2.5'],
-  ],
+// Les tuples sont lus dans `contract.ts`, jamais recopiés : si l'échelle
+// change, le garde suit au lieu de devenir aveugle (ou de crier sur du code
+// intact). Un contrat illisible échoue bruyamment plutôt que de mesurer 0.
+const SPACING_FAMILIES = {
+  Button: 'CONTROL_SPACING',
+  Input: 'FIELD_SPACING',
+  Textarea: 'TEXTAREA_SPACING',
 };
+
+function readSpacingTuples() {
+  const contract = read(join(ROOT, 'packages/ui/src/primitives/contract.ts'));
+  const tuples = {};
+  for (const [family, constant] of Object.entries(SPACING_FAMILIES)) {
+    const block = contract.match(
+      new RegExp(`export const ${constant}[^=]*= \\{([\\s\\S]*?)\\n\\}`)
+    )?.[1];
+    const steps = [...(block ?? '').matchAll(/^\s*\w+:\s*'([^']+)',?$/gm)].map((match) =>
+      match[1].split(/\s+/).filter(Boolean)
+    );
+    if (steps.length === 0) {
+      throw new Error(`ui-scan: ${constant} illisible dans packages/ui/src/primitives/contract.ts`);
+    }
+    tuples[family] = steps;
+  }
+  return tuples;
+}
+
+const COPIED_SPACING = readSpacingTuples();
 
 function countCopiedControlSpacing(sources) {
   let count = 0;
