@@ -771,7 +771,7 @@ paths:
         - name: publisherId
           in: query
           required: false
-          description: requis en mode public (sans clé API)
+          description: Facultatif ; s'il est absent, premier article publié résolu par slug seul (mode page autonome).
           schema: { type: string }
         - name: viewerEmail
           in: query
@@ -821,21 +821,35 @@ paths:
     get:
       operationId: getArticlesByIdComments
       tags: [articles-public]
-      summary: Commentaires d'article
+      summary: Commentaires d'article (page)
       security: []
       parameters:
         - name: id
           in: path
           required: true
           schema: { type: string }
+        - name: cursor
+          in: query
+          description: Curseur opaque de la page précédente.
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, minimum: 1, maximum: 50 }
       responses:
         '200':
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Comment'
+                type: object
+                required: [items, nextCursor, hasMore, totalCount]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Comment'
+                  nextCursor: { type: string }
+                  hasMore: { type: boolean }
+                  totalCount: { type: integer }
     post:
       operationId: postArticlesByIdComments
       tags: [articles-public]
@@ -3682,7 +3696,7 @@ components:
             username: { type: string, nullable: true }
             logoUrl: { type: string, nullable: true }
             isCertified: { type: boolean }
-        publication:
+        publisher:
           type: object
           properties:
             id: { type: string }
@@ -3848,7 +3862,7 @@ components:
             name: { type: string, nullable: true }
             username: { type: string, nullable: true }
             logoUrl: { type: string, nullable: true }
-        publication:
+        publisher:
           type: object
           properties:
             id: { type: string }
@@ -3892,7 +3906,7 @@ components:
         authorName: { type: string, nullable: true }
         authorUsername: { type: string, nullable: true }
         authorLogo: { type: string, nullable: true }
-        publicationName: { type: string, nullable: true }
+        publisherName: { type: string, nullable: true }
         score: { type: number }
     Highlight:
       type: object
@@ -3941,8 +3955,8 @@ components:
         isPremium: { type: boolean }
         articleCreatedAt: { type: string, format: date-time }
         publisherId: { type: string }
-        publicationName: { type: string }
-        publicationSlug: { type: string }
+        publisherName: { type: string }
+        publisherSlug: { type: string }
         subdomain: { type: string, nullable: true }
         author:
           type: object
@@ -3966,8 +3980,8 @@ components:
         articleTitle: { type: string }
         articleSlug: { type: string }
         publisherId: { type: string }
-        publicationName: { type: string }
-        publicationSlug: { type: string }
+        publisherName: { type: string }
+        publisherSlug: { type: string }
     Comment:
       type: object
       properties:
@@ -3997,7 +4011,7 @@ components:
               articleId: { type: string, nullable: true }
               thought: { type: object, nullable: true }
               article: { type: object, nullable: true }
-              publication: { type: object, nullable: true }
+              publisher: { type: object, nullable: true }
               senders:
                 type: array
                 items: { type: object }

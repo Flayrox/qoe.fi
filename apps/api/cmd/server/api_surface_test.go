@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -721,10 +722,11 @@ func TestOpenAPI_OperationIDs(t *testing.T) {
 	}
 }
 
-// TestOpenAPI_NoLegacyPublicationID interdit le retour du nom de colonne
-// supprimé par la migration 00081 : les handlers Go ne lisent plus que
-// `publisherId`, et un client qui suit l'ancien nom reçoit 400.
+// TestOpenAPI_NoLegacyPublicationID interdit le retour des noms supprimés par
+// la migration 00081 : les handlers Go ne lisent plus que `publisherId`, et un
+// client qui suit l'ancien nom reçoit 400 ou ne trouve aucun champ.
 func TestOpenAPI_NoLegacyPublicationID(t *testing.T) {
+	legacyKeys := regexp.MustCompile(`(?m)^\s+publication[A-Za-z]*:`)
 	for _, name := range []string{"app-api.yaml", "creators-api.yaml"} {
 		raw, err := os.ReadFile(openAPISpecFile(name))
 		if err != nil {
@@ -732,6 +734,119 @@ func TestOpenAPI_NoLegacyPublicationID(t *testing.T) {
 		}
 		if strings.Contains(string(raw), "publicationId") {
 			t.Errorf("%s contient encore publicationId (renommé publisherId par la migration 00081)", name)
+		}
+		if match := legacyKeys.FindString(string(raw)); match != "" {
+			t.Errorf("%s contient encore la clé %q (les handlers émettent publisher*)", name, strings.TrimSpace(match))
+		}
+	}
+}
+
+func loadOpenAPIDocument(t *testing.T, name string) map[string]any {
+	t.Helper()
+	raw, err := os.ReadFile(openAPISpecFile(name))
+	if err != nil {
+		t.Fatalf("lecture de %s : %v", name, err)
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("%s illisible : %v", name, err)
+	}
+	return doc
+}
+
+func resolveOpenAPISchema(doc map[string]any, schema any) map[string]any {
+	obj, ok := schema.(map[string]any)
+	if !ok {
+		return nil
+	}
+	ref, ok := obj["$ref"].(string)
+	if !ok {
+		return obj
+	}
+	const prefix = "#/components/schemas/"
+	if !strings.HasPrefix(ref, prefix) {
+		return nil
+	}
+	components, _ := doc["components"].(map[string]any)
+	schemas, _ := components["schemas"].(map[string]any)
+	return resolveOpenAPISchema(doc, schemas[strings.TrimPrefix(ref, prefix)])
+}
+
+// TestOpenAPI_ArticleCommentsArePaged garde la forme réelle du handler :
+// ListCommentsPage rend {items, nextCursor, hasMore, totalCount}, pas un
+// tableau nu, et lit cursor/limit.
+func TestOpenAPI_ArticleCommentsArePaged(t *testing.T) {
+	for _, name := range []string{"app-api.yaml", "creators-api.yaml"} {
+		doc := loadOpenAPIDocument(t, name)
+		paths, _ := doc["paths"].(map[string]any)
+		pathItem, _ := paths["/v1/articles/{id}/comments"].(map[string]any)
+		get, _ := pathItem["get"].(map[string]any)
+		if get == nil {
+			t.Errorf("%s : GET /v1/articles/{id}/comments introuvable", name)
+			continue
+		}
+		responses, _ := get["responses"].(map[string]any)
+		ok, _ := responses["200"].(map[string]any)
+		content, _ := ok["content"].(map[string]any)
+		media, _ := content["application/json"].(map[string]any)
+		schema := resolveOpenAPISchema(doc, media["schema"])
+		props, _ := schema["properties"].(map[string]any)
+		for _, field := range []string{"items", "nextCursor", "hasMore", "totalCount"} {
+			if _, exists := props[field]; !exists {
+				t.Errorf("%s : page de commentaires sans %q", name, field)
+			}
+		}
+		items := resolveOpenAPISchema(doc, props["items"])
+		if items["type"] != "array" {
+			t.Errorf("%s : items de commentaires n'est pas un tableau", name)
+		}
+		params, _ := get["parameters"].([]any)
+		names := map[string]bool{}
+		for _, raw := range params {
+			if p, ok := raw.(map[string]any); ok {
+				if n, ok := p["name"].(string); ok {
+					names[n] = true
+				}
+			}
+		}
+		for _, want := range []string{"cursor", "limit"} {
+			if !names[want] {
+				t.Errorf("%s : paramètre %q absent de la page de commentaires", name, want)
+			}
+		}
+	}
+}
+
+// TestOpenAPI_TagsDeclared empêche une opération de porter un tag que la spec
+// ne déclare pas (défaut déjà vu avec analytics et settings).
+func TestOpenAPI_TagsDeclared(t *testing.T) {
+	for _, name := range []string{"app-api.yaml", "creators-api.yaml"} {
+		doc := loadOpenAPIDocument(t, name)
+		declared := map[string]bool{}
+		tags, _ := doc["tags"].([]any)
+		for _, raw := range tags {
+			if tag, ok := raw.(map[string]any); ok {
+				if n, ok := tag["name"].(string); ok {
+					declared[n] = true
+				}
+			}
+		}
+		paths, _ := doc["paths"].(map[string]any)
+		for path, rawItem := range paths {
+			item, _ := rawItem.(map[string]any)
+			for method, rawOp := range item {
+				if !httpMethods[strings.ToUpper(method)] {
+					continue
+				}
+				op, _ := rawOp.(map[string]any)
+				opTags, _ := op["tags"].([]any)
+				for _, rawTag := range opTags {
+					tag, _ := rawTag.(string)
+					if !declared[tag] {
+						t.Errorf("%s : %s %s utilise le tag non déclaré %q", name, strings.ToUpper(method), path, tag)
+					}
+				}
+			}
 		}
 	}
 }
