@@ -4,9 +4,9 @@
 // =====================================================================
 // La migration `size="auto"` avait laissé chaque écran recopier son
 // `gap-*`/`px-*` depuis la densité. `spacing` rend cet axe au contrat.
-// Ces tests tiennent les deux bouts : les constantes restent exactement
-// contenues dans les échelles de densité (pas de dérive silencieuse), et
-// la prop ne pose **que** l'espacement — ni hauteur, ni typographie.
+// Ces tests tiennent les deux bouts : les constantes sont exactement la part
+// d'espacement des échelles de densité (à la hauteur et à la typographie
+// près — pas de dérive silencieuse), et la prop ne pose **que** l'espacement.
 // =====================================================================
 
 import { describe, expect, it } from 'vitest';
@@ -26,15 +26,26 @@ import { Input, TEXTAREA_SIZES, Textarea } from '../input/input';
 const SIZES: Size[] = ['xs', 'sm', 'md', 'lg'];
 
 const tokens = (value: string) => value.split(/\s+/).filter(Boolean);
-const contains = (whole: string, part: string) =>
-  tokens(part).every((token) => tokens(whole).includes(token));
 
 describe('spacing — les échelles du contrat', () => {
-  it('sont exactement la part d’espacement des densités', () => {
+  it('sont exactement la part d’espacement des densités, ni plus ni moins', () => {
+    // Égalité, pas inclusion : ajouter `px-5` à `SIZE_CLASSES` sans toucher
+    // `CONTROL_SPACING` ferait diverger la prop de la densité sans bruit.
+    const rest = (value: string, prefixes: string[]) =>
+      tokens(value)
+        .filter((token) => !prefixes.some((prefix) => token.startsWith(prefix)))
+        .sort();
+
     for (const size of SIZES) {
-      expect(contains(SIZE_CLASSES[size], CONTROL_SPACING[size])).toBe(true);
-      expect(contains(FIELD_SIZES[size], FIELD_SPACING[size])).toBe(true);
-      expect(contains(TEXTAREA_SIZES[size], TEXTAREA_SPACING[size])).toBe(true);
+      expect(rest(SIZE_CLASSES[size], ['h-control-', 'type-control-'])).toEqual(
+        tokens(CONTROL_SPACING[size]).sort()
+      );
+      expect(rest(FIELD_SIZES[size], ['h-control-', 'type-control-'])).toEqual(
+        tokens(FIELD_SPACING[size]).sort()
+      );
+      expect(rest(TEXTAREA_SIZES[size], ['type-control-'])).toEqual(
+        tokens(TEXTAREA_SPACING[size]).sort()
+      );
     }
   });
 
@@ -65,6 +76,15 @@ describe('spacing — la prop', () => {
     expect(classes).toContain('h-control-md');
     expect(classes).toContain('px-2.5');
     expect(classes).not.toContain('px-3');
+  });
+
+  it('laisse une action texte sans padding, même avec spacing', () => {
+    // `link` vit dans une phrase : elle hérite de la typographie et de la
+    // cible de son parent. La prop est ignorée, et le dit ici.
+    const classes = buttonClasses({ variant: 'link', spacing: 'md' });
+
+    expect(classes).not.toContain('px-3');
+    expect(classes).not.toContain('gap-1.5');
   });
 
   it('rend un champ et une zone de texte avec l’espacement demandé', () => {

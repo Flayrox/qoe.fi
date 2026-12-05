@@ -146,7 +146,8 @@ campagne`) : jamais « plus tard » implicite, jamais de correctif mobile non de
 - **L'espacement d'un contrôle vient du contrat** : `spacing="xs|sm|md|lg"` sur
   `Button`/`Input`/`Textarea` (padding + gouttière de la densité, sans hauteur ni
   typographie). Un écran ne recopie pas `gap-*`/`px-*` depuis `SIZE_CLASSES`.
-  Pour un espacement réellement hors échelle, le cas se nomme dans la checklist.
+  Pour un espacement réellement hors échelle, le cas se nomme dans la checklist ;
+  `pnpm ui:audit` compte les recopies exactes (`copiedControlSpacing`, plafond 0).
 - Toute route protégée passe par `CombinedAuth` + le garde de capacité admin ; ne jamais retirer un `requireCapability`.
 - Les migrations sont rejouables from scratch (`goose`), jamais de delta manuel.
 - Les guards CI (`guard:seed-script`, `guard:legal-consent`, `ui:audit`, `arch:audit`, coverage gates) ne se contournent pas : on corrige la cause.

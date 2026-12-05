@@ -87,15 +87,8 @@ export interface ButtonStyleOptions {
    * `[font-weight:inherit]!` et `leading-[inherit]!`.
    */
   size?: Size | 'auto';
-  /**
-   * Espacement d’une densité — padding et gouttière — **sans** sa hauteur, sa
-   * typographie ni son `nowrap`.
-   *
-   * C’est l’axe qu’un contrôle `auto` recopiait : `gap-1.5 px-3` collés au
-   * point d’appel. Changer l’espacement de `md` se fait maintenant dans le
-   * contrat, pas dans chaque écran. `link` l’ignore (une action texte n’a pas
-   * de padding) ; donné avec une densité, il remplace son espacement.
-   */
+  /** Espacement seul d’une densité (padding + gouttière), sans hauteur ni
+   *  typographie — voir `ButtonProps.spacing` pour la règle complète. */
   spacing?: Size;
   shape?: 'default' | 'icon';
   block?: boolean;

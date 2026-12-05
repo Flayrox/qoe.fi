@@ -339,6 +339,70 @@ function countLocalPrimitives(sources) {
 }
 
 /**
+ * Espacements de densité recopiés dans un contrôle `size="auto"`.
+ *
+ * Après la migration `size="auto"`, chaque écran reportait à la main le
+ * `gap-*`/`px-*` (et `py-*` pour une zone de texte) d'une densité : changer
+ * l'espacement de `md` dans le contrat ne touchait plus ces écrans. La prop
+ * `spacing` existe pour ça ; ce compteur interdit d'y revenir. Il mesure les
+ * occurrences, pas les fichiers : recopier un tuple dans un deuxième bouton
+ * du même écran est une deuxième dette.
+ */
+const COPIED_SPACING = {
+  Button: [
+    ['gap-1', 'px-2'],
+    ['gap-1.5', 'px-2.5'],
+    ['gap-1.5', 'px-3'],
+    ['gap-2', 'px-3.5'],
+  ],
+  Input: [['px-2'], ['px-2.5'], ['px-3'], ['px-3.5']],
+  Textarea: [
+    ['px-2', 'py-1'],
+    ['px-2.5', 'py-1.5'],
+    ['px-3', 'py-2'],
+    ['px-3.5', 'py-2.5'],
+  ],
+};
+
+function countCopiedControlSpacing(sources) {
+  let count = 0;
+  for (const source of sources) {
+    const code = source.code;
+    const re = /size="auto"/g;
+    let match;
+    while ((match = re.exec(code))) {
+      const start = code.lastIndexOf('<', match.index);
+      const name = (code.slice(start, match.index).match(/^<([A-Za-z][\w.]*)/) ?? [])[1];
+      const family = /Textarea/.test(name ?? '')
+        ? 'Textarea'
+        : /Input/.test(name ?? '')
+          ? 'Input'
+          : 'Button';
+      let depth = 0;
+      let end = match.index;
+      for (let i = match.index; i < code.length; i++) {
+        const char = code[i];
+        if (char === '{') depth++;
+        else if (char === '}') depth--;
+        else if (char === '>' && depth === 0) {
+          end = i;
+          break;
+        }
+      }
+      const body = code.slice(start, end + 1);
+      const classes = [...body.matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\}|\{([^}]*)\})/gs)]
+        .map((m) => m[1] ?? m[2] ?? m[3] ?? '')
+        .join(' ');
+      const tokens = new Set(classes.split(/[\s'"`${}()\[\],;:?&|=+*/<>]+/));
+      if (COPIED_SPACING[family].some((tuple) => tuple.every((token) => tokens.has(token)))) {
+        count++;
+      }
+    }
+  }
+  return count;
+}
+
+/**
  * Dette « HTML brut » : du markup qui réimplémente une primitive.
  *
  * On mesure les occurrences ET les fichiers : une baisse de fichiers avec
@@ -367,6 +431,7 @@ export function measure(rawSources) {
       sources,
       /(?:h-auto|leading-\[inherit\]|\[font-size:inherit\]|\[font-weight:inherit\])!/
     ),
+    copiedControlSpacing: countCopiedControlSpacing(sources),
   };
 }
 

@@ -83,6 +83,10 @@ const METRICS = {
     label: 'fichiers avec surcharges !important sur primitives',
     fix: 'utiliser la bonne primitive/variante (@qoe/ui/tabs, size, etc.) sans h-auto!/[font-size:inherit]!',
   },
+  copiedControlSpacing: {
+    label: 'contrôles auto avec un espacement de densité recopié',
+    fix: 'utiliser spacing="xs|sm|md|lg" : le padding et la gouttière viennent du contrat',
+  },
   unusedPrimitives: {
     label: 'primitives jamais importées',
     fix: 'soit on migre ses usages, soit on la supprime — jamais la laisser pourrir',

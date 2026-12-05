@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T16:53:53.232Z",
+  "generatedAt": "2026-12-05T17:07:38.687Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
@@ -70,7 +70,7 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 371,
+          "lines": 364,
           "source": "primitives",
           "usages": 263
         },
@@ -880,7 +880,7 @@
         {
           "name": "button",
           "path": "packages/ui/src/primitives/button/button.tsx",
-          "lines": 371,
+          "lines": 364,
           "source": "ui",
           "usages": 263
         },

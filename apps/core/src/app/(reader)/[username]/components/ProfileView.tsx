@@ -442,10 +442,10 @@ export function ProfileView({
                       size="auto"
                       spacing="sm"
                       onClick={handleFollowToggle}
-                      // La densité est portée en entier : l'état actif garde la
-                      // hauteur, la graisse et le `nowrap` que `size="sm"`
-                      // fournissait avant la migration. Seuls la couleur et
-                      // l'alignement changent quand on est déjà abonné.
+                      // Le gabarit `auto` garde la hauteur, la graisse et le
+                      // `nowrap` ; le padding et la gouttière viennent de
+                      // `spacing="sm"`. Seuls la couleur et l'alignement
+                      // changent quand on est déjà abonné.
                       className={cn(
                         'h-control-sm type-control-sm font-medium whitespace-nowrap',
                         effectiveFollowing &&
