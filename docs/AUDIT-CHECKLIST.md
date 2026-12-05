@@ -35,11 +35,14 @@ le 2026-11-23 ; R49 → L40.
   `packages/auth/src/reader-profile.ts`, ré-exportée en `ReaderProfileData` par le SDK ; `DbUser`,
   `MeProfile` et `MeProfileDTO` en sont des alias (plus de copies à aligner). La surface complète est
   répertoriée dans `docs/openapi/API-SURFACE.md` — 541 opérations : 76 publiques ouvertes, 48 publiques
-  créateurs (dont 18 servies par clé hors contrat), 236 internes première partie, 157 admin, 13 devtools,
-  11 infrastructure ; 169 documentées, 372 hors contrat. Le fichier est généré par
-  `TestAPISurfaceInventory` et gardé par `TestAPISurfaceClassification` (seuils par classe, littéraux
-  existants) et `TestAPISurfaceCreatorContract` (cible `x-implementation: planned` uniquement pour
-  `GET /v1/search/articles`). Reste la validation des deux specs par un linter OpenAPI 3.1 ;
+  créateurs (contrat complet : les 18 routes servies par clé y figurent depuis le 2026-12-05, avec leurs
+  shapes réelles), 236 internes première partie, 157 admin, 13 devtools, 11 infrastructure ; 187
+  documentées, 354 hors contrat. Le fichier est généré par `TestAPISurfaceInventory` et gardé par
+  `TestAPISurfaceClassification` (seuils par classe, littéraux existants),
+  `TestAPISurfaceCreatorContract` (cible `x-implementation: planned` uniquement pour
+  `GET /v1/search/articles`) et `TestAPISurfaceCreatorKeyRoutesDocumented` (toute route `APIKeyAuth`
+  doit être au contrat, et tout `/v1/creator/*` documenté doit appartenir à cette surface).
+  Reste la validation des deux specs par un linter OpenAPI 3.1 ;
 - jeu de données multilingue (seed/fixtures) : filtre et boost prouvés, effet produit non observable ;
 - tests d'intégration Go (`articles`, `feed`, `notifications`) : Docker/CI seulement ;
 - UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;

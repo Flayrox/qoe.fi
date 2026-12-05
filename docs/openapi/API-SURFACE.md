@@ -25,12 +25,12 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | Classe | Opérations | Chemins | Documentées | Hors contrat |
 | --- | ---: | ---: | ---: | ---: |
 | API publique ouverte | 76 | 70 | 26 | 50 |
-| API publique — API Créateurs | 48 | 39 | 30 | 18 |
+| API publique — API Créateurs | 48 | 39 | 48 | 0 |
 | API interne — première partie | 236 | 203 | 107 | 129 |
 | Exploitation — console d'administration | 157 | 128 | 0 | 157 |
 | Outillage interne — devtools | 13 | 13 | 0 | 13 |
 | Infrastructure — sondes, événements, webhooks entrants | 11 | 11 | 6 | 5 |
-| **Total** | **541** | — | **169** | **372** |
+| **Total** | **541** | — | **187** | **354** |
 
 ## API publique ouverte (76 opérations)
 
@@ -115,15 +115,13 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 
 ## API publique — API Créateurs (48 opérations)
 
-**18 opération(s) servie(s) par clé API sans contrat publié** : elles fonctionnent, mais un tiers ne peut pas les découvrir dans `creators-api.yaml`. Voir le tableau ci-dessous (colonne Contrat = —).
-
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |
 | `DELETE` | `/v1/articles/comments/{commentId}` | JWT ou clé API | app + créateurs |
 | `DELETE` | `/v1/articles/{id}` | JWT ou clé API | créateurs |
 | `DELETE` | `/v1/categories/{id}` | JWT ou clé API | créateurs |
-| `DELETE` | `/v1/creator/articles/{id}` | clé API `qoe_live_*` | — |
-| `DELETE` | `/v1/creator/subscribers/{idOrEmail}` | clé API `qoe_live_*` | — |
+| `DELETE` | `/v1/creator/articles/{id}` | clé API `qoe_live_*` | créateurs |
+| `DELETE` | `/v1/creator/subscribers/{idOrEmail}` | clé API `qoe_live_*` | créateurs |
 | `DELETE` | `/v1/webhooks/{id}` | JWT ou clé API | créateurs |
 | `GET` | `/v1/analytics/audience` | JWT ou clé API | app + créateurs |
 | `GET` | `/v1/analytics/financial` | JWT ou clé API | app + créateurs |
@@ -133,17 +131,17 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `GET` | `/v1/articles/by-id/{id}` | JWT ou clé API | créateurs |
 | `GET` | `/v1/articles/capabilities` | JWT ou clé API | créateurs |
 | `GET` | `/v1/categories` | JWT ou clé API | créateurs |
-| `GET` | `/v1/creator/articles` | clé API `qoe_live_*` | — |
-| `GET` | `/v1/creator/articles/{slug}` | clé API `qoe_live_*` | — |
-| `GET` | `/v1/creator/articles/{slug}/annotations` | clé API `qoe_live_*` | — |
-| `GET` | `/v1/creator/categories` | clé API `qoe_live_*` | — |
-| `GET` | `/v1/creator/highlights` | clé API `qoe_live_*` | — |
-| `GET` | `/v1/creator/highlights/{id}/comments` | clé API `qoe_live_*` | — |
-| `GET` | `/v1/creator/me` | clé API `qoe_live_*` | — |
-| `GET` | `/v1/creator/publisher` | clé API `qoe_live_*` | — |
-| `GET` | `/v1/creator/search` | clé API `qoe_live_*` | — |
-| `GET` | `/v1/creator/subscribers` | clé API `qoe_live_*` | — |
-| `GET` | `/v1/creator/subscribers/stats` | clé API `qoe_live_*` | — |
+| `GET` | `/v1/creator/articles` | clé API `qoe_live_*` | créateurs |
+| `GET` | `/v1/creator/articles/{slug}` | clé API `qoe_live_*` | créateurs |
+| `GET` | `/v1/creator/articles/{slug}/annotations` | clé API `qoe_live_*` | créateurs |
+| `GET` | `/v1/creator/categories` | clé API `qoe_live_*` | créateurs |
+| `GET` | `/v1/creator/highlights` | clé API `qoe_live_*` | créateurs |
+| `GET` | `/v1/creator/highlights/{id}/comments` | clé API `qoe_live_*` | créateurs |
+| `GET` | `/v1/creator/me` | clé API `qoe_live_*` | créateurs |
+| `GET` | `/v1/creator/publisher` | clé API `qoe_live_*` | créateurs |
+| `GET` | `/v1/creator/search` | clé API `qoe_live_*` | créateurs |
+| `GET` | `/v1/creator/subscribers` | clé API `qoe_live_*` | créateurs |
+| `GET` | `/v1/creator/subscribers/stats` | clé API `qoe_live_*` | créateurs |
 | `GET` | `/v1/features/signals/state` | JWT ou clé API | app + créateurs |
 | `GET` | `/v1/features/signals/summary` | JWT ou clé API | app + créateurs |
 | `GET` | `/v1/webhooks` | JWT ou clé API | créateurs |
@@ -151,17 +149,17 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `PATCH` | `/v1/articles/bulk` | JWT ou clé API | créateurs |
 | `PATCH` | `/v1/articles/{id}` | JWT ou clé API | créateurs |
 | `PATCH` | `/v1/categories/{id}` | JWT ou clé API | créateurs |
-| `PATCH` | `/v1/creator/articles/{id}` | clé API `qoe_live_*` | — |
-| `PATCH` | `/v1/creator/articles/{id}/slug` | clé API `qoe_live_*` | — |
+| `PATCH` | `/v1/creator/articles/{id}` | clé API `qoe_live_*` | créateurs |
+| `PATCH` | `/v1/creator/articles/{id}/slug` | clé API `qoe_live_*` | créateurs |
 | `POST` | `/v1/articles` | JWT ou clé API | créateurs |
 | `POST` | `/v1/articles/{id}/comments` | JWT ou clé API | app + créateurs |
 | `POST` | `/v1/articles/{id}/publish` | JWT ou clé API | créateurs |
 | `POST` | `/v1/articles/{id}/review` | JWT ou clé API | créateurs |
 | `POST` | `/v1/articles/{id}/unpublish` | JWT ou clé API | créateurs |
 | `POST` | `/v1/categories` | JWT ou clé API | créateurs |
-| `POST` | `/v1/creator/articles` | clé API `qoe_live_*` | — |
-| `POST` | `/v1/creator/media` | clé API `qoe_live_*` | — |
-| `POST` | `/v1/creator/subscribers` | clé API `qoe_live_*` | — |
+| `POST` | `/v1/creator/articles` | clé API `qoe_live_*` | créateurs |
+| `POST` | `/v1/creator/media` | clé API `qoe_live_*` | créateurs |
+| `POST` | `/v1/creator/subscribers` | clé API `qoe_live_*` | créateurs |
 | `POST` | `/v1/features/signals` | JWT ou clé API | app + créateurs |
 | `POST` | `/v1/settings/api-keys` | JWT ou clé API | app + créateurs |
 | `POST` | `/v1/webhooks` | JWT ou clé API | créateurs |

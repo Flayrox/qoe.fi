@@ -675,6 +675,28 @@ func TestAPISurfaceCreatorContract(t *testing.T) {
 	}
 }
 
+// TestAPISurfaceCreatorKeyRoutesDocumented ferme la lacune qui a laissé 18
+// routes hors contrat : toute route montée derrière APIKeyAuth doit figurer
+// dans creators-api.yaml, et toute opération /v1/creator/* documentée doit
+// appartenir à cette surface (documenter une route JWT comme contrat
+// créateur serait un mensonge au tiers). Le garde est bidirectionnel.
+func TestAPISurfaceCreatorKeyRoutesDocumented(t *testing.T) {
+	creators := loadOpenAPIOperations(t, "creators-api.yaml")
+	for route := range apiSurfaceCreatorKeyRoutes {
+		if _, ok := creators[route]; !ok {
+			t.Errorf("%s est servie par clé API mais absente de creators-api.yaml", route)
+		}
+	}
+	for key := range creators {
+		if !strings.Contains(key, " /v1/creator/") {
+			continue
+		}
+		if !apiSurfaceCreatorKeyRoutes[key] {
+			t.Errorf("%s documentée dans le contrat créateur mais absente de la surface par clé API", key)
+		}
+	}
+}
+
 // apiPublicAuthExceptions : routes classées publiques (aucune session requise)
 // mais qui exigent un Bearer OAuth à elles seules. Elles documentent leur
 // sécurité explicitement, donc `security: []` serait faux.

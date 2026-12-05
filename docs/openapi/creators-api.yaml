@@ -8,6 +8,8 @@
 #
 # - Auth : clé API `qoe_live_*` (médias/créateurs, délivrée après revue) ;
 #          OAuth 2.0 (apps tierces — à construire) ; JWT Supabase (app mobile).
+#          Les opérations `/v1/creator/*` sont servies par clé API uniquement :
+#          un JWT y est refusé (surface par clé, hors session de l'app).
 # - Formats de contenu : markdown ET html (WordPress vs Ghost/Payload).
 # - Multi-médias : une clé API est liée à UNE publication (`publisherId` injecté
 #   par CombinedAuth). Un compte qui gère N médias utilise N clés — l'API n'a
@@ -51,6 +53,12 @@ tags:
     description: Webhooks sortants signés (notification du site du média)
   - name: settings
     description: Réglages de publication et de sous-domaine
+  - name: media
+    description: Upload d'images (couvertures, corps d'article)
+  - name: subscribers
+    description: Abonnés de la publication (double opt-in)
+  - name: highlights
+    description: Surlignages publics et discussions ancrées
 security:
   - apiKeyAuth: []
 paths:
@@ -1052,6 +1060,631 @@ paths:
                     type: array
                     items: { type: string, example: custom-domain }
 
+  # ───────────────────────────────────────────────────────────────────
+  # Surface servie par clé API — APIKeyAuth seul
+  # ───────────────────────────────────────────────────────────────────
+  # Ces 18 opérations existaient sur le routeur sans figurer au contrat :
+  # un tiers ne pouvait pas les découvrir. Elles ne sont accessibles qu'avec
+  # une clé `qoe_live_*` (un JWT est refusé) et respectent le scope indiqué.
+  # Les corps et réponses sont ceux des handlers Go (apps/api/internal/
+  # modules/creator), pas une cible : le répertoire généré
+  # docs/openapi/API-SURFACE.md garde la correspondance route par route.
+  /v1/creator/me:
+    get:
+      tags: [settings]
+      operationId: getCreatorMe
+      summary: Identité de la clé API (publication portée + scopes)
+      description: >-
+        Handshake d'un front headless : la publication liée à la clé et les
+        scopes effectifs en une requête. Scope READ.
+      responses:
+        '200':
+          description: Identité de la clé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorMe'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/articles:
+    get:
+      tags: [articles]
+      operationId: listCreatorArticles
+      summary: Liste les articles liés au créateur (CMS headless)
+      description: >-
+        Couvre la publication de la clé, les articles signés par le porteur et
+        les co-écritures. Pagination par offset (`cursor`), filtres CMS,
+        `X-Total-Count` en en-tête. Le statut par défaut est `published` ; les
+        statuts de travail basculent la réponse en `Cache-Control: private`.
+        Scope READ.
+      parameters:
+        - name: limit
+          in: query
+          description: Nombre d'articles par page (défaut 20, plafond 100)
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: Offset de la page suivante (valeur de `nextCursor`)
+          schema: { type: string }
+        - name: category
+          in: query
+          description: Catégorie — id UUID ou slug
+          schema: { type: string }
+        - name: tag
+          in: query
+          description: Tag sémantique exact
+          schema: { type: string }
+        - name: premium
+          in: query
+          description: Ne garder que les articles premium (true) ou gratuits (false)
+          schema: { type: boolean }
+        - name: status
+          in: query
+          description: Statut éditorial ; published par défaut, all pour tout
+          schema:
+            type: string
+            enum: [draft, scheduled, submitted, published, all]
+            default: published
+        - name: q
+          in: query
+          description: Recherche sur le titre
+          schema: { type: string }
+        - name: since
+          in: query
+          description: Créés à partir de cette date (incluse)
+          schema: { type: string, format: date }
+        - name: until
+          in: query
+          description: Créés jusqu'à cette date (incluse)
+          schema: { type: string, format: date }
+        - name: sort
+          in: query
+          description: Ordre de tri
+          schema:
+            type: string
+            enum: [published_desc, published_asc, title_asc, title_desc]
+            default: published_desc
+      responses:
+        '200':
+          description: Page d'articles
+          headers:
+            X-Total-Count:
+              description: Nombre total d'articles pour les filtres appliqués
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorArticlesPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [articles]
+      operationId: createCreatorArticle
+      summary: Crée un article (brouillon, publication directe ou programmée)
+      description: >-
+        Crée un article pour la publication de la clé. Sans `published`, il
+        reste en `DRAFT` ; avec `published: true` et un contenu non vide, il
+        passe en `PUBLISHED` ; `scheduledAt` le place en `SCHEDULED`. Le slug
+        reçoit automatiquement le code court de l'article s'il n'en porte pas.
+        Scope WRITE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatorArticleCreateInput'
+      responses:
+        '201':
+          description: Article créé (shape détail complète)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorArticleFull'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: Quota de création atteint (limiteur de sécurité).
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/articles/{idOrSlug}:
+    parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        description: >-
+          Slug pour la lecture (principal, variante personnelle ou slug
+          historique) ; id de l'article pour PATCH et DELETE.
+        schema: { type: string }
+    get:
+      tags: [articles]
+      operationId: getCreatorArticleBySlug
+      summary: Lit un article complet par slug (HTML + markdown)
+      description: >-
+        Réservé aux articles liés au créateur (publication, signature ou
+        co-écriture). Rend le contenu HTML et sa conversion markdown, les tags
+        et l'état des modifications non publiées. Scope READ.
+      responses:
+        '200':
+          description: Article complet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorArticleFull'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags: [articles]
+      operationId: updateCreatorArticle
+      summary: Met à jour un de ses articles (partiel)
+      description: >-
+        Seuls les champs fournis changent. `publish` publie ou repasse en
+        brouillon ; `regenerateSlug` recalcule le slug depuis le titre (avec
+        historique 301 s'il était publié). Un article publié refuse un
+        changement de visibilité (409). Scope WRITE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatorArticleUpdateInput'
+      responses:
+        '200':
+          description: Article mis à jour (shape détail complète)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorArticleFull'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Publication impossible (contenu vide) ou visibilité d'un article publié.
+        '429':
+          description: Quota d'édition atteint (limiteur de sécurité).
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [articles]
+      operationId: deleteCreatorArticle
+      summary: Supprime définitivement un de ses articles
+      description: >-
+        Suppression réelle, limitée aux articles de la publication, signés par
+        le porteur ou co-écrits ; la recherche est resynchronisée. Scope WRITE.
+      responses:
+        '200':
+          description: Article supprimé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorDeleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/articles/{idOrSlug}/slug:
+    parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        description: Id de l'article.
+        schema: { type: string }
+    patch:
+      tags: [articles]
+      operationId: setCreatorArticleSlug
+      summary: Définit le slug personnel d'un auteur pour son article
+      description: >-
+        Chaque auteur peut porter sa propre variante de slug sur un article
+        partagé. Chaîne vide (ou slug principal) supprime la variante. Le slug
+        est normalisé, borné à 3–80 caractères, refuse les valeurs réservées
+        (`admin`, `api`, `login`, `_next`, `oauth`, `settings`, `article`) et
+        reçoit un suffixe `-1`, `-2`… s'il est déjà pris. Scope WRITE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatorSlugInput'
+      responses:
+        '200':
+          description: Slug effectif retenu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorSlugResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/articles/{idOrSlug}/annotations:
+    parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        description: Slug de l'article (principal, variante ou historique).
+        schema: { type: string }
+    get:
+      tags: [highlights]
+      operationId: getCreatorArticleAnnotations
+      summary: Exporte l'article et ses annotations ancrées dans le même payload
+      description: >-
+        Le front du créateur peint les marques sans re-fetch : le document
+        canonique inclus est la base des offsets (`canonicalStart`,
+        `canonicalEnd` en code points). `anchorStatus` dit si l'ancre est
+        exacte, recalculée contre le document courant, ou absente (repli sur
+        `text` + `quoteOrdinal`). Seules les annotations publiques et
+        officielles sortent. Scope READ.
+      responses:
+        '200':
+          description: Article, document canonique et annotations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorAnnotationsExport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/categories:
+    get:
+      tags: [categories]
+      operationId: listCreatorCategories
+      summary: Liste les catégories de la publication avec leur volume publié
+      description: >-
+        Rend `{categories}` (pas `{data}`) : chaque entrée porte son nombre
+        d'articles publiés. Inclut les catégories des publications où le
+        porteur signe des articles. Scope READ.
+      responses:
+        '200':
+          description: Catégories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorCategoryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/search:
+    get:
+      tags: [search]
+      operationId: searchCreatorArticles
+      summary: Recherche dans les articles du créateur (titre, contenu, tags)
+      description: >-
+        Recherche SQL (pas Meilisearch) limitée aux articles liés au créateur.
+        Un terme de moins de 2 caractères rend une page vide sans erreur. Les
+        résultats dont le titre correspond passent en premier. Scope READ.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Terme recherché (2 caractères minimum pour des résultats)
+          schema: { type: string }
+        - name: category
+          in: query
+          description: Catégorie — id UUID ou slug
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: Offset de la page suivante
+          schema: { type: string }
+      responses:
+        '200':
+          description: Page de résultats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorSearchPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/highlights:
+    get:
+      tags: [highlights]
+      operationId: listCreatorHighlights
+      summary: Liste les surlignages publics des lecteurs sur ses articles
+      description: >-
+        Couvre les articles de la publication, signés ou co-écrits. Les
+        surlignages privés des lecteurs ne sortent jamais. `official=true`
+        restreint aux annotations éditoriales de l'auteur. Scope READ.
+      parameters:
+        - name: article
+          in: query
+          description: Slug d'article (restreint à un seul article)
+          schema: { type: string }
+        - name: official
+          in: query
+          description: Ne garder que les annotations officielles de l'auteur
+          schema: { type: boolean, default: false }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: Offset de la page suivante
+          schema: { type: string }
+      responses:
+        '200':
+          description: Page de surlignages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorHighlightsPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/highlights/{id}/comments:
+    get:
+      tags: [highlights]
+      operationId: listCreatorHighlightComments
+      summary: Discussion d'un surlignage, réponses éditoriales marquées
+      description: >-
+        Rend `{comments}` triés du plus ancien au plus récent. `isAuthor`
+        distingue la réponse de l'auteur de l'article. L'annotation doit
+        appartenir à un article du créateur, sinon 404. Scope READ.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id du surlignage
+          schema: { type: string }
+      responses:
+        '200':
+          description: Commentaires du surlignage
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorAnnotationComments'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/media:
+    post:
+      tags: [media]
+      operationId: uploadCreatorMedia
+      summary: Upload une image (couverture, corps) et rend son URL publique
+      description: >-
+        Accepte `multipart/form-data` avec le champ `file`, ou le corps brut.
+        Formats sniffés : JPEG, PNG, GIF, WebP, AVIF (10 Mo maximum). Le
+        contenu est dédoublonné par SHA-256 pour l'utilisateur ; un doublon
+        renvoie `deduped: true` sans réécrire le stockage. L'URL renvoyée est
+        déjà réécrite vers le CDN public. Scope WRITE, quota 30 requêtes/min.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '201':
+          description: Image enregistrée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorMediaAsset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: Quota de stockage de l'utilisateur dépassé.
+        '429':
+          description: Trop d'uploads (30/min) ou throttle de la médiathèque.
+        '502':
+          description: Échec de l'upload vers le stockage.
+        '503':
+          description: Upload non configuré sur cette instance.
+  /v1/creator/subscribers:
+    get:
+      tags: [subscribers]
+      operationId: listCreatorSubscribers
+      summary: Liste les abonnés de la publication
+      description: >-
+        Pagination par offset (`cursor`), total et `hasMore` dans le corps.
+        Scope READ.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: Offset de la page suivante
+          schema: { type: string }
+      responses:
+        '200':
+          description: Page d'abonnés
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorSubscribersPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [subscribers]
+      operationId: createCreatorSubscriber
+      summary: Inscrit une adresse en attente de confirmation (double opt-in)
+      description: >-
+        Une clé API ne prouve pas le consentement du destinataire : l'adresse
+        est enregistrée en attente et reçoit un e-mail de confirmation. Elle ne
+        devient destinataire qu'après son propre clic. Une adresse désabonnée
+        n'est jamais réactivée silencieusement. Scope WRITE, quota 30
+        requêtes/min.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatorSubscriberInput'
+      responses:
+        '201':
+          description: Abonné enregistré en attente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorSubscriber'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          description: Trop d'ajouts (30/min).
+        '503':
+          description: Inscriptions suspendues (coupe-feu anti-abus) — réessayer plus tard.
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/subscribers/stats:
+    get:
+      tags: [subscribers]
+      operationId: getCreatorSubscriberStats
+      summary: Compte les abonnés (total, actifs, premium)
+      description: Agrégats de la publication de la clé. Scope READ.
+      responses:
+        '200':
+          description: Statistiques d'audience
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorSubscribersStats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/subscribers/{idOrEmail}:
+    delete:
+      tags: [subscribers]
+      operationId: deleteCreatorSubscriber
+      summary: Désabonne un abonné (par id ou email)
+      description: >-
+        Passe l'abonné en `CANCELED`, `isActive: false`, `receiveArticles:
+        false`. L'identifiant peut être l'id ou l'email (insensible à la casse).
+        Scope WRITE.
+      parameters:
+        - name: idOrEmail
+          in: path
+          required: true
+          description: Id de l'abonné ou adresse email
+          schema: { type: string }
+      responses:
+        '200':
+          description: Abonné désactivé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/publisher:
+    get:
+      tags: [settings]
+      operationId: getCreatorPublisher
+      summary: Métadonnées de branding de la publication (front headless)
+      description: >-
+        Tout ce qu'un site tiers doit peindre : identité, textes, couleurs,
+        thème, SEO, navigation et réseaux sociaux. `siteOptions` n'apparaît que
+        s'il est défini. Scope READ.
+      responses:
+        '200':
+          description: Métadonnées complètes de la publication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorPublisherMetadata'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
   securitySchemes:
     apiKeyAuth:
@@ -1524,3 +2157,822 @@ components:
         createdAt:
           type: string
           format: date-time
+
+    # ── Surface par clé : identité, contenu, médias, abonnés ──────────
+    CreatorMe:
+      type: object
+      required: [publisher, userId, scopes]
+      properties:
+        publisher:
+          $ref: '#/components/schemas/CreatorPublisherBrief'
+        userId:
+          type: string
+          description: Utilisateur porteur de la clé (chaîne vide pour une clé média sans porteur).
+        scopes:
+          type: array
+          description: Scopes effectifs de la clé (tous si la clé n'en declare aucun).
+          items:
+            type: string
+            enum: [READ, WRITE, ANALYTICS]
+    CreatorPublisherBrief:
+      type: object
+      required: [id, name, slug, logoUrl, heroText, subdomain, customDomain]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        logoUrl:
+          type: [string, 'null']
+        heroText:
+          type: [string, 'null']
+        subdomain:
+          type: [string, 'null']
+        customDomain:
+          type: [string, 'null']
+    CreatorAuthor:
+      type: object
+      required: [id, username, name, slug]
+      properties:
+        id:
+          type: string
+        username:
+          type: [string, 'null']
+        name:
+          type: [string, 'null']
+        slug:
+          type: string
+          description: Slug effectif de cet auteur pour l'article (variante personnelle ou slug principal).
+    CreatorCategoryRef:
+      type: object
+      required: [id, slug, name]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+    CreatorCategoryItem:
+      type: object
+      required: [id, slug, name, parentId, isDefault, articleCount]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        parentId:
+          type: [string, 'null']
+        isDefault:
+          type: boolean
+          description: Catégorie technique « Non classé », non supprimable.
+        articleCount:
+          type: integer
+          description: Nombre d'articles publiés dans la catégorie.
+    CreatorCategoryList:
+      type: object
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorCategoryItem'
+    CreatorArticleSummary:
+      type: object
+      description: Article dans les listes du CMS (shape `apiArticleSummary`).
+      required:
+        - id
+        - slug
+        - title
+        - excerpt
+        - coverImageUrl
+        - imageUrl
+        - status
+        - published
+        - readingTime
+        - isPremium
+        - visibility
+        - allowComments
+        - allowPublicAnnotations
+        - allowDownload
+        - publishedAt
+        - updatedAt
+        - authors
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        shortCode:
+          type: string
+        title:
+          type: string
+        excerpt:
+          type: string
+          description: Texte brut extrait du contenu HTML (180 caractères au plus).
+        coverImageUrl:
+          type: [string, 'null']
+        imageUrl:
+          type: [string, 'null']
+          description: Même valeur que `coverImageUrl` (alias historique).
+        status:
+          $ref: '#/components/schemas/ArticleStatus'
+        published:
+          type: boolean
+        readingTime:
+          type: integer
+        isPremium:
+          type: boolean
+        visibility:
+          $ref: '#/components/schemas/ContentVisibility'
+        allowComments:
+          type: boolean
+        allowPublicAnnotations:
+          type: boolean
+        allowDownload:
+          type: boolean
+        seoTitle:
+          type: string
+        seoDescription:
+          type: string
+        canonicalType:
+          type: string
+        canonicalUrl:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        scheduledAt:
+          type: string
+          format: date-time
+        category:
+          $ref: '#/components/schemas/CreatorCategoryRef'
+        authors:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorAuthor'
+    CreatorArticleFull:
+      description: Article complet du CMS (shape `apiArticleFull`).
+      allOf:
+        - $ref: '#/components/schemas/CreatorArticleSummary'
+        - type: object
+          required: [contentHtml, contentMarkdown, hasUnpublishedChanges, tags]
+          properties:
+            contentHtml:
+              type: string
+            contentMarkdown:
+              type: string
+              description: Conversion markdown du contenu HTML stocké.
+            hasUnpublishedChanges:
+              type: boolean
+            tags:
+              type: array
+              items:
+                type: string
+    CreatorArticlesPage:
+      type: object
+      required: [items, total, hasMore, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorArticleSummary'
+        total:
+          type: integer
+        hasMore:
+          type: boolean
+        nextCursor:
+          type: string
+          description: Offset de la page suivante (chaîne vide en fin de liste).
+    CreatorSearchPage:
+      type: object
+      required: [items, total, hasMore, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorArticleSummary'
+        total:
+          type: integer
+        hasMore:
+          type: boolean
+        nextCursor:
+          type: string
+    CreatorArticleCreateInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          maxLength: 300
+        slug:
+          type: string
+          description: Base du slug ; le code court est ajouté automatiquement s'il manque.
+        content:
+          type: string
+          maxLength: 500000
+          description: HTML ou Markdown selon `contentFormat`.
+        contentFormat:
+          $ref: '#/components/schemas/ContentFormat'
+        categoryId:
+          type: string
+          description: Id UUID ou slug de catégorie ; inconnue = 400.
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 50
+        isPremium:
+          type: boolean
+          default: false
+          description: 'Implique `visibility: PAID_SUBSCRIBERS` si `visibility` est absente.'
+        visibility:
+          $ref: '#/components/schemas/ContentVisibility'
+        imageUrl:
+          type: string
+          description: http(s) ou chemin relatif commençant par `/`.
+        seoTitle:
+          type: string
+          maxLength: 200
+        seoDescription:
+          type: string
+          maxLength: 500
+        allowComments:
+          type: boolean
+          default: true
+        allowPublicAnnotations:
+          type: boolean
+          default: true
+        allowDownload:
+          type: boolean
+          default: false
+        published:
+          type: boolean
+          default: false
+          description: Publie directement si le contenu est non vide ; sinon reste en brouillon.
+        scheduledAt:
+          type: string
+          format: date-time
+          description: Publication programmée (RFC3339) — force le statut SCHEDULED.
+    CreatorArticleUpdateInput:
+      type: object
+      description: Tous les champs sont optionnels ; seuls ceux fournis changent.
+      properties:
+        title:
+          type: string
+          maxLength: 300
+        content:
+          type: string
+          maxLength: 500000
+        contentFormat:
+          $ref: '#/components/schemas/ContentFormat'
+        categoryId:
+          type: string
+          description: Id ou slug ; chaîne vide pour détacher.
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 50
+        isPremium:
+          type: boolean
+        visibility:
+          $ref: '#/components/schemas/ContentVisibility'
+        imageUrl:
+          type: string
+        seoTitle:
+          type: string
+        seoDescription:
+          type: string
+        allowComments:
+          type: boolean
+        allowPublicAnnotations:
+          type: boolean
+        allowDownload:
+          type: boolean
+        scheduledAt:
+          type: [string, 'null']
+          description: RFC3339 pour programmer ; chaîne vide pour effacer la programmation.
+        publish:
+          type: boolean
+          description: true publie (409 si contenu vide), false repasse en brouillon.
+        regenerateSlug:
+          type: boolean
+          description: Recalcule le slug principal depuis le titre (historique 301 si déjà publié).
+    CreatorSlugInput:
+      type: object
+      required: [slug]
+      properties:
+        slug:
+          type: string
+          maxLength: 80
+          description: Chaîne vide pour revenir au slug principal de l'article.
+    CreatorSlugResult:
+      type: object
+      required: [slug]
+      properties:
+        slug:
+          type: string
+    CreatorDeleted:
+      type: object
+      required: [deleted]
+      properties:
+        deleted:
+          type: boolean
+    CreatorSuccess:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+    CreatorHighlight:
+      type: object
+      description: Surlignage public d'un lecteur sur un article du créateur.
+      required:
+        - id
+        - text
+        - isPublic
+        - isOfficial
+        - quoteOrdinal
+        - createdAt
+        - upvotesCount
+        - commentsCount
+        - reader
+        - article
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        note:
+          type: string
+        isPublic:
+          type: boolean
+        isOfficial:
+          type: boolean
+          description: Annotation éditoriale de l'auteur de l'article.
+        quoteOrdinal:
+          type: integer
+          description: Occurrence du passage cité (déduplication).
+        createdAt:
+          type: string
+          format: date-time
+        upvotesCount:
+          type: integer
+        commentsCount:
+          type: integer
+        reader:
+          $ref: '#/components/schemas/CreatorAnnotationActor'
+        article:
+          $ref: '#/components/schemas/CreatorHighlightArticle'
+    CreatorAnnotationActor:
+      type: object
+      required: [id, username, name, logoUrl]
+      properties:
+        id:
+          type: string
+        username:
+          type: [string, 'null']
+        name:
+          type: [string, 'null']
+        logoUrl:
+          type: [string, 'null']
+    CreatorHighlightArticle:
+      type: object
+      required: [id, slug, title, authors]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        authors:
+          type: array
+          description: Ids des auteurs (auteur principal puis co-auteurs).
+          items:
+            type: string
+    CreatorHighlightsPage:
+      type: object
+      required: [items, nextCursor, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorHighlight'
+        nextCursor:
+          type: string
+        hasMore:
+          type: boolean
+    CreatorAnnotationComment:
+      type: object
+      required: [id, content, createdAt, author, isAuthor]
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        author:
+          $ref: '#/components/schemas/CreatorAnnotationActor'
+        isAuthor:
+          type: boolean
+          description: Réponse de l'auteur de l'article (réponse éditoriale).
+    CreatorAnnotationComments:
+      type: object
+      required: [comments]
+      properties:
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorAnnotationComment'
+    CreatorAnnotationsExport:
+      type: object
+      required: [article, document, annotations]
+      properties:
+        article:
+          $ref: '#/components/schemas/CreatorArticleFull'
+        document:
+          $ref: '#/components/schemas/CanonDocument'
+        annotations:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorExportAnnotation'
+    CreatorExportAnnotation:
+      type: object
+      required:
+        - id
+        - text
+        - isPublic
+        - isOfficial
+        - quoteOrdinal
+        - createdAt
+        - upvotesCount
+        - commentsCount
+        - reader
+        - anchorStatus
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        note:
+          type: string
+        isPublic:
+          type: boolean
+        isOfficial:
+          type: boolean
+        quoteOrdinal:
+          type: integer
+          description: Déprécié, conservé pour les clients existants.
+        createdAt:
+          type: string
+          format: date-time
+        upvotesCount:
+          type: integer
+        commentsCount:
+          type: integer
+        reader:
+          $ref: '#/components/schemas/CreatorAnnotationActor'
+        canonicalStart:
+          type: integer
+          description: Offset de début en code points dans `document.text`.
+        canonicalEnd:
+          type: integer
+        contentSha:
+          type: string
+          description: Empreinte du document référencée par l'ancre.
+        anchorStatus:
+          type: string
+          enum: [exact, recomputed, missing]
+        contextBefore:
+          type: string
+        contextAfter:
+          type: string
+    CanonDocument:
+      type: object
+      description: Document canonique (`internal/canon`) — base des offsets d'ancre.
+      required: [blocks, segments, text, sha]
+      properties:
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CanonBlock'
+        segments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CanonSegment'
+        text:
+          type: string
+          description: Texte plat, blancs réduits, entités décodées.
+        sha:
+          type: string
+          description: Empreinte hexadécimale du texte canonique.
+    CanonBlock:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [p, h1, h2, h3, h4, blockquote, code, list, img, hr]
+        text:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CanonBlockItem'
+        ordered:
+          type: boolean
+        indent:
+          type: boolean
+        dropCap:
+          type: boolean
+        src:
+          type: string
+        alt:
+          type: string
+        spans:
+          type: array
+          items:
+            $ref: '#/components/schemas/CanonSpan'
+        inline:
+          type: array
+          items:
+            $ref: '#/components/schemas/CanonInlineSpan'
+    CanonBlockItem:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+        inline:
+          type: array
+          items:
+            $ref: '#/components/schemas/CanonInlineSpan'
+    CanonSpan:
+      type: object
+      required: [start, end]
+      properties:
+        start:
+          type: integer
+        end:
+          type: integer
+        note:
+          type: string
+    CanonInlineSpan:
+      type: object
+      required: [start, end, style]
+      properties:
+        start:
+          type: integer
+        end:
+          type: integer
+        style:
+          type: string
+          enum: [bold, italic, underline, strike, code, link]
+        href:
+          type: string
+    CanonSegment:
+      type: object
+      required: [blockIdx, itemIdx, text, start, end]
+      properties:
+        blockIdx:
+          type: integer
+        itemIdx:
+          type: integer
+          description: 0 hors liste ; index du `<li>` sinon.
+        text:
+          type: string
+        start:
+          type: integer
+        end:
+          type: integer
+    CreatorMediaAsset:
+      type: object
+      required: [id, url, sha256, storagePath, mimeType, sizeBytes, targetType]
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+          format: uri
+          description: URL publique déjà réécrite vers le CDN configuré.
+        sha256:
+          type: string
+          description: Empreinte du fichier (dédoublonnage par utilisateur).
+        storagePath:
+          type: string
+        mimeType:
+          type: string
+          example: image/webp
+        sizeBytes:
+          type: integer
+        targetType:
+          type: string
+          example: ARTICLE_COVER
+        deduped:
+          type: boolean
+          description: Présent et true quand le contenu existait déjà (aucun nouvel objet écrit).
+    CreatorSubscriber:
+      type: object
+      required:
+        - id
+        - email
+        - status
+        - isActive
+        - isPremium
+        - receiveArticles
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        status:
+          type: string
+          enum: [ACTIVE, PAST_DUE, CANCELED, UNPAID, INCOMPLETE]
+        isActive:
+          type: boolean
+        isPremium:
+          type: boolean
+        receiveArticles:
+          type: boolean
+          description: Faux tant que le double opt-in n'a pas été confirmé.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreatorSubscribersPage:
+      type: object
+      required: [items, total, limit, offset, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorSubscriber'
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        hasMore:
+          type: boolean
+    CreatorSubscribersStats:
+      type: object
+      required: [total, active, premium]
+      properties:
+        total:
+          type: integer
+        active:
+          type: integer
+        premium:
+          type: integer
+    CreatorSubscriberInput:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+    CreatorPublisherMetadata:
+      type: object
+      required:
+        - id
+        - type
+        - name
+        - slug
+        - bio
+        - subdomain
+        - customDomain
+        - heroText
+        - footerText
+        - logoUrl
+        - headerImageUrl
+        - accentColor
+        - themeMode
+        - layoutStyle
+        - fontFamily
+        - supportUrl
+        - seoTitle
+        - seoDescription
+        - allowIndexing
+        - allowPublicAnnotations
+        - allowComments
+        - allowDownloadDefault
+        - isCertified
+        - navigation
+        - socialLinks
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [PERSONAL, MEDIA]
+        name:
+          type: string
+        slug:
+          type: string
+        bio:
+          type: [string, 'null']
+        subdomain:
+          type: [string, 'null']
+        customDomain:
+          type: [string, 'null']
+        heroText:
+          type: [string, 'null']
+        footerText:
+          type: [string, 'null']
+        logoUrl:
+          type: [string, 'null']
+        headerImageUrl:
+          type: [string, 'null']
+        accentColor:
+          type: [string, 'null']
+        themeMode:
+          type: [string, 'null']
+        layoutStyle:
+          type: [string, 'null']
+        fontFamily:
+          type: [string, 'null']
+        supportUrl:
+          type: [string, 'null']
+        seoTitle:
+          type: [string, 'null']
+        seoDescription:
+          type: [string, 'null']
+        allowIndexing:
+          type: boolean
+        allowPublicAnnotations:
+          type: boolean
+        allowComments:
+          type: boolean
+        allowDownloadDefault:
+          type: boolean
+        isCertified:
+          type: boolean
+        siteOptions:
+          type: object
+          additionalProperties: true
+          description: Options de site libres (JSONB) — absent quand non défini.
+        navigation:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorNavigationItem'
+        socialLinks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorSocialLink'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreatorNavigationItem:
+      type: object
+      required: [id, label, url, order, isExternal, parentId]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        url:
+          type: string
+        order:
+          type: integer
+        isExternal:
+          type: boolean
+        parentId:
+          type: [string, 'null']
+    CreatorSocialLink:
+      type: object
+      required: [id, platform, url, order]
+      properties:
+        id:
+          type: string
+        platform:
+          type: string
+        url:
+          type: string
+        order:
+          type: integer
