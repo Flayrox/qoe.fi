@@ -156,11 +156,9 @@ export function ShareMenu({
     <Button
       type="button"
       variant="link"
+      iconSize="md"
       onClick={(e) => e.stopPropagation()}
-      className={cn(
-        'gap-1.5 text-muted-foreground hover:text-foreground group/share [&_svg]:size-4',
-        className
-      )}
+      className={cn('gap-1.5 text-muted-foreground hover:text-foreground group/share', className)}
       title={t`Partager`}
       aria-label={t`Partager`}
     >
@@ -182,7 +180,8 @@ export function ShareMenu({
           variant="link"
           block
           onClick={handleSendViaChat}
-          className="justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80 [&_svg]:size-4"
+          iconSize="md"
+          className="justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80"
         >
           <MessageCircle className="text-foreground" />
           <span>{t`Envoyer via Chat`}</span>
@@ -193,7 +192,8 @@ export function ShareMenu({
           variant="link"
           block
           onClick={handleCopyLink}
-          className="justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80 [&_svg]:size-4"
+          iconSize="md"
+          className="justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80"
         >
           <LinkIcon className="text-foreground" />
           <span>{t`Copier le lien`}</span>
@@ -204,7 +204,8 @@ export function ShareMenu({
           variant="link"
           block
           onClick={handleNativeShare}
-          className="justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80 [&_svg]:size-4"
+          iconSize="md"
+          className="justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/80"
         >
           <Share2 className="text-foreground" />
           <span>

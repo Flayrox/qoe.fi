@@ -388,7 +388,7 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
 
           <div className="mt-1.5 flex items-center gap-3 text-[11px] text-muted-foreground">
             {replyCount > 0 && (
-              <Button variant="link" onClick={toggle} className="font-medium [&_svg]:size-3">
+              <Button variant="link" iconSize="xs" onClick={toggle} className="font-medium">
                 {open ? <ChevronDown /> : <ChevronRight />}
                 {replyCount === 1 ? t`1 réponse` : t`${replyCount} réponses`}
               </Button>
@@ -430,7 +430,8 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
                       setLikeCount((n) => Math.max(0, n + (next ? -1 : 1)));
                     });
                 }}
-                className="font-medium [&_svg]:size-3"
+                iconSize="xs"
+                className="font-medium"
               >
                 <Heart fill={liked ? 'currentColor' : 'none'} />
                 {likeCount > 0 ? likeCount : t`J'aime`}
@@ -441,7 +442,8 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
                 variant="link"
                 tone="danger"
                 onClick={() => void remove()}
-                className="font-medium [&_svg]:size-3"
+                iconSize="xs"
+                className="font-medium"
               >
                 <Trash2 />
                 {t`Supprimer`}

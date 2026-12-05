@@ -188,11 +188,12 @@ export function ThreadNodesList({
               <Tooltip content={t`Supprimer cette pensée du fil`}>
                 <Button
                   variant="ghost"
+                  iconSize="md"
                   onClick={() => onRemoveNode(node.id)}
-                  className="p-1.5 rounded-full text-muted-foreground/50 hover:text-destructive-text hover:bg-destructive/10 cursor-pointer shrink-0 self-start mt-0.5 transition-all outline-none h-[auto]! [&_svg]:size-4! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
+                  className="p-1.5 rounded-full text-muted-foreground/50 hover:text-destructive-text hover:bg-destructive/10 cursor-pointer shrink-0 self-start mt-0.5 transition-all outline-none h-[auto]! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal "
                   aria-label={t`Supprimer cette pensée du fil`}
                 >
-                  <Trash2 className="w-4! h-4!" />
+                  <Trash2 />
                 </Button>
               </Tooltip>
             )}

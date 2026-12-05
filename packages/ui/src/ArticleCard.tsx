@@ -923,15 +923,13 @@ export function ArticleCard({
                 type="button"
                 variant="link"
                 onClick={toggleLike}
-                className={cn(
-                  'gap-1 rounded-full p-1.5 hover:bg-muted [&_svg]:size-4',
-                  liked && 'text-primary'
-                )}
+                iconSize="md"
+                className={cn('gap-1 rounded-full p-1.5 hover:bg-muted', liked && 'text-primary')}
                 title={liked ? t`Je n'aime plus` : t`Aimer`}
                 aria-label={liked ? t`Je n'aime plus` : t`Aimer`}
                 aria-pressed={liked}
               >
-                <Heart className={cn('h-4 w-4', liked && 'fill-current')} />
+                <Heart className={liked ? 'fill-current' : undefined} />
                 {likesCount > 0 && <span>{likesCount}</span>}
               </Button>
               <RepostPopover
@@ -950,7 +948,8 @@ export function ArticleCard({
                 variant="ghost"
                 size="sm"
                 onClick={() => onOpenPost?.(article.id)}
-                className="rounded-full [&_svg]:size-4"
+                iconSize="md"
+                className="rounded-full"
                 title={t`Commenter`}
               >
                 <MessageSquare />
@@ -965,7 +964,8 @@ export function ArticleCard({
               size="sm"
               onClick={toggleBookmark}
               aria-pressed={bookmarked}
-              className="rounded-full [&_svg]:size-4"
+              iconSize="md"
+              className="rounded-full"
               title={t`Mettre en signet`}
             >
               {bookmarked ? <BookMarked className="fill-current text-primary" /> : <Bookmark />}

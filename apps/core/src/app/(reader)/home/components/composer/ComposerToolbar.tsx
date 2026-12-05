@@ -123,15 +123,16 @@ export function ComposerToolbar({
             render={
               <Button
                 variant="ghost"
+                iconSize="xs"
                 className={cn(
-                  'px-2.5 py-1 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 text-[11px]! font-semibold h-[auto]! leading-[inherit]! hover:bg-transparent [&_svg]:size-3!',
+                  'px-2.5 py-1 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 text-[11px]! font-semibold h-[auto]! leading-[inherit]! hover:bg-transparent',
                   replyRestriction !== 'everyone'
                     ? 'bg-primary/10 border-primary/40 text-primary'
                     : 'border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
                 )}
                 title={t`Qui peut répondre`}
               >
-                <Globe className="w-3 h-3 text-primary" />
+                <Globe className="text-primary" />
                 <span>
                   {replyRestriction === 'everyone' && t`Tout le monde peut répondre`}
                   {replyRestriction === 'subscribers' && t`Abonnés uniquement`}
@@ -220,14 +221,15 @@ export function ComposerToolbar({
             render={
               <Button
                 variant="ghost"
+                iconSize="xs"
                 className={cn(
-                  'px-2.5 py-1 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 text-[11px]! font-semibold h-[auto]! leading-[inherit]! hover:bg-transparent [&_svg]:size-3!',
+                  'px-2.5 py-1 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 text-[11px]! font-semibold h-[auto]! leading-[inherit]! hover:bg-transparent',
                   visibility !== 'public'
                     ? 'bg-primary/10 border-primary/40 text-primary'
                     : 'border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
                 )}
               >
-                <Globe className="w-3 h-3" />
+                <Globe />
                 <span>{visibility === 'public' ? 'Public' : 'Followers'}</span>
               </Button>
             }
@@ -290,16 +292,17 @@ export function ComposerToolbar({
           <Tooltip content={t`Ajouter un sondage`}>
             <Button
               variant="ghost"
+              iconSize="md"
               onClick={onTogglePollEditor}
               className={cn(
-                'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 h-[auto]! leading-[inherit]! hover:bg-transparent [&_svg]:size-4!',
+                'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 h-[auto]! leading-[inherit]! hover:bg-transparent',
                 showPollEditor
                   ? 'bg-primary/15 border-primary text-primary font-bold'
                   : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
               )}
               aria-label={t`Ajouter un sondage`}
             >
-              <BarChart2 className="w-4 h-4" />
+              <BarChart2 />
             </Button>
           </Tooltip>
 
@@ -317,15 +320,16 @@ export function ComposerToolbar({
               render={
                 <Button
                   variant="ghost"
+                  iconSize="md"
                   className={cn(
-                    'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 h-[auto]! leading-[inherit]! hover:bg-transparent [&_svg]:size-4!',
+                    'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 h-[auto]! leading-[inherit]! hover:bg-transparent',
                     isScheduled
                       ? 'bg-primary/15 border-primary text-primary font-bold'
                       : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
                   )}
                   title={t`Planifier`}
                 >
-                  <CalendarIcon className="w-4 h-4" />
+                  <CalendarIcon />
                 </Button>
               }
             />
@@ -416,15 +420,16 @@ export function ComposerToolbar({
               render={
                 <Button
                   variant="ghost"
+                  iconSize="md"
                   className={cn(
-                    'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 h-[auto]! leading-[inherit]! hover:bg-transparent [&_svg]:size-4!',
+                    'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 h-[auto]! leading-[inherit]! hover:bg-transparent',
                     isTriggerWarning
                       ? 'bg-highlight/10 border-highlight text-highlight font-bold'
                       : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
                   )}
                   title={t`Avertissement de contenu`}
                 >
-                  <AlertTriangle className="w-4 h-4" />
+                  <AlertTriangle />
                 </Button>
               }
             />
@@ -502,12 +507,13 @@ export function ComposerToolbar({
 
           <Button
             variant="ghost"
+            iconSize="md"
             onClick={onAddThreadNode}
             disabled={isSubmitting}
-            className="p-2 rounded-xl border border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all cursor-pointer flex items-center justify-center active:scale-95 shrink-0 h-[auto]! leading-[inherit]! [&_svg]:size-4!"
+            className="p-2 rounded-xl border border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all cursor-pointer flex items-center justify-center active:scale-95 shrink-0 h-[auto]! leading-[inherit]!"
             title={t`Ajouter une autre pensée à ce fil de discussion`}
           >
-            <Plus className="w-4 h-4 text-primary" />
+            <Plus className="text-primary" />
           </Button>
 
           <Popover open={showDraftPopover} onOpenChange={onShowDraftPopoverChange}>

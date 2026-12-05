@@ -178,6 +178,39 @@ export function ButtonSpecimen() {
       </Variant>
 
       <Variant
+        label="Icônes — une échelle, pas une classe"
+        kind="candidat"
+        hint="`iconSize` lit ICON_SIZES (12, 14, 16, 20, 24 px) et dimensionne les SVG directs du bouton. Plus aucune classe `[&_svg]:size-*` au point d’appel : la taille d’icône reste une décision du contrat, et un logo enveloppé garde la sienne."
+      >
+        <div className="flex flex-wrap items-end gap-4">
+          {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((size) => (
+            <div key={size} className="grid justify-items-center gap-1.5">
+              <IconButton
+                label={`Fermer — taille ${size}`}
+                iconSize={size}
+                tooltip={false}
+                variant="outline"
+              >
+                <X />
+              </IconButton>
+              <span className="font-mono text-[10px] text-muted-foreground">{size}</span>
+            </div>
+          ))}
+          <Button variant="solid" tone="brand" iconSize="md">
+            <Plus /> Nouveau
+          </Button>
+        </div>
+
+        <DefectList
+          items={[
+            '`iconSize` remplace les `[&_svg]:size-4` et les `size-5` collés sur chaque icône',
+            'Le 14 px par défaut continue de vivre dans base.css, sous `:where()`',
+            'Une icône enveloppée (logo, motion.div) n’est jamais redimensionnée par le bouton',
+          ]}
+        />
+      </Variant>
+
+      <Variant
         label="États — en cours, désactivé, lien"
         kind="candidat"
         hint="`loading` n’est pas une décoration : le bouton devient non activable, annonce `aria-busy` et remplace son icône de tête par un spinner, sans changer sa largeur. `asChild` donne la même peau à un `next/link` — plus de faux bouton qui perd la navigation client."

@@ -220,8 +220,9 @@ export function ThoughtOverlayProvider({
                       tooltip={false}
                       variant="outline"
                       size="md"
+                      iconSize="md"
                       onClick={closeThought}
-                      className="pointer-events-auto shrink-0 rounded-full border-border/20 bg-background/80 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground [&_svg]:size-4"
+                      className="pointer-events-auto shrink-0 rounded-full border-border/20 bg-background/80 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground"
                     >
                       <X />
                     </IconButton>

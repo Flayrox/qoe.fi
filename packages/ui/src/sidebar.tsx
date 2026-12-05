@@ -658,7 +658,8 @@ export function Sidebar({
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsMobileOpen(false)}
-                    className="md:hidden rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground [&_svg]:size-4"
+                    iconSize="md"
+                    className="md:hidden rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
                   >
                     <X />
                   </IconButton>

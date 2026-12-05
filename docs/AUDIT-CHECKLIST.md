@@ -10333,3 +10333,63 @@ le plafond ne pouvant que descendre. `sharedRawButtons` et
 primitives et devtools) passe par le contrat. Les contrôles qui ne sont pas des
 boutons (curseurs, sliders) restent hors mesure, et les six mentions restantes
 sont de la prose, pas du rendu.
+
+---
+
+## UI — l’échelle d’icônes entre dans le contrat — 2026-12-05
+
+**Périmètre.** `packages/ui/src/primitives/{contract,button,icon-button}` et leurs
+`tests`, quinze surfaces de `packages/ui` (lightboxes, lecteur audio, onboarding,
+social, chrome, templates, palette), huit fichiers des apps `core` et `studio`, le
+spécimen 08 du UI Lab et `catalog.json`. `ui-budget.json` ne bouge pas : le
+ratchet reste à **79** fichiers `!important` et **0** bouton natif.
+
+**Constat mesuré avant.** `grep` sur `packages/ui/src/**/*.tsx` : **52**
+occurrences de `[&_svg]:size-*`, dont **35** sur des `Button`/`IconButton` (le
+reste : badges, champs, menus) ; dans les apps : **19**, dont **18** sur des
+boutons. Les flèches de lightbox à 24 px n’avaient **aucun pas d’échelle**
+(`size-6` en dur) et le reset de zoom restait à 14 px entre deux voisins à
+16 px. Le bouton « Ajouter » de l’onboarding mesurait **36 px** contre un champ
+de **32 px** : `h-control-xl` n’existe pas et `h-10` était neutralisé par
+`h-control-lg`.
+
+| #    | Défaut                                                                                                                                                                                                                                        | Correctif                                                                                                                                                                                                                                                                                                                                                                                                                           | Preuve                                                                                                                                                                                                                       |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F890 | **Aucune prop de contrat pour la taille d’icône d’un bouton.** Chaque point d’appel écrivait `[&_svg]:size-*` (52 occurrences dans `packages/ui`, 19 dans les apps), avec `!important` quand la spécificité du slot l’exigeait ; le slot `[&_svg]` atteignait aussi les SVG enveloppés, et le check de 10 px des sous-thèmes d’onboarding vivait hors échelle. | `iconSize` sur `Button` (héritée par `IconButton`), adossée à `ICON_SIZES` et à `ICON_SLOT_SIZES` **écrit littéralement** pour que Tailwind génère le CSS. Le sélecteur reste `> svg` : un logo ou une icône composée garde sa taille ; la spécificité (0,1,1) passe devant le 14 px du contrat et devant une classe `size-*` portée par le SVG (0,1,0). | `packages/ui` : 52 → **17** (les 17 restantes sont badge, fil d’Ariane, encart, menu, champ, état vide) ; apps : 19 → **3** (une seule rendue, un `asChild` où le SVG est un petit-enfant ; deux mentions de prose dans le Lab). |
+| F891 | Les flèches de `MediaLightbox` et `ZoomableLightbox` (24 px) n’avaient pas de pas dans l’échelle : `[&_svg]:size-6` en surcharge.                                                                                                             | Pas `xl: 'size-6'` ajouté à `ICON_SIZES` et `ICON_SLOT_SIZES`, utilisé par les deux visionneuses.                                                                                                                                                                                                                                                                                                                                     | Mesure navigateur : **24×24** dans une cible **48×48** pour les quatre flèches.                                                                                                                                              |
+| F892 | Dans `ZoomableLightbox`, le bouton « Taille normale » restait à 14 px quand dézoomer et zoomer étaient à 16 px — asymétrie visible au survol.                                                                                               | `iconSize="md"` sur les trois contrôles.                                                                                                                                                                                                                                                                                                                                                                                             | Mesure : **16×16** sur les trois, cible 28×28.                                                                                                                                                                              |
+| F893 | « Ajouter » (onboarding) : 36 px contre un champ de 32 px. `h-control-xl` n’existe pas et `h-10` perdait la cascade face à `h-control-lg`.                                                                                                   | `size="md"` (32 px), sans classe de hauteur ; commentaire qui nomme la raison.                                                                                                                                                                                                                                                                                                                                                       | Mesure : champ **32 px**, bouton **32 px**.                                                                                                                                                                                 |
+| F894 | Les tailles d’icônes n’étaient prouvées qu’en jsdom, qui ne mesure pas : aucune preuve des 12/14/16/20 px sur les trois surfaces.                                                                                                            | Mesures Playwright/Chromium à 1280×900, sur le DOM rendu, plus captures des trois surfaces et des quatre étapes d’onboarding.                                                                                                                                                                                                                                                                                                        | Tableau ci-dessous ; aucune erreur console.                                                                                                                                                                                 |
+
+**Mesures navigateur.** `iconSize` rend **12 / 14 / 16 / 20 / 24 px**,
+identiquement sur `Button` et `IconButton`. MediaLightbox : flèches 24 px
+(cible 48), fermeture 20 (cible 40), alt/téléchargement 16 (cible 36),
+pastilles 24×8 / 8×8. ZoomableLightbox : zoom et reset 16, fermeture 20,
+flèches 24. Lecteur audio : lecture 16, quatre boutons 14, jauge de vitesse 12,
+fermeture 16. Onboarding : check de sous-thème 12, icône de créateur 12, œil de
+mot masqué 12, check de langue 12 ; « Ajouter » et son champ à 32 px.
+
+**Preuves exécutées le 2026-12-05.**
+
+```
+pnpm --filter @qoe/ui test                     → 707/708 ; l’unique échec
+  (selection-creation-gesture, sous charge) repasse 2/2 seul — flake de charge,
+  suite à 2 799 évaluations de modules
+pnpm --filter @qoe/ui typecheck                → 0
+pnpm --filter @qoe/core typecheck              → 0
+pnpm --filter @qoe/studio typecheck            → 0
+pnpm --filter @qoe/ui lint                     → 0 erreur
+pnpm --filter @qoe/core lint                   → 0 erreur (8 avertissements préexistants)
+pnpm ui:audit                                  → 17 métriques, aucun dépassement
+  (importantOverrideFiles 79, sharedRawButtons 0 / 0)
+pnpm ui:catalog --check                        → 463 composants, 10 familles, signaux identiques
+grep '[&_svg]:size' packages/ui/src            → 52 → 17
+grep '[&_svg]:size' apps                       → 19 → 3
+```
+
+**Reste, nommé.** Le `IconButton asChild` d’`ArticleReaderDrawer` garde sa
+classe `[&_svg]:size-4` : son SVG vit dans le `<a>` du lien, donc hors du
+sélecteur `> svg` de `iconSize` — un commentaire l’explique sur place. Les 17
+surcharges restantes de `packages/ui` appartiennent aux primitives qui portent
+leur propre échelle (badge, fil d’Ariane, encart, menu, champ, état vide) et ne
+sont pas des boutons.

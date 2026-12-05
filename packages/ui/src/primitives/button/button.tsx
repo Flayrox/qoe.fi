@@ -17,7 +17,9 @@ import {
   DISABLED,
   FOCUS_RING,
   ICON_SLOT,
+  ICON_SLOT_SIZES,
   SIZE_CLASSES,
+  type IconSize,
   type Size,
   type Tone,
   type Variant,
@@ -77,6 +79,7 @@ export interface ButtonStyleOptions {
   size?: Size;
   shape?: 'default' | 'icon';
   block?: boolean;
+  iconSize?: IconSize;
   className?: string;
 }
 
@@ -94,6 +97,7 @@ export function buttonClasses({
   size = 'md',
   shape = 'default',
   block = false,
+  iconSize,
   className,
 }: ButtonStyleOptions = {}) {
   // Une action texte n'est pas un bouton compact : elle vit dans une phrase,
@@ -111,6 +115,7 @@ export function buttonClasses({
       FOCUS_RING,
       DISABLED,
       ICON_SLOT,
+      iconSize && ICON_SLOT_SIZES[iconSize],
       block && 'w-full',
       className
     );
@@ -125,6 +130,7 @@ export function buttonClasses({
     FOCUS_RING,
     DISABLED,
     ICON_SLOT,
+    iconSize && ICON_SLOT_SIZES[iconSize],
     block && 'w-full',
     className
   );
@@ -145,6 +151,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * Ignoré par `link` (une action texte n'est pas un carré).
    */
   shape?: 'default' | 'icon';
+  /**
+   * Taille des SVG **directs** dans l'échelle `ICON_SIZES` (12, 14, 16, 20,
+   * 24 px). Sans elle, l'icône suit le 14 px du contrat — ou la classe
+   * qu'elle porte. C'est la prop qui remplace les `[&_svg]:size-*` et les
+   * `size-4` collés sur chaque icône d'appel.
+   *
+   * ```tsx
+   * <IconButton label="Fermer" iconSize="lg"><X /></IconButton>
+   * ```
+   */
+  iconSize?: IconSize;
   /** Occupe toute la largeur de son conteneur. */
   block?: boolean;
   /**
@@ -210,6 +227,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     size = 'md',
     shape = 'default',
     block = false,
+    iconSize,
     loading = false,
     asChild = false,
     className,
@@ -222,7 +240,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   },
   ref
 ) {
-  const classes = buttonClasses({ variant, tone, size, shape, block, className });
+  const classes = buttonClasses({ variant, tone, size, shape, block, iconSize, className });
 
   if (asChild) {
     // `Children.only` lève si l'appelant passe plusieurs enfants : c'est

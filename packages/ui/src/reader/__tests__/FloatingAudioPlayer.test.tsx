@@ -126,7 +126,10 @@ describe('FloatingAudioPlayer', () => {
 
     const pause = screen.getByTitle('Mettre en pause');
     expect(pause.className).toContain('h-control-lg');
-    expect(pause.querySelector('svg')?.getAttribute('class')).toContain('size-4');
+    // La taille vient d'`iconSize` sur le bouton, plus d'une classe sur le SVG :
+    // c'est le contrat qui dimensionne l'icône, pas le point d'appel.
+    expect(pause.className).toContain('[&>svg]:size-4');
+    expect(pause.querySelector('svg')?.getAttribute('class')).toContain('fill-current');
     fireEvent.click(pause);
     expect(pauseMock).toHaveBeenCalledTimes(1);
     // Une pause ne doit pas annuler l'utterance : sinon « reprendre » relit

@@ -46,8 +46,9 @@ export function DockedReaderToolbar({ articleTitle, className = '' }: DockedRead
             tooltip={false}
             variant="ghost"
             size="md"
+            iconSize="md"
             onClick={toggleBookmark}
-            className="rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground [&_svg]:size-4"
+            className="rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground"
           >
             {bookmarked ? <BookMarked className="fill-current text-primary" /> : <Bookmark />}
           </IconButton>
@@ -60,8 +61,9 @@ export function DockedReaderToolbar({ articleTitle, className = '' }: DockedRead
             tooltip={false}
             variant="ghost"
             size="md"
+            iconSize="md"
             onClick={handleShare}
-            className="rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground [&_svg]:size-4"
+            className="rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground"
           >
             {copied ? <Check className="text-success-text" /> : <Share2 />}
           </IconButton>
@@ -105,9 +107,10 @@ export function DockedReaderToolbar({ articleTitle, className = '' }: DockedRead
                 variant="outline"
                 shape="icon"
                 size="md"
+                iconSize="md"
                 aria-label={t`Plus d'options de lecture`}
                 title={t`Plus d'options de lecture`}
-                className="rounded-full border-border/20 bg-background/80 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground [&_svg]:size-4"
+                className="rounded-full border-border/20 bg-background/80 text-muted-foreground shadow-xs backdrop-blur-sm hover:bg-muted hover:text-foreground"
               >
                 <MoreHorizontal />
               </Button>
@@ -133,8 +136,9 @@ export function DockedReaderToolbar({ articleTitle, className = '' }: DockedRead
             <Button
               variant="link"
               block
+              iconSize="md"
               onClick={handleShare}
-              className="gap-2.5 rounded-xl px-2.5 py-2 text-left font-medium text-foreground hover:bg-muted/60 [&_svg]:size-4"
+              className="gap-2.5 rounded-xl px-2.5 py-2 text-left font-medium text-foreground hover:bg-muted/60"
             >
               {copied ? (
                 <Check className="text-success-text" />

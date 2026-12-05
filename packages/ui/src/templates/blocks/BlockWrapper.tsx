@@ -190,7 +190,7 @@ export function BlockWrapper<TProps extends object = object>({
                 e.stopPropagation();
                 onMoveBlock?.(id, 'up');
               }}
-              className="rounded p-1 hover:text-foreground [&_svg]:size-3.5"
+              className="rounded p-1 hover:text-foreground"
             >
               <ArrowUp />
             </IconButton>
@@ -204,7 +204,7 @@ export function BlockWrapper<TProps extends object = object>({
                 e.stopPropagation();
                 onMoveBlock?.(id, 'down');
               }}
-              className="rounded p-1 hover:text-foreground [&_svg]:size-3.5"
+              className="rounded p-1 hover:text-foreground"
             >
               <ArrowDown />
             </IconButton>
@@ -219,7 +219,7 @@ export function BlockWrapper<TProps extends object = object>({
                   e.stopPropagation();
                   onDeleteBlock(id);
                 }}
-                className="rounded p-1 hover:bg-destructive/10 hover:text-destructive-text [&_svg]:size-3.5"
+                className="rounded p-1 hover:bg-destructive/10 hover:text-destructive-text"
               >
                 <Trash2 />
               </IconButton>

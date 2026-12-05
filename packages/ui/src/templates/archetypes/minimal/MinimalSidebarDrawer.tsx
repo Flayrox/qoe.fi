@@ -109,7 +109,8 @@ export function MinimalSidebarDrawer({
               variant="outline"
               size="xs"
               onClick={onClose}
-              className="rounded-lg border-border/40 text-muted-foreground hover:text-foreground [&_svg]:size-4"
+              iconSize="md"
+              className="rounded-lg border-border/40 text-muted-foreground hover:text-foreground"
             >
               <X />
             </IconButton>

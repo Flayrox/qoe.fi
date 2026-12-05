@@ -54,8 +54,9 @@ export function ReaderNavOverlay({
           tooltip={false}
           variant="ghost"
           size="md"
+          iconSize="lg"
           onClick={handleToggleSidebar}
-          className="-ml-1 rounded-xl text-foreground/80 hover:bg-muted/60 hover:text-foreground active:scale-95 [&_svg]:size-5"
+          className="-ml-1 rounded-xl text-foreground/80 hover:bg-muted/60 hover:text-foreground active:scale-95"
         >
           <Menu />
         </IconButton>

@@ -18,6 +18,8 @@ import { Tooltip, type TooltipPlacement } from '../tooltip/tooltip';
 //
 // 🎯 Le bouton reste carré par construction (`aspect-square`, padding
 //    horizontal nul) et suit les densités du contrat : 24, 28, 32, 36 px.
+//    `iconSize` (12 à 24 px) règle l'icône dans l'échelle `ICON_SIZES`,
+//    sans classe `[&_svg]:size-*` au point d'appel.
 // =====================================================================
 
 export interface IconButtonProps extends Omit<

@@ -100,7 +100,8 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
                 size="lg"
                 onClick={() => setShowAlt((prev) => !prev)}
                 aria-pressed={showAlt}
-                className={`rounded-full [&_svg]:size-4 ${
+                iconSize="md"
+                className={`rounded-full ${
                   showAlt
                     ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
                     : 'bg-white/10 text-white hover:bg-white/20 hover:text-white'
@@ -117,7 +118,8 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
               variant="ghost"
               size="lg"
               onClick={handleDownload}
-              className="rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white [&_svg]:size-4"
+              iconSize="md"
+              className="rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white"
               title={t`Télécharger l'image`}
             >
               <Download />
@@ -130,7 +132,8 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
               size="lg"
               onClick={onClose}
               style={{ width: 40, height: 40 }}
-              className="rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white [&_svg]:size-5"
+              iconSize="lg"
+              className="rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white"
               title={t`Fermer (Échap)`}
             >
               <X />
@@ -150,7 +153,8 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
               handlePrev();
             }}
             style={{ width: 48, height: 48 }}
-            className="absolute left-4 z-10 rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white [&_svg]:size-6"
+            iconSize="xl"
+            className="absolute left-4 z-10 rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
             title={t`Image précédente (Flèche gauche)`}
           >
             <ChevronLeft />
@@ -199,7 +203,8 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
               handleNext();
             }}
             style={{ width: 48, height: 48 }}
-            className="absolute right-4 z-10 rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white [&_svg]:size-6"
+            iconSize="xl"
+            className="absolute right-4 z-10 rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
             title={t`Image suivante (Flèche droite)`}
           >
             <ChevronRight />

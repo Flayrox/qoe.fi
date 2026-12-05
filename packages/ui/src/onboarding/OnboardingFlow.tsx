@@ -395,16 +395,15 @@ export function OnboardingFlow({
                                           handleToggleSubtopic(sub.id);
                                         }}
                                         aria-pressed={isSubSelected}
+                                        iconSize="xs"
                                         className={cn(
-                                          'gap-1 rounded-full px-2.5 text-[11px] font-sans [&_svg]:size-2.5',
+                                          'gap-1 rounded-full px-2.5 text-[11px] font-sans',
                                           !isSubSelected &&
                                             'border-border/80 bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground'
                                         )}
                                       >
                                         <span>{sub.name}</span>
-                                        {isSubSelected && (
-                                          <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                        )}
+                                        {isSubSelected && <Check className="stroke-[3]" />}
                                       </Button>
                                     );
                                   })}
@@ -493,13 +492,10 @@ export function OnboardingFlow({
                                   : t`Suivre ${String(creator.name || creator.slug || creator.id)}`
                               }
                               aria-pressed={isFollowed}
+                              iconSize="xs"
                               className="shrink-0"
                             >
-                              {isFollowed ? (
-                                <UserCheck className="w-3 h-3 text-primary" />
-                              ) : (
-                                <UserPlus className="w-3 h-3" />
-                              )}
+                              {isFollowed ? <UserCheck className="text-primary" /> : <UserPlus />}
                             </Button>
                           </div>
                         );
@@ -526,16 +522,17 @@ export function OnboardingFlow({
                             variant="link"
                             onClick={() => handleToggleMutedWord(suggestion)}
                             aria-pressed={isMuted}
+                            iconSize="xs"
                             className={cn(
-                              'gap-1.5 rounded-full border px-3 py-1.5 text-xs [&_svg]:size-3',
+                              'gap-1.5 rounded-full border px-3 py-1.5 text-xs',
                               isMuted
                                 ? 'bg-destructive/15 border-destructive text-destructive-text font-medium'
                                 : 'bg-muted/40 border-border/60 text-muted-foreground hover:text-foreground'
                             )}
                           >
-                            <EyeOff className="w-3 h-3" />
+                            <EyeOff />
                             <span>{suggestion}</span>
-                            {isMuted && <Check className="w-3 h-3 stroke-[3]" />}
+                            {isMuted && <Check className="stroke-[3]" />}
                           </Button>
                         );
                       })}
@@ -553,12 +550,10 @@ export function OnboardingFlow({
                         placeholder={t`ex: télé-réalité, spoils, etc.`}
                         className="rounded-xl bg-muted/40 border-border text-xs h-10"
                       />
-                      <Button
-                        type="submit"
-                        variant="soft"
-                        size="lg"
-                        className="h-control-xl shrink-0"
-                      >
+                      {/* Même densité que le champ voisin (32 px) : `h-10`
+                          était neutralisé par `h-control-lg` et laissait le
+                          bouton 4 px plus haut que l'input. */}
+                      <Button type="submit" variant="soft" size="md" className="shrink-0">
                         {t`Ajouter`}
                       </Button>
                     </form>
@@ -648,14 +643,15 @@ export function OnboardingFlow({
                             variant="link"
                             onClick={() => handleToggleReadingLanguage(lang.code)}
                             aria-pressed={selected}
+                            iconSize="xs"
                             className={cn(
-                              'gap-1 rounded-full border px-3 py-1.5 text-xs [&_svg]:size-3',
+                              'gap-1 rounded-full border px-3 py-1.5 text-xs',
                               selected
                                 ? 'border-foreground bg-foreground font-medium text-background'
                                 : 'border-border/60 bg-muted/40 text-muted-foreground hover:text-foreground'
                             )}
                           >
-                            {selected && <Check className="h-3 w-3 stroke-[3]" />}
+                            {selected && <Check className="stroke-[3]" />}
                             {lang.label()}
                           </Button>
                         );

@@ -203,7 +203,8 @@ export function TenantHeader({
               variant="ghost"
               size="sm"
               onClick={() => setMobileOpen((open) => !open)}
-              className="md:hidden text-muted-foreground hover:text-foreground [&_svg]:size-5"
+              iconSize="lg"
+              className="md:hidden text-muted-foreground hover:text-foreground"
               aria-expanded={mobileOpen}
             >
               {mobileOpen ? <X /> : <Menu />}

@@ -479,13 +479,13 @@ export function ThoughtCard({
                       e.stopPropagation();
                       onOpenArticle?.(effectivePost.rootArticle!);
                     }}
+                    iconSize="xs"
                     className={cn(
                       'group/context mb-2 max-w-full justify-start gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2.5 py-1 text-left text-[12px] text-muted-foreground',
-                      onOpenArticle && 'hover:border-border hover:text-foreground',
-                      '[&_svg]:size-3'
+                      onOpenArticle && 'hover:border-border hover:text-foreground'
                     )}
                   >
-                    <CornerDownRight className="h-3 w-3 shrink-0" aria-hidden />
+                    <CornerDownRight className="shrink-0" aria-hidden />
                     <span className="shrink-0">{t`Commentaire sur`}</span>
                     <span className="truncate font-medium text-foreground/80 group-hover/context:text-foreground">
                       {effectivePost.rootArticle.title}

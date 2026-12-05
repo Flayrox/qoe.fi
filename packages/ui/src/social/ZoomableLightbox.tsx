@@ -243,7 +243,8 @@ export function ZoomableLightbox({
                 size="sm"
                 onClick={zoomOut}
                 disabled={scale <= 1}
-                className="text-white hover:bg-white/15 hover:text-white [&_svg]:size-4"
+                iconSize="md"
+                className="text-white hover:bg-white/15 hover:text-white"
                 title={t`Dézoomer (-)`}
               >
                 <ZoomOut />
@@ -254,6 +255,7 @@ export function ZoomableLightbox({
                 variant="ghost"
                 size="sm"
                 onClick={resetZoom}
+                iconSize="md"
                 className="text-white/80 hover:text-white"
                 title={t`Taille normale (0)`}
               >
@@ -266,7 +268,8 @@ export function ZoomableLightbox({
                 size="sm"
                 onClick={zoomIn}
                 disabled={scale >= 4}
-                className="text-white hover:bg-white/15 hover:text-white [&_svg]:size-4"
+                iconSize="md"
+                className="text-white hover:bg-white/15 hover:text-white"
                 title={t`Zoomer (+)`}
               >
                 <ZoomIn />
@@ -282,7 +285,8 @@ export function ZoomableLightbox({
                 size="lg"
                 onClick={() => setShowAlt((prev) => !prev)}
                 aria-pressed={showAlt}
-                className={`rounded-full border border-white/10 [&_svg]:size-4 ${
+                iconSize="md"
+                className={`rounded-full border border-white/10 ${
                   showAlt
                     ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
                     : 'bg-white/10 text-white hover:bg-white/20 hover:text-white'
@@ -300,7 +304,8 @@ export function ZoomableLightbox({
               variant="ghost"
               size="lg"
               onClick={handleCopyLink}
-              className="rounded-full border border-white/10 bg-white/10 text-white hover:bg-white/20 hover:text-white [&_svg]:size-4"
+              iconSize="md"
+              className="rounded-full border border-white/10 bg-white/10 text-white hover:bg-white/20 hover:text-white"
               title={t`Copier le lien de l'image`}
             >
               {isCopied ? <Check className="text-primary" /> : <Copy />}
@@ -313,7 +318,8 @@ export function ZoomableLightbox({
               variant="ghost"
               size="lg"
               onClick={handleDownload}
-              className="rounded-full border border-white/10 bg-white/10 text-white hover:bg-white/20 hover:text-white [&_svg]:size-4"
+              iconSize="md"
+              className="rounded-full border border-white/10 bg-white/10 text-white hover:bg-white/20 hover:text-white"
               title={t`Télécharger l'image HD`}
             >
               <Download />
@@ -327,7 +333,8 @@ export function ZoomableLightbox({
               size="lg"
               onClick={onClose}
               style={{ width: 40, height: 40 }}
-              className="ml-1 rounded-full border border-white/10 bg-white/15 text-white hover:bg-white/25 hover:text-white [&_svg]:size-5"
+              iconSize="lg"
+              className="ml-1 rounded-full border border-white/10 bg-white/15 text-white hover:bg-white/25 hover:text-white"
               title={t`Fermer (Échap)`}
             >
               <X />
@@ -347,7 +354,8 @@ export function ZoomableLightbox({
               handlePrev();
             }}
             style={{ width: 48, height: 48 }}
-            className="absolute left-4 z-20 rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white [&_svg]:size-6"
+            iconSize="xl"
+            className="absolute left-4 z-20 rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
             title={t`Image précédente (Flèche gauche)`}
           >
             <ChevronLeft />
@@ -424,7 +432,8 @@ export function ZoomableLightbox({
               handleNext();
             }}
             style={{ width: 48, height: 48 }}
-            className="absolute right-4 z-20 rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white [&_svg]:size-6"
+            iconSize="xl"
+            className="absolute right-4 z-20 rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
             title={t`Image suivante (Flèche droite)`}
           >
             <ChevronRight />

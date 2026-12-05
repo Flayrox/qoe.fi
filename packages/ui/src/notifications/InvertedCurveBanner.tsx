@@ -201,8 +201,9 @@ export function InvertedCurveBanner({
                   variant="solid"
                   tone="neutral"
                   size="xs"
+                  iconSize="xs"
                   className={cn(
-                    'shrink-0 rounded-full px-3 font-semibold shadow-sm [&_svg]:size-3',
+                    'shrink-0 rounded-full px-3 font-semibold shadow-sm',
                     config.btnClass
                   )}
                 >

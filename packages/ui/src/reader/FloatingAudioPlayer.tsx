@@ -106,7 +106,7 @@ export function FloatingAudioPlayer() {
           className="absolute -top-10 left-1/2 -translate-x-1/2 gap-1.5 rounded-full border border-border/50 bg-background/95 px-3 py-1 text-[11px] font-semibold text-foreground shadow-lg backdrop-blur-md hover:bg-muted animate-in fade-in slide-in-from-bottom-2"
           title={t`Recentrer le texte sur la lecture en cours`}
         >
-          <Compass className="w-3.5 h-3.5 text-highlight animate-pulse" />
+          <Compass className="text-highlight animate-pulse" />
           <span>{t`Suivre la lecture`}</span>
         </Button>
       )}
@@ -121,13 +121,14 @@ export function FloatingAudioPlayer() {
             tone="neutral"
             size="lg"
             onClick={togglePlayPause}
+            iconSize="md"
             className="shrink-0 rounded-xl bg-foreground text-background shadow-xs dark:bg-white dark:text-black"
             title={isPlaying ? t`Mettre en pause` : t`Reprendre la lecture`}
           >
             {isPlaying ? (
-              <Pause className="size-4 fill-current" />
+              <Pause className="fill-current" />
             ) : (
-              <Play className="ml-0.5 size-4 fill-current" />
+              <Play className="ml-0.5 fill-current" />
             )}
           </IconButton>
 
@@ -153,7 +154,7 @@ export function FloatingAudioPlayer() {
             variant="ghost"
             size="sm"
             onClick={() => skipSeconds(-15)}
-            className="rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground [&_svg]:size-3.5"
+            className="rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground"
             title={t`Reculer de 15 secondes`}
           >
             <RotateCcw />
@@ -167,7 +168,7 @@ export function FloatingAudioPlayer() {
             size="sm"
             onClick={prevParagraph}
             disabled={currentIdx === 0}
-            className="rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground [&_svg]:size-3.5"
+            className="rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground"
             title={t`Paragraphe précédent`}
           >
             <SkipBack />
@@ -181,7 +182,7 @@ export function FloatingAudioPlayer() {
             size="sm"
             onClick={nextParagraph}
             disabled={currentIdx + 1 >= totalParas}
-            className="rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground [&_svg]:size-3.5"
+            className="rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground"
             title={t`Paragraphe suivant`}
           >
             <SkipForward />
@@ -194,7 +195,7 @@ export function FloatingAudioPlayer() {
             variant="ghost"
             size="sm"
             onClick={() => skipSeconds(15)}
-            className="rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground [&_svg]:size-3.5"
+            className="rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground"
             title={t`Avancer de 15 secondes`}
           >
             <RotateCw />
@@ -204,11 +205,12 @@ export function FloatingAudioPlayer() {
           <Button
             type="button"
             variant="link"
+            iconSize="xs"
             onClick={cycleSpeed}
             className="ml-0.5 h-7 gap-1 rounded-lg px-2 text-[11px] font-bold text-foreground hover:bg-muted/70"
             title={t`Changer la vitesse de lecture`}
           >
-            <Gauge className="w-3 h-3 text-primary opacity-80" />
+            <Gauge className="text-primary opacity-80" />
             <span>{playbackRate || preferences.ttsSpeed}x</span>
           </Button>
 
@@ -221,7 +223,8 @@ export function FloatingAudioPlayer() {
             variant="ghost"
             size="sm"
             onClick={closePlayer}
-            className="rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground [&_svg]:size-4"
+            iconSize="md"
+            className="rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground"
             title={t`Fermer le lecteur`}
           >
             <X />

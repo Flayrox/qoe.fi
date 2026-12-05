@@ -254,7 +254,8 @@ export function MinimalCraftShell({
                   variant="ghost"
                   size="sm"
                   onClick={() => setIsSidebarOpen((prev) => !prev)}
-                  className="m-[-6px] shrink-0 rounded-md [&_svg]:size-4"
+                  iconSize="md"
+                  className="m-[-6px] shrink-0 rounded-md"
                   title={isSidebarOpen ? 'Replier la sidebar' : 'Déplier la sidebar'}
                 >
                   <SidebarToggleIcon isOpen={isSidebarOpen} size={16} />
@@ -320,7 +321,8 @@ export function MinimalCraftShell({
                 variant="ghost"
                 size="sm"
                 onClick={handleShare}
-                className="hidden rounded-full sm:inline-flex [&_svg]:size-4"
+                iconSize="md"
+                className="hidden rounded-full sm:inline-flex"
                 title="Partager cette publication"
               >
                 {copiedShare ? <Check className="text-primary" /> : <Share2 />}

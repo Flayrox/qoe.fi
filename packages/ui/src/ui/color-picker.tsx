@@ -485,7 +485,7 @@ export function ColorPicker({
                 size="sm"
                 onClick={handleEyeDropper}
                 title="Prélever une couleur à l'écran"
-                className="shrink-0 rounded-lg border-border/50 text-muted-foreground hover:bg-muted/40 hover:text-foreground [&_svg]:size-3.5"
+                className="shrink-0 rounded-lg border-border/50 text-muted-foreground hover:bg-muted/40 hover:text-foreground"
               >
                 <Pipette />
               </IconButton>
@@ -502,7 +502,7 @@ export function ColorPicker({
                   setHexInput('');
                 }}
                 title="Rétablir la couleur par défaut"
-                className="shrink-0 rounded-lg border-border/50 text-muted-foreground hover:bg-muted/40 hover:text-foreground [&_svg]:size-3.5"
+                className="shrink-0 rounded-lg border-border/50 text-muted-foreground hover:bg-muted/40 hover:text-foreground"
               >
                 <RotateCcw />
               </IconButton>
@@ -534,8 +534,9 @@ export function ColorPicker({
                         }
                       }}
                       title={`${preset.name} (${preset.hex})`}
+                      iconSize="xs"
                       className={cn(
-                        'h-6 justify-center rounded-md border shadow-2xs [&_svg]:size-3',
+                        'h-6 justify-center rounded-md border shadow-2xs',
                         isSelected
                           ? 'border-foreground scale-105 shadow-xs ring-1 ring-foreground/40'
                           : 'border-border/60 hover:scale-102 hover:border-foreground/50'
@@ -545,7 +546,7 @@ export function ColorPicker({
                       {isSelected && (
                         <Check
                           className={cn(
-                            'w-3 h-3 drop-shadow-xs',
+                            'drop-shadow-xs',
                             preset.hex.toLowerCase() === '#ffffff' ||
                               preset.hex.toLowerCase() === '#faf8f5'
                               ? 'text-foreground'

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 
 import { Button } from '../button/button';
 import { ButtonGroup } from '../button/button-group';
+import { IconButton } from '../icon-button/icon-button';
 
 describe('Button', () => {
   it('est un <button type="button"> par défaut (pas de submit accidentel)', () => {
@@ -27,6 +28,44 @@ describe('Button', () => {
 
     rerender(<Button size="lg">x</Button>);
     expect(screen.getByRole('button').className).toContain('h-control-lg');
+  });
+
+  it('dimensionne les SVG directs avec iconSize, sans classe au point d’appel', () => {
+    const { rerender } = render(
+      <Button iconSize="lg">
+        <svg />
+      </Button>
+    );
+    expect(screen.getByRole('button').className).toContain('[&>svg]:size-5');
+
+    rerender(
+      <Button iconSize="xs">
+        <svg />
+      </Button>
+    );
+    expect(screen.getByRole('button').className).toContain('[&>svg]:size-3');
+  });
+
+  it('ne dimensionne aucune icône sans iconSize (le contrat garde la main)', () => {
+    render(
+      <Button>
+        <svg />
+      </Button>
+    );
+    expect(screen.getByRole('button').className).not.toMatch(/\[&>svg\]:size-/);
+    expect(screen.getByRole('button').className).toContain('qoe-icon-slot');
+  });
+
+  it('iconSize suit la variante link et passe par IconButton', () => {
+    render(
+      <IconButton label="Fermer" iconSize="md" tooltip={false}>
+        <svg />
+      </IconButton>
+    );
+    const button = screen.getByRole('button', { name: 'Fermer' });
+
+    expect(button.className).toContain('[&>svg]:size-4');
+    expect(button.className).toContain('aspect-square');
   });
 
   it('traduit variante et ton en tokens sémantiques', () => {

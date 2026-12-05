@@ -127,21 +127,41 @@ export const DISABLED =
 export const ICON_SLOT = 'qoe-icon-slot [&>svg]:shrink-0';
 
 /**
- * Échelle d'icônes — quatre pas, alignés sur les densités de contrôle.
+ * Échelle d'icônes — cinq pas, alignés sur les densités de contrôle.
  *
  * Une icône ne se dimensionne pas au hasard : `xs` (12 px) vit dans un
  * badge, `sm` (14 px) dans un bouton, `md` (16 px) dans un en-tête, `lg`
- * (20 px) dans un état vide. Passer une classe `size-*` à la main est le
- * premier signe d'un jeu d'icônes qui se délite.
+ * (20 px) dans un état vide, `xl` (24 px) dans une flèche de visionneuse.
+ * Passer une classe `size-*` à la main est le premier signe d'un jeu
+ * d'icônes qui se délite.
  */
 export const ICON_SIZES = {
   xs: 'size-3',
   sm: 'size-3.5',
   md: 'size-4',
   lg: 'size-5',
+  xl: 'size-6',
 } as const;
 
 export type IconSize = keyof typeof ICON_SIZES;
+
+/**
+ * La même échelle, appliquée aux SVG **directs** d'un bouton (`iconSize`).
+ *
+ * Écrit à la main, pas dérivé de `ICON_SIZES` : Tailwind lit les classes
+ * dans le source, une concaténation `[&>svg]:${ICON_SIZES[size]}` ne
+ * produirait aucun CSS. La spécificité (0,1,1) passe devant le 14 px du
+ * contrat et devant une classe `size-*` portée par le SVG (0,1,0) : c'est
+ * ce qui remplace les `[&_svg]:size-*` des points d'appel. Le sélecteur
+ * reste `> svg` — un logo ou une icône composée garde sa taille.
+ */
+export const ICON_SLOT_SIZES = {
+  xs: '[&>svg]:size-3',
+  sm: '[&>svg]:size-3.5',
+  md: '[&>svg]:size-4',
+  lg: '[&>svg]:size-5',
+  xl: '[&>svg]:size-6',
+} as const satisfies Record<IconSize, string>;
 
 /**
  * Épaisseur de trait unique. 1.5 est le réglage Lucide de la maison :
