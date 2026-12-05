@@ -109,10 +109,13 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-      - name: Fail when baselines were just generated
+      # Ce garde ne se déclenche qu'avec le dossier de références supprimé (ou
+      # jamais committé) : il rappelle la marche à suivre au lieu de laisser
+      # passer une suite qui n'a rien comparé.
+      - name: Fail when Linux baselines are missing
         if: ${{ steps.baselines.outputs.count == '0' && !(github.event_name == 'workflow_dispatch' && inputs.update_baselines) }}
         run: |
-          echo "::error::Aucune référence Linux dans le dépôt. Télécharge l'artefact visual-baselines-linux, committe-le sous e2e/visual/__screenshots__/linux/, puis relance ce job."
+          echo "::error::Aucune référence Linux dans le dépôt. Télécharge l'artefact visual-baselines-linux produit par ce run, committe-le sous e2e/visual/__screenshots__/linux/, puis relance ce job."
           exit 1
 
       - name: Compare against Linux baselines

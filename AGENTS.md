@@ -62,7 +62,8 @@ d'environnement. Règle appliquée à chaque lot (axe 8 de la checklist).
 - **Suite e2e complète** : `pnpm e2e:isolated` (relais Hetzner + Postgres de test local) joue les
   6 vagues du dépôt, builds compris ; `QOE_E2E_SKIP_BUILD=1` réutilise les builds. Mesuré le
   2026-11-25 : **252 cas + setup verts, 0 échec / 0 skip / 0 flaky**, deux runs consécutifs ;
-  suite visuelle séparée `pnpm e2e:visual` : **26/26**.
+  suite visuelle séparée `pnpm e2e:visual` : **27/27** (et 27/27 en CI Linux,
+  comparée à ses références committées depuis le 2026-12-05).
   Hors de portée local : `pnpm e2e:studio-auth` exige Docker et une pile jetable
   Postgres/Redis/GoTrue (chemin CI uniquement, spec derrière `STUDIO_AUTH_JOURNEY=1`) ; la CI
   distante n'a pas d'accès SSH au VPS Hetzner et garde donc ses propres services et skips visibles.
