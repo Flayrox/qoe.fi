@@ -1,0 +1,125 @@
+name: Visual regression (UI Lab)
+
+# La suite visuelle compare le rendu du UI Lab à des captures versionnées.
+# Elle tourne sur Linux : les références `darwin` ne sont pas comparables
+# (anti-crénelage et polices différents). Les références `linux` n'existent
+# pas encore dans le dépôt ; le job les génère au premier passage et publie
+# l'artefact à committer. Tant qu'elles manquent, le job échoue avec la
+# marche à suivre — il ne saute jamais en silence.
+#
+# Pour (re)générer les références : Actions → « Visual regression (UI Lab) »
+# → Run workflow, `update_baselines` coché, puis télécharger l'artefact
+# `visual-baselines-linux` et le committer sous
+# e2e/visual/__screenshots__/linux/.
+
+on:
+  pull_request:
+    paths:
+      - 'packages/ui/**'
+      - 'packages/theme/**'
+      - 'apps/studio/src/**'
+      - 'e2e/visual/**'
+      - 'playwright.visual.config.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/visual.yml'
+  push:
+    branches: [dev, main, master]
+    paths:
+      - 'packages/ui/**'
+      - 'packages/theme/**'
+      - 'apps/studio/src/**'
+      - 'e2e/visual/**'
+      - 'playwright.visual.config.ts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/visual.yml'
+  workflow_dispatch:
+    inputs:
+      update_baselines:
+        description: 'Régénérer les références Linux (artefact à committer)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: visual-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    name: Visual (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.21.0
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile --fetch-timeout 600000
+
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Playwright Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm e2e:install
+
+      - name: Compile catalogs
+        run: pnpm intl:compile
+
+      - name: Count Linux baselines
+        id: baselines
+        run: |
+          count=$(find e2e/visual/__screenshots__/linux -name '*.png' 2>/dev/null | wc -l | tr -d ' ')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "Références Linux présentes : $count"
+
+      - name: Generate Linux baselines
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.update_baselines) || steps.baselines.outputs.count == '0' }}
+        run: pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots
+        env:
+          CI: 'true'
+
+      - name: Upload Linux baselines
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.update_baselines) || steps.baselines.outputs.count == '0' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-baselines-linux
+          path: e2e/visual/__screenshots__/linux
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Fail when baselines were just generated
+        if: ${{ steps.baselines.outputs.count == '0' && !(github.event_name == 'workflow_dispatch' && inputs.update_baselines) }}
+        run: |
+          echo "::error::Aucune référence Linux dans le dépôt. Télécharge l'artefact visual-baselines-linux, committe-le sous e2e/visual/__screenshots__/linux/, puis relance ce job."
+          exit 1
+
+      - name: Compare against Linux baselines
+        if: ${{ steps.baselines.outputs.count != '0' && !(github.event_name == 'workflow_dispatch' && inputs.update_baselines) }}
+        run: pnpm exec playwright test --config=playwright.visual.config.ts
+        env:
+          CI: 'true'
+
+      - name: Upload Playwright report (visual)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-visual
+          path: playwright-report/visual
+          retention-days: 7
+          if-no-files-found: ignore

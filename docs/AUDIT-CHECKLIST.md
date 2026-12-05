@@ -10371,6 +10371,7 @@ flèches 24. Lecteur audio : lecture 16, quatre boutons 14, jauge de vitesse 12,
 fermeture 16. Onboarding : check de sous-thème 12, icône de créateur 12, œil de
 mot masqué 12, check de langue 12 ; « Ajouter » et son champ à 32 px.
 | F898 | **La fiche de profil du Lab se refermait toute seule** : `ProfileHoverCard` ferme la carte sur `NOT_FOUND` ou un 404 ; sans API, le test visuel `composition` dépendait donc d’une course réseau (échouait 2/2 en isolation). Une première correction (ne pas fermer si `user.name` existe) rendait interactive une identité supprimée. | Nouvelle prop `enrich={false}` (défaut `true`) : la surface fournit le profil complet et aucun appel ne décide de la visibilité ; les deux cartes du Lab l’utilisent. Le 404 garde sa sémantique — fermeture et identité statique — désormais testée. | `composition` → 3/3 seul ; `e2e:visual` → **27/27**, trois exécutions consécutives ; `profile-hover-card` → 13/13, dont `enrich={false}` (aucun appel) et `NOT_FOUND` (carte fermée). |
+| F899 | **Cause racine de F897** : `getArticleUrl` choisissait l’absolu en lisant `window.location.host` (`getClientHost`), si bien que SSR et hydratation ne calculaient pas la même cible. `getArticleShortUrl` et `getProfileUrl` avaient le même défaut. | Les trois fonctions n’observent plus `window` : l’hôte vient de `options.host`, sinon de l’origine de configuration. `domain-hub` expose `allowWindow: false` pour couper le repli navigateur ; le presse-papier de la bibliothèque passe `absolute: true` et perd son préfixe `https://qoe.fi` codé en dur. | `article-url-ssr` **5/5** (node, window hostile ignoré, absolu identique avec et sans window) ; config **108/108** ; bibliothèque **73/73** ; typechecks config/core/ui 0. |
 
 **Preuves exécutées le 2026-12-05.**
 
@@ -10392,6 +10393,9 @@ pnpm e2e:visual                               → 27/27, trois exécutions cons�
 pnpm --filter @qoe/core vitest discover        → 8/8
 vitest profile-hover-card                     → 13/13 (enrich, NOT_FOUND)
 vitest article-card-absolute-url              → 2/2 (absolute: true, les deux cartes)
+vitest article-url-ssr (node)                 → 5/5 (window ignoré, absolu stable)
+config (package complet)                      → 108/108
+bibliothèque core (helpers + tests)           → 73/73
 pnpm ui:audit                                  → 17 métriques, aucun dépassement
   (importantOverrideFiles 79, sharedRawButtons 0 / 0)
 pnpm ui:catalog --check                        → 463 composants, 10 familles, signaux identiques
@@ -10420,8 +10424,11 @@ statistique, frise) et 3 mentions de prose ou de test ; aucune ne vise un
 bouton. Le JSDoc de `iconSize` nomme les deux couplages : le spinner de
 `loading` suit la prop, et un SVG enveloppé garde sa taille.
 
-**Reste, nommé.** Le garde de F897 est un test de contrat (`absolute: true`
-sur les deux cartes), pas un rendu SSR sans `window` ; `e2e:visual` n’est pas
-dans la CI et ses références sont darwin-only ; les lightboxes, l’audio et
+**Reste, nommé.** Le job visuel Linux existe (`.github/workflows/visual.yml`)
+mais ses références doivent être générées une fois par `workflow_dispatch`
+(`update_baselines`) puis committées sous
+`e2e/visual/__screenshots__/linux` ; tant qu’elles manquent, le job échoue
+avec la marche à suivre — jamais un skip. Le garde de F897 reste un test de
+contrat (`absolute: true` sur les deux cartes) ; les lightboxes, l’audio et
 l’onboarding n’ont pas de test permanent ; 8 points d’appel d’apps migrés ne
 sont pas rendus dans le Lab.
