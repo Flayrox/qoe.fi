@@ -245,8 +245,12 @@ export function ProfileHoverCard({
           setFollowingCount(resolvedData.followingCount);
           setArticlesCount(resolvedData.articlesCount);
         } else if (res && !res.ok && res.error?.code === 'NOT_FOUND') {
-          setIsResolvedBlocked(true);
-          setIsOpen(false);
+          // Un profil déjà fourni par l'appelant reste affichable : fermer
+          // ferait dépendre la carte d'un appel réseau (UI Lab sans API).
+          if (!user?.name) {
+            setIsResolvedBlocked(true);
+            setIsOpen(false);
+          }
         }
       } catch (err: unknown) {
         if (
@@ -255,8 +259,10 @@ export function ProfileHoverCard({
           'status' in err &&
           (err as { status: number }).status === 404
         ) {
-          setIsResolvedBlocked(true);
-          setIsOpen(false);
+          if (!user?.name) {
+            setIsResolvedBlocked(true);
+            setIsOpen(false);
+          }
         }
       }
     },

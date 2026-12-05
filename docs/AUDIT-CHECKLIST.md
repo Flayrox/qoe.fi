@@ -10370,6 +10370,7 @@ pastilles 24×8 / 8×8. ZoomableLightbox : zoom et reset 16, fermeture 20,
 flèches 24. Lecteur audio : lecture 16, quatre boutons 14, jauge de vitesse 12,
 fermeture 16. Onboarding : check de sous-thème 12, icône de créateur 12, œil de
 mot masqué 12, check de langue 12 ; « Ajouter » et son champ à 32 px.
+| F898 | **La fiche de profil du Lab se refermait toute seule** : `ProfileHoverCard` fermait la carte sur `NOT_FOUND` ou un 404, même quand l’appelant avait fourni le profil complet. Sans API, le test visuel `composition` dépendait donc d’une course réseau (passait parfois, échouait 2/2 en isolation). | La fermeture n’a lieu que si aucun nom n’a été fourni (`user.name`) : un profil déjà connu reste affichable, l’enrichissement devient optionnel. | `composition` → 3/3 seul ; `e2e:visual` → **27/27**, trois exécutions consécutives ; `profile-hover-card` + `annotation-drawer` + `hover-card` → 38/38. |
 
 **Preuves exécutées le 2026-12-05.**
 
@@ -10387,8 +10388,9 @@ vitest button + FloatingAudioPlayer            → 37/37, dont la variante link,
   asChild, le spinner de loading et la garde ICON_SLOT_SIZES / ICON_SIZES
 playwright visual --grep boutons               → 2/2 (mesures 12/14/16/20/24,
   SVG direct 16, logo enveloppé 24)
-pnpm e2e:visual                               → 27/27, deux exécutions
+pnpm e2e:visual                               → 27/27, trois exécutions consécutives
 pnpm --filter @qoe/core vitest discover        → 8/8
+vitest profile-hover-card + drawer + hover     → 38/38
 pnpm ui:audit                                  → 17 métriques, aucun dépassement
   (importantOverrideFiles 79, sharedRawButtons 0 / 0)
 pnpm ui:catalog --check                        → 463 composants, 10 familles, signaux identiques
@@ -10403,8 +10405,10 @@ le client `http://localhost:15402/…`. Les deux cartes demandent désormais
 `absolute: true` : la cible est résolue par l’environnement, identique au SSR
 et à l’hydratation. L’overlay Next disparaît (`[data-nextjs-dialog]` → 0),
 `modales` et le tiroir passent, et les captures ont été régénérées sur ce
-serveur sain — le badge « 1 Issue » n’y est plus. `pnpm e2e:visual` →
-**27/27**, deux exécutions consécutives. Le dernier `IconButton asChild`
+serveur sain — le badge « 1 Issue » n’y est plus. `composition` refermait
+encore la fiche de profil sur un `NOT_FOUND` alors que l’appelant fournissait
+déjà la personne : elle ne se ferme plus dans ce cas (voir F898). `pnpm
+e2e:visual` → **27/27**, trois exécutions consécutives après ce correctif. Le dernier `IconButton asChild`
 (`ArticleReaderDrawer`) est
 passé lui aussi à `iconSize` : `asChild` fusionne les classes sur l’enfant, donc
 `[&>svg]` cible le SVG direct du `<a>` — la surcharge locale a disparu. Les 17
