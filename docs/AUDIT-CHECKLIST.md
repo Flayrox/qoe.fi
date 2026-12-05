@@ -54,6 +54,11 @@ le 2026-11-23 ; R49 → L40.
 - tests d'intégration Go (`articles`, `feed`, `notifications`) : Docker/CI seulement ;
 - UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;
 - `pnpm verify` n'exécute pas `arch:audit` ni les `guard:*` (la CI les exécute séparément).
+- **Performance (2026-12-05)** : le N+1 des slugs d'auteur est soldé — `effectiveSlugsByArticle`
+  charge toutes les variantes d'une page en une requête (`ANY`), appliquée par `applyPageEffectiveSlugs`
+  dans la liste **et** la recherche ; `TestEffectiveSlugsByArticle_OneQueryForWholePage` compte la
+  requête (3 articles = 1 requête). R215 reste ouvert : une panne de `ArticleSlug` retombe toujours
+  sur le slug principal (décision produit).
 
 **La suite est produit** : `docs/PRODUCT-ROADMAP.md`, à relire avec les journaux L42→L50.
 
