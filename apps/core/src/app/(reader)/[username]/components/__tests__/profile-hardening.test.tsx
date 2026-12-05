@@ -83,34 +83,51 @@ describe('FollowList (L20b2b4)', () => {
   });
 });
 
+const profileProps = {
+  profileUser: {
+    id: 'profile-1',
+    ownerUserId: 'owner-1',
+    type: 'MEDIA' as const,
+    name: 'Les Docs',
+    username: 'lesdocs',
+    subdomain: 'lesdocs',
+    customDomain: null,
+    logoUrl: null,
+    heroText: null,
+    website: null,
+    createdAt: '2020-01-01T00:00:00.000Z',
+    posts: [],
+    articles: [],
+    _count: { followers: 1, following: 1, posts: 0 },
+  },
+  currentUserId: 'viewer-1',
+  isOwnProfile: false,
+  initialPublisherId: 'profile-1',
+};
+
 describe('ProfileView (L20b2b4)', () => {
   it("dérive l'URL du site de la publication, jamais un domaine en dur", () => {
-    render(
-      <ProfileView
-        profileUser={{
-          id: 'profile-1',
-          ownerUserId: 'owner-1',
-          type: 'MEDIA',
-          name: 'Les Docs',
-          username: 'lesdocs',
-          subdomain: 'lesdocs',
-          customDomain: null,
-          logoUrl: null,
-          heroText: null,
-          website: null,
-          createdAt: '2020-01-01T00:00:00.000Z',
-          posts: [],
-          articles: [],
-          _count: { followers: 1, following: 1, posts: 0 },
-        }}
-        currentUserId="viewer-1"
-        isOwnProfile={false}
-        initialIsFollowing={false}
-        initialPublisherId="profile-1"
-      />
-    );
+    render(<ProfileView {...profileProps} initialIsFollowing={false} />);
 
     const link = screen.getByRole('link', { name: /lesdocs/i });
     expect(link.getAttribute('href')).toBe(routes.tenant.home('lesdocs'));
+  });
+
+  // Le bouton de suivi portait `size="sm"` avant la migration `size="auto"` :
+  // il tenait sa hauteur, sa graisse et son `nowrap` de la densité. La
+  // neutralisation n'étant conditionnelle qu'à l'abonnement, l'état actif
+  // avait perdu la densité entière — ce test le tient.
+  it('garde la densité du contrôle sur le bouton de suivi, dans les deux états', () => {
+    const { rerender } = render(<ProfileView {...profileProps} initialIsFollowing={false} />);
+
+    const follow = screen.getByRole('button', { name: 'Suivre' });
+    expect(follow.className).toContain('h-control-sm');
+    expect(follow.className).toContain('font-medium');
+    expect(follow.className).toContain('whitespace-nowrap');
+
+    rerender(<ProfileView {...profileProps} initialIsFollowing />);
+
+    const following = screen.getByRole('button', { name: 'Abonné' });
+    expect(following.className).toContain('h-control-sm');
   });
 });
