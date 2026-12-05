@@ -182,7 +182,7 @@ export function ButtonSpecimen() {
         kind="candidat"
         hint="`iconSize` lit ICON_SIZES (12, 14, 16, 20, 24 px) et dimensionne les SVG directs du bouton. Plus aucune classe `[&_svg]:size-*` sur un bouton au point d’appel : la taille d’icône reste une décision du contrat, et un logo enveloppé garde la sienne."
       >
-        <div className="flex flex-wrap items-end gap-4">
+        <div data-testid="icon-scale" className="flex flex-wrap items-end gap-4">
           {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((size) => (
             <div key={size} className="grid justify-items-center gap-1.5">
               <IconButton

@@ -155,7 +155,7 @@ test.describe('primitives — rendu de référence', () => {
     // 🎯 Les cinq pas de ICON_SIZES, lus dans le navigateur : une classe
     // Tailwind absente du CSS rendrait 14 px partout sans que la capture le
     // dise. Le logo enveloppé prouve la limite du sélecteur `> svg`.
-    const measured = await buttons.evaluate((root) => {
+    const measured = await buttons.getByTestId('icon-scale').evaluate((root) => {
       const byLabel = (name: string) => root.querySelector(`button[aria-label="${name}"] svg`);
       const byText = (text: string) =>
         [...root.querySelectorAll('button')].find((button) => button.textContent?.trim() === text);

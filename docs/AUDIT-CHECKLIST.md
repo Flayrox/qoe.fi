@@ -10392,13 +10392,24 @@ grep '[&_svg]:size' packages/ui/src            → 52 → 17
 grep '[&_svg]:size' apps                       → 19 → 2
 ```
 
-**Reste, nommé.** La suite visuelle complète reste rouge sur des baselines
-**antérieures au lot** : 22 des 27 captures datent du 2026-11-22 alors que
-plusieurs spécimens ont été réécrits depuis (le 2026-11-26 pour `02-select`,
-qui passe de 573 à 277 px) ; seules les captures du spécimen 08 sont
-régénérées ici, et revues. Les régénérer toutes demande de relire chaque
-image — lot séparé, pas un `--update-snapshots` silencieux. Le dernier
-`IconButton asChild` (`ArticleReaderDrawer`) est
+**Reste, nommé — la suite visuelle complète, deux causes mesurées.**
+
+1. **Dérive de rendu des glyphes** : 19 captures diffèrent sans changement de
+   mise en page (dimensions identiques à ±1 px ; `switch` est visuellement
+   identique, le diff ne montre que l’anti-crénelage du texte) — la référence
+   date d’un autre Chromium. `02-select` est à part : son spécimen a été
+   réécrit le 2026-11-26 et passe de 573 à 277 px.
+2. **Overlay d’erreur Next** : un mismatch d’hydratation d’`ArticleCard`
+   (`href` SSR `/…` contre client `http://localhost:15402/…`) ouvre l’overlay
+   de dev, qui est un second `role="dialog"` et intercepte le survol — d’où
+   les 3 échecs comportementaux (`modales`, `composition`, `tiroir`).
+
+Les régénérer depuis ce serveur graverait le badge « 1 Issue » dans les
+captures pleine page (vérifié : l’ancienne référence ne l’a pas). C’est un
+passage dédié, sur un serveur sans erreur d’hydratation, pas un
+`--update-snapshots` silencieux. Le test `iconSize`, lui, passe seul :
+`--grep boutons` → **2/2**. Le dernier `IconButton asChild`
+(`ArticleReaderDrawer`) est
 passé lui aussi à `iconSize` : `asChild` fusionne les classes sur l’enfant, donc
 `[&>svg]` cible le SVG direct du `<a>` — la surcharge locale a disparu. Les 17
 occurrences restantes de `packages/ui` sont 14 surcharges assumées d’autres
