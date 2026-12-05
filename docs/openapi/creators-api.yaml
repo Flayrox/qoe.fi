@@ -179,7 +179,7 @@ paths:
                 required: [data]
                 properties:
                   data:
-                    $ref: '#/components/schemas/Article'
+                    $ref: '#/components/schemas/ArticleItem'
         '404':
           $ref: '#/components/responses/NotFound'
         '400':
@@ -565,7 +565,8 @@ paths:
                 properties:
                   items:
                     type: array
-                    items: { type: object }
+                    items:
+                      $ref: '#/components/schemas/ReplyItem'
                   nextCursor: { type: string }
                   hasMore: { type: boolean }
                   totalCount: { type: integer }
@@ -1416,6 +1417,50 @@ components:
         scheduledAt:
           type: [string, 'null']
           format: date-time
+    ReplyItem:
+      type: object
+      description: Réponse de fil rendue par GET /v1/articles/{id}/comments (page).
+      required: [id, createdAt, content, tombstone, replyCount, likeCount, repostCount]
+      properties:
+        id:
+          type: string
+        parentId:
+          type: [string, 'null']
+        rootId:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        content:
+          type: string
+        tombstone:
+          type: boolean
+        tombstoneReason:
+          type: string
+        why:
+          type: string
+        replyCount:
+          type: integer
+        likeCount:
+          type: integer
+        repostCount:
+          type: integer
+        author:
+          type: [object, 'null']
+          properties:
+            id:
+              type: string
+            name:
+              type: [string, 'null']
+            username:
+              type: [string, 'null']
+            logoUrl:
+              type: [string, 'null']
+            isCertified:
+              type: boolean
     WebhookSubscription:
       type: object
       required: [id, url, events, createdAt]

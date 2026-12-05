@@ -800,6 +800,13 @@ func TestOpenAPI_ArticleCommentsArePaged(t *testing.T) {
 		if items["type"] != "array" {
 			t.Errorf("%s : items de commentaires n'est pas un tableau", name)
 		}
+		item := resolveOpenAPISchema(doc, items["items"])
+		itemProps, _ := item["properties"].(map[string]any)
+		for _, field := range []string{"parentId", "tombstone", "replyCount", "likeCount", "author"} {
+			if _, exists := itemProps[field]; !exists {
+				t.Errorf("%s : item de commentaire sans %q (shape ReplyItem)", name, field)
+			}
+		}
 		params, _ := get["parameters"].([]any)
 		names := map[string]bool{}
 		for _, raw := range params {
@@ -813,6 +820,49 @@ func TestOpenAPI_ArticleCommentsArePaged(t *testing.T) {
 			if !names[want] {
 				t.Errorf("%s : paramètre %q absent de la page de commentaires", name, want)
 			}
+		}
+	}
+}
+
+// TestOpenAPI_CreatorArticleBySlugShape garde le mode clé API : le handler
+// renvoie {data: CreatorItem}, documenté par ArticleItem, jamais Article.
+func TestOpenAPI_CreatorArticleBySlugShape(t *testing.T) {
+	doc := loadOpenAPIDocument(t, "creators-api.yaml")
+	paths, _ := doc["paths"].(map[string]any)
+	pathItem, _ := paths["/v1/articles/{slug}"].(map[string]any)
+	get, _ := pathItem["get"].(map[string]any)
+	responses, _ := get["responses"].(map[string]any)
+	ok, _ := responses["200"].(map[string]any)
+	content, _ := ok["content"].(map[string]any)
+	media, _ := content["application/json"].(map[string]any)
+	schema, _ := media["schema"].(map[string]any)
+	props, _ := schema["properties"].(map[string]any)
+	data, _ := props["data"].(map[string]any)
+	if data["$ref"] != "#/components/schemas/ArticleItem" {
+		t.Errorf("creators-api.yaml : GET /v1/articles/{slug} doit rendre data: ArticleItem, obtenu %v", data["$ref"])
+	}
+}
+
+// TestOpenAPI_ArticlePublicShape garde les champs dénormalisés de PublisherInfo
+// et AuthorInfo que la page article rend réellement.
+func TestOpenAPI_ArticlePublicShape(t *testing.T) {
+	doc := loadOpenAPIDocument(t, "app-api.yaml")
+	components, _ := doc["components"].(map[string]any)
+	schemas, _ := components["schemas"].(map[string]any)
+	article, _ := schemas["ArticlePublic"].(map[string]any)
+	props, _ := article["properties"].(map[string]any)
+	publisher, _ := props["publisher"].(map[string]any)
+	publisherProps, _ := publisher["properties"].(map[string]any)
+	for _, field := range []string{"id", "name", "slug", "subdomain", "logoUrl", "customDomain", "type"} {
+		if _, exists := publisherProps[field]; !exists {
+			t.Errorf("ArticlePublic.publisher sans %q (PublisherInfo)", field)
+		}
+	}
+	author, _ := props["author"].(map[string]any)
+	authorProps, _ := author["properties"].(map[string]any)
+	for _, field := range []string{"id", "name", "username", "logoUrl", "isCertified", "type"} {
+		if _, exists := authorProps[field]; !exists {
+			t.Errorf("ArticlePublic.author sans %q (AuthorInfo)", field)
 		}
 	}
 }

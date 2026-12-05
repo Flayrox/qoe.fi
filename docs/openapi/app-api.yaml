@@ -846,7 +846,7 @@ paths:
                   items:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Comment'
+                      $ref: '#/components/schemas/ReplyItem'
                   nextCursor: { type: string }
                   hasMore: { type: boolean }
                   totalCount: { type: integer }
@@ -3696,6 +3696,7 @@ components:
             username: { type: string, nullable: true }
             logoUrl: { type: string, nullable: true }
             isCertified: { type: boolean }
+            type: { type: string }
         publisher:
           type: object
           properties:
@@ -3862,6 +3863,8 @@ components:
             name: { type: string, nullable: true }
             username: { type: string, nullable: true }
             logoUrl: { type: string, nullable: true }
+            isCertified: { type: boolean }
+            type: { type: string }
         publisher:
           type: object
           properties:
@@ -3869,6 +3872,9 @@ components:
             name: { type: string }
             slug: { type: string }
             subdomain: { type: string, nullable: true }
+            logoUrl: { type: string, nullable: true }
+            customDomain: { type: string, nullable: true }
+            type: { type: string }
     CreatorItem:
       type: object
       properties:
@@ -3988,6 +3994,10 @@ components:
         id: { type: string }
         content: { type: string }
         createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        articleId: { type: string }
+        authorId: { type: string }
+        parentId: { type: string, nullable: true }
         author:
           type: object
           properties:
@@ -3995,6 +4005,33 @@ components:
             name: { type: string, nullable: true }
             username: { type: string, nullable: true }
             logoUrl: { type: string, nullable: true }
+            isCertified: { type: boolean }
+    ReplyItem:
+      type: object
+      description: Réponse de fil rendue par GET /v1/articles/{id}/comments (page).
+      required: [id, createdAt, content, tombstone, replyCount, likeCount, repostCount]
+      properties:
+        id: { type: string }
+        parentId: { type: string, nullable: true }
+        rootId: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        content: { type: string }
+        tombstone: { type: boolean }
+        tombstoneReason: { type: string }
+        why: { type: string }
+        replyCount: { type: integer }
+        likeCount: { type: integer }
+        repostCount: { type: integer }
+        author:
+          type: object
+          nullable: true
+          properties:
+            id: { type: string }
+            name: { type: string, nullable: true }
+            username: { type: string, nullable: true }
+            logoUrl: { type: string, nullable: true }
+            isCertified: { type: boolean }
     NotificationResult:
       type: object
       properties:
