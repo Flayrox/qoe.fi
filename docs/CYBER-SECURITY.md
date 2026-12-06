@@ -471,7 +471,10 @@ dernier commit de code. Les traces Go ci-dessus (05:14:58 au plus tôt) sont
 postérieures à la création du commit : les étapes Go du run ont donc bien été
 exécutées sur l’arbre documentaire, avec le code inchangé.
 
-Autres contrôles de la passe (mêmes versions, mêmes résultats) :
+Autres contrôles de la passe (mêmes versions, mêmes résultats). Sauf mention
+contraire, ces valeurs viennent du journal de session et ne sont pas archivées ;
+le cliquet `scripts/audit-baseline.json` ne porte qu’une entrée high (zod), ce
+qui recoupe le « 1 high » ci-dessous.
 
 - `pnpm install` : exit 0 (dépendances inchangées hors `expo-secure-store`).
 - `pnpm audit --prod --audit-level high` : **21 vulnérabilités, 0 critique,
