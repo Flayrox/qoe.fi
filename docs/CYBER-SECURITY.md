@@ -36,7 +36,7 @@ Ce que ce registre engage :
    et les requêtes SQL sont limités au strict nécessaire.
 4. **Traçabilité** : les refus, les changements sensibles et les événements de
    sécurité laissent une trace exploitable.
-5. **Régression bloquée** : les gardes CI (`audit:guard`, `guard:secrets`,
+5. **Régression bloquée** : les gardes CI (le cliquet d’audit, `guard:secrets`,
    `guard:dangerous-html`, tests Go/TS) empêchent de réintroduire les défauts
    déjà corrigés.
 6. **Honnêteté** : les risques résiduels sont listés avec leur raison, leur
@@ -486,7 +486,7 @@ qui recoupe le « 1 high » ci-dessous.
 - `pnpm install` : exit 0 (dépendances inchangées hors `expo-secure-store`).
 - `pnpm audit --prod --audit-level high` : **21 vulnérabilités, 0 critique,
   1 high** (zod, outillage Expo/eslint — voir § 8), 18 moderate, 2 low ;
-  code de sortie 1 attendu, `audit:guard` reste vert.
+  code de sortie 1 attendu, le cliquet d’audit reste vert.
 - `go test -p 1 -count=1 ./internal/middleware ./internal/logging ./internal/secguard ./cmd/server` : exit 0.
 - `vitest` ciblés, exécutés **avant** la création d’`e218e5c69`, sur le même
   code : mobile 206/206 (22 fichiers), `@qoe/supabase` 73/73 (6 fichiers), UI

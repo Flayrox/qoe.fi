@@ -11,8 +11,8 @@
 //    Le plan reste la source unique, dans `verify-ci-coverage.mjs`.
 // =====================================================================
 
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 
 import { CI_OUT_OF_SCOPE, ciPlan } from './verify-ci-coverage.mjs';
 
@@ -42,10 +42,12 @@ export const VERIFY_CI_DOCS = [
     path: 'docs/CYBER-SECURITY.md',
     controls: CONTROLS_MARKERS,
     outOfScope: OUT_OF_SCOPE_MARKERS,
+    reason: 'Registre de sécurité vivant : les deux listes canoniques y sont publiées.',
   },
   {
     path: 'docs/AUDIT-CHECKLIST.md',
     controls: CONTROLS_MARKERS,
+    reason: 'Annexe de la checklist : la liste des contrôles y est publiée pour les audits.',
   },
 ];
 
@@ -249,6 +251,175 @@ export function updateVerifyCiDoc(
     next = replaceDocBlock(next, doc.path, doc.outOfScope, renderOutOfScopeBlock(outOfScope));
   }
   return next;
+}
+
+// Noms génériques : ce sont aussi des mots ou des outils ordinaires (`build`,
+// `e2e`, `turbo`, `gofmt`). Les scanner seuls produirait des faux positifs sur
+// toute la doc ; ils restent couverts par les blocs générés. Le scanner vérifie
+// donc les identifiants non ambigus et les noms inconnus de la famille guard,
+// qui sert de test de divergence (`guard-secret`, `guard-inexistant`, etc.).
+const GENERIC_CONTROL_NAMES = new Set(['build', 'e2e', 'turbo', 'gofmt']);
+
+const CONTROL_NAMES = [
+  ...new Set([
+    ...ciPlan().map((control) => control.name),
+    ...CI_OUT_OF_SCOPE.map((entry) => entry.key),
+  ]),
+];
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const CONTROL_NAME_PATTERNS = [
+  ...CONTROL_NAMES.filter((name) => !GENERIC_CONTROL_NAMES.has(name)).map(escapeRegExp),
+  'guard-[a-z0-9-]+',
+];
+
+const IGNORED_DOC_DIRS = new Set([
+  '.git',
+  '.next',
+  '.turbo',
+  'build',
+  'coverage',
+  'dist',
+  'node_modules',
+  'Pods',
+]);
+
+function controlNameRegex() {
+  return new RegExp(`(?<![\\w/.-])(?:${CONTROL_NAME_PATTERNS.join('|')})(?![\\w:-]|\\.\\w)`, 'g');
+}
+
+function maskGeneratedBlocks(text, path) {
+  const doc = VERIFY_CI_DOCS.find((entry) => entry.path === path);
+  if (!doc) return text;
+
+  let masked = text;
+  for (const spec of [doc.controls, doc.outOfScope].filter(Boolean)) {
+    const block = extractDocBlock(masked, spec.start, spec.end);
+    if (block) masked = masked.replace(block, block.replace(/[^\n]/g, ' '));
+  }
+  return masked;
+}
+
+// Les blocs de code sont des preuves de commande, pas des listes de contrôle :
+// seules les mentions en prose (hors fences) sont soumises au scanner.
+function maskFencedCodeBlocks(text) {
+  const lines = text.split('\n');
+  let fence = null;
+  for (let index = 0; index < lines.length; index++) {
+    const match = lines[index].match(/^\s*(`{3,}|~{3,})/);
+    if (fence) {
+      lines[index] = lines[index].replace(/[^\n]/g, ' ');
+      if (match && match[1][0] === fence) fence = null;
+    } else if (match) {
+      fence = match[1][0];
+      lines[index] = lines[index].replace(/[^\n]/g, ' ');
+    }
+  }
+  return lines.join('\n');
+}
+
+function isEvidenceSpan(content) {
+  const value = content.trim();
+  return (
+    /^(pnpm|node|npx|go|gofmt|git|docker|bash|sh|\$|>|NEXT_PUBLIC_|TEST_|QOE_|SMTP_|EMAIL_|DATABASE_|PLAYWRIGHT_|DOCKER_|RUN_FULL_STACK|STUDIO_AUTH_JOURNEY)/.test(
+      value
+    ) ||
+    /^"/.test(value) ||
+    /^[A-Z][A-Z0-9_]+=/.test(value) ||
+    value.includes('://') ||
+    value.includes('/') ||
+    value.includes('@') ||
+    value.includes('...') ||
+    value.includes(' --') ||
+    value.includes(' && ') ||
+    value.includes(' | ')
+  );
+}
+
+// Un span inline de commande, de chemin ou de JSON est une preuve, pas une
+// mention libre : on le retire avant de chercher les noms nus.
+function maskInlineEvidenceSpans(text) {
+  return text
+    .split('\n')
+    .map((line) =>
+      line.replace(/`([^`\n]+)`/g, (full, content) =>
+        isEvidenceSpan(content) ? full.replace(/[^\n]/g, ' ') : full
+      )
+    )
+    .join('\n');
+}
+
+/** Mentions de contrôle hors blocs générés, avec fichier et ligne. */
+export function findVerifyCiDocMentions({ text, path }) {
+  const mentions = [];
+  const lines = maskInlineEvidenceSpans(
+    maskFencedCodeBlocks(maskGeneratedBlocks(text, path))
+  ).split('\n');
+
+  for (let index = 0; index < lines.length; index++) {
+    const regex = controlNameRegex();
+    const seen = new Set();
+    let match;
+    while ((match = regex.exec(lines[index]))) {
+      const name = match[0];
+      if (seen.has(name)) continue;
+      seen.add(name);
+      mentions.push({ path, line: index + 1, name });
+    }
+  }
+  return mentions;
+}
+
+/** Messages actionnables pour les mentions libres d'une doc. */
+export function scanVerifyCiDocText({ text, path }) {
+  return findVerifyCiDocMentions({ text, path }).map(
+    (mention) =>
+      `doc ${mention.path}:${mention.line} : nom de contrôle « ${mention.name} » hors bloc généré (déplacer dans le bloc généré ou renvoyer au plan)`
+  );
+}
+
+/** Liste les Markdown suivis par la discipline : docs/, README* et apps/**. */
+export function listVerifyCiDocFiles(root) {
+  const files = [];
+
+  function walk(dir) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isSymbolicLink()) continue;
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!IGNORED_DOC_DIRS.has(entry.name)) walk(path);
+      } else if (entry.isFile() && entry.name.endsWith('.md')) {
+        files.push(path);
+      }
+    }
+  }
+
+  for (const folder of ['docs', 'apps']) {
+    try {
+      walk(join(root, folder));
+    } catch (error) {
+      if (error?.code !== 'ENOENT') throw error;
+    }
+  }
+
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (entry.isFile() && /^README.*\.md$/i.test(entry.name)) files.push(join(root, entry.name));
+  }
+
+  return files.sort();
+}
+
+/** Scanne l'arbre documentaire ; chaque erreur cite fichier, ligne et contrôle. */
+export function scanVerifyCiDocTree(root) {
+  const errors = [];
+  for (const file of listVerifyCiDocFiles(root)) {
+    const path = relative(root, file).split(sep).join('/');
+    errors.push(...scanVerifyCiDocText({ text: readFileSync(file, 'utf8'), path }));
+  }
+  return errors;
 }
 
 /** Lit une doc de vérification depuis la racine du dépôt. */

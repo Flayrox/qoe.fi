@@ -1,15 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dirname, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
   auditRepoVerifyCiDocs,
   auditVerifyCiDoc,
+  findVerifyCiDocMentions,
+  listVerifyCiDocFiles,
   loadRepoVerifyCiDocs,
   parseDocNames,
   renderControlsBlock,
   renderOutOfScopeBlock,
+  scanVerifyCiDocText,
+  scanVerifyCiDocTree,
   updateVerifyCiDoc,
   VERIFY_CI_DOCS,
 } from './verify-ci-doc.mjs';
@@ -34,6 +39,85 @@ test('le registre couvre plusieurs docs dont la liste est générée', () => {
   assert.ok(VERIFY_CI_DOCS.length >= 2);
   assert.equal(new Set(VERIFY_CI_DOCS.map((doc) => doc.path)).size, VERIFY_CI_DOCS.length);
   assert.deepEqual(auditRepoVerifyCiDocs(root), []);
+});
+
+test('le scanner couvre l’arbre livré sans aucune mention libre', () => {
+  assert.deepEqual(scanVerifyCiDocTree(root), []);
+});
+
+test('le scanner inventorie docs/ et apps/ indépendamment du registre', () => {
+  const files = listVerifyCiDocFiles(root).map((file) => relative(root, file));
+  assert.ok(files.includes('docs/PROD-READINESS-PLAN.md'));
+  assert.ok(files.includes('apps/admin/ADMIN-PLAN.md'));
+});
+
+test('une mention libre injectée dans PROD-READINESS-PLAN cite fichier, ligne et nom', () => {
+  const path = 'docs/PROD-READINESS-PLAN.md';
+  const text = `${readFileSync(resolve(root, path), 'utf8')}\nMention libre : guard-inexistant.\n`;
+  const line = text.slice(0, text.indexOf('guard-inexistant')).split('\n').length;
+  const errors = scanVerifyCiDocText({ text, path });
+
+  assertError(errors, `doc ${path}:${line}`, 'guard-inexistant', 'hors bloc généré');
+});
+
+test('une mention libre injectée dans ADMIN-PLAN cite fichier, ligne et nom', () => {
+  const path = 'apps/admin/ADMIN-PLAN.md';
+  const text = `${readFileSync(resolve(root, path), 'utf8')}\nLe check guard-inexistant est cité.\n`;
+  const line = text.slice(0, text.indexOf('guard-inexistant')).split('\n').length;
+  const errors = scanVerifyCiDocText({ text, path });
+
+  assertError(errors, `doc ${path}:${line}`, 'guard-inexistant', 'hors bloc généré');
+});
+
+test('les blocs générés restent la seule exception de prose', () => {
+  const { doc, text } = docs[0];
+  const injected = text.replace(
+    doc.controls.end,
+    ` 99. guard-secret — injecté dans le bloc généré\n${doc.controls.end}`
+  );
+
+  assert.deepEqual(scanVerifyCiDocText({ text: injected, path: doc.path }), []);
+});
+
+test('les fences et les commandes inline sont des preuves, pas des listes', () => {
+  const text = [
+    '```text',
+    'pnpm test:api',
+    'guard-secret',
+    '```',
+    'Commande : `pnpm test:coverage` et chemin `scripts/guard-secrets.mjs`.',
+  ].join('\n');
+
+  assert.deepEqual(scanVerifyCiDocText({ text, path: 'docs/exemple.md' }), []);
+});
+
+test('un nom nu entre backticks reste une mention libre', () => {
+  const errors = scanVerifyCiDocText({
+    text: 'Liste : `guard-secret`.',
+    path: 'docs/exemple.md',
+  });
+
+  assertError(errors, 'docs/exemple.md:1', 'guard-secret', 'hors bloc généré');
+});
+
+test('les noms génériques ne sont pas des mentions libres', () => {
+  const text = 'Les outils build, e2e, turbo et gofmt restent des mots ordinaires.';
+  assert.deepEqual(scanVerifyCiDocText({ text, path: 'docs/exemple.md' }), []);
+});
+
+test('les chemins ne sont pas des noms de contrôle', () => {
+  const text = '`scripts/guard-secrets.mjs`, `e2e/studio-auth.spec.ts`, `apps/admin/arch-audit.ts`';
+  assert.deepEqual(scanVerifyCiDocText({ text, path: 'docs/exemple.md' }), []);
+});
+
+test('une mention connue et une mention inconnue sont toutes deux citées', () => {
+  const errors = scanVerifyCiDocText({
+    text: '`guard-secret` puis `intl:compile`',
+    path: 'docs/exemple.md',
+  });
+
+  assertError(errors, 'guard-secret', 'hors bloc généré');
+  assertError(errors, 'intl:compile', 'hors bloc généré');
 });
 
 test('les blocs générés listent exactement le plan et le hors-périmètre', () => {
