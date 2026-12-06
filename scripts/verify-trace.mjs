@@ -26,7 +26,6 @@ import {
   appendTraceSection,
   closeTrace,
   displayPath,
-  FAST_GUARDS,
   findTurboSummary,
   formatStepLine,
   listArchives,
@@ -37,6 +36,7 @@ import {
   runDirectoryName,
   traceFileName,
 } from './lib/verify-trace.mjs';
+import { ciPlan } from './lib/verify-ci-coverage.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const requestedMode = process.argv[2];
@@ -187,25 +187,27 @@ function webSteps() {
   ];
 }
 
-function guardStep(name) {
-  return {
-    name: name.replace(':', '-'),
-    command: pnpm.command,
-    args: pnpmArgs([name]),
-  };
-}
-
 /**
- * Porte CI : tout ce que `verify` exécute déjà, plus les gardes statiques et
- * `arch:audit`, puis `govulncheck`. `go test` reste dans `verify:go`/`:all`.
+ * Porte CI : le plan de `scripts/lib/verify-ci-coverage.mjs` est la source
+ * unique, auditée par `test:scripts`. `go test` reste dans `verify:go`/`:all`.
  */
 function ciSteps() {
-  return [
-    ...webSteps(),
-    govulncheckStep({ optional: true }),
-    { name: 'arch-audit', command: pnpm.command, args: pnpmArgs(['arch:audit']) },
-    ...FAST_GUARDS.filter((name) => name !== 'guard:secrets').map(guardStep),
-  ];
+  return ciPlan().map((control) => {
+    if (control.kind === 'turbo') {
+      return {
+        name: control.name,
+        command: pnpm.command,
+        args: pnpmArgs(['exec', 'turbo', 'run', 'lint', 'typecheck', 'test', '--summarize']),
+        turbo: true,
+      };
+    }
+    if (control.kind === 'govulncheck') return govulncheckStep({ optional: true });
+    return {
+      name: control.name,
+      command: pnpm.command,
+      args: pnpmArgs([control.script, ...(control.args ?? [])]),
+    };
+  });
 }
 
 function stepsFor(runMode) {

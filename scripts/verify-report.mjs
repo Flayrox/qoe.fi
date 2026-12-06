@@ -20,7 +20,6 @@ import { fileURLToPath } from 'node:url';
 
 import {
   displayPath,
-  FAST_GUARDS,
   findArchive,
   findFailedRun,
   isInterruptedRun,
@@ -33,18 +32,14 @@ import {
   retentionConfig,
   traceFileName,
 } from './lib/verify-trace.mjs';
+import { ciPlan } from './lib/verify-ci-coverage.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const archiveRoot = resolveArchiveRoot(root);
 
 const WEB_STEPS = ['turbo', 'test-scripts', 'ui-audit', 'ui-catalog', 'guard-secrets'];
 const GO_STEPS = ['go-vet', 'govulncheck', 'go-test'];
-const CI_STEPS = [
-  ...WEB_STEPS,
-  'govulncheck',
-  'arch-audit',
-  ...FAST_GUARDS.filter((name) => name !== 'guard:secrets').map((name) => name.replace(':', '-')),
-];
+const CI_STEPS = ciPlan().map((control) => control.name);
 
 function readText(path) {
   try {

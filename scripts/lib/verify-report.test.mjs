@@ -178,6 +178,7 @@ test('run CI : arch, gardes et govulncheck indisponible', () => {
         turboSummary: null,
         steps: [
           step('turbo'),
+          step('typecheck-root'),
           {
             ...step('govulncheck'),
             exitCode: null,
@@ -197,6 +198,7 @@ test('run CI : arch, gardes et govulncheck indisponible', () => {
     const result = runCli(dir);
     assert.equal(result.status, 0);
     assert.match(result.stdout, /govulncheck\s+indisponible/);
+    assert.match(result.stdout, /typecheck-root\s+exit 0/);
     assert.match(result.stdout, /Vuln\s+— indisponible : binaire govulncheck introuvable/);
     assert.match(result.stdout, /arch-audit\s+exit 0/);
     assert.match(result.stdout, /Secrets\s+10 fichiers suivis, 0 secret \(exit 0\)/);

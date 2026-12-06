@@ -444,7 +444,7 @@ pnpm --filter @qoe/ui exec vitest run src/security/__tests__/security.test.ts
 pnpm verify                                 # archive .audit/verify/<UTC>-<sha>/
 pnpm verify:go                              # Go : vet + govulncheck + go test, tracés
 pnpm verify:all                             # les deux suites, une seule trace consolidée
-pnpm verify:ci                              # porte CI : gardes + arch + Turbo + govulncheck
+pnpm verify:ci                              # porte CI : 20 contrôles tracés, gardes + arch + Turbo + govulncheck
 pnpm verify:report                          # récapitulatif du dernier run archivé
 pnpm format:check
 ```
@@ -530,25 +530,35 @@ et la sortie complète, y compris quand l’étape échoue. Son chemin est affic
 en fin de run. `pnpm verify:all` enchaîne les suites web et Go : sa trace
 unique couvre `turbo --summarize`, `govulncheck` et `guard:secrets`.
 
-**La porte CI locale.** `pnpm verify:ci` exécute les contrôles statiques que
-la CI lance et que `verify` sautait : `arch:audit`, les gardes rapides listés
-dans `FAST_GUARDS` (dont `guard:secrets`), ainsi que Turbo avec
-`--summarize`, `test:scripts`, `ui:audit`, `ui:catalog --check` et
-`govulncheck`. Contrairement à `verify`, elle **continue après un échec** :
-chaque contrôle garde sa sortie et son code, la trace se clôt par un bloc
-`# Contrôles` qui donne le statut de chacun, et le run sort non nul si au
-moins un contrôle a échoué. Si `govulncheck` est absent, l’étape est notée
-`indisponible` avec la raison et ne fait pas échouer la porte ; les autres
-contrôles s’exécutent quand même. `go vet` et `go test` restent couverts par
-`verify:go` et `verify:all`.
+**La porte CI locale.** `pnpm verify:ci` exécute 20 contrôles : Turbo avec
+`--summarize` (`lint`, `typecheck`, `test`), `test:scripts`, `ui:audit`,
+`ui:catalog --check`, `guard:secrets`, `govulncheck`, `typecheck:root`,
+`arch:audit`, puis les autres gardes rapides listés dans `FAST_GUARDS`.
+Contrairement à `verify`, elle **continue après un échec** : chaque contrôle
+garde sa sortie et son code, la trace se clôt par un bloc `# Contrôles` qui
+donne le statut de chacun, et le run sort non nul si au moins un contrôle a
+échoué. Si `govulncheck` est absent, l’étape est notée `indisponible` avec la
+raison et ne fait pas échouer la porte ; les autres contrôles s’exécutent quand
+même. `go vet` et `go test` restent couverts par `verify:go` et `verify:all`.
 
 La convention d’archive est `<horodatage UTC>-<sha court>/` pour le dossier,
 avec un journal par étape, `meta.json`, `turbo-summary.json` et la trace
 consolidée `<même nom>.log` ; `.audit/` est déclaré dans `.gitignore`, donc
-aucune archive n’entre dans l’historique Git. La CI garde ses jobs parallèles :
-lancer `verify:ci` dans un job supplémentaire dupliquerait Turbo et les tests,
-donc la commande reste la porte locale équivalente, pas un remplacement du
-workflow.
+aucune archive n’entre dans l’historique Git.
+
+**Anti-dérive de la couverture.** Le plan exécuté est centralisé dans
+`scripts/lib/verify-ci-coverage.mjs` (`ciPlan()`), utilisé par `verify:ci`
+comme par `verify:report`. `pnpm test:scripts` confronte ce plan aux scripts
+`guard:*` et `arch:*` de `package.json` ainsi qu’aux commandes de vérification
+des blocs `run:` de `.github/workflows/*.yml`. Tout contrôle absent doit être
+déclaré dans `CI_OUT_OF_SCOPE` avec une justification ; sinon le test échoue
+en nommant le script ou la commande (par exemple `guard:factice` ou
+`typecheck:root`). La liste hors périmètre est donc vérifiée, pas seulement
+documentée : couverture TS/Go, e2e, build, audit npm, migrations/seed et
+installations d’outils restent dans leurs jobs CI dédiés. La CI garde ses jobs
+parallèles : lancer `verify:ci` dans un job supplémentaire dupliquerait Turbo
+et les tests, donc la commande reste la porte locale équivalente, pas un
+remplacement du workflow.
 
 Les dossiers `.audit/` restent locaux ; pour une preuve partagée, joindre
 `meta.json`, `turbo-summary.json` et la trace du run au rapport de release.
