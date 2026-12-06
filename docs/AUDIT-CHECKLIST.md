@@ -56,7 +56,7 @@ le 2026-11-23 ; R49 → L40.
   réel requis — `pnpm db:local:start` (cluster sans Docker, `docs/DEVELOPMENT.md`) ou
   `TEST_DATABASE_URL` (`*_test` uniquement) en CI. Aucun skip : base absente = échec actionnable ;
 - UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;
-- `pnpm verify` reste léger ; `pnpm verify:ci` exécute `arch:audit`, `typecheck:root` et tous les `guard:*` (la CI les exécute aussi séparément). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus.
+- `pnpm verify` reste léger ; `pnpm verify:ci` exécute `arch:audit`, `typecheck:root` et tous les `guard:*` (la CI les exécute aussi séparément). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste publiée dans `docs/CYBER-SECURITY.md` est générée par `pnpm verify:ci:doc` et vérifiée contre le plan.
 - **Note historique** : les journaux de lots antérieurs au 2026-12-06 citent
   `QOE_DB_TESTS_OPTIONAL=1`. Cette échappatoire a été retirée du harnais ; le chemin actuel est
   `pnpm db:local:start`, et une base absente échoue avec cette commande dans le message.

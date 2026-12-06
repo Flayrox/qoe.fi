@@ -444,7 +444,8 @@ pnpm --filter @qoe/ui exec vitest run src/security/__tests__/security.test.ts
 pnpm verify                                 # archive .audit/verify/<UTC>-<sha>/
 pnpm verify:go                              # Go : vet + govulncheck + go test, tracés
 pnpm verify:all                             # les deux suites, une seule trace consolidée
-pnpm verify:ci                              # porte CI : 20 contrôles tracés, gardes + arch + Turbo + govulncheck
+pnpm verify:ci                              # porte CI : contrôles du plan, gardes + arch + Turbo + govulncheck
+pnpm verify:ci:doc                          # régénère la liste des contrôles dans ce document
 pnpm verify:report                          # récapitulatif du dernier run archivé
 pnpm format:check
 ```
@@ -530,7 +531,7 @@ et la sortie complète, y compris quand l’étape échoue. Son chemin est affic
 en fin de run. `pnpm verify:all` enchaîne les suites web et Go : sa trace
 unique couvre `turbo --summarize`, `govulncheck` et `guard:secrets`.
 
-**La porte CI locale.** `pnpm verify:ci` exécute 20 contrôles : Turbo avec
+**La porte CI locale.** `pnpm verify:ci` exécute le plan de contrôles : Turbo avec
 `--summarize` (`lint`, `typecheck`, `test`), `test:scripts`, `ui:audit`,
 `ui:catalog --check`, `guard:secrets`, `govulncheck`, `typecheck:root`,
 `arch:audit`, puis les autres gardes rapides listés dans `FAST_GUARDS`.
@@ -569,6 +570,68 @@ ou sans script racine fait échouer le test ; elle ne reste jamais « au cas
 ou ». La CI garde ses jobs parallèles : lancer `verify:ci` dans un job
 supplémentaire dupliquerait Turbo et les tests, donc la commande reste la
 porte locale équivalente, pas un remplacement du workflow.
+
+**Liste vérifiée des contrôles.** Les deux blocs ci-dessous sont générés
+depuis `ciPlan()` et `CI_OUT_OF_SCOPE` par `pnpm verify:ci:doc` ;
+`pnpm test:scripts` refuse toute divergence (contrôle absent, ligne obsolète
+ou nom divergent) en citant le fichier. `pnpm verify:ci:doc --check` fait le
+même contrôle sans écrire. Le bloc hors périmètre est généré pour la même
+raison : une commande CI non exécutée localement doit rester déclarée avec sa
+justification, sinon elle est soit oubliée, soit recopiée à la main et dérive.
+Après un ajout ou un retrait, lancer la commande puis committer la doc avec le
+plan ; une ligne de doc sans contrôle correspondant fait échouer les tests.
+
+<!-- verify-ci-controls:start -->
+
+```text
+Contrôles exécutés (20) — généré par pnpm verify:ci:doc ; ne pas éditer à la main.
+  1. turbo — Turbo lint, typecheck, test (--summarize)
+  2. test-scripts — script test:scripts
+  3. ui-audit — script ui:audit
+  4. ui-catalog — script ui:catalog --check
+  5. guard-secrets — script guard:secrets
+  6. govulncheck — binaire govulncheck ./... (indisponible toléré)
+  7. typecheck-root — script typecheck:root
+  8. arch-audit — script arch:audit
+  9. guard-seed-script — script guard:seed-script
+ 10. guard-legal-consent — script guard:legal-consent
+ 11. guard-dangerous-html — script guard:dangerous-html
+ 12. guard-flags-parity — script guard:flags-parity
+ 13. guard-article-links — script guard:article-links
+ 14. guard-profile-links — script guard:profile-links
+ 15. guard-media-origin — script guard:media-origin
+ 16. guard-tsconfig — script guard:tsconfig
+ 17. guard-i18n — script guard:i18n
+ 18. guard-native-confirm — script guard:native-confirm
+ 19. guard-order-total — script guard:order-total
+ 20. guard-sqlc — script guard:sqlc
+```
+
+<!-- verify-ci-controls:end -->
+
+<!-- verify-ci-out-of-scope:start -->
+
+```text
+Hors périmètre (16) — généré par pnpm verify:ci:doc ; ne pas éditer à la main.
+  1. audit:guard — cliquet pnpm audit : dépend du registre npm et de la baseline, exécuté par le job CI dédié ; hors porte locale reproductible.
+  2. test:coverage — seuils de couverture TypeScript, exécutés par les jobs CI de couverture.
+  3. test:api — tests Go sur PostgreSQL partagé (Docker), exécutés par le job CI dédié.
+  4. build — build de production, pas un contrôle statique ; job CI dédié.
+  5. e2e — e2e navigateur Playwright, job CI dédié.
+  6. e2e:install — installation des navigateurs Playwright, préparation d’environnement.
+  7. e2e:studio-auth — parcours studio authentifié avec pile jetable Docker, job CI dédié.
+  8. exec:playwright — exécution Playwright directe (e2e/visuel), job CI dédié.
+  9. intl:compile — compilation des catalogues Lingui, préparation de build.
+ 10. go:vet — backend Go : couvert par `verify:go`/`verify:all` et le job CI, qui fournit les services nécessaires.
+ 11. go:build — build du backend Go, job CI dédié.
+ 12. go:test — tests Go et seuils de couverture (PostgreSQL/services) : couverts par `verify:go`/`verify:all` et le job CI.
+ 13. gofmt — formatage Go (`gofmt -l .`), job CI dédié ; `verify:go` ne le lance pas.
+ 14. go:setup — migrations/seed de la base e2e, préparation d’environnement.
+ 15. go:install — installation d’outils Go (sqlc, govulncheck), préparation d’environnement.
+ 16. go:list — calcul des paquets pour le sharding CI, préparation d’environnement.
+```
+
+<!-- verify-ci-out-of-scope:end -->
 
 Les dossiers `.audit/` restent locaux ; pour une preuve partagée, joindre
 `meta.json`, `turbo-summary.json` et la trace du run au rapport de release.
