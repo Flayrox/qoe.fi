@@ -23,7 +23,7 @@
     "@qoe/tsconfig": "workspace:*",
     "@types/node": "^22",
     "@types/react": "^19",
-    "next": "16.4.1",
+    "next": "16.5.0",
     "react": "19.2.3",
     "typescript": "^5"
   }

@@ -81,7 +81,7 @@ overrides:
   # globales (next, Sentry, Tiptap, sharp) alignent des majeures déjà choisies
   # par les apps ; les sélecteurs `@<version` ne touchent qu'une branche
   # vulnérable et ne franchissent jamais un majeur.
-  next: 16.4.1
+  next: 16.5.0
   '@sentry/nextjs': 10.75.2
   '@tiptap/core': 3.35.1
   sharp: 0.35.6
