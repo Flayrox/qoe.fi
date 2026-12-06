@@ -12,9 +12,18 @@
 // =====================================================================
 
 import { readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const RUN_DIR = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-[0-9a-z-]+$/;
+
+/**
+ * Racine unique des archives, partagée par l'écriture (`verify-trace`) et la
+ * lecture (`verify-report`) : `QOE_VERIFY_DIR` (relatif au dépôt) ou
+ * `.audit/verify`. Les deux côtés ne peuvent donc pas diverger.
+ */
+export function resolveArchiveRoot(root, env = process.env) {
+  return env.QOE_VERIFY_DIR ? resolve(root, env.QOE_VERIFY_DIR) : join(root, '.audit', 'verify');
+}
 
 /**
  * Identifiant UTC trié lexicographiquement et portable (pas de `:`).
@@ -44,7 +53,8 @@ export function isRunName(name) {
 /**
  * Archives présentes, de la plus récente à la plus ancienne. Une archive
  * sans `meta.json` (run interrompu) reste listée : c'est justement une
- * preuve à ne pas effacer par accident.
+ * preuve à ne pas effacer par accident. Elle n'a en revanche aucun verdict
+ * et ne doit pas être présentée comme un échec (`findFailedRun` l'ignore).
  */
 export function listArchives(dir) {
   let names;
@@ -108,10 +118,27 @@ export function findTurboSummary(runsDir, sinceMs) {
 }
 
 /**
+ * Archive interrompue : aucun `meta.json`, donc aucun code de sortie.
+ * Elle reste une preuve, mais elle n'a pas de verdict exploitable.
+ */
+export function isInterruptedRun(run) {
+  return run.meta === null;
+}
+
+/**
+ * Dernier échec prouvé : un run terminé avec un code non nul. Une archive
+ * interrompue n'a pas de verdict et ne masque donc pas un échec réel.
+ */
+export function findFailedRun(runs) {
+  return runs.find((run) => typeof run.exitCode === 'number' && run.exitCode !== 0) ?? null;
+}
+
+/**
  * Rétention : garde les `keep` runs les plus récents **et** les `keepFailed`
  * échecs les plus récents (même hors de la fenêtre), supprime le reste.
  * `runs` est trié du plus récent au plus ancien. Un run sans code de sortie
- * est traité comme un échec : on ne l'efface pas par optimisme.
+ * (archive interrompue) compte comme un échec : on ne l'efface pas par
+ * optimisme, même si `--failed` ne le montre pas.
  */
 export function selectRunsToPrune(runs, { keep = 20, keepFailed = 5 } = {}) {
   const keepRecent = Math.max(1, Math.trunc(keep));

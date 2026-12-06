@@ -20,18 +20,19 @@ import { fileURLToPath } from 'node:url';
 
 import {
   findArchive,
+  findFailedRun,
+  isInterruptedRun,
   listArchives,
   parseGovulncheck,
   parseGuardSecrets,
   parseTurboTasks,
   pruneArchives,
+  resolveArchiveRoot,
   retentionConfig,
 } from './lib/verify-trace.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const archiveRoot = process.env.QOE_VERIFY_DIR
-  ? resolve(root, process.env.QOE_VERIFY_DIR)
-  : join(root, '.audit', 'verify');
+const archiveRoot = resolveArchiveRoot(root);
 
 const WEB_STEPS = ['turbo', 'test-scripts', 'ui-audit', 'ui-catalog', 'guard-secrets'];
 const GO_STEPS = ['go-vet', 'govulncheck', 'go-test'];
@@ -102,7 +103,7 @@ function printTurbo(run, meta) {
   console.log(`Turbo     ${parsed.total} tâches (${detail})`);
 }
 
-function printStepVerdict(run, meta, { stepName, label, missing, parser }) {
+function printVerdict(run, meta, { stepName, label, missing, parse, format }) {
   const steps = Array.isArray(meta.steps) ? meta.steps : [];
   const step = steps.find((entry) => entry.name === stepName);
 
@@ -117,20 +118,13 @@ function printStepVerdict(run, meta, { stepName, label, missing, parser }) {
     return;
   }
 
-  const parsed = parser(text);
-  if (!parsed) {
+  const verdict = parse(text);
+  if (!verdict) {
     console.log(`${label.padEnd(9)} — verdict illisible (${exitLabel(step.exitCode)})`);
     return;
   }
 
-  const verdict = parsed.clean
-    ? stepName === 'guard-secrets'
-      ? `${parsed.files === null ? '?' : count(parsed.files)} fichiers suivis, 0 secret`
-      : parsed.verdict
-    : stepName === 'guard-secrets'
-      ? 'secret(s) signalé(s)'
-      : parsed.verdict;
-  console.log(`${label.padEnd(9)} ${verdict} (${exitLabel(step.exitCode)})`);
+  console.log(`${label.padEnd(9)} ${format(verdict)} (${exitLabel(step.exitCode)})`);
 }
 
 function printReport(run) {
@@ -151,17 +145,22 @@ function printReport(run) {
   printSteps(meta);
   console.log('');
   printTurbo(run, meta);
-  printStepVerdict(run, meta, {
+  printVerdict(run, meta, {
     stepName: 'govulncheck',
     label: 'Vuln',
     missing: meta.mode === 'go' ? 'absente' : 'non exécuté dans ce run',
-    parser: parseGovulncheck,
+    parse: parseGovulncheck,
+    format: (verdict) => verdict.verdict,
   });
-  printStepVerdict(run, meta, {
+  printVerdict(run, meta, {
     stepName: 'guard-secrets',
     label: 'Secrets',
     missing: meta.mode === 'web' ? 'absente' : 'non exécuté dans ce run',
-    parser: parseGuardSecrets,
+    parse: parseGuardSecrets,
+    format: (verdict) =>
+      verdict.clean
+        ? `${verdict.files === null ? '?' : count(verdict.files)} fichiers suivis, 0 secret`
+        : 'secret(s) signalé(s)',
   });
   return 0;
 }
@@ -169,8 +168,9 @@ function printReport(run) {
 function printList(runs) {
   console.log(`Archives dans ${relative(root, archiveRoot)} (${runs.length}) :`);
   for (const run of runs) {
+    const status = isInterruptedRun(run) ? 'interrompu' : exitLabel(run.exitCode);
     console.log(
-      `  ${run.name}  ${exitLabel(run.exitCode)}  ${run.meta?.headShort ?? '?'}  ${run.meta?.startedAt ?? '?'}`
+      `  ${run.name}  ${status.padEnd(10)}  ${run.meta?.headShort ?? '?'}  ${run.meta?.startedAt ?? '?'}`
     );
   }
 }
@@ -186,7 +186,7 @@ function main(argv) {
         '',
         '  (aucun argument)  dernier run archivé',
         '  <run|préfixe>     archive précise (nom complet ou préfixe unique)',
-        '  --failed          dernier run en échec',
+        '  --failed          dernier run en échec (ignore une archive sans meta.json)',
         '  --list            liste les archives',
         '  --prune           applique la rétention (QOE_VERIFY_KEEP, QOE_VERIFY_KEEP_FAILED)',
       ].join('\n')
@@ -220,9 +220,13 @@ function main(argv) {
   }
 
   if (flags.has('--failed')) {
-    const failed = runs.find((run) => run.exitCode !== 0);
+    const failed = findFailedRun(runs);
     if (!failed) {
-      console.error('Aucun run en échec dans les archives.');
+      const interrupted = runs.filter(isInterruptedRun).length;
+      const note = interrupted
+        ? ` (${interrupted} archive(s) interrompue(s) sans meta.json ignorée(s))`
+        : '';
+      console.error(`Aucun run en échec dans les archives${note}.`);
       return 1;
     }
     return printReport(failed);

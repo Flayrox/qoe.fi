@@ -26,6 +26,7 @@ import {
   formatStepLine,
   listArchives,
   pruneArchives,
+  resolveArchiveRoot,
   retentionConfig,
   runDirectoryName,
 } from './lib/verify-trace.mjs';
@@ -51,9 +52,7 @@ const headShort = git(['rev-parse', '--short=9', 'HEAD']);
 const dirtyFiles = git(['status', '--porcelain']).split('\n').filter(Boolean).length;
 
 const runId = runDirectoryName(startedAt, headShort);
-const archiveRoot = process.env.QOE_VERIFY_DIR
-  ? resolve(root, process.env.QOE_VERIFY_DIR)
-  : join(root, '.audit', 'verify');
+const archiveRoot = resolveArchiveRoot(root);
 const outDir = join(archiveRoot, runId);
 mkdirSync(outDir, { recursive: true });
 

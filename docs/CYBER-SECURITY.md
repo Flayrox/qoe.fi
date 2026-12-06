@@ -529,7 +529,10 @@ préfixe, `--failed` pour le dernier échec, `--list`, `--prune`) : commit,
 propreté de l’arbre, horodatage, code de sortie global, code et durée de
 chaque étape, nombre de tâches Turbo, verdicts `govulncheck` et
 `guard:secrets`. Une archive absente, un run en échec ou une étape manquante
-sont signalés sans crash. La rétention s’applique à la fin de chaque run et
+sont signalés sans crash. `--failed` ne retient qu’un run terminé avec un code
+non nul : une archive interrompue avant `meta.json` n’a pas de verdict et ne
+masque plus un échec réel ; la rétention, elle, la conserve par prudence. La
+rétention s’applique à la fin de chaque run et
 via `--prune` : `QOE_VERIFY_KEEP` (défaut 20, minimum 1) et
 `QOE_VERIFY_KEEP_FAILED` (défaut 5) conservent les N derniers runs et les M
 derniers échecs ; le run courant n’est jamais supprimé. `QOE_VERIFY_DIR`

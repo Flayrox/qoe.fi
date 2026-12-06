@@ -154,6 +154,44 @@ test('run en échec : --failed, étape absente signalée, code 0 pour le rapport
   }
 });
 
+test('--failed ignore une archive interrompue sans meta.json', () => {
+  const dir = tempDir();
+  try {
+    writeArchive(
+      dir,
+      '2026-12-06T05-11-00Z-abcdef123',
+      meta({ exitCode: 1, turboSummary: null, steps: [step('turbo', 1, 800)] })
+    );
+    // Archive interrompue, plus récente : elle ne doit pas masquer l'échec réel.
+    const interrupted = join(dir, '2026-12-06T05-12-00Z-abcdef123');
+    mkdirSync(interrupted, { recursive: true });
+    writeFileSync(join(interrupted, 'turbo.log'), '# run interrompu\n');
+
+    const result = runCli(dir, ['--failed']);
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /2026-12-06T05-11-00Z-abcdef123/);
+    assert.match(result.stdout, /Global\s+exit 1/);
+    assert.doesNotMatch(result.stdout + result.stderr, /illisible/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--failed sans échec prouvé : nomme les archives interrompues ignorées', () => {
+  const dir = tempDir();
+  try {
+    mkdirSync(join(dir, '2026-12-06T05-12-00Z-abcdef123'), { recursive: true });
+
+    const result = runCli(dir, ['--failed']);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /Aucun run en échec dans les archives/);
+    assert.match(result.stderr, /1 archive\(s\) interrompue\(s\) sans meta\.json ignorée\(s\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('run précis : préfixe unique', () => {
   const dir = tempDir();
   try {

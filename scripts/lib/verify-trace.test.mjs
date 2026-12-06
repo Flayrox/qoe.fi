@@ -6,13 +6,16 @@ import { join } from 'node:path';
 
 import {
   findArchive,
+  findFailedRun,
   findTurboSummary,
   formatStepLine,
+  isInterruptedRun,
   listArchives,
   parseGovulncheck,
   parseGuardSecrets,
   parseTurboTasks,
   pruneArchives,
+  resolveArchiveRoot,
   retentionConfig,
   runDirectoryName,
   runStamp,
@@ -91,6 +94,27 @@ test('listArchives trie du plus récent et tolère un meta absent', () => {
   }
 });
 
+test('findFailedRun ignore une archive interrompue et retient le vrai échec', () => {
+  const interrupted = { name: C, meta: null, exitCode: null };
+  const failed = { name: B, meta: { exitCode: 1 }, exitCode: 1 };
+  const clean = { name: A, meta: { exitCode: 0 }, exitCode: 0 };
+
+  assert.equal(isInterruptedRun(interrupted), true);
+  assert.equal(isInterruptedRun(failed), false);
+  assert.equal(findFailedRun([interrupted, failed, clean]).name, B);
+  assert.equal(findFailedRun([interrupted, clean]), null);
+  assert.equal(findFailedRun([]), null);
+});
+
+test('resolveArchiveRoot lit QOE_VERIFY_DIR, sinon .audit/verify', () => {
+  assert.equal(resolveArchiveRoot('/repo', {}), join('/repo', '.audit', 'verify'));
+  assert.equal(
+    resolveArchiveRoot('/repo', { QOE_VERIFY_DIR: 'tmp/archives' }),
+    join('/repo', 'tmp', 'archives')
+  );
+  assert.equal(resolveArchiveRoot('/repo', { QOE_VERIFY_DIR: '/tmp/archives' }), '/tmp/archives');
+});
+
 test('selectRunsToPrune garde les récents et les échecs récents', () => {
   const runs = [
     { name: 'a', exitCode: 0 },
@@ -102,6 +126,19 @@ test('selectRunsToPrune garde les récents et les échecs récents', () => {
   ];
   assert.deepEqual(selectRunsToPrune(runs, { keep: 2, keepFailed: 1 }), ['c', 'd', 'f']);
   assert.deepEqual(selectRunsToPrune([], { keep: 2, keepFailed: 1 }), []);
+
+  // Une archive au code inconnu (interrompue) reste un échec pour la rétention.
+  assert.deepEqual(
+    selectRunsToPrune(
+      [
+        { name: 'g', exitCode: 0 },
+        { name: 'h', exitCode: 0 },
+        { name: 'i', exitCode: null },
+      ],
+      { keep: 1, keepFailed: 1 }
+    ),
+    ['h']
+  );
 });
 
 test('pruneArchives ne supprime que des dossiers de run et protège le run courant', () => {
