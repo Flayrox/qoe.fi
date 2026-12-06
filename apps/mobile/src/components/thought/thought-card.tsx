@@ -7,7 +7,6 @@
 //    et layoutContent (Header auteur + PostContent + Actions).
 // =====================================================================
 
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pin } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';

@@ -13,13 +13,7 @@ import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
-import {
-  segmentText,
-  URL_REGEX,
-  MENTION_REGEX,
-  TAG_REGEX,
-  type TextSegment as Segment,
-} from '@qoe/social';
+import { segmentText, URL_REGEX, MENTION_REGEX, TAG_REGEX } from '@qoe/social';
 
 export function RichText({
   value,

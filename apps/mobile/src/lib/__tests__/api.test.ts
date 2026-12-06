@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+import { getApiBaseUrl, apiClient } from '../api';
+
 const mocks = vi.hoisted(() => ({
   isDevice: false,
   expoConfig: { hostUri: undefined as string | undefined },
@@ -44,8 +46,6 @@ vi.mock('../supabase', () => ({
     },
   },
 }));
-
-import { getApiBaseUrl, apiClient } from '../api';
 
 describe('mobile api config & apiClient', () => {
   const originalEnv = process.env.EXPO_PUBLIC_API_URL;

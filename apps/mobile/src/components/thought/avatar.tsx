@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { User, Newspaper } from 'lucide-react-native';
 import { getAvatarTheme } from '@qoe/theme';
 
-import { ThemedText } from '@/components/themed-text';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { CertifiedBadge } from '@/components/ui/badge';
 

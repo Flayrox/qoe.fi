@@ -1,7 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Session } from '@supabase/supabase-js';
 
-const storageMap = new Map<string, string>();
+import {
+  getSavedAccounts,
+  saveAccount,
+  removeStoredAccount,
+  clearAllStoredAccounts,
+} from '../accounts-manager';
+
+// vi.hoisted : le mock d'AsyncStorage est hissé au-dessus des imports et ne
+// peut donc pas référencer une const déclarée plus bas.
+const { storageMap } = vi.hoisted(() => ({ storageMap: new Map<string, string>() }));
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
@@ -17,13 +26,6 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     }),
   },
 }));
-
-import {
-  getSavedAccounts,
-  saveAccount,
-  removeStoredAccount,
-  clearAllStoredAccounts,
-} from '../accounts-manager';
 
 describe('mobile accounts-manager', () => {
   beforeEach(() => {

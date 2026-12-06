@@ -7,6 +7,7 @@
 //    le chemin `viewerLiked`/`viewerReposted` a disparu.
 // =====================================================================
 
+import { resolveDisplay as resolveDisplayBase } from '@qoe/social';
 import type {
   FeedAttachment,
   FeedAuthor,
@@ -158,8 +159,6 @@ export function normalizeThought(input: AnyThought): NormalizedThought {
   // ThoughtData legacy (web, liked/isLiked).
   return normLegacy(input as ThoughtData);
 }
-
-import { resolveDisplay as resolveDisplayBase } from '@qoe/social';
 
 export const resolveDisplay: (post: NormalizedThought) => {
   display: NormalizedThought;

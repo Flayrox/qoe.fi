@@ -1,5 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+import {
+  toPublicImageUrl,
+  extFromMime,
+  sanitizePathSegment,
+  uploadProfileImage,
+  MAX_UPLOAD_BYTES,
+  IMAGES_CDN,
+} from '../upload';
+
 const mocks = vi.hoisted(() => ({
   env: {
     supabaseUrl: 'https://test-project.supabase.co',
@@ -23,15 +32,6 @@ vi.mock('../supabase', () => ({
     },
   },
 }));
-
-import {
-  toPublicImageUrl,
-  extFromMime,
-  sanitizePathSegment,
-  uploadProfileImage,
-  MAX_UPLOAD_BYTES,
-  IMAGES_CDN,
-} from '../upload';
 
 describe('mobile upload & CDN utilities', () => {
   beforeEach(() => {
