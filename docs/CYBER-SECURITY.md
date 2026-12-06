@@ -3,8 +3,12 @@
 > **Statut** : document de travail permanent, mis à jour à chaque durcissement.
 > **Dernière passe** : 2026-12-06 (mobile, Stage/back-office, `iss` JWT,
 > rate-limit Redis, rédaction des journaux).
-> **Vérification finale** : 2026-12-06 sur le commit de code `d6756a587` ;
-> toutes les commandes du § 6 sont vertes, sans skip ni garde désactivé.
+> **Vérification finale** : 2026-12-06, exécutée sur le commit `e218e5c69`
+> après sa création ; toutes les commandes du § 6 sont vertes, sans skip ni
+> garde désactivé.
+> **Code vérifié** : `d6756a587`. Le commit `e218e5c69` et la note
+> documentaire qui suit ne touchent que ce fichier : ils ne changent pas le
+> code vérifié et n’invalident aucune des preuves ci-dessous.
 > **Périmètre** : tout le dépôt, **y compris** `apps/mobile/**` et
 > `apps/studio/src/features/stage/**`, audités et corrigés dans cette passe.
 
@@ -438,40 +442,47 @@ pnpm verify
 pnpm format:check
 ```
 
-Résultats de la passe :
+Résultats du run final, exécuté sur `e218e5c69` **après** sa création
+(2026-12-06, heure de Paris) — ce commit ne touche que la documentation, le
+code exécutable est donc identique à `d6756a587` :
+
+- `pnpm verify` : exit 0, 75 tâches (lint, typecheck, tests, scripts, UI audit,
+  catalogue, guard:secrets), **05:14:48 → 05:14:58**.
+- `go vet ./...` : exit 0, **05:14:58 → 05:14:59**.
+- `govulncheck ./...` : `No vulnerabilities found.`, **05:14:59 → 05:15:01**.
+- `go test -p 1 -count=1 ./...` : **exit 0** sur toute la suite, **05:15:01 →
+  05:19:35**, y compris `middleware`, `logging`, `secguard`, `cmd/server`,
+  `media` et les modules métier.
+- `pnpm guard:secrets` : exit 0, 3 485 fichiers suivis, **05:19:35 → 05:19:37**.
+
+Autres contrôles de la passe (mêmes versions, mêmes résultats) :
 
 - `pnpm install` : exit 0 (dépendances inchangées hors `expo-secure-store`).
 - `pnpm audit --prod --audit-level high` : **21 vulnérabilités, 0 critique,
   1 high** (zod, outillage Expo/eslint — voir § 8), 18 moderate, 2 low ;
   code de sortie 1 attendu, `audit:guard` reste vert.
-- `go vet ./...` : exit 0 (2026-12-06 04:59:12 → 04:59:13 CET).
 - `go test -p 1 -count=1 ./internal/middleware ./internal/logging ./internal/secguard ./cmd/server` : exit 0.
-- `golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...` : `No vulnerabilities found.`
-  (2026-12-06 04:59:22 → 04:59:24 CET).
-- `vitest` ciblés, sur l’arbre final : mobile 206/206 (22 fichiers, 05:04:38 →
+- `vitest` ciblés, sur le même arbre : mobile 206/206 (22 fichiers, 05:04:38 →
   05:04:41), `@qoe/supabase` 73/73 (6 fichiers, 05:04:41 → 05:04:43), UI
   747/747 (118 fichiers, 05:04:43 → 05:05:41), studio 686/686 (103 fichiers,
-  dont Stage, 05:05:41 → 05:06:36) ; typechecks mobile, UI, supabase, core,
-  tenants et studio : 0.
+  dont Stage 56/56, 05:05:41 → 05:06:36) ; typechecks mobile, UI, supabase,
+  core, tenants et studio : 0.
 - `expo config --type public` : exit 0 ; ATS strict et mises à jour HTTPS
   présents dans la configuration résolue.
-- `pnpm guard:secrets` : exit 0, 3 485 fichiers suivis (05:11:42 → 05:12:06).
 - `pnpm audit:guard` : exit 0 ; 1 avis high/critical trié (zod outillage).
-- `pnpm verify` : exit 0, 75 tâches (lint, typecheck, tests, scripts, UI audit,
-  catalogue, guard:secrets), 2026-12-06 04:46:19 → 04:46:35 CET.
 - `pnpm format:check` : exit 0.
 - `caddy fmt` + `caddy adapt` : exit 0 ; `caddy validate` local échoue
   uniquement sur le certificat `/etc/letsencrypt/...` absent du poste, pas sur
   la syntaxe. Les avertissements `header_up X-Forwarded-*` sont préexistants.
 
-- `go test -p 1 -count=1 ./...` : **exit 0** sur toute la suite (PostgreSQL
-  local, 04:59:32 → 05:04:11 CET), y compris `middleware`, `logging`,
-  `secguard`, `cmd/server`, `media` et les modules métier. Aucun test
-  désactivé ou skippé pour cette passe.
+Aucun test désactivé ou skippé pour cette passe.
 
 `pnpm verify` (exit 0) inclut lint, typecheck, tests, scripts, audit UI,
-catalogue et `guard:secrets`. Les résultats ci-dessus sont ceux de la passe du
-2026-12-06 ; ils doivent être recollés après tout changement.
+catalogue et `guard:secrets`. Les résultats ci-dessus sont ceux du run final
+exécuté sur `e218e5c69` le 2026-12-06. La note documentaire qui suit, comme le
+commit qui la porte, ne change pas le code vérifié `d6756a587` : aucune preuve
+n’est invalidée. Les commandes doivent être recollées après tout changement de
+code.
 
 Note d’exécution : les timeouts observés avant cette passe venaient de fichiers
 du dépôt restés en mode cloud `dataless` (chaque lecture déclenchait un
