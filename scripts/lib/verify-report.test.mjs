@@ -135,6 +135,36 @@ test('run Go : verdict govulncheck et Turbo non exécuté', () => {
   }
 });
 
+test('run complet : les deux suites sur une seule trace', () => {
+  const dir = tempDir();
+  try {
+    const name = '2026-12-06T05-13-00Z-abcdef123';
+    writeArchive(
+      dir,
+      name,
+      meta({
+        mode: 'all',
+        command: 'pnpm verify:all',
+        steps: [step('turbo'), step('guard-secrets'), step('govulncheck')],
+      }),
+      {
+        'guard-secrets.log':
+          '✅ guard-secrets : aucun secret à haute confiance dans 3 488 fichiers suivis.\n',
+        'govulncheck.log': 'No vulnerabilities found.\n',
+        [`${name}.log`]: '# trace consolidée\n',
+      }
+    );
+
+    const result = runCli(dir);
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /Trace\s+.*2026-12-06T05-13-00Z-abcdef123\.log/);
+    assert.match(result.stdout, /Vuln\s+No vulnerabilities found\. \(exit 0\)/);
+    assert.match(result.stdout, /Secrets\s+3 488 fichiers suivis, 0 secret \(exit 0\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('run en échec : --failed, étape absente signalée, code 0 pour le rapport', () => {
   const dir = tempDir();
   try {

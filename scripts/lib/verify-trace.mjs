@@ -11,8 +11,15 @@
 // 🎯 Aucune dépendance : node:fs / node:path uniquement.
 // =====================================================================
 
-import { readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import {
+  appendFileSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 
 const RUN_DIR = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-[0-9a-z-]+$/;
 
@@ -23,6 +30,12 @@ const RUN_DIR = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-[0-9a-z-]+$/;
  */
 export function resolveArchiveRoot(root, env = process.env) {
   return env.QOE_VERIFY_DIR ? resolve(root, env.QOE_VERIFY_DIR) : join(root, '.audit', 'verify');
+}
+
+/** Chemin lisible : relatif au dépôt, absolu dès qu'il en sort. */
+export function displayPath(root, path) {
+  const rel = relative(root, path);
+  return rel.startsWith('..') ? path : rel;
 }
 
 /**
@@ -48,6 +61,66 @@ export function runDirectoryName(date, head) {
 /** Un nom de dossier d'archive, jamais un fichier arbitraire de `.audit/`. */
 export function isRunName(name) {
   return RUN_DIR.test(name);
+}
+
+/** Nom de la trace consolidée : le même horodatage UTC que le dossier du run. */
+export function traceFileName(runId) {
+  return `${runId}.log`;
+}
+
+/**
+ * Ouvre la trace consolidée d'un run : un en-tête unique (run, commande,
+ * commit, arbre, début, runtime). Chaque section d'étape est ajoutée à la
+ * fin de la commande, quand son code de sortie est connu.
+ */
+export function openTrace(path, meta) {
+  const tree = meta.dirty ? `sale (${meta.dirtyFiles} fichier(s))` : 'propre';
+  writeFileSync(
+    path,
+    [
+      '# qoe.fi — trace consolidée de vérification',
+      `# run      : ${meta.runId}`,
+      `# commande : ${meta.command}`,
+      `# commit   : ${meta.headShort} (${meta.branch}) — arbre ${tree}`,
+      `# début    : ${meta.startedAt}`,
+      `# node     : ${meta.node} (${meta.platform})`,
+      '',
+    ].join('\n')
+  );
+  return path;
+}
+
+/**
+ * Ajoute la section d'une étape : nom, code de sortie et horodatages UTC en
+ * tête, commande exacte, puis sortie brute. Appelée même quand l'étape
+ * échoue : sa sortie et son code restent dans la trace.
+ */
+export function appendTraceSection(path, { step, output }) {
+  const body = output === '' ? '' : output.endsWith('\n') ? output : `${output}\n`;
+  appendFileSync(
+    path,
+    [
+      `=== ${step.name} — exit ${step.exitCode} — ${step.startedAt} → ${step.finishedAt} (${step.durationMs} ms)`,
+      `# commande : ${step.command}`,
+      `# cwd      : ${step.cwd}`,
+      '# sortie :',
+      body,
+      '',
+    ].join('\n')
+  );
+}
+
+/** Clôt la trace avec le verdict global, y compris après un échec. */
+export function closeTrace(path, meta) {
+  appendFileSync(
+    path,
+    [
+      `# global   : exit ${meta.exitCode}`,
+      `# fin      : ${meta.finishedAt}`,
+      `# durée    : ${meta.durationMs} ms`,
+      '',
+    ].join('\n')
+  );
 }
 
 /**

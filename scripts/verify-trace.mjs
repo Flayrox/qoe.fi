@@ -22,17 +22,23 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  appendTraceSection,
+  closeTrace,
+  displayPath,
   findTurboSummary,
   formatStepLine,
   listArchives,
+  openTrace,
   pruneArchives,
   resolveArchiveRoot,
   retentionConfig,
   runDirectoryName,
+  traceFileName,
 } from './lib/verify-trace.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const mode = process.argv[2] === 'go' ? 'go' : 'web';
+const requestedMode = process.argv[2];
+const mode = requestedMode === 'go' || requestedMode === 'all' ? requestedMode : 'web';
 const startedAt = new Date();
 
 function git(args) {
@@ -54,6 +60,7 @@ const dirtyFiles = git(['status', '--porcelain']).split('\n').filter(Boolean).le
 const runId = runDirectoryName(startedAt, headShort);
 const archiveRoot = resolveArchiveRoot(root);
 const outDir = join(archiveRoot, runId);
+const tracePath = join(outDir, traceFileName(runId));
 mkdirSync(outDir, { recursive: true });
 
 /**
@@ -93,21 +100,21 @@ function govulncheckInvocation() {
   };
 }
 
-function stepsFor(runMode) {
-  if (runMode === 'go') {
-    const api = join(root, 'apps/api');
-    return [
-      { name: 'go-vet', command: 'go', args: ['vet', './...'], cwd: api },
-      { name: 'govulncheck', ...govulncheckInvocation(), cwd: api },
-      {
-        name: 'go-test',
-        command: 'go',
-        args: ['test', '-p', '1', '-count=1', './...'],
-        cwd: api,
-      },
-    ];
-  }
+function goSteps() {
+  const api = join(root, 'apps/api');
+  return [
+    { name: 'go-vet', command: 'go', args: ['vet', './...'], cwd: api },
+    { name: 'govulncheck', ...govulncheckInvocation(), cwd: api },
+    {
+      name: 'go-test',
+      command: 'go',
+      args: ['test', '-p', '1', '-count=1', './...'],
+      cwd: api,
+    },
+  ];
+}
 
+function webSteps() {
   return [
     {
       name: 'turbo',
@@ -122,7 +129,13 @@ function stepsFor(runMode) {
   ];
 }
 
-async function runStep(step) {
+function stepsFor(runMode) {
+  if (runMode === 'go') return goSteps();
+  if (runMode === 'all') return [...webSteps(), ...goSteps()];
+  return webSteps();
+}
+
+async function runStep(step, tracePath) {
   const logFile = `${step.name}.log`;
   const logPath = join(outDir, logFile);
   const cwd = step.cwd ?? root;
@@ -147,18 +160,30 @@ async function runStep(step) {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
+  const chunks = [];
   child.stdout.on('data', (chunk) => {
+    chunks.push(chunk);
     process.stdout.write(chunk);
     appendFileSync(logPath, chunk);
   });
   child.stderr.on('data', (chunk) => {
+    chunks.push(chunk);
     process.stderr.write(chunk);
     appendFileSync(logPath, chunk);
   });
 
-  const exitCode = await new Promise((resolvePromise, reject) => {
-    child.once('error', reject);
-    child.once('close', (code) => resolvePromise(code ?? 1));
+  const exitCode = await new Promise((resolvePromise) => {
+    let settled = false;
+    const settle = (code) => {
+      if (settled) return;
+      settled = true;
+      resolvePromise(code);
+    };
+    child.once('error', (error) => {
+      process.stderr.write(`\n✖ ${step.name} : ${error.message}\n`);
+      settle(127);
+    });
+    child.once('close', (code) => settle(code ?? 1));
   });
 
   const stepEnd = new Date();
@@ -176,13 +201,18 @@ async function runStep(step) {
     logPath,
     `\n# fin : ${stepMeta.finishedAt}\n# code de sortie : ${exitCode}\n# durée : ${stepMeta.durationMs} ms\n`
   );
+  appendTraceSection(tracePath, {
+    step: stepMeta,
+    output: Buffer.concat(chunks).toString('utf8'),
+  });
   return stepMeta;
 }
 
 const meta = {
   schema: 1,
   mode,
-  command: mode === 'go' ? 'pnpm verify:go' : 'pnpm verify',
+  runId,
+  command: { web: 'pnpm verify', go: 'pnpm verify:go', all: 'pnpm verify:all' }[mode],
   head,
   headShort,
   branch: git(['rev-parse', '--abbrev-ref', 'HEAD']),
@@ -199,10 +229,13 @@ const meta = {
 };
 
 let turboStartedMs = 0;
+let traceOpened = false;
 try {
+  openTrace(tracePath, meta);
+  traceOpened = true;
   for (const step of stepsFor(mode)) {
     if (step.turbo) turboStartedMs = Date.now();
-    const result = await runStep(step);
+    const result = await runStep(step, tracePath);
     meta.steps.push(result);
     if (result.exitCode !== 0) {
       meta.exitCode = result.exitCode;
@@ -228,6 +261,16 @@ try {
   meta.durationMs = finishedAt.getTime() - startedAt.getTime();
   writeFileSync(join(outDir, 'meta.json'), `${JSON.stringify(meta, null, 2)}\n`);
 
+  if (traceOpened) {
+    try {
+      closeTrace(tracePath, meta);
+    } catch (error) {
+      process.stderr.write(
+        `\n⚠️  Trace non clôturée : ${error instanceof Error ? error.message : String(error)}\n`
+      );
+    }
+  }
+
   try {
     const removed = pruneArchives(archiveRoot, retentionConfig(), { protect: [runId] });
     const remaining = listArchives(archiveRoot).length;
@@ -240,7 +283,10 @@ try {
     );
   }
 
-  process.stdout.write(`\n🧾 Trace archivée : ${relative(root, outDir)}\n`);
+  process.stdout.write(`\n🧾 Trace archivée : ${displayPath(root, outDir)}\n`);
+  if (traceOpened) {
+    process.stdout.write(`   trace consolidée : ${displayPath(root, tracePath)}\n`);
+  }
   for (const step of meta.steps) process.stdout.write(`${formatStepLine(step)}\n`);
   process.stdout.write(`   exit ${meta.exitCode} — ${meta.durationMs} ms\n`);
   process.stdout.write('   → pnpm verify:report\n');

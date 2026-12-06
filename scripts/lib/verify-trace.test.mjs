@@ -1,16 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, utimesSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  appendTraceSection,
+  closeTrace,
+  displayPath,
   findArchive,
   findFailedRun,
   findTurboSummary,
   formatStepLine,
   isInterruptedRun,
   listArchives,
+  openTrace,
   parseGovulncheck,
   parseGuardSecrets,
   parseTurboTasks,
@@ -20,6 +24,7 @@ import {
   runDirectoryName,
   runStamp,
   selectRunsToPrune,
+  traceFileName,
 } from './verify-trace.mjs';
 
 const A = '2026-12-06T05-00-00Z-aaaaaaa';
@@ -52,6 +57,69 @@ test('runDirectoryName garde un sha court et un repli lisible', () => {
   const date = new Date('2026-12-06T05:58:12.000Z');
   assert.equal(runDirectoryName(date, '0ee941f15a7f'), '2026-12-06T05-58-12Z-0ee941f15');
   assert.equal(runDirectoryName(date, ''), '2026-12-06T05-58-12Z-sans-commit');
+});
+
+test('la trace consolidée est horodatée et garde la sortie d’une étape en échec', () => {
+  const dir = tempDir();
+  try {
+    const runId = runDirectoryName(new Date('2026-12-06T06:00:00.000Z'), 'abcdef123');
+    const path = join(dir, traceFileName(runId));
+    const startedAt = '2026-12-06T06:00:00.000Z';
+
+    openTrace(path, {
+      runId,
+      command: 'pnpm verify:all',
+      headShort: 'abcdef123',
+      branch: 'dev',
+      dirty: false,
+      dirtyFiles: 0,
+      startedAt,
+      node: 'v22.0.0',
+      platform: 'darwin-arm64',
+    });
+    appendTraceSection(path, {
+      step: {
+        name: 'turbo',
+        command: 'pnpm exec turbo run lint typecheck test --summarize',
+        cwd: '.',
+        startedAt,
+        finishedAt: '2026-12-06T06:00:05.000Z',
+        durationMs: 5000,
+        exitCode: 0,
+      },
+      output: 'Tasks:    75 successful, 75 total\n',
+    });
+    appendTraceSection(path, {
+      step: {
+        name: 'govulncheck',
+        command: 'govulncheck ./...',
+        cwd: 'apps/api',
+        startedAt: '2026-12-06T06:00:06.000Z',
+        finishedAt: '2026-12-06T06:00:07.000Z',
+        durationMs: 1000,
+        exitCode: 1,
+      },
+      output: 'Vulnerability #1: GO-2026-0001\n',
+    });
+    closeTrace(path, {
+      exitCode: 1,
+      finishedAt: '2026-12-06T06:00:08.000Z',
+      durationMs: 8000,
+    });
+
+    assert.match(path, /2026-12-06T06-00-00Z-abcdef123\.log$/);
+    const text = readFileSync(path, 'utf8');
+    assert.match(text, /# run\s+: 2026-12-06T06-00-00Z-abcdef123/);
+    assert.match(text, /# commande : pnpm verify:all/);
+    assert.match(text, /=== turbo — exit 0 — 2026-12-06T06:00:00\.000Z/);
+    assert.match(text, /# commande : pnpm exec turbo run lint typecheck test --summarize/);
+    assert.match(text, /Tasks:\s+75 successful, 75 total/);
+    assert.match(text, /=== govulncheck — exit 1 —/);
+    assert.match(text, /Vulnerability #1: GO-2026-0001/);
+    assert.match(text, /# global\s+: exit 1/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('findTurboSummary ne retient que les résumés du run courant', () => {
@@ -113,6 +181,11 @@ test('resolveArchiveRoot lit QOE_VERIFY_DIR, sinon .audit/verify', () => {
     join('/repo', 'tmp', 'archives')
   );
   assert.equal(resolveArchiveRoot('/repo', { QOE_VERIFY_DIR: '/tmp/archives' }), '/tmp/archives');
+});
+
+test('displayPath reste relatif dans le dépôt et absolu au-dehors', () => {
+  assert.equal(displayPath('/repo', '/repo/.audit/verify'), '.audit/verify');
+  assert.equal(displayPath('/repo', '/tmp/archives'), '/tmp/archives');
 });
 
 test('selectRunsToPrune garde les récents et les échecs récents', () => {

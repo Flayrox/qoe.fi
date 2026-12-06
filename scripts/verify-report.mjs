@@ -14,11 +14,12 @@
 // étape manquante sont signalés sans crash.
 // =====================================================================
 
-import { readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  displayPath,
   findArchive,
   findFailedRun,
   isInterruptedRun,
@@ -29,6 +30,7 @@ import {
   pruneArchives,
   resolveArchiveRoot,
   retentionConfig,
+  traceFileName,
 } from './lib/verify-trace.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -77,7 +79,8 @@ function stepLine(name, step) {
 function printSteps(meta) {
   const steps = Array.isArray(meta.steps) ? meta.steps : [];
   const byName = new Map(steps.map((step) => [step.name, step]));
-  const expected = meta.mode === 'go' ? GO_STEPS : WEB_STEPS;
+  const expected =
+    meta.mode === 'go' ? GO_STEPS : meta.mode === 'all' ? [...WEB_STEPS, ...GO_STEPS] : WEB_STEPS;
 
   for (const name of expected) console.log(stepLine(name, byName.get(name)));
   for (const step of steps) {
@@ -134,7 +137,9 @@ function printReport(run) {
     return 1;
   }
 
-  console.log(`Archive   ${relative(root, run.path)}`);
+  console.log(`Archive   ${displayPath(root, run.path)}`);
+  const tracePath = join(run.path, traceFileName(run.name));
+  console.log(`Trace     ${existsSync(tracePath) ? displayPath(root, tracePath) : 'absente'}`);
   const tree = meta.dirty ? `sale (${meta.dirtyFiles ?? '?'} fichier(s))` : 'propre';
   console.log(`Commit    ${meta.headShort ?? '?'} (${meta.branch ?? '?'}) — arbre ${tree}`);
   console.log(`Début     ${meta.startedAt ?? '?'}`);
@@ -148,14 +153,14 @@ function printReport(run) {
   printVerdict(run, meta, {
     stepName: 'govulncheck',
     label: 'Vuln',
-    missing: meta.mode === 'go' ? 'absente' : 'non exécuté dans ce run',
+    missing: meta.mode === 'web' ? 'non exécuté dans ce run' : 'absente',
     parse: parseGovulncheck,
     format: (verdict) => verdict.verdict,
   });
   printVerdict(run, meta, {
     stepName: 'guard-secrets',
     label: 'Secrets',
-    missing: meta.mode === 'web' ? 'absente' : 'non exécuté dans ce run',
+    missing: meta.mode === 'go' ? 'non exécuté dans ce run' : 'absente',
     parse: parseGuardSecrets,
     format: (verdict) =>
       verdict.clean
@@ -166,7 +171,7 @@ function printReport(run) {
 }
 
 function printList(runs) {
-  console.log(`Archives dans ${relative(root, archiveRoot)} (${runs.length}) :`);
+  console.log(`Archives dans ${displayPath(root, archiveRoot)} (${runs.length}) :`);
   for (const run of runs) {
     const status = isInterruptedRun(run) ? 'interrompu' : exitLabel(run.exitCode);
     console.log(
@@ -196,7 +201,7 @@ function main(argv) {
 
   const runs = listArchives(archiveRoot);
   if (runs.length === 0) {
-    console.error(`Aucune archive dans ${relative(root, archiveRoot)}.`);
+    console.error(`Aucune archive dans ${displayPath(root, archiveRoot)}.`);
     return 1;
   }
 

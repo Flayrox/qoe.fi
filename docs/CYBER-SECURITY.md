@@ -443,6 +443,7 @@ pnpm typecheck
 pnpm --filter @qoe/ui exec vitest run src/security/__tests__/security.test.ts
 pnpm verify                                 # archive .audit/verify/<UTC>-<sha>/
 pnpm verify:go                              # Go : vet + govulncheck + go test, tracés
+pnpm verify:all                             # les deux suites, une seule trace consolidée
 pnpm verify:report                          # récapitulatif du dernier run archivé
 pnpm format:check
 ```
@@ -520,9 +521,14 @@ commande (`turbo.log`, `test-scripts.log`, `ui-audit.log`, `ui-catalog.log`,
 `guard-secrets.log`, `go-vet.log`, `govulncheck.log`, `go-test.log`) et la
 copie du résumé Turborepo produit par `--summarize` (`turbo-summary.json`).
 Le résumé Turbo contient les heures epoch de chaque tâche : un run futur est
-datable sans le journal de session. Les dossiers `.audit/` restent locaux ;
-pour une preuve partagée, joindre `meta.json` et `turbo-summary.json` au
-rapport de release.
+datable sans le journal de session. Chaque run écrit aussi une trace
+consolidée `<horodatage>-<sha>.log` dans son dossier : en-tête du run, puis
+pour chaque étape la commande exacte, les horodatages UTC, le code de sortie
+et la sortie complète, y compris quand l’étape échoue. Son chemin est affiché
+en fin de run. `pnpm verify:all` enchaîne les suites web et Go : sa trace
+unique couvre `turbo --summarize`, `govulncheck` et `guard:secrets`. Les
+dossiers `.audit/` restent locaux ; pour une preuve partagée, joindre
+`meta.json`, `turbo-summary.json` et la trace du run au rapport de release.
 
 `pnpm verify:report` relit la dernière archive (ou un run précis par nom ou
 préfixe, `--failed` pour le dernier échec, `--list`, `--prune`) : commit,
