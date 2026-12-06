@@ -166,11 +166,19 @@ func (g *authzGuard) enforce(ctx context.Context) bool {
 
 // RequireAction retourne le middleware pour une action du registre.
 //
-// Le mode par défaut est l'**observation** : monter un garde ne change jamais
-// le comportement d'une route tant que le refus n'est pas explicitement activé
-// (flag `authz-enforce` via SetAuthzModeResolver, ou option WithAuthzMode).
-// C'est ce qui permet de câbler largement, mesurer, puis basculer — sans
-// verrouiller des comptes existants qui n'ont pas encore de MFA forte.
+// Le mode par défaut est l'**observation** pour les exigences de preuve
+// (MFA/step-up) : monter un garde ne change pas le comportement d'une route
+// tant que le refus n'est pas explicitement activé (flag `authz-enforce` via
+// SetAuthzModeResolver, ou option WithAuthzMode). C'est ce qui permet de
+// câbler largement, mesurer, puis basculer — sans verrouiller des comptes
+// existants qui n'ont pas encore de MFA forte.
+//
+// En revanche, une absence de droit **sur la ressource** (ou une session
+// absente/suspendue, ou une action inconnue) n'est jamais observée : elle est
+// refusée même en mode observe. Sinon le mode de déploiement de la MFA
+// désarmerait aussi l'anti-IDOR et permettrait à un simple compte de modifier
+// le média d'autrui. L'observation ne couvre que ce qui doit être déployé
+// progressivement (step-up), jamais l'autorisation d'accès à la ressource.
 func RequireAction(action authz.Action, opts ...AuthzOption) func(http.Handler) http.Handler {
 	g := &authzGuard{mode: AuthzObserve, now: func() time.Time { return time.Now().UTC() }}
 	for _, o := range opts {
@@ -182,6 +190,15 @@ func RequireAction(action authz.Action, opts ...AuthzOption) func(http.Handler) 
 				r = r.WithContext(context.WithValue(r.Context(), authzResourceCtxKey{}, g.resource))
 			}
 			session := authz.FromClaims(Claims(r.Context()))
+			if session.UserID == "" {
+				// Les tests de module et le chemin clé API posent l'identité
+				// vérifiée dans UserIDKey sans rejouer les claims JWT. Le garde
+				// peut s'en servir pour l'identité, jamais pour inventer une
+				// preuve MFA absente.
+				if uid, ok := UserID(r.Context()); ok {
+					session.UserID = uid
+				}
+			}
 			var inputs authz.Inputs
 			if resolve := g.resolver(); resolve != nil {
 				inputs = resolve(r.Context(), r, session, action)
@@ -194,7 +211,7 @@ func RequireAction(action authz.Action, opts ...AuthzOption) func(http.Handler) 
 				next.ServeHTTP(w, r)
 				return
 			}
-			if !g.enforce(r.Context()) {
+			if !g.enforce(r.Context()) && !denyEvenInObserve(decision.Code) {
 				// On ne bloque pas encore : on trace pour calibrer avant
 				// d'imposer le refus.
 				log.Printf("[authz:observe] %s %s → %s (%s)",
@@ -209,6 +226,24 @@ func RequireAction(action authz.Action, opts ...AuthzOption) func(http.Handler) 
 	}
 }
 
+// denyEvenInObserve liste les refus qui ne sont jamais différés : ils portent
+// sur l'identité ou le droit sur la ressource, pas sur le niveau de preuve.
+// Les observations restent réservées aux `needs_step_up` / `deny_weak_auth`
+// (déploiement progressif de la MFA), jamais à un accès ressource non prouvé.
+func denyEvenInObserve(code authz.Code) bool {
+	switch code {
+	case authz.CodeDenyNoSession,
+		authz.CodeDenySuspended,
+		authz.CodeDenyUnknownAction,
+		authz.CodeDenyNoResourcePermission,
+		authz.CodeDenyMissingCapability,
+		authz.CodeDenyCapabilityLookup:
+		return true
+	default:
+		return false
+	}
+}
+
 // writeAuthzDenied répond 403 avec un code exploitable par le client : le
 // Studio/core peut ainsi proposer un step-up (`needs_step_up`), un enrôlement
 // de facteur (`deny_weak_auth`) ou un message de droits
@@ -217,7 +252,12 @@ func writeAuthzDenied(w http.ResponseWriter, d authz.Decision) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("X-Qoe-Authz-Code", string(d.Code))
 	w.Header().Set("X-Qoe-Authz-Level", d.Level.String())
-	w.WriteHeader(http.StatusForbidden)
+	status := http.StatusForbidden
+	if d.Code == authz.CodeDenyNoSession {
+		// Pas d'identité vérifiée : c'est un 401, pas un refus de droit.
+		status = http.StatusUnauthorized
+	}
+	w.WriteHeader(status)
 	body, err := json.Marshal(map[string]any{
 		"error":  d.Reason,
 		"code":   d.Code,

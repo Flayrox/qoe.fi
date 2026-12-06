@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/qoefi/api/internal/csvsafe"
 )
 
 // AuditFilter borne une lecture du journal d'audit. Tous les champs sont
@@ -257,7 +258,7 @@ func AuditCSV(entries []AdminAuditEntry) (string, error) {
 			deref(entry.TargetID), deref(entry.Capability), deref(entry.ProofLevel), deref(entry.Reason),
 			deref(entry.RequestID), deref(entry.IP), string(entry.Metadata), string(entry.Before), string(entry.After),
 		}
-		if err := writer.Write(row); err != nil {
+		if err := writer.Write(csvsafe.Row(row)); err != nil {
 			return "", err
 		}
 	}

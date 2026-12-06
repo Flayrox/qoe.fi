@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/qoefi/api/internal/middleware"
 	"github.com/qoefi/api/internal/permissions"
 	"github.com/qoefi/api/internal/testutil"
 )
@@ -18,6 +19,11 @@ var poolTest *pgxpool.Pool
 
 func TestMain(m *testing.M) {
 	poolTest = testutil.MustPoolMain()
+	if poolTest != nil {
+		// Même resolver que le serveur réel : sans lui, le garde refuse
+		// (fail-closed) et les tests ne mesureraient plus le RBAC.
+		middleware.SetAuthzResolver(middleware.NewDBInputsResolver(poolTest))
+	}
 	code := m.Run()
 	if poolTest != nil {
 		testutil.Cleanup()

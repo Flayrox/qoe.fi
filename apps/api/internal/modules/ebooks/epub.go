@@ -143,7 +143,18 @@ func ParseEbook(raw []byte) (ParsedEbook, error) {
 			return nil, fmt.Errorf("%w : %s illisible", ErrEpubInvalid, name)
 		}
 		defer rc.Close()
-		return io.ReadAll(io.LimitReader(rc, maxExpandedBytes+1))
+		// La taille annoncée par le ZIP peut mentir (le décompresseur, lui,
+		// produit la vraie). On borne la lecture réelle et on refuse un flux
+		// qui dépasse la borne : sans ce contrôle, une entrée pouvait gonfler
+		// jusqu'à 50 Mo silencieusement avant d'être rejetée plus loin.
+		data, err := io.ReadAll(io.LimitReader(rc, maxExpandedBytes+1))
+		if err != nil {
+			return nil, fmt.Errorf("%w : %s illisible", ErrEpubInvalid, name)
+		}
+		if len(data) > maxExpandedBytes {
+			return nil, fmt.Errorf("%w : %s dépasse la limite décompressée", ErrEpubInvalid, name)
+		}
+		return data, nil
 	}
 
 	// container.xml → OPF (chemin résolu contre META-INF/, traversal refusé).

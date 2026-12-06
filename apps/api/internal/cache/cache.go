@@ -27,7 +27,9 @@ func Client(redisURL string) *redis.Client {
 
 	opt, err := redis.ParseURL(redisURL)
 	if err != nil {
-		log.Printf("[cache] URL Redis invalide: %v", err)
+		// Ne jamais journaliser l'erreur brute : elle peut citer l'URL Redis,
+		// donc le mot de passe. Le type suffit à distinguer une faute de config.
+		log.Printf("[cache] URL Redis invalide (%T) — cache désactivé", err)
 		return nil
 	}
 

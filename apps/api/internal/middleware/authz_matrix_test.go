@@ -69,8 +69,12 @@ func TestRequireAction_RefusalMatrix(t *testing.T) {
 			if rec.Code == http.StatusOK {
 				t.Fatalf("un refus a renvoyé 200")
 			}
-			if rec.Code != http.StatusForbidden {
-				t.Fatalf("status = %d, attendu 403", rec.Code)
+			wantStatus := http.StatusForbidden
+			if c.code == authz.CodeDenyNoSession {
+				wantStatus = http.StatusUnauthorized
+			}
+			if rec.Code != wantStatus {
+				t.Fatalf("status = %d, attendu %d", rec.Code, wantStatus)
 			}
 			if got := rec.Header().Get("X-Qoe-Authz-Code"); got != string(c.code) {
 				t.Fatalf("code = %q, attendu %q", got, c.code)

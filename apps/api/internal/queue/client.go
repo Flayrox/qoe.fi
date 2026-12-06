@@ -16,7 +16,8 @@ import (
 func NewClient(redisURL string) *asynq.Client {
 	opt, err := asynq.ParseRedisURI(redisURL)
 	if err != nil {
-		log.Printf("[queue] REDIS_URL invalide: %v — files asynchrones désactivées", err)
+		// L'erreur brute peut contenir l'URL Redis (mot de passe compris).
+		log.Printf("[queue] REDIS_URL invalide (%T) — files asynchrones désactivées", err)
 		return nil
 	}
 	return asynq.NewClient(opt)
@@ -26,7 +27,7 @@ func NewClient(redisURL string) *asynq.Client {
 func NewServer(redisURL string, concurrency int) *asynq.Server {
 	opt, err := asynq.ParseRedisURI(redisURL)
 	if err != nil {
-		log.Printf("[queue] REDIS_URL invalide: %v — serveur de workers non démarré", err)
+		log.Printf("[queue] REDIS_URL invalide (%T) — serveur de workers non démarré", err)
 		return nil
 	}
 	if concurrency <= 0 {

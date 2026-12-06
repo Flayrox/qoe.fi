@@ -37,7 +37,8 @@ func main() {
 	ctx := context.Background()
 	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		log.Fatalf("connexion: %v", err)
+		// L'erreur pgx peut contenir l'URL et son mot de passe.
+		log.Fatalf("connexion: DATABASE_URL invalide (%T)", err)
 	}
 	// Même fuseau que l'application : les TIMESTAMP stockent des instants UTC.
 	cfg.ConnConfig.RuntimeParams["timezone"] = "UTC"

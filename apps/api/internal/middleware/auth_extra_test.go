@@ -13,9 +13,15 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// signHS crée un JWT HS256 signé avec le secret donné.
+// signHS crée un JWT HS256 signé avec le secret donné. Comme un jeton
+// Supabase réel, il porte une expiration : le middleware l'exige désormais.
+// Les tests qui veulent prouver un refus sans `exp` construisent le jeton
+// directement avec jwt.NewWithClaims.
 func signHS(t *testing.T, secret []byte, claims jwt.MapClaims) string {
 	t.Helper()
+	if _, ok := claims["exp"]; !ok {
+		claims["exp"] = time.Now().Add(time.Hour).Unix()
+	}
 	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	s, err := tok.SignedString(secret)
 	if err != nil {
@@ -91,6 +97,26 @@ func TestAuthMiddleware_TokenNoSub(t *testing.T) {
 	}
 }
 
+func TestAuthMiddleware_RejectsTokenWithoutExpiration(t *testing.T) {
+	a := NewAuth("secret", "")
+	h := a.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	// Sans exp, un jeton volé resterait valable éternellement : refus explicite.
+	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"sub": "uid"})
+	signed, err := tok.SignedString([]byte("secret"))
+	if err != nil {
+		t.Fatalf("sign: %v", err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer "+signed)
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("jeton sans exp: code = %d, attendu 401", rr.Code)
+	}
+}
+
 func TestAuthMiddleware_Expired(t *testing.T) {
 	a := NewAuth("secret", "")
 	h := a.Middleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
@@ -103,6 +129,57 @@ func TestAuthMiddleware_Expired(t *testing.T) {
 	h.ServeHTTP(rr, req)
 	if rr.Code != http.StatusUnauthorized {
 		t.Errorf("expiré, code = %d, attendu 401", rr.Code)
+	}
+}
+
+func TestAuthMiddleware_RejectsNonUserAudience(t *testing.T) {
+	a := NewAuth("secret", "")
+	h := a.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	for _, aud := range []any{"anon", "service_role", []any{"anon"}} {
+		token := signHS(t, []byte("secret"), jwt.MapClaims{"sub": "uid", "aud": aud})
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, req)
+		if rr.Code != http.StatusUnauthorized {
+			t.Fatalf("aud=%v: code = %d, attendu 401", aud, rr.Code)
+		}
+	}
+}
+
+func TestAuthMiddleware_RejectsServiceRole(t *testing.T) {
+	a := NewAuth("secret", "")
+	h := a.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	token := signHS(t, []byte("secret"), jwt.MapClaims{
+		"sub": "uid", "aud": "authenticated", "role": "service_role",
+	})
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("rôle service_role: code = %d, attendu 401", rr.Code)
+	}
+}
+
+func TestAuthMiddleware_AcceptsAuthenticatedAudience(t *testing.T) {
+	a := NewAuth("secret", "")
+	h := a.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	token := signHS(t, []byte("secret"), jwt.MapClaims{
+		"sub": "uid", "aud": []any{"authenticated"}, "role": "authenticated",
+	})
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	if rr.Code != http.StatusNoContent {
+		t.Fatalf("audience utilisateur: code = %d, attendu 204", rr.Code)
 	}
 }
 
@@ -267,7 +344,9 @@ func TestJWKSFromToken_RSA(t *testing.T) {
 	defer srv.Close()
 	a := &Auth{jwksURL: srv.URL}
 
-	tok := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{"sub": "ku"})
+	tok := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"sub": "ku", "exp": time.Now().Add(time.Hour).Unix(),
+	})
 	signed, err := tok.SignedString(key)
 	if err != nil {
 		t.Fatalf("sign RS256: %v", err)

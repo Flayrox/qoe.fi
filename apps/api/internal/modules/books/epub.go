@@ -15,6 +15,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/microcosm-cc/bluemonday"
 )
 
 // Chapter est un chapitre prêt à écrire (HTML d'article).
@@ -22,6 +24,17 @@ type Chapter struct {
 	Title string
 	HTML  string
 }
+
+// epubHTMLPolicy : le corps d'article est rendu dans un XHTML autonome, hors
+// du navigateur. Il ne doit jamais y embarquer de script, d'iframe ni de
+// gestionnaire d'événement : un EPUB partagé est ouvert par des lecteurs qui
+// peuvent interpréter du HTML. On réutilise une politique UGC éprouvée plutôt
+// qu'une liste de remplacements regex (contournable par mutation de balise).
+var epubHTMLPolicy = func() *bluemonday.Policy {
+	p := bluemonday.UGCPolicy()
+	p.AllowElements("figure", "figcaption", "mark", "del", "s", "sub", "sup")
+	return p
+}()
 
 var (
 	reVoid    = regexp.MustCompile(`(?is)<(br|hr|img)([^>]*?)(/?)>`)
@@ -161,7 +174,7 @@ func BuildEPUB(title, author string, chapters []Chapter, now time.Time) ([]byte,
 		navItems = append(navItems, fmt.Sprintf(`      <li><a href="%s">%s</a></li>`,
 			file, html.EscapeString(chapterTitle)))
 
-		body := normalizeXHTML(chapter.HTML)
+		body := normalizeXHTML(epubHTMLPolicy.Sanitize(chapter.HTML))
 		page := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="fr" lang="fr">

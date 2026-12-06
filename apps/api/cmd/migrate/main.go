@@ -100,7 +100,8 @@ func main() {
 
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
-		log.Fatalf("ouverture base: %v", err)
+		// Le driver peut recopier le DSN (mot de passe) dans son erreur.
+		log.Fatalf("ouverture base: %T", err)
 	}
 	defer db.Close()
 	if err := db.Ping(); err != nil {
@@ -146,7 +147,8 @@ func isDestructive(command string) bool {
 func validateDestructiveDatabase(rawDSN string) error {
 	parsed, err := url.Parse(rawDSN)
 	if err != nil {
-		return fmt.Errorf("DATABASE_URL invalide: %w", err)
+		// Ne pas recopier l'URL (mot de passe) dans l'erreur de démarrage.
+		return fmt.Errorf("DATABASE_URL invalide (%T)", err)
 	}
 	database := strings.TrimPrefix(parsed.Path, "/")
 	if database == "" || !strings.HasSuffix(strings.ToLower(database), "_test") {

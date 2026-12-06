@@ -41,7 +41,9 @@ func newConfig(url string, poolSize int32) (*pgxpool.Config, error) {
 
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
-		return nil, fmt.Errorf("parse DATABASE_URL: %w", err)
+		// L'erreur pgx peut citer l'URL complète, donc le mot de passe, et ce
+		// message finit dans les logs de démarrage. On ne garde que le type.
+		return nil, fmt.Errorf("parse DATABASE_URL: configuration invalide (%T)", err)
 	}
 
 	// `PG_POOL_SIZE` peut descendre à 1 sur un VPS à budget de connexions serré :

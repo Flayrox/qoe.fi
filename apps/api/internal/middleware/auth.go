@@ -192,9 +192,12 @@ func (a *Auth) parseToken(tokenString string) (jwt.MapClaims, error) {
 				return nil, fmt.Errorf("méthode de signature inattendue: %v", t.Header["alg"])
 			}
 			return secret, nil
-		})
+		}, jwt.WithExpirationRequired())
 		if err == nil && token.Valid {
 			if claims, ok := token.Claims.(jwt.MapClaims); ok {
+				if err := validateUserClaims(claims); err != nil {
+					return nil, err
+				}
 				return claims, nil
 			}
 		}
@@ -206,9 +209,12 @@ func (a *Auth) parseToken(tokenString string) (jwt.MapClaims, error) {
 		if err == nil {
 			token, err := jwt.Parse(tokenString, func(t *jwt.Token) (interface{}, error) {
 				return key, nil
-			})
+			}, jwt.WithValidMethods([]string{"RS256", "ES256", "ES384", "ES512"}), jwt.WithExpirationRequired())
 			if err == nil && token.Valid {
 				if claims, ok := token.Claims.(jwt.MapClaims); ok {
+					if err := validateUserClaims(claims); err != nil {
+						return nil, err
+					}
 					return claims, nil
 				}
 			}
@@ -216,6 +222,43 @@ func (a *Auth) parseToken(tokenString string) (jwt.MapClaims, error) {
 	}
 
 	return nil, fmt.Errorf("token invalide")
+}
+
+// validateUserClaims refuse les jetons qui ne représentent pas un utilisateur
+// final : une clé anon/service_role Supabase ne doit jamais ouvrir une route
+// authentifiée, même si elle est correctement signée par le projet. L'absence
+// de `aud` reste tolérée pour les jetons legacy/tests, mais une audience
+// présente et étrangère est un refus explicite.
+func validateUserClaims(claims jwt.MapClaims) error {
+	if raw, ok := claims["aud"]; ok {
+		if !audienceContains(raw, "authenticated") {
+			return fmt.Errorf("audience JWT non utilisateur")
+		}
+	}
+	if role, _ := claims["role"].(string); role == "anon" || role == "service_role" {
+		return fmt.Errorf("rôle JWT non utilisateur")
+	}
+	return nil
+}
+
+func audienceContains(raw any, want string) bool {
+	switch v := raw.(type) {
+	case string:
+		return v == want
+	case []any:
+		for _, item := range v {
+			if s, _ := item.(string); s == want {
+				return true
+			}
+		}
+	case []string:
+		for _, s := range v {
+			if s == want {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // hmacSecret décode la clé GoTrue : si elle commence par "sb_secret_", on base64-décode la suite.

@@ -457,7 +457,17 @@ func (s *Service) AllowTLS(ctx context.Context, domain string) (bool, error) {
 	}
 	suffix := "." + root
 	if !strings.HasSuffix(clean, suffix) {
-		return false, nil
+		// Domaine personnalisé : ACME (HTTP-01/TLS-ALPN) prouve le contrôle
+		// du DNS au moment de l'émission. On n'autorise que les domaines
+		// réellement enregistrés sur une publication — jamais un hôte
+		// arbitraire présenté par un scanner.
+		var exists bool
+		if err := s.pool.QueryRow(ctx,
+			`SELECT EXISTS(SELECT 1 FROM "Publisher" WHERE lower("customDomain") = $1)`,
+			clean).Scan(&exists); err != nil {
+			return false, err
+		}
+		return exists, nil
 	}
 	sub := strings.TrimSuffix(clean, suffix)
 	if sub == "" || strings.Contains(sub, ".") || reservedTLSSubdomains[sub] {

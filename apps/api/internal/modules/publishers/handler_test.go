@@ -75,6 +75,18 @@ func TestHandlerTLSAsk(t *testing.T) {
 			t.Fatalf("%s: code = %d, attendu 403", domain, w.Code)
 		}
 	}
+
+	// Domaine personnalisé enregistré : ACME peut prouver le DNS et émettre.
+	if _, err := poolTest.Exec(context.Background(),
+		`UPDATE "Publisher" SET "customDomain" = 'blog.example.com' WHERE id = 'pub_tenant_test'`); err != nil {
+		t.Fatalf("customDomain: %v", err)
+	}
+	if w := doRoute(h, http.MethodGet, "/internal/tls-ask?domain=blog.example.com"); w.Code != http.StatusOK {
+		t.Fatalf("custom domain: code = %d, attendu 200", w.Code)
+	}
+	if w := doRoute(h, http.MethodGet, "/internal/tls-ask?domain=autre.example.com"); w.Code != http.StatusForbidden {
+		t.Fatalf("custom domain inconnu: code = %d, attendu 403", w.Code)
+	}
 }
 
 func TestHandlerArticle(t *testing.T) {

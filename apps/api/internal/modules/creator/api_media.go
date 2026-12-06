@@ -2,6 +2,7 @@ package creator
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -43,6 +44,24 @@ func (h *Handler) WithMediaCDNBase(base string) *Handler {
 // (multipart champ `file` ou body brut) vers Supabase Storage, l'enregistre
 // dans la médiathèque (dédoublonnage SHA-256) et retourne l'URL publique.
 // Réponse : 201 {id, url, sha256, storagePath, mimeType, sizeBytes, targetType}.
+// writeMediaAssetError mappe un refus du registre média (validation, quota,
+// throttle) sans fuiter l'erreur interne.
+func (h *Handler) writeMediaAssetError(w http.ResponseWriter, err error) {
+	var verr mediaassets.ValidationError
+	switch {
+	case errors.As(err, &verr):
+		response.BadRequest(w, verr.Msg)
+	case errors.Is(err, mediaassets.ErrThrottled):
+		w.Header().Set("Retry-After", "3600")
+		response.Error(w, http.StatusTooManyRequests, "Trop d'uploads, réessayez plus tard")
+	case errors.Is(err, mediaassets.ErrQuotaExceeded):
+		response.Error(w, http.StatusRequestEntityTooLarge, "Quota de stockage dépassé")
+	default:
+		log.Printf("[creator] media asset: %v", err)
+		response.Internal(w)
+	}
+}
+
 func (h *Handler) apiMediaUpload(w http.ResponseWriter, r *http.Request) {
 	if h.mediaStorage == nil || h.mediaAssets == nil {
 		response.Error(w, http.StatusServiceUnavailable, "Upload d'images non configuré")
@@ -122,6 +141,19 @@ func (h *Handler) apiMediaUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Préflight AVANT l'écriture storage : sans lui, un client qui contourne
+	// le preflight Next pouvait pousser des objets puis échouer au quota, en
+	// laissant des orphelins facturables dans le bucket.
+	if _, err := h.mediaAssets.Preflight(ctx, userID, mediaassets.PreflightInput{
+		SizeBytes:  int32(len(data)),
+		MimeType:   contentType,
+		TargetType: "ARTICLE_COVER",
+		Sha256:     hexSum,
+	}); err != nil {
+		h.writeMediaAssetError(w, err)
+		return
+	}
+
 	// Chemin serveur, jamais client : creator/{userID}/{timestamp}-{hash}.{ext}.
 	path := fmt.Sprintf("creator/%s/%d-%s.%s", userID, time.Now().UnixMilli(), hexSum[:12], ext)
 
@@ -145,18 +177,14 @@ func (h *Handler) apiMediaUpload(w http.ResponseWriter, r *http.Request) {
 		TargetType:  "ARTICLE_COVER",
 	})
 	if err != nil {
-		var verr mediaassets.ValidationError
-		switch {
-		case errors.As(err, &verr):
-			response.BadRequest(w, verr.Msg)
-		case errors.Is(err, mediaassets.ErrThrottled):
-			response.Error(w, http.StatusTooManyRequests, "Trop d'uploads, réessayez plus tard")
-		case errors.Is(err, mediaassets.ErrQuotaExceeded):
-			response.Error(w, http.StatusRequestEntityTooLarge, "Quota de stockage dépassé")
-		default:
-			log.Printf("[creator] media register: %v", err)
-			response.Internal(w)
+		// L'objet est déjà dans le bucket : le retirer si le registre refuse
+		// (quota, course concurrente) pour ne pas laisser d'orphelin.
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		if derr := h.mediaStorage.Delete(cleanupCtx, "articles-media", path); derr != nil {
+			log.Printf("[creator] media cleanup %s: %v", path, derr)
 		}
+		cancel()
+		h.writeMediaAssetError(w, err)
 		return
 	}
 

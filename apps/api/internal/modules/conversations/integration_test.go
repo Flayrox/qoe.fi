@@ -368,6 +368,10 @@ func TestListShowsLastMessageAndOrder(t *testing.T) {
 		t.Fatalf("CreateDirect BC: %v", err)
 	}
 
+	// Les colonnes d'activité sont des TIMESTAMP(3) : sans cette pause, la
+	// création de BC et l'envoi sur AB peuvent tomber dans la même milliseconde
+	// et l'ordre de la liste dépend alors du départage interne, pas de l'activité.
+	time.Sleep(10 * time.Millisecond)
 	if _, err := svc.SendMessage(ctx, fx.AuthorID, convAB.ID, "dernier sur AB"); err != nil {
 		t.Fatalf("SendMessage: %v", err)
 	}

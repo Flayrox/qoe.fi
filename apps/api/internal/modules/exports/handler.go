@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/qoefi/api/internal/csvsafe"
 	"github.com/qoefi/api/internal/middleware"
 	"github.com/qoefi/api/internal/response"
 )
@@ -116,14 +117,16 @@ func (h *Handler) export(w http.ResponseWriter, r *http.Request) {
 	writer := csv.NewWriter(&csvBuffer)
 	_ = writer.Write([]string{"email", "status", "active", "premium", "ltv_cents", "created_at"})
 	for _, subscriber := range subscribers {
-		_ = writer.Write([]string{
+		// Les emails sont fournis par des tiers : une cellule `=…` ne doit
+		// pas être exécutée comme formule à l'ouverture dans un tableur.
+		_ = writer.Write(csvsafe.Row([]string{
 			subscriber.Email,
 			subscriber.Status,
 			strconv.FormatBool(subscriber.Active),
 			strconv.FormatBool(subscriber.Premium),
 			strconv.Itoa(subscriber.LtvCents),
 			subscriber.CreatedAt.UTC().Format(time.RFC3339),
-		})
+		}))
 	}
 	writer.Flush()
 	writeFile("subscribers.csv", csvBuffer.Bytes())

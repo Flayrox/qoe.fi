@@ -28,6 +28,21 @@ func TestResolveAPIKeyRow_RefuseQuandTousLesScopesSontDesactives(t *testing.T) {
 	}
 }
 
+// Une configuration de plateforme présente mais illisible ou vide ne doit PAS
+// rouvrir les scopes : sans preuve lisible, le module est refusé.
+func TestIsScopeEnabledOnPlatform_FailClosedOnBrokenConfig(t *testing.T) {
+	for _, raw := range []string{`{`, `[]`, `["api:read"`} {
+		if isScopeEnabledOnPlatform(ScopeWrite, raw) {
+			t.Fatalf("configuration plateforme %q acceptée : fail-open sur un scope", raw)
+		}
+	}
+	// Configuration absente = état historique, les scopes de la clé restent la
+	// seule autorité (pas de régression pour les clés existantes).
+	if !isScopeEnabledOnPlatform(ScopeWrite, "") {
+		t.Fatal("configuration absente refusée : régression sur les clés historiques")
+	}
+}
+
 // Contre-épreuve : un seul module api:* encore actif suffit à garder la clé valide.
 func TestResolveAPIKeyRow_AccepteSiUnScopeSurvit(t *testing.T) {
 	row := db.GetApiKeyByHashRow{

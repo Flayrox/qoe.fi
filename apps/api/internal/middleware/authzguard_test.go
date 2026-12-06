@@ -55,8 +55,8 @@ func guardRequest(t *testing.T, claims map[string]any, action authz.Action, opts
 
 func TestRequireActionNoSession(t *testing.T) {
 	rec, reached := guardRequest(t, nil, authz.ActionMediaPublish)
-	if rec.Code != http.StatusForbidden || reached {
-		t.Fatalf("status=%d reached=%v, attendu 403 sans passage", rec.Code, reached)
+	if rec.Code != http.StatusUnauthorized || reached {
+		t.Fatalf("status=%d reached=%v, attendu 401 sans passage", rec.Code, reached)
 	}
 	if got := rec.Header().Get("X-Qoe-Authz-Code"); got != string(authz.CodeDenyNoSession) {
 		t.Fatalf("code = %q, attendu %q", got, authz.CodeDenyNoSession)
@@ -173,6 +173,39 @@ func TestRequireActionStaleProofNeedsStepUp(t *testing.T) {
 	}
 	if got := rec.Header().Get("X-Qoe-Authz-Code"); got != string(authz.CodeNeedsStepUp) {
 		t.Fatalf("code = %q", got)
+	}
+}
+
+func TestRequireActionObserveStillDeniesResourcePermission(t *testing.T) {
+	// Le mode observe ne doit jamais désarmer l'anti-IDOR : une permission
+	// média non prouvée est refusée même quand le déploiement de la MFA est
+	// encore en observation. Avant ce test, la requête passait.
+	claims := claimsFor("u1", "aal2", guardNow.Add(-time.Minute), authz.MethodTOTP)
+	rec, reached := guardRequest(t, claims, authz.ActionMediaMembersWrite,
+		WithAuthzMode(AuthzObserve),
+		WithAuthzResolver(func(context.Context, *http.Request, authz.Session, authz.Action) authz.Inputs {
+			return authz.Inputs{MediaPermissionResolved: true, HasMediaPermission: false}
+		}))
+	if rec.Code != http.StatusForbidden || reached {
+		t.Fatalf("observe: status=%d reached=%v, attendu 403 sans passage", rec.Code, reached)
+	}
+	if got := rec.Header().Get("X-Qoe-Authz-Code"); got != string(authz.CodeDenyNoResourcePermission) {
+		t.Fatalf("code = %q, attendu %q", got, authz.CodeDenyNoResourcePermission)
+	}
+}
+
+func TestRequireActionObserveStillDeniesSuspendedActor(t *testing.T) {
+	claims := claimsFor("u1", "aal2", guardNow.Add(-time.Minute), authz.MethodTOTP)
+	rec, reached := guardRequest(t, claims, authz.ActionMediaCreate,
+		WithAuthzMode(AuthzObserve),
+		WithAuthzResolver(func(context.Context, *http.Request, authz.Session, authz.Action) authz.Inputs {
+			return authz.Inputs{Suspended: true}
+		}))
+	if rec.Code != http.StatusForbidden || reached {
+		t.Fatalf("observe: status=%d reached=%v, attendu 403", rec.Code, reached)
+	}
+	if got := rec.Header().Get("X-Qoe-Authz-Code"); got != string(authz.CodeDenySuspended) {
+		t.Fatalf("code = %q, attendu %q", got, authz.CodeDenySuspended)
 	}
 }
 

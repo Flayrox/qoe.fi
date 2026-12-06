@@ -135,6 +135,17 @@ func TestAuditEntries_EnrichedAndFiltered(t *testing.T) {
 	}
 }
 
+func TestAuditCSVNeutralisesSpreadsheetFormulas(t *testing.T) {
+	reason := `=cmd|' /C calc'!A0`
+	csvBody, err := AuditCSV([]AdminAuditEntry{{Reason: &reason}})
+	if err != nil {
+		t.Fatalf("csv: %v", err)
+	}
+	if !strings.Contains(csvBody, `'=cmd|' /C calc'!A0`) {
+		t.Fatalf("formule CSV non neutralisée : %s", csvBody)
+	}
+}
+
 func TestAuthzDecisions_DenyIsReadable(t *testing.T) {
 	ctx := context.Background()
 	seedAdmin(t, ctx)

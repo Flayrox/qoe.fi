@@ -20,6 +20,9 @@ import (
 
 func newHTTPRouter(t *testing.T, withSendLimit bool) http.Handler {
 	t.Helper()
+	// Même resolver que le serveur réel : le garde newsletter résout la
+	// permission média (ou PERSONAL) au lieu de refuser faute de preuve.
+	middleware.SetAuthzResolver(middleware.NewDBInputsResolver(poolTest))
 	h := NewHandler(NewService(db.New(poolTest), nil))
 	if withSendLimit {
 		h.SetSendRateLimit(nil, time.Hour, 2) // rc nil → middleware no-op
@@ -187,8 +190,9 @@ func TestHTTP_NewsletterSendRateLimited(t *testing.T) {
 	// le chemin de montage (route avec middleware) est exercé.
 	r := newHTTPRouter(t, true)
 	w := nlReq(r, http.MethodPost, "/v1/newsletters/nonexistent/send", ownerID, "")
-	// Issue inexistante → 404 (pas 401/500) : le routeur a bien atteint le handler.
-	if w.Code != http.StatusNotFound {
-		t.Fatalf("send route limitée = %d %s, attendu 404 (issue inconnue)", w.Code, w.Body.String())
+	// Issue inexistante → le garde fail-closed refuse AVANT le handler (403),
+	// sans révéler si l'édition existe. Le routeur est bien monté.
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("send route limitée = %d %s, attendu 403 (garde fail-closed)", w.Code, w.Body.String())
 	}
 }

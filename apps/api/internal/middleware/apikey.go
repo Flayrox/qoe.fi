@@ -157,12 +157,17 @@ func APIKeyID(ctx context.Context) (string, bool) {
 }
 
 func isScopeEnabledOnPlatform(scope string, platformJSON string) bool {
+	// Une configuration absente (NULL/chaîne vide) est l'état historique :
+	// aucune restriction de plateforme, les scopes de la clé s'appliquent.
 	if strings.TrimSpace(platformJSON) == "" {
 		return true
 	}
+	// Une configuration présente mais illisible ou vide est un fail-closed :
+	// on ne peut pas prouver que le scope est autorisé, donc il ne l'est pas.
+	// Sinon une valeur corrompue en base rouvrirait tous les modules.
 	var mods []string
 	if err := json.Unmarshal([]byte(platformJSON), &mods); err != nil || len(mods) == 0 {
-		return true
+		return false
 	}
 	var mod string
 	switch scope {

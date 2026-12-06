@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"net"
 	"regexp"
 	"sort"
 	"strconv"
@@ -872,12 +873,19 @@ func (s *Service) validateSettingsField(ctx context.Context, publisherID, key, v
 		}
 		return clean, nil
 	case "customDomain":
-		clean := strings.ToLower(strings.TrimSpace(value))
+		clean := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(value), "."))
 		if clean == "" {
 			return "", nil
 		}
 		if len(clean) > 253 || !customDomainPattern.MatchString(clean) {
 			return "", invalid("Domaine personnalisé invalide")
+		}
+		// Un domaine de la plateforme ne se "personnalise" pas : sans ce refus,
+		// un propriétaire pouvait enregistrer `qoe.fi`, `api.qoe.fi` ou un hôte
+		// interne comme domaine de sa publication, puis l'utiliser dans les liens
+		// et les demandes de certificat. L'unicité SQL ne protège pas de cela.
+		if isReservedCustomDomain(clean) {
+			return "", invalid("Ce domaine appartient à la plateforme ou est réservé")
 		}
 		return clean, nil
 	case "accentColor":
@@ -893,6 +901,26 @@ func (s *Service) validateSettingsField(ctx context.Context, publisherID, key, v
 		// layoutStyle, fontFamily, themeMode : libres mais bornés.
 		return sanitizeText(value, 40, false)
 	}
+}
+
+// isReservedCustomDomain refuse les hôtes qui ne peuvent pas être un domaine
+// client : domaines de la plateforme, domaines de test locaux, IP et hôtes
+// internes. Le customDomain est une revendication forte (liens publics, TLS
+// on-demand) ; il ne doit jamais désigner l'infrastructure elle-même.
+func isReservedCustomDomain(host string) bool {
+	if net.ParseIP(host) != nil {
+		return true
+	}
+	switch host {
+	case "localhost", "qoe.fi", "www.qoe.fi", "qoe.test", "www.qoe.test":
+		return true
+	}
+	for _, suffix := range []string{".qoe.fi", ".qoe.test", ".localhost", ".local", ".internal"} {
+		if strings.HasSuffix(host, suffix) {
+			return true
+		}
+	}
+	return false
 }
 
 // isUniqueViolation reconnaît une violation de contrainte d'unicité (23505).
