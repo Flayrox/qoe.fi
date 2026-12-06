@@ -76,6 +76,31 @@ overrides:
   'node-forge@<1.4.1': 1.4.4
   'ws@<7.5.14': 7.5.14
   'ws@>=8 <8.23.0': 8.23.1
+  # Audit sécurité 2026-12 : versions minimales corrigées des avis
+  # critiques/hauts du runtime et de la chaîne de build. Les quatre épingles
+  # globales (next, Sentry, Tiptap, sharp) alignent des majeures déjà choisies
+  # par les apps ; les sélecteurs `@<version` ne touchent qu'une branche
+  # vulnérable et ne franchissent jamais un majeur.
+  next: 16.4.1
+  '@sentry/nextjs': 10.75.2
+  '@tiptap/core': 3.35.1
+  sharp: 0.35.6
+  'tinypool@<2.1.2': 2.1.2
+  'undici@<8.12.2': 8.12.2
+  # Une seule instance : @tiptap/pm 3.30 et 3.35 tiraient deux prosemirror-view
+  # (1.42.3 et 1.44.1), ce qui dupliquait les types `DecorationSet` et cassait
+  # le typecheck du studio. 1.44.1 est la version corrigée et compatible.
+  prosemirror-view: 1.44.1
+  'fast-uri@<3.1.7': 3.1.7
+  'postcss@<8.5.18': 8.5.18
+  'source-map-js@<1.2.2': 1.2.2
+  'js-yaml@<4.3.2': 4.3.2
+  'image-size@<2.0.3': 2.0.3
+  'decode-uri-component@<0.5.1': 0.5.1
+  'compression@<1.8.2': 1.8.2
+  'vite@>=8.2.0 <=8.2.3': 8.2.4
+  '@xmldom/xmldom@>=0.9.0 <=0.9.11': 0.9.12
+  '@xmldom/xmldom@>=0.7.0 <=0.8.14': 0.8.15
 
 patchedDependencies:
   '@bsky.app/react-native-uitextview': patches/@bsky.app__react-native-uitextview.patch

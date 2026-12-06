@@ -18,8 +18,8 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@sentry/nextjs": "10.65.0",
-    "@sentry/node": "10.65.0",
+    "@sentry/nextjs": "10.75.2",
+    "@sentry/node": "10.75.2",
     "ioredis": "^5.4.1"
   },
   "devDependencies": {

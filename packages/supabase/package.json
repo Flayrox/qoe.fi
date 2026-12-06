@@ -47,13 +47,13 @@
   "dependencies": {
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.105.4",
-    "sharp": "^0.35.3"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@qoe/config": "workspace:*",
     "@qoe/tsconfig": "workspace:*",
     "@types/sharp": "^0.32.0",
-    "next": "16.2.6",
+    "next": "16.4.1",
     "typescript": "^5"
   }
 }

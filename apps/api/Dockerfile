@@ -14,7 +14,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/qoe-server ./cmd/
     && CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/qoe-migrate ./cmd/migrate
 
 # Stage 2 : image runtime finale (alpine, ca-certificates pour HTTPS webhooks)
-FROM alpine:3.20
+FROM alpine:3.22
 RUN apk add --no-cache ca-certificates tzdata \
     && addgroup -S qoe && adduser -S qoe -G qoe
 
