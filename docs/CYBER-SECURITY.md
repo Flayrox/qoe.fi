@@ -1,11 +1,10 @@
 # Sécurité de qoe.fi — registre vivant
 
 > **Statut** : document de travail permanent, mis à jour à chaque durcissement.
-> **Dernière passe** : 2026-12-06 (sécurité applicative, dépendances, CI).
-> **Périmètre** : tout le dépôt, sauf `apps/mobile/**` et
-> `apps/studio/src/features/stage/**`, en pause explicite (voir `AGENTS.md`).
-> Le mobile et Stage restent **dans l’inventaire des risques**, pas dans le
-> périmètre de correction sans demande explicite.
+> **Dernière passe** : 2026-12-06 (mobile, Stage/back-office, `iss` JWT,
+> rate-limit Redis, rédaction des journaux).
+> **Périmètre** : tout le dépôt, **y compris** `apps/mobile/**` et
+> `apps/studio/src/features/stage/**`, audités et corrigés dans cette passe.
 
 ## 1. Contrat de sécurité — ce que ce document garantit, et ce qu’il ne garantit pas
 
@@ -71,8 +70,6 @@ fournisseur d’e-mail, ni la conformité juridique (RGPD, PCI-DSS).
 
 ### Hors périmètre de correction (mais surveillé)
 
-- `apps/mobile/**` (lot L26 en pause) et `apps/studio/src/features/stage/**`
-  (pause produit) : aucun fichier modifié sans demande explicite.
 - Configuration du VPS Hetzner, de Supabase self-hosted, du DNS et des
   fournisseurs externes. Le `docker/caddy/Caddyfile` du dépôt est couvert et sa
   syntaxe est validée ; son runtime réel et les certificats restent vérifiés
@@ -124,8 +121,13 @@ non fiable, même si elle vient d’un composant interne.
 - Les routes publiques utilisent `OptionalAuth` : un jeton invalide retombe en
   anonyme, jamais en erreur 500.
 
-**Limite connue** : `iss` et l’absence de `exp` ne sont pas exigés pour les
-jetons legacy/tests. Un jeton sans `exp` reste valide s’il est signé. Voir § 8.
+- **Nouveau** : `exp` est obligatoire en HS256 et JWKS ; un jeton sans
+  expiration est refusé.
+- **Nouveau** : `iss` est obligatoire et doit correspondre à l’émetteur dérivé
+  de `SUPABASE_AUTH_URL` (`…/auth/v1`, ou sa base nue pour les GoTrue qui
+  l’émettent ainsi). Un jeton d’un autre projet, même correctement signé, est
+  refusé. Si `SUPABASE_AUTH_URL` est absente ou invalide, **aucun** jeton n’est
+  accepté (fail-closed), jamais validé à l’aveugle.
 
 ### 4.2 Autorisation et anti-IDOR (`apps/api/internal/middleware/authzguard.go`)
 
@@ -260,28 +262,102 @@ avec le rôle applicatif contourne l’autorisation Go. Voir § 8.
 - `guard:secrets` lit l’index Git, pas le disque : un `.env` local n’est pas
   signalé, un `.env` commité l’est.
 
+### 4.12 Application mobile (`apps/mobile`)
+
+- **Jetons** : `expo-secure-store` (Keychain iOS / Keystore Android), découpage
+  borné (`1 800` caractères, `128` morceaux), générations atomiques et
+  migration depuis l’ancien AsyncStorage suivie de son effacement. Si le coffre
+  natif est indisponible, repli **mémoire uniquement** : jamais de jeton en
+  clair sur disque. Sur web, `sessionStorage` (pas `localStorage`) ; en SSR,
+  mémoire.
+- **Transport** : `EXPO_PUBLIC_API_URL` et `EXPO_PUBLIC_SUPABASE_URL` sont
+  validés (URL absolue, pas d’identifiants/query/fragment) et **HTTPS
+  obligatoire en build de production**. La réécriture Android `localhost` →
+  `10.0.2.2` ne touche que l’hôte exact.
+- **Surface native** : ATS strict (pas d’`NSAllowsArbitraryLoads`, seul le
+  réseau local de développement est autorisé), `allowBackup=false`, permissions
+  caméra/micro/superposition retirées du manifeste, picker d’images sans
+  capture. Aucune WebView n’est embarquée.
+- **Liens et sessions** : pas de gestion de deep link portant un jeton,
+  `detectSessionInUrl=false`, pas de préremplissage d’identifiants de
+  démonstration dans l’écran de connexion, erreurs d’auth journalisées par nom
+  sans jeton ni email.
+- **Limites** : appareil rooté/jailbreaké ou débogueur attaché, compte Expo/OTA
+  compromis, pas de certificate pinning, pas de détection d’intégrité native.
+  Le coffre protège les jetons au repos, pas contre un OS compromis.
+
+### 4.13 Stage et back-office (`apps/studio/src/features/stage`)
+
+- Les URL de navigation du Stage passent par `safe-url.ts` : seuls `http(s)`,
+  `mailto` et chemins internes sont acceptés ; `javascript:`, `data:`, `blob:`,
+  les identifiants dans l’URL et les schémas inconnus sont rejetés.
+- Les images et avatars passent par `safeImageSrc` : `data:`/`javascript:`/
+  `file:` refusés, credentials refusés, `blob:` local rendu sans optimisation.
+- Les liens sociaux/support de `NavbarBlock` et les boutons de `NodeRenderer`
+  sont normalisés par la même fonction ; une URL invalide devient `#` et ne
+  peut pas exécuter de script.
+- Les actions serveur du Stage exigent une session Supabase ; le
+  `publisherId` est revérifié côté API Go (appartenance), et le layout reçu est
+  parsé par `parseSiteLayouts` avant remplacement de l’état.
+- **Limites** : le contenu du layout reste du JSON éditeur (rendu par les
+  composants assainis) ; la CSP Next reste en `Report-Only` ; aucun test e2e
+  navigateur du Stage n’a été exécuté dans cette passe.
+
+### 4.14 Journaux, rate-limit et SSO
+
+- **Caddy** : le snippet `log_qoe` remplace la query complète par
+  `?REDACTED` et supprime `Authorization`, `Cookie`, `Referer`,
+  `X-Forwarded-For` et `X-Real-IP` de chaque ligne d’accès ; tous les blocs de
+  site l’importent.
+- **Go** : `logging.RedactString` masque Bearer/JWT/`qoe_live_`/`sb_secret_`,
+  les paramètres de query sensibles (`sso_token`, `email`, OTP…), les
+  identifiants d’URL et **tout** email (aucune initiale/domaine conservé).
+  `InitDefault` branche aussi le `log` stdlib sur ce writer, pas seulement
+  `slog`.
+- **Rate-limit** : Redis reste le limiteur distribué ; en cas d’échec, un GCRA
+  local borné (`100 000` clés, élagage) applique le quota au lieu de laisser
+  passer. La décision est comptée `degraded` et le log est bridé à une ligne
+  par 30 s.
+- **SSO web** : HS256 uniquement, `iss=qoe-sso`, `aud=qoe-apps`, `exp`
+  obligatoire, secret ≥ 32 caractères, erreurs de vérification jamais
+  journalisées avec le jeton. Un `state` aléatoire est lié à un cookie
+  `HttpOnly`/`SameSite=Lax` et vérifié en temps constant au callback : un lien
+  porteur du jeton d’un attaquant ne fixe plus la session de la victime
+  (login CSRF). Les redirections porteuses de `sso_token` sont
+  `Cache-Control: no-store` et `Referrer-Policy: no-referrer`.
+
 ## 5. Correctifs de la passe 2026-12-06
 
-| ID     | Sévérité | Correctif                                                                                                      | Fichiers                                                                | Preuve                                                                                                                                             |
-| ------ | -------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SEC-01 | Critique | Autorisation ressource fail-closed même en observation                                                         | `apps/api/internal/middleware/authzguard.go`                            | `go test -p 1 ./internal/middleware`                                                                                                               |
-| SEC-02 | Critique | Chaîne Next/Sentry/Tiptap/sharp corrigée, 0 critique restant                                                   | 11 `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`              | `pnpm audit --prod --audit-level high`                                                                                                             |
-| SEC-03 | Élevée   | `style` HTML réduit à une allowlist CSS ; `rel=noopener` forcé                                                 | `packages/ui/src/security/article-html.ts` + tests                      | `vitest run src/security/__tests__/security.test.ts` (36 tests)                                                                                    |
-| SEC-04 | Élevée   | `read` EPUB borne la taille réellement décompressée                                                            | `apps/api/internal/modules/ebooks/epub.go`                              | `go test -p 1 ./internal/modules/ebooks`                                                                                                           |
-| SEC-05 | Élevée   | Audience `authenticated`, rôle utilisateur et `exp` obligatoire pour les JWT                                   | `apps/api/internal/middleware/auth.go` + tests                          | `go test -p 1 ./internal/middleware`                                                                                                               |
-| SEC-06 | Moyenne  | Garde `guard:secrets` + étape CI + `verify`                                                                    | `scripts/guard-secrets.mjs`, `package.json`, `.github/workflows/ci.yml` | `pnpm guard:secrets`                                                                                                                               |
-| SEC-07 | Moyenne  | Cliquet d’audit mis à jour après triage                                                                        | `scripts/audit-baseline.json`                                           | `pnpm audit:guard`                                                                                                                                 |
-| SEC-08 | Moyenne  | Upload média : préflight avant écriture + suppression de l’objet si le registre refuse                         | `apps/api/internal/modules/creator/api_media.go`                        | tests créateur + `go vet`                                                                                                                          |
-| SEC-09 | Basse    | Image runtime API sortie d’Alpine 3.20 (EOL) vers 3.22                                                         | `apps/api/Dockerfile`                                                   | build image (CI)                                                                                                                                   |
-| SEC-10 | Basse    | Une seule instance `prosemirror-view` 1.44.1 ; Tiptap aligné 3.35.1                                            | `pnpm-workspace.yaml`, `apps/studio/package.json`                       | `pnpm typecheck`                                                                                                                                   |
-| SEC-11 | Moyenne  | Configuration de scopes API illisible/vide : fail-closed au lieu de tout rouvrir                               | `apps/api/internal/middleware/apikey.go` + `apikey_scopes_test.go`      | `go test -p 1 ./internal/middleware`                                                                                                               |
-| SEC-12 | Élevée   | HTML d’article assaini avant écriture dans l’EPUB (script/iframe/on*)                                          | `apps/api/internal/modules/books/epub.go` + test                        | `go test -p 1 ./internal/modules/books`                                                                                                            |
-| SEC-13 | Basse    | CDN média : `nosniff`, CSP sandbox et CORP cross-origin                                                        | `docker/caddy/Caddyfile`                                                | `caddy validate` (syntaxe ; certificat absent en local)                                                                                            |
-| SEC-14 | Moyenne  | Domaines personnalisés : refus des hôtes plateforme/IP, HTTPS obligatoire, TLS on-demand après accord de l’API | `media/service.go`, `publishers/service.go`, `docker/caddy/Caddyfile`   | `go test -p 1 ./internal/modules/media ./internal/modules/publishers` ; `caddy adapt` (syntaxe ; `validate` local bloqué par le certificat absent) |
-| SEC-15 | Basse    | Exports CSV : neutralisation des formules tableur                                                              | `apps/api/internal/csvsafe` + exports/audit                             | `go test -p 1 ./internal/csvsafe ./internal/modules/admin`                                                                                         |
-| SEC-16 | Basse    | Erreurs de config Redis/Postgres sans URL ni mot de passe dans les logs                                        | `internal/cache`, `internal/queue`, `internal/dbpool`, `cmd/migrate`    | `go test -p 1 ./internal/dbpool ./internal/cache ./internal/queue`                                                                                 |
-| SEC-17 | Basse    | Sentry : PII, `Authorization`, cookies et jetons en query scrubés avant envoi                                  | `packages/observability/src/sentry.ts` + test                           | `pnpm --filter @qoe/observability test && … typecheck`                                                                                             |
-| SEC-18 | Basse    | Page de connexion `auth.qoe.fi` non frameable, `nosniff`, HSTS                                                 | `docker/caddy/Caddyfile`                                                | `caddy adapt` (syntaxe)                                                                                                                            |
+| ID     | Sévérité | Correctif                                                                                                                       | Fichiers                                                                                   | Preuve                                                                                                                                             |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEC-01 | Critique | Autorisation ressource fail-closed même en observation                                                                          | `apps/api/internal/middleware/authzguard.go`                                               | `go test -p 1 ./internal/middleware`                                                                                                               |
+| SEC-02 | Critique | Chaîne Next/Sentry/Tiptap/sharp corrigée, 0 critique restant                                                                    | 11 `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`                                 | `pnpm audit --prod --audit-level high`                                                                                                             |
+| SEC-03 | Élevée   | `style` HTML réduit à une allowlist CSS ; `rel=noopener` forcé                                                                  | `packages/ui/src/security/article-html.ts` + tests                                         | `vitest run src/security/__tests__/security.test.ts` (36 tests)                                                                                    |
+| SEC-04 | Élevée   | `read` EPUB borne la taille réellement décompressée                                                                             | `apps/api/internal/modules/ebooks/epub.go`                                                 | `go test -p 1 ./internal/modules/ebooks`                                                                                                           |
+| SEC-05 | Élevée   | Audience `authenticated`, rôle utilisateur et `exp` obligatoire pour les JWT                                                    | `apps/api/internal/middleware/auth.go` + tests                                             | `go test -p 1 ./internal/middleware`                                                                                                               |
+| SEC-06 | Moyenne  | Garde `guard:secrets` + étape CI + `verify`                                                                                     | `scripts/guard-secrets.mjs`, `package.json`, `.github/workflows/ci.yml`                    | `pnpm guard:secrets`                                                                                                                               |
+| SEC-07 | Moyenne  | Cliquet d’audit mis à jour après triage                                                                                         | `scripts/audit-baseline.json`                                                              | `pnpm audit:guard`                                                                                                                                 |
+| SEC-08 | Moyenne  | Upload média : préflight avant écriture + suppression de l’objet si le registre refuse                                          | `apps/api/internal/modules/creator/api_media.go`                                           | tests créateur + `go vet`                                                                                                                          |
+| SEC-09 | Basse    | Image runtime API sortie d’Alpine 3.20 (EOL) vers 3.22                                                                          | `apps/api/Dockerfile`                                                                      | build image (CI)                                                                                                                                   |
+| SEC-10 | Basse    | Une seule instance `prosemirror-view` 1.44.1 ; Tiptap aligné 3.35.1                                                             | `pnpm-workspace.yaml`, `apps/studio/package.json`                                          | `pnpm typecheck`                                                                                                                                   |
+| SEC-11 | Moyenne  | Configuration de scopes API illisible/vide : fail-closed au lieu de tout rouvrir                                                | `apps/api/internal/middleware/apikey.go` + `apikey_scopes_test.go`                         | `go test -p 1 ./internal/middleware`                                                                                                               |
+| SEC-12 | Élevée   | HTML d’article assaini avant écriture dans l’EPUB (script/iframe/on*)                                                           | `apps/api/internal/modules/books/epub.go` + test                                           | `go test -p 1 ./internal/modules/books`                                                                                                            |
+| SEC-13 | Basse    | CDN média : `nosniff`, CSP sandbox et CORP cross-origin                                                                         | `docker/caddy/Caddyfile`                                                                   | `caddy validate` (syntaxe ; certificat absent en local)                                                                                            |
+| SEC-14 | Moyenne  | Domaines personnalisés : refus des hôtes plateforme/IP, HTTPS obligatoire, TLS on-demand après accord de l’API                  | `media/service.go`, `publishers/service.go`, `docker/caddy/Caddyfile`                      | `go test -p 1 ./internal/modules/media ./internal/modules/publishers` ; `caddy adapt` (syntaxe ; `validate` local bloqué par le certificat absent) |
+| SEC-15 | Basse    | Exports CSV : neutralisation des formules tableur                                                                               | `apps/api/internal/csvsafe` + exports/audit                                                | `go test -p 1 ./internal/csvsafe ./internal/modules/admin`                                                                                         |
+| SEC-16 | Basse    | Erreurs de config Redis/Postgres sans URL ni mot de passe dans les logs                                                         | `internal/cache`, `internal/queue`, `internal/dbpool`, `cmd/migrate`                       | `go test -p 1 ./internal/dbpool ./internal/cache ./internal/queue`                                                                                 |
+| SEC-17 | Basse    | Sentry : PII, `Authorization`, cookies et jetons en query scrubés avant envoi                                                   | `packages/observability/src/sentry.ts` + test                                              | `pnpm --filter @qoe/observability test && … typecheck`                                                                                             |
+| SEC-18 | Basse    | Page de connexion `auth.qoe.fi` non frameable, `nosniff`, HSTS                                                                  | `docker/caddy/Caddyfile`                                                                   | `caddy adapt` (syntaxe)                                                                                                                            |
+| SEC-19 | Élevée   | Jetons mobile hors AsyncStorage : SecureStore chunké + migration + repli mémoire                                                | `apps/mobile/src/lib/secure-storage.ts`, `supabase.ts`, `accounts-manager.ts`              | `vitest` mobile 206/206 ; tests `secure-storage` et `native-security`                                                                              |
+| SEC-20 | Élevée   | Transport mobile : HTTPS obligatoire en production, ATS strict, backup et permissions durcis                                    | `apps/mobile/src/lib/env.ts`, `api.ts`, `app.json` (prebuild natif)                        | `vitest` mobile ; `expo config` (voir § 6)                                                                                                         |
+| SEC-21 | Moyenne  | Mobile : plus d’identifiants de démo préremplis, logs d’auth sans jeton ni email                                                | `login-screen.tsx`, `auth-provider.tsx`, `accounts-manager.ts`                             | `vitest` mobile ; revue de code                                                                                                                    |
+| SEC-22 | Moyenne  | Stage : navigation/images assainies (`javascript:`, `data:`, credentials) et liens sociaux normalisés                           | `apps/studio/src/features/stage/safe-url.ts`, `TopBar.tsx`, `LeftPanelFull.tsx`, `@qoe/ui` | `vitest` Stage 7/7, UI 24/24 ; test `navigation`                                                                                                   |
+| SEC-23 | Élevée   | `iss` JWT obligatoire côté Go, émetteur dérivé de `SUPABASE_AUTH_URL` (base ou `/auth/v1`)                                      | `apps/api/internal/middleware/auth.go`, `auth_extra_test.go`                               | `go test -p 1 ./internal/middleware`                                                                                                               |
+| SEC-24 | Élevée   | Rate-limit Redis indisponible : repli GCRA local borné, métrique `degraded`, plus de fail-open silencieux                       | `apps/api/internal/middleware/ratelimit.go`, `ratelimit_failopen_test.go`                  | `go test -p 1 ./internal/middleware ./internal/secguard`                                                                                           |
+| SEC-25 | Moyenne  | Caddy : query et en-têtes d’authentification retirés des logs d’accès ; politique unique `log_qoe`                              | `docker/caddy/Caddyfile`                                                                   | `caddy adapt` exit 0                                                                                                                               |
+| SEC-26 | Moyenne  | Logs Go applicatifs : rédaction stdlib/slog des emails, JWT, clés et query sensibles                                            | `apps/api/internal/logging/slog.go`, `slog_test.go`                                        | `go test -p 1 ./internal/logging`                                                                                                                  |
+| SEC-27 | Élevée   | SSO web : `alg`, `iss`, `aud` et `exp` imposés, secret ≥ 32 caractères, pas de jeton dans les erreurs ; `state` anti-login-CSRF | `packages/supabase/src/sso.ts`, `hardening.test.ts`, `apps/tenants/src/proxy.ts`           | `vitest @qoe/supabase` 73/73 ; typecheck tenants                                                                                                   |
+| SEC-28 | Basse    | Redirections SSO : `no-store` et `no-referrer` pour les URLs contenant `sso_token`                                              | `packages/supabase/src/sso.ts`, `auth/sso/sync`, `auth/sso/callback`                       | `vitest @qoe/supabase` 73/73 ; typecheck core/tenants                                                                                              |
 
 ### Détail SEC-01 — pourquoi c’était critique
 
@@ -361,27 +437,29 @@ pnpm format:check
 
 Résultats de la passe :
 
-- `pnpm install` : exit 0.
+- `pnpm install` : exit 0 (dépendances inchangées hors `expo-secure-store`).
 - `pnpm audit --prod --audit-level high` : **21 vulnérabilités, 0 critique,
   1 high** (zod, outillage Expo/eslint — voir § 8), 18 moderate, 2 low ;
   code de sortie 1 attendu, `audit:guard` reste vert.
 - `go vet ./...` : exit 0.
-- `go test -p 1 ./internal/middleware ./internal/modules/ebooks` : exit 0.
+- `go test -p 1 -count=1 ./internal/middleware ./internal/logging ./internal/secguard ./cmd/server` : exit 0.
 - `golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...` : `No vulnerabilities found.`
-- `vitest security.test.ts` : tests, exit 0 ; sanitizer tenant 12/12 ;
-  Sentry 34/34 (dont le scrub d’en-têtes, cookies, query et spans).
-- `node scripts/guard-secrets.mjs` : exit 0 sur les fichiers suivis.
+- `vitest` ciblés : mobile 206/206, `@qoe/supabase` 73/73, UI 24/24,
+  Stage 7/7 ; typechecks mobile, UI, supabase, core, tenants et studio : 0.
+- `expo config --type public` : exit 0 ; ATS strict et mises à jour HTTPS
+  présents dans la configuration résolue.
+- `node scripts/guard-secrets.mjs` : exit 0, 3 480 fichiers suivis.
 - `pnpm audit:guard` : exit 0 ; 1 avis high/critical trié (zod outillage).
-- `pnpm verify` : exit 0 (lint, typecheck, tests, scripts, UI audit, catalogue,
-  guard:secrets).
+- `pnpm verify` : exit 0, 75 tâches (lint, typecheck, tests, scripts, UI audit,
+  catalogue, guard:secrets).
 - `pnpm format:check` : exit 0.
-- `caddy adapt` : exit 0 ; `caddy validate` local échoue uniquement sur le
-  certificat `/etc/letsencrypt/...` absent du poste, pas sur la syntaxe.
+- `caddy fmt` + `caddy adapt` : exit 0 ; `caddy validate` local échoue
+  uniquement sur le certificat `/etc/letsencrypt/...` absent du poste, pas sur
+  la syntaxe. Les avertissements `header_up X-Forwarded-*` sont préexistants.
 
 - `go test -p 1 -count=1 ./...` : **exit 0** sur toute la suite (PostgreSQL
-  local). Le test d’ordre des conversations, qui pouvait tomber dans la même
-  milliseconde que la création d’une autre conversation, attend désormais
-  10 ms ; `go test ./internal/modules/conversations` : exit 0.
+  local, 03:48), y compris `middleware`, `logging`, `secguard`, `cmd/server`
+  et les modules métier. Aucun test désactivé ou skippé pour cette passe.
 
 `pnpm verify` (exit 0) inclut lint, typecheck, tests, scripts, audit UI,
 catalogue et `guard:secrets`. Les résultats ci-dessus sont ceux de la passe du
@@ -442,24 +520,24 @@ IPv6).
 
 ## 8. Risques résiduels et décisions
 
-| Risque                                                            | Sévérité                 | Pourquoi il reste                                                                                                                                                                                                                                                                                      | Décision / plan                                                                                                                                                        |
-| ----------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CSP Next en `Report-Only`, avec `unsafe-inline`/`unsafe-eval`     | Moyenne                  | Le passage en enforce casse les styles inline et le runtime Next ; il faut une passe nonce/hash et un parcours e2e dédié                                                                                                                                                                               | Garder report-only, collecter les violations, planifier l’enforce avec nonce. Ne pas prétendre que la CSP protège aujourd’hui.                                         |
-| JWT sans `iss` obligatoire                                        | Basse                    | `exp` est désormais requis (HS256 et JWKS) ; `iss` reste variable selon les émetteurs Supabase auto-hébergés                                                                                                                                                                                           | Ajouter un `iss` configurable et une allowlist d’émetteurs quand l’infrastructure l’expose ; ne pas casser les jetons legacy sans migration.                           |
-| Rate-limit Redis fail-open                                        | Moyenne                  | Une panne Redis ne doit pas rendre l’API indisponible ; le fail-open est tracé et métrique                                                                                                                                                                                                             | Conservé pour la disponibilité. Les routes sensibles (envoi newsletter) utilisent le mode fail-closed. Surveiller `qoe_ratelimit_decisions_total{result="fail_open"}`. |
-| `zod` 3.25.76 (high, outillage)                                   | Basse                    | La correction est un changement majeur vers 4.6.6, exigé par `@expo/cli` et `eslint-config-next` ; aucun chemin runtime serveur                                                                                                                                                                        | Accepter dans le cliquet, monter dès que les dépendances amont le permettent. Ne pas forcer un override majeur.                                                        |
-| Pas de RLS PostgreSQL                                             | Moyenne                  | L’autorisation est dans Go ; activer RLS demanderait de repenser toutes les requêtes et les migrations                                                                                                                                                                                                 | Documenté. Un accès direct à la base avec le rôle applicatif contourne l’autorisation ; le rôle doit rester limité au réseau interne.                                  |
-| Actions CI épinglées par tag (`@v7`, `@v6`)                       | Basse                    | Un tag peut être déplacé ; l’épinglage SHA est plus fort                                                                                                                                                                                                                                               | Planifier l’épinglage SHA des actions et la vérification Dependabot.                                                                                                   |
-| Exemples `examples/creator-front-nextjs` en HTML brut             | Basse                    | Ce sont des exemples non déployés, hors runtime                                                                                                                                                                                                                                                        | Ne pas les déployer tels quels ; ajouter un avertissement dans leur README.                                                                                            |
-| `apps/mobile/**`, Stage                                           | Inconnue                 | Pause explicite ; non audités en profondeur dans cette passe                                                                                                                                                                                                                                           | Reprendre avec une passe dédiée avant réactivation.                                                                                                                    |
-| Configuration Supabase (MFA, politique de mot de passe, RLS Auth) | Moyenne                  | Hors dépôt, dépend de l’instance self-hosted                                                                                                                                                                                                                                                           | Vérifier dans la console Supabase : MFA, longueur de mot de passe, rotation des clés, restriction réseau.                                                              |
-| Secrets du VPS / Caddy / DNS                                      | Élevée si mal configurés | Hors dépôt                                                                                                                                                                                                                                                                                             | Runbook d’exploitation séparé ; jamais dans ce dépôt.                                                                                                                  |
-| Deux jetons dans l’histoire Git                                   | Élevée                   | Capturés dans des journaux d’agents avant d’être ignorés ; toujours lisibles dans l’historique                                                                                                                                                                                                         | Révoquer puis réécrire l’histoire (§ 8.1). Ne pas déclarer clos avant rotation confirmée.                                                                              |
-| Upload Go `/v1/creator/media` sans ré-encodage                    | Basse                    | Ce chemin valide les magic bytes mais stocke les octets d’origine (EXIF, éventuel polyglotte) ; le chemin Next/Sharp ré-encode, lui                                                                                                                                                                    | Ajouter le ré-encodage Sharp (ou supprimer ce chemin au profit du pipeline Next) ; le CDN porte désormais `nosniff` + CSP sandbox (SEC-13).                            |
-| Domaine personnalisé sans preuve DNS                              | Basse                    | `Publisher.customDomain` est unique, les hôtes plateforme/IP sont refusés et le HTTPS est désormais obligatoire : Caddy n’émet le cert on-demand qu’après l’accord de `/internal/tls-ask`, et ACME exige que le DNS pointe vers le serveur. Reste le squatting avant que la victime ne pointe son DNS. | Ajouter une table `PublisherDomain` (jeton TXT, statut pending/verified) pour prouver la propriété avant même le premier pointage DNS.                                 |
-| Step-up MFA en observation par défaut                             | Moyenne                  | Le flag `authz-enforce` vaut `false` au démarrage : une preuve MFA insuffisante est journalisée, pas refusée ; les refus de ressource, session et suspension restent bloquants                                                                                                                         | Armer `authz-enforce` après inventaire des comptes ; ne jamais réintroduire l’observation sur les refus de ressource.                                                  |
-| Jetons en query et logs d’accès Caddy                             | Moyenne                  | Les liens de confirmation, d’invitation et OAuth portent un jeton dans l’URL ; Caddy journalise l’URI complète. Les logs restent internes, mais un accès aux logs rejoue le lien.                                                                                                                      | Préférer un POST après page de confirmation pour les jetons à usage unique ; sinon, filtrer la query dans le format `log` Caddy et limiter la rétention.               |
-| E-mails et IP dans les logs applicatifs                           | Basse                    | Plusieurs `log.Printf` métier citent l’e-mail d’un abonné ou d’un acteur (imports, alertes). Utile au support, mais c’est de la PII dans les logs.                                                                                                                                                     | Passer ces traces à `slog` avec `logging.RedactString`, ou pseudonymiser ; documenter la durée de rétention.                                                           |
+| Risque                                                            | Sévérité                 | Pourquoi il reste                                                                                                                                                                                                                                                                                      | Décision / plan                                                                                                                                                                   |
+| ----------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CSP Next en `Report-Only`, avec `unsafe-inline`/`unsafe-eval`     | Moyenne                  | Le passage en enforce casse les styles inline et le runtime Next ; il faut une passe nonce/hash et un parcours e2e dédié                                                                                                                                                                               | Garder report-only, collecter les violations, planifier l’enforce avec nonce. Ne pas prétendre que la CSP protège aujourd’hui.                                                    |
+| Repli rate-limit local par processus                              | Moyenne                  | Redis indisponible, chaque instance applique son propre GCRA borné : un attaquant réparti sur plusieurs instances peut dépasser le quota global, et une table saturée libère une clé arbitraire. Le fail-open silencieux est supprimé.                                                                 | Surveiller `qoe_ratelimit_decisions_total{result="degraded"}` et l’alerte Redis ; capacity/plan de restauration Redis ; ne pas exposer plusieurs instances sans limiteur partagé. |
+| `zod` 3.25.76 (high, outillage)                                   | Basse                    | La correction est un changement majeur vers 4.6.6, exigé par `@expo/cli` et `eslint-config-next` ; aucun chemin runtime serveur                                                                                                                                                                        | Accepter dans le cliquet, monter dès que les dépendances amont le permettent. Ne pas forcer un override majeur.                                                                   |
+| Pas de RLS PostgreSQL                                             | Moyenne                  | L’autorisation est dans Go ; activer RLS demanderait de repenser toutes les requêtes et les migrations                                                                                                                                                                                                 | Documenté. Un accès direct à la base avec le rôle applicatif contourne l’autorisation ; le rôle doit rester limité au réseau interne.                                             |
+| Actions CI épinglées par tag (`@v7`, `@v6`)                       | Basse                    | Un tag peut être déplacé ; l’épinglage SHA est plus fort                                                                                                                                                                                                                                               | Planifier l’épinglage SHA des actions et la vérification Dependabot.                                                                                                              |
+| Exemples `examples/creator-front-nextjs` en HTML brut             | Basse                    | Ce sont des exemples non déployés, hors runtime                                                                                                                                                                                                                                                        | Ne pas les déployer tels quels ; ajouter un avertissement dans leur README.                                                                                                       |
+| Mobile : appareil rooté/jailbreaké, OTA, absence de pinning       | Moyenne                  | SecureStore protège au repos, mais un OS compromis ou un compte Expo/OTA compromis peut lire la session ou pousser un bundle. Pas de certificate pinning ni d’attestation d’intégrité.                                                                                                                 | Accepter le risque plateforme ; activer la signature de code OTA et la double validation des releases ; ne jamais mettre de secret durable dans le bundle.                        |
+| Stage : CSP Report-Only et JSON éditeur                           | Basse                    | Le layout est du JSON éditeur rendu par des composants assainis ; la CSP Next n’est pas encore enforcing.                                                                                                                                                                                              | Garder les sanitizers ; planifier la CSP à nonce avant d’ouvrir Stage à des auteurs non fiables.                                                                                  |
+| Configuration Supabase (MFA, politique de mot de passe, RLS Auth) | Moyenne                  | Hors dépôt, dépend de l’instance self-hosted                                                                                                                                                                                                                                                           | Vérifier dans la console Supabase : MFA, longueur de mot de passe, rotation des clés, restriction réseau.                                                                         |
+| Secrets du VPS / Caddy / DNS                                      | Élevée si mal configurés | Hors dépôt                                                                                                                                                                                                                                                                                             | Runbook d’exploitation séparé ; jamais dans ce dépôt.                                                                                                                             |
+| Deux jetons dans l’histoire Git                                   | Élevée                   | Capturés dans des journaux d’agents avant d’être ignorés ; toujours lisibles dans l’historique                                                                                                                                                                                                         | Révoquer puis réécrire l’histoire (§ 8.1). Ne pas déclarer clos avant rotation confirmée.                                                                                         |
+| Upload Go `/v1/creator/media` sans ré-encodage                    | Basse                    | Ce chemin valide les magic bytes mais stocke les octets d’origine (EXIF, éventuel polyglotte) ; le chemin Next/Sharp ré-encode, lui                                                                                                                                                                    | Ajouter le ré-encodage Sharp (ou supprimer ce chemin au profit du pipeline Next) ; le CDN porte désormais `nosniff` + CSP sandbox (SEC-13).                                       |
+| Domaine personnalisé sans preuve DNS                              | Basse                    | `Publisher.customDomain` est unique, les hôtes plateforme/IP sont refusés et le HTTPS est désormais obligatoire : Caddy n’émet le cert on-demand qu’après l’accord de `/internal/tls-ask`, et ACME exige que le DNS pointe vers le serveur. Reste le squatting avant que la victime ne pointe son DNS. | Ajouter une table `PublisherDomain` (jeton TXT, statut pending/verified) pour prouver la propriété avant même le premier pointage DNS.                                            |
+| Step-up MFA en observation par défaut                             | Moyenne                  | Le flag `authz-enforce` vaut `false` au démarrage : une preuve MFA insuffisante est journalisée, pas refusée ; les refus de ressource, session et suspension restent bloquants                                                                                                                         | Armer `authz-enforce` après inventaire des comptes ; ne jamais réintroduire l’observation sur les refus de ressource.                                                             |
+| Jeton SSO encore présent dans l’URL de redirection                | Moyenne                  | Le flux SSO place `sso_token` en query ; Caddy et les logs Go le masquent, et la réponse est `no-store`/`no-referrer`, mais l’URL peut subsister dans l’historique du navigateur ou un module complémentaire.                                                                                          | Évoluer vers un code d’échange à usage unique (POST) ; en attendant, limiter la durée de vie (60 s) et ne jamais journaliser l’URL brute.                                         |
+| PII dans les logs applicatifs                                     | Basse                    | Les writers stdlib et `slog` rédigent emails, jetons et query sensibles ; les logs de fournisseurs (Sentry, reverse proxy amont) restent hors dépôt.                                                                                                                                                   | Vérifier les rétentions et les scrubbers des fournisseurs ; ne pas réintroduire de `fmt.Printf` métier avec une PII.                                                              |
 
 ### 8.1 Secrets historiques — action requise avant de déclarer la passe close
 
@@ -490,6 +568,33 @@ Ordre de remédiation (la rotation d’abord, la réécriture ensuite) :
 Le garde `pnpm guard:secrets` couvre les fichiers **actuellement suivis** et
 les motifs à haute confiance (dont les clés API hexadécimales). Il ne remplace
 pas le scan d’histoire : lancer `gitleaks` avant chaque release.
+
+### 8.2 Reste à faire côté utilisateur
+
+Ces points exigent une décision, une autorisation ou un accès qui ne sont pas
+dans le dépôt. Ils ne peuvent pas être clos par du code local :
+
+1. **Révoquer les deux secrets historiques** (Bearer Z.ai et clé MCP 21st.dev)
+   chez leurs fournisseurs, puis vérifier l’absence d’usage anormal. La
+   révocation précède toute réécriture d’histoire.
+2. **Autoriser la réécriture d’histoire et le force-push** (`git filter-repo`
+   ou BFG) après sauvegarde, puis faire repartir tous les clones d’un nouveau
+   clone. Aucune de ces actions n’a été exécutée dans cette passe.
+3. **Armer `authz-enforce`** après inventaire des comptes : aujourd’hui le
+   step-up MFA est en observation ; les refus de ressource, session et
+   suspension restent bloquants.
+4. **Vérifier sur le VPS** le `Caddyfile` réellement chargé, les certificats
+   Let’s Encrypt, la redaction des logs en runtime et la rétention ; le fichier
+   du dépôt passe `caddy adapt`, mais le runtime n’est pas testé ici.
+5. **Configurer Supabase** : MFA, politique de mot de passe, rotation des clés,
+   restriction réseau de PostgreSQL/Redis, `SUPABASE_AUTH_URL` exacte (l’`iss`
+   en dépend) et `SSO_JWT_SECRET` ≥ 32 caractères.
+6. **Décider du push, du build et du déploiement** : cette passe reste en
+   commits locaux. Aucun push, aucune image publiée, aucun déploiement.
+7. **Signature OTA / stores mobiles** : clés Expo/EAS, comptes Apple/Google et
+   signature de code ; sans eux, le durcissement mobile n’est pas distribuable.
+8. **Test d’intrusion externe et revue tierce** : un audit interne ne remplace
+   pas une revue adversariale indépendante.
 
 ## 9. Hypothèses d’infrastructure
 
@@ -566,6 +671,9 @@ manuelle des risques résiduels à chaque trimestre.
 | En-têtes / CORS | `apps/api/internal/middleware/middleware.go`                               |
 | Next / CSP      | `apps/*/next.config.ts`, `apps/*/src/middleware.ts`                        |
 | Multi-tenant    | `apps/tenants/src/`, `apps/api/internal/modules/creator/`                  |
+| Mobile          | `apps/mobile/src/lib/secure-storage.ts`, `env.ts`, `api.ts`, `app.json`    |
+| Stage           | `apps/studio/src/features/stage/safe-url.ts`, `@qoe/ui/src/image-utils.ts` |
+| Logs / quotas   | `apps/api/internal/logging/`, `apps/api/internal/middleware/ratelimit.go`  |
 | CI              | `.github/workflows/ci.yml`, `.github/workflows/build-images.yml`           |
 | Dépendances     | `pnpm-workspace.yaml`, `scripts/audit-guard.mjs`                           |
 | Secrets         | `scripts/guard-secrets.mjs`, `.env.example`                                |
@@ -586,17 +694,27 @@ manuelle des risques résiduels à chaque trimestre.
 - [ ] Les fichiers uploadés sont bornés avant et pendant la lecture.
 - [ ] Un rate-limit est branché sur les routes coûteuses ou abusables.
 - [ ] Les événements sensibles sont journalisés sans secret.
+- [ ] Mobile : aucun jeton en clair (SecureStore), URL HTTPS validée, pas de
+      WebView ni de deep link porteur de jeton.
+- [ ] Stage : toute URL de navigation/image passe par `safe-url` /
+      `safeImageSrc` ; `javascript:` et `data:` sont refusés.
 - [ ] Un test de non-régression couvre le refus, pas seulement le succès.
 - [ ] `pnpm guard:secrets`, `pnpm audit:guard` et les tests ciblés passent.
 
 ## 14. Limites de cette passe
 
-- Le mobile et Stage n’ont pas été audités en profondeur (pause explicite).
+- Mobile et Stage ont été lus et corrigés, mais **aucun build iOS/Android**,
+  aucun test sur appareil réel et aucun parcours e2e navigateur du Stage n’a
+  été exécuté ici. Les tests sont unitaires (Vitest/Go) et les typechecks.
 - La configuration réelle du VPS, de Caddy (runtime/certificats), de Supabase
   et des fournisseurs n’est pas dans le dépôt ; les hypothèses du § 9 doivent
-  être vérifiées. Le `Caddyfile` est, lui, versionné et validé syntaxiquement.
+  être vérifiées. Le `Caddyfile` est, lui, versionné et validé syntaxiquement
+  (`caddy adapt`), pas déployé.
 - La CSP reste en report-only ; elle n’est pas une barrière active.
-- Le rate-limit Redis reste fail-open pour la disponibilité.
+- Le rate-limit Redis n’est plus fail-open : le repli local est dégradé et
+  par processus, pas un limiteur distribué.
+- Le mobile ne fait ni certificate pinning, ni attestation d’intégrité, ni
+  détection de root/jailbreak ; ces contrôles dépendent de l’OS et des stores.
 - Aucun test de pénétration externe, aucune revue de code par un tiers, aucun
   fuzzing continu n’a été réalisé dans cette passe.
 - Un audit ne prouve pas l’absence de faille. La sécurité est un processus :
