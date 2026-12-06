@@ -3,6 +3,8 @@
 > **Statut** : document de travail permanent, mis à jour à chaque durcissement.
 > **Dernière passe** : 2026-12-06 (mobile, Stage/back-office, `iss` JWT,
 > rate-limit Redis, rédaction des journaux).
+> **Vérification finale** : 2026-12-06 sur le commit de code `d6756a587` ;
+> toutes les commandes du § 6 sont vertes, sans skip ni garde désactivé.
 > **Périmètre** : tout le dépôt, **y compris** `apps/mobile/**` et
 > `apps/studio/src/features/stage/**`, audités et corrigés dans cette passe.
 
@@ -420,7 +422,7 @@ pnpm audit --prod --audit-level high        # attendu : 0 critique, 1 high dev-o
 pnpm audit:guard                            # attendu : aucune NOUVELLE vulnérabilité high/critical
 
 # Secrets
-pnpm guard:secrets                          # attendu : 0 secret sur 3 474 fichiers suivis
+pnpm guard:secrets                          # attendu : 0 secret sur 3 485 fichiers suivis
 
 # Go
 cd apps/api
@@ -442,36 +444,43 @@ Résultats de la passe :
 - `pnpm audit --prod --audit-level high` : **21 vulnérabilités, 0 critique,
   1 high** (zod, outillage Expo/eslint — voir § 8), 18 moderate, 2 low ;
   code de sortie 1 attendu, `audit:guard` reste vert.
-- `go vet ./...` : exit 0.
+- `go vet ./...` : exit 0 (2026-12-06 04:59:12 → 04:59:13 CET).
 - `go test -p 1 -count=1 ./internal/middleware ./internal/logging ./internal/secguard ./cmd/server` : exit 0.
 - `golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...` : `No vulnerabilities found.`
-- `vitest` ciblés : mobile 206/206, `@qoe/supabase` 73/73, UI 24/24,
-  Stage 7/7 ; typechecks mobile, UI, supabase, core, tenants et studio : 0.
+  (2026-12-06 04:59:22 → 04:59:24 CET).
+- `vitest` ciblés, sur l’arbre final : mobile 206/206 (22 fichiers, 05:04:38 →
+  05:04:41), `@qoe/supabase` 73/73 (6 fichiers, 05:04:41 → 05:04:43), UI
+  747/747 (118 fichiers, 05:04:43 → 05:05:41), studio 686/686 (103 fichiers,
+  dont Stage, 05:05:41 → 05:06:36) ; typechecks mobile, UI, supabase, core,
+  tenants et studio : 0.
 - `expo config --type public` : exit 0 ; ATS strict et mises à jour HTTPS
   présents dans la configuration résolue.
-- `node scripts/guard-secrets.mjs` : exit 0, 3 485 fichiers suivis.
+- `pnpm guard:secrets` : exit 0, 3 485 fichiers suivis (05:11:42 → 05:12:06).
 - `pnpm audit:guard` : exit 0 ; 1 avis high/critical trié (zod outillage).
 - `pnpm verify` : exit 0, 75 tâches (lint, typecheck, tests, scripts, UI audit,
-  catalogue, guard:secrets).
+  catalogue, guard:secrets), 2026-12-06 04:46:19 → 04:46:35 CET.
 - `pnpm format:check` : exit 0.
 - `caddy fmt` + `caddy adapt` : exit 0 ; `caddy validate` local échoue
   uniquement sur le certificat `/etc/letsencrypt/...` absent du poste, pas sur
   la syntaxe. Les avertissements `header_up X-Forwarded-*` sont préexistants.
 
 - `go test -p 1 -count=1 ./...` : **exit 0** sur toute la suite (PostgreSQL
-  local, 03:48), y compris `middleware`, `logging`, `secguard`, `cmd/server`
-  et les modules métier. Aucun test désactivé ou skippé pour cette passe.
+  local, 04:59:32 → 05:04:11 CET), y compris `middleware`, `logging`,
+  `secguard`, `cmd/server`, `media` et les modules métier. Aucun test
+  désactivé ou skippé pour cette passe.
 
 `pnpm verify` (exit 0) inclut lint, typecheck, tests, scripts, audit UI,
 catalogue et `guard:secrets`. Les résultats ci-dessus sont ceux de la passe du
 2026-12-06 ; ils doivent être recollés après tout changement.
 
-Note d’exécution : les deux derniers commits ne touchent que des tests
-(portabilité des dossiers natifs générés, timeout du scan i18n sur IO lente).
-Une relance lourde finale a été bloquée par l’IO du poste (`fileproviderd` et
-`fseventsd` à ~100 %), pas par une assertion : les tests mobiles complets
-(206/206), les typechecks et les suites ciblées passent. Ne pas interpréter
-cette note comme un feu vert pour un déploiement.
+Note d’exécution : les timeouts observés avant cette passe venaient de fichiers
+du dépôt restés en mode cloud `dataless` (chaque lecture déclenchait un
+téléchargement de plusieurs secondes, et `go:embed` voyait les octets changer
+pendant la lecture). Les fichiers suivis et les assets de seed ont été
+matérialisés localement ; les commandes ci-dessus ont ensuite été relancées
+sans skip ni garde désactivé. Le seul échec transitoire de `go vet`
+(`file changed between reads`) a disparu une fois les assets stables, sans
+modification du code Go.
 
 ## 7. Scénarios d’attaque et réponse
 
