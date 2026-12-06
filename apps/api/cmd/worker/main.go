@@ -17,6 +17,7 @@ import (
 	"github.com/qoefi/api/internal/config"
 	"github.com/qoefi/api/internal/dbpool"
 	"github.com/qoefi/api/internal/flags"
+	"github.com/qoefi/api/internal/logging"
 	"github.com/qoefi/api/internal/modules/admin"
 	"github.com/qoefi/api/internal/modules/imports"
 	"github.com/qoefi/api/internal/modules/legal"
@@ -30,6 +31,9 @@ import (
 func main() {
 	_ = godotenv.Load("../../../.env")
 	_ = godotenv.Load()
+	// `log` stdlib est utilisé par les workers : sans writer rédigé, les emails
+	// et jetons passés en query y seraient écrits en clair.
+	logging.InitDefault()
 
 	cfg := config.Load()
 	// Même fail-fast que l'API : un worker qui envoie des e-mails sans secret

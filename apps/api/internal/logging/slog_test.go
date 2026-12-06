@@ -33,7 +33,22 @@ func TestRedactString(t *testing.T) {
 		{
 			name: "email",
 			in:   "user alice.dupont@example.com logged in",
-			want: "user a***@example.com logged in",
+			want: "user [REDACTED_EMAIL] logged in",
+		},
+		{
+			name: "email et jeton en query",
+			in:   "GET /auth/callback?sso_token=abc.def&email=alice%40example.com&state=ok",
+			want: "GET /auth/callback?sso_token=[REDACTED]&email=[REDACTED]&state=ok",
+		},
+		{
+			name: "fragment OTP",
+			in:   "redirect /login#otp=123456&state=ok",
+			want: "redirect /login#otp=[REDACTED]&state=ok",
+		},
+		{
+			name: "identifiants dans une URL",
+			in:   "proxy https://user:mot-de-passe@auth.qoe.fi/auth/v1",
+			want: "proxy https://[REDACTED]@auth.qoe.fi/auth/v1",
 		},
 		{
 			name: "bearer token",
@@ -93,7 +108,7 @@ func TestNewLogger_JSONAndRedaction(t *testing.T) {
 		t.Fatalf("JSON invalide: %v (raw=%s)", err, buf.String())
 	}
 
-	if msg, _ := entry["msg"].(string); msg != "auth attempt for b***@qoefi.io with qoe_live_[REDACTED]" {
+	if msg, _ := entry["msg"].(string); msg != "auth attempt for [REDACTED_EMAIL] with qoe_live_[REDACTED]" {
 		t.Fatalf("msg inattendu: %q", msg)
 	}
 
@@ -107,8 +122,40 @@ func TestNewLogger_JSONAndRedaction(t *testing.T) {
 	if v, _ := entry["header"].(string); v != "Bearer [REDACTED]" {
 		t.Errorf("header = %q, attendu Bearer [REDACTED]", v)
 	}
-	if v, _ := entry["err"].(string); v != "failed for a***@example.com" {
-		t.Errorf("err = %q, attendu failed for a***@example.com", v)
+	if v, _ := entry["err"].(string); v != "failed for [REDACTED_EMAIL]" {
+		t.Errorf("err = %q, attendu failed for [REDACTED_EMAIL]", v)
+	}
+}
+
+func TestNewLogger_RedactsTokenKeysVariants(t *testing.T) {
+	var buf bytes.Buffer
+	logger := NewLogger(&buf, slog.LevelInfo, true)
+	logger.Info("session", "access_token", "secret-a", "refresh-token", "secret-b", "x-api-key", "secret-c")
+	var entry map[string]any
+	if err := json.Unmarshal(buf.Bytes(), &entry); err != nil {
+		t.Fatalf("JSON invalide: %v", err)
+	}
+	for _, key := range []string{"access_token", "refresh-token", "x-api-key"} {
+		if got, _ := entry[key].(string); got != "[REDACTED]" {
+			t.Errorf("%s = %q, attendu [REDACTED]", key, got)
+		}
+	}
+}
+
+func TestRedactingWriter_StdlibLog(t *testing.T) {
+	var buf bytes.Buffer
+	w := NewRedactingWriter(&buf)
+	in := "user bob@example.com token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig\n"
+	n, err := w.Write([]byte(in))
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if n != len(in) {
+		t.Fatalf("n = %d, attendu %d", n, len(in))
+	}
+	out := buf.String()
+	if strings.Contains(out, "bob@example.com") || strings.Contains(out, "eyJhbGci") {
+		t.Fatalf("sortie non rédigée: %q", out)
 	}
 }
 
