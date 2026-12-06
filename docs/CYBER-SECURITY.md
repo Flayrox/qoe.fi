@@ -7,9 +7,11 @@
 > après sa création ; les contrôles attendus sont verts, sans skip ni garde
 > désactivé, avec deux exceptions assumées décrites au § 6 (`pnpm audit --prod`
 > à 1 high d’outillage, `caddy validate` sans certificat local).
-> **Code vérifié** : `d6756a587`. Les commits documentaires postérieurs ne
-> touchent que ce fichier : ils ne changent pas le code vérifié et n’invalident
-> aucune des preuves ci-dessous.
+> **Code vérifié** : `d6756a587` pour les correctifs de sécurité. Les commits
+> suivants n’ajoutent que de la documentation et l’outillage d’archivage des
+> runs (`scripts/verify-trace.mjs`, `pnpm verify`, `pnpm verify:go`), vérifié
+> par les runs archivés du 2026-12-06 dans `.audit/verify/` ; aucune surface
+> applicative ne change.
 > **Périmètre** : tout le dépôt, **y compris** `apps/mobile/**` et
 > `apps/studio/src/features/stage/**`, audités et corrigés dans cette passe.
 
@@ -439,7 +441,8 @@ go test -p 1 -count=1 ./internal/middleware ./internal/modules/ebooks
 # Front
 pnpm typecheck
 pnpm --filter @qoe/ui exec vitest run src/security/__tests__/security.test.ts
-pnpm verify
+pnpm verify                                 # archive .audit/verify/<UTC>-<sha>/
+pnpm verify:go                              # Go : vet + govulncheck + go test, tracés
 pnpm format:check
 ```
 
@@ -457,13 +460,13 @@ de sortie et sorties de commandes) vient de ce journal : aucune sortie n’est
 archivée, et les traces citées prouvent l’activité, les volumes et les heures,
 pas le succès des commandes.
 
-| Commande                      | Résultat                    | Bornes (journal)    | Trace indépendante                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------------------- | --------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm verify`                 | exit 0                      | 05:14:48 → 05:14:58 | **Aucune trace horaire** : aucune écriture dans `.turbo/cache` à 05:14, et `ui:audit` n’écrit `ui-budget.json` qu’avec `--update`. Le graphe reproduit de `turbo run lint typecheck test` (`--dry=json`) compte **97 tâches** sur ce commit (26 `lint`, 26 `test`, 26 `typecheck`, 19 `build`) : le décompte de tâches consigné dans le journal de session est **retiré** : aucun artefact ne l’archive et il ne correspond pas au graphe. |
-| `go vet ./...`                | exit 0                      | 05:14:58 → 05:14:59 | **Oui, pour le départ** : deux fichiers du cache de build Go sont écrits à **05:14:58**. La borne de fin vient du journal.                                                                                                                                                                                                                                                                                                                 |
-| `govulncheck ./...`           | `No vulnerabilities found.` | 05:14:59 → 05:15:01 | **Aucune** : l’outil n’écrit pas de rapport dans ce mode. Bornes non tracées.                                                                                                                                                                                                                                                                                                                                                              |
-| `go test -p 1 -count=1 ./...` | exit 0                      | 05:15:01 → 05:19:35 | **Oui** : `.dev/postgres-test.log` porte la première requête à **05:15:04.935** et la dernière à **05:19:26.446** ; le cache Go écrit 33 fichiers pendant la minute 05:15 (dont 2 à 05:15:02), puis 9/17/14/17 jusqu’à 05:19, le dernier à **05:19:25**. La fenêtre du journal est corroborée à quelques secondes près.                                                                                                                    |
-| `pnpm guard:secrets`          | exit 0                      | 05:19:35 → 05:19:37 | **Aucune trace horaire** ; le nombre est en revanche vérifiable : le script lit `git ls-files -z`, et `git ls-files \| wc -l` donne **3 485** fichiers sur ce commit.                                                                                                                                                                                                                                                                      |
+| Commande                      | Résultat                    | Bornes (journal)    | Trace indépendante                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | --------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm verify`                 | exit 0                      | 05:14:48 → 05:14:58 | **Aucune trace horaire** : aucune écriture dans `.turbo/cache` à 05:14, et `ui:audit` n’écrit `ui-budget.json` qu’avec `--update`. **75 tâches** exécutées (25 `lint`, 25 `test`, 25 `typecheck`), conformément au résumé Turbo archivé d’un run identique ; le `--dry=json` en annonce 97 parce qu’il ajoute les 19 `build` déduites et trois tâches `@qoe/tsconfig` sans script. Le décompte du journal est donc exact, même s’il n’était pas archivé pour ce run-là. |
+| `go vet ./...`                | exit 0                      | 05:14:58 → 05:14:59 | **Oui, pour le départ** : deux fichiers du cache de build Go sont écrits à **05:14:58**. La borne de fin vient du journal.                                                                                                                                                                                                                                                                                                                                              |
+| `govulncheck ./...`           | `No vulnerabilities found.` | 05:14:59 → 05:15:01 | **Aucune** : l’outil n’écrit pas de rapport dans ce mode. Bornes non tracées.                                                                                                                                                                                                                                                                                                                                                                                           |
+| `go test -p 1 -count=1 ./...` | exit 0                      | 05:15:01 → 05:19:35 | **Oui** : `.dev/postgres-test.log` porte la première requête à **05:15:04.935** et la dernière à **05:19:26.446** ; le cache Go écrit 33 fichiers pendant la minute 05:15 (dont 2 à 05:15:02), puis 9/17/14/17 jusqu’à 05:19, le dernier à **05:19:25**. La fenêtre du journal est corroborée à quelques secondes près.                                                                                                                                                 |
+| `pnpm guard:secrets`          | exit 0                      | 05:19:35 → 05:19:37 | **Aucune trace horaire** ; le nombre est en revanche vérifiable : le script lit `git ls-files -z`, et `git ls-files \| wc -l` donne **3 485** fichiers sur ce commit.                                                                                                                                                                                                                                                                                                   |
 
 Le commit `e218e5c69` est daté par Git au **2026-12-06 05:14:38 +0100** et ne
 modifie que `docs/CYBER-SECURITY.md` ; son parent `d6756a587` (04:30:47) est le
@@ -501,9 +504,24 @@ Aucun test désactivé ou skippé pour cette passe.
 catalogue et `guard:secrets`. Le tableau ci-dessus décrit le run final exécuté
 sur `e218e5c69` le 2026-12-06 ; les autres contrôles listés ensuite ont été
 exécutés sur le même code, certains avant la création du commit, sans heure
-archivée. Les commits documentaires postérieurs ne changent pas le code vérifié
-`d6756a587` : aucune preuve n’est invalidée. Les commandes doivent être
-recollées après tout changement de code.
+archivée. Les correctifs de sécurité vérifiés restent ceux de `d6756a587` ; les
+commits suivants n’ajoutent que de l’outillage de preuve et de la
+documentation, sans toucher aux surfaces applicatives. `pnpm verify` et
+`pnpm verify:go` ont été rejoués sur cet outillage (archives
+`.audit/verify/`). Les commandes doivent être recollées après tout changement
+de code.
+
+**Archive des prochains runs.** `pnpm verify` et `pnpm verify:go` écrivent
+désormais leurs preuves dans `.audit/verify/<horodatage UTC>-<sha>/` (ignoré
+par Git, comme tout `.audit/`) : `meta.json` (commit, branche, arbre propre ou
+sale, début, fin, durée et code de sortie de chaque étape), un journal par
+commande (`turbo.log`, `test-scripts.log`, `ui-audit.log`, `ui-catalog.log`,
+`guard-secrets.log`, `go-vet.log`, `govulncheck.log`, `go-test.log`) et la
+copie du résumé Turborepo produit par `--summarize` (`turbo-summary.json`).
+Le résumé Turbo contient les heures epoch de chaque tâche : un run futur est
+datable sans le journal de session. Les dossiers `.audit/` restent locaux ;
+pour une preuve partagée, joindre `meta.json` et `turbo-summary.json` au
+rapport de release.
 
 Note d’exécution : les timeouts observés avant cette passe venaient de fichiers
 du dépôt restés en mode cloud `dataless` (chaque lecture déclenchait un

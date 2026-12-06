@@ -4,7 +4,8 @@
   "private": true,
   "description": "qoe.fi monorepo — Turborepo + pnpm + Next.js (tenants, core, hi, studio, admin) + Go (api, worker asynq)",
   "scripts": {
-    "verify": "turbo run lint typecheck test && pnpm test:scripts && pnpm ui:audit && pnpm ui:catalog --check && pnpm guard:secrets",
+    "verify": "node scripts/verify-trace.mjs",
+    "verify:go": "node scripts/verify-trace.mjs go",
     "test": "turbo run test --concurrency=4",
     "test:scripts": "node --test scripts/lib/*.test.mjs",
     "test:api": "bash scripts/test-api.sh",
