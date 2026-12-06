@@ -448,7 +448,7 @@ Résultats de la passe :
   Stage 7/7 ; typechecks mobile, UI, supabase, core, tenants et studio : 0.
 - `expo config --type public` : exit 0 ; ATS strict et mises à jour HTTPS
   présents dans la configuration résolue.
-- `node scripts/guard-secrets.mjs` : exit 0, 3 480 fichiers suivis.
+- `node scripts/guard-secrets.mjs` : exit 0, 3 485 fichiers suivis.
 - `pnpm audit:guard` : exit 0 ; 1 avis high/critical trié (zod outillage).
 - `pnpm verify` : exit 0, 75 tâches (lint, typecheck, tests, scripts, UI audit,
   catalogue, guard:secrets).
