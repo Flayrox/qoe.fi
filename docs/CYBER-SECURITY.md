@@ -466,6 +466,13 @@ Résultats de la passe :
 catalogue et `guard:secrets`. Les résultats ci-dessus sont ceux de la passe du
 2026-12-06 ; ils doivent être recollés après tout changement.
 
+Note d’exécution : les deux derniers commits ne touchent que des tests
+(portabilité des dossiers natifs générés, timeout du scan i18n sur IO lente).
+Une relance lourde finale a été bloquée par l’IO du poste (`fileproviderd` et
+`fseventsd` à ~100 %), pas par une assertion : les tests mobiles complets
+(206/206), les typechecks et les suites ciblées passent. Ne pas interpréter
+cette note comme un feu vert pour un déploiement.
+
 ## 7. Scénarios d’attaque et réponse
 
 ### 7.1 IDOR sur une ressource média
