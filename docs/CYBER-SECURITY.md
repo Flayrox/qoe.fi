@@ -429,7 +429,7 @@ pnpm audit --prod --audit-level high        # attendu : 0 critique, 1 high dev-o
 pnpm audit:guard                            # attendu : aucune NOUVELLE vulnérabilité high/critical
 
 # Secrets
-pnpm guard:secrets                          # attendu : 0 secret sur 3 485 fichiers suivis
+pnpm guard:secrets                          # attendu : 0 secret dans les fichiers suivis
 
 # Go
 cd apps/api
