@@ -20,6 +20,12 @@ import { Platform } from 'react-native';
 const META_PREFIX = 'qoe.secure.v1:';
 const CHUNK_SIZE = 1800;
 const MAX_CHUNKS = 128;
+
+// Les jetons ne doivent pas migrer vers un autre appareil via une sauvegarde
+// Keychain/iTunes : seul l'appareil qui s'est authentifié peut les relire.
+const SECURE_OPTIONS = {
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+};
 // Une génération rend les écritures concurrentes sûres : l'ancien pointeur
 // continue de lire ses anciens morceaux jusqu'au basculement du pointeur.
 const GENERATION_RE = /^[a-z0-9]{6,32}$/;
@@ -113,9 +119,13 @@ async function writeSecure(key: string, value: string): Promise<void> {
 
   const generation = newGeneration();
   for (let index = 0; index < chunks.length; index++) {
-    await SecureStore.setItemAsync(chunkKey(key, generation, index), chunks[index]);
+    await SecureStore.setItemAsync(chunkKey(key, generation, index), chunks[index], SECURE_OPTIONS);
   }
-  await SecureStore.setItemAsync(key, `${META_PREFIX}${generation}:${chunks.length}`);
+  await SecureStore.setItemAsync(
+    key,
+    `${META_PREFIX}${generation}:${chunks.length}`,
+    SECURE_OPTIONS
+  );
 
   if (previous) {
     for (let index = 0; index < previous.chunks; index++) {

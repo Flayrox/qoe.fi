@@ -3,14 +3,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   secureMap: new Map<string, string>(),
   legacyMap: new Map<string, string>(),
+  secureOptions: [] as unknown[],
   secureAvailable: true,
   platformOS: 'ios' as 'ios' | 'android' | 'web',
 }));
 
 vi.mock('expo-secure-store', () => ({
   isAvailableAsync: vi.fn(async () => mocks.secureAvailable),
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 4,
   getItemAsync: vi.fn(async (key: string) => mocks.secureMap.get(key) ?? null),
-  setItemAsync: vi.fn(async (key: string, value: string) => {
+  setItemAsync: vi.fn(async (key: string, value: string, options?: unknown) => {
+    mocks.secureOptions.push(options);
     mocks.secureMap.set(key, value);
   }),
   deleteItemAsync: vi.fn(async (key: string) => {
@@ -47,6 +50,7 @@ describe('secure-storage mobile', () => {
   beforeEach(() => {
     mocks.secureMap.clear();
     mocks.legacyMap.clear();
+    mocks.secureOptions.length = 0;
     mocks.secureAvailable = true;
     mocks.platformOS = 'ios';
     vi.clearAllMocks();
@@ -69,6 +73,11 @@ describe('secure-storage mobile', () => {
     const meta = mocks.secureMap.get('sb-qoe-auth-token');
     expect(meta?.startsWith('qoe.secure.v1:')).toBe(true);
     expect(mocks.legacyMap.size).toBe(0);
+    expect(
+      mocks.secureOptions.every(
+        (options) => (options as { keychainAccessible?: number }).keychainAccessible === 4
+      )
+    ).toBe(true);
   });
 
   it('migre un jeton AsyncStorage vers SecureStore puis efface l’ancien', async () => {
