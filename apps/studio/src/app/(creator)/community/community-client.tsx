@@ -139,8 +139,9 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
                 <Button
                   variant="ghost"
                   size="auto"
+                  spacing="md"
                   onClick={() => setSelectedId(article.id)}
-                  className={`flex w-full! justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors ${
+                  className={`flex w-full! justify-between rounded-xl py-2 text-left transition-colors ${
                     active
                       ? 'bg-muted font-semibold text-foreground'
                       : 'text-muted-foreground hover:bg-muted/60'

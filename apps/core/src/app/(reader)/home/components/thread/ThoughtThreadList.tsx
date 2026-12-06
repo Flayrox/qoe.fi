@@ -65,9 +65,10 @@ export function ThoughtThreadList({ children }: ThoughtThreadListProps) {
           <Button
             variant="ghost"
             size="auto"
+            spacing="md"
             block
             onClick={() => setShowAllReplies(true)}
-            className="gap-2 rounded-xl border border-border/40 bg-card/60 px-3 py-2 font-semibold! text-brand shadow-2xs transition-all hover:bg-muted/40 justify-normal "
+            className="rounded-xl border border-border/40 bg-card/60 py-2 font-semibold! text-brand shadow-2xs transition-all hover:bg-muted/40 justify-normal"
           >
             <MessageSquare />
             <span>
@@ -86,10 +87,11 @@ export function ThoughtThreadList({ children }: ThoughtThreadListProps) {
           <Button
             variant="ghost"
             size="auto"
+            spacing="md"
             block
             onClick={loadMoreReplies}
             loading={repliesLoadingMore}
-            className="gap-2 rounded-xl border border-border/40 bg-card/60 px-3 py-2 font-semibold! text-brand shadow-2xs transition-all hover:bg-muted/40 justify-normal "
+            className="rounded-xl border border-border/40 bg-card/60 py-2 font-semibold! text-brand shadow-2xs transition-all hover:bg-muted/40 justify-normal"
           >
             {!repliesLoadingMore && <CornerDownRight />}
             <span>

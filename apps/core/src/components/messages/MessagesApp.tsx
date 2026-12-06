@@ -302,8 +302,9 @@ export function MessagesApp() {
           variant="soft"
           tone="brand"
           size="auto"
+          spacing="lg"
           onClick={() => setComposing((v) => !v)}
-          className="items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs! font-semibold! leading-[16px]! justify-normal"
+          className="items-center rounded-xl py-2 text-xs! font-semibold! leading-[16px]! justify-normal"
         >
           <PenLine className="w-3.5! h-3.5!" />
           {t`Nouveau message`}

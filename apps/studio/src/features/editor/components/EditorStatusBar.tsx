@@ -165,9 +165,10 @@ export function EditorStatusBar({
           <Button
             variant="ghost"
             size="auto"
+            spacing="xs"
             onMouseDown={(event) => event.preventDefault()}
             onClick={onFixAltMissing}
-            className="items-center gap-1.5 rounded-md border border-highlight/25 bg-highlight/10 px-2 py-1 font-semibold! text-highlight hover:bg-highlight/15 justify-normal"
+            className="items-center rounded-md border border-highlight/25 bg-highlight/10 py-1 font-semibold! text-highlight hover:bg-highlight/15 justify-normal"
           >
             <ImageOff className="h-3! w-3! shrink-0" aria-hidden="true" />
             {stats.altMissing} {stats.altMissing === 1 ? t`image sans alt` : t`images sans alt`}
@@ -180,9 +181,10 @@ export function EditorStatusBar({
             <Button
               variant="outline"
               size="auto"
+              spacing="xs"
               onMouseDown={(event) => event.preventDefault()}
               onClick={onOpenPreflight}
-              className="items-center gap-1.5 rounded-md border-border/50 bg-background/60 px-2 py-1 font-semibold! text-foreground hover:bg-muted/60 justify-normal"
+              className="items-center rounded-md border-border/50 bg-background/60 py-1 font-semibold! text-foreground hover:bg-muted/60 justify-normal"
             >
               <ShieldCheck className="h-3! w-3!" aria-hidden="true" />
               {t`Prêt à publier`}

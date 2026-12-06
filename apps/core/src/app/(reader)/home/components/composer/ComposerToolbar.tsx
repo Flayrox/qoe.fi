@@ -153,13 +153,14 @@ export function ComposerToolbar({
             </div>
             <Button
               size="auto"
+              spacing="sm"
               variant="ghost"
               onClick={() => {
                 onReplyRestrictionChange('everyone');
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center cursor-pointer hover:bg-transparent',
                 replyRestriction === 'everyone'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -170,13 +171,14 @@ export function ComposerToolbar({
             </Button>
             <Button
               size="auto"
+              spacing="sm"
               variant="ghost"
               onClick={() => {
                 onReplyRestrictionChange('subscribers');
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center cursor-pointer hover:bg-transparent',
                 replyRestriction === 'subscribers'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -187,13 +189,14 @@ export function ComposerToolbar({
             </Button>
             <Button
               size="auto"
+              spacing="sm"
               variant="ghost"
               onClick={() => {
                 onReplyRestrictionChange('following');
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center cursor-pointer hover:bg-transparent',
                 replyRestriction === 'following'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -204,13 +207,14 @@ export function ComposerToolbar({
             </Button>
             <Button
               size="auto"
+              spacing="sm"
               variant="ghost"
               onClick={() => {
                 onReplyRestrictionChange('mentioned');
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start px-2.5 py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center gap-2 cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px]! transition-colors flex items-center cursor-pointer hover:bg-transparent',
                 replyRestriction === 'mentioned'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'

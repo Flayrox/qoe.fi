@@ -2128,6 +2128,7 @@ export function Editor({
               <Button
                 type="button"
                 size="auto"
+                spacing="xs"
                 variant="outline"
                 disabled={revisionPending}
                 onClick={async () => {
@@ -2142,7 +2143,7 @@ export function Editor({
                     toast.error(res.error.message);
                   }
                 }}
-                className="px-2 shrink-0 gap-1.5 justify-normal"
+                className="shrink-0 justify-normal"
               >
                 <Send className="w-3! h-3!" />
                 {revisionPending ? t`Envoi...` : t`Proposer cette révision au média`}

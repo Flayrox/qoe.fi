@@ -77,9 +77,10 @@ export function DraftsSheet({
               <div className="flex justify-between items-center pt-2.5 border-t border-primary/10">
                 <Button
                   size="auto"
+                  spacing="xs"
                   variant="ghost"
                   onClick={onClearLocalThreadDraft}
-                  className="gap-1.5 text-[10px]! font-semibold text-muted-foreground hover:text-destructive-text hover:bg-destructive/10 px-2 py-1 rounded-[var(--radius-button)] transition-colors cursor-pointer"
+                  className="text-[10px]! font-semibold text-muted-foreground hover:text-destructive-text hover:bg-destructive/10 py-1 rounded-[var(--radius-button)] transition-colors cursor-pointer"
                 >
                   {t`Effacer`}
                 </Button>

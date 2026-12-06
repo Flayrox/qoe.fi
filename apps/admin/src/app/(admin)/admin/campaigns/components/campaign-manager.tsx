@@ -271,10 +271,11 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
                       key={step.action}
                       variant="outline"
                       size="auto"
+                      spacing="md"
                       disabled={running}
                       onClick={() => transition(campaign, step.action)}
                       data-testid={`campaign-${step.action}-${campaign.id}`}
-                      className="gap-1 rounded-lg px-3 py-1.5 text-[11px]! font-bold! justify-normal inline-block"
+                      className="rounded-lg py-1.5 text-[11px]! font-bold! justify-normal inline-block"
                     >
                       {step.label}
                     </Button>

@@ -84,7 +84,8 @@ export function ComplianceLifecycle({
               type="submit"
               variant="outline"
               size="auto"
-              className="gap-1 rounded-xl px-3 py-1.5 text-[11px]! font-semibold! text-foreground hover:bg-muted justify-normal inline-block"
+              spacing="md"
+              className="rounded-xl py-1.5 text-[11px]! font-semibold! text-foreground hover:bg-muted justify-normal inline-block"
             >
               Lancer le cycle maintenant
             </Button>

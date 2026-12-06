@@ -177,8 +177,9 @@ export function SearchResultsView({
         <Button
           variant="ghost"
           size="auto"
+          spacing="lg"
           onClick={() => setActiveTab('all')}
-          className={`gap-1.5 rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+          className={`rounded-xl py-1.5 text-xs! font-semibold! hover:bg-transparent ${
             activeTab === 'all'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
@@ -189,8 +190,9 @@ export function SearchResultsView({
         <Button
           variant="ghost"
           size="auto"
+          spacing="lg"
           onClick={() => setActiveTab('thoughts')}
-          className={`items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+          className={`items-center rounded-xl py-1.5 text-xs! font-semibold! hover:bg-transparent ${
             activeTab === 'thoughts'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
@@ -202,8 +204,9 @@ export function SearchResultsView({
         <Button
           variant="ghost"
           size="auto"
+          spacing="lg"
           onClick={() => setActiveTab('users')}
-          className={`items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+          className={`items-center rounded-xl py-1.5 text-xs! font-semibold! hover:bg-transparent ${
             activeTab === 'users'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
@@ -215,8 +218,9 @@ export function SearchResultsView({
         <Button
           variant="ghost"
           size="auto"
+          spacing="lg"
           onClick={() => setActiveTab('articles')}
-          className={`items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+          className={`items-center rounded-xl py-1.5 text-xs! font-semibold! hover:bg-transparent ${
             activeTab === 'articles'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
@@ -229,8 +233,9 @@ export function SearchResultsView({
           <Button
             variant="ghost"
             size="auto"
+            spacing="lg"
             onClick={() => setActiveTab('semantic')}
-            className={`items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+            className={`items-center rounded-xl py-1.5 text-xs! font-semibold! hover:bg-transparent ${
               activeTab === 'semantic'
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'

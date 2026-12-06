@@ -41,9 +41,10 @@ export function HeaderClient() {
 
           <Button
             size="auto"
+            spacing="lg"
             variant="ghost"
             onClick={() => setIsOpen(true)}
-            className="gap-1.5 w-48! items-center justify-between rounded-lg border border-transparent bg-muted/50 px-3.5 py-1.5 font-sans text-xs! text-muted-foreground/80 hover:bg-muted hover:text-foreground sm:w-72 md:w-80 leading-[16px]!"
+            className="w-48! items-center justify-between rounded-lg border border-transparent bg-muted/50 py-1.5 font-sans text-xs! text-muted-foreground/80 hover:bg-muted hover:text-foreground sm:w-72 md:w-80 leading-[16px]!"
           >
             <div className="flex items-center gap-2.5">
               <Search

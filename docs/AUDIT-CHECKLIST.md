@@ -60,7 +60,7 @@ le 2026-11-23 ; R49 → L40.
 - tests d'intégration Go (`articles`, `feed`, `notifications`, `adminauthz`, `workers`) : PostgreSQL
   réel requis — `pnpm db:local:start` (cluster sans Docker, `docs/DEVELOPMENT.md`) ou
   `TEST_DATABASE_URL` (`*_test` uniquement) en CI. Aucun skip : base absente = échec actionnable ;
-- UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;
+- UI : **166** contrôles `size="auto"` hors échelle, chacun nommé par motif (F902, arbitrage du 2026-12-06) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 hors échelle, 34 champs, 12 zones de texte ;
 - `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
 - **Note historique** : les journaux de lots antérieurs au 2026-12-06 citent
   `QOE_DB_TESTS_OPTIONAL=1`. Cette échappatoire a été retirée du harnais ; le chemin actuel est
@@ -10458,7 +10458,7 @@ mot masqué 12, check de langue 12 ; « Ajouter » et son champ à 32 px.
 | F899 | **Cause racine de F897** : `getArticleUrl` choisissait l’absolu en lisant `window.location.host` (`getClientHost`), si bien que SSR et hydratation ne calculaient pas la même cible. `getArticleShortUrl` et `getProfileUrl` avaient le même défaut. | Les trois fonctions n’observent plus `window` : l’hôte vient de `options.host`, sinon de l’origine de configuration. `domain-hub` expose `allowWindow: false` pour couper le repli navigateur ; le presse-papier de la bibliothèque passe `absolute: true` et perd son préfixe `https://qoe.fi` codé en dur. | `article-url-ssr` **5/5** (node, window hostile ignoré, absolu identique avec et sans window) ; config **108/108** ; bibliothèque **73/73** ; typechecks config/core/ui 0. |
 | F900 | **Surcharges `!important` sur les primitives** : 79 fichiers neutralisaient à la main la hauteur, le poids et la typographie de `Button`/`Input`/`Textarea` (`h-auto!`, `[font-size:inherit]!`, `leading-[inherit]!`, `[font-weight:inherit]!`) au lieu d’exprimer une densité. | `size="auto"` sur `Button`, `Input` et `Textarea` : ni hauteur, ni padding, ni typographie, ni `nowrap` ; l’écran fournit `px-*`, `text-*` et `gap-*`. Vague 1 : composeur complet + surfaces lecteur (24 fichiers) ; `ui-budget` **79 → 55**. | `button.test.tsx` 28/28 (`auto` ne pose ni `h-control`, ni `type-control`, ni `nowrap`, ni `font-medium`) ; core **449/449** ; typecheck et lint core/ui 0 ; `ui:audit` 55 ; catalogue à jour. |
 | F901 | **Reliquat des surcharges `!important` (vague 2)** : 55 fichiers hors Stage neutralisaient encore les primitives — dont 99 `Input` et 16 `Textarea` dont la hauteur **et le padding** venaient de la densité, et 8 `CheckboxInput` où les jetons n’avaient aucun sens (la case native ne pose ni hauteur ni typographie). Passer à `size="auto"` sans restituer `px-*`/`gap-*` aurait collé le texte au bord. | Migration mécanique des **46 fichiers** hors `features/stage/**` : `size="auto"`, retrait des jetons neutralisés, puis restitution de ce que l’ancienne densité fournissait **sans être neutralisé** — `px-*` du bouton/champ, `px-* py-*` de la zone de texte, `gap-*`, `type-control-*` et `font-medium` seulement quand le jeton `inherit` était absent, `whitespace-nowrap` quand `whitespace-normal!` manquait. Les champs `hidden`/`file`/`sr-only` perdent leurs seuls jetons (aucun rendu à préserver) ; `justify-normal inline-block` disparaît des champs (sans effet sur un `<input>`). **6 contrôles changent de rendu, assumé et nommé.** 4 sites retrouvent la taille/graisse qu’ils déclaraient déjà, qu’un `[font-*:inherit]!` collé à côté neutralisait (l’arbitraire `!important` sort après l’utilitaire dans la feuille, vérifié par compilation) : `WidgetsCMS.tsx:241` (onglets) 16 px/400 → 14 px/600 ; `admin/features/editor/Editor.tsx:367` et `:395` 16 → 12 px ; `:649` 16 → 14 px. Les deux sites conditionnels (`count === 0`, `effectiveFollowing`) avaient perdu, à la première passe, la hauteur, la graisse et le `nowrap` de leur **état actif** : `size` était devenu `auto` alors que la neutralisation, elle, n’était que conditionnelle. La densité complète est désormais portée dans les deux branches : l’état actif est identique à avant ; l’état inactif **gagne** les quatre propriétés que les jetons `!` neutralisaient (hauteur, taille, interligne, graisse) et garde son alignement (`justify-normal inline-block`), son `whitespace-normal`, `opacity-45` pour les puces et le variant/couleurs de « Abonné ». Aucun pixel ne le prouve — l’E2E admin ne compare pas d’image : à confirmer sur une session admin. | `ui-budget` **55 → 9** (ne restent que les 9 fichiers Stage, pause totale) ; 2130 tests / 374 fichiers verts (ui 735, core 449, studio 681, admin 191, hi 21, tenants 53) ; typecheck et lint des 5 apps à 0 ; catalogue à jour. |
-| F902 | **L’espacement des contrôles était recopié au point d’appel** : après `size="auto"`, 140 contrôles reportaient à la main le `gap-*`/`px-*` (et parfois `py-*`) d’une densité — changer l’espacement de `md` dans le contrat ne les touchait plus. | Nouvel axe `spacing` sur `Button`/`Input`/`Textarea` (`CONTROL_SPACING`, `FIELD_SPACING`, `TEXTAREA_SPACING` dans `contract.ts`) : il pose **l’espacement seul**, sans hauteur, typographie ni `nowrap`. 140 sites migrés (70 boutons, 60 champs, 10 zones de texte) — le tuple recopié devient `spacing="…"`, à l’identique. Un test (`primitives/__tests__/spacing.test.tsx`) tient l’égalité des trois échelles à la hauteur/typographie près, et vérifie que `link` ignore `spacing`. Preuve d’équivalence : comparaison jeton par jeton des 279 balises `size="auto"` des 43 fichiers touchés — ensembles de classes et padding/gap effectifs identiques (140 migrées, 0 écart) ; `e2e:visual` 27/27. **Reste hors échelle, nommé** : 202 contrôles `auto` — 64 boutons sans padding horizontal (`p-*` global ou icône), 17 champs, 6 zones de texte, 37 `px-0`, 77 boutons à tuple hybride (`gap-*`/`px-*` de pas différents : arbitrage produit, pas codemod) et 1 zone de texte partielle. Le ratchet `copiedControlSpacing` (`pnpm ui:audit`, plafond 0) interdit la recopie littérale d’un tuple dans un `className` (une indirection, `gap-x-*` ou `size={'auto'}` lui échappent) ; tuples lus depuis `contract.ts`, chiffres mesurés sur les 5 apps, hors Lab. |
+| F902 | **L’espacement des contrôles était recopié au point d’appel** : après `size="auto"`, 140 contrôles reportaient à la main le `gap-*`/`px-*` (et parfois `py-*`) d’une densité — changer l’espacement de `md` dans le contrat ne les touchait plus. | Nouvel axe `spacing` sur `Button`/`Input`/`Textarea` (`CONTROL_SPACING`, `FIELD_SPACING`, `TEXTAREA_SPACING` dans `contract.ts`) : il pose **l’espacement seul**, sans hauteur, typographie ni `nowrap`. 140 sites migrés (70 boutons, 60 champs, 10 zones de texte) — le tuple recopié devient `spacing="…"`, à l’identique. Un test (`primitives/__tests__/spacing.test.tsx`) tient l’égalité des trois échelles à la hauteur/typographie près, et vérifie que `link` ignore `spacing`. Preuve d’équivalence : comparaison jeton par jeton des 279 balises `size="auto"` des 43 fichiers touchés — ensembles de classes et padding/gap effectifs identiques (140 migrées, 0 écart) ; `e2e:visual` 27/27. **Reste hors échelle, nommé** : **166** contrôles `auto` après l'arbitrage du 2026-12-06 (section « F902 — suite » plus bas) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 boutons hors échelle (`px-1`/`1.5`/`4`/`5`/`6`, `gap-0`/`2.5`/`3`), 34 champs et 12 zones de texte ; les 36 sites dont le pas était celui du contrat sont passés à `spacing=`. Le ratchet `copiedControlSpacing` (`pnpm ui:audit`, plafond 0) interdit la recopie littérale d’un tuple dans un `className` (une indirection, `gap-x-*` ou `size={'auto'}` lui échappent) ; tuples lus depuis `contract.ts`, chiffres mesurés sur les 5 apps, hors Lab. |
 
 **Preuves exécutées le 2026-12-05.**
 
@@ -10492,6 +10492,49 @@ pnpm ui:catalog --check                        → 463 composants, 10 familles, 
 grep '[&_svg]:size' packages/ui/src            → 52 → 17
 grep '[&_svg]:size' apps                       → 19 → 2
 ```
+
+## F902 — suite : arbitrage des contrôles hors échelle (2026-12-06)
+
+**Point de départ.** F902 avait migré 140 contrôles vers `spacing="…"` ; restaient **202**
+`size="auto"` hors échelle, dont 77 boutons à tuple hybride explicitement laissés « à arbitrer ».
+
+**Règle d'arbitrage écrite (décision, pas codemod).** Le `px-*` reste l'ancre : il donne le bord du
+contrôle, c'est lui qui porte le rythme. Quand un bouton porte un `px-*` du contrat et une gouttière
+qui n'est pas celle du même pas, la gouttière rejoint l'échelle **si l'écart est de 2 px au plus**
+(4 / 6 / 8 px) ; au-delà (`gap-0`, `gap-2.5`, `gap-3`) le site reste hors échelle — la gouttière y
+est un choix de composition, pas une densité. Rien d'autre ne bouge : `py-*`, `text-*`, `h-*`, les
+rayons et les couleurs restent au point d'appel.
+
+**Ce qui est migré.** **36 sites sur 21 fichiers** (10 `md`, 11 `lg`, 6 `xs`, 9 `sm`) : le `px-*` et
+le `gap-*` recopiés sortent du `className`, `spacing="…"` entre. La gouttière bouge de 2 px au plus
+sur ces sites — assumé et nommé ici, aucun autre rendu ne change.
+
+**Mètre.** `size="auto"` sans `spacing` : **202 → 166**, répartis par motif :
+
+| Motif | n | Pourquoi il reste hors échelle |
+| --- | ---: | --- |
+| boutons `p-*` global (`p-0` 25, `p-1.5` 18, `p-1` 9, `p-4` 7, `p-2` 4, `p-3` 1) | 64 | padding carré (icône, carte cliquable) : aucun rythme horizontal distinct à exprimer |
+| boutons `px-0` | 15 | onglet collé ou bouton icône assumé : zéro padding horizontal |
+| boutons hors échelle (`px-1`/`1.5`, `px-4`/`5`/`6`, `gap-0`/`2.5`/`3`) | 41 | pas de pas correspondant : CTA de héros, pilules, libellés 10-11 px |
+| champs | 34 | `px-0` collé (17), padding global `p-*` (16), `hidden`/inline (1) |
+| zones de texte | 12 | `px-0 py-2` (5), padding global (5), patch partiel (`px-2 py-1.5`, `p-2.5`) (2) |
+
+Le garde `copiedControlSpacing` reste à 0 : aucune de ces exceptions ne recopie un tuple du contrat,
+elles en sortent par construction.
+
+**Preuves exécutées le 2026-12-06.**
+
+```
+pnpm ui:audit                                  → 0 dépassement (copiedControlSpacing 0)
+pnpm typecheck                                 → 25/25 tâches, 0 erreur
+npx eslint --max-warnings=0 (21 fichiers)      → 0
+pnpm --filter @qoe/core test                   → 450/450
+pnpm --filter @qoe/studio test                 → 686/686
+pnpm --filter @qoe/admin test                  → 191/191
+```
+
+**Non vérifié.** `pnpm e2e:visual` (27 références) n'a pas été rejoué : la migration déplace des
+gouttières de 2 px sur 36 boutons, un passage visuel sur ces écrans reste à faire.
 
 **Corrigé — la suite visuelle est verte.** Le mismatch venait d’`ArticleCard`
 et `QuotedArticleCard` : `getArticleUrl` ne connaît l’hôte que côté client

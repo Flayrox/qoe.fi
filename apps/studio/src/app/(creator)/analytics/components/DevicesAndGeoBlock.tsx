@@ -82,8 +82,9 @@ export function DevicesAndGeoBlock({ devices, browsers, countries }: DevicesAndG
               key={tab.id}
               variant="ghost"
               size="auto"
+              spacing="md"
               onClick={() => setActiveTab(tab.id)}
-              className={`gap-1 rounded-md px-3 py-1 text-xs! font-medium! hover:bg-transparent ${
+              className={`rounded-md py-1 text-xs! font-medium! hover:bg-transparent ${
                 activeTab === tab.id
                   ? 'bg-card text-foreground font-semibold shadow-sm border border-border/30'
                   : 'text-muted-foreground hover:text-foreground'

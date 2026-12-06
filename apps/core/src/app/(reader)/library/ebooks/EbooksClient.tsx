@@ -267,9 +267,10 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
                         variant="soft"
                         tone="danger"
                         size="auto"
+                        spacing="xs"
                         onClick={() => onDelete(book.id)}
                         loading={pendingDelete}
-                        className="gap-1.5 rounded-md px-2 py-0.5 text-[11px]! font-semibold! justify-normal inline-block"
+                        className="rounded-md py-0.5 text-[11px]! font-semibold! justify-normal inline-block"
                       >
                         {t`Confirmer`}
                       </Button>

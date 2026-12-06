@@ -90,6 +90,7 @@ export function ImageAttachmentsGrid({
                   >
                     <Button
                       size="auto"
+                      spacing="xs"
                       variant="ghost"
                       onClick={() => {
                         const newAlt = prompt(
@@ -101,8 +102,7 @@ export function ImageAttachmentsGrid({
                         }
                       }}
                       className={cn(
-                        'gap-1.5',
-                        'px-2 py-1 rounded-[var(--radius-button)] text-[11px]! font-bold cursor-pointer transition-colors border hover:bg-transparent',
+                        'py-1 rounded-[var(--radius-button)] text-[11px]! font-bold cursor-pointer transition-colors border hover:bg-transparent',
                         img.altText
                           ? 'bg-primary text-primary-foreground border-primary'
                           : 'bg-black/60 hover:bg-black/85 text-white border-white/20'

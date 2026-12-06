@@ -364,12 +364,13 @@ export function Editor({
           <Button
             variant="outline"
             size="auto"
+            spacing="md"
             onClick={togglePremium}
             className={cn(
-              'h-9! px-3 rounded-lg flex items-center gap-2 border border-border font-sans text-xs! font-medium! transition-colors cursor-pointer ',
+              'h-9! rounded-lg flex items-center border border-border font-sans text-xs! font-medium! transition-colors cursor-pointer',
               isPremium
                 ? 'bg-highlight/10 border-highlight/80 text-highlight hover:bg-highlight/20'
-                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px]! justify-normal py-0 '
+                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px]! justify-normal py-0'
             )}
             title="Premium content will be hidden behind a paywall"
           >
@@ -392,12 +393,13 @@ export function Editor({
           <Button
             variant="outline"
             size="auto"
+            spacing="md"
             onClick={togglePublished}
             className={cn(
-              'h-9! px-3 rounded-lg flex items-center gap-2 border border-border font-sans text-xs! font-medium! transition-colors cursor-pointer ',
+              'h-9! rounded-lg flex items-center border border-border font-sans text-xs! font-medium! transition-colors cursor-pointer',
               published
                 ? 'bg-success/10 border-success/80 text-success-text hover:bg-success/20'
-                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px]! justify-normal py-0 '
+                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px]! justify-normal py-0'
             )}
           >
             {published ? (

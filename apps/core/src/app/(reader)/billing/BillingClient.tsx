@@ -268,8 +268,9 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
                   <Button
                     variant="outline"
                     size="auto"
+                    spacing="md"
                     onClick={() => handleCancelSub(pubName)}
-                    className="shrink-0 items-center gap-1 rounded-lg border-border/60 px-3 py-1.5 text-[11px]! font-semibold! text-muted-foreground hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive-text justify-normal"
+                    className="shrink-0 items-center rounded-lg border-border/60 py-1.5 text-[11px]! font-semibold! text-muted-foreground hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive-text justify-normal"
                   >
                     <ShieldX className="w-3.5! h-3.5!" />
                     {t`Gérer`}

@@ -296,9 +296,10 @@ function ReaderSimulationBuilder({
         <Button
           variant="outline"
           size="auto"
+          spacing="sm"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center gap-1 text-[11px]! text-muted-foreground hover:text-foreground border border-border px-2.5 py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          className="inline-flex items-center text-[11px]! text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>
@@ -505,9 +506,10 @@ function CreatorHubTabsBuilder({
         <Button
           variant="outline"
           size="auto"
+          spacing="sm"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center gap-1 text-[11px]! text-muted-foreground hover:text-foreground border border-border px-2.5 py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          className="inline-flex items-center text-[11px]! text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>
@@ -741,9 +743,10 @@ function FooterColumnsBuilder({
         <Button
           variant="outline"
           size="auto"
+          spacing="sm"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center gap-1 text-[11px]! text-muted-foreground hover:text-foreground border border-border px-2.5 py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          className="inline-flex items-center text-[11px]! text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>

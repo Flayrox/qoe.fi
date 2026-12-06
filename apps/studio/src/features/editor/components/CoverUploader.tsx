@@ -139,9 +139,10 @@ export function CoverUploader({
               type="button"
               variant="soft"
               size="auto"
+              spacing="lg"
               onClick={() => inputRef.current?.click()}
               disabled={isUploading}
-              className="gap-1.5 rounded-xl border border-border/40 bg-background/90 px-3.5 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
+              className="rounded-xl border border-border/40 bg-background/90 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
             >
               <ImageIcon className="w-3.5! h-3.5! text-primary" />
               <span>{t`Changer l'image`}</span>
@@ -151,9 +152,10 @@ export function CoverUploader({
                 type="button"
                 variant="soft"
                 size="auto"
+                spacing="lg"
                 onClick={() => setShowLibrary(true)}
                 disabled={isUploading}
-                className="gap-1.5 rounded-xl border border-border/40 bg-background/90 px-3.5 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
+                className="rounded-xl border border-border/40 bg-background/90 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
               >
                 <Images className="h-3.5! w-3.5! text-primary" />
                 <span>{t`Médiathèque`}</span>
@@ -164,8 +166,9 @@ export function CoverUploader({
               variant="soft"
               tone="danger"
               size="auto"
+              spacing="lg"
               onClick={onRemove}
-              className="gap-1.5 rounded-xl border border-destructive/30 bg-background/90 px-3.5 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
+              className="rounded-xl border border-destructive/30 bg-background/90 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
             >
               <Trash2 className="w-3.5! h-3.5!" />
               <span>{t`Supprimer`}</span>
@@ -179,14 +182,14 @@ export function CoverUploader({
               type="button"
               variant="outline"
               size="auto"
+              spacing="lg"
               onClick={() => inputRef.current?.click()}
               disabled={isUploading}
               className={cn(
-                'gap-1.5',
-                'max-w-full rounded-xl border-dashed px-3.5 py-2 text-left shadow-2xs ',
+                'max-w-full rounded-xl border-dashed py-2 text-left shadow-2xs',
                 isDragOver
                   ? 'border-primary bg-primary/10 text-primary ring-2 ring-primary/30'
-                  : 'border-border/60 bg-muted/10 text-muted-foreground hover:border-primary/50 hover:bg-muted/30 hover:text-foreground justify-normal inline-block '
+                  : 'border-border/60 bg-muted/10 text-muted-foreground hover:border-primary/50 hover:bg-muted/30 hover:text-foreground justify-normal inline-block'
               )}
             >
               {isUploading ? (
