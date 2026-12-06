@@ -1,11 +1,18 @@
 import { createClient } from '@qoe/supabase/server';
-import { verifyJWT, getCookieDomain } from '@qoe/supabase';
+import {
+  applySsoRedirectHeaders,
+  getCookieDomain,
+  ssoStateMatches,
+  verifyJWT,
+} from '@qoe/supabase';
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { getSafeRedirectUrl } from '@qoe/utils';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const token = searchParams.get('sso_token');
+  const state = searchParams.get('state');
   const error = searchParams.get('error');
   const redirectTo = searchParams.get('redirect_to') || '/';
 
@@ -17,6 +24,9 @@ export async function GET(request: Request) {
   const redirectUrl = new URL(`${protocol}://${host}${safePath}`);
 
   const response = NextResponse.redirect(redirectUrl.toString());
+  // La requête entrante peut contenir `sso_token` : pas de cache intermédiaire
+  // et aucun Referer transmis lors de la redirection finale.
+  applySsoRedirectHeaders(response.headers);
 
   const cookieDomain = getCookieDomain(hostname);
   const isUnauthenticated = error === 'unauthenticated';
@@ -43,7 +53,14 @@ export async function GET(request: Request) {
       throw new Error('SSO_JWT_SECRET environment variable is strictly required in production');
     }
 
-    const payload = await verifyJWT(token, jwtSecret);
+    const cookieStore = await cookies();
+    const expectedState = cookieStore.get('sso_state')?.value ?? null;
+    const payload = ssoStateMatches(state, expectedState)
+      ? await verifyJWT(token, jwtSecret)
+      : null;
+
+    // Le state est à usage unique : il ne doit pas survivre au callback.
+    response.cookies.set('sso_state', '', { path: '/', maxAge: 0 });
 
     if (payload && payload.access_token && payload.refresh_token) {
       const supabase = await createClient();

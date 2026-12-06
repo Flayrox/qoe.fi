@@ -62,12 +62,25 @@ export async function proxy(request: NextRequest) {
       const host = request.headers.get('host') || 'localhost:3000';
       const protocol = request.headers.get('x-forwarded-proto') || 'http';
       url.searchParams.delete('sso');
-      const callbackPath = `/auth/sso/callback?redirect_to=${encodeURIComponent(pathname + url.search)}`;
+      // `state` lie le retour au navigateur qui a initié le flux : sans ce
+      // cookie, un lien contenant le jeton SSO d'un attaquant pourrait fixer
+      // la session de la victime (login CSRF).
+      const state = crypto.randomUUID();
+      const callbackPath = `/auth/sso/callback?state=${encodeURIComponent(state)}&redirect_to=${encodeURIComponent(pathname + url.search)}`;
       const callbackUrl = `${protocol}://${host}${callbackPath}`;
 
       const ssoSyncUrl = new URL(`${mainAppUrl}/auth/sso/sync`);
       ssoSyncUrl.searchParams.set('return_to', callbackUrl);
-      return NextResponse.redirect(ssoSyncUrl.toString());
+      ssoSyncUrl.searchParams.set('state', state);
+      const redirect = NextResponse.redirect(ssoSyncUrl.toString());
+      redirect.cookies.set('sso_state', state, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 300,
+      });
+      return redirect;
     }
 
     const requestHeaders = new Headers(request.headers);

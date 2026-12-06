@@ -1,5 +1,5 @@
 import { createClient } from '@qoe/supabase/server';
-import { signJWT } from '@qoe/supabase';
+import { applySsoRedirectHeaders, signJWT } from '@qoe/supabase';
 import { NextResponse } from 'next/server';
 import { getSafeRedirectUrl } from '@qoe/utils';
 
@@ -48,7 +48,11 @@ export async function GET(request: Request) {
     );
 
     redirectUrl.searchParams.set('sso_token', token);
-    return NextResponse.redirect(redirectUrl.toString());
+    const redirect = NextResponse.redirect(redirectUrl.toString());
+    // Le jeton transite en query : jamais de cache, jamais de Referer vers le
+    // site d'arrivée (qui pourrait sinon recevoir l'URL complète).
+    applySsoRedirectHeaders(redirect.headers);
+    return redirect;
   } else {
     redirectUrl.searchParams.set('error', 'unauthenticated');
     return NextResponse.redirect(redirectUrl.toString());

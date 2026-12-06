@@ -5,11 +5,40 @@
 // Crypto API (fonctionne côté navigateur ET côté serveur Node 20+).
 // Utilisé pour le flux SSO (sync de session entre apps) et les tokens
 // éphémères signés par le serveur.
-// ⚠️ Côté mobile, l'auth passe par @supabase/supabase-js (AsyncStorage) —
+// ⚠️ Côté mobile, l'auth passe par @supabase/supabase-js (SecureStore) —
 //    ces helpers restent du côté web/SSR.
 // =====================================================================
 
 const encoder = new TextEncoder();
+
+/** Émetteur et audience internes des jetons SSO Qoe (jamais choisis par l'appelant). */
+export const SSO_ISSUER = 'qoe-sso';
+export const SSO_AUDIENCE = 'qoe-apps';
+
+const MIN_SECRET_LENGTH = 32;
+
+/**
+ * Une URL de redirection SSO peut contenir `sso_token` : elle ne doit être ni
+ * mise en cache par un intermédiaire, ni transmise en Referer au site suivant.
+ */
+export function applySsoRedirectHeaders(headers: Headers): void {
+  headers.set('Cache-Control', 'no-store');
+  headers.set('Referrer-Policy', 'no-referrer');
+}
+
+/**
+ * Compare le `state` de la query au cookie posé avant le départ vers le
+ * fournisseur SSO. Une comparaison constante évite de fuiter le préfixe
+ * correct par le temps de réponse.
+ */
+export function ssoStateMatches(actual: string | null, expected: string | null): boolean {
+  if (!actual || !expected || actual.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < actual.length; i++) {
+    diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
+}
 
 /**
  * Un secret vide rendrait les JWT forgeables par n'importe qui : on refuse
@@ -18,6 +47,9 @@ const encoder = new TextEncoder();
 function assertSecret(secret: string): void {
   if (!secret || secret.trim() === '') {
     throw new Error('SSO: secret JWT manquant');
+  }
+  if (secret.length < MIN_SECRET_LENGTH) {
+    throw new Error('SSO: secret JWT trop court (32 caractères minimum)');
   }
 }
 
@@ -51,7 +83,9 @@ export async function signJWT(
   assertSecret(secret);
   const header = { alg: 'HS256', typ: 'JWT' };
   const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
-  const fullPayload = { ...payload, exp };
+  // iss/aud sont imposés APRÈS l'étalement : un appelant ne peut pas les
+  // falsifier pour faire accepter un jeton par une autre application.
+  const fullPayload = { ...payload, iss: SSO_ISSUER, aud: SSO_AUDIENCE, exp };
 
   const encodedHeader = arrayBufferToBase64Url(encoder.encode(JSON.stringify(header)));
   const encodedPayload = arrayBufferToBase64Url(encoder.encode(JSON.stringify(fullPayload)));
@@ -91,6 +125,15 @@ export async function verifyJWT(
     const [encodedHeader, encodedPayload, encodedSignature] = parts;
     const tokenData = `${encodedHeader}.${encodedPayload}`;
 
+    // L'algorithme est fixé HS256 : un en-tête `none` ou RS256 ne doit jamais
+    // être interprété par un consommateur qui ferait confiance au header.
+    const header = JSON.parse(
+      new TextDecoder().decode(base64UrlToArrayBuffer(encodedHeader))
+    ) as Record<string, unknown>;
+    if (header.alg !== 'HS256' || (header.typ !== undefined && header.typ !== 'JWT')) {
+      return null;
+    }
+
     const key = await crypto.subtle.importKey(
       'raw',
       encoder.encode(secret),
@@ -118,10 +161,20 @@ export async function verifyJWT(
     if (now > payload.exp) {
       return null;
     }
+    if (payload.iss !== SSO_ISSUER || !audienceContains(payload.aud, SSO_AUDIENCE)) {
+      return null;
+    }
 
     return payload;
-  } catch (err) {
-    console.error('JWT verification failed:', err);
+  } catch {
+    // Jamais de jeton ni de payload dans les logs : un attaquant peut envoyer
+    // un JWT malformé dont le contenu finirait sinon dans la console serveur.
     return null;
   }
+}
+
+function audienceContains(raw: unknown, wanted: string): boolean {
+  if (typeof raw === 'string') return raw === wanted;
+  if (Array.isArray(raw)) return raw.some((entry) => entry === wanted);
+  return false;
 }
