@@ -21,7 +21,13 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, writeFileSync } fr
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { findTurboSummary, formatStepLine, runDirectoryName } from './lib/verify-trace.mjs';
+import {
+  findTurboSummary,
+  formatStepLine,
+  pruneArchives,
+  retentionConfig,
+  runDirectoryName,
+} from './lib/verify-trace.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const mode = process.argv[2] === 'go' ? 'go' : 'web';
@@ -44,7 +50,10 @@ const headShort = git(['rev-parse', '--short=9', 'HEAD']);
 const dirtyFiles = git(['status', '--porcelain']).split('\n').filter(Boolean).length;
 
 const runId = runDirectoryName(startedAt, headShort);
-const outDir = join(root, '.audit', 'verify', runId);
+const archiveRoot = process.env.QOE_VERIFY_DIR
+  ? resolve(root, process.env.QOE_VERIFY_DIR)
+  : join(root, '.audit', 'verify');
+const outDir = join(archiveRoot, runId);
 mkdirSync(outDir, { recursive: true });
 
 /**
@@ -219,8 +228,20 @@ try {
   meta.durationMs = finishedAt.getTime() - startedAt.getTime();
   writeFileSync(join(outDir, 'meta.json'), `${JSON.stringify(meta, null, 2)}\n`);
 
+  try {
+    const removed = pruneArchives(archiveRoot, retentionConfig(), { protect: [runId] });
+    if (removed.length > 0) {
+      process.stdout.write(`\n🧹 Rétention : ${removed.length} ancien(s) run(s) supprimé(s)\n`);
+    }
+  } catch (error) {
+    process.stderr.write(
+      `\n⚠️  Rétention impossible : ${error instanceof Error ? error.message : String(error)}\n`
+    );
+  }
+
   process.stdout.write(`\n🧾 Trace archivée : ${relative(root, outDir)}\n`);
   for (const step of meta.steps) process.stdout.write(`${formatStepLine(step)}\n`);
   process.stdout.write(`   exit ${meta.exitCode} — ${meta.durationMs} ms\n`);
+  process.stdout.write('   → pnpm verify:report\n');
   process.exitCode = meta.exitCode;
 }

@@ -443,6 +443,7 @@ pnpm typecheck
 pnpm --filter @qoe/ui exec vitest run src/security/__tests__/security.test.ts
 pnpm verify                                 # archive .audit/verify/<UTC>-<sha>/
 pnpm verify:go                              # Go : vet + govulncheck + go test, tracés
+pnpm verify:report                          # récapitulatif du dernier run archivé
 pnpm format:check
 ```
 
@@ -522,6 +523,17 @@ Le résumé Turbo contient les heures epoch de chaque tâche : un run futur est
 datable sans le journal de session. Les dossiers `.audit/` restent locaux ;
 pour une preuve partagée, joindre `meta.json` et `turbo-summary.json` au
 rapport de release.
+
+`pnpm verify:report` relit la dernière archive (ou un run précis par nom ou
+préfixe, `--failed` pour le dernier échec, `--list`, `--prune`) : commit,
+propreté de l’arbre, horodatage, code de sortie global, code et durée de
+chaque étape, nombre de tâches Turbo, verdicts `govulncheck` et
+`guard:secrets`. Une archive absente, un run en échec ou une étape manquante
+sont signalés sans crash. La rétention s’applique à la fin de chaque run et
+via `--prune` : `QOE_VERIFY_KEEP` (défaut 20, minimum 1) et
+`QOE_VERIFY_KEEP_FAILED` (défaut 5) conservent les N derniers runs et les M
+derniers échecs ; le run courant n’est jamais supprimé. `QOE_VERIFY_DIR`
+déplace l’archive, en écriture comme en lecture.
 
 Note d’exécution : les timeouts observés avant cette passe venaient de fichiers
 du dépôt restés en mode cloud `dataless` (chaque lecture déclenchait un
