@@ -3,6 +3,35 @@ import type { ImageProps } from 'next/image';
 import { isOptimizableImageHost } from '@qoe/supabase/storage';
 
 /**
+ * Filtre une source d'image avant de la donner à next/image.
+ * Seuls les chemins internes, les objets blob locaux et les URL HTTP(S)
+ * sans identifiants sont acceptés. `data:`/`javascript:`/`file:` sont refusés.
+ */
+export function safeImageSrc(src: ImageProps['src'] | null | undefined): ImageProps['src'] | null {
+  if (src == null) return null;
+  if (typeof src !== 'string') return src;
+  const value = src.trim();
+  if (!value) return null;
+  if (value.startsWith('/') && !value.startsWith('//')) return value;
+  if (value.startsWith('blob:')) return value;
+  // Chemin relatif same-origin (sans schéma) : sûr, Next le résout.
+  if (!value.startsWith('//') && !/^[a-z][a-z0-9+.-]*:/i.test(value)) return value;
+  try {
+    const url = new URL(value);
+    if (
+      (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+      !url.hostname ||
+      url.username ||
+      url.password
+    )
+      return null;
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Décide si `next/image` peut optimiser cette source.
  *
  * 📌 La liste des hôtes n'est PAS ici : elle vient de `@qoe/supabase/storage`

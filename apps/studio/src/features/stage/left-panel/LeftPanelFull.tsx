@@ -38,6 +38,7 @@ import { Select } from '@qoe/ui/select';
 import { useStageEngine, StageEditorMode } from '../context/StageEngineContext';
 import { ARTICLE_VARIANTS, type BlockType, type TemplateBlock } from '@qoe/ui/templates';
 import { stageScopeTitle } from '../scope-label';
+import { safeImageUrl } from '../safe-url';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
@@ -647,31 +648,37 @@ function ImagesTab() {
         />
       </label>
       <div className="grid grid-cols-2 gap-1.5">
-        {list.map((a) => (
-          <div key={a.url} className="group overflow-hidden rounded-xl border border-border/40">
-            {/* eslint-disable-next-line @next/next/no-img-element -- URL utilisateur distante arbitraire, non déclarable dans next.config. */}
-            <img
-              src={a.url}
-              alt={a.label}
-              className="aspect-[4/3] w-full object-cover"
-              loading="lazy"
-            />
-            <div className="flex items-center justify-between gap-1 p-1.5">
-              <span className="truncate text-[10px] text-muted-foreground" title={a.label}>
-                {a.label}
-              </span>
-              <Button
-                variant="ghost"
-                type="button"
-                title={t`Copier l'URL`}
-                onClick={() => void navigator.clipboard?.writeText(a.url).catch(() => null)}
-                className="hover:bg-transparent rounded p-1 text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
-              >
-                <Copy className="h-3! w-3!" />
-              </Button>
-            </div>
-          </div>
-        ))}
+        {list.map((a) =>
+          (() => {
+            const src = safeImageUrl(a.url);
+            if (!src) return null;
+            return (
+              <div key={a.url} className="group overflow-hidden rounded-xl border border-border/40">
+                {/* eslint-disable-next-line @next/next/no-img-element -- URL utilisateur distante arbitraire, non déclarable dans next.config. */}
+                <img
+                  src={src}
+                  alt={a.label}
+                  className="aspect-[4/3] w-full object-cover"
+                  loading="lazy"
+                />
+                <div className="flex items-center justify-between gap-1 p-1.5">
+                  <span className="truncate text-[10px] text-muted-foreground" title={a.label}>
+                    {a.label}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    title={t`Copier l'URL`}
+                    onClick={() => void navigator.clipboard?.writeText(src).catch(() => null)}
+                    className="hover:bg-transparent rounded p-1 text-muted-foreground hover:text-foreground h-auto! [font-size:inherit]! leading-[inherit]! [font-weight:inherit]! whitespace-normal! justify-normal inline-block "
+                  >
+                    <Copy className="h-3! w-3!" />
+                  </Button>
+                </div>
+              </div>
+            );
+          })()
+        )}
       </div>
       {list.length === 0 && (
         <p className="px-2 py-2 text-[11px] text-muted-foreground">

@@ -13,7 +13,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { ImageProps } from 'next/image';
 
-import { canOptimizeImageSrc } from '../image-utils';
+import { canOptimizeImageSrc, safeImageSrc } from '../image-utils';
 
 /** Import statique Next (`StaticImageData`). */
 const staticImport = {
@@ -76,5 +76,26 @@ describe('canOptimizeImageSrc', () => {
     expect(canOptimizeImageSrc('https://evil.example/a.webp')).toBe(false);
     expect(canOptimizeImageSrc('https://cdn.qoe.fi.evil.example/a.webp')).toBe(false);
     expect(canOptimizeImageSrc('http://qoe.b-cdn.net/a.webp')).toBe(false);
+  });
+});
+
+describe('safeImageSrc', () => {
+  it('accepte les chemins same-origin, les imports et HTTPS sans identifiants', () => {
+    expect(safeImageSrc('/images/hero.webp')).toBe('/images/hero.webp');
+    expect(safeImageSrc('images/hero.webp')).toBe('images/hero.webp');
+    expect(safeImageSrc(staticImport)).toBe(staticImport);
+    expect(safeImageSrc('https://cdn.qoe.fi/a.webp')).toBe('https://cdn.qoe.fi/a.webp');
+  });
+
+  it('refuse les schémas actifs, les data: et les identifiants', () => {
+    for (const value of [
+      'javascript:alert(1)',
+      'data:image/svg+xml,<svg onload=alert(1)>',
+      'file:///etc/passwd',
+      'https://user:pass@cdn.qoe.fi/a.webp',
+      '//evil.example/a.webp',
+    ]) {
+      expect(safeImageSrc(value)).toBeNull();
+    }
   });
 });

@@ -19,6 +19,7 @@ import {
   Menu,
 } from 'lucide-react';
 import type { StageMode } from '../types';
+import { safeDomainUrl } from '../safe-url';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
 
@@ -69,6 +70,7 @@ export function TopBar({
 }: TopBarProps) {
   const percentage = Math.round(scale * 100);
   const publishState = hasUnsavedChanges ? 'dirty' : unpublished ? 'unpublished' : 'published';
+  const siteUrl = safeDomainUrl(domain);
 
   return (
     <header className="h-10 w-full px-3 flex items-center justify-between bg-background/85 backdrop-blur-xl border-b border-border/40 select-none z-50 text-xs">
@@ -183,17 +185,26 @@ export function TopBar({
 
         <div className="h-4 w-px bg-border/60 mx-1" />
 
-        {/* Lien direct vers le site live */}
-        <Link
-          href={`https://${domain}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={t`Ouvrir le site public`}
-          className="hidden sm:flex items-center gap-1 px-2.5 py-1 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/60 transition-colors"
-        >
-          <span className="truncate max-w-[120px]">{domain}</span>
-          <ExternalLink className="w-3 h-3 opacity-60" />
-        </Link>
+        {/* Lien direct vers le site live — jamais construit depuis une valeur brute */}
+        {siteUrl ? (
+          <Link
+            href={siteUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t`Ouvrir le site public`}
+            className="hidden sm:flex items-center gap-1 px-2.5 py-1 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/60 transition-colors"
+          >
+            <span className="truncate max-w-[120px]">{domain}</span>
+            <ExternalLink className="w-3 h-3 opacity-60" />
+          </Link>
+        ) : (
+          <span
+            title={t`Domaine invalide`}
+            className="hidden sm:flex items-center gap-1 px-2.5 py-1 text-muted-foreground/60"
+          >
+            <span className="truncate max-w-[120px]">{domain}</span>
+          </span>
+        )}
 
         {/* Bouton d'enregistrement (brouillon) et publication */}
         {publishState === 'dirty' ? (

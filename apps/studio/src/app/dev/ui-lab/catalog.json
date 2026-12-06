@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-06T01:32:54.794Z",
-  "total": 463,
+  "generatedAt": "2026-12-06T02:51:37.737Z",
+  "total": 464,
   "signals": {
     "primitivesNeverImported": 0,
     "primitivesTotal": 29,
@@ -698,7 +698,7 @@
         {
           "name": "image-utils",
           "path": "packages/ui/src/image-utils.ts",
-          "lines": 37,
+          "lines": 66,
           "source": "ui",
           "usages": 2
         },
@@ -1237,14 +1237,14 @@
         {
           "name": "SafeAvatar",
           "path": "packages/ui/src/SafeAvatar.tsx",
-          "lines": 161,
+          "lines": 163,
           "source": "ui",
           "usages": 37
         },
         {
           "name": "SafeImage",
           "path": "packages/ui/src/SafeImage.tsx",
-          "lines": 93,
+          "lines": 94,
           "source": "ui",
           "usages": 39
         },
@@ -1802,7 +1802,7 @@
         {
           "name": "NavbarBlock",
           "path": "packages/ui/src/templates/blocks/NavbarBlock.tsx",
-          "lines": 268,
+          "lines": 276,
           "source": "ui",
           "usages": 2
         },
@@ -1816,7 +1816,7 @@
         {
           "name": "NodeRenderer",
           "path": "packages/ui/src/templates/blocks/NodeRenderer.tsx",
-          "lines": 173,
+          "lines": 177,
           "source": "ui",
           "usages": 18
         },
@@ -1865,9 +1865,9 @@
         {
           "name": "navigation",
           "path": "packages/ui/src/templates/navigation.ts",
-          "lines": 506,
+          "lines": 532,
           "source": "ui",
-          "usages": 9
+          "usages": 11
         },
         {
           "name": "parser",
@@ -2690,7 +2690,7 @@
         {
           "name": "LeftPanelFull",
           "path": "apps/studio/src/features/stage/left-panel/LeftPanelFull.tsx",
-          "lines": 973,
+          "lines": 980,
           "source": "studio",
           "usages": null
         },
@@ -2698,6 +2698,13 @@
           "name": "RightPanel",
           "path": "apps/studio/src/features/stage/right-panel/RightPanel.tsx",
           "lines": 856,
+          "source": "studio",
+          "usages": null
+        },
+        {
+          "name": "safe-url",
+          "path": "apps/studio/src/features/stage/safe-url.ts",
+          "lines": 74,
           "source": "studio",
           "usages": null
         },
@@ -2725,7 +2732,7 @@
         {
           "name": "TopBar",
           "path": "apps/studio/src/features/stage/top-bar/TopBar.tsx",
-          "lines": 250,
+          "lines": 261,
           "source": "studio",
           "usages": null
         },

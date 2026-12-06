@@ -8,6 +8,7 @@ import React from 'react';
 import type { TemplateNode, TemplateRenderContext } from '../schema';
 import { EditableText } from './EditableText';
 import { SafeImage } from '../../SafeImage';
+import { normalizeNavigationUrl } from '../navigation';
 
 export interface NodeRendererProps {
   nodes: TemplateNode[];
@@ -86,14 +87,17 @@ export function NodeRenderer({
           }
           case 'button': {
             const text = resolveNodeText(node, blockProps);
-            const href =
-              typeof node.overrides?.href === 'string'
-                ? (node.overrides.href as string)
-                : undefined;
+            const rawHref =
+              typeof node.overrides?.href === 'string' ? (node.overrides.href as string) : null;
+            const safeHref = normalizeNavigationUrl(rawHref);
+            const href = safeHref.url || undefined;
+            const opensNewTab = safeHref.isExternal && !safeHref.isMail;
             return (
               <a
                 key={node.oid}
                 href={editable ? undefined : href}
+                target={!editable && opensNewTab ? '_blank' : undefined}
+                rel={!editable && opensNewTab ? 'noopener noreferrer' : undefined}
                 onClick={
                   editable
                     ? (e) => {

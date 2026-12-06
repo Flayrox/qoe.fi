@@ -19,7 +19,7 @@ import type { NavbarBlockProps, TemplatePublisherContext, TemplateRenderContext 
 import { BlockWrapper } from './BlockWrapper';
 import { EditableText } from './EditableText';
 import { NodeRenderer } from './NodeRenderer';
-import { resolveTenantNavigation } from '../navigation';
+import { normalizeNavigationUrl, resolveTenantNavigation } from '../navigation';
 import { Button } from '../../primitives/button/button';
 
 interface NavbarBlockComponentProps {
@@ -75,7 +75,8 @@ export function NavbarBlock({
   const effectiveShowSupport = showSupport && allowSupport;
 
   const displayName = name || domain || subdomain || 'Mon Site Web';
-  const supportLink = stripeAccountId ? '/support' : supportUrl || null;
+  const safeSupportUrl = normalizeNavigationUrl(supportUrl);
+  const supportLink = stripeAccountId ? '/support' : safeSupportUrl.url || null;
 
   // Résolution souveraine et unifiée de la navigation (rubriques + liens externes + pages)
   const { navItems: nestedNav } = resolveTenantNavigation({
@@ -207,18 +208,25 @@ export function NavbarBlock({
             </Link>
             {effectiveShowSocial && socialLinks.length > 0 && (
               <div className="hidden lg:flex items-center gap-2 pr-2 border-r border-border">
-                {socialLinks.slice(0, 4).map((social: SocialLink) => (
-                  <Link
-                    key={social.id}
-                    href={social.url || '#'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => context.mode === 'editable' && e.preventDefault()}
-                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  >
-                    <SocialIcon platform={social.platform} className="w-4 h-4" />
-                  </Link>
-                ))}
+                {socialLinks.slice(0, 4).map((social: SocialLink) => {
+                  const safeSocial = normalizeNavigationUrl(social.url);
+                  return (
+                    <Link
+                      key={social.id}
+                      href={safeSocial.url || '#'}
+                      target={safeSocial.isExternal && !safeSocial.isMail ? '_blank' : undefined}
+                      rel={
+                        safeSocial.isExternal && !safeSocial.isMail
+                          ? 'noopener noreferrer'
+                          : undefined
+                      }
+                      onClick={(e) => context.mode === 'editable' && e.preventDefault()}
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                    >
+                      <SocialIcon platform={social.platform} className="w-4 h-4" />
+                    </Link>
+                  );
+                })}
               </div>
             )}
 

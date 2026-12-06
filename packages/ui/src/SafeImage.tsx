@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Image, { type ImageProps } from 'next/image';
 import { ImageIcon } from 'lucide-react';
 import { cn } from '@qoe/utils';
-import { canOptimizeImageSrc } from './image-utils';
+import { canOptimizeImageSrc, safeImageSrc } from './image-utils';
 
 export interface SafeImageProps extends Omit<ImageProps, 'onError'> {
   fallbackSrc?: string;
@@ -37,23 +37,24 @@ export function SafeImage({
   ...rest
 }: SafeImageProps) {
   const [failed, setFailed] = useState({ primary: false, fallback: false });
+  const primarySrc = safeImageSrc(src);
+  const safeFallbackSrc = safeImageSrc(fallbackSrc);
 
   // L'erreur appartient à une source précise : nouvelle source, nouvelle chance.
   useEffect(() => {
     setFailed({ primary: false, fallback: false });
   }, [src, fallbackSrc]);
 
-  const shouldUnoptimize = unoptimized ?? !canOptimizeImageSrc(src);
-  const isPlaceholder = (hasSource: boolean, failedFor: boolean) => !hasSource || failedFor;
+  const shouldUnoptimize = unoptimized ?? !canOptimizeImageSrc(primarySrc);
 
-  if (isPlaceholder(Boolean(src), failed.primary)) {
-    if (fallbackSrc && !failed.fallback) {
-      const fallbackUnoptimized = unoptimized ?? !canOptimizeImageSrc(fallbackSrc);
+  if (!primarySrc || failed.primary) {
+    if (safeFallbackSrc && !failed.fallback) {
+      const fallbackUnoptimized = unoptimized ?? !canOptimizeImageSrc(safeFallbackSrc);
 
       return (
         <Image
           {...rest}
-          src={fallbackSrc}
+          src={safeFallbackSrc}
           alt={alt}
           className={className}
           unoptimized={fallbackUnoptimized}
@@ -82,7 +83,7 @@ export function SafeImage({
   return (
     <Image
       {...rest}
-      src={src}
+      src={primarySrc}
       alt={alt}
       className={className}
       unoptimized={shouldUnoptimize}

@@ -138,6 +138,50 @@ describe('resolveTenantNavigation — Moteur souverain de navigation Tenant', ()
     expect(res.externalLinks.map((n) => n.id)).toEqual(['ext_ok']);
   });
 
+  it('refuse javascript:, data: et les URL avec identifiants', () => {
+    const res = resolveTenantNavigation({
+      categories: [],
+      navigation: [
+        {
+          id: 'ext_js',
+          label: 'Piège',
+          url: 'javascript:alert(document.cookie)',
+          order: 0,
+          isExternal: true,
+          parentId: null,
+        },
+        {
+          id: 'ext_data',
+          label: 'Data',
+          url: 'data:text/html,<script>alert(1)</script>',
+          order: 1,
+          isExternal: true,
+          parentId: null,
+        },
+        {
+          id: 'ext_creds',
+          label: 'Identifiants',
+          url: 'https://user:pass@qoe.fi/',
+          order: 2,
+          isExternal: true,
+          parentId: null,
+        },
+        {
+          id: 'ext_ok',
+          label: 'OK',
+          url: 'https://podcast.com',
+          order: 3,
+          isExternal: true,
+          parentId: null,
+        },
+      ],
+      siteOptions: {},
+    });
+
+    expect(res.navItems.map((n) => n.id)).toEqual(['ext_ok']);
+    expect(res.externalLinks.map((n) => n.id)).toEqual(['ext_ok']);
+  });
+
   it('utilise le repli pour anciens liens internes si aucune catégorie n’existe', () => {
     const legacyNav = [
       {

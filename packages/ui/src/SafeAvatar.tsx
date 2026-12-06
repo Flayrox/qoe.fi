@@ -6,6 +6,7 @@ import { cn } from '@qoe/utils';
 import { getAvatarTheme } from '@qoe/theme';
 import { UserSilhouette, MediaEmblem } from '@qoe/brand';
 import { canOptimizeImageSrc } from './image-utils';
+import { safeImageSrc } from './image-utils';
 
 export type AvatarShape = 'circle' | 'square';
 export type AvatarAccountType = 'PERSONAL' | 'MEDIA';
@@ -80,7 +81,8 @@ export function SafeAvatar({
   const theme = getAvatarTheme(seed, isMedia ? 'MEDIA' : 'PERSONAL');
 
   // Nettoyage de l'URL source
-  const cleanSrc = src && typeof src === 'string' && src.trim().length > 0 ? src.trim() : null;
+  const safeSrc = safeImageSrc(src);
+  const cleanSrc = typeof safeSrc === 'string' ? safeSrc : null;
 
   // ⚠️ L'erreur appartient à UNE URL, pas au composant : sans cette remise à
   // zéro, un avatar réutilisé (liste virtualisée, changement de profil dans

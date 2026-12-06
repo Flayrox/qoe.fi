@@ -178,26 +178,32 @@ export function resolveTenantNavigation(input: TenantNavigationInput): ResolvedT
     categoryNavItems.length === 0
       ? (input.navigation || [])
           .filter((n) => !n.isExternal && !isMailtoUrl(n.url) && !n.parentId)
-          .map((parent, idx) => ({
-            id: parent.id || `leg-${idx}`,
-            label: parent.label,
-            url: parent.url || '#',
-            order: parent.order ?? idx,
-            isExternal: false,
-            publisherId: input.publisherId || '',
-            isCategory: false,
-            children: (input.navigation || [])
-              .filter((n) => n.parentId === parent.id)
-              .map((child, cIdx) => ({
-                id: child.id || `leg-sub-${cIdx}`,
-                label: child.label,
-                url: child.url || '#',
-                order: child.order ?? cIdx,
-                isExternal: false,
-                publisherId: input.publisherId || '',
-                isCategory: false,
-              })),
-          }))
+          .map((parent, idx) => {
+            const parentUrl = normalizeNavigationUrl(parent.url);
+            return {
+              id: parent.id || `leg-${idx}`,
+              label: parent.label,
+              url: parentUrl.url || '#',
+              order: parent.order ?? idx,
+              isExternal: false,
+              publisherId: input.publisherId || '',
+              isCategory: false,
+              children: (input.navigation || [])
+                .filter((n) => n.parentId === parent.id)
+                .map((child, cIdx) => {
+                  const childUrl = normalizeNavigationUrl(child.url);
+                  return {
+                    id: child.id || `leg-sub-${cIdx}`,
+                    label: child.label,
+                    url: childUrl.url || '#',
+                    order: child.order ?? cIdx,
+                    isExternal: false,
+                    publisherId: input.publisherId || '',
+                    isCategory: false,
+                  };
+                }),
+            };
+          })
           .sort((a, b) => a.order - b.order)
       : [];
 
@@ -322,24 +328,51 @@ export function normalizeNavigationUrl(rawUrl: string | null | undefined): {
   isExternal: boolean;
 } {
   const trimmed = (rawUrl || '').trim();
-  if (!trimmed) {
+  if (!trimmed || /[\u0000-\u001f\u007f\\]/.test(trimmed) || trimmed.length > 2048) {
     return { url: '', isMail: false, isExternal: false };
   }
 
-  // Cas Email (ex: contact@journal.fr ou mailto:contact@journal.fr)
-  if (trimmed.toLowerCase().startsWith('mailto:')) {
-    return { url: trimmed, isMail: true, isExternal: true };
+  // Email brut ou mailto: strict (pas d'en-têtes ajoutés dans l'adresse).
+  // Email simple et strict : ni `/`, ni `:`, ni query — sinon une URL
+  // `https://user:pass@qoe.fi/` serait prise pour une adresse.
+  const email = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('mailto:')) {
+    const address = trimmed.slice(7).trim();
+    return email.test(address)
+      ? { url: `mailto:${address}`, isMail: true, isExternal: true }
+      : { url: '', isMail: false, isExternal: false };
   }
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (emailRegex.test(trimmed)) {
+  if (email.test(trimmed)) {
     return { url: `mailto:${trimmed}`, isMail: true, isExternal: true };
   }
 
-  // Cas URL externe classique
-  const isExt =
-    trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('//');
+  // URL absolue HTTP(S), ou protocol-relative (forcée en HTTPS).
+  if (lower.startsWith('http://') || lower.startsWith('https://') || trimmed.startsWith('//')) {
+    const candidate = trimmed.startsWith('//') ? `https:${trimmed}` : trimmed;
+    try {
+      const parsed = new URL(candidate);
+      if (
+        (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+        !parsed.hostname ||
+        parsed.username ||
+        parsed.password
+      ) {
+        return { url: '', isMail: false, isExternal: false };
+      }
+    } catch {
+      return { url: '', isMail: false, isExternal: false };
+    }
+    return { url: candidate, isMail: false, isExternal: true };
+  }
 
-  return { url: trimmed, isMail: false, isExternal: isExt };
+  // Chemin interne uniquement : `//` et les schémas exotiques sont déjà
+  // sortis plus haut ; un chemin sans `/` initial serait relatif et ambigu.
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return { url: trimmed, isMail: false, isExternal: false };
+  }
+
+  return { url: '', isMail: false, isExternal: false };
 }
 
 /**
@@ -371,15 +404,8 @@ export function getItemOrderKeys(item: {
 
 /** Une URL externe est exploitable seulement si elle est réellement renseignée. */
 function isConfiguredExternalUrl(url: string | null | undefined): boolean {
-  const value = (url || '').trim();
-  if (value === '' || value === '#' || value === 'https://' || value === 'http://') {
-    return false;
-  }
-  if (value.toLowerCase().startsWith('mailto:')) {
-    const email = value.slice(7).trim();
-    return email.length > 0 && email.includes('@');
-  }
-  return true;
+  const normalized = normalizeNavigationUrl(url);
+  return normalized.url !== '' && (normalized.isExternal || normalized.isMail);
 }
 
 /**
