@@ -265,7 +265,8 @@ avec le rôle applicatif contourne l’autorisation Go. Voir § 8.
 ### 4.12 Application mobile (`apps/mobile`)
 
 - **Jetons** : `expo-secure-store` (Keychain iOS / Keystore Android), découpage
-  borné (`1 800` caractères, `128` morceaux), générations atomiques et
+  borné (`1 800` caractères, `128` morceaux), générations atomiques,
+  accessibilité `THIS_DEVICE_ONLY` (pas de migration par sauvegarde) et
   migration depuis l’ancien AsyncStorage suivie de son effacement. Si le coffre
   natif est indisponible, repli **mémoire uniquement** : jamais de jeton en
   clair sur disque. Sur web, `sessionStorage` (pas `localStorage`) ; en SSR,
