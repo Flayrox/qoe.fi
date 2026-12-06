@@ -57,6 +57,7 @@ d'environnement. Règle appliquée à chaque lot (axe 8 de la checklist).
 ## Environnement de dev
 
 - **Aucun Docker en local.** L’infra (Postgres, Redis, etc.) tourne sur le VPS Hetzner et la base de dev principale y est hébergée. Ne pas lancer `docker compose` sur le poste.
+- **PostgreSQL de test local (sans Docker)** : `pnpm db:local:start` provisionne un cluster éphémère pgvector sur `127.0.0.1:55432`, avec `stop`/`status`/`reset`. Les tests Go l'utilisent par défaut ; s'il est absent, ils échouent avec `pnpm db:local:start`, jamais en skip. Détails : `docs/DEVELOPMENT.md`.
 - `pnpm dev:vps` démarre la stack locale (Next.js + API Go via launchd + Caddy) branchée sur cette base distante (`DATABASE_URL` → `116.203.158.47:15409`).
 - Domaines locaux : `qoe.test` (core), `studio.qoe.test`, `admin.qoe.test`, `*.qoe.test` (tenants), API sur `api.qoe.test:15407`.
 - **Suite e2e complète** : `pnpm e2e:isolated` (relais Hetzner + Postgres de test local) joue les

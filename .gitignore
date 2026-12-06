@@ -187,3 +187,8 @@ docs-*.cjs
 
 # SMTP de dev (scripts/dev-smtp.mjs)
 .mail-outbox/
+
+# PostgreSQL de test local (scripts/db-local.sh)
+.dev/postgres-test/
+.dev/postgres-test-sock/
+.dev/postgres-test.log

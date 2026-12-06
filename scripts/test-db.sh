@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Base PostgreSQL de test persistante, totalement separee de la base dev.
-# La base cible est qoe_test sur le port 55432 et le volume qoefi-test-postgres-data.
+# Base PostgreSQL de test persistante, totalement séparée de la base dev.
+#
+# `up`/`down`/`reset` délèguent au provisionnement local sans Docker
+# (scripts/db-local.sh) : cluster éphémère dans .dev, port 55432, pgvector.
+# `migrate`/`status`/`test` utilisent le DSN de test documenté.
 
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgresql://${TEST_POSTGRES_USER:-qoe}:${TEST_POSTGRES_PASSWORD:-qoe}@127.0.0.1:55432/${TEST_POSTGRES_DB:-qoe_test}?sslmode=disable}"
+TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgresql://${TEST_POSTGRES_USER:-qoe}@127.0.0.1:55432/${TEST_POSTGRES_DB:-qoe_test}?sslmode=disable}"
 
 assert_test_database_url() {
   database="$(printf '%s' "$TEST_DATABASE_URL" | sed 's/[?].*$//' | sed 's#^.*/##')"
@@ -19,50 +22,33 @@ assert_test_database_url() {
   esac
 }
 
-# Une base de test déjà joignable (Postgres natif local, par exemple) ne doit
-# pas déclencher Docker : AGENTS.md interdit docker compose sur le poste.
-probe_db() {
-  (exec 3<>/dev/tcp/127.0.0.1/55432) 2>/dev/null || return 1
-  exec 3>&- 3<&- 2>/dev/null || true
-  return 0
-}
-
-case "${1:-up}" in
+case "${1:-}" in
   up)
-    if probe_db; then
-      echo "Base de test déjà joignable sur 127.0.0.1:55432 — Docker non requis."
-    else
-      docker compose -f "$ROOT_DIR/docker-compose.test.yml" up -d test-db
-    fi
+    bash "$ROOT_DIR/scripts/db-local.sh" start
     ;;
   down)
-    docker compose -f "$ROOT_DIR/docker-compose.test.yml" down
+    bash "$ROOT_DIR/scripts/db-local.sh" stop
     ;;
   reset)
-    echo "Reset de la base de TEST uniquement: qoe_test / qoefi-test-postgres-data"
-    read -r -p "Tape RESET-TEST pour confirmer: " confirmation
-    if [[ "$confirmation" != "RESET-TEST" ]]; then
-      echo "Annule."
-      exit 1
-    fi
-    docker compose -f "$ROOT_DIR/docker-compose.test.yml" down -v
-    docker compose -f "$ROOT_DIR/docker-compose.test.yml" up -d test-db
+    bash "$ROOT_DIR/scripts/db-local.sh" reset
     ;;
   migrate)
     assert_test_database_url
     (cd "$ROOT_DIR/apps/api" && DATABASE_URL="$TEST_DATABASE_URL" go run ./cmd/migrate -dir sql/migrations up)
     ;;
   status)
+    assert_test_database_url
     (cd "$ROOT_DIR/apps/api" && DATABASE_URL="$TEST_DATABASE_URL" go run ./cmd/migrate -dir sql/migrations status)
     ;;
   test)
     assert_test_database_url
     "$0" up
     "$0" migrate
-    (cd "$ROOT_DIR/apps/api" && TEST_DATABASE_URL="$TEST_DATABASE_URL" go test -p 1 ./...)
+    (cd "$ROOT_DIR/apps/api" &&
+      TEST_DATABASE_URL="$TEST_DATABASE_URL" QOE_TEST_DB_RESET=1 go test -p 1 -count=1 ./...)
     ;;
   *)
-    echo "Usage: $0 {up|down|reset|migrate|status|test}"
+    echo "Usage: $0 {up|down|reset|migrate|status|test}" >&2
     exit 2
     ;;
 esac
