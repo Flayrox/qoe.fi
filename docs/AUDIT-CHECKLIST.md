@@ -43,7 +43,8 @@ le 2026-11-23 ; R49 → L40.
   `GET /v1/search/articles`) et `TestAPISurfaceCreatorKeyRoutesDocumented` (surface dérivée de
   `RegisterAPIKey` : toute route par clé doit être au contrat, et tout `/v1/creator/*` documenté doit
   être servi par clé ou CombinedAuth). Les deux specs sont validées par Redocly en OpenAPI 3.1
-  (0 erreur ; 85 avertissements côté app, 25 côté créateurs) et gardées par trois tests structurels :
+  (0 erreur ; 3 avertissements côté app, 5 côté créateurs, tous `no-ambiguous-paths`) et gardées
+  par trois tests structurels :
   `TestOpenAPI_NoNullable`, `TestOpenAPI_ResponseDescriptions`, `TestOpenAPI_PathTemplates` (slash
   final et templates identiques). L'export d'annotations sérialise
   désormais `blocks: []` sur un article vide (contrat `CanonDocument`) ; le PATCH créateur valide
@@ -51,7 +52,9 @@ le 2026-11-23 ; R49 → L40.
   transactionnel (une validation refusée n'écrit rien) ; l'idempotence est montée sur le groupe par
   clé (en-tête honoré, jamais exigé) ;
 - jeu de données multilingue (seed/fixtures) : filtre et boost prouvés, effet produit non observable ;
-- tests d'intégration Go (`articles`, `feed`, `notifications`) : Docker/CI seulement ;
+- tests d'intégration Go (`articles`, `feed`, `notifications`, `adminauthz`, `workers`) : PostgreSQL
+  réel requis — Docker/CI, ou un cluster natif exposé par `TEST_DATABASE_URL` (`*_test` uniquement).
+  Aucun skip par défaut quand cette variable est posée ;
 - UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;
 - `pnpm verify` n'exécute pas `arch:audit` ni les `guard:*` (la CI les exécute séparément).
 - **Performance (2026-12-05)** : le N+1 des slugs d'auteur est soldé — `effectiveSlugsByArticle`
