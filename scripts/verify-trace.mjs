@@ -14,6 +14,7 @@
 //
 //   pnpm verify        # lint, typecheck, tests, scripts, audit UI, secrets
 //   pnpm verify:go     # go vet, govulncheck, go test
+//   pnpm verify:ci     # gardes rapides + arch:audit + Turbo + govulncheck
 // =====================================================================
 
 import { execFileSync, spawn } from 'node:child_process';
@@ -25,6 +26,7 @@ import {
   appendTraceSection,
   closeTrace,
   displayPath,
+  FAST_GUARDS,
   findTurboSummary,
   formatStepLine,
   listArchives,
@@ -38,7 +40,10 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const requestedMode = process.argv[2];
-const mode = requestedMode === 'go' || requestedMode === 'all' ? requestedMode : 'web';
+const mode =
+  requestedMode === 'go' || requestedMode === 'all' || requestedMode === 'ci'
+    ? requestedMode
+    : 'web';
 const startedAt = new Date();
 
 function git(args) {
@@ -50,6 +55,21 @@ function git(args) {
     }).trim();
   } catch {
     return '';
+  }
+}
+
+/** Version d'un outil, sans faire échouer le run s'il est absent. */
+function toolVersion(command, args) {
+  try {
+    return (
+      execFileSync(command, args, {
+        cwd: root,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim() || null
+    );
+  } catch {
+    return null;
   }
 }
 
@@ -87,16 +107,54 @@ function pnpmInvocation() {
 const pnpm = pnpmInvocation();
 const pnpmArgs = (args) => [...pnpm.prefix, ...args];
 
-/** Binaire local de govulncheck s'il existe, sinon `go run` épinglé (CI). */
-function govulncheckInvocation() {
+/** Binaire govulncheck installé localement : `$HOME/go/bin/govulncheck`. */
+function localGovulncheckBinary() {
   const home = process.env.HOME || process.env.USERPROFILE || '';
   const binary = home
     ? join(home, 'go', 'bin', process.platform === 'win32' ? 'govulncheck.exe' : 'govulncheck')
     : '';
-  if (binary && existsSync(binary)) return { command: binary, args: ['./...'] };
+  return binary && existsSync(binary) ? binary : null;
+}
+
+/** govulncheck présent sur le PATH (même s'il n'est pas dans `$HOME/go/bin`). */
+function govulncheckOnPath() {
+  try {
+    execFileSync('govulncheck', ['-version'], {
+      cwd: root,
+      stdio: ['ignore', 'ignore', 'ignore'],
+    });
+    return true;
+  } catch (error) {
+    return error.code !== 'ENOENT';
+  }
+}
+
+/**
+ * Étape govulncheck. En mode `ci`, l'outil absent devient une étape
+ * « indisponible » (elle ne fait pas échouer la porte) ; pour `verify:go` et
+ * `verify:all`, le repli `go run` épinglé reste le comportement historique.
+ */
+function govulncheckStep({ optional = false } = {}) {
+  const api = join(root, 'apps/api');
+  const local = localGovulncheckBinary();
+  if (local) return { name: 'govulncheck', command: local, args: ['./...'], cwd: api };
+  if (govulncheckOnPath()) {
+    return { name: 'govulncheck', command: 'govulncheck', args: ['./...'], cwd: api };
+  }
+  if (optional) {
+    return {
+      name: 'govulncheck',
+      command: 'govulncheck ./...',
+      args: [],
+      cwd: api,
+      unavailable: 'binaire govulncheck introuvable (installer golang.org/x/vuln/cmd/govulncheck)',
+    };
+  }
   return {
+    name: 'govulncheck',
     command: 'go',
     args: ['run', 'golang.org/x/vuln/cmd/govulncheck@v1.10.0', './...'],
+    cwd: api,
   };
 }
 
@@ -104,7 +162,7 @@ function goSteps() {
   const api = join(root, 'apps/api');
   return [
     { name: 'go-vet', command: 'go', args: ['vet', './...'], cwd: api },
-    { name: 'govulncheck', ...govulncheckInvocation(), cwd: api },
+    govulncheckStep(),
     {
       name: 'go-test',
       command: 'go',
@@ -129,9 +187,31 @@ function webSteps() {
   ];
 }
 
+function guardStep(name) {
+  return {
+    name: name.replace(':', '-'),
+    command: pnpm.command,
+    args: pnpmArgs([name]),
+  };
+}
+
+/**
+ * Porte CI : tout ce que `verify` exécute déjà, plus les gardes statiques et
+ * `arch:audit`, puis `govulncheck`. `go test` reste dans `verify:go`/`:all`.
+ */
+function ciSteps() {
+  return [
+    ...webSteps(),
+    govulncheckStep({ optional: true }),
+    { name: 'arch-audit', command: pnpm.command, args: pnpmArgs(['arch:audit']) },
+    ...FAST_GUARDS.filter((name) => name !== 'guard:secrets').map(guardStep),
+  ];
+}
+
 function stepsFor(runMode) {
   if (runMode === 'go') return goSteps();
   if (runMode === 'all') return [...webSteps(), ...goSteps()];
+  if (runMode === 'ci') return ciSteps();
   return webSteps();
 }
 
@@ -141,6 +221,32 @@ async function runStep(step, tracePath) {
   const cwd = step.cwd ?? root;
   const commandLine = [step.command, ...step.args].join(' ');
   const stepStart = new Date();
+
+  if (step.unavailable) {
+    const now = new Date();
+    const stepMeta = {
+      name: step.name,
+      command: commandLine,
+      cwd: relative(root, cwd) || '.',
+      logFile,
+      startedAt: now.toISOString(),
+      finishedAt: now.toISOString(),
+      durationMs: 0,
+      exitCode: null,
+      status: 'indisponible',
+      reason: step.unavailable,
+    };
+    writeFileSync(
+      logPath,
+      [`# ${step.name}`, '# statut : indisponible', `# raison : ${step.unavailable}`, ''].join('\n')
+    );
+    process.stdout.write(`\n⊘ ${step.name} — indisponible : ${step.unavailable}\n`);
+    appendTraceSection(tracePath, {
+      step: stepMeta,
+      output: `indisponible : ${step.unavailable}\n`,
+    });
+    return stepMeta;
+  }
 
   writeFileSync(
     logPath,
@@ -196,6 +302,7 @@ async function runStep(step, tracePath) {
     finishedAt: stepEnd.toISOString(),
     durationMs: stepEnd.getTime() - stepStart.getTime(),
     exitCode,
+    status: exitCode === 0 ? 'ok' : 'échec',
   };
   appendFileSync(
     logPath,
@@ -212,7 +319,12 @@ const meta = {
   schema: 1,
   mode,
   runId,
-  command: { web: 'pnpm verify', go: 'pnpm verify:go', all: 'pnpm verify:all' }[mode],
+  command: {
+    web: 'pnpm verify',
+    go: 'pnpm verify:go',
+    all: 'pnpm verify:all',
+    ci: 'pnpm verify:ci',
+  }[mode],
   head,
   headShort,
   branch: git(['rev-parse', '--abbrev-ref', 'HEAD']),
@@ -220,6 +332,8 @@ const meta = {
   dirtyFiles,
   node: process.version,
   platform: `${process.platform}-${process.arch}`,
+  pnpm: (process.env.npm_config_user_agent ?? '').split(' ')[0] || null,
+  go: toolVersion('go', ['version']),
   startedAt: startedAt.toISOString(),
   finishedAt: null,
   durationMs: 0,
@@ -230,6 +344,7 @@ const meta = {
 
 let turboStartedMs = 0;
 let traceOpened = false;
+const continueOnFailure = mode === 'ci';
 try {
   openTrace(tracePath, meta);
   traceOpened = true;
@@ -237,9 +352,9 @@ try {
     if (step.turbo) turboStartedMs = Date.now();
     const result = await runStep(step, tracePath);
     meta.steps.push(result);
-    if (result.exitCode !== 0) {
-      meta.exitCode = result.exitCode;
-      break;
+    if (typeof result.exitCode === 'number' && result.exitCode !== 0) {
+      if (meta.exitCode === 0) meta.exitCode = result.exitCode;
+      if (!continueOnFailure) break;
     }
   }
 } catch (error) {

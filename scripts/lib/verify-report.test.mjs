@@ -165,6 +165,46 @@ test('run complet : les deux suites sur une seule trace', () => {
   }
 });
 
+test('run CI : arch, gardes et govulncheck indisponible', () => {
+  const dir = tempDir();
+  try {
+    const name = '2026-12-06T05-14-00Z-abcdef123';
+    writeArchive(
+      dir,
+      name,
+      meta({
+        mode: 'ci',
+        command: 'pnpm verify:ci',
+        turboSummary: null,
+        steps: [
+          step('turbo'),
+          {
+            ...step('govulncheck'),
+            exitCode: null,
+            status: 'indisponible',
+            reason: 'binaire govulncheck introuvable',
+          },
+          step('arch-audit'),
+          step('guard-secrets'),
+        ],
+      }),
+      {
+        'guard-secrets.log':
+          '✅ guard-secrets : aucun secret à haute confiance dans 10 fichiers suivis.\n',
+      }
+    );
+
+    const result = runCli(dir);
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /govulncheck\s+indisponible/);
+    assert.match(result.stdout, /Vuln\s+— indisponible : binaire govulncheck introuvable/);
+    assert.match(result.stdout, /arch-audit\s+exit 0/);
+    assert.match(result.stdout, /Secrets\s+10 fichiers suivis, 0 secret \(exit 0\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('run en échec : --failed, étape absente signalée, code 0 pour le rapport', () => {
   const dir = tempDir();
   try {

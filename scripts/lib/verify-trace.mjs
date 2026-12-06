@@ -24,6 +24,27 @@ import { join, relative, resolve } from 'node:path';
 const RUN_DIR = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-[0-9a-z-]+$/;
 
 /**
+ * Gardes rapides exécutés par la CI et par `pnpm verify:ci`. L'ordre est
+ * celui de la porte ; le nom de script devient le nom d'étape en retirant
+ * le deux-points (`guard:secrets` → `guard-secrets`).
+ */
+export const FAST_GUARDS = [
+  'guard:seed-script',
+  'guard:legal-consent',
+  'guard:dangerous-html',
+  'guard:flags-parity',
+  'guard:article-links',
+  'guard:profile-links',
+  'guard:media-origin',
+  'guard:tsconfig',
+  'guard:i18n',
+  'guard:native-confirm',
+  'guard:order-total',
+  'guard:sqlc',
+  'guard:secrets',
+];
+
+/**
  * Racine unique des archives, partagée par l'écriture (`verify-trace`) et la
  * lecture (`verify-report`) : `QOE_VERIFY_DIR` (relatif au dépôt) ou
  * `.audit/verify`. Les deux côtés ne peuvent donc pas diverger.
@@ -84,6 +105,8 @@ export function openTrace(path, meta) {
       `# commit   : ${meta.headShort} (${meta.branch}) — arbre ${tree}`,
       `# début    : ${meta.startedAt}`,
       `# node     : ${meta.node} (${meta.platform})`,
+      `# pnpm     : ${meta.pnpm ?? '?'}`,
+      `# go       : ${meta.go ?? 'absent'}`,
       '',
     ].join('\n')
   );
@@ -97,24 +120,35 @@ export function openTrace(path, meta) {
  */
 export function appendTraceSection(path, { step, output }) {
   const body = output === '' ? '' : output.endsWith('\n') ? output : `${output}\n`;
-  appendFileSync(
-    path,
-    [
-      `=== ${step.name} — exit ${step.exitCode} — ${step.startedAt} → ${step.finishedAt} (${step.durationMs} ms)`,
-      `# commande : ${step.command}`,
-      `# cwd      : ${step.cwd}`,
-      '# sortie :',
-      body,
-      '',
-    ].join('\n')
-  );
+  const label = step.status === 'indisponible' ? 'indisponible' : `exit ${step.exitCode}`;
+  const lines = [
+    `=== ${step.name} — ${label} — ${step.startedAt} → ${step.finishedAt} (${step.durationMs} ms)`,
+    `# commande : ${step.command}`,
+    `# cwd      : ${step.cwd}`,
+  ];
+  if (step.reason) lines.push(`# raison   : ${step.reason}`);
+  lines.push('# sortie :', body, '');
+  appendFileSync(path, lines.join('\n'));
 }
 
-/** Clôt la trace avec le verdict global, y compris après un échec. */
+/** Statut lisible d'une étape, y compris quand elle n'a pas pu être lancée. */
+export function stepStatus(step) {
+  if (step.status === 'indisponible') return 'indisponible';
+  return step.exitCode === 0 ? 'ok' : `échec ${step.exitCode}`;
+}
+
+/** Clôt la trace avec le statut de chaque contrôle et le verdict global. */
 export function closeTrace(path, meta) {
+  const controls = (meta.steps ?? []).map((step) => {
+    const code = typeof step.exitCode === 'number' ? ` (exit ${step.exitCode})` : '';
+    const reason = step.status === 'indisponible' && step.reason ? ` — ${step.reason}` : '';
+    return `#   ${step.name.padEnd(22)} ${stepStatus(step)}${code}${reason}`;
+  });
   appendFileSync(
     path,
     [
+      '# Contrôles',
+      ...controls,
       `# global   : exit ${meta.exitCode}`,
       `# fin      : ${meta.finishedAt}`,
       `# durée    : ${meta.durationMs} ms`,
@@ -322,7 +356,6 @@ export function parseGovulncheck(logText = '') {
 
 /** Récapitulatif terminal d'une étape, avec son journal et son code réel. */
 export function formatStepLine(step) {
-  const status = step.exitCode === 0 ? 'ok' : `échec ${step.exitCode}`;
   const seconds = (step.durationMs / 1000).toFixed(1);
-  return `  ${step.name.padEnd(18)} ${status.padEnd(10)} ${seconds.padStart(6)}s  ${step.logFile}`;
+  return `  ${step.name.padEnd(22)} ${stepStatus(step).padEnd(12)} ${seconds.padStart(6)}s  ${step.logFile}`;
 }

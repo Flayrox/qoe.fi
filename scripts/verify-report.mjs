@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   displayPath,
+  FAST_GUARDS,
   findArchive,
   findFailedRun,
   isInterruptedRun,
@@ -38,6 +39,12 @@ const archiveRoot = resolveArchiveRoot(root);
 
 const WEB_STEPS = ['turbo', 'test-scripts', 'ui-audit', 'ui-catalog', 'guard-secrets'];
 const GO_STEPS = ['go-vet', 'govulncheck', 'go-test'];
+const CI_STEPS = [
+  ...WEB_STEPS,
+  'govulncheck',
+  'arch-audit',
+  ...FAST_GUARDS.filter((name) => name !== 'guard:secrets').map((name) => name.replace(':', '-')),
+];
 
 function readText(path) {
   try {
@@ -72,15 +79,24 @@ function count(value) {
 }
 
 function stepLine(name, step) {
-  if (!step) return `  ${name.padEnd(18)} absente`;
-  return `  ${name.padEnd(18)} ${exitLabel(step.exitCode).padEnd(7)} ${duration(step.durationMs).padStart(8)}`;
+  if (!step) return `  ${name.padEnd(22)} absente`;
+  if (step.status === 'indisponible') {
+    return `  ${name.padEnd(22)} indisponible  ${step.reason ?? ''}`.trimEnd();
+  }
+  return `  ${name.padEnd(22)} ${exitLabel(step.exitCode).padEnd(7)} ${duration(step.durationMs).padStart(8)}`;
 }
 
 function printSteps(meta) {
   const steps = Array.isArray(meta.steps) ? meta.steps : [];
   const byName = new Map(steps.map((step) => [step.name, step]));
   const expected =
-    meta.mode === 'go' ? GO_STEPS : meta.mode === 'all' ? [...WEB_STEPS, ...GO_STEPS] : WEB_STEPS;
+    meta.mode === 'go'
+      ? GO_STEPS
+      : meta.mode === 'all'
+        ? [...WEB_STEPS, ...GO_STEPS]
+        : meta.mode === 'ci'
+          ? CI_STEPS
+          : WEB_STEPS;
 
   for (const name of expected) console.log(stepLine(name, byName.get(name)));
   for (const step of steps) {
@@ -112,6 +128,11 @@ function printVerdict(run, meta, { stepName, label, missing, parse, format }) {
 
   if (!step) {
     console.log(`${label.padEnd(9)} — ${missing}`);
+    return;
+  }
+
+  if (step.status === 'indisponible') {
+    console.log(`${label.padEnd(9)} — indisponible : ${step.reason ?? 'raison inconnue'}`);
     return;
   }
 

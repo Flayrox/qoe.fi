@@ -444,6 +444,7 @@ pnpm --filter @qoe/ui exec vitest run src/security/__tests__/security.test.ts
 pnpm verify                                 # archive .audit/verify/<UTC>-<sha>/
 pnpm verify:go                              # Go : vet + govulncheck + go test, tracés
 pnpm verify:all                             # les deux suites, une seule trace consolidée
+pnpm verify:ci                              # porte CI : gardes + arch + Turbo + govulncheck
 pnpm verify:report                          # récapitulatif du dernier run archivé
 pnpm format:check
 ```
@@ -513,8 +514,9 @@ documentation, sans toucher aux surfaces applicatives. `pnpm verify` et
 `.audit/verify/`). Les commandes doivent être recollées après tout changement
 de code.
 
-**Archive des prochains runs.** `pnpm verify` et `pnpm verify:go` écrivent
-désormais leurs preuves dans `.audit/verify/<horodatage UTC>-<sha>/` (ignoré
+**Archive des prochains runs.** `pnpm verify`, `pnpm verify:go`,
+`pnpm verify:all` et `pnpm verify:ci` écrivent leurs preuves dans
+`.audit/verify/<horodatage UTC>-<sha>/` (ignoré
 par Git, comme tout `.audit/`) : `meta.json` (commit, branche, arbre propre ou
 sale, début, fin, durée et code de sortie de chaque étape), un journal par
 commande (`turbo.log`, `test-scripts.log`, `ui-audit.log`, `ui-catalog.log`,
@@ -526,8 +528,29 @@ consolidée `<horodatage>-<sha>.log` dans son dossier : en-tête du run, puis
 pour chaque étape la commande exacte, les horodatages UTC, le code de sortie
 et la sortie complète, y compris quand l’étape échoue. Son chemin est affiché
 en fin de run. `pnpm verify:all` enchaîne les suites web et Go : sa trace
-unique couvre `turbo --summarize`, `govulncheck` et `guard:secrets`. Les
-dossiers `.audit/` restent locaux ; pour une preuve partagée, joindre
+unique couvre `turbo --summarize`, `govulncheck` et `guard:secrets`.
+
+**La porte CI locale.** `pnpm verify:ci` exécute les contrôles statiques que
+la CI lance et que `verify` sautait : `arch:audit`, les gardes rapides listés
+dans `FAST_GUARDS` (dont `guard:secrets`), ainsi que Turbo avec
+`--summarize`, `test:scripts`, `ui:audit`, `ui:catalog --check` et
+`govulncheck`. Contrairement à `verify`, elle **continue après un échec** :
+chaque contrôle garde sa sortie et son code, la trace se clôt par un bloc
+`# Contrôles` qui donne le statut de chacun, et le run sort non nul si au
+moins un contrôle a échoué. Si `govulncheck` est absent, l’étape est notée
+`indisponible` avec la raison et ne fait pas échouer la porte ; les autres
+contrôles s’exécutent quand même. `go vet` et `go test` restent couverts par
+`verify:go` et `verify:all`.
+
+La convention d’archive est `<horodatage UTC>-<sha court>/` pour le dossier,
+avec un journal par étape, `meta.json`, `turbo-summary.json` et la trace
+consolidée `<même nom>.log` ; `.audit/` est déclaré dans `.gitignore`, donc
+aucune archive n’entre dans l’historique Git. La CI garde ses jobs parallèles :
+lancer `verify:ci` dans un job supplémentaire dupliquerait Turbo et les tests,
+donc la commande reste la porte locale équivalente, pas un remplacement du
+workflow.
+
+Les dossiers `.audit/` restent locaux ; pour une preuve partagée, joindre
 `meta.json`, `turbo-summary.json` et la trace du run au rapport de release.
 
 `pnpm verify:report` relit la dernière archive (ou un run précis par nom ou

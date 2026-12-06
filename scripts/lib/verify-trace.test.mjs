@@ -8,6 +8,7 @@ import {
   appendTraceSection,
   closeTrace,
   displayPath,
+  FAST_GUARDS,
   findArchive,
   findFailedRun,
   findTurboSummary,
@@ -77,31 +78,34 @@ test('la trace consolidée est horodatée et garde la sortie d’une étape en �
       node: 'v22.0.0',
       platform: 'darwin-arm64',
     });
+    const turboStep = {
+      name: 'turbo',
+      command: 'pnpm exec turbo run lint typecheck test --summarize',
+      cwd: '.',
+      startedAt,
+      finishedAt: '2026-12-06T06:00:05.000Z',
+      durationMs: 5000,
+      exitCode: 0,
+    };
     appendTraceSection(path, {
-      step: {
-        name: 'turbo',
-        command: 'pnpm exec turbo run lint typecheck test --summarize',
-        cwd: '.',
-        startedAt,
-        finishedAt: '2026-12-06T06:00:05.000Z',
-        durationMs: 5000,
-        exitCode: 0,
-      },
+      step: turboStep,
       output: 'Tasks:    75 successful, 75 total\n',
     });
+    const vulnStep = {
+      name: 'govulncheck',
+      command: 'govulncheck ./...',
+      cwd: 'apps/api',
+      startedAt: '2026-12-06T06:00:06.000Z',
+      finishedAt: '2026-12-06T06:00:07.000Z',
+      durationMs: 1000,
+      exitCode: 1,
+    };
     appendTraceSection(path, {
-      step: {
-        name: 'govulncheck',
-        command: 'govulncheck ./...',
-        cwd: 'apps/api',
-        startedAt: '2026-12-06T06:00:06.000Z',
-        finishedAt: '2026-12-06T06:00:07.000Z',
-        durationMs: 1000,
-        exitCode: 1,
-      },
+      step: vulnStep,
       output: 'Vulnerability #1: GO-2026-0001\n',
     });
     closeTrace(path, {
+      steps: [turboStep, vulnStep],
       exitCode: 1,
       finishedAt: '2026-12-06T06:00:08.000Z',
       durationMs: 8000,
@@ -116,10 +120,70 @@ test('la trace consolidée est horodatée et garde la sortie d’une étape en �
     assert.match(text, /Tasks:\s+75 successful, 75 total/);
     assert.match(text, /=== govulncheck — exit 1 —/);
     assert.match(text, /Vulnerability #1: GO-2026-0001/);
+    assert.match(text, /# Contrôles/);
+    assert.match(text, /#   turbo\s+ok \(exit 0\)/);
+    assert.match(text, /#   govulncheck\s+échec 1 \(exit 1\)/);
     assert.match(text, /# global\s+: exit 1/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('une étape indisponible est tracée sans échec global', () => {
+  const dir = tempDir();
+  try {
+    const runId = '2026-12-06T06-01-00Z-abcdef123';
+    const path = join(dir, traceFileName(runId));
+    const step = {
+      name: 'govulncheck',
+      command: 'govulncheck ./...',
+      cwd: 'apps/api',
+      startedAt: '2026-12-06T06:01:00.000Z',
+      finishedAt: '2026-12-06T06:01:00.000Z',
+      durationMs: 0,
+      exitCode: null,
+      status: 'indisponible',
+      reason: 'binaire govulncheck introuvable',
+    };
+
+    openTrace(path, {
+      runId,
+      command: 'pnpm verify:ci',
+      headShort: 'abcdef123',
+      branch: 'dev',
+      dirty: false,
+      dirtyFiles: 0,
+      startedAt: '2026-12-06T06:01:00.000Z',
+      node: 'v22.0.0',
+      platform: 'darwin-arm64',
+      pnpm: 'pnpm/11.0.0',
+      go: 'go version go1.27.4 darwin/arm64',
+    });
+    appendTraceSection(path, {
+      step,
+      output: 'indisponible : binaire govulncheck introuvable\n',
+    });
+    closeTrace(path, {
+      steps: [step],
+      exitCode: 0,
+      finishedAt: '2026-12-06T06:01:00.010Z',
+      durationMs: 10,
+    });
+
+    const text = readFileSync(path, 'utf8');
+    assert.match(text, /=== govulncheck — indisponible —/);
+    assert.match(text, /# raison\s+: binaire govulncheck introuvable/);
+    assert.match(text, /#   govulncheck\s+indisponible — binaire govulncheck introuvable/);
+    assert.match(text, /# global\s+: exit 0/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('FAST_GUARDS est unique, préfixé et contient guard:secrets', () => {
+  assert.equal(new Set(FAST_GUARDS).size, FAST_GUARDS.length);
+  assert.ok(FAST_GUARDS.every((name) => name.startsWith('guard:')));
+  assert.ok(FAST_GUARDS.includes('guard:secrets'));
 });
 
 test('findTurboSummary ne retient que les résumés du run courant', () => {
@@ -303,4 +367,12 @@ test('formatStepLine nomme le journal et le code de sortie', () => {
     logFile: 'guard-secrets.log',
   });
   assert.match(line, /guard-secrets\s+ok\s+1\.2s\s+guard-secrets\.log/);
+
+  const unavailable = formatStepLine({
+    name: 'govulncheck',
+    status: 'indisponible',
+    durationMs: 0,
+    logFile: 'govulncheck.log',
+  });
+  assert.match(unavailable, /govulncheck\s+indisponible/);
 });

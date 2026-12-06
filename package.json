@@ -6,6 +6,7 @@
   "scripts": {
     "verify": "node scripts/verify-trace.mjs",
     "verify:all": "node scripts/verify-trace.mjs all",
+    "verify:ci": "node scripts/verify-trace.mjs ci",
     "verify:go": "node scripts/verify-trace.mjs go",
     "verify:report": "node scripts/verify-report.mjs",
     "test": "turbo run test --concurrency=4",
