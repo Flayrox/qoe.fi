@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import {
   findTurboSummary,
   formatStepLine,
+  listArchives,
   pruneArchives,
   retentionConfig,
   runDirectoryName,
@@ -230,9 +231,10 @@ try {
 
   try {
     const removed = pruneArchives(archiveRoot, retentionConfig(), { protect: [runId] });
-    if (removed.length > 0) {
-      process.stdout.write(`\n🧹 Rétention : ${removed.length} ancien(s) run(s) supprimé(s)\n`);
-    }
+    const remaining = listArchives(archiveRoot).length;
+    process.stdout.write(
+      `\n🧹 Rétention : ${removed.length} supprimé(s), ${remaining} conservé(s)\n`
+    );
   } catch (error) {
     process.stderr.write(
       `\n⚠️  Rétention impossible : ${error instanceof Error ? error.message : String(error)}\n`
