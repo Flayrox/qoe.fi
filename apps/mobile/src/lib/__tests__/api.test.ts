@@ -53,6 +53,7 @@ describe('mobile api config & apiClient', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.EXPO_PUBLIC_API_URL;
+    delete (globalThis as { __DEV__?: boolean }).__DEV__;
     mocks.isDevice = false;
     mocks.platformOS = 'ios';
     mocks.expoConfig.hostUri = undefined;
@@ -64,6 +65,7 @@ describe('mobile api config & apiClient', () => {
     } else {
       delete process.env.EXPO_PUBLIC_API_URL;
     }
+    delete (globalThis as { __DEV__?: boolean }).__DEV__;
   });
 
   describe('getApiBaseUrl', () => {
@@ -106,6 +108,24 @@ describe('mobile api config & apiClient', () => {
       mocks.platformOS = 'ios';
       mocks.isDevice = false;
       expect(getApiBaseUrl()).toBe('http://localhost:8090');
+    });
+
+    it('utilise api.qoe.fi en HTTPS dans un bundle de production', () => {
+      (globalThis as { __DEV__?: boolean }).__DEV__ = false;
+      expect(getApiBaseUrl()).toBe('https://api.qoe.fi');
+    });
+
+    it('refuse une API HTTP en production', () => {
+      (globalThis as { __DEV__?: boolean }).__DEV__ = false;
+      process.env.EXPO_PUBLIC_API_URL = 'http://api.qoe.fi';
+      expect(() => getApiBaseUrl()).toThrow(/HTTPS/);
+    });
+
+    it('refuse les identifiants et schémas exotiques dans EXPO_PUBLIC_API_URL', () => {
+      process.env.EXPO_PUBLIC_API_URL = 'https://user:pass@api.qoe.fi';
+      expect(() => getApiBaseUrl()).toThrow(/identifiants/);
+      process.env.EXPO_PUBLIC_API_URL = 'file:///etc/passwd';
+      expect(() => getApiBaseUrl()).toThrow(/http/);
     });
   });
 

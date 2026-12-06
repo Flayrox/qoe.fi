@@ -8,21 +8,24 @@ import {
   clearAllStoredAccounts,
 } from '../accounts-manager';
 
-// vi.hoisted : le mock d'AsyncStorage est hissé au-dessus des imports et ne
-// peut donc pas référencer une const déclarée plus bas.
-const { storageMap } = vi.hoisted(() => ({ storageMap: new Map<string, string>() }));
-
-vi.mock('@react-native-async-storage/async-storage', () => ({
-  default: {
-    getItem: vi.fn(async (key: string) => storageMap.get(key) ?? null),
-    setItem: vi.fn(async (key: string, val: string) => {
-      storageMap.set(key, val);
+// vi.hoisted : le mock du coffre sécurisé est hissé au-dessus des imports.
+// Les jetons ne doivent plus jamais transiter par AsyncStorage.
+const { storageMap, setItemMock } = vi.hoisted(() => {
+  const map = new Map<string, string>();
+  return {
+    storageMap: map,
+    setItemMock: vi.fn(async (key: string, value: string) => {
+      map.set(key, value);
     }),
+  };
+});
+
+vi.mock('@/lib/secure-storage', () => ({
+  secureStorage: {
+    getItem: vi.fn(async (key: string) => storageMap.get(key) ?? null),
+    setItem: setItemMock,
     removeItem: vi.fn(async (key: string) => {
       storageMap.delete(key);
-    }),
-    clear: vi.fn(async () => {
-      storageMap.clear();
     }),
   },
 }));
@@ -194,8 +197,7 @@ describe('mobile accounts-manager', () => {
     await saveAccount(session1);
     await saveAccount(session2);
 
-    const storage = (await import('@react-native-async-storage/async-storage')).default;
-    vi.mocked(storage.setItem).mockRejectedValueOnce(new Error('disk full'));
+    setItemMock.mockRejectedValueOnce(new Error('keychain verrouillé'));
 
     const remaining = await removeStoredAccount('usr_1');
 

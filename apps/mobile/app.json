@@ -9,7 +9,14 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.anonymous.qoe-mobile"
+      "bundleIdentifier": "com.anonymous.qoe-mobile",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Qoe utilise votre photothèque uniquement pour choisir votre avatar ou votre bannière.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
+        }
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +26,13 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.qoemobile"
+      "package": "com.anonymous.qoemobile",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "output": "static",
@@ -37,7 +50,15 @@
       ],
       "expo-localization",
       "expo-sharing",
-      "expo-updates"
+      "expo-updates",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Qoe utilise votre photothèque uniquement pour choisir votre avatar ou votre bannière.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "updates": {
       "url": "https://updates.qoe.fi",

@@ -1,5 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
+
+import { secureStorage } from '@/lib/secure-storage';
 
 const STORAGE_KEY = 'qoe_saved_accounts_v1';
 
@@ -35,7 +36,7 @@ function isStoredAccount(value: unknown): value is StoredAccount {
 
 export async function getSavedAccounts(): Promise<StoredAccount[]> {
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    const raw = await secureStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -109,9 +110,12 @@ export async function saveAccount(
   nextAccounts.sort((a, b) => b.lastUsedAt - a.lastUsedAt);
 
   try {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(nextAccounts));
+    await secureStorage.setItem(STORAGE_KEY, JSON.stringify(nextAccounts));
   } catch (err) {
-    console.error('Failed to save account to storage:', err);
+    console.error(
+      'Failed to save account to secure storage:',
+      err instanceof Error ? err.name : 'unknown'
+    );
   }
 
   return nextAccounts;
@@ -121,21 +125,24 @@ export async function removeStoredAccount(userId: string): Promise<StoredAccount
   const accounts = await getSavedAccounts();
   const filtered = accounts.filter((a) => a.id !== userId);
   try {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+    await secureStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
     return filtered;
   } catch (err) {
     // Écriture échouée : le stockage contient encore la liste complète. On
     // renvoie donc CETTE liste (jamais `[]`, qui laisserait croire que le
     // compte courant est le dernier et empêcherait la bascule de secours).
-    console.error('Failed to remove account from storage:', err);
+    console.error(
+      'Failed to remove account from secure storage:',
+      err instanceof Error ? err.name : 'unknown'
+    );
     return accounts;
   }
 }
 
 export async function clearAllStoredAccounts(): Promise<void> {
   try {
-    await AsyncStorage.removeItem(STORAGE_KEY);
+    await secureStorage.removeItem(STORAGE_KEY);
   } catch (err) {
-    console.error('Failed to clear stored accounts:', err);
+    console.error('Failed to clear stored accounts:', err instanceof Error ? err.name : 'unknown');
   }
 }

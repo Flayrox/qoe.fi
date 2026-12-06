@@ -204,7 +204,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       });
 
       if (error || !data.session) {
-        console.warn('Could not restore session, might need re-login:', error);
+        console.warn(
+          'Could not restore session, might need re-login:',
+          error?.message ?? 'unknown'
+        );
         return false;
       }
 
@@ -215,7 +218,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       queryClient.clear();
       return true;
     } catch (err) {
-      console.error('Error switching account:', err);
+      console.error('Error switching account:', err instanceof Error ? err.name : 'unknown');
       return false;
     }
   }, []);

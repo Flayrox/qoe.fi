@@ -5,6 +5,7 @@ import { isDevice } from 'expo-device';
 import { Platform } from 'react-native';
 
 import { getAccessToken, setAccessToken } from './session';
+import { isProductionBuild } from './env';
 import { supabase } from './supabase';
 
 // Port de l'API Go locale (cf. apps/api : API_PORT=8090, backend unique).
@@ -41,15 +42,37 @@ function resolveApiHost(): string {
 }
 
 export function getApiBaseUrl(): string {
-  const configured = process.env.EXPO_PUBLIC_API_URL;
+  const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (configured) {
-    const trimmed = configured.replace(/\/$/, '');
-    // Sur l'émulateur Android, si l'URL locale contient localhost ou 127.0.0.1, on la remplace intelligemment par 10.0.2.2
-    if (Platform.OS === 'android' && !isDevice) {
-      return trimmed.replace('localhost', '10.0.2.2').replace('127.0.0.1', '10.0.2.2');
+    let url: URL;
+    try {
+      url = new URL(configured);
+    } catch {
+      throw new Error('EXPO_PUBLIC_API_URL: URL absolue invalide');
     }
-    return trimmed;
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+      throw new Error('EXPO_PUBLIC_API_URL: seuls http(s) sont autorisés');
+    }
+    if (url.username || url.password) {
+      throw new Error("EXPO_PUBLIC_API_URL: identifiants interdits dans l'URL");
+    }
+    if (url.search || url.hash) {
+      throw new Error('EXPO_PUBLIC_API_URL: query/fragment interdits');
+    }
+    if (isProductionBuild() && url.protocol !== 'https:') {
+      throw new Error('EXPO_PUBLIC_API_URL doit être en HTTPS en production');
+    }
+
+    // Sur l'émulateur Android, une URL locale doit viser l'hôte de la machine
+    // (10.0.2.2). On ne réécrit que l'hôte exact, jamais un sous-domaine.
+    if (Platform.OS === 'android' && !isDevice) {
+      if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
+        url.hostname = '10.0.2.2';
+      }
+    }
+    return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
   }
+  if (isProductionBuild()) return 'https://api.qoe.fi';
   return `http://${resolveApiHost()}:${API_PORT}`;
 }
 
