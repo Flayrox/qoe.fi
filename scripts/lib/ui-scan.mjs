@@ -159,13 +159,25 @@ export const APP_DIRS = [
   'apps/admin/src',
 ];
 
-/** Sources des apps, avec imports déjà parsés et lab exclu (on ne se mesure pas nous-mêmes). */
-export const appSources = APP_DIRS.flatMap((dir) => walk(join(ROOT, dir)))
-  .map((file) => {
-    const code = read(file);
-    return { path: relative(ROOT, file), code, imports: importsOf(code) };
-  })
-  .filter((source) => !source.path.includes('/src/app/dev/'));
+/**
+ * Sources des apps, avec imports déjà parsés et lab exclu (on ne se mesure
+ * pas nous-mêmes).
+ *
+ * Le parcours est paresseux : plusieurs tests importent ce module pour une
+ * seule fonction pure (`stripComments`) et n'ont pas à payer un scan complet
+ * du dépôt. Sur un poste à IO lente (Google Drive/FileProvider), ce scan à
+ * l'import faisait expirer le test avant même son premier `assert`.
+ */
+let appSourcesCache;
+export function getAppSources() {
+  appSourcesCache ??= APP_DIRS.flatMap((dir) => walk(join(ROOT, dir)))
+    .map((file) => {
+      const code = read(file);
+      return { path: relative(ROOT, file), code, imports: importsOf(code) };
+    })
+    .filter((source) => !source.path.includes('/src/app/dev/'));
+  return appSourcesCache;
+}
 
 /**
  * Sources des templates partagés (`packages/ui/src/templates/**`).
@@ -176,10 +188,14 @@ export const appSources = APP_DIRS.flatMap((dir) => walk(join(ROOT, dir)))
  * `CraftSidebarDrawer` était compté « jamais importé » alors qu'il compose
  * `MinimalCraftShell`, monté par `TenantPageShell`.
  */
-const templateSources = walk(join(ROOT, 'packages/ui/src/templates')).map((file) => {
-  const code = read(file);
-  return { path: relative(ROOT, file), code, imports: importsOf(code) };
-});
+let templateSourcesCache;
+function getTemplateSources() {
+  templateSourcesCache ??= walk(join(ROOT, 'packages/ui/src/templates')).map((file) => {
+    const code = read(file);
+    return { path: relative(ROOT, file), code, imports: importsOf(code) };
+  });
+  return templateSourcesCache;
+}
 
 /**
  * Sources internes de `packages/ui` (hors tests et barrels, cf. `SKIP_FILE`).
@@ -189,10 +205,14 @@ const templateSources = walk(join(ROOT, 'packages/ui/src/templates')).map((file)
  * `social/ProfileHoverCard.tsx`, `time-picker-utils` par `time-picker-input`.
  * Les ignorer faisait passer des briques centrales pour des fichiers morts.
  */
-const internalSources = walk(join(ROOT, 'packages/ui/src')).map((file) => {
-  const code = read(file);
-  return { path: relative(ROOT, file), code, imports: importsOf(code) };
-});
+let internalSourcesCache;
+function getInternalSources() {
+  internalSourcesCache ??= walk(join(ROOT, 'packages/ui/src')).map((file) => {
+    const code = read(file);
+    return { path: relative(ROOT, file), code, imports: importsOf(code) };
+  });
+  return internalSourcesCache;
+}
 
 /**
  * Composants partagés hors primitives : un `<button>` brut y est de la
@@ -200,9 +220,11 @@ const internalSources = walk(join(ROOT, 'packages/ui/src')).map((file) => {
  * où le `<button>` est légitime ; les exclure évite de compter le contrat
  * comme une violation de lui-même.
  */
-export const sharedSources = internalSources.filter(
-  (source) => !source.path.includes('/primitives/') && !source.path.includes('/devtools/')
-);
+export function getSharedSources() {
+  return getInternalSources().filter(
+    (source) => !source.path.includes('/primitives/') && !source.path.includes('/devtools/')
+  );
+}
 
 /** Résout un import relatif (`'../../../ui/button'`) vers un fichier du dépôt. */
 function resolveRelativeSpec(spec, fromFile) {
@@ -268,7 +290,7 @@ export function countUsages(moduleFile) {
     return false;
   };
 
-  return [...appSources, ...templateSources, ...internalSources]
+  return [...getAppSources(), ...getTemplateSources(), ...getInternalSources()]
     .filter((source) => source.path !== self)
     .filter((source) => {
       if (reexports(source.code).some((spec) => importsIt(source, spec))) return true;
@@ -428,7 +450,7 @@ function countCopiedControlSpacing(sources) {
  * visible, sinon on optimise la mauvaise métrique.
  */
 export function measure(rawSources) {
-  const sources = rawSources ?? appSources;
+  const sources = rawSources ?? getAppSources();
   return {
     rawButtons: countAllMatching(sources, /<button/g),
     rawButtonFiles: countFilesMatching(sources, /<button/g),
@@ -516,7 +538,7 @@ export function stripComments(code) {
 
 /** Dette HTML des composants partagés (hors primitives). */
 export function measureShared() {
-  const sources = sharedSources.map((source) => ({
+  const sources = getSharedSources().map((source) => ({
     ...source,
     code: stripComments(source.code),
   }));

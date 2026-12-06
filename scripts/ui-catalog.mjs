@@ -27,7 +27,7 @@ import { join, relative, basename, extname, dirname } from 'node:path';
 import {
   ROOT,
   walk,
-  appSources,
+  getAppSources,
   measure,
   measureShared,
   countUsages,
@@ -114,7 +114,7 @@ const total = families.reduce((sum, family) => sum + family.items.length, 0);
 // Les règles de comptage vivent dans `lib/ui-scan.mjs` : `ui-audit.mjs`
 // utilise exactement les mêmes, sinon les deux outils se contredisent.
 const primitives = families.find((family) => family.id === 'primitives')?.items ?? [];
-const raw = measure(appSources);
+const raw = measure(getAppSources());
 const shared = measureShared();
 const signals = {
   primitivesNeverImported: primitives.filter((item) => item.usages === 0).length,
