@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T17:07:38.687Z",
+  "generatedAt": "2026-12-06T00:01:35.603Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
@@ -2095,7 +2095,7 @@
         {
           "name": "ArticleHistoryModal",
           "path": "apps/studio/src/features/editor/components/ArticleHistoryModal.tsx",
-          "lines": 440,
+          "lines": 439,
           "source": "studio",
           "usages": null
         },
@@ -3281,7 +3281,7 @@
         {
           "name": "Hero",
           "path": "apps/hi/src/components/landing/Hero.tsx",
-          "lines": 951,
+          "lines": 954,
           "source": "hi",
           "usages": null
         },
