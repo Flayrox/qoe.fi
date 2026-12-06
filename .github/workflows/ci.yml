@@ -110,6 +110,12 @@ jobs:
       - name: Guard dependencies (pnpm audit, cliquet)
         run: pnpm audit:guard
 
+      # Aucun secret à haute confiance (clé privée, jeton fournisseur) ne doit
+      # être suivi par Git. Le contrôle lit l'index, pas le disque : `.env`
+      # local et `node_modules` sont ignorés.
+      - name: Guard secrets (fichiers suivis)
+        run: pnpm guard:secrets
+
       - name: Typecheck Monorepo
         run: pnpm typecheck
 
@@ -308,6 +314,9 @@ jobs:
             fi
             go vet ./...
             go build ./...
+            # Analyse des vulnérabilités connues des modules Go (base vuln.go.dev).
+            # Version épinglée : le scanner lui-même est une dépendance de la CI.
+            go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
           fi
           PKGS=$(go list ./... | sort | awk -v s="${{ matrix.shard }}" 'NR % 3 == s')
           echo "Testing shard ${{ matrix.shard }}:"
