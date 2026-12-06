@@ -444,16 +444,28 @@ pnpm format:check
 
 Résultats du run final, exécuté sur `e218e5c69` **après** sa création
 (2026-12-06, heure de Paris) — ce commit ne touche que la documentation, le
-code exécutable est donc identique à `d6756a587` :
+code exécutable est donc identique à `d6756a587`.
 
-- `pnpm verify` : exit 0, 75 tâches (lint, typecheck, tests, scripts, UI audit,
-  catalogue, guard:secrets), **05:14:48 → 05:14:58**.
-- `go vet ./...` : exit 0, **05:14:58 → 05:14:59**.
-- `govulncheck ./...` : `No vulnerabilities found.`, **05:14:59 → 05:15:01**.
-- `go test -p 1 -count=1 ./...` : **exit 0** sur toute la suite, **05:15:01 →
-  05:19:35**, y compris `middleware`, `logging`, `secguard`, `cmd/server`,
-  `media` et les modules métier.
-- `pnpm guard:secrets` : exit 0, 3 485 fichiers suivis, **05:19:35 → 05:19:37**.
+**Provenance des heures.** Les bornes exactes viennent du journal d’exécution
+de la session ; ce journal n’est pas versionné et l’outillage n’a produit aucun
+rapport de run (`turbo` sans `--summarize`, donc pas de `.turbo/runs/` ;
+`govulncheck` et `guard:secrets` n’écrivent pas de fichier). Les traces
+indépendantes encore présentes sur la machine sont citées pour chaque ligne ;
+une valeur sans trace est marquée comme telle.
+
+| Commande                      | Résultat                    | Bornes (journal)    | Trace indépendante                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------------- | --------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm verify`                 | exit 0                      | 05:14:48 → 05:14:58 | **Aucune trace horaire** : aucune écriture dans `.turbo/cache` à 05:14, et `ui:audit` n’écrit `ui-budget.json` qu’avec `--update`. Le graphe reproduit de `turbo run lint typecheck test` (`--dry=json`) compte **97 tâches** sur ce commit (26 `lint`, 26 `test`, 26 `typecheck`, 19 `build`) : le chiffre « 75 tâches » du journal de session est donc **retiré**, faute d’artefact et en désaccord avec le graphe. |
+| `go vet ./...`                | exit 0                      | 05:14:58 → 05:14:59 | **Oui, pour le départ** : deux fichiers du cache de build Go sont écrits à **05:14:58**. La borne de fin vient du journal.                                                                                                                                                                                                                                                                                            |
+| `govulncheck ./...`           | `No vulnerabilities found.` | 05:14:59 → 05:15:01 | **Aucune** : l’outil n’écrit pas de rapport dans ce mode. Bornes non tracées.                                                                                                                                                                                                                                                                                                                                         |
+| `go test -p 1 -count=1 ./...` | exit 0                      | 05:15:01 → 05:19:35 | **Oui** : `.dev/postgres-test.log` porte la première requête à **05:15:04.935** et la dernière à **05:19:26.446** ; le cache Go reçoit 2 fichiers à 05:15:02, puis 33/9/17/14/17 de 05:15 à 05:19, le dernier à **05:19:25**. La fenêtre du journal est corroborée à quelques secondes près.                                                                                                                          |
+| `pnpm guard:secrets`          | exit 0                      | 05:19:35 → 05:19:37 | **Aucune trace horaire** ; le nombre est en revanche vérifiable : le script lit `git ls-files -z`, et `git ls-files \| wc -l` donne **3 485** fichiers sur ce commit.                                                                                                                                                                                                                                                 |
+
+Le commit `e218e5c69` est daté par Git au **2026-12-06 05:14:38 +0100** et ne
+modifie que `docs/CYBER-SECURITY.md` ; son parent `d6756a587` (04:30:47) est le
+dernier commit de code. Les traces Go ci-dessus (05:14:58 au plus tôt) sont
+postérieures à la création du commit : le run a donc bien eu lieu sur l’arbre
+documentaire, avec le code inchangé.
 
 Autres contrôles de la passe (mêmes versions, mêmes résultats) :
 
@@ -462,11 +474,12 @@ Autres contrôles de la passe (mêmes versions, mêmes résultats) :
   1 high** (zod, outillage Expo/eslint — voir § 8), 18 moderate, 2 low ;
   code de sortie 1 attendu, `audit:guard` reste vert.
 - `go test -p 1 -count=1 ./internal/middleware ./internal/logging ./internal/secguard ./cmd/server` : exit 0.
-- `vitest` ciblés, sur le même arbre : mobile 206/206 (22 fichiers, 05:04:38 →
-  05:04:41), `@qoe/supabase` 73/73 (6 fichiers, 05:04:41 → 05:04:43), UI
-  747/747 (118 fichiers, 05:04:43 → 05:05:41), studio 686/686 (103 fichiers,
-  dont Stage 56/56, 05:05:41 → 05:06:36) ; typechecks mobile, UI, supabase,
-  core, tenants et studio : 0.
+- `vitest` ciblés, exécutés **avant** la création d’`e218e5c69`, sur le même
+  code : mobile 206/206 (22 fichiers), `@qoe/supabase` 73/73 (6 fichiers), UI
+  747/747 (118 fichiers), studio 686/686 (103 fichiers, dont Stage 56/56) ;
+  typechecks mobile, UI, supabase, core, tenants et studio : 0. Les heures de
+  ces passages (05:04–05:06) viennent du journal de session et ne sont pas
+  archivées ; les compteurs non plus.
 - `expo config --type public` : exit 0 ; ATS strict et mises à jour HTTPS
   présents dans la configuration résolue.
 - `pnpm audit:guard` : exit 0 ; 1 avis high/critical trié (zod outillage).
