@@ -255,11 +255,31 @@ jobs:
   api:
     name: Go Backend (apps/api shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Packages sérialisés (-p 1) sur la base partagée : marge pour -race et
+    # les suites d'intégration lourdes (workers, admin, migrations).
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         shard: [0, 1, 2]
+
+    # Le harnais Go ne démarre plus de conteneur par package : il attend une
+    # base PostgreSQL réelle. En CI, ce service pgvector la fournit sur le même
+    # port que le cluster local, et chaque package repart d'un schéma vide.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: qoe
+          POSTGRES_PASSWORD: qoe
+          POSTGRES_DB: qoe_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U qoe -d qoe_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
 
     steps:
       - name: Checkout Repository
@@ -271,9 +291,8 @@ jobs:
           go-version-file: apps/api/go.mod
           cache-dependency-path: apps/api/go.sum
 
-      # Testcontainers (tests d'intégration DB) a besoin du daemon Docker :
-      # disponible nativement sur les runners ubuntu. On force l'isolation
-      # réseau pour éviter les conflits de réseau Docker entre jobs.
+      # Le service pgvector ci-dessus remplace Testcontainers : une base par
+      # job, packages sérialisés, reset du schéma public entre packages.
       - name: Vet, Build & Test Go Backend (shard ${{ matrix.shard }})
         working-directory: apps/api
         run: |
@@ -294,12 +313,13 @@ jobs:
           echo "Testing shard ${{ matrix.shard }}:"
           echo "$PKGS"
           echo "$PKGS" > shard_pkgs.txt
-          go test -race -count=1 -coverprofile=coverage.out -covermode=atomic $PKGS
+          go test -p 1 -race -count=1 -coverprofile=coverage.out -covermode=atomic $PKGS
         env:
-          TESTCONTAINERS_RYUK_DISABLED: 'true'
+          TEST_DATABASE_URL: postgresql://qoe:qoe@127.0.0.1:55432/qoe_test?sslmode=disable
+          QOE_TEST_DB_RESET: '1'
 
       # Gate de couverture des modules critiques (contrat créateurs + worker) :
-      # calculé directement depuis coverage.out (zéro double exécution Testcontainers).
+      # calculé directement depuis coverage.out, sans relancer les tests.
       - name: Coverage Gate (modules critiques)
         working-directory: apps/api
         run: |
@@ -362,7 +382,7 @@ jobs:
           check "internal/modules/newsletters" 80
           # RBAC console admin — Phase 0 (2026-09) : capacités, résolution des
           # rôles (colonne legacy + grants), expiration et cache TTL, garde
-          # HTTP. Tests live Postgres (Testcontainers) — lancés à 90%.
+          # HTTP. Tests live PostgreSQL du job — lancés à 90%.
           check "internal/adminauthz" 90
           # Défense multi-couches (2026-11) : anti-spam/SimHash, trust temps réel,
           # secguard, anti-SSRF/MIME, Proof-of-Work Altcha et métriques Prometheus.
@@ -383,8 +403,6 @@ jobs:
           check "internal/deeplink" 65
           check "internal/modules/tracking" 70
           check "internal/modules/collaborations" 45
-        env:
-          TESTCONTAINERS_RYUK_DISABLED: 'true'
 
   api-shared-db:
     name: Go Backend — base partagée (shard ${{ matrix.shard }})
@@ -418,10 +436,10 @@ jobs:
           cache-dependency-path: apps/api/go.sum
 
       # Mode base partagée : scripts/test-api.sh démarre la base de test
-      # (docker-compose.test.yml, port 55432) si besoin, puis lance
+      # (docker-compose.test.yml en CI, cluster local sinon, port 55432), puis lance
       # go vet/build + go test -p 1 (packages sérialisés — les TRUNCATE des
       # fixtures ne peuvent pas s'exécuter en parallèle sur une base unique).
-      # Complète le job `api` (Testcontainers, un conteneur par package).
+      # Complète le job `api` (autre mode de base partagée, packages sérialisés).
       - name: Test Go Backend (base partagée, shard ${{ matrix.shard }})
         run: |
           PKGS=$(cd apps/api && go list ./cmd/... ./internal/... | sort | awk -v s="${{ matrix.shard }}" 'NR % 3 == s')

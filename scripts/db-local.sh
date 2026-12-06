@@ -120,7 +120,7 @@ start() {
     createdb -h 127.0.0.1 -p "$PORT" -U "$PGUSER" "$PGDATABASE"
   fi
   psql -h 127.0.0.1 -p "$PORT" -U "$PGUSER" -d "$PGDATABASE" -v ON_ERROR_STOP=1 \
-    -c 'CREATE EXTENSION IF NOT EXISTS vector;' >/dev/null
+    -c 'SET client_min_messages = warning; CREATE EXTENSION IF NOT EXISTS vector;' >/dev/null
 
   info "PostgreSQL de test prêt : $DSN"
 }

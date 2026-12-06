@@ -24,8 +24,8 @@
    `Co-Authored-By`).
 6. **Ne jamais contourner un guard CI** (couverture, `ui:audit`, `guard:*`,
    audit de sécurité) : on corrige la cause.
-7. **Pas de Docker en local** : les suites Testcontainers ne se vérifient que par
-   la CI (ou sur une base distante explicite).
+7. **Pas de Docker en local** : `pnpm db:local:start` fournit le PostgreSQL de
+   test (pgvector, port 55432) ; la CI utilise son propre service PostgreSQL.
 
 ---
 
@@ -69,7 +69,7 @@ Deux échecs distincts sur `f031ab67`, tous deux côté tests :
    identifiant utilisateur en production (commentaire inline ajouté).
 
 Vérification : `pnpm --filter @qoe/config test` (local) et le job Go en CI (la
-suite exige Testcontainers, donc Docker → CI uniquement).
+suite exige un PostgreSQL réel, fourni par le job CI ou `pnpm db:local:start`).
 
 ### 3.b Échecs préexistants révélés ensuite (masqués par le premier rouge)
 
@@ -484,24 +484,23 @@ lot par package, une ligne par fichier ou fonction, avec verdict et preuve.
   `import_reconfirm.go`, `import_send.go`, `staff_campaign.go` (base/Redis
   requis).
 
-### Lancer les suites Go en local (Docker requis, jamais Hetzner)
+### Lancer les suites Go en local (sans Docker, jamais Hetzner)
 
-Deux modes, tous deux **strictement locaux** — les tests ne lisent jamais
-`DATABASE_URL` (base de dev Hetzner), seulement `TEST_DATABASE_URL` :
+Les tests ne lisent jamais `DATABASE_URL` (base de dev Hetzner), seulement
+`TEST_DATABASE_URL` ou le DSN local par défaut :
 
-| Mode                      | Commande                           | Ce qui tourne                                                          |
-| ------------------------- | ---------------------------------- | ---------------------------------------------------------------------- |
-| Testcontainers (défaut)   | `cd apps/api && go test ./...`     | un conteneur Postgres jetable **par paquet**, détruit ensuite          |
-| Base unique (plus rapide) | `bash scripts/test-api.sh [pkgs…]` | `docker-compose.test.yml` → `127.0.0.1:55432`, base `qoe_test`, `-p 1` |
+| Mode               | Commande                                  | Ce qui tourne                                                                |
+| ------------------ | ----------------------------------------- | ---------------------------------------------------------------------------- |
+| Local (défaut)     | `pnpm db:local:start` puis `pnpm test:db` | cluster pgvector `.dev/postgres-test`, `127.0.0.1:55432`, `qoe_test`, `-p 1` |
+| CI / base distante | `TEST_DATABASE_URL=… pnpm test:api`       | service PostgreSQL fourni par la CI ; base `*_test`, reset explicite         |
 
 Garde-fou : `testutil.validateTestDatabaseURL` refuse toute URL dont la base ne
 finit pas par `_test` (« la base dev est protegee »). Indispensable : les
 fixtures font des `TRUNCATE` massifs. L'app Go ne tourne pas dans Docker — seul
-Postgres est conteneurisé.
+PostgreSQL est provisionné, localement par le script.
 
-Prérequis poste : daemon Docker actif (OrbStack installé mais arrêté au 16/11 :
-`orb start`). Sans lui, les suites DB **skippent** silencieusement et la
-couverture Go locale est fausse (ex. `newsletters` 13,6 % au lieu de 76 %+).
+Sans base, les suites **échouent** avec `pnpm db:local:start` dans le message ;
+elles ne skippent plus. Détails : `docs/DEVELOPMENT.md`.
 
 **Première mesure locale réelle (16/11, OrbStack + `qoefi-test-db`, `-p 1`) :**
 

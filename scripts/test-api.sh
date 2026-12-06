@@ -2,15 +2,12 @@
 # =====================================================================
 # 🧪 Tests d'intégration Go (apps/api)
 # =====================================================================
-# Les tests d'intégration tournent en deux modes :
-#   1. Testcontainers (défaut, aucun env requis) : un conteneur postgres
-#      par package → `go test ./...` parallèle sans conflit (mode CI).
-#   2. Base partagée Docker (docker-compose.test.yml, port 55432) : plus
-#      rapide (un seul conteneur, migrations appliquées une fois), MAIS la
-#      base est commune : `go test` lance les packages en parallèle et les
-#      TRUNCATE des fixtures se marchent dessus (deadlock SQLSTATE 40P01,
-#      clés dupliquées 23505). On force donc `-p 1` pour sérialiser les
-#      packages — le comportement correct en base partagée.
+# Les tests d'intégration ont besoin d'un PostgreSQL réel. Le chemin local
+# (défaut hors CI) est le cluster sans Docker de scripts/db-local.sh ; en CI
+# (CI=true), scripts/test-api.sh démarre le service docker-compose.test.yml.
+# Dans les deux cas la base est partagée : `go test` lance les packages en
+# parallèle et les TRUNCATE des fixtures se marchent dessus (deadlock SQLSTATE
+# 40P01, clés dupliquées 23505). On force donc `-p 1` pour les sérialiser.
 #
 # Usage : bash scripts/test-api.sh [args go test...]
 #   TEST_DATABASE_URL peut être surchargé (doit finir par _test).
@@ -24,6 +21,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 export TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgresql://qoe:qoe@127.0.0.1:55432/qoe_test?sslmode=disable}"
+export QOE_TEST_DB_RESET="${QOE_TEST_DB_RESET:-1}"
 
 # Port de la base de test (miroir du docker-compose.test.yml).
 TEST_DB_PORT="${TEST_DB_PORT:-55432}"
@@ -57,7 +55,11 @@ ensure_test_db() {
   return 1
 }
 
-ensure_test_db
+if [ "${CI:-}" = "true" ] || [ "${QOE_TEST_DB_BACKEND:-}" = "docker" ]; then
+  ensure_test_db
+else
+  bash "$ROOT/scripts/db-local.sh" start
+fi
 
 cd "$ROOT/apps/api"
 
