@@ -253,12 +253,33 @@ export function updateVerifyCiDoc(
   return next;
 }
 
-// Noms génériques : ce sont aussi des mots ou des outils ordinaires (`build`,
-// `e2e`, `turbo`, `gofmt`). Les scanner seuls produirait des faux positifs sur
-// toute la doc ; ils restent couverts par les blocs générés. Le scanner vérifie
-// donc les identifiants non ambigus et les noms inconnus de la famille guard,
-// qui sert de test de divergence (`guard-secret`, `guard-inexistant`, etc.).
-const GENERIC_CONTROL_NAMES = new Set(['build', 'e2e', 'turbo', 'gofmt']);
+// Noms ambigus : ce sont aussi des mots ou des outils ordinaires. Chaque
+// exemption est déclarée ici avec sa justification, jamais déduite d'une regex.
+// Ils restent couverts par les blocs générés ; le scanner vérifie les autres
+// identifiants et la famille guard inconnue (`guard-secret`, etc.).
+export const VERIFY_CI_AMBIGUOUS_CONTROLS = [
+  {
+    name: 'build',
+    reason: 'Verbe et nom ordinaires (« build prod », « le build ») hors commande.',
+  },
+  {
+    name: 'e2e',
+    reason: 'Nom de suite et de répertoire (`e2e/`, `e2e-apps`) autant que contrôle.',
+  },
+  {
+    name: 'turbo',
+    reason:
+      'Nom de l’outil et de ses tâches (`turbo run`, cache Turbo), pas seulement un contrôle.',
+  },
+  {
+    name: 'gofmt',
+    reason: 'Nom de l’outil Go, cité dans les commandes et les diagnostics de formatage.',
+  },
+];
+
+const AMBIGUOUS_CONTROL_NAMES = new Set(
+  VERIFY_CI_AMBIGUOUS_CONTROLS.map((control) => control.name)
+);
 
 const CONTROL_NAMES = [
   ...new Set([
@@ -272,7 +293,7 @@ function escapeRegExp(value) {
 }
 
 const CONTROL_NAME_PATTERNS = [
-  ...CONTROL_NAMES.filter((name) => !GENERIC_CONTROL_NAMES.has(name)).map(escapeRegExp),
+  ...CONTROL_NAMES.filter((name) => !AMBIGUOUS_CONTROL_NAMES.has(name)).map(escapeRegExp),
   'guard-[a-z0-9-]+',
 ];
 

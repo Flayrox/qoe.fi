@@ -16,6 +16,7 @@ import {
   scanVerifyCiDocText,
   scanVerifyCiDocTree,
   updateVerifyCiDoc,
+  VERIFY_CI_AMBIGUOUS_CONTROLS,
   VERIFY_CI_DOCS,
 } from './verify-ci-doc.mjs';
 import { CI_OUT_OF_SCOPE, ciPlan } from './verify-ci-coverage.mjs';
@@ -100,9 +101,39 @@ test('un nom nu entre backticks reste une mention libre', () => {
   assertError(errors, 'docs/exemple.md:1', 'guard-secret', 'hors bloc généré');
 });
 
-test('les noms génériques ne sont pas des mentions libres', () => {
-  const text = 'Les outils build, e2e, turbo et gofmt restent des mots ordinaires.';
-  assert.deepEqual(scanVerifyCiDocText({ text, path: 'docs/exemple.md' }), []);
+test('les noms ambigus sont déclarés avec une justification et couverts par le plan', () => {
+  const planned = new Set([
+    ...ciPlan().map((control) => control.name),
+    ...CI_OUT_OF_SCOPE.map((entry) => entry.key),
+  ]);
+
+  assert.deepEqual(VERIFY_CI_AMBIGUOUS_CONTROLS.map((entry) => entry.name).sort(), [
+    'build',
+    'e2e',
+    'gofmt',
+    'turbo',
+  ]);
+  for (const entry of VERIFY_CI_AMBIGUOUS_CONTROLS) {
+    assert.ok(entry.reason.trim().length > 20, entry.name);
+    assert.ok(planned.has(entry.name), entry.name);
+  }
+});
+
+test('un nom ambigu déclaré reste exempté, même dans une doc jusque-là exemptée', () => {
+  const path = 'docs/PROD-READINESS-PLAN.md';
+  const mentions = VERIFY_CI_AMBIGUOUS_CONTROLS.map(({ name }) => `\`${name}\``).join(', ');
+  const text = `${readFileSync(resolve(root, path), 'utf8')}\nMentions ambiguës : ${mentions}.\n`;
+
+  assert.deepEqual(scanVerifyCiDocText({ text, path }), []);
+});
+
+test('un nom connu nu entre backticks reste une mention libre', () => {
+  const errors = scanVerifyCiDocText({
+    text: 'Commande sans préfixe : `test:api`.',
+    path: 'docs/exemple.md',
+  });
+
+  assertError(errors, 'docs/exemple.md:1', 'test:api', 'hors bloc généré');
 });
 
 test('les chemins ne sont pas des noms de contrôle', () => {
