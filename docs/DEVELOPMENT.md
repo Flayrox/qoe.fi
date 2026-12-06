@@ -49,13 +49,9 @@ absent, le harnais échoue avec un message qui demande `pnpm db:local:start` ;
 il ne passe jamais silencieusement. `TEST_DATABASE_URL` reste le mode CI ou
 base distante, et refuse toute base dont le nom ne finit pas par `_test`.
 
-Pour les tests qui envoient réellement du courrier, lancer le puits SMTP dans
-un autre terminal :
-
-```bash
-pnpm mail:dev
-SMTP_SINK=1 SMTP_DEV_OUTBOX="$PWD/.mail-outbox" go test ./internal/workers/...
-```
+Le test SMTP de `internal/workers` démarre lui-même `scripts/dev-smtp.mjs`
+sur un port libre et un répertoire temporaire : aucune variable ni puits
+préalable. `pnpm mail:dev` reste disponible pour le développement manuel.
 
 ## CI
 

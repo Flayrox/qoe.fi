@@ -3,23 +3,22 @@ package workers
 // =====================================================================
 // 📬 SMTP de dev — preuve de bout en bout sur le puits local
 // =====================================================================
-// Test opt-in : il faut `pnpm mail:dev` (127.0.0.1:1025, écrit chaque
-// message en `.eml` dans `.mail-outbox/`). Il vérifie le VRAI chemin SMTP
-// (EHLO, MAIL FROM/RCPT TO, DATA) et pas seulement le format du message :
-// c'est ce qui distingue « le mailer compile » de « l'e-mail part ».
-//
-//   pnpm mail:dev                       # terminal 1
-//   SMTP_SINK=1 go test ./internal/workers -run TestSMTPProvider_LocalSink -v
-//
-// Le test est ignoré sans SMTP_SINK=1 : aucune dépendance à un service
-// externe dans la CI, aucun port à ouvrir.
+// Le test démarre lui-même scripts/dev-smtp.mjs sur un port libre et un
+// répertoire temporaire (Node, aucune dépendance npm), puis vérifie le VRAI
+// chemin SMTP (EHLO, MAIL FROM/RCPT TO, DATA) et pas seulement le format du
+// message. Aucune variable d'opt-in ni skip : si Node ou le script manque, le
+// test échoue avec la cause.
 // =====================================================================
 
 import (
+	"bytes"
 	"context"
+	"fmt"
 	"mime"
+	"net"
 	"net/mail"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -27,19 +26,71 @@ import (
 )
 
 func TestSMTPProvider_LocalSink(t *testing.T) {
-	if os.Getenv("SMTP_SINK") != "1" {
-		t.Skip("SMTP_SINK=1 requis (pnpm mail:dev écoute sur 127.0.0.1:1025)")
+	repoRoot, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
+	if err != nil {
+		t.Fatalf("racine du dépôt: %v", err)
+	}
+	script := filepath.Join(repoRoot, "scripts", "dev-smtp.mjs")
+	if _, err := os.Stat(script); err != nil {
+		t.Fatalf("puits SMTP introuvable (%s): %v", script, err)
+	}
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Fatalf("Node requis pour le puits SMTP local : %v", err)
 	}
 
-	// cwd = apps/api/internal/workers → racine du monorepo à 4 niveaux.
-	outbox := os.Getenv("SMTP_DEV_OUTBOX")
-	if outbox == "" {
-		outbox = filepath.Join("..", "..", "..", "..", ".mail-outbox")
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("port libre pour le puits SMTP: %v", err)
+	}
+	port := listener.Addr().(*net.TCPAddr).Port
+	if err := listener.Close(); err != nil {
+		t.Fatalf("libération du port SMTP: %v", err)
+	}
+
+	outbox := t.TempDir()
+	cmd := exec.Command("node", script)
+	cmd.Dir = repoRoot
+	var output bytes.Buffer
+	cmd.Stdout = &output
+	cmd.Stderr = &output
+	cmd.Env = append(os.Environ(),
+		"SMTP_DEV_HOST=127.0.0.1",
+		fmt.Sprintf("SMTP_DEV_PORT=%d", port),
+		"SMTP_DEV_OUTBOX="+outbox,
+	)
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("démarrage du puits SMTP: %v", err)
+	}
+	t.Cleanup(func() {
+		if cmd.Process != nil {
+			_ = cmd.Process.Kill()
+		}
+		_ = cmd.Wait()
+	})
+
+	address := fmt.Sprintf("127.0.0.1:%d", port)
+	deadline := time.Now().Add(10 * time.Second)
+	ready := false
+	for time.Now().Before(deadline) {
+		conn, dialErr := net.DialTimeout("tcp", address, 100*time.Millisecond)
+		if dialErr == nil {
+			_ = conn.Close()
+			ready = true
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !ready {
+		if cmd.Process != nil {
+			_ = cmd.Process.Kill()
+		}
+		_ = cmd.Wait()
+		t.Fatalf("puits SMTP non prêt sur %s après 10s: %s", address, output.String())
 	}
 
 	provider := NewSMTPProvider(SMTPConfig{
 		Host: "127.0.0.1",
-		Port: 1025,
+		Port: port,
 		From: "Qoe <noreply@qoe.test>",
 		// User vide : relais local sans AUTH (cf. AGENTS.md), donc aucun TLS.
 	})
@@ -57,7 +108,7 @@ func TestSMTPProvider_LocalSink(t *testing.T) {
 		t.Fatalf("envoi SMTP vers le puits: %v", err)
 	}
 
-	deadline := time.Now().Add(10 * time.Second)
+	deadline = time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
 		entries, err := os.ReadDir(outbox)
 		if err != nil {

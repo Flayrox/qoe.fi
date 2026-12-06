@@ -9032,7 +9032,7 @@ compris). Défauts trouvés en chemin :
 | `playwright --project=studio --project=admin` (`RUN_FULL_STACK=1`) | verrou **et** dashboard authentifié verts  |
 | `playwright --project=admin-legal` (`RUN_FULL_STACK=1`)            | **2/2 verts** (AAL2 + quorum)              |
 | `playwright --project=oauth-consent`                               | **2/2 verts**                              |
-| `pnpm mail:dev` + `email_smtp_sink_test.go` (`SMTP_SINK=1`)        | PASS (`.eml` écrit, sujet RFC 2047 décodé) |
+| `email_smtp_sink_test.go` (puits Node auto-démarré)                | PASS (`.eml` écrit, sujet RFC 2047 décodé) |
 
 ---
 
