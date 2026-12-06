@@ -5,6 +5,9 @@
 # + extensions plateforme. Une opération non servie est marquée
 # `x-implementation: planned`. L'inventaire exhaustif de la surface servie est
 # docs/openapi/API-SURFACE.md.
+# Les 5 avertissements no-ambiguous-paths de cette spec sont des décisions produit
+# suivies dans docs/PRODUCT-DECISIONS-OPEN.md#chemins-ambigus-redocly : ne pas
+# renommer une route sans cette décision (changement cassant).
 #
 # - Auth : clé API `qoe_live_*` (médias/créateurs, délivrée après revue) ;
 #          OAuth 2.0 (apps tierces — à construire) ; JWT Supabase (app mobile).

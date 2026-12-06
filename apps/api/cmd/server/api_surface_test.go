@@ -784,6 +784,10 @@ func TestOpenAPI_ResponseDescriptions(t *testing.T) {
 // final (le routeur Go ne le sert pas) et pas deux templates identiques à
 // noms de paramètres près (OpenAPI l'interdit ; défaut déjà vu avec
 // /v1/articles/{slug} et /v1/articles/{id}).
+//
+// Les collisions littéral/paramètre (comments/by-id face à {id}) ne sont pas
+// testables ici sans décision produit : voir
+// docs/PRODUCT-DECISIONS-OPEN.md#chemins-ambigus-redocly.
 func TestOpenAPI_PathTemplates(t *testing.T) {
 	template := regexp.MustCompile(`\{[^}]+\}`)
 	for _, name := range []string{"app-api.yaml", "creators-api.yaml"} {

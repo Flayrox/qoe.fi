@@ -53,10 +53,13 @@ le 2026-11-23 ; R49 → L40.
   clé (en-tête honoré, jamais exigé) ;
 - jeu de données multilingue (seed/fixtures) : filtre et boost prouvés, effet produit non observable ;
 - tests d'intégration Go (`articles`, `feed`, `notifications`, `adminauthz`, `workers`) : PostgreSQL
-  réel requis — Docker/CI, ou un cluster natif exposé par `TEST_DATABASE_URL` (`*_test` uniquement).
-  Aucun skip par défaut quand cette variable est posée ;
+  réel requis — `pnpm db:local:start` (cluster sans Docker, `docs/DEVELOPMENT.md`) ou
+  `TEST_DATABASE_URL` (`*_test` uniquement) en CI. Aucun skip : base absente = échec actionnable ;
 - UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;
 - `pnpm verify` n'exécute pas `arch:audit` ni les `guard:*` (la CI les exécute séparément).
+- **Note historique** : les journaux de lots antérieurs au 2026-12-06 citent
+  `QOE_DB_TESTS_OPTIONAL=1`. Cette échappatoire a été retirée du harnais ; le chemin actuel est
+  `pnpm db:local:start`, et une base absente échoue avec cette commande dans le message.
 - **Performance (2026-12-05)** : le N+1 des slugs d'auteur est soldé — `effectiveSlugsByArticle`
   charge toutes les variantes d'une page en une requête (`ANY`), appliquée par `applyPageEffectiveSlugs`
   dans la liste **et** la recherche ; `TestEffectiveSlugsByArticle_OneQueryForWholePage` compte la
@@ -71,7 +74,8 @@ le 2026-11-23 ; R49 → L40.
   (licence, serveur, tags décrits, réponse 4XX générique sur chaque opération, `nullable`).
   Restent 8 avertissements `no-ambiguous-paths` (3 app, 5 créateurs) : les corriger exige de
   renommer ou restructurer des routes publiques — changement cassant, décision produit. R212–R215
-  restent ouverts pour la même raison.
+  restent ouverts pour la même raison. Les constats, impacts et options sont désormais versionnés
+  dans [docs/PRODUCT-DECISIONS-OPEN.md](PRODUCT-DECISIONS-OPEN.md).
 
 **La suite est produit** : `docs/PRODUCT-ROADMAP.md`, à relire avec les journaux L42→L50.
 
@@ -4140,7 +4144,8 @@ sorties de tests réellement exécutés.
 | F506 | `analyticsStats` répondait **200 avec des statistiques à zéro** quand Umami échouait (erreurs seulement loguées) et acceptait `startAt`/`endAt` illisibles en silence. 502 sur panne, 400 sur borne illisible ou `startAt > endAt`, 503 si aucun client. S'y ajoutait un vrai bug de contrat : le décodeur `umami.Stats` attendait des nombres plats alors qu'Umami v2 renvoie `{"pageviews":{"value":N}}` — chaque réponse réelle échouait donc au décodage et l'endpoint servait des zéros. Décodeur tolérant aux deux formes. | `TestCreator_AnalyticsRejectsInvalidBounds`, `TestCreator_AnalyticsReportsUmamiFailure`, `TestStatsUnmarshalV2Shape`/`FlatShape`. | Rouge Analytics : panne Umami servie en 200 (masquée) ; rouge décodeur : `v2: json: cannot unmarshal object into Go struct field Stats.pageviews of type int` | `fix(creator)` + `fix(umami)` |
 | F507 | `withEffectiveSlugs` avalait les erreurs de `Scan` (slug d'auteur remplacé en silence) et `resolveTargetPublisherId` transformait une panne `GetUserPersonalPublisher` en 400 « publisherId requis ». Erreurs journalisées / propagées (500).                                                                                                                                                                                                                                                                                    | Lecture + suite recommandations.                                                                                                  | — (structurel)                                                                                                                                                | `fix(creator)`                |
 
-**Dettes ouvertes par ce lot** (arbitrages, pas de faux correctif) :
+**Dettes ouvertes par ce lot** (arbitrages, pas de faux correctif ; registre :
+[docs/PRODUCT-DECISIONS-OPEN.md](PRODUCT-DECISIONS-OPEN.md)) :
 
 - **R212 — suppression d'une catégorie parente** : la FK `Category_parentId` est `ON DELETE SET NULL` ; supprimer
   une mère **re-racine silencieusement** ses sous-catégories (elles deviennent de premier niveau) au lieu de

@@ -5,6 +5,9 @@
 # sens (spec → routeur et routeur → spec).
 # Ce fichier ne couvre pas toute la surface : l'inventaire exhaustif, route par route,
 # avec la frontière API publique / API interne, est docs/openapi/API-SURFACE.md.
+# Les 3 avertissements no-ambiguous-paths de cette spec sont des décisions produit
+# suivies dans docs/PRODUCT-DECISIONS-OPEN.md#chemins-ambigus-redocly : ne pas
+# renommer une route sans cette décision (changement cassant).
 openapi: 3.1.0
 info:
   title: qoe.fi — API App

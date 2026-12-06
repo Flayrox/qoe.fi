@@ -3,6 +3,9 @@
 > Plan vivant. À lire avant de coder, à mettre à jour après chaque lot.
 > Ce document ne remplace pas les plans par app (`ADMIN-PLAN`, `EDITOR-PLAN`,
 > `ANALYTICS-PLAN`) : il porte les chantiers **produit** transverses.
+>
+> Arbitrages ouverts qui bloquent le code : [PRODUCT-DECISIONS-OPEN.md](PRODUCT-DECISIONS-OPEN.md)
+> (R212–R215 et les 8 chemins OpenAPI ambigus).
 
 ## Pourquoi ces six-là
 
