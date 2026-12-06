@@ -72,6 +72,22 @@ describe('sanitizeArticleHtml — attaques', () => {
     expect(out).not.toContain('srcdoc');
     expect(out).not.toContain('formaction');
   });
+
+  it('neutralise un style CSS qui exfiltre ou superpose une fausse interface', () => {
+    const out = sanitizeArticleHtml(
+      '<p style="text-align:center;background:url(https://evil.test/pixel);position:fixed;color:red">x</p>'
+    );
+    expect(out).toContain('style="text-align: center"');
+    expect(out).not.toContain('background');
+    expect(out).not.toContain('position');
+    expect(out).not.toContain('evil.test');
+    expect(out).not.toContain('color');
+  });
+
+  it('force rel=noopener sur un lien target=_blank', () => {
+    const out = sanitizeArticleHtml('<a href="https://qoe.fi" target="_blank">lien</a>');
+    expect(out).toContain('rel="noopener noreferrer"');
+  });
 });
 
 describe('sanitizeArticleHtml — rendu légitime', () => {
@@ -115,6 +131,16 @@ describe('sanitizeArticleHtml — rendu légitime', () => {
     );
     expect(out).toContain('href="https://qoe.fi/a"');
     expect(out).toContain('data-indent="2"');
+    expect(out).toContain('rel="noopener noreferrer"');
+  });
+
+  it('conserve les alignements et retraits éditoriaux sûrs', () => {
+    const out = sanitizeArticleHtml(
+      '<p style="text-align: center; margin-left: 2em; text-indent: 1.5rem">x</p>'
+    );
+    expect(out).toContain('text-align: center');
+    expect(out).toContain('margin-left: 2em');
+    expect(out).toContain('text-indent: 1.5rem');
   });
 
   it('retourne une chaîne vide pour une entrée vide', () => {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T00:01:35.603Z",
+  "generatedAt": "2026-12-06T01:32:54.794Z",
   "total": 463,
   "signals": {
     "primitivesNeverImported": 0,
@@ -1251,7 +1251,7 @@
         {
           "name": "article-html",
           "path": "packages/ui/src/security/article-html.ts",
-          "lines": 130,
+          "lines": 210,
           "source": "ui",
           "usages": 4
         },

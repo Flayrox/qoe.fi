@@ -19,9 +19,141 @@
 // =====================================================================
 
 import { logger } from './logger';
+import type { Breadcrumb, ErrorEvent } from '@sentry/nextjs';
 
 type SentryNext = typeof import('@sentry/nextjs');
 type RequestErrorArgs = Parameters<SentryNext['captureRequestError']>;
+
+// En-têtes qui ne doivent jamais quitter l'infrastructure vers Sentry.
+const SENSITIVE_HEADERS = new Set([
+  'authorization',
+  'cookie',
+  'proxy-authorization',
+  'set-cookie',
+  'x-api-key',
+  'x-qoe-internal-secret',
+]);
+
+// Paramètres de requête porteurs de jetons à usage unique.
+const SENSITIVE_QUERY_KEYS = new Set([
+  'access_token',
+  'code',
+  'invite',
+  'key',
+  'refresh_token',
+  'secret',
+  'signature',
+  'state',
+  'token',
+]);
+
+/** Masque les secrets connus dans un texte libre (message d'erreur, URL). */
+export function redactSentryText(value: string): string {
+  return value
+    .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi, '$1 [REDACTED]')
+    .replace(/\bqoe_live_[A-Za-z0-9_-]+/g, 'qoe_live_[REDACTED]')
+    .replace(/\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, '[JWT REDACTED]')
+    .replace(
+      /(^|[\s?&])((?:access_token|code|invite|key|refresh_token|secret|signature|state|token)=)[^&\s#]+/gi,
+      '$1$2[REDACTED]'
+    );
+}
+
+function redactQueryString(raw: string): string {
+  if (!raw) return raw;
+  return raw.replace(
+    /(^|[?&])((?:access_token|code|invite|key|refresh_token|secret|signature|state|token)=)[^&\s#]*/gi,
+    '$1$2[REDACTED]'
+  );
+}
+
+/**
+ * Scrube un événement Sentry avant envoi : en-têtes d'authentification, cookies,
+ * jetons en query, e-mail/IP et secrets recopiés dans un message d'exception.
+ * `sendDefaultPii: false` est la première barrière ; celle-ci couvre les données
+ * que le SDK embarque malgré tout (request, breadcrumbs, messages).
+ */
+interface ScrubbableEvent {
+  request?: {
+    headers?: Record<string, string>;
+    query_string?: unknown;
+    url?: string;
+    cookies?: unknown;
+  };
+  user?: { email?: string | null; ip_address?: string | null; username?: string | null };
+  message?: string;
+  exception?: { values?: Array<{ value?: string }> };
+  spans?: Array<{ description?: string; data?: Record<string, unknown> }>;
+}
+
+function scrubCommon<T extends ScrubbableEvent>(event: T): T {
+  if (event.request) {
+    if (event.request.headers) {
+      for (const key of Object.keys(event.request.headers)) {
+        if (SENSITIVE_HEADERS.has(key.toLowerCase())) delete event.request.headers[key];
+      }
+    }
+    const query = event.request.query_string;
+    if (typeof query === 'string') {
+      event.request.query_string = redactQueryString(query);
+    } else if (query && typeof query === 'object' && !Array.isArray(query)) {
+      for (const key of Object.keys(query)) {
+        if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) {
+          (query as Record<string, string>)[key] = '[REDACTED]';
+        }
+      }
+    }
+    if (event.request.url) event.request.url = redactSentryText(event.request.url);
+    if (event.request.cookies) delete event.request.cookies;
+  }
+  if (event.user) {
+    delete event.user.email;
+    delete event.user.ip_address;
+    delete event.user.username;
+  }
+  if (event.message) event.message = redactSentryText(event.message);
+  for (const exception of event.exception?.values ?? []) {
+    if (exception.value) exception.value = redactSentryText(exception.value);
+  }
+  for (const span of event.spans ?? []) {
+    if (span.description) span.description = redactSentryText(span.description);
+    if (span.data) {
+      for (const key of Object.keys(span.data)) {
+        if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) span.data[key] = '[REDACTED]';
+        else if (typeof span.data[key] === 'string') {
+          span.data[key] = redactSentryText(span.data[key] as string);
+        }
+      }
+    }
+  }
+  return event;
+}
+
+export function scrubSentryEvent(event: ErrorEvent): ErrorEvent {
+  return scrubCommon(event);
+}
+
+/** Même scrub pour les transactions de performance (URLs, spans). */
+export function scrubSentryTransaction<T extends ScrubbableEvent>(event: T): T {
+  return scrubCommon(event);
+}
+
+/** Scrube les breadcrumbs (URL de fetch, messages) avant envoi. */
+export function scrubSentryBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
+  if (typeof breadcrumb.message === 'string') {
+    breadcrumb.message = redactSentryText(breadcrumb.message);
+  }
+  if (breadcrumb.data) {
+    for (const key of Object.keys(breadcrumb.data)) {
+      if (SENSITIVE_HEADERS.has(key.toLowerCase()) || SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) {
+        breadcrumb.data[key] = '[REDACTED]';
+      } else if (typeof breadcrumb.data[key] === 'string') {
+        breadcrumb.data[key] = redactSentryText(breadcrumb.data[key] as string);
+      }
+    }
+  }
+  return breadcrumb;
+}
 
 export function sentryDsn(): string | undefined {
   return process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN;
@@ -49,6 +181,10 @@ export async function initSentryServer(dsn = sentryDsn()): Promise<void> {
       dsn,
       tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
       debug: false,
+      sendDefaultPii: false,
+      beforeSend: scrubSentryEvent,
+      beforeSendTransaction: scrubSentryTransaction,
+      beforeBreadcrumb: scrubSentryBreadcrumb,
     });
   } catch (error) {
     logger.error('sentry.server_init_failed', {
@@ -91,6 +227,10 @@ export function initSentryNode(dsn = sentryDsn()) {
       dsn,
       tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
       debug: false,
+      sendDefaultPii: false,
+      beforeSend: scrubSentryEvent,
+      beforeSendTransaction: scrubSentryTransaction,
+      beforeBreadcrumb: scrubSentryBreadcrumb,
     });
   });
 }
@@ -106,6 +246,10 @@ export function initSentryClient(dsn = sentryDsn()) {
       dsn,
       tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
       debug: false,
+      sendDefaultPii: false,
+      beforeSend: scrubSentryEvent,
+      beforeSendTransaction: scrubSentryTransaction,
+      beforeBreadcrumb: scrubSentryBreadcrumb,
       replaysOnErrorSampleRate: 1.0,
       replaysSessionSampleRate: 0.1,
     });

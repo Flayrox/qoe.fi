@@ -27,6 +27,16 @@ describe('sanitizeHtml — HTML produit par l’éditeur studio', () => {
     expect(html).toContain('image-credit');
   });
 
+  it('applique la même liste blanche CSS que le lecteur core', () => {
+    const html = sanitizeHtml(
+      '<p style="text-align:center;background:url(https://attaquant.example/pixel);position:fixed">ok</p>'
+    );
+
+    expect(html).toContain('text-align: center');
+    expect(html).not.toContain('background');
+    expect(html).not.toContain('position');
+  });
+
   it('continue de supprimer les vecteurs XSS', () => {
     const html = sanitizeHtml(
       '<p onclick="alert(1)">ok</p><script>alert(1)</script><a href="javascript:alert(1)">lien</a>'

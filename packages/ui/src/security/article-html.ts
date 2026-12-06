@@ -46,6 +46,9 @@ const ALLOWED_TAGS = [
   'table',
   'thead',
   'tbody',
+  'tfoot',
+  'caption',
+  'section',
   'tr',
   'th',
   'td',
@@ -80,7 +83,84 @@ const ALLOWED_ATTR = [
   'data-drop-cap',
   'data-annotation-note',
   'data-is-official',
+  // Surlignages du lecteur tenant : identifiants opaques, jamais interprétés
+  // comme du HTML ; les autoriser évite de dupliquer un second assainisseur.
+  'data-highlight-id',
+  'data-highlight-text',
+  // Crédit photo éditorial (texte opaque affiché par le template).
+  'data-credit',
 ];
+
+/**
+ * Propriétés CSS autorisées dans un `style` éditorial. La liste est
+ * volontairement minuscule : les alignements et retraits produits par
+ * l'éditeur, jamais une propriété qui charge une ressource (`background`,
+ * `mask`, `filter`) ou positionne un calque au-dessus de l'interface.
+ */
+const SAFE_STYLE_PROPS = new Set([
+  'text-align',
+  'margin-left',
+  'margin-right',
+  'padding-left',
+  'padding-right',
+  'text-indent',
+  'font-weight',
+  'font-style',
+  'text-decoration',
+  'line-height',
+]);
+
+const SAFE_STYLE_VALUE =
+  /^(?:left|right|center|justify|start|end|normal|bold|italic|oblique|none|underline|line-through|-?\d+(?:\.\d+)?(?:px|em|rem|%|)|[1-9]00)$/;
+
+/**
+ * Réduit un attribut `style` à une allowlist de propriétés et de valeurs.
+ * DOMPurify retire les URL `javascript:` mais ne comprend pas la syntaxe CSS :
+ * `background:url(https://attaquant/…)` reste une fuite (IP, referer, pixel
+ * de suivi) et `position:fixed` permet un faux écran de connexion. On ne
+ * garde donc que les propriétés typographiques réellement produites par
+ * l'éditeur.
+ */
+export function sanitizeInlineStyle(style: string): string {
+  const kept: string[] = [];
+  for (const raw of style.split(';')) {
+    const index = raw.indexOf(':');
+    if (index <= 0) continue;
+    const prop = raw.slice(0, index).trim().toLowerCase();
+    const value = raw
+      .slice(index + 1)
+      .trim()
+      .toLowerCase();
+    if (!SAFE_STYLE_PROPS.has(prop)) continue;
+    if (!SAFE_STYLE_VALUE.test(value)) continue;
+    kept.push(`${prop}: ${value}`);
+  }
+  return kept.join('; ');
+}
+
+// Hook unique et idempotent : même si le module est évalué deux fois (SSR et
+// client), le style est recalculé avec la même allowlist. Il s'applique à tous
+// les appels DOMPurify du processus — c'est voulu : aucune surface ne doit
+// pouvoir réintroduire un `style` CSS non contrôlé.
+DOMPurify.addHook('uponSanitizeAttribute', (_node, data) => {
+  if (data.attrName !== 'style') return;
+  const safe = sanitizeInlineStyle(String(data.attrValue ?? ''));
+  if (safe === '') {
+    data.keepAttr = false;
+    data.attrValue = '';
+    return;
+  }
+  data.attrValue = safe;
+});
+
+// `target="_blank"` sans `rel` permettait au lien éditorial de garder une
+// référence vers `window.opener` (reverse tabnabbing). On force la valeur
+// même si l'auteur ne l'a pas fournie.
+DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  if (node.tagName !== 'A') return;
+  if (node.getAttribute('target') !== '_blank') return;
+  node.setAttribute('rel', 'noopener noreferrer');
+});
 
 /**
  * Nettoie le HTML de contenu. Fonction pure côté API : un HTML vide renvoie une
