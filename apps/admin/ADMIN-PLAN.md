@@ -106,7 +106,7 @@ Commits du chantier :
 Navigation : `AdminSidebar` consomme `navByDomain(capabilities)`, `CommandPalette`
 consomme `visibleNav(caps)` / `visibleActions(caps)`, et les deux catalogues ne
 codent aucun `/admin/...`. Les preuves sont `AdminSidebar.test.tsx`,
-`admin-navigation-wiring.test.ts` et le check 12 de l’audit d’architecture ; retirer une
+`admin-navigation-wiring.test.ts` et le check 12 de `pnpm arch:audit` ; retirer une
 surface ou recoder un `href` fait échouer la suite.
 
 ## 5. Plan — lots et cases à cocher
