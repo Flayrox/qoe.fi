@@ -56,7 +56,7 @@ func (l capLookup) Access(_ context.Context, userID string) (adminauthz.Access, 
 func quorumConsole(t *testing.T, caps capLookup, observer adminauthz.Observer) *chi.Mux {
 	t.Helper()
 	if poolTest == nil {
-		t.Skip("DB indisponible (Docker/testcontainers requis)")
+		t.Fatal("PostgreSQL de test indisponible : lancez `pnpm db:local:start` à la racine du dépôt")
 	}
 	r := chi.NewRouter()
 	console := adminauthz.NewConsole(r, caps, nil, adminauthz.WithObserver(observer))

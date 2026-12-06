@@ -7,16 +7,12 @@ import (
 	"github.com/qoefi/api/internal/testutil"
 )
 
-// TestNew_Success démarre une vraie base PostgreSQL (testcontainers) et
-// vérifie que New configure correctement le pool : DSN résolu, taille de pool
+// TestNew_Success utilise une vraie base PostgreSQL (cluster local) et vérifie
+// que New configure correctement le pool : DSN résolu, taille de pool
 // appliquée, mode PgBouncer-compatible et Ping effectif.
 func TestNew_Success(t *testing.T) {
-	// Harnais partagé : monte un conteneur pgvector ephemere.
-	// TryPool (jamais de panic) : sans Docker, skip propre.
-	p, err := testutil.TryPool(context.Background())
-	if err != nil || p == nil {
-		t.Skip("DB indisponible (Docker/testcontainers requis)")
-	}
+	// Harnais partagé : cluster PostgreSQL local, aucun skip.
+	p := testutil.MustPool(t)
 	ctx := context.Background()
 
 	dsn := p.Config().ConnString()

@@ -2,20 +2,16 @@ package migrations
 
 // Preuve exécutable du triage uniforme côté schéma : sur une base VIERGE, la
 // migration 00071 s'applique, se défait proprement, puis se réapplique. Ce test
-// démarre son propre conteneur : il ne dépend ni de testutil.Pool ni de l'état
-// laissé par un autre test.
+// crée sa propre base jetable sur le PostgreSQL de test local : il ne dépend ni
+// de testutil.Pool ni de l'état laissé par un autre test.
 
 import (
-	"context"
 	"database/sql"
 	"testing"
-	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/modules/postgres"
-	"github.com/testcontainers/testcontainers-go/wait"
+	"github.com/qoefi/api/internal/testutil"
 )
 
 const triageMigrationVersion = 71
@@ -69,29 +65,7 @@ func triageSchemaCounts(t *testing.T, db *sql.DB) (columns int, checks int, inde
 }
 
 func TestQueueTriageMigrationUpDownOnFreshDatabase(t *testing.T) {
-	ctx := context.Background()
-	if !dockerAvailable() {
-		t.Skip("DB indisponible (Docker/testcontainers requis)")
-	}
-	container, err := postgres.Run(ctx,
-		"pgvector/pgvector:pg16",
-		postgres.WithDatabase("qoe_goose_triage"),
-		postgres.WithUsername("qoe"),
-		postgres.WithPassword("qoe"),
-		testcontainers.WithWaitStrategy(
-			wait.ForLog("database system is ready to accept connections").
-				WithOccurrence(2).WithStartupTimeout(120*time.Second),
-		),
-	)
-	if err != nil {
-		t.Skipf("Docker indisponible : %v", err)
-	}
-	defer func() { _ = container.Terminate(context.Background()) }()
-
-	url, err := container.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		t.Fatalf("connection string: %v", err)
-	}
+	url := testutil.NewDatabase(t)
 	db, err := sql.Open("pgx", url)
 	if err != nil {
 		t.Fatalf("open: %v", err)

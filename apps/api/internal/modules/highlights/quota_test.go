@@ -1,7 +1,7 @@
 package highlights
 
 // Quota surlignages (fiche Plus) : 50 gratuits, illimités en Plus.
-// Exige Postgres — skippé sans Docker. Le 51e est refusé (403 + code),
+// Exige PostgreSQL (cluster local) — échoue sans base. Le 51e est refusé (403 + code),
 // l'octroi Plus rouvre, le compteur est exact (fini le hack len(1000)).
 
 import (

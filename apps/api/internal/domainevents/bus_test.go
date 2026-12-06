@@ -423,10 +423,7 @@ func TestWithTx_NilPool(t *testing.T) {
 
 func TestWithTx_Integration(t *testing.T) {
 	ctx := context.Background()
-	p, err := testutil.TryPool(ctx)
-	if err != nil || p == nil {
-		t.Skip("DB indisponible")
-	}
+	p := testutil.MustPool(t)
 
 	t.Run("Commit réussi", func(t *testing.T) {
 		err := WithTx(ctx, p, func(tx pgx.Tx) error {

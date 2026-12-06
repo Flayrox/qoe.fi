@@ -2,7 +2,6 @@ package dbpool
 
 import (
 	"context"
-	"log"
 	"os"
 	"testing"
 
@@ -12,16 +11,10 @@ import (
 var testDSN string
 
 func TestMain(m *testing.M) {
-	pool, err := testutil.TryPool(context.Background())
-	if err != nil {
-		log.Printf("testcontainers indisponible, tests DB skippes: %v", err)
-	} else {
-		testDSN = pool.Config().ConnString()
-	}
+	pool := testutil.MustPoolMain()
+	testDSN = pool.Config().ConnString()
 	code := m.Run()
-	if testDSN != "" {
-		testutil.Cleanup()
-	}
+	testutil.Cleanup()
 	os.Exit(code)
 }
 
@@ -31,7 +24,7 @@ func TestMain(m *testing.M) {
 // MinConns »). Une valeur pourtant légale devient un crash au boot.
 func TestAuditL34_SmallPoolSizeStillBoots(t *testing.T) {
 	if testDSN == "" {
-		t.Skip("DB indisponible (Docker/testcontainers requis)")
+		t.Fatal("PostgreSQL de test indisponible : lancez `pnpm db:local:start` à la racine du dépôt")
 	}
 	ctx := context.Background()
 	for _, size := range []int32{1, 2} {

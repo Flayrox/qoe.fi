@@ -1,7 +1,7 @@
 package support
 
 // Articles d'aide (tranche 6) : validation pure sans base ; cycle CRUD en
-// base (skippé sans Docker). Brouillon par défaut, pas de suppression.
+// base (échoue sans base). Brouillon par défaut, pas de suppression.
 
 import (
 	"context"

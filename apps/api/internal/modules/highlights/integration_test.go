@@ -3,7 +3,6 @@ package highlights
 import (
 	"context"
 	"errors"
-	"log"
 	"os"
 	"testing"
 
@@ -14,13 +13,7 @@ import (
 var poolTest *pgxpool.Pool
 
 func TestMain(m *testing.M) {
-	p, err := testutil.TryPool(context.Background())
-	if err != nil {
-		log.Printf("testcontainers indisponible, tests DB skippes: %v", err)
-		poolTest = nil
-	} else {
-		poolTest = p
-	}
+	poolTest = testutil.MustPoolMain()
 	code := m.Run()
 	if poolTest != nil {
 		testutil.Cleanup()
@@ -28,11 +21,11 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// requirePool skippe les tests DB quand Docker/testcontainers est absent.
+// requirePool échoue si le PostgreSQL de test est absent : aucun skip.
 func requirePool(t *testing.T) {
 	t.Helper()
 	if poolTest == nil {
-		t.Skip("DB indisponible (Docker/testcontainers requis)")
+		t.Fatal("PostgreSQL de test indisponible : lancez `pnpm db:local:start` à la racine du dépôt")
 	}
 }
 

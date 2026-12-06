@@ -1,7 +1,7 @@
 package feed
 
 // Éligibilité de recommandation (fiche 06 §9) : refus dur vs limitation
-// motivée. Exige Postgres (testcontainers) — skippé sans Docker.
+// motivée. Exige PostgreSQL (cluster local) — échec sans base.
 //   - alice (limitation humaine) : absente de discover/recommended,
 //     PRÉSENTE en following (la limitation freine l'amplification, pas le choix).
 //   - bob (suspicion humaine = refus dur) : absent PARTOUT, suivi inclus.

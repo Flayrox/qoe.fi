@@ -48,6 +48,23 @@ func TestValidateTestDatabaseURL(t *testing.T) {
 	}
 }
 
+// TestServerURL_DefaultsToLocalCluster verrouille le chemin par défaut : sans
+// TEST_DATABASE_URL, les tests Go visent le cluster de scripts/db-local.sh.
+func TestServerURL_DefaultsToLocalCluster(t *testing.T) {
+	t.Setenv("TEST_DATABASE_URL", "")
+	if got := ServerURL(); got != DefaultTestDatabaseURL {
+		t.Fatalf("ServerURL() = %q, want %q", got, DefaultTestDatabaseURL)
+	}
+}
+
+func TestServerURL_UsesExplicitTestDatabase(t *testing.T) {
+	const explicit = "postgresql://qoe@127.0.0.1:55432/qoe_ci_test?sslmode=disable"
+	t.Setenv("TEST_DATABASE_URL", explicit)
+	if got := ServerURL(); got != explicit {
+		t.Fatalf("ServerURL() = %q, want %q", got, explicit)
+	}
+}
+
 func TestWithUTCTimezone(t *testing.T) {
 	got, err := withUTCTimezone("postgresql://qoe:qoe@127.0.0.1:55432/qoe_test?sslmode=disable")
 	if err != nil {

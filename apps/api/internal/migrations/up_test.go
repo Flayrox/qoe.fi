@@ -2,66 +2,25 @@ package migrations
 
 // Validation du pipeline goose : sur une base VIERGE, la migration squashée
 // 00001_init.sql doit produire un schéma exploitable (tables + enums + index).
-// Ce test n'utilise PAS testutil.Pool (qui applique déjà schema.sql) : il
-// démarre son propre conteneur et ne lui applique QUE les migrations goose.
+// Ce test n'utilise PAS testutil.Pool (qui applique déjà schema.sql) : il crée
+// une base jetable sur le PostgreSQL de test local et ne lui applique QUE les
+// migrations goose.
 
 import (
-	"context"
 	"database/sql"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/modules/postgres"
-	"github.com/testcontainers/testcontainers-go/wait"
+	"github.com/qoefi/api/internal/testutil"
 )
 
-// dockerAvailable sonde Docker sans paniquer (testcontainers lève un panic,
-// pas une erreur, quand le daemon est absent).
-func dockerAvailable() (ok bool) {
-	defer func() {
-		if recover() != nil {
-			ok = false
-		}
-	}()
-	// N'importe quel appel触ant le provider suffit ; on utilise le client
-	// Docker directement pour ne pas démarrer de conteneur.
-	_, err := testcontainers.NewDockerClientWithOpts(context.Background())
-	return err == nil
-}
-
 func TestGooseUpFreshDatabase(t *testing.T) {
-	ctx := context.Background()
-
-	if !dockerAvailable() {
-		t.Skip("DB indisponible (Docker/testcontainers requis)")
-	}
-	container, err := postgres.Run(ctx,
-		"pgvector/pgvector:pg16",
-		postgres.WithDatabase("qoe_goose_test"),
-		postgres.WithUsername("qoe"),
-		postgres.WithPassword("qoe"),
-		testcontainers.WithWaitStrategy(
-			wait.ForLog("database system is ready to accept connections").
-				WithOccurrence(2).WithStartupTimeout(120*time.Second),
-		),
-	)
-	if err != nil {
-		t.Skipf("Docker indisponible : %v", err)
-	}
-	defer func() { _ = container.Terminate(context.Background()) }()
-
-	url, err := container.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		t.Fatalf("connection string: %v", err)
-	}
-
+	url := testutil.NewDatabase(t)
 	db, err := sql.Open("pgx", url)
 	if err != nil {
 		t.Fatalf("open: %v", err)

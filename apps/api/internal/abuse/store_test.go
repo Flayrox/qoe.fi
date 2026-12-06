@@ -1,7 +1,7 @@
 package abuse
 
 // Persistance signaux/décisions (fiche 06 §9) : ces tests exigent Postgres
-// (testcontainers) — skippés sans Docker, comme le reste du repo. Le noyau
+// (cluster PostgreSQL local) — échec sans base, comme le reste du repo. Le noyau
 // pur est couvert par decision_test.go, exécutable partout.
 
 import (

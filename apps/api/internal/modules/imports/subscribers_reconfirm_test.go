@@ -58,7 +58,7 @@ func TestReconfirmChunkDelay_Positif(t *testing.T) {
 
 // ── Cycle de vie complet, contre Postgres éphémère ─────────────────────
 // Quarantaine → approbation → vague → envoi → clic → purge. Sans Docker, ces
-// tests sont skippés (même pattern que le reste du module).
+// tests échouent sans PostgreSQL local (même pattern que le reste du module).
 
 func seedReconfirmBatch(t *testing.T, ctx context.Context, svc *Service, batchID, pubID, requester string, emails []string) {
 	t.Helper()

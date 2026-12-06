@@ -4,8 +4,8 @@ package adminauthz
 //
 // Le RBAC n'est vrai que s'il est exécuté : ces tests appliquent la migration
 // 00053 et interrogent les requêtes de résolution sur un PostgreSQL réel (le
-// même harnais que le reste du dépôt : testcontainers, ou la base partagée
-// déclarée par TEST_DATABASE_URL).
+// même harnais que le reste du dépôt : cluster local db-local.sh, ou la base
+// partagée déclarée par TEST_DATABASE_URL).
 //
 // Deux règles :
 //
@@ -15,8 +15,8 @@ package adminauthz
 //     besoin de se coordonner ;
 //   - l'indisponibilité de la base est un ÉCHEC, pas un skip : ces tests
 //     existent pour combler un trou de preuve, un skip silencieux le
-//     rouvrirait. L'échappatoire explicite est QOE_DB_TESTS_OPTIONAL=1 (poste
-//     sans Docker), et elle est visible dans le message d'erreur.
+//     rouvrirait. Le remède est `pnpm db:local:start` (cluster local sans
+//     Docker, docs/DEVELOPMENT.md), jamais une variable d'échappement.
 
 import (
 	"context"
@@ -24,24 +24,16 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"path/filepath"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 	"github.com/qoefi/api/internal/testutil"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/modules/postgres"
-	"github.com/testcontainers/testcontainers-go/wait"
 )
-
-const pgImage = "pgvector/pgvector:pg16"
 
 var (
 	pgOnce sync.Once
@@ -70,39 +62,11 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// ensureDockerHost branche testcontainers sur un démon Docker local quand il en
-// existe un mais que DOCKER_HOST n'est pas exporté. Le CLI Docker résout son
-// socket par contexte (OrbStack, Docker Desktop) ; le SDK Go, lui, ne lit que
-// DOCKER_HOST et retombe sur /var/run/docker.sock. Sans cette résolution, tous
-// les tests de base seraient « indisponibles » alors que Docker tourne.
-func ensureDockerHost() {
-	if os.Getenv("DOCKER_HOST") != "" {
-		return
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return
-	}
-	for _, candidate := range []string{
-		filepath.Join(home, ".orbstack", "run", "docker.sock"),
-		filepath.Join(home, ".docker", "run", "docker.sock"),
-		"/var/run/docker.sock",
-	} {
-		if info, statErr := os.Stat(candidate); statErr == nil && info.Mode()&os.ModeSocket != 0 {
-			_ = os.Setenv("DOCKER_HOST", "unix://"+candidate)
-			return
-		}
-	}
-}
-
-// failOrSkip échoue quand la base ne peut pas démarrer, sauf demande explicite
-// de l'ignorer.
-func failOrSkip(t *testing.T, what string, err error) {
+// failDB échoue avec la commande de provisionnement. Aucun skip, même avec
+// une variable d'environnement : la preuve est le but de ces tests.
+func failDB(t *testing.T, what string, err error) {
 	t.Helper()
-	if os.Getenv("QOE_DB_TESTS_OPTIONAL") != "" {
-		t.Skipf("%s (QOE_DB_TESTS_OPTIONAL=1) : %v", what, err)
-	}
-	t.Fatalf("%s : %v\n  → démarrez Docker (ou exportez DOCKER_HOST) ; posez QOE_DB_TESTS_OPTIONAL=1 pour ignorer les tests de base", what, err)
+	t.Fatalf("%s : %v\n  → lancez `pnpm db:local:start` à la racine du dépôt (docs/DEVELOPMENT.md)", what, err)
 }
 
 // pgServerURL retourne l'URL du serveur PostgreSQL de test, démarré une fois
@@ -112,45 +76,15 @@ func pgServerURL(t *testing.T) string {
 	t.Helper()
 	pgOnce.Do(func() { pgURL, pgStop, pgErr = startPGServer() })
 	if pgErr != nil {
-		failOrSkip(t, "PostgreSQL de test indisponible", pgErr)
+		failDB(t, "PostgreSQL de test indisponible", pgErr)
 	}
 	return pgURL
 }
 
 func startPGServer() (url string, stop func(), err error) {
-	if env := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL")); env != "" {
-		return env, func() {}, nil
-	}
-
-	// testcontainers lève un panic (pas une erreur) quand le démon Docker est
-	// absent : on le convertit en erreur pour que l'appelant décide.
-	defer func() {
-		if r := recover(); r != nil {
-			url, stop, err = "", nil, fmt.Errorf("testcontainers: %v", r)
-		}
-	}()
-	ensureDockerHost()
-
-	ctx := context.Background()
-	container, runErr := postgres.Run(ctx,
-		pgImage,
-		postgres.WithDatabase("qoe_test"),
-		postgres.WithUsername("qoe"),
-		postgres.WithPassword("qoe"),
-		testcontainers.WithWaitStrategy(
-			wait.ForLog("database system is ready to accept connections").
-				WithOccurrence(2).WithStartupTimeout(120*time.Second),
-		),
-	)
-	if runErr != nil {
-		return "", nil, fmt.Errorf("démarrage du conteneur postgres: %w", runErr)
-	}
-	conn, connErr := container.ConnectionString(ctx, "sslmode=disable")
-	if connErr != nil {
-		_ = container.Terminate(ctx)
-		return "", nil, fmt.Errorf("chaîne de connexion: %w", connErr)
-	}
-	return conn, func() { _ = container.Terminate(context.Background()) }, nil
+	// Le cluster local est provisionné par scripts/db-local.sh et partagé
+	// entre les paquets ; TEST_DATABASE_URL (CI) est respecté tel quel.
+	return testutil.ServerURL(), func() {}, nil
 }
 
 // templateName donne un nom stable par processus : un run interrompu peut
@@ -181,7 +115,7 @@ func ensureTemplate(t *testing.T, version int64) string {
 	ctx := context.Background()
 	admin, err := pgx.Connect(ctx, adminURL)
 	if err != nil {
-		failOrSkip(t, "connexion au serveur de test", err)
+		failDB(t, "connexion au serveur de test", err)
 		return ""
 	}
 	defer admin.Close(ctx)
@@ -284,7 +218,7 @@ func newTestDatabaseAt(t *testing.T, version int64) *testDatabase {
 	if err != nil {
 		// Même règle que pour le démarrage du serveur : l'absence de base est
 		// un échec, sauf échappatoire explicite.
-		failOrSkip(t, "connexion au serveur de test", err)
+		failDB(t, "connexion au serveur de test", err)
 		return nil
 	}
 	// PostgreSQL sérialise les clones d'un même gabarit : le verrou explicite

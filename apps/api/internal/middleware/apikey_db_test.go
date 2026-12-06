@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,13 +17,7 @@ import (
 var apiKeyPool *pgxpool.Pool
 
 func TestMain(m *testing.M) {
-	p, err := testutil.TryPool(context.Background())
-	if err != nil {
-		log.Printf("testcontainers indisponible, tests DB skippés: %v", err)
-		apiKeyPool = nil
-	} else {
-		apiKeyPool = p
-	}
+	apiKeyPool = testutil.MustPoolMain()
 	code := m.Run()
 	if apiKeyPool != nil {
 		testutil.Cleanup()
@@ -32,11 +25,11 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// requirePool skippe les tests DB quand Docker/testcontainers est absent.
+// requirePool échoue si le PostgreSQL de test est absent : aucun skip.
 func requirePool(t *testing.T) {
 	t.Helper()
 	if apiKeyPool == nil {
-		t.Skip("DB indisponible (Docker/testcontainers requis)")
+		t.Fatal("PostgreSQL de test indisponible : lancez `pnpm db:local:start` à la racine du dépôt")
 	}
 }
 
@@ -81,7 +74,7 @@ func bearer(token string) *http.Request {
 
 func TestAPIKeyAuth_Success(t *testing.T) {
 	if apiKeyPool == nil {
-		t.Skip("base indisponible")
+		t.Fatal("PostgreSQL de test indisponible : lancez `pnpm db:local:start` à la racine du dépôt")
 	}
 	ctx := context.Background()
 	userID, pubID := seedApiKey(t, ctx, "qoe_live_testsecret123")
@@ -116,7 +109,7 @@ func TestAPIKeyAuth_Success(t *testing.T) {
 
 func TestAPIKeyAuth_Errors(t *testing.T) {
 	if apiKeyPool == nil {
-		t.Skip("base indisponible")
+		t.Fatal("PostgreSQL de test indisponible : lancez `pnpm db:local:start` à la racine du dépôt")
 	}
 	ctx := context.Background()
 	seedApiKey(t, ctx, "qoe_live_testsecret456")
@@ -150,7 +143,7 @@ func TestAPIKeyAuth_Errors(t *testing.T) {
 
 func TestAPIKeyContext(t *testing.T) {
 	if apiKeyPool == nil {
-		t.Skip("base indisponible")
+		t.Fatal("PostgreSQL de test indisponible : lancez `pnpm db:local:start` à la racine du dépôt")
 	}
 	ctx := context.Background()
 	userID, _ := seedApiKey(t, ctx, "qoe_live_testsecret789")

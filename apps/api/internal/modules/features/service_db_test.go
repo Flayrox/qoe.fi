@@ -2,7 +2,7 @@ package features
 
 // Tests d'acceptation de la promesse « Me prévenir ».
 //
-// Ces tests parlent à un vrai PostgreSQL (testcontainers) : ce qui compte ici
+// Ces tests parlent à un vrai PostgreSQL (cluster local) : ce qui compte ici
 // n'est pas la réponse HTTP mais ce qui RESTE en base — un consentement daté,
 // versionné, unique par (compte, fonctionnalité), qui ne dépend pas de la purge
 // des signaux analytics, et un retrait signé idempotent.
@@ -10,7 +10,6 @@ package features
 import (
 	"context"
 	"errors"
-	"log"
 	"os"
 	"testing"
 
@@ -21,13 +20,7 @@ import (
 var poolTest *pgxpool.Pool
 
 func TestMain(m *testing.M) {
-	p, err := testutil.TryPool(context.Background())
-	if err != nil {
-		log.Printf("testcontainers indisponible, tests DB features skippés: %v", err)
-		poolTest = nil
-	} else {
-		poolTest = p
-	}
+	poolTest = testutil.MustPoolMain()
 	code := m.Run()
 	if poolTest != nil {
 		testutil.Cleanup()
@@ -40,7 +33,7 @@ const featureTestUser = "00000000-0000-0000-0000-0000000000f1"
 func requirePool(t *testing.T) {
 	t.Helper()
 	if poolTest == nil {
-		t.Skip("DB indisponible (Docker/testcontainers requis)")
+		t.Fatal("PostgreSQL de test indisponible : lancez `pnpm db:local:start` à la racine du dépôt")
 	}
 }
 

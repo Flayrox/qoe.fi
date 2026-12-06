@@ -1,7 +1,7 @@
 package subscriptions
 
 // Octrois manuels (intérim Stripe) : validés purs sans base ; cycle DB
-// (skippé sans Docker). L'ouverture ne change rien n'a pas d'équivalent
+// (échoue sans base). L'ouverture ne change rien n'a pas d'équivalent
 // ici — mais l'effectivité est purement temporelle (startsAt/endsAt),
 // vérifiée à chaque cas.
 
@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"testing"
 	"time"
@@ -24,13 +23,7 @@ import (
 var poolTest *pgxpool.Pool
 
 func TestMain(m *testing.M) {
-	p, err := testutil.TryPool(context.Background())
-	if err != nil {
-		log.Printf("testcontainers indisponible, tests DB skippes: %v", err)
-		poolTest = nil
-	} else {
-		poolTest = p
-	}
+	poolTest = testutil.MustPoolMain()
 	code := m.Run()
 	if poolTest != nil {
 		testutil.Cleanup()
@@ -41,7 +34,7 @@ func TestMain(m *testing.M) {
 func requirePool(t *testing.T) {
 	t.Helper()
 	if poolTest == nil {
-		t.Skip("DB indisponible (Docker/testcontainers requis)")
+		t.Fatal("PostgreSQL de test indisponible : lancez `pnpm db:local:start` à la racine du dépôt")
 	}
 }
 

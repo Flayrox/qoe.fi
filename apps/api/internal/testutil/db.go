@@ -1,32 +1,58 @@
 // Package testutil - helpers de tests d'integration.
 //
-// Les tests utilisent par defaut un conteneur PostgreSQL ephemere avec
-// pgvector. TEST_DATABASE_URL est un mode explicite pour une base de test
-// persistante, mais il est refuse si le nom de base ne finit pas par _test.
-// Cette barriere empeche les fixtures (TRUNCATE) de viser la base dev.
+// Les tests utilisent par defaut le PostgreSQL de test local provisionne par
+// `pnpm db:local:start` (127.0.0.1:55432, base qoe_test, pgvector).
+// TEST_DATABASE_URL reste le mode CI/base distante, mais il est refuse si le
+// nom de base ne finit pas par _test : cette barriere empeche les fixtures
+// (TRUNCATE) de viser la base dev.
+//
+// Aucune indisponibilite n'est skippee : le harnais echoue avec la commande a
+// lancer. Les paquets qui n'ont pas besoin de base n'appellent simplement pas
+// Pool/MustPool.
 package testutil
 
 import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/modules/postgres"
-	"github.com/testcontainers/testcontainers-go/wait"
 )
 
 const migrationsDirName = "sql/migrations"
+
+// DefaultTestDatabaseURL est le DSN du cluster local cree par
+// scripts/db-local.sh. Il ne vise jamais la base de dev.
+const DefaultTestDatabaseURL = "postgresql://qoe@127.0.0.1:55432/qoe_test?sslmode=disable"
+
+// ServerURL retourne le serveur PostgreSQL de test : TEST_DATABASE_URL s'il
+// est pose, sinon le cluster local documente dans docs/DEVELOPMENT.md.
+func ServerURL() string {
+	if raw := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL")); raw != "" {
+		return raw
+	}
+	return DefaultTestDatabaseURL
+}
+
+var dbSeq atomic.Int64
+
+// actionable ajoute la commande de provisionnement a toute erreur de
+// connexion/migration : un test qui echoue doit dire quoi lancer.
+func actionable(err error) error {
+	return fmt.Errorf("%w\n  → lancez `pnpm db:local:start` à la racine du dépôt, ou définissez TEST_DATABASE_URL vers une base *_test", err)
+}
 
 var (
 	poolOnce sync.Once
@@ -42,31 +68,68 @@ func Pool(ctx context.Context) (*pgxpool.Pool, error) {
 	return pool, poolErr
 }
 
-// MustPool est la variante de Pool qui echoue le test si la base ne demarre pas.
+// MustPool est la variante de Pool qui echoue le test si la base ne demarre
+// pas. Aucun skip, meme avec une variable d'environnement.
 func MustPool(tb testing.TB) *pgxpool.Pool {
 	tb.Helper()
 	p, err := Pool(context.Background())
 	if err != nil {
-		if os.Getenv("QOE_DB_TESTS_OPTIONAL") != "" {
-			tb.Skipf("postgres de test indisponible (QOE_DB_TESTS_OPTIONAL=1) : %v", err)
-			return nil
-		}
-		tb.Fatalf("postgres de test: %v", err)
+		tb.Fatalf("PostgreSQL de test indisponible : %v", err)
 	}
 	return p
 }
 
-// TryPool est la variante de Pool qui ne panique jamais : testcontainers
-// lève un panic (pas une erreur) quand Docker est indisponible. Retourne
-// (nil, err) dans ce cas pour que les TestMain skippent les tests DB tout
-// en laissant tourner les tests unitaires purs.
-func TryPool(ctx context.Context) (p *pgxpool.Pool, err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			p, err = nil, fmt.Errorf("testcontainers: %v", r)
+// MustPoolMain est l'equivalent pour TestMain, qui n'a pas de *testing.T.
+// Il termine le binaire de test avec un message actionnable si la base est
+// absente : un paquet qui depend de PostgreSQL ne peut plus passer en skip.
+func MustPoolMain() *pgxpool.Pool {
+	p, err := Pool(context.Background())
+	if err != nil {
+		log.Fatalf("PostgreSQL de test indisponible : %v", err)
+	}
+	return p
+}
+
+// NewDatabase cree une base neuve et jetable sur le serveur de test, pour les
+// suites qui doivent partir d'un schema vierge (migrations goose, down/up).
+// La base est supprimee a la fin du test.
+func NewDatabase(tb testing.TB) string {
+	tb.Helper()
+	base := ServerURL()
+	if err := validateTestDatabaseURL(base); err != nil {
+		tb.Fatalf("base de test jetable : %v", err)
+	}
+	name := fmt.Sprintf("qoe_tmp_%d_%d_test", os.Getpid(), dbSeq.Add(1))
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, base)
+	if err != nil {
+		tb.Fatalf("PostgreSQL de test indisponible : %v", actionable(err))
+	}
+	defer admin.Close(ctx)
+	if _, err := admin.Exec(ctx, `CREATE DATABASE `+pgx.Identifier{name}.Sanitize()); err != nil {
+		tb.Fatalf("création de la base jetable %s : %v", name, err)
+	}
+
+	u, err := url.Parse(base)
+	if err != nil {
+		tb.Fatalf("URL de test invalide : %v", err)
+	}
+	u.Path = "/" + name
+
+	tb.Cleanup(func() {
+		cleanupCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		conn, err := pgx.Connect(cleanupCtx, base)
+		if err != nil {
+			tb.Logf("nettoyage base jetable %s : %v", name, err)
+			return
 		}
-	}()
-	return Pool(ctx)
+		defer conn.Close(cleanupCtx)
+		if _, err := conn.Exec(cleanupCtx, `DROP DATABASE IF EXISTS `+pgx.Identifier{name}.Sanitize()+` WITH (FORCE)`); err != nil {
+			tb.Logf("nettoyage base jetable %s : %v", name, err)
+		}
+	})
+	return u.String()
 }
 
 // ClosePool ferme le pool. Les packages existants utilisent Cleanup ci-dessous.
@@ -78,62 +141,28 @@ func ClosePool() {
 }
 
 func startDatabase(ctx context.Context) (*pgxpool.Pool, error) {
-	if url := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL")); url != "" {
-		if err := validateTestDatabaseURL(url); err != nil {
-			return nil, err
-		}
-		url, err := withUTCTimezone(url)
-		if err != nil {
-			return nil, err
-		}
-		if err := resetSchemaIfRequested(url); err != nil {
-			return nil, err
-		}
-		if err := applyMigrations(url); err != nil {
-			return nil, err
-		}
-		return connect(ctx, url)
-	}
-
-	container, err := postgres.Run(ctx,
-		"pgvector/pgvector:pg16",
-		postgres.WithDatabase("qoe_test"),
-		postgres.WithUsername("qoe"),
-		postgres.WithPassword("qoe"),
-		testcontainers.WithWaitStrategy(
-			wait.ForLog("database system is ready to accept connections").
-				WithOccurrence(2).WithStartupTimeout(120*time.Second),
-		),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("demarrage conteneur postgres: %w", err)
-	}
-
-	stopContainer := func() {
-		_ = container.Terminate(context.Background())
-	}
-	url, err := container.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		stopContainer()
-		return nil, fmt.Errorf("connection string: %w", err)
-	}
-	url, err = withUTCTimezone(url)
-	if err != nil {
-		stopContainer()
+	rawURL := ServerURL()
+	if err := validateTestDatabaseURL(rawURL); err != nil {
 		return nil, err
+	}
+	url, err := withUTCTimezone(rawURL)
+	if err != nil {
+		return nil, err
+	}
+	// Sur le cluster local jetable, chaque paquet repart d'un schéma vide :
+	// les ids fixes des fixtures ne collisionnent pas d'un run à l'autre.
+	// Avec TEST_DATABASE_URL (CI/base partagée), le reset reste explicite.
+	isLocal := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL")) == ""
+	if err := resetSchemaIfRequested(url, isLocal); err != nil {
+		return nil, actionable(err)
 	}
 	if err := applyMigrations(url); err != nil {
-		stopContainer()
-		return nil, err
+		return nil, actionable(err)
 	}
 	p, err := connect(ctx, url)
 	if err != nil {
-		stopContainer()
-		return nil, err
+		return nil, actionable(err)
 	}
-
-	stopOnce := sync.OnceFunc(stopContainer)
-	tcStop = append(tcStop, func() { stopOnce() })
 	return p, nil
 }
 
@@ -177,14 +206,14 @@ func validateTestDatabaseURL(rawURL string) error {
 	return nil
 }
 
-// resetSchemaIfRequested repart d'un schéma public vide quand
-// QOE_TEST_DB_RESET=1. Sur une base de test persistante (mode
-// TEST_DATABASE_URL, `pnpm test:api`), plusieurs packages insèrent des ids
-// fixes sans nettoyer : sans reset, le deuxième run échoue en 23505/23503
+// resetSchemaIfRequested repart d'un schéma public vide sur le cluster local
+// (force=true) ou quand QOE_TEST_DB_RESET=1. Plusieurs packages insèrent des
+// ids fixes sans nettoyer : sans reset, un deuxième run échoue en 23505/23503
 // alors que le code est sain. La barrière `_test` garantit qu'on ne vise
-// jamais la base de dev. Coût : une passe de migrations par package.
-func resetSchemaIfRequested(url string) error {
-	if strings.TrimSpace(os.Getenv("QOE_TEST_DB_RESET")) == "" {
+// jamais la base de dev. Coût : une passe de migrations par package ; avec
+// TEST_DATABASE_URL (CI/base partagée), le reset reste explicite.
+func resetSchemaIfRequested(url string, force bool) error {
+	if !force && strings.TrimSpace(os.Getenv("QOE_TEST_DB_RESET")) == "" {
 		return nil
 	}
 	db, err := sql.Open("pgx", url)
@@ -222,15 +251,10 @@ func applyMigrations(url string) error {
 	return nil
 }
 
-// tcStop contient les fonctions d'arret des conteneurs ephemeres.
-var tcStop []func()
-
-// Cleanup stoppe les conteneurs demarres par Pool.
+// Cleanup ferme le pool partage en fin de TestMain. Le cluster local n'est
+// pas arrete : il est partage entre les paquets et gere par db-local.sh.
 func Cleanup() {
-	for _, stop := range tcStop {
-		stop()
-	}
-	tcStop = nil
+	ClosePool()
 }
 
 // MigrationsDir retourne le dossier des migrations goose, trouvé en remontant

@@ -1,7 +1,7 @@
 package abuse
 
 // Métriques (fiche 06 §11) : le taux de classement après revue est LA mesure
-// du faux positif. Exige Postgres — skippé sans Docker.
+// du faux positif. Exige PostgreSQL (cluster local) — échoue sans base.
 
 import (
 	"context"

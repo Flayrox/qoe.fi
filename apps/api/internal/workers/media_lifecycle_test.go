@@ -2,7 +2,7 @@ package workers
 
 // Cycle de vie des médias : un passage purge les orphelins expirés
 // (storage + DB) et conserve les assets référencés.
-// Requiert Docker/testcontainers (CI) via poolTest.
+// Requiert le PostgreSQL de test local via poolTest.
 
 import (
 	"context"

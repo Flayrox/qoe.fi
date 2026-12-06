@@ -91,7 +91,7 @@ func TestValidCampaignAudience(t *testing.T) {
 
 // ── Cycle de vie complet, contre Postgres éphémère ─────────────────────
 // Brouillon → revue → approbation (second superadmin) → envoi → clôture.
-// Sans Docker, ces tests sont skippés (même pattern que le reste du module).
+// Sans PostgreSQL local, ces tests échouent (même pattern que le reste du module).
 
 func seedCampaignPub(t *testing.T, ctx context.Context, pubID string) {
 	t.Helper()

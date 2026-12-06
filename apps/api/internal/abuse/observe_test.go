@@ -2,7 +2,7 @@ package abuse
 
 // Pivot d'observation (lot 1) : UN appel = 1 INSERT multi-lignes + 1
 // évaluation par (type, sujet). Impossible d'enregistrer sans évaluer.
-// Exige Postgres — skippé sans Docker ; le smoke dev exécute réellement.
+// Exige PostgreSQL (cluster local) — échoue sans base ; le smoke dev exécute réellement.
 
 import (
 	"context"

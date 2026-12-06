@@ -2,7 +2,7 @@ package mediaassets
 
 // Tests d'intégration du cycle de vie MediaAsset : attachement,
 // réconciliation (détachés), purge des expirés (storage + DB) et quota.
-// Requiert Docker/testcontainers (CI) — skippé sinon via seedAssets.
+// Requiert le PostgreSQL de test local — échoue sinon via seedAssets.
 
 import (
 	"context"

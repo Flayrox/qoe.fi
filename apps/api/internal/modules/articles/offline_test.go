@@ -1,7 +1,7 @@
 package articles
 
 // Hors-ligne (fiche Plus P1) : pack gaté Plus + droit auteur + paywall
-// respecté, file idempotente. Exige Postgres — skippé sans Docker.
+// respecté, file idempotente. Exige PostgreSQL (cluster local) — échoue sans base.
 
 import (
 	"context"

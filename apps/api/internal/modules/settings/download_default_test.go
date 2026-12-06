@@ -2,7 +2,7 @@ package settings
 
 // Défaut de téléchargement (fiche Plus P1) : la publication règle le défaut
 // des NOUVEAUX articles (l'auteur ajuste ensuite par article). Exige
-// Postgres — skippé sans Docker.
+// PostgreSQL (cluster local) — échoue sans base.
 
 import (
 	"context"

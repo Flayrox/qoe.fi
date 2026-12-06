@@ -99,7 +99,7 @@ func TestSendChunkDelay_Positif(t *testing.T) {
 
 // ── Cycle de vie complet, contre Postgres éphémère ─────────────────────
 // Décision → vague → tranche → envoi → suspension/clôture. Sans Docker, ces
-// tests sont skippés (même pattern que le reste du module).
+// tests échouent sans PostgreSQL local (même pattern que le reste du module).
 
 func seedSendBatch(t *testing.T, ctx context.Context, batchID, pubID, requester string, emails []string) {
 	t.Helper()
