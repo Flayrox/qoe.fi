@@ -444,7 +444,7 @@ pnpm --filter @qoe/ui exec vitest run src/security/__tests__/security.test.ts
 pnpm verify                                 # archive .audit/verify/<UTC>-<sha>/
 pnpm verify:go                              # Go : vet + govulncheck + go test, tracés
 pnpm verify:all                             # les deux suites, une seule trace consolidée
-pnpm verify:ci                              # porte CI : contrôles du plan, gardes + arch + Turbo + govulncheck
+pnpm verify:ci                              # porte CI : plan complet tracé (gardes, audits, Turbo, Go)
 pnpm verify:ci:doc                          # régénère la liste des contrôles dans ce document
 pnpm verify:report                          # récapitulatif du dernier run archivé
 pnpm format:check
@@ -457,7 +457,7 @@ code exécutable est donc identique à `d6756a587`.
 **Provenance des heures.** Les bornes exactes viennent du journal d’exécution
 de la session ; ce journal n’est pas versionné et l’outillage n’a produit aucun
 rapport de run (`turbo` sans `--summarize`, donc pas de `.turbo/runs/` ;
-`govulncheck` et `guard:secrets` n’écrivent pas de fichier). Les traces
+les outils de sécurité n’écrivent pas de fichier). Les traces
 indépendantes encore présentes sur la machine sont citées pour chaque ligne ;
 une valeur sans trace est marquée comme telle. La colonne « Résultat » (codes
 de sortie et sorties de commandes) vient de ce journal : aucune sortie n’est
@@ -505,7 +505,7 @@ qui recoupe le « 1 high » ci-dessous.
 Aucun test désactivé ou skippé pour cette passe.
 
 `pnpm verify` (exit 0) inclut lint, typecheck, tests, scripts, audit UI,
-catalogue et `guard:secrets`. Le tableau ci-dessus décrit le run final exécuté
+catalogue et les gardes de sécurité. Le tableau ci-dessus décrit le run final exécuté
 sur `e218e5c69` le 2026-12-06 ; les autres contrôles listés ensuite ont été
 exécutés sur le même code, certains avant la création du commit, sans heure
 archivée. Les correctifs de sécurité vérifiés restent ceux de `d6756a587` ; les
@@ -520,8 +520,7 @@ de code.
 `.audit/verify/<horodatage UTC>-<sha>/` (ignoré
 par Git, comme tout `.audit/`) : `meta.json` (commit, branche, arbre propre ou
 sale, début, fin, durée et code de sortie de chaque étape), un journal par
-commande (`turbo.log`, `test-scripts.log`, `ui-audit.log`, `ui-catalog.log`,
-`guard-secrets.log`, `go-vet.log`, `govulncheck.log`, `go-test.log`) et la
+commande (`<contrôle>.log`) et la
 copie du résumé Turborepo produit par `--summarize` (`turbo-summary.json`).
 Le résumé Turbo contient les heures epoch de chaque tâche : un run futur est
 datable sans le journal de session. Chaque run écrit aussi une trace
@@ -529,18 +528,19 @@ consolidée `<horodatage>-<sha>.log` dans son dossier : en-tête du run, puis
 pour chaque étape la commande exacte, les horodatages UTC, le code de sortie
 et la sortie complète, y compris quand l’étape échoue. Son chemin est affiché
 en fin de run. `pnpm verify:all` enchaîne les suites web et Go : sa trace
-unique couvre `turbo --summarize`, `govulncheck` et `guard:secrets`.
+unique couvre les deux suites, y compris le résumé Turbo et les sorties des
+outils de sécurité.
 
-**La porte CI locale.** `pnpm verify:ci` exécute le plan de contrôles : Turbo avec
-`--summarize` (`lint`, `typecheck`, `test`), `test:scripts`, `ui:audit`,
-`ui:catalog --check`, `guard:secrets`, `govulncheck`, `typecheck:root`,
-`arch:audit`, puis les autres gardes rapides listés dans `FAST_GUARDS`.
-Contrairement à `verify`, elle **continue après un échec** : chaque contrôle
-garde sa sortie et son code, la trace se clôt par un bloc `# Contrôles` qui
-donne le statut de chacun, et le run sort non nul si au moins un contrôle a
-échoué. Si `govulncheck` est absent, l’étape est notée `indisponible` avec la
-raison et ne fait pas échouer la porte ; les autres contrôles s’exécutent quand
-même. `go vet` et `go test` restent couverts par `verify:go` et `verify:all`.
+**La porte CI locale.** `pnpm verify:ci` exécute le plan complet listé
+ci-dessous : Turbo avec `--summarize`, les audits, les gardes rapides, les
+tests de scripts et les vérifications Go. Contrairement à `verify`, elle
+**continue après un échec** : chaque contrôle garde sa sortie et son code, la
+trace se clôt par un bloc `# Contrôles` qui donne le statut de chacun, et le
+run sort non nul si au moins un contrôle a échoué. Une étape externe marquée
+« indisponible toléré » dans la liste est notée `indisponible` avec la raison
+et ne fait pas échouer la porte ; les autres contrôles s’exécutent quand même.
+Les contrôles Go qui restent hors de la porte sont couverts par `verify:go` et
+`verify:all`.
 
 La convention d’archive est `<horodatage UTC>-<sha court>/` pour le dossier,
 avec un journal par étape, `meta.json`, `turbo-summary.json` et la trace
@@ -571,8 +571,9 @@ ou ». La CI garde ses jobs parallèles : lancer `verify:ci` dans un job
 supplémentaire dupliquerait Turbo et les tests, donc la commande reste la
 porte locale équivalente, pas un remplacement du workflow.
 
-**Liste vérifiée des contrôles.** Les deux blocs ci-dessous sont générés
-depuis `ciPlan()` et `CI_OUT_OF_SCOPE` par `pnpm verify:ci:doc` ;
+**Liste vérifiée des contrôles.** Les deux blocs ci-dessous et l’annexe de
+`docs/AUDIT-CHECKLIST.md` sont générés depuis `ciPlan()` et `CI_OUT_OF_SCOPE`
+par `pnpm verify:ci:doc` ;
 `pnpm test:scripts` refuse toute divergence (contrôle absent, ligne obsolète
 ou nom divergent) en citant le fichier. `pnpm verify:ci:doc --check` fait le
 même contrôle sans écrire. Le bloc hors périmètre est généré pour la même
@@ -639,8 +640,7 @@ Les dossiers `.audit/` restent locaux ; pour une preuve partagée, joindre
 `pnpm verify:report` relit la dernière archive (ou un run précis par nom ou
 préfixe, `--failed` pour le dernier échec, `--list`, `--prune`) : commit,
 propreté de l’arbre, horodatage, code de sortie global, code et durée de
-chaque étape, nombre de tâches Turbo, verdicts `govulncheck` et
-`guard:secrets`. Une archive absente, un run en échec ou une étape manquante
+chaque étape, nombre de tâches Turbo, verdicts des outils de sécurité. Une archive absente, un run en échec ou une étape manquante
 sont signalés sans crash. `--failed` ne retient qu’un run terminé avec un code
 non nul : une archive interrompue avant `meta.json` n’a pas de verdict et ne
 masque plus un échec réel ; la rétention, elle, la conserve par prudence. La

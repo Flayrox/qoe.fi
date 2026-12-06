@@ -56,7 +56,7 @@ le 2026-11-23 ; R49 → L40.
   réel requis — `pnpm db:local:start` (cluster sans Docker, `docs/DEVELOPMENT.md`) ou
   `TEST_DATABASE_URL` (`*_test` uniquement) en CI. Aucun skip : base absente = échec actionnable ;
 - UI : 202 contrôles `size="auto"` hors échelle (77 tuples hybrides à arbitrer), F902 ;
-- `pnpm verify` reste léger ; `pnpm verify:ci` exécute `arch:audit`, `typecheck:root` et tous les `guard:*` (la CI les exécute aussi séparément). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste publiée dans `docs/CYBER-SECURITY.md` est générée par `pnpm verify:ci:doc` et vérifiée contre le plan.
+- `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
 - **Note historique** : les journaux de lots antérieurs au 2026-12-06 citent
   `QOE_DB_TESTS_OPTIONAL=1`. Cette échappatoire a été retirée du harnais ; le chemin actuel est
   `pnpm db:local:start`, et une base absente échoue avec cette commande dans le message.
@@ -10517,3 +10517,37 @@ et le `[role="dialog"]` masqué de cet overlay, exclu par `labDialog(page)`.
 Le garde de F897 reste un test de contrat (`absolute: true` sur les deux
 cartes) ; les lightboxes, l’audio et l’onboarding n’ont pas de test permanent ;
 8 points d’appel d’apps migrés ne sont pas rendus dans le Lab.
+
+## Annexe — plan de vérification `verify:ci`
+
+Liste générée depuis `ciPlan()` par `pnpm verify:ci:doc` ; ne pas éditer à la
+main. Le hors-périmètre et sa justification sont dans
+[`docs/CYBER-SECURITY.md`](CYBER-SECURITY.md).
+
+<!-- verify-ci-controls:start -->
+
+```text
+Contrôles exécutés (20) — généré par pnpm verify:ci:doc ; ne pas éditer à la main.
+  1. turbo — Turbo lint, typecheck, test (--summarize)
+  2. test-scripts — script test:scripts
+  3. ui-audit — script ui:audit
+  4. ui-catalog — script ui:catalog --check
+  5. guard-secrets — script guard:secrets
+  6. govulncheck — binaire govulncheck ./... (indisponible toléré)
+  7. typecheck-root — script typecheck:root
+  8. arch-audit — script arch:audit
+  9. guard-seed-script — script guard:seed-script
+ 10. guard-legal-consent — script guard:legal-consent
+ 11. guard-dangerous-html — script guard:dangerous-html
+ 12. guard-flags-parity — script guard:flags-parity
+ 13. guard-article-links — script guard:article-links
+ 14. guard-profile-links — script guard:profile-links
+ 15. guard-media-origin — script guard:media-origin
+ 16. guard-tsconfig — script guard:tsconfig
+ 17. guard-i18n — script guard:i18n
+ 18. guard-native-confirm — script guard:native-confirm
+ 19. guard-order-total — script guard:order-total
+ 20. guard-sqlc — script guard:sqlc
+```
+
+<!-- verify-ci-controls:end -->

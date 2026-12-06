@@ -1,22 +1,20 @@
 // =====================================================================
-// 📚 verify-ci-doc.mjs — la doc des contrôles, générée et vérifiée
+// 📚 verify-ci-doc.mjs — les docs des contrôles, générées et vérifiées
 // =====================================================================
-// 📖 La liste publiée dans `docs/CYBER-SECURITY.md` ne doit pas dériver du
-//    plan réel. Ce module rend les deux blocs (contrôles exécutés et
+// 📖 Les listes publiées dans les docs de vérification ne doivent pas
+//    dériver du plan réel. Ce module rend les blocs (contrôles exécutés et
 //    hors-périmètre) depuis `ciPlan()` / `CI_OUT_OF_SCOPE`, les réécrit avec
-//    `pnpm verify:ci:doc`, et audite la doc dans les deux sens :
+//    `pnpm verify:ci:doc`, et audite chaque doc dans les deux sens :
 //      - un contrôle du plan absent de la doc est signalé ;
 //      - une ligne de doc qui n'existe plus dans le plan est signalée ;
 //      - un nom divergent est signalé avec les deux noms.
 //    Le plan reste la source unique, dans `verify-ci-coverage.mjs`.
 // =====================================================================
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { CI_OUT_OF_SCOPE, ciPlan } from './verify-ci-coverage.mjs';
-
-export const VERIFY_CI_DOC_PATH = 'docs/CYBER-SECURITY.md';
 
 export const VERIFY_CI_DOC_MARKERS = {
   controlsStart: '<!-- verify-ci-controls:start -->',
@@ -24,6 +22,34 @@ export const VERIFY_CI_DOC_MARKERS = {
   outOfScopeStart: '<!-- verify-ci-out-of-scope:start -->',
   outOfScopeEnd: '<!-- verify-ci-out-of-scope:end -->',
 };
+
+const CONTROLS_MARKERS = {
+  start: VERIFY_CI_DOC_MARKERS.controlsStart,
+  end: VERIFY_CI_DOC_MARKERS.controlsEnd,
+};
+
+const OUT_OF_SCOPE_MARKERS = {
+  start: VERIFY_CI_DOC_MARKERS.outOfScopeStart,
+  end: VERIFY_CI_DOC_MARKERS.outOfScopeEnd,
+};
+
+/**
+ * Docs dont une liste est générée. `outOfScope` est optionnel : un doc qui ne
+ * publie que les contrôles n'a pas à dupliquer le hors-périmètre.
+ */
+export const VERIFY_CI_DOCS = [
+  {
+    path: 'docs/CYBER-SECURITY.md',
+    controls: CONTROLS_MARKERS,
+    outOfScope: OUT_OF_SCOPE_MARKERS,
+  },
+  {
+    path: 'docs/AUDIT-CHECKLIST.md',
+    controls: CONTROLS_MARKERS,
+  },
+];
+
+export const VERIFY_CI_DOC_PATH = VERIFY_CI_DOCS[0].path;
 
 function describeControl(control) {
   if (control.kind === 'turbo') return 'Turbo lint, typecheck, test (--summarize)';
@@ -146,25 +172,22 @@ function compareDocNames({ docNames, expectedNames, label, path, source }) {
 }
 
 /**
- * Audit de la doc contre le plan et le hors-périmètre. `path` sert seulement
- * aux messages ; l'appelant fournit le texte lu depuis ce fichier.
+ * Audit d'une doc contre le plan et le hors-périmètre. `doc` porte le chemin
+ * et les marqueurs ; l'appelant fournit le texte lu depuis ce fichier.
  */
 export function auditVerifyCiDoc({
   text,
-  path = VERIFY_CI_DOC_PATH,
+  doc = VERIFY_CI_DOCS[0],
   plan = ciPlan(),
   outOfScope = CI_OUT_OF_SCOPE,
 } = {}) {
   const errors = [];
+  const path = doc.path;
 
-  const controlsBlock = extractDocBlock(
-    text,
-    VERIFY_CI_DOC_MARKERS.controlsStart,
-    VERIFY_CI_DOC_MARKERS.controlsEnd
-  );
+  const controlsBlock = extractDocBlock(text, doc.controls.start, doc.controls.end);
   if (!controlsBlock) {
     errors.push(
-      `doc ${path} : bloc « contrôles » introuvable (marqueurs ${VERIFY_CI_DOC_MARKERS.controlsStart} / ${VERIFY_CI_DOC_MARKERS.controlsEnd})`
+      `doc ${path} : bloc « contrôles » introuvable (marqueurs ${doc.controls.start} / ${doc.controls.end})`
     );
   } else {
     const comparison = compareDocNames({
@@ -182,60 +205,81 @@ export function auditVerifyCiDoc({
     }
   }
 
-  const outBlock = extractDocBlock(
-    text,
-    VERIFY_CI_DOC_MARKERS.outOfScopeStart,
-    VERIFY_CI_DOC_MARKERS.outOfScopeEnd
-  );
-  if (!outBlock) {
-    errors.push(
-      `doc ${path} : bloc « hors périmètre » introuvable (marqueurs ${VERIFY_CI_DOC_MARKERS.outOfScopeStart} / ${VERIFY_CI_DOC_MARKERS.outOfScopeEnd})`
-    );
-  } else {
-    const comparison = compareDocNames({
-      docNames: parseDocNames(outBlock),
-      expectedNames: outOfScope.map((entry) => entry.key),
-      label: 'hors périmètre',
-      path,
-      source: 'CI_OUT_OF_SCOPE',
-    });
-    errors.push(...comparison.errors);
-    if (comparison.namesAlign && outBlock.trim() !== renderOutOfScopeBlock(outOfScope).trim()) {
+  if (doc.outOfScope) {
+    const outBlock = extractDocBlock(text, doc.outOfScope.start, doc.outOfScope.end);
+    if (!outBlock) {
       errors.push(
-        `doc ${path} : contenu de la section « hors périmètre » divergent de CI_OUT_OF_SCOPE (ordre, compteur ou justification modifié ; régénérer avec pnpm verify:ci:doc)`
+        `doc ${path} : bloc « hors périmètre » introuvable (marqueurs ${doc.outOfScope.start} / ${doc.outOfScope.end})`
       );
+    } else {
+      const comparison = compareDocNames({
+        docNames: parseDocNames(outBlock),
+        expectedNames: outOfScope.map((entry) => entry.key),
+        label: 'hors périmètre',
+        path,
+        source: 'CI_OUT_OF_SCOPE',
+      });
+      errors.push(...comparison.errors);
+      if (comparison.namesAlign && outBlock.trim() !== renderOutOfScopeBlock(outOfScope).trim()) {
+        errors.push(
+          `doc ${path} : contenu de la section « hors périmètre » divergent de CI_OUT_OF_SCOPE (ordre, compteur ou justification modifié ; régénérer avec pnpm verify:ci:doc)`
+        );
+      }
     }
   }
 
   return { errors };
 }
 
-function replaceDocBlock(text, start, end, block) {
-  const startIndex = text.indexOf(start);
-  if (startIndex === -1) throw new Error(`marqueur absent : ${start}`);
-  const endIndex = text.indexOf(end, startIndex + start.length);
-  if (endIndex === -1) throw new Error(`marqueur absent : ${end}`);
-  return `${text.slice(0, startIndex)}${block}${text.slice(endIndex + end.length)}`;
+function replaceDocBlock(text, path, blockSpec, block) {
+  const startIndex = text.indexOf(blockSpec.start);
+  if (startIndex === -1) throw new Error(`doc ${path} : marqueur absent : ${blockSpec.start}`);
+  const endIndex = text.indexOf(blockSpec.end, startIndex + blockSpec.start.length);
+  if (endIndex === -1) throw new Error(`doc ${path} : marqueur absent : ${blockSpec.end}`);
+  return `${text.slice(0, startIndex)}${block}${text.slice(endIndex + blockSpec.end.length)}`;
 }
 
-/** Réécrit les deux blocs depuis le plan ; conserve tout le reste du fichier. */
-export function updateVerifyCiDoc(text, { plan = ciPlan(), outOfScope = CI_OUT_OF_SCOPE } = {}) {
-  let next = replaceDocBlock(
-    text,
-    VERIFY_CI_DOC_MARKERS.controlsStart,
-    VERIFY_CI_DOC_MARKERS.controlsEnd,
-    renderControlsBlock(plan)
-  );
-  next = replaceDocBlock(
-    next,
-    VERIFY_CI_DOC_MARKERS.outOfScopeStart,
-    VERIFY_CI_DOC_MARKERS.outOfScopeEnd,
-    renderOutOfScopeBlock(outOfScope)
-  );
+/** Réécrit les blocs d'une doc depuis le plan ; conserve tout le reste. */
+export function updateVerifyCiDoc(
+  text,
+  { doc = VERIFY_CI_DOCS[0], plan = ciPlan(), outOfScope = CI_OUT_OF_SCOPE } = {}
+) {
+  let next = replaceDocBlock(text, doc.path, doc.controls, renderControlsBlock(plan));
+  if (doc.outOfScope) {
+    next = replaceDocBlock(next, doc.path, doc.outOfScope, renderOutOfScopeBlock(outOfScope));
+  }
   return next;
 }
 
-/** Lit la doc de vérification depuis la racine du dépôt. */
-export function loadRepoVerifyCiDoc(root) {
-  return readFileSync(join(root, VERIFY_CI_DOC_PATH), 'utf8');
+/** Lit une doc de vérification depuis la racine du dépôt. */
+export function loadRepoVerifyCiDoc(root, doc = VERIFY_CI_DOCS[0]) {
+  return readFileSync(join(root, doc.path), 'utf8');
+}
+
+/** Lit toutes les docs couvertes, avec leur spécification de marqueurs. */
+export function loadRepoVerifyCiDocs(root) {
+  return VERIFY_CI_DOCS.map((doc) => ({ doc, text: loadRepoVerifyCiDoc(root, doc) }));
+}
+
+/** Audite toutes les docs couvertes ; les erreurs portent le fichier fautif. */
+export function auditRepoVerifyCiDocs(root, options = {}) {
+  return loadRepoVerifyCiDocs(root).flatMap(
+    ({ doc, text }) => auditVerifyCiDoc({ ...options, doc, text }).errors
+  );
+}
+
+/** Régénère toutes les docs couvertes ; renvoie les chemins réellement écrits. */
+export function updateRepoVerifyCiDocs(root, options = {}) {
+  const updates = loadRepoVerifyCiDocs(root)
+    .map(({ doc, text }) => ({
+      doc,
+      text,
+      after: updateVerifyCiDoc(text, { ...options, doc }),
+    }))
+    .filter(({ text, after }) => text !== after);
+
+  for (const { doc, after } of updates) {
+    writeFileSync(join(root, doc.path), after);
+  }
+  return updates.map(({ doc }) => doc.path);
 }
