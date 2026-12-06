@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -28,11 +29,11 @@ func deadRedis() *redis.Client {
 	})
 }
 
-// failOpenMetric lit le compteur Prometheus exposé pour (namespace, fail_open).
+// degradedMetric lit le compteur Prometheus exposé pour (namespace, degraded).
 // C'est la preuve publiée : pas une variable interne de test.
-func failOpenMetric(t *testing.T, namespace string) uint64 {
+func degradedMetric(t *testing.T, namespace string) uint64 {
 	t.Helper()
-	want := fmt.Sprintf(`qoe_ratelimit_decisions_total{namespace=%q,result="fail_open"} `, namespace)
+	want := fmt.Sprintf(`qoe_ratelimit_decisions_total{namespace=%q,result="degraded"} `, namespace)
 	for _, line := range strings.Split(observability.Default().Render(), "\n") {
 		if !strings.HasPrefix(line, want) {
 			continue
@@ -64,86 +65,143 @@ func runThrough(h http.Handler, r *http.Request) *httptest.ResponseRecorder {
 	return rr
 }
 
-// TestRateLimitFailOpenTrace — chemin 1 (RateLimit → serveWithGCRA) : Redis en
-// panne ⇒ la requête passe, la décision est chiffrée « fail_open » et le log
-// throttlé est émis.
-func TestRateLimitFailOpenTrace(t *testing.T) {
-	namespace := "test-failopen-simple"
-	before := failOpenMetric(t, namespace)
-	lastRateLimitWarnUnixNano.Store(0)
-	dump := captureSlog(t)
-	defer dump()
-
-	rc := deadRedis()
-	defer rc.Close()
-	handler := RateLimit(namespace, rc, time.Minute, 5, false)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-	rr := runThrough(handler, httptest.NewRequest(http.MethodGet, "/v1/feed", nil))
-	logs := dump()
-
-	if rr.Code != http.StatusOK {
-		t.Fatalf("status = %d, une panne Redis ne doit jamais échouer la requête", rr.Code)
+func runN(t *testing.T, h http.Handler, n int) []int {
+	t.Helper()
+	codes := make([]int, 0, n)
+	for i := 0; i < n; i++ {
+		codes = append(codes, runThrough(h, httptest.NewRequest(http.MethodGet, "/v1/feed", nil)).Code)
 	}
-	if got := failOpenMetric(t, namespace); got != before+1 {
-		t.Errorf("compteur fail_open = %d, attendu %d", got, before+1)
-	}
-	if !strings.Contains(logs, "fail-open") {
-		t.Errorf("aucun log de fail-open : %q", logs)
+	return codes
+}
+
+func assertBlockedAfterQuota(t *testing.T, codes []int, quota int) {
+	t.Helper()
+	for i, code := range codes {
+		want := http.StatusOK
+		if i >= quota {
+			want = http.StatusTooManyRequests
+		}
+		if code != want {
+			t.Fatalf("requête %d: code = %d, attendu %d (série %v)", i+1, code, want, codes)
+		}
 	}
 }
 
-// TestRateLimitDualFailOpenUtilisateur — chemin 2 (seau utilisateur).
-func TestRateLimitDualFailOpenUtilisateur(t *testing.T) {
-	namespace := "test-failopen-dual-user"
-	before := failOpenMetric(t, namespace)
+// TestRateLimitRedisDownFallback — chemin 1 (RateLimit → serveWithGCRA) :
+// Redis en panne ⇒ le repli local applique quand même le quota, la décision
+// est chiffrée « degraded » et le log bridé est émis.
+func TestRateLimitRedisDownFallback(t *testing.T) {
+	namespace := "test-degraded-simple"
+	before := degradedMetric(t, namespace)
 	lastRateLimitWarnUnixNano.Store(0)
 	dump := captureSlog(t)
 	defer dump()
 
 	rc := deadRedis()
 	defer rc.Close()
-	handler := RateLimitDual(namespace, rc, time.Minute, 5, 0, 0)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	h := RateLimit(namespace, rc, time.Minute, 2, false)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
-	rr := runThrough(handler, httptest.NewRequest(http.MethodGet, "/v1/thoughts", nil))
+	codes := runN(t, h, 3)
 	logs := dump()
 
-	if rr.Code != http.StatusOK {
-		t.Fatalf("status = %d, attendu 200 (fail-open)", rr.Code)
+	assertBlockedAfterQuota(t, codes, 2)
+	if got := degradedMetric(t, namespace); got < before+1 {
+		t.Errorf("compteur degraded = %d, attendu >= %d", got, before+1)
 	}
-	if got := failOpenMetric(t, namespace); got != before+1 {
-		t.Errorf("compteur fail_open = %d, attendu %d", got, before+1)
-	}
-	if !strings.Contains(logs, "fail-open") {
-		t.Errorf("aucun log de fail-open : %q", logs)
+	if !strings.Contains(logs, "dégradé") {
+		t.Errorf("aucun log de repli dégradé : %q", logs)
 	}
 }
 
-// TestRateLimitDualFailOpenSousReseau — chemin 3 (seau sous-réseau, après un
-// premier seau sauté : userWin=0 isole le chemin).
-func TestRateLimitDualFailOpenSousReseau(t *testing.T) {
-	namespace := "test-failopen-dual-subnet"
-	before := failOpenMetric(t, namespace)
+// TestRateLimitDualRedisDownUserFallback — chemin 2 (seau utilisateur).
+func TestRateLimitDualRedisDownUserFallback(t *testing.T) {
+	namespace := "test-degraded-dual-user"
+	before := degradedMetric(t, namespace)
 	lastRateLimitWarnUnixNano.Store(0)
 	dump := captureSlog(t)
 	defer dump()
 
 	rc := deadRedis()
 	defer rc.Close()
-	handler := RateLimitDual(namespace, rc, 0, 0, time.Minute, 5)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	h := RateLimitDual(namespace, rc, time.Minute, 2, 0, 0)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
-	rr := runThrough(handler, httptest.NewRequest(http.MethodGet, "/v1/thoughts", nil))
+	codes := runN(t, h, 3)
 	logs := dump()
 
-	if rr.Code != http.StatusOK {
-		t.Fatalf("status = %d, attendu 200 (fail-open)", rr.Code)
+	assertBlockedAfterQuota(t, codes, 2)
+	if got := degradedMetric(t, namespace); got < before+1 {
+		t.Errorf("compteur degraded = %d, attendu >= %d", got, before+1)
 	}
-	if got := failOpenMetric(t, namespace); got != before+1 {
-		t.Errorf("compteur fail_open = %d, attendu %d", got, before+1)
+	if !strings.Contains(logs, "dégradé") {
+		t.Errorf("aucun log de repli dégradé : %q", logs)
 	}
-	if !strings.Contains(logs, "fail-open") {
-		t.Errorf("aucun log de fail-open : %q", logs)
+}
+
+// TestRateLimitDualRedisDownSubnetFallback — chemin 3 (seau sous-réseau).
+func TestRateLimitDualRedisDownSubnetFallback(t *testing.T) {
+	namespace := "test-degraded-dual-subnet"
+	before := degradedMetric(t, namespace)
+	lastRateLimitWarnUnixNano.Store(0)
+	dump := captureSlog(t)
+	defer dump()
+
+	rc := deadRedis()
+	defer rc.Close()
+	h := RateLimitDual(namespace, rc, 0, 0, time.Minute, 2)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	codes := runN(t, h, 3)
+	logs := dump()
+
+	assertBlockedAfterQuota(t, codes, 2)
+	if got := degradedMetric(t, namespace); got < before+1 {
+		t.Errorf("compteur degraded = %d, attendu >= %d", got, before+1)
+	}
+	if !strings.Contains(logs, "dégradé") {
+		t.Errorf("aucun log de repli dégradé : %q", logs)
+	}
+}
+
+// TestCheckGCRA_RedisDownFallback — l'appel direct utilisé par secguard et le
+// PoW ne renvoie plus d'erreur fail-open : après le quota, il bloque.
+func TestCheckGCRA_RedisDownFallback(t *testing.T) {
+	lastRateLimitWarnUnixNano.Store(0)
+	rc := deadRedis()
+	defer rc.Close()
+
+	key := "test:gcra:degraded:" + t.Name()
+	for i := 0; i < 2; i++ {
+		allowed, _, err := CheckGCRA(context.Background(), rc, key, time.Minute, 2)
+		if err != nil {
+			t.Fatalf("requête %d: erreur inattendue: %v", i+1, err)
+		}
+		if !allowed {
+			t.Fatalf("requête %d: refusée avant le quota", i+1)
+		}
+	}
+	allowed, retry, err := CheckGCRA(context.Background(), rc, key, time.Minute, 2)
+	if err != nil {
+		t.Fatalf("erreur inattendue: %v", err)
+	}
+	if allowed {
+		t.Fatal("la 3e requête doit être bloquée malgré Redis indisponible")
+	}
+	if retry <= 0 {
+		t.Fatalf("Retry-After = %d, attendu > 0", retry)
+	}
+}
+
+// TestRateLimit_NilRedisStillApplies : sans client Redis, le repli local reste
+// un plafond (le premier passage n'est plus une exemption illimitée).
+func TestRateLimit_NilRedisStillApplies(t *testing.T) {
+	namespace := "test-degraded-nil"
+	h := RateLimit(namespace, nil, time.Minute, 1, false)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	codes := runN(t, h, 2)
+	if codes[0] != http.StatusOK || codes[1] != http.StatusTooManyRequests {
+		t.Fatalf("codes = %v, attendu [200 429]", codes)
 	}
 }

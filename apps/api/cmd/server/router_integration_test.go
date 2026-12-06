@@ -62,6 +62,7 @@ func testRouter(t *testing.T) *chi.Mux {
 func routerJWT(userID string) string {
 	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"sub": userID,
+		"iss": "https://auth.test/auth/v1",
 		"exp": time.Now().Add(time.Hour).Unix(),
 	})
 	s, _ := tok.SignedString([]byte(routerSecret))
@@ -74,6 +75,7 @@ func routerDemoJWT(userID, email string) string {
 	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"sub":   userID,
 		"email": email,
+		"iss":   "https://auth.test/auth/v1",
 		"exp":   time.Now().Add(time.Hour).Unix(),
 	})
 	s, _ := tok.SignedString([]byte(routerSecret))

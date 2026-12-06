@@ -24,14 +24,25 @@ func TestNilGuard_EnforceContentWriteSansValidate(t *testing.T) {
 }
 
 func TestGuard_EnforceRateLimit_SansAntiSpam(t *testing.T) {
-	rc := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 20 * time.Millisecond})
+	rc := redis.NewClient(&redis.Options{
+		Addr: "127.0.0.1:1", MaxRetries: -1, DialTimeout: 20 * time.Millisecond,
+	})
 	defer func() { _ = rc.Close() }()
 
 	g := &Guard{rc: rc} // spam volontairement absent
 	req := httptest.NewRequest("POST", "/v1/thoughts", nil)
-	ok := g.EnforceRateLimit(context.Background(), httptest.NewRecorder(), req,
-		"thoughts", "user_1", trust.TierStandard, QuotasThoughts)
-	if !ok {
-		t.Fatal("Redis injoignable doit rester fail-open")
+	// GCRA est un débit (pas une fenêtre fixe) : avec 2/min, deux requêtes
+	// immédiates passent, la troisième est refusée. Le repli local doit
+	// appliquer ce plafond même Redis mort.
+	quotas := TierQuotas{Standard: QuotaWindow{PerMin: 2, PerHour: 100}}
+	for i := 0; i < 2; i++ {
+		if ok := g.EnforceRateLimit(context.Background(), httptest.NewRecorder(), req,
+			"thoughts", "user_1", trust.TierStandard, quotas); !ok {
+			t.Fatalf("requête %d bloquée avant le quota", i+1)
+		}
+	}
+	if ok := g.EnforceRateLimit(context.Background(), httptest.NewRecorder(), req,
+		"thoughts", "user_1", trust.TierStandard, quotas); ok {
+		t.Fatal("Redis injoignable : le repli local doit bloquer après le quota")
 	}
 }

@@ -55,6 +55,7 @@ func newTestRouter() *chi.Mux {
 func testJWT(userID string) string {
 	claims := jwt.MapClaims{
 		"sub": userID,
+		"iss": "https://auth.test/auth/v1",
 		"exp": time.Now().Add(time.Hour).Unix(),
 	}
 	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)

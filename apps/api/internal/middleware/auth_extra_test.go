@@ -22,6 +22,9 @@ func signHS(t *testing.T, secret []byte, claims jwt.MapClaims) string {
 	if _, ok := claims["exp"]; !ok {
 		claims["exp"] = time.Now().Add(time.Hour).Unix()
 	}
+	if _, ok := claims["iss"]; !ok {
+		claims["iss"] = "https://auth.test/auth/v1"
+	}
 	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	s, err := tok.SignedString(secret)
 	if err != nil {
@@ -163,6 +166,90 @@ func TestAuthMiddleware_RejectsServiceRole(t *testing.T) {
 	h.ServeHTTP(rr, req)
 	if rr.Code != http.StatusUnauthorized {
 		t.Fatalf("rôle service_role: code = %d, attendu 401", rr.Code)
+	}
+}
+
+func TestAuthMiddleware_RejectsMissingIssuer(t *testing.T) {
+	a := NewAuth("secret", "")
+	h := a.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	// Un jeton correctement signé mais sans émetteur peut venir d'un autre
+	// projet partageant le même secret : il est refusé.
+	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sub": "uid", "exp": time.Now().Add(time.Hour).Unix(),
+	})
+	signed, err := tok.SignedString([]byte("secret"))
+	if err != nil {
+		t.Fatalf("sign: %v", err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer "+signed)
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("jeton sans iss: code = %d, attendu 401", rr.Code)
+	}
+}
+
+func TestAuthMiddleware_RejectsForeignIssuer(t *testing.T) {
+	a := NewAuth("secret", "https://auth.qoe.fi")
+	h := a.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+
+	foreign := signHS(t, []byte("secret"), jwt.MapClaims{
+		"sub": "uid", "iss": "https://auth.attaquant.test/auth/v1",
+	})
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer "+foreign)
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("émetteur étranger: code = %d, attendu 401", rr.Code)
+	}
+
+	legit := signHS(t, []byte("secret"), jwt.MapClaims{
+		"sub": "uid", "iss": "https://auth.qoe.fi/auth/v1",
+	})
+	req = httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer "+legit)
+	rr = httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	if rr.Code != http.StatusNoContent {
+		t.Fatalf("émetteur légitime: code = %d, attendu 204", rr.Code)
+	}
+
+	// Variante GoTrue auto-hébergée : `iss` sans le suffixe de route.
+	baseIssuer := signHS(t, []byte("secret"), jwt.MapClaims{
+		"sub": "uid", "iss": "https://auth.qoe.fi",
+	})
+	req = httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer "+baseIssuer)
+	rr = httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	if rr.Code != http.StatusNoContent {
+		t.Fatalf("émetteur base légitime: code = %d, attendu 204", rr.Code)
+	}
+}
+
+func TestIssuerFromAuthURL(t *testing.T) {
+	cases := map[string]string{
+		"":                                      "",
+		"pas une url":                          "",
+		"ftp://auth.qoe.fi":                    "",
+		"https://auth.qoe.fi":                  "https://auth.qoe.fi/auth/v1",
+		"https://auth.qoe.fi/":                 "https://auth.qoe.fi/auth/v1",
+		"https://auth.qoe.fi/auth/v1":          "https://auth.qoe.fi/auth/v1",
+		"https://auth.qoe.fi/auth/v1/":         "https://auth.qoe.fi/auth/v1",
+		"http://127.0.0.1:54321":               "http://127.0.0.1:54321/auth/v1",
+		"https://exemple.test/supabase?x=1":     "https://exemple.test/supabase/auth/v1",
+		"https://user:pass@auth.qoe.fi/auth/v1": "https://auth.qoe.fi/auth/v1",
+	}
+	for input, want := range cases {
+		if got := issuerFromAuthURL(input); got != want {
+			t.Errorf("issuerFromAuthURL(%q) = %q, attendu %q", input, got, want)
+		}
 	}
 }
 
@@ -345,7 +432,7 @@ func TestJWKSFromToken_RSA(t *testing.T) {
 	a := &Auth{jwksURL: srv.URL}
 
 	tok := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
-		"sub": "ku", "exp": time.Now().Add(time.Hour).Unix(),
+		"sub": "ku", "exp": time.Now().Add(time.Hour).Unix(), "iss": "https://auth.test/auth/v1",
 	})
 	signed, err := tok.SignedString(key)
 	if err != nil {

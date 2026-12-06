@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -47,6 +48,7 @@ func Claims(ctx context.Context) map[string]any {
 type Auth struct {
 	jwtSecret string
 	jwksURL   string
+	issuer    string
 
 	mu      sync.Mutex
 	jwks    *jwkSet
@@ -84,16 +86,43 @@ type jwkSet struct {
 }
 
 func NewAuth(jwtSecret, supabaseAuthURL string) *Auth {
+	issuer := issuerFromAuthURL(supabaseAuthURL)
 	jwksURL := ""
-	if supabaseAuthURL != "" {
-		base := strings.TrimSuffix(supabaseAuthURL, "/")
-		jwksURL = base + "/auth/v1/.well-known/jwks.json"
+	if issuer != "" {
+		jwksURL = issuer + "/.well-known/jwks.json"
 	}
 	return &Auth{
 		jwtSecret: jwtSecret,
 		jwksURL:   jwksURL,
+		issuer:    issuer,
 		client:    &http.Client{Timeout: jwksClientTimeout},
 	}
+}
+
+// issuerFromAuthURL dérive l'émetteur attendu du jeton Supabase. GoTrue
+// expose ses routes sous `/auth/v1` et émet `iss` égal à cette base ; une URL
+// déjà préfixée (`https://auth.qoe.fi/auth/v1`) ne doit pas être doublée.
+// Une URL non absolue ou non HTTP(S) ne produit aucun émetteur : les jetons
+// sont alors refusés faute d'`iss` vérifiable (jamais validés à l'aveugle).
+func issuerFromAuthURL(raw string) string {
+	base := strings.TrimSpace(raw)
+	if base == "" {
+		return ""
+	}
+	u, err := url.Parse(base)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return ""
+	}
+	u.User = nil
+	u.RawQuery = ""
+	u.Fragment = ""
+	path := strings.TrimRight(u.Path, "/")
+	if !strings.HasSuffix(path, "/auth/v1") {
+		path += "/auth/v1"
+	}
+	u.Path = path
+	u.RawPath = ""
+	return strings.TrimRight(u.String(), "/")
 }
 
 // OptionalAuth valide le Bearer token si présent (lectures publiques paywall),
@@ -195,7 +224,7 @@ func (a *Auth) parseToken(tokenString string) (jwt.MapClaims, error) {
 		}, jwt.WithExpirationRequired())
 		if err == nil && token.Valid {
 			if claims, ok := token.Claims.(jwt.MapClaims); ok {
-				if err := validateUserClaims(claims); err != nil {
+				if err := validateUserClaims(claims, a.issuer); err != nil {
 					return nil, err
 				}
 				return claims, nil
@@ -212,7 +241,7 @@ func (a *Auth) parseToken(tokenString string) (jwt.MapClaims, error) {
 			}, jwt.WithValidMethods([]string{"RS256", "ES256", "ES384", "ES512"}), jwt.WithExpirationRequired())
 			if err == nil && token.Valid {
 				if claims, ok := token.Claims.(jwt.MapClaims); ok {
-					if err := validateUserClaims(claims); err != nil {
+					if err := validateUserClaims(claims, a.issuer); err != nil {
 						return nil, err
 					}
 					return claims, nil
@@ -229,7 +258,22 @@ func (a *Auth) parseToken(tokenString string) (jwt.MapClaims, error) {
 // authentifiée, même si elle est correctement signée par le projet. L'absence
 // de `aud` reste tolérée pour les jetons legacy/tests, mais une audience
 // présente et étrangère est un refus explicite.
-func validateUserClaims(claims jwt.MapClaims) error {
+func validateUserClaims(claims jwt.MapClaims, expectedIssuer string) error {
+	issuer, _ := claims["iss"].(string)
+	issuer = strings.TrimSpace(issuer)
+	if expectedIssuer != "" {
+		// GoTrue émet historiquement l'un ou l'autre selon `API_EXTERNAL_URL`
+		// (base nue ou base + `/auth/v1`) : les deux désignent le MÊME hôte et
+		// le MÊME projet. Tout autre émetteur est refusé.
+		baseIssuer := strings.TrimSuffix(expectedIssuer, "/auth/v1")
+		if issuer == "" || (issuer != expectedIssuer && issuer != baseIssuer) {
+			return fmt.Errorf("émetteur JWT inattendu")
+		}
+	} else if issuer == "" {
+		// Sans configuration d'émetteur (tests isolés), un jeton sans `iss`
+		// reste indistinguable d'un jeton d'un autre projet : refus.
+		return fmt.Errorf("claim iss manquant")
+	}
 	if raw, ok := claims["aud"]; ok {
 		if !audienceContains(raw, "authenticated") {
 			return fmt.Errorf("audience JWT non utilisateur")

@@ -99,9 +99,6 @@ func matchRouteQuota(r *http.Request, rules []routeQuotaRule) (routeQuotaRule, b
 
 func applyRouteQuotas(rc *redis.Client, rules []routeQuotaRule) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
-		if rc == nil {
-			return next
-		}
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			rule, ok := matchRouteQuota(r, rules)
 			if !ok {

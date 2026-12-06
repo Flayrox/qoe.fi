@@ -39,6 +39,7 @@ func newTestRouter(setup ...func(*Service)) *chi.Mux {
 func testJWT(userID string) string {
 	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"sub": userID,
+		"iss": "https://auth.test/auth/v1",
 		"exp": time.Now().Add(time.Hour).Unix(),
 	})
 	s, _ := tok.SignedString([]byte(testSecret))

@@ -249,8 +249,9 @@ func (g *Guard) EnforceRateLimit(ctx context.Context, w http.ResponseWriter, r *
 func (g *Guard) checkBucket(ctx context.Context, key string, win time.Duration, limit int) (bool, int) {
 	allowed, retryAfter, err := middleware.CheckGCRA(ctx, g.rc, key, win, limit)
 	if err != nil {
-		// Fail-open documenté si Redis est indisponible.
-		return true, 0
+		// CheckGCRA applique désormais son repli local : une erreur ici est
+		// inattendue et ne doit jamais ouvrir le quota.
+		return false, 0
 	}
 	return allowed, retryAfter
 }
