@@ -550,15 +550,25 @@ aucune archive n’entre dans l’historique Git.
 `scripts/lib/verify-ci-coverage.mjs` (`ciPlan()`), utilisé par `verify:ci`
 comme par `verify:report`. `pnpm test:scripts` confronte ce plan aux scripts
 `guard:*` et `arch:*` de `package.json` ainsi qu’aux commandes de vérification
-des blocs `run:` de `.github/workflows/*.yml`. Tout contrôle absent doit être
-déclaré dans `CI_OUT_OF_SCOPE` avec une justification ; sinon le test échoue
-en nommant le script ou la commande (par exemple `guard:factice` ou
-`typecheck:root`). La liste hors périmètre est donc vérifiée, pas seulement
-documentée : couverture TS/Go, e2e, build, audit npm, migrations/seed et
-installations d’outils restent dans leurs jobs CI dédiés. La CI garde ses jobs
-parallèles : lancer `verify:ci` dans un job supplémentaire dupliquerait Turbo
-et les tests, donc la commande reste la porte locale équivalente, pas un
-remplacement du workflow.
+des blocs `run:` de `.github/workflows/*.yml`. L’audit est **bidirectionnel** :
+tout contrôle absent doit être déclaré dans `CI_OUT_OF_SCOPE` avec une
+justification, et inversement chaque contrôle du plan doit exister dans
+`package.json`, pointer vers un fichier `scripts/...` présent, et chaque entrée
+hors périmètre doit désigner un script racine existant et une commande CI
+encore observée. Une entrée obsolète est refusée avec son nom exact. La liste
+hors périmètre est donc vérifiée, pas seulement documentée : couverture TS/Go,
+e2e, build, audit npm, migrations/seed, `gofmt` et installations d’outils
+restent dans leurs jobs CI dédiés.
+
+**Ajouter ou retirer un contrôle.** Pour ajouter un garde, créer le script,
+l’ajouter à `ciPlan()` (ou à `FAST_GUARDS` s’il s’agit d’un garde rapide) et
+vérifier que `pnpm test:scripts` le voit. Pour le retirer, le retirer du plan
+et de `package.json`, ou le déplacer dans `CI_OUT_OF_SCOPE` avec une raison et
+une commande CI réellement lancée. Une entrée hors périmètre sans commande CI
+ou sans script racine fait échouer le test ; elle ne reste jamais « au cas
+ou ». La CI garde ses jobs parallèles : lancer `verify:ci` dans un job
+supplémentaire dupliquerait Turbo et les tests, donc la commande reste la
+porte locale équivalente, pas un remplacement du workflow.
 
 Les dossiers `.audit/` restent locaux ; pour une preuve partagée, joindre
 `meta.json`, `turbo-summary.json` et la trace du run au rapport de release.

@@ -10,9 +10,12 @@
 //
 //    Un contrôle absent du plan doit être déclaré dans `CI_OUT_OF_SCOPE`
 //    avec une raison ; sinon `pnpm test:scripts` échoue en le nommant.
+//    L'audit est bidirectionnel : chaque référence du plan ou du hors
+//    périmètre doit encore exister (script racine, fichier de script, ou
+//    commande CI observée), sinon elle est signalée comme obsolète.
 // =====================================================================
 
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { FAST_GUARDS } from './verify-trace.mjs';
@@ -105,11 +108,12 @@ export const CI_OUT_OF_SCOPE = [
   },
   {
     key: 'go:test',
-    reason: 'tests Go (PostgreSQL/services) : couverts par `verify:go`/`verify:all` et le job CI.',
+    reason:
+      'tests Go et seuils de couverture (PostgreSQL/services) : couverts par `verify:go`/`verify:all` et le job CI.',
   },
   {
-    key: 'go:coverage',
-    reason: 'seuils de couverture Go, job CI dédié.',
+    key: 'gofmt',
+    reason: 'formatage Go (`gofmt -l .`), job CI dédié ; `verify:go` ne le lance pas.',
   },
   {
     key: 'go:setup',
@@ -271,6 +275,7 @@ export function extractInvocations(text) {
       if (/\bgovulncheck\b/.test(command) && !/\bgo\s+run\b/.test(command)) {
         add('govulncheck', command);
       }
+      if (/\bgofmt\b/.test(command)) add('gofmt', command);
     }
   }
 
@@ -296,12 +301,53 @@ export function loadRepoCoverageInputs(root) {
   return { scripts: pkg.scripts ?? {}, workflows };
 }
 
+/** Clé hors périmètre qui ne désigne pas un script racine de package.json. */
+function isSyntheticOutOfScopeKey(key) {
+  return (
+    key.startsWith('go:') || key.startsWith('exec:') || key.startsWith('script:') || key === 'gofmt'
+  );
+}
+
+/** Fichiers `scripts/...` explicitement appelés par une commande npm. */
+export function scriptFilesFromCommand(command) {
+  const files = new Set();
+  for (const match of String(command ?? '').matchAll(
+    /(?:^|[\s"'`])((?:\.\/)?scripts\/[^\s"'`;&|]+)/g
+  )) {
+    const file = match[1].replace(/[),]+$/, '');
+    if (file !== 'scripts/' && !file.endsWith('/')) files.add(file);
+  }
+  return [...files];
+}
+
+/** Un motif `*`/`?` est résolu dans son dossier ; sinon le fichier est testé. */
+function scriptFileExists(root, file) {
+  const normalized = file.replace(/^\.\//, '');
+  if (!normalized.includes('*') && !normalized.includes('?')) {
+    return existsSync(join(root, normalized));
+  }
+
+  const slash = normalized.lastIndexOf('/');
+  const directory = slash === -1 ? '.' : normalized.slice(0, slash);
+  const pattern = slash === -1 ? normalized : normalized.slice(slash + 1);
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  const matcher = new RegExp(`^${escaped.replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
+  try {
+    return readdirSync(join(root, directory)).some((name) => matcher.test(name));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Confronte le plan aux scripts `guard:*`/`arch:*` et aux commandes CI.
+ * L'audit est bidirectionnel : les références du plan et les entrées hors
+ * périmètre doivent encore exister sur disque ou dans un workflow.
  * Retourne `{ errors, invocations }` : `errors` est vide si la couverture
  * est complète ; chaque message nomme le contrôle ou la commande fautive.
  */
 export function auditVerifyCiCoverage({
+  root = null,
   scripts,
   workflows,
   plan = ciPlan(),
@@ -315,6 +361,11 @@ export function auditVerifyCiCoverage({
       errors.push(`hors périmètre : « ${entry.key} » sans justification`);
     }
     outOfScopeKeys.add(entry.key);
+    if (!isSyntheticOutOfScopeKey(entry.key) && !Object.hasOwn(scripts, entry.key)) {
+      errors.push(
+        `hors périmètre : l’entrée « ${entry.key} » référence le script racine absent de package.json`
+      );
+    }
   }
 
   const planScripts = new Set();
@@ -323,11 +374,28 @@ export function auditVerifyCiCoverage({
     if (control.script) {
       planScripts.add(control.script);
       if (!Object.hasOwn(scripts, control.script)) {
-        errors.push(`verify:ci : script « ${control.script} » absent de package.json`);
+        errors.push(
+          `verify:ci : contrôle « ${control.name} » référence le script « ${control.script} » absent de package.json`
+        );
+      } else if (root) {
+        for (const file of scriptFilesFromCommand(scripts[control.script])) {
+          if (!scriptFileExists(root, file)) {
+            errors.push(
+              `verify:ci : contrôle « ${control.name} » (script ${control.script}) pointe vers le fichier absent « ${file} »`
+            );
+          }
+        }
       }
     }
     if (control.kind) planKinds.add(control.kind);
-    for (const covered of control.covers ?? []) planScripts.add(covered);
+    for (const covered of control.covers ?? []) {
+      planScripts.add(covered);
+      if (!Object.hasOwn(scripts, covered)) {
+        errors.push(
+          `verify:ci : contrôle « ${control.name} » couvre le script « ${covered} » absent de package.json`
+        );
+      }
+    }
   }
 
   for (const script of CI_BASELINE_SCRIPTS) {
@@ -364,6 +432,15 @@ export function auditVerifyCiCoverage({
     if (!covered && !outOfScopeKeys.has(invocation.key)) {
       errors.push(
         `workflow ${invocation.workflow} : commande « ${invocation.command} » (${invocation.key}) non classée (ajouter à verify:ci ou à CI_OUT_OF_SCOPE avec une justification)`
+      );
+    }
+  }
+
+  const observedKeys = new Set(invocations.map((invocation) => invocation.key));
+  for (const entry of outOfScope) {
+    if (!observedKeys.has(entry.key)) {
+      errors.push(
+        `hors périmètre : l’entrée « ${entry.key} » ne correspond à aucune commande de vérification des workflows (entrée obsolète à retirer ou commande CI à rétablir)`
       );
     }
   }

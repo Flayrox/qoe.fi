@@ -14,13 +14,19 @@ import {
   extractRunBlocks,
   formatCoverageErrors,
   loadRepoCoverageInputs,
+  scriptFilesFromCommand,
 } from './verify-ci-coverage.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const repo = loadRepoCoverageInputs(root);
 
 function audit(overrides = {}) {
-  return auditVerifyCiCoverage({ scripts: repo.scripts, workflows: repo.workflows, ...overrides });
+  return auditVerifyCiCoverage({
+    root,
+    scripts: repo.scripts,
+    workflows: repo.workflows,
+    ...overrides,
+  });
 }
 
 test('verify:ci couvre les scripts guard/arch et les commandes CI', () => {
@@ -96,7 +102,7 @@ test('une commande CI non classée est nommée avec son workflow', () => {
       text: 'jobs:\n  test:\n    steps:\n      - run: pnpm guard:factice\n',
     },
   ];
-  const { errors } = audit({ workflows });
+  const { errors } = audit({ workflows, outOfScope: [] });
   assert.ok(
     errors.some((error) => error.includes('ci-factice.yml') && error.includes('guard:factice')),
     formatCoverageErrors(errors)
@@ -110,7 +116,10 @@ test('une commande hors périmètre justifiée ne casse pas la porte', () => {
       text: 'jobs:\n  test:\n    steps:\n      - run: pnpm e2e --project=public-web\n',
     },
   ];
-  const { errors } = audit({ workflows });
+  const { errors } = audit({
+    workflows,
+    outOfScope: [{ key: 'e2e', reason: 'e2e navigateur, job CI dédié.' }],
+  });
   assert.deepEqual(errors, [], formatCoverageErrors(errors));
 });
 
@@ -140,6 +149,7 @@ test('le lecteur de workflows lit les blocs run multi-lignes', () => {
     '          pnpm --filter @qoe/${{ matrix.pkg }} run test:coverage',
     '          pnpm exec playwright test',
     '          node scripts/guard-factice.mjs',
+    '          unformatted=$(gofmt -l .)',
     '',
   ].join('\n');
 
@@ -148,8 +158,88 @@ test('le lecteur de workflows lit les blocs run multi-lignes', () => {
   const keys = extractInvocations(blocks[0]).map((invocation) => invocation.key);
   assert.deepEqual(
     new Set(keys),
-    new Set(['govulncheck', 'test:coverage', 'exec:playwright', 'script:scripts/guard-factice.mjs'])
+    new Set([
+      'govulncheck',
+      'test:coverage',
+      'exec:playwright',
+      'script:scripts/guard-factice.mjs',
+      'gofmt',
+    ])
   );
+});
+
+test('un script référencé par le plan mais absent de package.json est nommé', () => {
+  const scripts = { ...repo.scripts };
+  delete scripts['guard:secrets'];
+  const { errors } = audit({ scripts });
+  assert.ok(
+    errors.some(
+      (error) =>
+        error.includes('guard-secrets') &&
+        error.includes('guard:secrets') &&
+        error.includes('package.json')
+    ),
+    formatCoverageErrors(errors)
+  );
+});
+
+test('un contrôle dont le fichier de script manque est nommé', () => {
+  const scripts = {
+    ...repo.scripts,
+    'guard:secrets': 'node scripts/guard-secrets-absent.mjs',
+  };
+  const { errors } = audit({ scripts });
+  assert.ok(
+    errors.some(
+      (error) =>
+        error.includes('guard-secrets') &&
+        error.includes('scripts/guard-secrets-absent.mjs') &&
+        error.includes('fichier absent')
+    ),
+    formatCoverageErrors(errors)
+  );
+});
+
+test('une entrée hors périmètre dont le script racine a disparu est nommée', () => {
+  const scripts = { ...repo.scripts };
+  delete scripts['test:coverage'];
+  const { errors } = audit({ scripts });
+  assert.ok(
+    errors.some(
+      (error) =>
+        error.includes('hors périmètre') &&
+        error.includes('test:coverage') &&
+        error.includes('script racine absent')
+    ),
+    formatCoverageErrors(errors)
+  );
+});
+
+test('une entrée hors périmètre sans commande CI est signalée obsolète', () => {
+  const outOfScope = [
+    ...CI_OUT_OF_SCOPE,
+    { key: 'e2e:visual', reason: 'e2e visuel, job CI dédié.' },
+  ];
+  const { errors } = audit({ outOfScope });
+  assert.ok(
+    errors.some((error) => error.includes('e2e:visual') && error.includes('aucune commande')),
+    formatCoverageErrors(errors)
+  );
+});
+
+test('chaque entrée hors périmètre correspond à une commande CI observée', () => {
+  const observed = new Set(audit().invocations.map((invocation) => invocation.key));
+  for (const entry of CI_OUT_OF_SCOPE) {
+    assert.ok(observed.has(entry.key), `entrée obsolète : ${entry.key}`);
+  }
+});
+
+test('les fichiers scripts sont extraits des commandes npm', () => {
+  assert.deepEqual(scriptFilesFromCommand('node --test scripts/lib/*.test.mjs'), [
+    'scripts/lib/*.test.mjs',
+  ]);
+  assert.deepEqual(scriptFilesFromCommand('bash scripts/guard-x.sh'), ['scripts/guard-x.sh']);
+  assert.deepEqual(scriptFilesFromCommand('tsc --noEmit -p tsconfig.json'), []);
 });
 
 test('un go run hors migrate/seed reste une commande à classer', () => {
