@@ -36,13 +36,14 @@ function scan(re: RegExp): string[] {
 }
 
 describe('i18n mobile — aucun libellé d’interface en dur', () => {
-  it('aucun accessibilityLabel littéral (doit passer par t())', () => {
+  // Le scan lit tout `src/` : sur un poste à IO lent, 5 s ne suffisent pas.
+  it('aucun accessibilityLabel littéral (doit passer par t())', { timeout: 20_000 }, () => {
     // `accessibilityLabel={t('clé', 'défaut')}` est accepté, `="Fermer"` non.
     // Le préfixe optionnel couvre `avatarAccessibilityLabel`, `sourceAccessibilityLabel`…
     expect(scan(/[a-zA-Z]*AccessibilityLabel="/)).toEqual([]);
   });
 
-  it('aucun message composé autour d’un fragment non traduit (onStub)', () => {
+  it('aucun message composé autour d’un fragment non traduit (onStub)', { timeout: 20_000 }, () => {
     expect(scan(/onStub\(\s*'/)).toEqual([]);
   });
 });
