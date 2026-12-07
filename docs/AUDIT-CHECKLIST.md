@@ -63,7 +63,7 @@ le 2026-11-23 ; R49 → L40.
 - UI : **166** contrôles `size="auto"` hors échelle, chacun nommé par motif (F902, arbitrage du 2026-12-06) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 hors échelle, 34 champs, 12 zones de texte ;
 - UI — hors mètre historique (2026-12-07) : sept compteurs ajoutés au ratchet (`autoWithoutSpacing` 166,
   `importantUtilities` 822, `arbitraryTextSizes` 251 (après F903), `paletteClasses` 70 (après F905), `hardcodedZIndex` 63 (après F904),
-  `clickableDivs` 33, `manualScrollLock` 9) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
+  `clickableDivs` 33, `manualScrollLock` 0 après F906) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
   **et** `packages/ui` hors primitives, commentaires retirés.
 - `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
 - **Note historique** : les journaux de lots antérieurs au 2026-12-06 citent
@@ -10747,6 +10747,33 @@ turbo typecheck (hors mobile/brand) → 23/23
 **Non vérifié.** Aucun écran (pas de référence visuelle core/admin). Un `text-white` posé sur
 un fond de marque garde sa valeur mais porte un nom de média : un passage ultérieur pourra le
 renommer `primary-foreground` si le fond est un accent du thème.
+
+## F906 — verrou de défilement partagé (2026-12-07)
+
+**Constat.** Neuf écritures manuelles de `document.body.style.overflow` sur trois surcouches.
+Chacune sauvegardait la valeur précédente puis la restaurait — sauf `ThoughtOverlayProvider`,
+qui remettait `''` : fermer le fil de pensées relâchait la page sous un article encore ouvert.
+Et une surcouche ouverte pendant qu'une autre se démontait pouvait écraser le verrou.
+
+**Décision.** `useBodyScrollLock(locked)` dans `@qoe/ui` : compteur de références + classe
+`qoe-scroll-locked` sur `<html>` (règle dans `base.css`). Aucun style inline, donc rien à
+restaurer ; la dernière surcouche fermée retire la classe. Échap et focus restent au site.
+
+**Ce qui est migré.** `AnnotationSideDrawer`, `ArticleReaderDrawer`, `ThoughtOverlayProvider`.
+`manualScrollLock` **9 → 0**. Le bug du fil (déverrouillage sous l'article) disparaît.
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+packages/ui/src/__tests__/use-body-scroll-lock.test.ts → 3/3 (verrou, inactif, imbriqué)
+annotation-drawer.test.tsx (assertion mise à jour)     → vert
+pnpm ui:audit                                          → 0 dépassement, manualScrollLock 0
+turbo typecheck @qoe/ui, @qoe/core, @qoe/theme         → 3/3
+eslint (6 fichiers)                                    → 0
+```
+
+**Non vérifié.** Aucun écran : le remplacement est structurel (même comportement, compteur en
+plus) et couvert par les tests du hook.
 
 ## Annexe — plan de vérification `verify:ci`
 

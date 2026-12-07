@@ -304,6 +304,7 @@ export {
   useOptimisticMutation,
   type UseOptimisticMutationOptions,
 } from './hooks/useOptimisticMutation';
+export { useBodyScrollLock } from './hooks/use-body-scroll-lock';
 export * from './cmdk';
 export * from './primitives/dialog/dialog';
 export * from './ui/hover-card';

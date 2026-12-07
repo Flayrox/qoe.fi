@@ -22,7 +22,7 @@ import { X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { t } from '@lingui/core/macro';
-import { useAuthModal, ProgressiveBlur } from '@qoe/ui';
+import { useAuthModal, ProgressiveBlur, useBodyScrollLock } from '@qoe/ui';
 import { routes } from '@qoe/config/routes';
 import { ThoughtThreadView } from '@/app/(reader)/home/components/ThoughtThreadView';
 import type { DbUser } from '@/app/(reader)/home/components/ThoughtComposer';
@@ -155,17 +155,9 @@ export function ThoughtOverlayProvider({
     [openThought, closeThought, isOpen, activePostId]
   );
 
-  // Lock body scroll when drawer is open
-  React.useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
+  // Verrou de défilement partagé : l'ancien code remettait `''` à la fermeture
+  // et relâchait donc la page sous un article encore ouvert.
+  useBodyScrollLock(isOpen);
 
   // ESC key listener
   React.useEffect(() => {

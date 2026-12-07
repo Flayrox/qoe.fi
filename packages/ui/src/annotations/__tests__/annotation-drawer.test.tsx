@@ -91,9 +91,12 @@ describe('AnnotationSideDrawer — confirmation de suppression', () => {
 
   it('ne verrouille le défilement de l’arrière-plan que tant que le tiroir est ouvert', () => {
     const { unmount } = renderDrawer();
-    expect(document.body.style.overflow).toBe('hidden');
-    unmount();
+    // F906 — le verrou est une classe sur <html>, plus un style inline :
+    // il n'y a donc rien à restaurer, et deux surcouches se cumulent.
+    expect(document.documentElement.classList.contains('qoe-scroll-locked')).toBe(true);
     expect(document.body.style.overflow).toBe('');
+    unmount();
+    expect(document.documentElement.classList.contains('qoe-scroll-locked')).toBe(false);
   });
 });
 

@@ -12,7 +12,7 @@ import { ReaderToolbarProvider, useReaderToolbar } from './ReaderToolbarContext'
 import { resolveArticleByline } from './article-byline';
 import { DockedReaderToolbar } from './DockedReaderToolbar';
 import { TextToSpeechProvider } from '@qoe/ui/reader';
-import { ProgressiveBlur } from '@qoe/ui';
+import { ProgressiveBlur, useBodyScrollLock } from '@qoe/ui';
 import { IconButton } from '@qoe/ui/icon-button';
 import { Tooltip } from '@qoe/ui/tooltip';
 
@@ -90,19 +90,15 @@ function ArticleReaderDrawerContent({
     }
   };
 
-  // Verrou de défilement du document : on rend la valeur d'AVANT, jamais `''`.
-  // Le forcer à vide relâchait la page alors qu'une autre surcouche (fil,
-  // lecteur d'article) la tenait encore verrouillée.
+  // Verrou de défilement partagé : le compteur du hook garantit qu'une
+  // surcouche encore ouverte (fil de pensées) garde la page verrouillée.
+  useBodyScrollLock(isOpen);
+
   useEffect(() => {
     if (!isOpen) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     setScrollProgress(0);
     setIsScrolled(false);
     setIsDocked?.(false);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
   }, [isOpen, setIsDocked]);
 
   // Le panneau prend le focus à l'ouverture et le rend à la fermeture : au

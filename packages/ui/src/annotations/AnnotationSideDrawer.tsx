@@ -16,6 +16,7 @@ import {
 import { annotationKind } from './annotation-kind';
 import { citationFromAnnotation } from './citation';
 import { markKindFor, MARK_ACCENT_TOKENS } from './mark-skin';
+import { useBodyScrollLock } from '../hooks/use-body-scroll-lock';
 import { AnnotationDrawerHeader } from './drawer/AnnotationDrawerHeader';
 import { AnnotationDrawerIdentity } from './drawer/AnnotationDrawerIdentity';
 import { AnnotationDrawerQuote } from './drawer/AnnotationDrawerQuote';
@@ -178,18 +179,15 @@ export function AnnotationSideDrawer({
   // Échap ferme le tiroir, et l'arrière-plan ne défile plus pendant la
   // lecture : sinon la molette déplace l'article sous un panneau qu'on ne
   // voit pas, et on ferme en perdant sa place.
+  useBodyScrollLock(Boolean(activeAnnotation));
+
   useEffect(() => {
     if (!activeAnnotation) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [activeAnnotation, onClose]);
 
   // Spotlight glow animation & smooth scroll to active mark in DOM

@@ -182,6 +182,15 @@
   }
 }
 
+/* Verrou de défilement partagé — voir `useBodyScrollLock` (@qoe/ui).
+   La classe est posée sur <html> par la dernière surcouche ouverte et
+   retirée quand la dernière se ferme : aucun style inline, donc aucune
+   valeur à restaurer (et rien à écraser si deux surcouches se cumulent). */
+html.qoe-scroll-locked,
+html.qoe-scroll-locked body {
+  overflow: hidden;
+}
+
 /* 🎙️ Text-To-Speech Visual Active Paragraph — Barre Orange Suiveuse (Monorepo-wide) */
 [data-audio-active='true'],
 .qoe-audio-active-highlight {
