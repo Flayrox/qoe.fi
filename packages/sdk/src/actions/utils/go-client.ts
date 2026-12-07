@@ -36,6 +36,9 @@ export function goTimeoutMs(): number {
   return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_GO_TIMEOUT_MS;
 }
 
+/** Marge avant expiration (s) en deçà de laquelle on rafraîchit le jeton. */
+const TOKEN_REFRESH_MARGIN_S = 60;
+
 async function getAccessToken(): Promise<string> {
   // Import dynamique volontaire : `@qoe/supabase/server` dépend de
   // `next/headers` (serveur uniquement). Un import statique ici ferait fuir ce
@@ -48,7 +51,28 @@ async function getAccessToken(): Promise<string> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  return session?.access_token ?? '';
+  if (!session) return '';
+
+  // `getSession()` rend la session **telle qu'elle est stockée** : si le jeton
+  // d'accès a expiré alors que le refresh token est encore bon, la session est
+  // parfaitement récupérable. L'envoyer tel quel faisait répondre 401 à Go
+  // (« Token invalide ou expiré ») et remontait jusqu'au layout lecteur — page
+  // entière en 500 pour un visiteur dont la session était simplement à
+  // rafraîchir. Le middleware rafraîchit les cookies, pas cette lecture-ci.
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (!session.expires_at || session.expires_at - TOKEN_REFRESH_MARGIN_S > nowSeconds) {
+    return session.access_token;
+  }
+
+  try {
+    const { data } = await supabase.auth.refreshSession();
+    return data.session?.access_token ?? session.access_token;
+  } catch {
+    // Réseau d'auth injoignable : mieux vaut tenter le jeton courant (Go
+    // répondra 401, que les appelants savent traiter) que faire échouer
+    // l'appel pour une erreur de rafraîchissement.
+    return session.access_token;
+  }
 }
 
 interface GoRequestInit {
@@ -142,19 +166,40 @@ export async function goFetch<T = Record<string, unknown>>(
   return body;
 }
 
+export interface FetchMeOptions {
+  /**
+   * `true` quand l'appelant a déjà établi la session (`requireUser`) et veut
+   * un rendu : un 401 devient alors `null` (visiteur anonyme) au lieu d'une
+   * exception qui ferait tomber la page. Laisser `false` pour une Server
+   * Action, où un 401 doit rester une erreur explicite.
+   */
+  authenticated?: boolean;
+}
+
 /**
  * Charge le profil utilisateur courant (`GET /v1/me`).
  * Si l'utilisateur n'est pas encore synchronisé dans Postgres (404),
  * exécute la synchronisation (`POST /v1/me/sync`) puis ré-exécute `GET /v1/me`.
+ * Avec `{ authenticated: true }`, un 401 rend `null` (voir `FetchMeOptions`).
  */
-export async function fetchMeWithSync<T = Record<string, unknown>>(): Promise<T> {
+export function fetchMeWithSync<T = Record<string, unknown>>(): Promise<T>;
+export function fetchMeWithSync<T = Record<string, unknown>>(options: {
+  authenticated: true;
+}): Promise<T | null>;
+export async function fetchMeWithSync<T = Record<string, unknown>>(
+  options: FetchMeOptions = {}
+): Promise<T | null> {
   try {
     return await goFetch<T>('/v1/me');
   } catch (err: unknown) {
-    if ((err as { status?: number })?.status === 404) {
+    const status = (err as { status?: number })?.status;
+    if (status === 404) {
       await goFetch<{ created: boolean }>('/v1/me/sync', { method: 'POST' });
       return await goFetch<T>('/v1/me');
     }
+    // Session périmée ou cookie d'un autre domaine : pour un rendu, c'est un
+    // visiteur anonyme, pas une panne (le layout rend la coquille publique).
+    if (status === 401 && options.authenticated) return null;
     throw err;
   }
 }

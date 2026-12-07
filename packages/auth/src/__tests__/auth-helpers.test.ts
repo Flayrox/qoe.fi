@@ -4,6 +4,7 @@ import { ROLES } from '@qoe/config';
 const supabaseMocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   getSession: vi.fn(),
+  refreshSession: vi.fn(),
 }));
 const nextNavMocks = vi.hoisted(() => ({
   redirect: vi.fn((url: string) => {
@@ -27,6 +28,7 @@ vi.mock('@qoe/supabase/server', () => ({
     auth: {
       getUser: supabaseMocks.getUser,
       getSession: supabaseMocks.getSession,
+      refreshSession: supabaseMocks.refreshSession,
     },
   }),
 }));
@@ -109,6 +111,26 @@ describe('@qoe/auth — go-client (Bearer + fetchMeWithSync)', () => {
       message: 'Interdit',
       status: 403,
     });
+  });
+
+  it('rafraîchit un jeton expiré avant d’appeler Go (jamais de jeton mort)', async () => {
+    process.env.QOE_API_URL = 'https://api.qoe.test';
+    supabaseMocks.getSession.mockResolvedValue({
+      data: {
+        session: { access_token: 'dead', expires_at: Math.floor(Date.now() / 1000) - 60 },
+      },
+    });
+    supabaseMocks.refreshSession.mockResolvedValue({
+      data: { session: { access_token: 'fresh' } },
+    });
+    globalThis.fetch = vi.fn(async (_url, init) => {
+      const headers = init?.headers as Record<string, string>;
+      expect(headers.Authorization).toBe('Bearer fresh');
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    await goFetch('/v1/admin/x');
+    expect(supabaseMocks.refreshSession).toHaveBeenCalledTimes(1);
   });
 
   it('synchronise via POST /v1/me/sync si GET /v1/me répond 404', async () => {

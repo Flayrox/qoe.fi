@@ -2,6 +2,7 @@ import React from 'react';
 import { headers } from 'next/headers';
 import { createClient } from '@qoe/supabase/server';
 import { getStudioAppUrl } from '@qoe/config';
+import { isUnauthorizedError } from '@qoe/sdk';
 import { getRequestDbUser } from '../../lib/cached-queries';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import { ReaderNavOverlay } from '@/components/layout/ReaderNavOverlay';
@@ -21,12 +22,25 @@ import { FeatureAnnouncements } from '@/features/upcoming/provider';
 import { logout } from '@/app/login/actions';
 
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
+  // `getUser()` et non `getSession()` : un cookie périmé passerait la seconde
+  // lecture sans jamais interroger le serveur d'auth, et tout appel qui
+  // transmet ce jeton répondait 401 — /home tombait alors en 500.
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const dbUser = user ? await getRequestDbUser(user.id) : null;
+  // La coquille doit tenir sans profil : `getUser()` dit « connecté », Go peut
+  // malgré tout refuser ce cookie-là (autre domaine, secret différent, jeton
+  // révoqué) — /home répondait 500 sur « Token invalide ou expiré ». On repart
+  // en visiteur anonyme pour un refus d'authentification, et seulement pour
+  // lui : une panne réelle du backend doit continuer à remonter.
+  const dbUser = user
+    ? await getRequestDbUser(user.id, true).catch((err: unknown) => {
+        if (isUnauthorizedError(err)) return null;
+        throw err;
+      })
+    : null;
   const locale = await getLanguage();
 
   // 🎛️ Bascule vers le Studio : l'URL absolue suit l'hôte de la requête

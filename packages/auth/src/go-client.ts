@@ -24,12 +24,32 @@ export function isGoEnabled(): boolean {
   return goApiUrl() !== null;
 }
 
+/** Marge avant expiration (s) en deçà de laquelle on rafraîchit le jeton. */
+const TOKEN_REFRESH_MARGIN_S = 60;
+
 async function getAccessToken(): Promise<string> {
   const supabase = await createClient();
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  return session?.access_token ?? '';
+  if (!session) return '';
+
+  // `getSession()` rend la session **telle qu'elle est stockée** : un jeton
+  // d'accès expiré y passe sans que le serveur d'auth soit consulté, et Go
+  // répond alors 401 « Token invalide ou expiré ». Le refresh token, lui, peut
+  // être encore bon : on rafraîchit avant d'envoyer (même règle que
+  // `@qoe/sdk/actions/utils/go-client`).
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (!session.expires_at || session.expires_at - TOKEN_REFRESH_MARGIN_S > nowSeconds) {
+    return session.access_token;
+  }
+
+  try {
+    const { data } = await supabase.auth.refreshSession();
+    return data.session?.access_token ?? session.access_token;
+  } catch {
+    return session.access_token;
+  }
 }
 
 export async function goFetch<T = Record<string, unknown>>(

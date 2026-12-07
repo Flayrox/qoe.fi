@@ -79,8 +79,35 @@ describe('cached-queries', () => {
       } as unknown as Awaited<ReturnType<typeof fetchMeProfile>>);
 
       const user = await getRequestDbUser('u-media');
+      if (!user) throw new Error('profil attendu pour un membre de média');
       expect(user.type).toBe('PERSONAL');
       expect(user.username).toBe('redaction');
+    });
+  });
+
+  describe('getRequestDbUser — session refusée', () => {
+    it('rend `null` quand Go refuse la session en mode rendu', async () => {
+      vi.mocked(fetchMeProfile).mockResolvedValueOnce(null);
+
+      await expect(getRequestDbUser('u-401', true)).resolves.toBeNull();
+      expect(fetchMeProfile).toHaveBeenCalledWith({ authenticated: true });
+    });
+
+    it('demande le contrat « Server Action » quand authenticated est absent', async () => {
+      vi.mocked(fetchMeProfile).mockResolvedValueOnce({
+        id: 'u-action',
+        email: 'a@qoe.fi',
+        name: 'A',
+        username: 'a',
+        logoUrl: null,
+        role: 'user',
+        walletBalanceCents: 0,
+        onboardingText: null,
+        hasCompletedOnboarding: true,
+      } as unknown as Awaited<ReturnType<typeof fetchMeProfile>>);
+
+      await expect(getRequestDbUser('u-action')).resolves.not.toBeNull();
+      expect(fetchMeProfile).toHaveBeenCalledWith();
     });
   });
 

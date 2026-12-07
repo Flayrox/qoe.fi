@@ -23,12 +23,29 @@ export function isGoEnabled(): boolean {
 /** Budget d'un aller-retour devtools : un panneau de dev ne doit jamais pendre. */
 const GO_FETCH_TIMEOUT_MS = 15_000;
 
+/** Marge avant expiration (s) en deçà de laquelle on rafraîchit le jeton. */
+const TOKEN_REFRESH_MARGIN_S = 60;
+
 async function getAccessToken(): Promise<string> {
   const supabase = await createClient();
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  return session?.access_token ?? '';
+  if (!session) return '';
+
+  // Même règle que les autres clients Go : un jeton stocké mais expiré ferait
+  // répondre 401 « Token invalide ou expiré » au panneau devtools.
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (!session.expires_at || session.expires_at - TOKEN_REFRESH_MARGIN_S > nowSeconds) {
+    return session.access_token;
+  }
+
+  try {
+    const { data } = await supabase.auth.refreshSession();
+    return data.session?.access_token ?? session.access_token;
+  } catch {
+    return session.access_token;
+  }
 }
 
 // Secret partagé de dev → le backend Go (mode devtools dev-only) accepte ce

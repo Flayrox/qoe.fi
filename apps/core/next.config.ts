@@ -19,6 +19,11 @@ const nextConfig: NextConfig = {
     // `invalid digit found in string`) — donc toute la stack e2e. Le cache de
     // build (`turbopackFileSystemCacheForBuild`) reste actif.
     turbopackFileSystemCacheForDev: false,
+    // 🧾 `next dev` réécrit un `AGENTS.md` à chaque démarrage (règles du
+    // framework + rappels de mise à jour) et resalit l'arbre. Le dépôt a son
+    // propre guide : on coupe la réécriture au lieu de versionner un fichier
+    // généré qui réapparaît. Même réglage dans les autres apps.
+    agentUpgrade: false,
   },
   allowedDevOrigins: [
     'localhost',

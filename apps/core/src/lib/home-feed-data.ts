@@ -205,7 +205,7 @@ export async function loadHomeFeedData() {
 
   // Étape 1 : dbUser + onboarding + données partagées (Go — /v1/me + /v1/home/onboarding).
   const [dbUser, onboardingData] = await Promise.all([
-    user ? getRequestDbUser(user.id) : null,
+    user ? getRequestDbUser(user.id, true) : null,
     fetchOnboardingData(),
   ]);
 

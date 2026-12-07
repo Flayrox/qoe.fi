@@ -6,7 +6,16 @@ import { fetchMeProfile } from './me';
 /** GET /v1/me — alias de la shape canonique `ReaderProfileData`. */
 export type MeProfile = ReaderProfileData;
 
-export const getRequestDbUser = cache(async (id: string) => {
+/**
+ * Profil Postgres du lecteur courant, ou `null` quand Go refuse la session.
+ *
+ * `authenticated` vient de `requireUser()` : l'appelant a établi la session,
+ * donc un 401 de Go signifie « cookie inutilisable pour ce backend », pas
+ * « panne du backend ». Le rendu repart alors en visiteur anonyme (cf.
+ * `FetchMeOptions`) ; une Server Action, elle, appelle sans l'option et
+ * reçoit l'erreur pour la traiter (redirection, message).
+ */
+export const getRequestDbUser = cache(async (id: string, authenticated = false) => {
   // Le paramètre est la clé de cache() : sans lui, deux utilisateurs d'une
   // même requête partageraient l'entrée. Le JWT reste la source d'identité.
   if (!id) throw new Error('getRequestDbUser: id requis pour la clé de cache');
@@ -14,7 +23,10 @@ export const getRequestDbUser = cache(async (id: string) => {
   // l'utilisateur — le paramètre id reste pour la signature cache()).
   // L'auto-réparation d'un 404 (ligne User absente) est centralisée dans
   // fetchMeProfile (src/lib/me.ts) pour ne dépendre d'aucune copie locale.
-  const profile = await fetchMeProfile();
+  const profile = authenticated
+    ? await fetchMeProfile({ authenticated: true })
+    : await fetchMeProfile();
+  if (!profile) return null;
   return {
     id: profile.id,
     name: profile.name,

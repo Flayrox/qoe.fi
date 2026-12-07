@@ -7,14 +7,17 @@ vi.mock('@qoe/sdk/actions/utils/go-client', () => {
   const goFetch = vi.fn();
   return {
     goFetch,
-    fetchMeWithSync: vi.fn(async () => {
+    // Réplique du contrat du SDK : 404 → sync, 401 + `authenticated` → null.
+    fetchMeWithSync: vi.fn(async (options: { authenticated?: boolean } = {}) => {
       try {
         return await goFetch('/v1/me');
       } catch (err: unknown) {
-        if ((err as { status?: number })?.status === 404) {
+        const status = (err as { status?: number })?.status;
+        if (status === 404) {
           await goFetch('/v1/me/sync', { method: 'POST' });
           return await goFetch('/v1/me');
         }
+        if (status === 401 && options.authenticated) return null;
         throw err;
       }
     }),
@@ -72,5 +75,20 @@ describe('fetchMeProfile', () => {
     mockGoFetch.mockRejectedValueOnce(err);
     await expect(fetchMeProfile()).rejects.toBe(err);
     expect(mockGoFetch).toHaveBeenCalledTimes(1);
+  });
+
+  // Régression du 2026-12-07 : « Token invalide ou expiré » (401 Go) faisait
+  // tomber /home en 500 alors que le visiteur n'était qu'un anonyme mal cookie.
+  it('rend `null` en mode rendu quand Go refuse la session (401)', async () => {
+    mockGoFetch.mockRejectedValueOnce(statusErr(401));
+
+    await expect(fetchMeProfile({ authenticated: true })).resolves.toBeNull();
+    expect(mockGoFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('lève toujours un 401 hors mode rendu : une Server Action doit le voir', async () => {
+    mockGoFetch.mockRejectedValueOnce(statusErr(401));
+
+    await expect(fetchMeProfile()).rejects.toMatchObject({ status: 401 });
   });
 });

@@ -160,4 +160,27 @@ describe('layout (reader) (L20b2b1)', () => {
 
     await expect(MainLayout({ children: null })).resolves.toBeTruthy();
   });
+
+  // Régression du 2026-12-07 : GET /home répondait 500 parce qu'un 401 Go
+  // (« Token invalide ou expiré ») remontait du profil jusqu'au layout.
+  it('rend la coquille quand Go refuse la session du profil (401)', async () => {
+    mocks.createClient.mockResolvedValue(authedClient());
+    mocks.getRequestDbUser.mockRejectedValue(
+      Object.assign(new Error('Token invalide ou expiré'), { status: 401 })
+    );
+    mocks.fetchPendingAcceptances.mockResolvedValue([]);
+    const { default: MainLayout } = await import('../layout');
+
+    await expect(MainLayout({ children: null })).resolves.toBeTruthy();
+  });
+
+  it('laisse remonter une vraie panne du profil (503)', async () => {
+    mocks.createClient.mockResolvedValue(authedClient());
+    mocks.getRequestDbUser.mockRejectedValue(
+      Object.assign(new Error('Go API 503'), { status: 503 })
+    );
+    const { default: MainLayout } = await import('../layout');
+
+    await expect(MainLayout({ children: null })).rejects.toThrow('Go API 503');
+  });
 });
