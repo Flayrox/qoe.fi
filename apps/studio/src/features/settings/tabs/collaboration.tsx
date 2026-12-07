@@ -247,7 +247,7 @@ export function CollaborationTab() {
             {t`Une fois acceptée, son nom peut apparaître dans la signature publique de l’article.`}
           </li>
         </ol>
-        <p className="mt-4 border-t border-border/40 pt-3 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-4 border-t border-border/40 pt-3 type-size-xs leading-relaxed text-muted-foreground">
           {t`Les invitations sont nominatives : aucun email n’est exposé et les droits restent limités à l’article concerné.`}
         </p>
       </StudioSection>

@@ -103,7 +103,7 @@ export function FloatingAudioPlayer() {
           type="button"
           variant="link"
           onClick={resumeAutoScroll}
-          className="absolute -top-10 left-1/2 -translate-x-1/2 gap-1.5 rounded-full border border-border/50 bg-background/95 px-3 py-1 text-[11px] font-semibold text-foreground shadow-lg backdrop-blur-md hover:bg-muted animate-in fade-in slide-in-from-bottom-2"
+          className="absolute -top-10 left-1/2 -translate-x-1/2 gap-1.5 rounded-full border border-border/50 bg-background/95 px-3 py-1 type-size-xs font-semibold text-foreground shadow-lg backdrop-blur-md hover:bg-muted animate-in fade-in slide-in-from-bottom-2"
           title={t`Recentrer le texte sur la lecture en cours`}
         >
           <Compass className="text-highlight animate-pulse" />
@@ -134,7 +134,7 @@ export function FloatingAudioPlayer() {
 
           <div className="min-w-0">
             <p className="text-xs font-semibold truncate text-foreground">{articleTitle}</p>
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-sans">
+            <div className="flex items-center gap-1.5 type-size-xs text-muted-foreground font-sans">
               <span className="font-medium text-foreground/80">
                 {t`Paragraphe`} {currentIdx + 1} / {totalParas}
               </span>
@@ -207,7 +207,7 @@ export function FloatingAudioPlayer() {
             variant="link"
             iconSize="xs"
             onClick={cycleSpeed}
-            className="ml-0.5 h-7 gap-1 rounded-lg px-2 text-[11px] font-bold text-foreground hover:bg-muted/70"
+            className="ml-0.5 h-7 gap-1 rounded-lg px-2 type-size-xs font-bold text-foreground hover:bg-muted/70"
             title={t`Changer la vitesse de lecture`}
           >
             <Gauge className="text-primary opacity-80" />
@@ -234,7 +234,7 @@ export function FloatingAudioPlayer() {
 
       {/* Ligne 2 : Scrubber interactif & Temps (sans police mono) */}
       <div className="w-full flex items-center gap-2 pt-0.5 select-none font-sans">
-        <span className="text-[11px] tabular-nums font-sans font-medium text-muted-foreground shrink-0 w-8">
+        <span className="type-size-xs tabular-nums font-sans font-medium text-muted-foreground shrink-0 w-8">
           {formatTime(elapsedSeconds)}
         </span>
 
@@ -269,7 +269,7 @@ export function FloatingAudioPlayer() {
           />
         </div>
 
-        <span className="text-[11px] tabular-nums font-sans font-medium text-muted-foreground shrink-0 w-10 text-right">
+        <span className="type-size-xs tabular-nums font-sans font-medium text-muted-foreground shrink-0 w-10 text-right">
           -{formatTime(remainingSeconds)}
         </span>
       </div>

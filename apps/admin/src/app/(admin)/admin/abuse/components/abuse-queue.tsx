@@ -116,7 +116,7 @@ export function AbuseQueue({ initialItems }: AbuseQueueProps) {
       sort: { kind: 'text', value: (a) => `${a.subjectType}:${a.subjectId}` },
       cell: (a) => (
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="text-[10px] uppercase font-semibold text-muted-foreground">
+          <span className="type-size-micro uppercase font-semibold text-muted-foreground">
             {a.subjectType}
           </span>
           <CopyableId id={a.subjectId} max={6} />
@@ -130,7 +130,7 @@ export function AbuseQueue({ initialItems }: AbuseQueueProps) {
       sort: { kind: 'text', value: (a) => a.result },
       cell: (a) => (
         <span
-          className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+          className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
             RESULT_CLASSES[a.result] ?? RESULT_CLASSES.needs_review
           }`}
         >
@@ -147,7 +147,7 @@ export function AbuseQueue({ initialItems }: AbuseQueueProps) {
           {a.reasonCodes.map((r) => (
             <span
               key={r}
-              className="inline-flex rounded border border-border/80 bg-muted/40 px-1 py-0 text-[10px] text-muted-foreground truncate"
+              className="inline-flex rounded border border-border/80 bg-muted/40 px-1 py-0 type-size-micro text-muted-foreground truncate"
               title={REASON_LABELS[r] ?? r}
             >
               {REASON_LABELS[r] ?? r}
@@ -162,7 +162,7 @@ export function AbuseQueue({ initialItems }: AbuseQueueProps) {
       width: 80,
       sort: { kind: 'number', value: (a) => a.recentFacts },
       cell: (a) => (
-        <span className="tabular-nums text-[11px] text-muted-foreground">
+        <span className="tabular-nums type-size-xs text-muted-foreground">
           {a.recentFacts} fait{a.recentFacts > 1 ? 's' : ''}
         </span>
       ),
@@ -173,7 +173,7 @@ export function AbuseQueue({ initialItems }: AbuseQueueProps) {
       width: 110,
       sort: { kind: 'text', value: (a) => a.decidedBy },
       cell: (a) => (
-        <span className="text-[11px] text-muted-foreground">
+        <span className="type-size-xs text-muted-foreground">
           {a.decidedBy === 'human' ? 'Humain' : 'Automate'}
         </span>
       ),
@@ -184,7 +184,7 @@ export function AbuseQueue({ initialItems }: AbuseQueueProps) {
       width: 110,
       sort: { kind: 'number', value: (a) => new Date(a.createdAt).getTime() },
       cell: (a) => (
-        <span className="tabular-nums text-[11px] text-muted-foreground">
+        <span className="tabular-nums type-size-xs text-muted-foreground">
           {formatDate(new Date(a.createdAt), {
             day: '2-digit',
             month: '2-digit',
@@ -287,7 +287,7 @@ export function AbuseQueue({ initialItems }: AbuseQueueProps) {
       />
 
       {status && (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <p role="status" className="type-size-xs text-muted-foreground">
           {status}
         </p>
       )}
@@ -323,7 +323,7 @@ export function AbuseQueue({ initialItems }: AbuseQueueProps) {
             </DrawerHeader>
 
             <DrawerBody className="space-y-4">
-              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 text-[12px]">
+              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 type-size-sm">
                 <dt className="text-muted-foreground">ID Dossier</dt>
                 <dd>
                   <CopyableId id={preview.id} />
@@ -353,24 +353,24 @@ export function AbuseQueue({ initialItems }: AbuseQueueProps) {
               </dl>
 
               <div className="space-y-2 border-t border-border/60 pt-3">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                <span className="type-size-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Motifs d’abus détectés
                 </span>
-                <ul className="space-y-1 text-[12px]">
+                <ul className="space-y-1 type-size-sm">
                   {preview.reasonCodes.map((r: AbuseReasonCode) => (
                     <li
                       key={r}
-                      className="rounded border border-border/70 bg-muted/30 p-2 text-[11px]"
+                      className="rounded border border-border/70 bg-muted/30 p-2 type-size-xs"
                     >
                       <span className="font-semibold text-foreground">{REASON_LABELS[r] ?? r}</span>
-                      <p className="mt-0.5 text-[10px] text-muted-foreground">Code : {r}</p>
+                      <p className="mt-0.5 type-size-micro text-muted-foreground">Code : {r}</p>
                     </li>
                   ))}
                 </ul>
               </div>
 
               <div className="rounded border border-border/80 bg-background p-3 space-y-3">
-                <span className="text-[11px] font-semibold text-foreground uppercase tracking-wide">
+                <span className="type-size-xs font-semibold text-foreground uppercase tracking-wide">
                   Arbitrage du dossier
                 </span>
 
@@ -378,7 +378,7 @@ export function AbuseQueue({ initialItems }: AbuseQueueProps) {
                   placeholder="Motif tracé (visible à l’audit)…"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="h-7 text-[11px]"
+                  className="h-7 type-size-xs"
                 />
 
                 <div className="flex flex-wrap gap-2 pt-1">

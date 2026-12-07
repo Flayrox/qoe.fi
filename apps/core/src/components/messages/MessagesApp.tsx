@@ -424,7 +424,7 @@ export function MessagesApp() {
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="text-sm font-semibold truncate">{displayName(c)}</p>
                       {c.lastMessage && (
-                        <span className="text-[10px] text-muted-foreground shrink-0">
+                        <span className="type-size-micro text-muted-foreground shrink-0">
                           {formatTime(c.lastMessage.createdAt)}
                         </span>
                       )}
@@ -438,7 +438,7 @@ export function MessagesApp() {
                           : handle(c) || t`Conversation vide`}
                       </p>
                       {c.unreadCount > 0 && (
-                        <span className="shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+                        <span className="shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-foreground type-size-micro font-bold flex items-center justify-center">
                           {c.unreadCount > 99 ? '99+' : c.unreadCount}
                         </span>
                       )}
@@ -480,7 +480,7 @@ export function MessagesApp() {
                   <p className="text-sm font-bold truncate leading-tight">
                     {displayName(selected)}
                   </p>
-                  <p className="text-[11px] text-muted-foreground truncate">{handle(selected)}</p>
+                  <p className="type-size-xs text-muted-foreground truncate">{handle(selected)}</p>
                 </div>
               </header>
 

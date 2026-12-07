@@ -82,7 +82,7 @@ export function BroadcastAnnouncementConsole({
             <h2 className="text-base font-bold tracking-tight text-foreground flex items-center gap-2">
               Bannière d'annonce globale
               {active && (
-                <span className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-success/15 text-success-text border border-success/30">
+                <span className="flex items-center gap-1 type-size-xs font-bold px-2 py-0.5 rounded-full bg-success/15 text-success-text border border-success/30">
                   <Globe className="w-3 h-3 animate-pulse" /> En ligne
                 </span>
               )}
@@ -131,7 +131,7 @@ export function BroadcastAnnouncementConsole({
       </div>
 
       {feedback && (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <p role="status" className="type-size-xs text-muted-foreground">
           {feedback} · audité
         </p>
       )}
@@ -206,7 +206,7 @@ export function BroadcastAnnouncementConsole({
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-primary" /> Aperçu fidèle en direct
               </span>
-              <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full border border-border">
+              <span className="type-size-micro text-muted-foreground bg-muted px-2 py-0.5 rounded-full border border-border">
                 Courbure inversée C1
               </span>
             </div>
@@ -223,12 +223,12 @@ export function BroadcastAnnouncementConsole({
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-3 border-t border-border/40">
+          <div className="flex items-center justify-between type-size-xs text-muted-foreground pt-3 border-t border-border/40">
             <span className="flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-success-text" /> Auto-mémorisé en
               localStorage lors de la fermeture
             </span>
-            <span className="tabular-nums text-[10px]">{type.toUpperCase()}</span>
+            <span className="tabular-nums type-size-micro">{type.toUpperCase()}</span>
           </div>
         </div>
       </div>

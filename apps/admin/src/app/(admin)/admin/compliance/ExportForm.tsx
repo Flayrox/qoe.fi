@@ -106,7 +106,7 @@ export function ExportForm({ documents }: { documents: { slug: string; title?: s
       data-testid="compliance-export-form"
       className="grid gap-3 border-b border-border px-5 py-4 sm:grid-cols-2 lg:grid-cols-4"
     >
-      <label className="text-[11px] font-semibold text-muted-foreground">
+      <label className="type-size-xs font-semibold text-muted-foreground">
         Destinataire / contexte
         <Input
           size="auto"
@@ -117,7 +117,7 @@ export function ExportForm({ documents }: { documents: { slug: string; title?: s
           className="mt-1 w-full rounded-lg border border-border bg-background py-1.5 text-xs font-normal text-foreground leading-[16px]"
         />
       </label>
-      <label className="text-[11px] font-semibold text-muted-foreground">
+      <label className="type-size-xs font-semibold text-muted-foreground">
         Motif
         <Input
           size="auto"
@@ -128,7 +128,7 @@ export function ExportForm({ documents }: { documents: { slug: string; title?: s
           className="mt-1 w-full rounded-lg border border-border bg-background py-1.5 text-xs font-normal text-foreground leading-[16px]"
         />
       </label>
-      <div className="text-[11px] font-semibold text-muted-foreground">
+      <div className="type-size-xs font-semibold text-muted-foreground">
         <span>Document (optionnel)</span>
         <Select
           label="Document à exporter"
@@ -143,7 +143,7 @@ export function ExportForm({ documents }: { documents: { slug: string; title?: s
           ]}
         />
       </div>
-      <label className="text-[11px] font-semibold text-muted-foreground">
+      <label className="type-size-xs font-semibold text-muted-foreground">
         Depuis (optionnel)
         <Input
           size="auto"
@@ -169,7 +169,7 @@ export function ExportForm({ documents }: { documents: { slug: string; title?: s
           )}
           Produire et télécharger l’export signé
         </Button>
-        <span className="ml-3 text-[11px] text-muted-foreground">
+        <span className="ml-3 type-size-xs text-muted-foreground">
           Authentification forte récente requise : la pièce contient des données personnelles —
           signée, tracée, et à ne pas diffuser plus largement que nécessaire.
         </span>

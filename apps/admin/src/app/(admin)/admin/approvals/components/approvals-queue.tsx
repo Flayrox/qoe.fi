@@ -109,7 +109,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
       cell: (i) => (
         <div className="flex min-w-0 items-center gap-1.5">
           <span
-            className="text-[10px] font-semibold text-muted-foreground truncate"
+            className="type-size-micro font-semibold text-muted-foreground truncate"
             title={APPROVAL_ACT_LABELS[i.act] ?? i.act}
           >
             {APPROVAL_ACT_LABELS[i.act] ?? i.act}
@@ -123,7 +123,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
       header: 'Motif de la demande',
       sort: { kind: 'text', value: (i) => i.reason },
       cell: (i) => (
-        <span className="truncate text-[11px] font-medium text-foreground" title={i.reason}>
+        <span className="truncate type-size-xs font-medium text-foreground" title={i.reason}>
           {i.reason}
         </span>
       ),
@@ -137,7 +137,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
         <div className="flex items-center gap-1">
           <CopyableId id={i.requestedBy} max={6} />
           {i.requestedBy === currentUserId && (
-            <span className="rounded-full border border-primary/30 bg-primary/10 px-1 text-[10px] text-primary">
+            <span className="rounded-full border border-primary/30 bg-primary/10 px-1 type-size-micro text-primary">
               moi
             </span>
           )}
@@ -158,7 +158,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
 
         return (
           <span
-            className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${cls}`}
+            className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${cls}`}
           >
             {label}
           </span>
@@ -171,7 +171,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
       width: 130,
       sort: { kind: 'number', value: (i) => new Date(i.expiresAt).getTime() },
       cell: (i) => (
-        <span className="tabular-nums text-[11px] text-muted-foreground">
+        <span className="tabular-nums type-size-xs text-muted-foreground">
           {formatDate(new Date(i.expiresAt), {
             day: '2-digit',
             month: '2-digit',
@@ -190,7 +190,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
         i.decidedBy ? (
           <CopyableId id={i.decidedBy} max={6} />
         ) : (
-          <span className="text-[10px] text-muted-foreground/60">—</span>
+          <span className="type-size-micro text-muted-foreground/60">—</span>
         ),
     },
   ];
@@ -295,7 +295,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
       />
 
       {status && (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <p role="status" className="type-size-xs text-muted-foreground">
           {status}
         </p>
       )}
@@ -332,7 +332,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
             </DrawerHeader>
 
             <DrawerBody className="space-y-4">
-              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 text-[12px]">
+              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 type-size-sm">
                 <dt className="text-muted-foreground">ID Demande</dt>
                 <dd>
                   <CopyableId id={preview.id} />
@@ -352,7 +352,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
                   <div className="flex items-center gap-1">
                     <CopyableId id={preview.requestedBy} />
                     {preview.requestedBy === currentUserId && (
-                      <span className="rounded-full border border-primary/30 bg-primary/10 px-1 text-[10px] text-primary">
+                      <span className="rounded-full border border-primary/30 bg-primary/10 px-1 type-size-micro text-primary">
                         moi
                       </span>
                     )}
@@ -361,7 +361,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
                 <dt className="text-muted-foreground">Statut</dt>
                 <dd>
                   <span
-                    className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+                    className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
                       isApprovalOpen(preview)
                         ? STATUS_CLASSES.pending
                         : (STATUS_CLASSES[preview.status] ?? STATUS_CLASSES.consumed)
@@ -395,20 +395,20 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
               </dl>
 
               <div className="space-y-1 border-t border-border/60 pt-3">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                <span className="type-size-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Motif écrit de la demande
                 </span>
-                <div className="rounded border border-border bg-muted/30 p-2.5 text-[12px] leading-relaxed select-text whitespace-pre-wrap font-medium">
+                <div className="rounded border border-border bg-muted/30 p-2.5 type-size-sm leading-relaxed select-text whitespace-pre-wrap font-medium">
                   {preview.reason}
                 </div>
               </div>
 
               {preview.note && (
                 <div className="space-y-1">
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                  <span className="type-size-xs font-semibold text-muted-foreground uppercase tracking-wide">
                     Note du décideur
                   </span>
-                  <div className="rounded border border-border bg-muted/20 p-2 text-[11px] text-muted-foreground leading-normal">
+                  <div className="rounded border border-border bg-muted/20 p-2 type-size-xs text-muted-foreground leading-normal">
                     {preview.note}
                   </div>
                 </div>
@@ -416,7 +416,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
 
               {isApprovalOpen(preview) ? (
                 preview.requestedBy === currentUserId ? (
-                  <div className="rounded border border-highlight/30 bg-highlight/10 p-3 text-[11px] text-highlight flex items-center gap-2">
+                  <div className="rounded border border-highlight/30 bg-highlight/10 p-3 type-size-xs text-highlight flex items-center gap-2">
                     <ShieldAlert className="size-4 shrink-0" />
                     <span>
                       Vous êtes l’auteur de cette demande. Une seconde personne autorisée doit la
@@ -425,7 +425,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
                   </div>
                 ) : (
                   <div className="rounded border border-border/80 bg-background p-3 space-y-3">
-                    <span className="text-[11px] font-semibold text-foreground uppercase tracking-wide">
+                    <span className="type-size-xs font-semibold text-foreground uppercase tracking-wide">
                       Décision nominative
                     </span>
 
@@ -433,7 +433,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
                       placeholder="Motif de décision (tracé à l’audit, requis pour refus)…"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      className="h-7 text-[11px]"
+                      className="h-7 type-size-xs"
                     />
 
                     <div className="flex flex-wrap gap-2 pt-1">
@@ -463,7 +463,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
                   </div>
                 )
               ) : (
-                <div className="rounded border border-border bg-muted/20 p-3 text-[11px] text-muted-foreground flex items-center gap-1.5">
+                <div className="rounded border border-border bg-muted/20 p-3 type-size-xs text-muted-foreground flex items-center gap-1.5">
                   <ShieldCheck className="size-3.5 shrink-0" />
                   <span>
                     Demande close ({APPROVAL_STATUS_LABELS[preview.status] ?? preview.status}).

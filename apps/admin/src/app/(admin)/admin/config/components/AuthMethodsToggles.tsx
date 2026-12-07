@@ -107,7 +107,7 @@ export function AuthMethodsToggles({ initialValue }: { initialValue?: string }) 
                 <span className="text-sm font-semibold">{m.label}</span>
                 <span
                   className={cn(
-                    'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                    'rounded-full px-2 py-0.5 type-size-micro font-bold uppercase tracking-wider',
                     enabled ? 'bg-success/15 text-success-text' : 'bg-muted text-muted-foreground'
                   )}
                 >

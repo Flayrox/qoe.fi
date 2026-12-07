@@ -57,7 +57,7 @@ export const BentoFeatures = ({ config }: BentoFeaturesProps) => {
             initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="font-sans text-[11px] tracking-[0.4em] text-muted-foreground uppercase font-semibold mb-6 block"
+            className="font-sans type-size-xs tracking-[0.4em] text-muted-foreground uppercase font-semibold mb-6 block"
           >
             {t`L'infrastructure de l'esprit`}
           </motion.span>
@@ -99,7 +99,7 @@ export const BentoFeatures = ({ config }: BentoFeaturesProps) => {
                 <div className="mt-auto pt-12">
                   <div className="h-px w-full bg-border/20 group-hover:bg-border/40 transition-colors" />
                   <div className="flex items-center justify-between mt-6">
-                    <span className="text-[10px] font-sans text-muted-foreground uppercase tracking-widest">
+                    <span className="type-size-micro font-sans text-muted-foreground uppercase tracking-widest">
                       {feature.id}
                     </span>
                     <Zap className="w-4 h-4 text-muted-foreground/40 group-hover:text-foreground group-hover:rotate-12 transition-all" />

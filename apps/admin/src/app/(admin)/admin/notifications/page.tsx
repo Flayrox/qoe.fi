@@ -45,7 +45,7 @@ export default async function AdminNotificationsPage() {
           <h1 className="text-[15px] font-semibold tracking-tight text-foreground">
             Outbox & livraisons
           </h1>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="type-size-sm text-muted-foreground">
             Supervision des e-mails transactionnels et de l’outbox événementielle · relance unitaire
             et audit.
           </p>
@@ -81,7 +81,7 @@ export default async function AdminNotificationsPage() {
       ) : (
         <section
           role="status"
-          className="space-y-1 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-[12px] text-foreground"
+          className="space-y-1 rounded-lg border border-destructive/30 bg-destructive/5 p-4 type-size-sm text-foreground"
         >
           <p className="font-semibold">Mesures d’outbox indisponibles</p>
           <p className="text-muted-foreground">
@@ -100,8 +100,8 @@ export default async function AdminNotificationsPage() {
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold text-foreground">Dernières livraisons</h2>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <h2 className="type-size-md font-semibold text-foreground">Dernières livraisons</h2>
+          <span className="type-size-xs text-muted-foreground tabular-nums">
             50 dernières lignes
           </span>
         </div>

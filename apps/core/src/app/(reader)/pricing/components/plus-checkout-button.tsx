@@ -60,7 +60,7 @@ export function PlusCheckoutCta() {
         {t`Souscrire à Qoefi Plus (3,99 €/mois)`}
       </Button>
       {needsLogin && (
-        <p className="text-[11px] text-muted-foreground text-center">
+        <p className="type-size-xs text-muted-foreground text-center">
           <Link href="/login?redirect=/pricing" className="font-semibold text-foreground underline">
             {t`Connectez-vous`}
           </Link>{' '}
@@ -68,7 +68,7 @@ export function PlusCheckoutCta() {
         </p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] text-muted-foreground text-center">
+        <p role="alert" className="type-size-xs text-muted-foreground text-center">
           {error}
         </p>
       )}

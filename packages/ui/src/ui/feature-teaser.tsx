@@ -193,7 +193,7 @@ export function FeatureInfoTooltip({
           className="max-w-xs p-3 space-y-1 bg-popover text-popover-foreground border border-border shadow-lg rounded-xl"
         >
           <p className="text-xs font-semibold text-foreground tracking-tight">{displayTitle}</p>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">{displayDesc}</p>
+          <p className="type-size-xs text-muted-foreground leading-relaxed">{displayDesc}</p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -260,7 +260,7 @@ export function FeatureTeaser({
               type="button"
               variant="link"
               onClick={openAnnouncement}
-              className="rounded px-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+              className="rounded px-1 type-size-xs font-medium text-muted-foreground hover:text-foreground"
             >
               {localize({ fr: 'En savoir plus', en: 'Learn more' }, locale)}
             </Button>
@@ -284,7 +284,7 @@ export function FeatureTeaser({
           <h5 className="font-semibold text-foreground text-xs">
             {localize(definition.copy.title, locale)}
           </h5>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="type-size-xs text-muted-foreground leading-relaxed">
             {localize(definition.copy.summary, locale)}
           </p>
         </div>

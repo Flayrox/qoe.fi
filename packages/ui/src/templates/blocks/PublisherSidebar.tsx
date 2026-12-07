@@ -130,13 +130,13 @@ export function PublisherSidebar({
           <div className="min-w-0 flex-1">
             <h3 className="font-medium tracking-tight text-foreground truncate">{authorName}</h3>
             {publisher?.domain && (
-              <p className="text-[11px] text-muted-foreground truncate">{publisher.domain}</p>
+              <p className="type-size-xs text-muted-foreground truncate">{publisher.domain}</p>
             )}
           </div>
         </div>
 
         {bio && (
-          <p className="mt-3 text-[13px] text-muted-foreground leading-relaxed line-clamp-4">
+          <p className="mt-3 type-size-md text-muted-foreground leading-relaxed line-clamp-4">
             {bio}
           </p>
         )}
@@ -149,7 +149,7 @@ export function PublisherSidebar({
                 href={s.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors capitalize"
+                className="type-size-xs font-medium text-muted-foreground hover:text-foreground transition-colors capitalize"
               >
                 {s.platform}
               </a>
@@ -162,7 +162,7 @@ export function PublisherSidebar({
       {recommendations.length > 0 &&
         (publisher?.siteOptions?.showRecommendationsInSidebar ?? true) !== false && (
           <section className="py-6">
-            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="type-size-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
               Recommandé par {authorName}
             </p>
 
@@ -188,7 +188,7 @@ export function PublisherSidebar({
                           href={targetUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block font-medium text-[13px] text-foreground hover:underline underline-offset-4 truncate"
+                          className="block font-medium type-size-md text-foreground hover:underline underline-offset-4 truncate"
                         >
                           {rec.name}
                         </a>
@@ -204,13 +204,13 @@ export function PublisherSidebar({
                             size="xs"
                             onClick={() => handleSubscribeClick(rec)}
                             disabled={isLoading}
-                            className="mt-1.5 h-auto px-0 py-0 text-[11px] font-medium text-muted-foreground underline underline-offset-4 decoration-border hover:bg-transparent hover:text-foreground cursor-pointer"
+                            className="mt-1.5 h-auto px-0 py-0 type-size-xs font-medium text-muted-foreground underline underline-offset-4 decoration-border hover:bg-transparent hover:text-foreground cursor-pointer"
                           >
                             {isLoading ? 'Envoi…' : "S'abonner"}
                           </Button>
                         )}
                         {isSubscribed && (
-                          <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <span className="mt-1.5 inline-flex items-center gap-1 type-size-xs text-muted-foreground">
                             <Check className="w-3 h-3" /> Abonné
                           </span>
                         )}
@@ -227,14 +227,14 @@ export function PublisherSidebar({
                               placeholder="Votre email"
                               required
                               autoFocus
-                              className="flex-1 min-w-0 h-7 text-[11px] px-2 rounded-none bg-transparent border-0 border-b border-border focus-visible:ring-0 focus-visible:border-foreground text-foreground placeholder:text-muted-foreground"
+                              className="flex-1 min-w-0 h-7 type-size-xs px-2 rounded-none bg-transparent border-0 border-b border-border focus-visible:ring-0 focus-visible:border-foreground text-foreground placeholder:text-muted-foreground"
                             />
                             <Button
                               type="submit"
                               variant="ghost"
                               size="xs"
                               disabled={isLoading}
-                              className="h-7 px-1.5 text-[11px] font-medium text-foreground hover:bg-transparent hover:opacity-70 transition-opacity cursor-pointer shrink-0"
+                              className="h-7 px-1.5 type-size-xs font-medium text-foreground hover:bg-transparent hover:opacity-70 transition-opacity cursor-pointer shrink-0"
                             >
                               {isLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : 'OK'}
                             </Button>
@@ -243,7 +243,7 @@ export function PublisherSidebar({
                               variant="ghost"
                               size="xs"
                               onClick={() => setActiveInlineEmailId(null)}
-                              className="h-7 px-1 text-[11px] text-muted-foreground hover:bg-transparent hover:text-foreground cursor-pointer"
+                              className="h-7 px-1 type-size-xs text-muted-foreground hover:bg-transparent hover:text-foreground cursor-pointer"
                               aria-label="Annuler"
                             >
                               ✕
@@ -261,13 +261,13 @@ export function PublisherSidebar({
 
       {/* ── 3. NEWSLETTER ── */}
       <section id="subscribe" className="py-6 scroll-mt-24">
-        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        <p className="type-size-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
           Newsletter
         </p>
-        <p className="mt-2 text-[13px] text-foreground leading-snug">
+        <p className="mt-2 type-size-md text-foreground leading-snug">
           Recevez les prochains écrits dans votre boîte mail.
         </p>
-        <p className="mt-1 text-[11px] text-muted-foreground">
+        <p className="mt-1 type-size-xs text-muted-foreground">
           Pas de spam, désinscription en un clic.
         </p>
         <div className="mt-3">
@@ -287,25 +287,25 @@ export function PublisherSidebar({
       {/* ── 4. LES PLUS LUS (popularité réelle) ── */}
       {topArticles.length > 0 && (
         <section className="pt-6">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="type-size-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
             Les plus lus
           </p>
           <ol className="mt-4 space-y-4">
             {topArticles.map((art, idx) => (
               <li key={art.id} className="flex items-start gap-3">
-                <span className="text-[11px] tabular-nums text-muted-foreground/60 shrink-0 mt-0.5">
+                <span className="type-size-xs tabular-nums text-muted-foreground/60 shrink-0 mt-0.5">
                   {String(idx + 1).padStart(2, '0')}
                 </span>
                 <div className="min-w-0 flex-1">
                   <Link
                     href={buildArticlePath(art)}
                     onClick={(e) => context.mode === 'editable' && e.preventDefault()}
-                    className="block text-[13px] font-medium text-foreground leading-snug hover:underline underline-offset-4"
+                    className="block type-size-md font-medium text-foreground leading-snug hover:underline underline-offset-4"
                   >
                     {art.title}
                   </Link>
                   {art.readingTime && (
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                    <span className="mt-0.5 block type-size-xs text-muted-foreground">
                       {art.readingTime} min de lecture
                     </span>
                   )}

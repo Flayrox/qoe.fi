@@ -186,7 +186,9 @@ function ArticleReaderDrawerContent({
                     {article.title}
                   </h3>
                   {authorName && (
-                    <span className="text-[11px] text-muted-foreground truncate">{authorName}</span>
+                    <span className="type-size-xs text-muted-foreground truncate">
+                      {authorName}
+                    </span>
                   )}
                 </div>
 

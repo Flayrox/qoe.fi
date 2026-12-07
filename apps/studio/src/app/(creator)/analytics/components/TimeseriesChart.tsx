@@ -86,7 +86,7 @@ export function TimeseriesChart({ data, period }: TimeseriesChartProps) {
 
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
               {t`Total période`}
             </span>
             <span className="text-lg font-bold text-foreground">
@@ -97,7 +97,7 @@ export function TimeseriesChart({ data, period }: TimeseriesChartProps) {
           </div>
           <div className="h-8 w-[1px] bg-border/40" />
           <div className="flex flex-col">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
               {t`Moyenne quotidienne`}
             </span>
             <span className="text-lg font-bold text-foreground">
@@ -205,7 +205,7 @@ export function TimeseriesChart({ data, period }: TimeseriesChartProps) {
       </div>
 
       {/* X-Axis Date Labels */}
-      <div className="flex items-center justify-between mt-3 text-[11px] font-medium text-muted-foreground/60 px-1 border-t border-border/30 pt-2">
+      <div className="flex items-center justify-between mt-3 type-size-xs font-medium text-muted-foreground/60 px-1 border-t border-border/30 pt-2">
         <span>{formatAxisDate(points[0]?.x)}</span>
         <span>{formatAxisDate(points[Math.floor(points.length / 2)]?.x)}</span>
         <span>{formatAxisDate(points[points.length - 1]?.x)}</span>

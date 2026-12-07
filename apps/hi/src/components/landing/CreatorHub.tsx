@@ -150,7 +150,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            className="text-[10px] tracking-[0.3em] text-muted-foreground uppercase font-semibold mb-4"
+            className="type-size-micro tracking-[0.3em] text-muted-foreground uppercase font-semibold mb-4"
           >
             {sectionTagline}
           </motion.p>
@@ -193,7 +193,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
           >
             {/* Left: text content */}
             <div>
-              <p className="text-[10px] tracking-[0.2em] text-[#EE4B2B] uppercase font-semibold mb-4">
+              <p className="type-size-micro tracking-[0.2em] text-[#EE4B2B] uppercase font-semibold mb-4">
                 {content.eyebrow}
               </p>
               <h3 className="text-3xl font-bold text-foreground tracking-tight leading-tight mb-5">
@@ -235,11 +235,11 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
                     <span className="w-2.5 h-2.5 rounded-full bg-[#EE4B2B]" />
                     <span className="w-2.5 h-2.5 rounded-full bg-highlight" />
                     <span className="w-2.5 h-2.5 rounded-full bg-success" />
-                    <span className="ml-3 text-[10px] text-muted-foreground font-mono">
+                    <span className="ml-3 type-size-micro text-muted-foreground font-mono">
                       {API_HOST}
                     </span>
                   </div>
-                  <pre className="flex-1 p-6 text-[11px] font-mono leading-relaxed text-muted-foreground overflow-auto">
+                  <pre className="flex-1 p-6 type-size-xs font-mono leading-relaxed text-muted-foreground overflow-auto">
                     <code>{`curl -X GET https://api.qoe.fi/v1/articles \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json"`}</code>
@@ -249,7 +249,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
                 /* Dashboard mockup for Media tab */
                 <div className="p-8 min-h-[380px] flex flex-col gap-5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+                    <span className="type-size-micro text-muted-foreground uppercase tracking-wider">
                       {t`Dashboard éditorial`}
                     </span>
                     <span className="text-[9px] text-[#EE4B2B] font-semibold">{t`● En direct`}</span>
@@ -264,7 +264,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
                         <span className="text-sm font-medium text-foreground line-clamp-1">
                           {row.title}
                         </span>
-                        <span className="text-[11px] text-muted-foreground flex-shrink-0 ml-4">
+                        <span className="type-size-xs text-muted-foreground flex-shrink-0 ml-4">
                           {row.stat}
                         </span>
                       </div>
@@ -279,7 +279,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
                     </div>
                   ))}
                   <div className="mt-auto pt-4 border-t border-border flex items-center justify-between">
-                    <span className="text-[10px] text-muted-foreground">{t`Abonnés ce mois`}</span>
+                    <span className="type-size-micro text-muted-foreground">{t`Abonnés ce mois`}</span>
                     <span className="text-lg font-bold text-foreground">+248</span>
                   </div>
                 </div>
@@ -292,7 +292,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-foreground">{t`Mon Média`}</p>
-                      <p className="text-[10px] text-muted-foreground">monmedia.qoe.fi</p>
+                      <p className="type-size-micro text-muted-foreground">monmedia.qoe.fi</p>
                     </div>
                     <span className="ml-auto text-[9px] text-success-text font-semibold border border-success bg-success/10 px-2 py-0.5 rounded-full">
                       {t`Actif`}
@@ -313,13 +313,13 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
                   </div>
 
                   <div className="flex-1 bg-muted rounded-xl p-4 flex flex-col gap-2">
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+                    <span className="type-size-micro text-muted-foreground uppercase tracking-wider">
                       {t`Dernier brouillon`}
                     </span>
                     <p className="text-sm font-semibold text-foreground line-clamp-2">
                       {t`L'architecture du silence — pourquoi la lenteur est un acte politique`}
                     </p>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="type-size-micro text-muted-foreground">
                       {t`642 mots · Auto-sauvegardé il y a 2 min`}
                     </span>
                   </div>

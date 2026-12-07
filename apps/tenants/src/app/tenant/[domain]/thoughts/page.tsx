@@ -78,7 +78,7 @@ export default async function TenantThoughtsPage({ params }: PageProps) {
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
               {t`Pensées`}
             </h1>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground">
+            <span className="px-2 py-0.5 rounded-full type-size-xs font-medium bg-muted text-muted-foreground">
               {t`${plural(count, { one: '# pensée', other: '# pensées' })}`}
             </span>
           </div>

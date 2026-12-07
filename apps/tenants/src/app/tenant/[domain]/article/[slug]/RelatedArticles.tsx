@@ -41,7 +41,7 @@ export async function RelatedArticles({
             className="group rounded-lg border border-border p-4 transition-colors hover:border-foreground/30"
           >
             {art.category && (
-              <p className="mb-1 text-[11px] font-medium text-muted-foreground">
+              <p className="mb-1 type-size-xs font-medium text-muted-foreground">
                 {art.category.name}
               </p>
             )}

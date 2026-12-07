@@ -357,7 +357,7 @@ export function NavigationTab({
               {t`Aperçu en direct de votre menu`}
             </h3>
           </div>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="type-size-xs text-muted-foreground">
             {t`Ordre réel visible par vos lecteurs (de gauche à droite)`}
           </span>
         </div>
@@ -463,14 +463,14 @@ export function NavigationTab({
                         {item.label}
                       </span>
                       {item.type === 'category' && item.subCount ? (
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="type-size-micro text-muted-foreground">
                           {item.subCount > 1
                             ? t`${item.subCount} sous-rubriques`
                             : t`${item.subCount} sous-rubrique`}
                         </span>
                       ) : null}
                     </div>
-                    <span className="text-[10px] font-mono text-muted-foreground truncate block">
+                    <span className="type-size-micro font-mono text-muted-foreground truncate block">
                       {item.url}
                     </span>
                   </div>
@@ -625,13 +625,13 @@ export function NavigationTab({
                     />
 
                     {isMail ? (
-                      <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+                      <span className="flex shrink-0 items-center gap-1 type-size-xs text-muted-foreground">
                         <Mail className="size-3" />
                         {t`Email`}
                       </span>
                     ) : nav.isExternal ? (
                       <span
-                        className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground"
+                        className="flex shrink-0 items-center gap-1 type-size-xs text-muted-foreground"
                         title={t`Ce lien externe passe par la page d'avertissement avant redirection hors de la publication.`}
                       >
                         <Shield className="size-3" />
@@ -656,7 +656,7 @@ export function NavigationTab({
                   {/* Suggestion intuitive pour convertir en mailto: */}
                   {isRawEmail && (
                     <div className="flex items-center justify-between gap-2 rounded-md bg-primary/5 px-2.5 py-1.5">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="type-size-xs text-muted-foreground">
                         {t`Adresse email reconnue. Voulez-vous activer le lien direct de messagerie ?`}
                       </span>
                       <Button
@@ -751,14 +751,14 @@ export function NavigationTab({
                           {cat.name}
                         </span>
                         {parent && (
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="type-size-micro text-muted-foreground">
                             dans {parent.name}
                           </span>
                         )}
                       </div>
                       <span
                         className={cn(
-                          'text-[10px] font-mono text-muted-foreground',
+                          'type-size-micro font-mono text-muted-foreground',
                           slugReserved && 'text-destructive-text'
                         )}
                         title={

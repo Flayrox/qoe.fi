@@ -269,7 +269,7 @@ export function ArticleBulkSettingsDialog({
               ]}
             />
             {settings.publisher !== 'keep' && (
-              <p className="flex items-start gap-1.5 rounded-md bg-highlight/10 p-2 text-[10px] text-highlight">
+              <p className="flex items-start gap-1.5 rounded-md bg-highlight/10 p-2 type-size-micro text-highlight">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                 {settings.publisher === 'publish'
                   ? t`Les articles seront immédiatement visibles publiquement.`

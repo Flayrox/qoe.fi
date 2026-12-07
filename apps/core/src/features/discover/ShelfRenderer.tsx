@@ -143,7 +143,7 @@ function SuggestedCreatorsShelf({ shelf }: ShelfSectionProps) {
                 )}
 
                 {creator.recentArticleTitle && (
-                  <p className="line-clamp-1 border-t border-border/40 pt-2 text-[11px] font-medium text-foreground/80">
+                  <p className="line-clamp-1 border-t border-border/40 pt-2 type-size-xs font-medium text-foreground/80">
                     {creator.recentArticleTitle}
                   </p>
                 )}

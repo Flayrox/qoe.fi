@@ -62,10 +62,12 @@ export function SettingsExplorer({ heldCapabilities }: SettingsExplorerProps) {
       sort: { kind: 'text', value: (l) => l.label },
       cell: (l) => (
         <div className="flex min-w-0 flex-col">
-          <span className="truncate font-medium text-foreground text-[11px]" title={l.label}>
+          <span className="truncate font-medium text-foreground type-size-xs" title={l.label}>
             {l.label}
           </span>
-          <span className="tabular-nums text-[10px] text-muted-foreground truncate">{l.id}</span>
+          <span className="tabular-nums type-size-micro text-muted-foreground truncate">
+            {l.id}
+          </span>
         </div>
       ),
     },
@@ -74,7 +76,7 @@ export function SettingsExplorer({ heldCapabilities }: SettingsExplorerProps) {
       header: 'Effet',
       sort: { kind: 'text', value: (l) => l.effect },
       cell: (l) => (
-        <span className="truncate text-[11px] text-muted-foreground" title={l.effect}>
+        <span className="truncate type-size-xs text-muted-foreground" title={l.effect}>
           {l.effect}
         </span>
       ),
@@ -85,7 +87,7 @@ export function SettingsExplorer({ heldCapabilities }: SettingsExplorerProps) {
       width: 130,
       sort: { kind: 'text', value: (l) => SETTINGS_CATEGORY_LABELS[l.category] },
       cell: (l) => (
-        <span className="truncate text-[11px] text-muted-foreground">
+        <span className="truncate type-size-xs text-muted-foreground">
           {SETTINGS_CATEGORY_LABELS[l.category]}
         </span>
       ),
@@ -95,7 +97,9 @@ export function SettingsExplorer({ heldCapabilities }: SettingsExplorerProps) {
       header: 'Portée',
       width: 96,
       sort: { kind: 'text', value: (l) => l.scope },
-      cell: (l) => <span className="capitalize text-[10px] text-muted-foreground">{l.scope}</span>,
+      cell: (l) => (
+        <span className="capitalize type-size-micro text-muted-foreground">{l.scope}</span>
+      ),
     },
     {
       id: 'capability',
@@ -106,7 +110,7 @@ export function SettingsExplorer({ heldCapabilities }: SettingsExplorerProps) {
         const allowed = heldSet.has(l.capability);
         return (
           <span
-            className={`tabular-nums text-[10px] ${
+            className={`tabular-nums type-size-micro ${
               allowed ? 'text-foreground font-medium' : 'text-muted-foreground/50'
             }`}
           >
@@ -120,7 +124,9 @@ export function SettingsExplorer({ heldCapabilities }: SettingsExplorerProps) {
       header: 'Preuve',
       width: 140,
       sort: { kind: 'text', value: (l) => l.guard },
-      cell: (l) => <span className="truncate text-[10px] text-muted-foreground">{l.guard}</span>,
+      cell: (l) => (
+        <span className="truncate type-size-micro text-muted-foreground">{l.guard}</span>
+      ),
     },
     {
       id: 'action',
@@ -133,12 +139,12 @@ export function SettingsExplorer({ heldCapabilities }: SettingsExplorerProps) {
       cell: (l) => {
         const allowed = heldSet.has(l.capability);
         return allowed ? (
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary">
+          <span className="inline-flex items-center gap-1 type-size-micro font-semibold text-primary">
             <Check className="size-2.5" />
             Modifiable
           </span>
         ) : (
-          <span className="text-[10px] text-muted-foreground/50">Lecture seule</span>
+          <span className="type-size-micro text-muted-foreground/50">Lecture seule</span>
         );
       },
     },
@@ -267,7 +273,7 @@ export function SettingsExplorer({ heldCapabilities }: SettingsExplorerProps) {
             </DrawerHeader>
 
             <DrawerBody className="space-y-4">
-              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 text-[12px]">
+              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 type-size-sm">
                 <dt className="text-muted-foreground">Identifiant</dt>
                 <dd>
                   <CopyableId id={preview.id} />
@@ -285,11 +291,11 @@ export function SettingsExplorer({ heldCapabilities }: SettingsExplorerProps) {
                 <dt className="text-muted-foreground">Votre statut</dt>
                 <dd>
                   {heldSet.has(preview.capability) ? (
-                    <span className="inline-flex rounded-full border border-success/30 bg-success/10 px-1.5 py-0 text-[10px] font-semibold text-success-text">
+                    <span className="inline-flex rounded-full border border-success/30 bg-success/10 px-1.5 py-0 type-size-micro font-semibold text-success-text">
                       Capacité détenue (modifiable)
                     </span>
                   ) : (
-                    <span className="inline-flex rounded-full border border-border bg-muted/40 px-1.5 py-0 text-[10px] text-muted-foreground">
+                    <span className="inline-flex rounded-full border border-border bg-muted/40 px-1.5 py-0 type-size-micro text-muted-foreground">
                       Lecture seule (capacité manquante)
                     </span>
                   )}
@@ -297,19 +303,19 @@ export function SettingsExplorer({ heldCapabilities }: SettingsExplorerProps) {
               </dl>
 
               <div className="space-y-1 border-t border-border/60 pt-3">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                <span className="type-size-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Description & effet du levier
                 </span>
-                <div className="rounded border border-border bg-muted/30 p-2.5 text-[12px] leading-relaxed select-text">
+                <div className="rounded border border-border bg-muted/30 p-2.5 type-size-sm leading-relaxed select-text">
                   {preview.effect}
                 </div>
               </div>
 
               <div className="rounded border border-border/80 bg-background p-3 space-y-2">
-                <span className="text-[11px] font-semibold text-foreground uppercase tracking-wide">
+                <span className="type-size-xs font-semibold text-foreground uppercase tracking-wide">
                   Écran de gestion dédié
                 </span>
-                <p className="text-[11px] text-muted-foreground leading-normal">
+                <p className="type-size-xs text-muted-foreground leading-normal">
                   Ce réglage est administré depuis l’écran{' '}
                   <code className="text-foreground font-semibold">{preview.href}</code>.
                 </p>

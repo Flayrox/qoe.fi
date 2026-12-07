@@ -222,7 +222,7 @@ export function CoverUploader({
       {imageUrl && onCoverAltChange && onCoverDecorativeChange ? (
         <div className="space-y-2 rounded-xl border border-border/50 bg-muted/10 p-3">
           <label htmlFor="cover-alt" className="block space-y-1">
-            <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+            <span className="type-size-micro font-semibold tracking-wide text-muted-foreground uppercase">
               {t`Description de la couverture (alt)`}
             </span>
             <Input
@@ -241,12 +241,12 @@ export function CoverUploader({
             />
           </label>
           {!coverDecorative && !coverAlt.trim() ? (
-            <p className="flex items-center gap-1 text-[10px] font-medium text-highlight">
+            <p className="flex items-center gap-1 type-size-micro font-medium text-highlight">
               <ImageOff className="size-3 shrink-0" aria-hidden="true" />
               {t`Alt manquant : le titre sera utilisé comme repli.`}
             </p>
           ) : null}
-          <label className="flex cursor-pointer items-start gap-2 text-[11px] text-muted-foreground">
+          <label className="flex cursor-pointer items-start gap-2 type-size-xs text-muted-foreground">
             <CheckboxInput
               checked={coverDecorative}
               onChange={(event) => onCoverDecorativeChange(event.target.checked)}
@@ -254,7 +254,7 @@ export function CoverUploader({
             />
             <span>
               {t`Image purement décorative`}
-              <span className="block text-[10px] text-muted-foreground/70">
+              <span className="block type-size-micro text-muted-foreground/70">
                 {t`Le reader ne l'annoncera pas aux lecteurs d'écran (alt vide).`}
               </span>
             </span>

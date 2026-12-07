@@ -206,6 +206,28 @@
   line-height: var(--text-control-lg-lh);
 }
 
+/* Taille seule — contrepartie exacte de `text-[11px]` : même `font-size`, et
+   surtout AUCUN `line-height`, contrairement à `type-control-*`. C'est ce qui
+   permet de remplacer les valeurs arbitraires sans déplacer une ligne.
+   `type-` reste hors des groupes de tailwind-merge : une couleur posée à côté
+   ne supprime jamais la taille (cf. le commentaire au-dessus de
+   `type-control-md`). */
+@utility type-size-xs {
+  font-size: var(--text-control-xs);
+}
+@utility type-size-sm {
+  font-size: var(--text-control-sm);
+}
+@utility type-size-md {
+  font-size: var(--text-control-md);
+}
+@utility type-size-lg {
+  font-size: var(--text-control-lg);
+}
+@utility type-size-micro {
+  font-size: var(--text-micro);
+}
+
 /* ─── Tiptap / ProseMirror editor styles (partagés dashboard + feed) ─── */
 .ProseMirror {
   outline: none;

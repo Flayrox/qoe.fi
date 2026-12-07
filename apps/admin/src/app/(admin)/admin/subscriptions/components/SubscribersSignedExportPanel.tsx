@@ -112,7 +112,7 @@ export function SubscribersSignedExportPanel() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-[11px] text-muted-foreground space-y-1 block">
+        <label className="type-size-xs text-muted-foreground space-y-1 block">
           Motif légal ou opérationnel
           <Input
             size="sm"
@@ -121,7 +121,7 @@ export function SubscribersSignedExportPanel() {
             placeholder="Motif de l’export (audit, contrôle régulateur…)"
           />
         </label>
-        <label className="text-[11px] text-muted-foreground space-y-1 block">
+        <label className="type-size-xs text-muted-foreground space-y-1 block">
           Filtrer par ID média (optionnel)
           <Input
             size="sm"

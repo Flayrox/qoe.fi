@@ -242,7 +242,7 @@ export function QuotedThoughtCard({
       {isMissing && (
         <p
           data-quote-missing
-          className="flex items-center gap-1.5 text-[11px] italic leading-relaxed text-muted-foreground"
+          className="flex items-center gap-1.5 type-size-xs italic leading-relaxed text-muted-foreground"
         >
           <CornerDownRight className="size-3.5 shrink-0" aria-hidden />
           {t`Le texte cité n’est plus disponible.`}
@@ -263,7 +263,7 @@ export function QuotedThoughtCard({
       )}
 
       {innerThought && depth >= MAX_QUOTE_DEPTH && (
-        <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <p className="flex items-center gap-1.5 type-size-xs text-muted-foreground">
           <CornerDownRight className="size-3.5 shrink-0" aria-hidden />
           {t`La chaîne de citations continue.`}
         </p>

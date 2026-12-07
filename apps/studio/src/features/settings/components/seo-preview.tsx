@@ -71,7 +71,7 @@ export function SeoPreview({
       {view === 'search' ? (
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <div className="flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/50 bg-muted text-[10px] font-semibold text-foreground">
+            <div className="flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/50 bg-muted type-size-micro font-semibold text-foreground">
               {logoUrl ? (
                 <Image
                   src={logoUrl}
@@ -88,7 +88,7 @@ export function SeoPreview({
               <span className="block truncate text-xs font-medium leading-tight text-foreground">
                 {name || 'Publisher'}
               </span>
-              <span className="block truncate text-[11px] text-muted-foreground">{domain}</span>
+              <span className="block truncate type-size-xs text-muted-foreground">{domain}</span>
             </div>
           </div>
 
@@ -116,11 +116,11 @@ export function SeoPreview({
             )}
           </div>
           <div className="space-y-1 p-3">
-            <span className="block font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+            <span className="block font-mono type-size-micro tracking-wider text-muted-foreground uppercase">
               {domain}
             </span>
             <h3 className="line-clamp-1 text-xs font-semibold text-foreground">{title}</h3>
-            <p className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="line-clamp-2 type-size-xs leading-relaxed text-muted-foreground">
               {description}
             </p>
           </div>
@@ -128,7 +128,7 @@ export function SeoPreview({
       )}
 
       {!allowIndexing ? (
-        <p className="mt-4 border-t border-border/40 pt-3 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-4 border-t border-border/40 pt-3 type-size-xs leading-relaxed text-muted-foreground">
           {t`L'indexation est désactivée : le site n'apparaîtra pas dans les résultats de recherche, mais cet aperçu reste celui d'une page partagée.`}
         </p>
       ) : null}

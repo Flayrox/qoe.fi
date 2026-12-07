@@ -25,7 +25,7 @@ function StatTile({
 }) {
   const content = (
     <>
-      <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <span className="type-size-micro font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </span>
       <span
@@ -33,7 +33,7 @@ function StatTile({
       >
         {value.toLocaleString('fr-FR')}
       </span>
-      {detail && <span className="text-[10px] text-muted-foreground">{detail}</span>}
+      {detail && <span className="type-size-micro text-muted-foreground">{detail}</span>}
     </>
   );
 
@@ -80,7 +80,7 @@ export default async function AdminDashboard() {
         actions={
           <Link
             href="/admin/work"
-            className="inline-flex h-7 items-center gap-1.5 rounded bg-primary px-2 text-[12px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex h-7 items-center gap-1.5 rounded bg-primary px-2 type-size-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Ouvrir Ma file
           </Link>
@@ -128,15 +128,15 @@ export default async function AdminDashboard() {
 
       <section className="space-y-1.5" data-testid="admin-dashboard-work">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-[13px] font-semibold">À traiter</h2>
-          <p className="text-[11px] text-muted-foreground">
+          <h2 className="type-size-md font-semibold">À traiter</h2>
+          <p className="type-size-xs text-muted-foreground">
             Trié par SLA, puis priorité, puis échéance.
           </p>
         </div>
         {queue.ok ? null : <UnavailableNotice what="Ma file" />}
         <WorkTable entries={work.entries} queueLabels={queueLabels} limit={20} />
         {work.entries.length > 20 && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="type-size-xs text-muted-foreground">
             {work.entries.length - 20} autres dossiers dans{' '}
             <Link href="/admin/work" className="text-primary hover:underline">
               Ma file
@@ -147,7 +147,7 @@ export default async function AdminDashboard() {
       </section>
 
       <section
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2 text-[11px] text-muted-foreground"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2 type-size-xs text-muted-foreground"
         data-testid="admin-dashboard-health"
       >
         <span className="inline-flex items-center gap-1 font-medium text-foreground">

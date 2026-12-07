@@ -167,7 +167,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
       cell: (t) => (
         <div className="flex min-w-0 items-center gap-1.5">
           <span
-            className="text-[10px] font-semibold text-muted-foreground truncate"
+            className="type-size-micro font-semibold text-muted-foreground truncate"
             title={KIND_LABELS[t.kind] ?? t.kind}
           >
             {KIND_LABELS[t.kind] ?? t.kind}
@@ -181,7 +181,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
       header: 'Objet',
       sort: { kind: 'text', value: (t) => t.subject },
       cell: (t) => (
-        <span className="truncate text-[11px] font-medium text-foreground" title={t.subject}>
+        <span className="truncate type-size-xs font-medium text-foreground" title={t.subject}>
           {t.subject}
         </span>
       ),
@@ -200,7 +200,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
       sort: { kind: 'text', value: (t) => t.status },
       cell: (t) => (
         <span
-          className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+          className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
             STATUS_CLASSES[t.status] ?? STATUS_CLASSES.open
           }`}
         >
@@ -217,7 +217,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
         t.assignee ? (
           <CopyableId id={t.assignee} max={6} />
         ) : (
-          <span className="text-[10px] text-muted-foreground/60">Non assigné</span>
+          <span className="type-size-micro text-muted-foreground/60">Non assigné</span>
         ),
     },
     {
@@ -226,7 +226,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
       width: 110,
       sort: { kind: 'number', value: (t) => new Date(t.createdAt).getTime() },
       cell: (t) => (
-        <span className="tabular-nums text-[11px] text-muted-foreground">
+        <span className="tabular-nums type-size-xs text-muted-foreground">
           {formatDate(new Date(t.createdAt), {
             day: '2-digit',
             month: '2-digit',
@@ -332,7 +332,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
       />
 
       {status && (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <p role="status" className="type-size-xs text-muted-foreground">
           {status}
         </p>
       )}
@@ -368,7 +368,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
             </DrawerHeader>
 
             <DrawerBody className="space-y-4">
-              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 text-[12px]">
+              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 type-size-sm">
                 <dt className="text-muted-foreground">ID Ticket</dt>
                 <dd>
                   <CopyableId id={preview.id} />
@@ -384,7 +384,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
                 <dt className="text-muted-foreground">Statut</dt>
                 <dd>
                   <span
-                    className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+                    className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
                       STATUS_CLASSES[preview.status] ?? STATUS_CLASSES.open
                     }`}
                   >
@@ -403,7 +403,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
                   <>
                     <dt className="text-muted-foreground">Objet lié</dt>
                     <dd>
-                      <span className="text-[10px] uppercase font-semibold text-muted-foreground mr-1">
+                      <span className="type-size-micro uppercase font-semibold text-muted-foreground mr-1">
                         {preview.relatedType}:
                       </span>
                       <CopyableId id={preview.relatedId} />
@@ -427,14 +427,14 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
               {detailError && (
                 <p
                   role="alert"
-                  className="rounded border border-destructive/30 bg-destructive/10 p-2.5 text-[11px] text-destructive-text"
+                  className="rounded border border-destructive/30 bg-destructive/10 p-2.5 type-size-xs text-destructive-text"
                 >
                   {detailError}
                 </p>
               )}
 
               <div className="space-y-2 border-t border-border/60 pt-3">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                <span className="type-size-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Fil de messages
                 </span>
 
@@ -444,14 +444,14 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
                     return (
                       <div
                         key={m.id}
-                        className={`rounded p-2.5 text-[11px] leading-relaxed select-text ${
+                        className={`rounded p-2.5 type-size-xs leading-relaxed select-text ${
                           isUser
                             ? 'bg-muted/40 text-foreground border border-border/70'
                             : 'bg-primary/10 text-primary border border-primary/20 ml-4'
                         }`}
                       >
                         <p className="whitespace-pre-wrap">{m.body}</p>
-                        <p className="mt-1 text-[10px] text-muted-foreground tabular-nums">
+                        <p className="mt-1 type-size-micro text-muted-foreground tabular-nums">
                           {isUser ? 'Utilisateur' : 'Staff'} ·{' '}
                           {new Date(m.createdAt).toLocaleString('fr-FR')}
                         </p>
@@ -459,7 +459,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
                     );
                   })}
                   {(preview.messages ?? []).length === 0 && (
-                    <p className="text-[11px] italic text-muted-foreground">
+                    <p className="type-size-xs italic text-muted-foreground">
                       Aucun message détaillé dans le fil.
                     </p>
                   )}
@@ -468,7 +468,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
 
               {preview.status !== 'closed' ? (
                 <div className="rounded border border-border/80 bg-background p-3 space-y-3">
-                  <span className="text-[11px] font-semibold text-foreground uppercase tracking-wide">
+                  <span className="type-size-xs font-semibold text-foreground uppercase tracking-wide">
                     Traitement du ticket
                   </span>
 
@@ -477,13 +477,13 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
                       placeholder="Note interne staff (audit)…"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      className="h-7 text-[11px]"
+                      className="h-7 type-size-xs"
                     />
                     <Input
                       placeholder="Réponse adressée au demandeur…"
                       value={reply}
                       onChange={(e) => setReply(e.target.value)}
-                      className="h-7 text-[11px]"
+                      className="h-7 type-size-xs"
                     />
                   </div>
 
@@ -515,7 +515,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
                   </div>
                 </div>
               ) : (
-                <div className="rounded border border-border bg-muted/20 p-3 text-[11px] text-muted-foreground flex items-center gap-1.5">
+                <div className="rounded border border-border bg-muted/20 p-3 type-size-xs text-muted-foreground flex items-center gap-1.5">
                   <ShieldCheck className="size-3.5 shrink-0" />
                   <span>Dossier clos. L’utilisateur peut ouvrir un nouveau ticket si besoin.</span>
                 </div>

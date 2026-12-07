@@ -287,11 +287,11 @@ export function AuditLogClient({ entries, mode, filters }: AuditLogClientProps) 
             defaultValue={filters.target}
             placeholder="Cible (identifiant, email)"
           />
-          <label className="text-[11px] text-muted-foreground space-y-1 block">
+          <label className="type-size-xs text-muted-foreground space-y-1 block">
             Depuis
             <Input size="sm" type="date" name="since" defaultValue={filters.since} />
           </label>
-          <label className="text-[11px] text-muted-foreground space-y-1 block">
+          <label className="type-size-xs text-muted-foreground space-y-1 block">
             Jusqu&apos;à
             <Input size="sm" type="date" name="until" defaultValue={filters.until} />
           </label>
@@ -342,7 +342,7 @@ export function AuditLogClient({ entries, mode, filters }: AuditLogClientProps) 
                   <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                     <Icon className="h-3.5 w-3.5" /> {meta?.label ?? entry.action}
                   </span>
-                  <div className="tabular-nums text-[10px] text-muted-foreground">
+                  <div className="tabular-nums type-size-micro text-muted-foreground">
                     {entry.action}
                   </div>
                 </TableCell>
@@ -356,7 +356,7 @@ export function AuditLogClient({ entries, mode, filters }: AuditLogClientProps) 
                 </TableCell>
                 <TableCell className="text-xs">
                   <div className="text-foreground">{entry.targetType}</div>
-                  <div className="tabular-nums text-[10px] text-muted-foreground">
+                  <div className="tabular-nums type-size-micro text-muted-foreground">
                     {entry.targetId ?? '—'}
                   </div>
                 </TableCell>
@@ -365,7 +365,7 @@ export function AuditLogClient({ entries, mode, filters }: AuditLogClientProps) 
                     <div className="italic text-foreground">« {entry.reason} »</div>
                   ) : null}
                   {before || after ? (
-                    <div className="mt-1 text-[11px] text-muted-foreground">
+                    <div className="mt-1 type-size-xs text-muted-foreground">
                       {before ? <span className="line-through">{before}</span> : null}
                       {before && after ? <span> → </span> : null}
                       {after ? <span className="text-foreground">{after}</span> : null}

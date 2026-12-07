@@ -51,7 +51,7 @@ export function ThreadgateBadge({ restriction, className = '' }: ThreadgateBadge
   return (
     <div
       title={config.description}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 shadow-2xs ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full type-size-xs font-semibold bg-primary/10 text-primary border border-primary/20 shadow-2xs ${className}`}
     >
       <Icon className="w-3.5 h-3.5 shrink-0" />
       <span>{config.label}</span>

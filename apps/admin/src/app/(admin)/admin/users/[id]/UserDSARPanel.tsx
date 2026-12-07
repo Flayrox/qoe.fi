@@ -68,13 +68,13 @@ export function UserDSARPanel({ userId, userEmail }: { userId: string; userEmail
           </h2>
         </div>
         {status && (
-          <span className="rounded border border-success/20 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success-text">
+          <span className="rounded border border-success/20 bg-success/10 px-2 py-0.5 type-size-micro font-semibold text-success-text">
             {status}
           </span>
         )}
       </div>
 
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="type-size-xs leading-relaxed text-muted-foreground">
         Gestion des droits des personnes concernées. L’export produit une archive JSON complète
         horodatée et scellée (SHA-256). L’effacement purge l’ensemble des données personnelles,
         ajoute l’adresse au registre d’exclusion email et consigne une preuve cryptographique
@@ -82,11 +82,11 @@ export function UserDSARPanel({ userId, userEmail }: { userId: string; userEmail
       </p>
 
       {receipt ? (
-        <div className="rounded border border-success/30 bg-success/5 p-4 text-[12px] space-y-2">
+        <div className="rounded border border-success/30 bg-success/5 p-4 type-size-sm space-y-2">
           <div className="flex items-center gap-2 font-semibold text-success-text">
             <CheckCircle2 className="h-4 w-4" /> Compte effacé avec succès (Preuve scellée)
           </div>
-          <div className="grid grid-cols-1 gap-1 text-[11px] text-muted-foreground">
+          <div className="grid grid-cols-1 gap-1 type-size-xs text-muted-foreground">
             <div>
               <span className="text-foreground">Reçu :</span>{' '}
               <span className="tabular-nums">{receipt.receiptId}</span>
@@ -139,7 +139,7 @@ export function UserDSARPanel({ userId, userEmail }: { userId: string; userEmail
           </DialogHeader>
 
           <DialogBody className="space-y-3">
-            <div className="rounded border border-destructive/20 bg-destructive/10 p-3 text-[11px] leading-relaxed text-destructive-text">
+            <div className="rounded border border-destructive/20 bg-destructive/10 p-3 type-size-xs leading-relaxed text-destructive-text">
               <p className="font-semibold">Conséquences de l’acte :</p>
               <ul className="mt-1 list-disc pl-4 space-y-0.5">
                 <li>Suppression définitive du compte, profil et métadonnées.</li>
@@ -152,7 +152,7 @@ export function UserDSARPanel({ userId, userEmail }: { userId: string; userEmail
             <div>
               <label
                 htmlFor="user-erasure-reason"
-                className="block text-[11px] font-medium text-foreground mb-1"
+                className="block type-size-xs font-medium text-foreground mb-1"
               >
                 Motif légal d’effacement (obligatoire pour audit)
               </label>

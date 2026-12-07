@@ -164,7 +164,7 @@ export function InAppPlacement({
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-bold text-foreground">{placement.title}</h2>
                 <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${style.badge}`}
+                  className={`type-size-micro font-semibold px-2 py-0.5 rounded-full border ${style.badge}`}
                 >
                   {placement.type.toUpperCase()}
                 </span>

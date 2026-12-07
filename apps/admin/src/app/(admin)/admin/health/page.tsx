@@ -73,13 +73,13 @@ export default async function AdminHealthPage() {
           className="rounded-lg border border-border bg-card p-6 shadow-sm"
           data-testid="health-postgres"
         >
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+          <div className="flex items-center gap-2 type-size-xs uppercase tracking-widest text-muted-foreground">
             <Database className="w-3.5 h-3.5" /> Postgres
           </div>
           <div className="mt-2 text-2xl font-semibold">
             {health?.postgres?.ok ? `${health.postgres.latencyMs} ms` : 'indisponible'}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 type-size-xs text-muted-foreground">
             {health?.postgres?.ok
               ? 'La base répond (aller-retour mesuré).'
               : (health?.postgres?.error ?? 'Sonde de base indisponible.')}
@@ -90,13 +90,13 @@ export default async function AdminHealthPage() {
           className="rounded-lg border border-border bg-card p-6 shadow-sm"
           data-testid="health-migration"
         >
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+          <div className="flex items-center gap-2 type-size-xs uppercase tracking-widest text-muted-foreground">
             <GitBranch className="w-3.5 h-3.5" /> Migration appliquée
           </div>
           <div className="mt-2 text-2xl font-semibold">
             {health?.migration ? `v${health.migration.applied}` : '—'}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 type-size-xs text-muted-foreground">
             {health?.migration?.error
               ? health.migration.error
               : 'Version réellement appliquée sur cette base (table goose).'}
@@ -107,7 +107,7 @@ export default async function AdminHealthPage() {
           className="rounded-lg border border-border bg-card p-6 shadow-sm"
           data-testid="health-mode"
         >
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+          <div className="flex items-center gap-2 type-size-xs uppercase tracking-widest text-muted-foreground">
             {health?.mode === 'enforce' ? (
               <ShieldCheck className="w-3.5 h-3.5" />
             ) : (
@@ -118,7 +118,7 @@ export default async function AdminHealthPage() {
           <div className="mt-2 text-2xl font-semibold" data-testid="health-mode-value">
             {authzMode.label}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">{authzMode.detail}</p>
+          <p className="mt-1 type-size-xs text-muted-foreground">{authzMode.detail}</p>
         </div>
       </div>
 
@@ -126,7 +126,7 @@ export default async function AdminHealthPage() {
         <h2 className="text-sm font-semibold">Décisions des dernières 24 h</h2>
         <div className="grid gap-4 md:grid-cols-3">
           <div className="rounded-lg border border-border bg-card p-6 shadow-sm">
-            <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
+            <div className="type-size-xs uppercase tracking-widest text-muted-foreground">
               Accords
             </div>
             <div className="mt-2 text-3xl font-semibold" data-testid="health-allowed">
@@ -134,7 +134,7 @@ export default async function AdminHealthPage() {
             </div>
           </div>
           <div className="rounded-lg border border-border bg-card p-6 shadow-sm">
-            <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
+            <div className="type-size-xs uppercase tracking-widest text-muted-foreground">
               Refus observés (non appliqués)
             </div>
             <div className="mt-2 text-3xl font-semibold" data-testid="health-denied-observed">
@@ -142,7 +142,7 @@ export default async function AdminHealthPage() {
             </div>
           </div>
           <div className="rounded-lg border border-border bg-card p-6 shadow-sm">
-            <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
+            <div className="type-size-xs uppercase tracking-widest text-muted-foreground">
               Refus appliqués
             </div>
             <div className="mt-2 text-3xl font-semibold" data-testid="health-denied-enforced">
@@ -152,7 +152,7 @@ export default async function AdminHealthPage() {
         </div>
 
         <div
-          className="flex flex-wrap gap-2 text-[11px] text-muted-foreground"
+          className="flex flex-wrap gap-2 type-size-xs text-muted-foreground"
           data-testid="health-recorder"
         >
           <StatusPill tone={(health?.decisions.recorder.dropped ?? 0) > 0 ? 'hot' : 'muted'}>
@@ -188,7 +188,7 @@ export default async function AdminHealthPage() {
             {neverExercised.map((capability) => (
               <span
                 key={capability}
-                className="rounded-full border border-border px-2 py-0.5 tabular-nums text-[10px] text-muted-foreground"
+                className="rounded-full border border-border px-2 py-0.5 tabular-nums type-size-micro text-muted-foreground"
               >
                 {capability}
               </span>

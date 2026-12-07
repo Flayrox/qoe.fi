@@ -375,7 +375,7 @@ export function ColorPicker({
             </span>
           </div>
 
-          <span className="text-[10px] text-muted-foreground uppercase font-mono tracking-wider">
+          <span className="type-size-micro text-muted-foreground uppercase font-mono tracking-wider">
             {normalizedValue ? 'HEX' : 'AUTO'}
           </span>
         </PopoverTrigger>
@@ -512,7 +512,7 @@ export function ColorPicker({
           {/* Presets éditoriaux */}
           {presets && presets.length > 0 && (
             <div className="space-y-1 pt-1 border-t border-border/40">
-              <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+              <span className="type-size-micro font-semibold text-muted-foreground uppercase tracking-wider block">
                 Nuances éditoriales
               </span>
               <div className="grid grid-cols-4 gap-1.5">

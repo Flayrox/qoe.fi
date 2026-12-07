@@ -137,7 +137,7 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
           data-testid="campaign-form"
         >
           <div className="grid gap-3 md:grid-cols-2">
-            <label className="text-[11px] text-muted-foreground space-y-1 block">
+            <label className="type-size-xs text-muted-foreground space-y-1 block">
               Catégorie
               <Select
                 label="Type de campagne"
@@ -151,7 +151,7 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
                 }))}
               />
             </label>
-            <label className="text-[11px] text-muted-foreground space-y-1 block">
+            <label className="type-size-xs text-muted-foreground space-y-1 block">
               Audience
               <Select
                 label="Audience"
@@ -199,7 +199,7 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
             className={inputCls}
             data-testid="campaign-body"
           />
-          <label className="text-[11px] text-muted-foreground space-y-1 block">
+          <label className="type-size-xs text-muted-foreground space-y-1 block">
             Envoi programmé (vide = dès l’approbation)
             <Input
               type="datetime-local"
@@ -246,11 +246,11 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
                     {statusLabels[campaign.status] ?? campaign.status}
                   </StatusPill>
                 </div>
-                <span className="tabular-nums text-[10px] text-muted-foreground">
+                <span className="tabular-nums type-size-micro text-muted-foreground">
                   {campaign.id}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-3 text-[11px] text-muted-foreground">
+              <div className="flex flex-wrap gap-3 type-size-xs text-muted-foreground">
                 {' '}
                 <span>catégorie : {campaign.type}</span>
                 {campaign.featureKey ? <span>feature : {campaign.featureKey}</span> : null}
@@ -275,7 +275,7 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
                       disabled={running}
                       onClick={() => transition(campaign, step.action)}
                       data-testid={`campaign-${step.action}-${campaign.id}`}
-                      className="rounded-lg py-1.5 text-[11px] font-bold justify-normal inline-block"
+                      className="rounded-lg py-1.5 type-size-xs font-bold justify-normal inline-block"
                     >
                       {step.label}
                     </Button>

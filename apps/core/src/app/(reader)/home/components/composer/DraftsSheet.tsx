@@ -80,7 +80,7 @@ export function DraftsSheet({
                   spacing="xs"
                   variant="ghost"
                   onClick={onClearLocalThreadDraft}
-                  className="text-[10px] font-semibold text-muted-foreground hover:text-destructive-text hover:bg-destructive/10 py-1 rounded-[var(--radius-button)] transition-colors cursor-pointer"
+                  className="type-size-micro font-semibold text-muted-foreground hover:text-destructive-text hover:bg-destructive/10 py-1 rounded-[var(--radius-button)] transition-colors cursor-pointer"
                 >
                   {t`Effacer`}
                 </Button>
@@ -89,7 +89,7 @@ export function DraftsSheet({
                   spacing="sm"
                   variant="ghost"
                   onClick={onRestoreLocalThreadDraft}
-                  className="text-[10px] font-bold text-white bg-primary hover:opacity-95 hover:bg-transparent py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
+                  className="type-size-micro font-bold text-white bg-primary hover:opacity-95 hover:bg-transparent py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
                 >
                   {t`Restaurer le fil`}
                 </Button>
@@ -100,7 +100,7 @@ export function DraftsSheet({
           {loadingDrafts ? (
             <div className="flex flex-col items-center justify-center py-20 gap-3">
               <Loader2 className="w-5 h-5 animate-spin text-[var(--qoe-vermillion)]" />
-              <span className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider">
+              <span className="type-size-micro text-[var(--text-tertiary)] uppercase tracking-wider">
                 {t`Chargement des brouillons...`}
               </span>
             </div>
@@ -119,7 +119,7 @@ export function DraftsSheet({
                   className="group border border-[var(--border-default)] rounded-[var(--radius-card)] p-4 bg-[var(--surface-1)] hover:bg-[var(--surface-2)] transition-all duration-300 flex flex-col justify-between gap-3 relative"
                 >
                   <div className="space-y-1 pr-8">
-                    <p className="text-[13px] text-[var(--text-primary)] font-serif leading-relaxed line-clamp-3 whitespace-pre-wrap">
+                    <p className="type-size-md text-[var(--text-primary)] font-serif leading-relaxed line-clamp-3 whitespace-pre-wrap">
                       {draft.content}
                     </p>
 
@@ -158,7 +158,7 @@ export function DraftsSheet({
                       spacing="sm"
                       variant="ghost"
                       onClick={() => onLoadDraft(draft)}
-                      className="text-[10px] font-bold text-[var(--qoe-vermillion)] hover:text-[#d63d20] hover:bg-transparent bg-[var(--qoe-vermillion-08)] py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
+                      className="type-size-micro font-bold text-[var(--qoe-vermillion)] hover:text-[#d63d20] hover:bg-transparent bg-[var(--qoe-vermillion-08)] py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
                     >
                       {t`Charger`}
                     </Button>

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T12:55:00.863Z",
+  "generatedAt": "2026-12-07T13:06:12.572Z",
   "total": 464,
   "signals": {
     "primitivesNeverImported": 0,
@@ -2920,7 +2920,7 @@
         {
           "name": "ArticleReaderDrawer",
           "path": "apps/core/src/components/social/ArticleReaderDrawer.tsx",
-          "lines": 270,
+          "lines": 272,
           "source": "core",
           "usages": null
         },

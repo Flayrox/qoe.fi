@@ -51,9 +51,9 @@ export function HeaderClient() {
                 className="w-3.5! h-3.5! shrink-0 text-muted-foreground/70"
                 strokeWidth={1.5}
               />
-              <span className="text-[13px] font-normal">{t`Rechercher...`}</span>
+              <span className="type-size-md font-normal">{t`Rechercher...`}</span>
             </div>
-            <div className="flex items-center gap-0.5 border border-border/30 bg-background/60 text-[10px] px-1.5 py-0.5 rounded font-medium text-muted-foreground select-none">
+            <div className="flex items-center gap-0.5 border border-border/30 bg-background/60 type-size-micro px-1.5 py-0.5 rounded font-medium text-muted-foreground select-none">
               <Command className="w-2.5! h-2.5! shrink-0" strokeWidth={1.5} />
               <span>K</span>
             </div>

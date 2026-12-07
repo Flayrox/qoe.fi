@@ -173,7 +173,7 @@ export function MediaAssetPickerDialog({
                         />
                       </span>
                       <span className="block px-2 py-1.5">
-                        <span className="block truncate text-[10px] text-muted-foreground">
+                        <span className="block truncate type-size-micro text-muted-foreground">
                           {meta || asset.mimeType}
                         </span>
                       </span>

@@ -17,7 +17,7 @@ function HourBar({ hour, visits, max }: { hour: number; visits: number; max: num
 
   return (
     <div className="flex items-center gap-2">
-      <span className="w-8 shrink-0 text-right text-[10px] text-muted-foreground font-sans tabular-nums font-medium">
+      <span className="w-8 shrink-0 text-right type-size-micro text-muted-foreground font-sans tabular-nums font-medium">
         {label}
       </span>
       <div className="flex-1 h-3 rounded-md bg-muted/40 overflow-hidden">
@@ -29,7 +29,7 @@ function HourBar({ hour, visits, max }: { hour: number; visits: number; max: num
           title={`${label} — ${visits} visites`}
         />
       </div>
-      <span className="w-8 shrink-0 text-left text-[10px] text-muted-foreground font-sans tabular-nums font-medium">
+      <span className="w-8 shrink-0 text-left type-size-micro text-muted-foreground font-sans tabular-nums font-medium">
         {visits > 0 ? visits : ''}
       </span>
     </div>
@@ -127,7 +127,7 @@ export function ReturningAndHeatmapBlock({ insights }: ReturningAndHeatmapBlockP
               </div>
             </div>
 
-            <p className="flex items-start gap-2 text-[11px] text-muted-foreground/70 leading-relaxed">
+            <p className="flex items-start gap-2 type-size-xs text-muted-foreground/70 leading-relaxed">
               <Info className="h-3.5 w-3.5 shrink-0 stroke-[1.5] mt-0.5" />
               {t`Un visiteur est « nouveau » si c'est sa première session jamais enregistrée ; « récurrent » s'il revient après une visite antérieure (identifiant anonyme persistant, sans cookie traceur).`}
             </p>

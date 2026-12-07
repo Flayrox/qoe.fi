@@ -963,7 +963,7 @@ function ArticleAnnotatorViewInner({
                     : undefined
                 }
               />
-              <p className="text-[11px] text-muted-foreground/60 pt-1">
+              <p className="type-size-xs text-muted-foreground/60 pt-1">
                 {t`Gratuit · 1-clic · Sans spam · Désabonnement facile`}
               </p>
             </div>

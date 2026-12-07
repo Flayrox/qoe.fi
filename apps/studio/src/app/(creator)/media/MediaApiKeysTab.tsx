@@ -294,7 +294,7 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
           <p className="text-xs font-medium text-foreground">
             {t`Aucune clé API active pour ce média.`}
           </p>
-          <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
+          <p className="type-size-xs text-muted-foreground max-w-sm mx-auto">
             {t`Générez une première clé API pour connecter vos scripts d'import ou vos intégrations automatisées.`}
           </p>
         </div>
@@ -332,7 +332,7 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
                       </Tooltip>
                     </div>
                     <div className="mt-1 flex items-center gap-1.5">
-                      <code className="bg-muted/60 text-muted-foreground px-2 py-0.5 rounded font-sans font-medium text-[11px] border border-border/50">
+                      <code className="bg-muted/60 text-muted-foreground px-2 py-0.5 rounded font-sans font-medium type-size-xs border border-border/50">
                         {key.keyPrefix}
                         {t`••••••••••••••••`}
                       </code>
@@ -356,14 +356,14 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
                       })}
                     </div>
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-[11px]">
+                  <TableCell className="text-muted-foreground type-size-xs">
                     <span className="font-medium text-foreground">
                       {key.createdByName || key.createdByUsername || t`Membre`}
                     </span>
                   </TableCell>
                   <TableCell>
                     {key.lastUsedAt ? (
-                      <span className="flex items-center gap-1.5 text-foreground font-medium text-[11px]">
+                      <span className="flex items-center gap-1.5 text-foreground font-medium type-size-xs">
                         <span
                           className={cn(
                             'w-1.5 h-1.5 rounded-full',
@@ -378,13 +378,13 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
                         })}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground text-[11px] flex items-center gap-1">
+                      <span className="text-muted-foreground type-size-xs flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40" />
                         {t`Jamais utilisée`}
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-[11px]">
+                  <TableCell className="text-muted-foreground type-size-xs">
                     {formatDate(new Date(key.createdAt), {
                       day: 'numeric',
                       month: 'short',
@@ -509,7 +509,7 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
                           className="mt-0.5 pointer-events-none"
                         />
                         <div className="space-y-0.5">
-                          <span className="mr-2 font-mono text-[10px] font-semibold tracking-wider text-foreground uppercase">
+                          <span className="mr-2 font-mono type-size-micro font-semibold tracking-wider text-foreground uppercase">
                             {scope}
                           </span>
                           <span className="block text-xs text-muted-foreground">{meta.desc()}</span>
@@ -649,7 +649,7 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <span className="font-bold">{t`Stockage sécurisé`}</span>
-                  <p className="leading-relaxed text-[11px]">
+                  <p className="leading-relaxed type-size-xs">
                     {t`Gardez cette clé confidentielle dans vos variables d'environnement serveur. Ne l'exposez jamais dans du code client JavaScript ou sur un dépôt public.`}
                   </p>
                 </div>

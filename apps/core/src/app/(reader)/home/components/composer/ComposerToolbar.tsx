@@ -127,7 +127,7 @@ export function ComposerToolbar({
                 variant="ghost"
                 iconSize="xs"
                 className={cn(
-                  ' py-1 rounded-full border transition-all cursor-pointer flex items-center text-[11px] font-semibold hover:bg-transparent',
+                  ' py-1 rounded-full border transition-all cursor-pointer flex items-center type-size-xs font-semibold hover:bg-transparent',
                   replyRestriction !== 'everyone'
                     ? 'bg-primary/10 border-primary/40 text-primary'
                     : 'border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -148,7 +148,7 @@ export function ComposerToolbar({
             align="start"
             className="w-56 p-1.5 space-y-0.5 bg-popover border border-border rounded-xl shadow-xl z-[150]"
           >
-            <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+            <div className="px-2 py-1 type-size-micro font-bold text-muted-foreground uppercase tracking-wider">
               {t`Qui peut répondre ?`}
             </div>
             <Button
@@ -160,7 +160,7 @@ export function ComposerToolbar({
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px] transition-colors flex items-center cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal type-size-sm transition-colors flex items-center cursor-pointer hover:bg-transparent',
                 replyRestriction === 'everyone'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -178,7 +178,7 @@ export function ComposerToolbar({
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px] transition-colors flex items-center cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal type-size-sm transition-colors flex items-center cursor-pointer hover:bg-transparent',
                 replyRestriction === 'subscribers'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -196,7 +196,7 @@ export function ComposerToolbar({
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px] transition-colors flex items-center cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal type-size-sm transition-colors flex items-center cursor-pointer hover:bg-transparent',
                 replyRestriction === 'following'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -214,7 +214,7 @@ export function ComposerToolbar({
                 onShowReplyRestrictionDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px] transition-colors flex items-center cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal type-size-sm transition-colors flex items-center cursor-pointer hover:bg-transparent',
                 replyRestriction === 'mentioned'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -235,7 +235,7 @@ export function ComposerToolbar({
                 variant="ghost"
                 iconSize="xs"
                 className={cn(
-                  ' py-1 rounded-full border transition-all cursor-pointer flex items-center text-[11px] font-semibold hover:bg-transparent',
+                  ' py-1 rounded-full border transition-all cursor-pointer flex items-center type-size-xs font-semibold hover:bg-transparent',
                   visibility !== 'public'
                     ? 'bg-primary/10 border-primary/40 text-primary'
                     : 'border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -259,7 +259,7 @@ export function ComposerToolbar({
                 onShowVisibilityDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px] transition-colors cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal type-size-sm transition-colors cursor-pointer hover:bg-transparent',
                 visibility === 'public'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -276,7 +276,7 @@ export function ComposerToolbar({
                 onShowVisibilityDropdownChange(false);
               }}
               className={cn(
-                'w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px] transition-colors cursor-pointer hover:bg-transparent',
+                'w-full text-left justify-start py-1.5 rounded-lg font-normal type-size-sm transition-colors cursor-pointer hover:bg-transparent',
                 visibility === 'followers'
                   ? 'bg-accent text-accent-foreground font-semibold'
                   : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -423,7 +423,7 @@ export function ComposerToolbar({
                     onScheduledDateChange(undefined);
                     onShowScheduleDropdownChange(false);
                   }}
-                  className="py-1.5 border border-border rounded-lg text-[10px] font-semibold hover:bg-muted text-muted-foreground"
+                  className="py-1.5 border border-border rounded-lg type-size-micro font-semibold hover:bg-muted text-muted-foreground"
                 >
                   {t`Réinitialiser`}
                 </Button>
@@ -432,7 +432,7 @@ export function ComposerToolbar({
                   spacing="md"
                   variant="ghost"
                   onClick={() => onShowScheduleDropdownChange(false)}
-                  className="py-1.5 bg-primary text-primary-foreground rounded-lg text-[10px] font-bold hover:bg-transparent"
+                  className="py-1.5 bg-primary text-primary-foreground rounded-lg type-size-micro font-bold hover:bg-transparent"
                 >
                   {t`Valider`}
                 </Button>
@@ -482,7 +482,7 @@ export function ComposerToolbar({
                   placeholder={t`Motif (ex: Spoilers, Sensible)`}
                   value={triggerWarning}
                   onChange={(e) => onTriggerWarningChange(e.target.value)}
-                  className="w-full bg-muted/40 border border-border rounded-lg py-1.5 text-[12px] text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-primary mt-1.5"
+                  className="w-full bg-muted/40 border border-border rounded-lg py-1.5 type-size-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-primary mt-1.5"
                 />
               )}
             </PopoverContent>
@@ -495,7 +495,7 @@ export function ComposerToolbar({
               {charsRemaining <= 30 && (
                 <span
                   className={cn(
-                    'text-[10px] font-mono font-bold transition-colors',
+                    'type-size-micro font-mono font-bold transition-colors',
                     isOverLimit ? 'text-destructive-text' : 'text-highlight'
                   )}
                 >
@@ -554,7 +554,7 @@ export function ComposerToolbar({
                   size="auto"
                   spacing="sm"
                   variant="ghost"
-                  className="py-1.5 border border-border/60 rounded-xl text-[12px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 cursor-pointer outline-none transition-colors"
+                  className="py-1.5 border border-border/60 rounded-xl type-size-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 cursor-pointer outline-none transition-colors"
                 >
                   {t`Brouillons`}
                 </Button>
@@ -573,7 +573,7 @@ export function ComposerToolbar({
                   onShowDraftPopoverChange(false);
                   onSaveDraft(e);
                 }}
-                className="w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px] transition-colors hover:bg-muted/60 text-foreground disabled:pointer-events-none cursor-pointer"
+                className="w-full text-left justify-start py-1.5 rounded-lg font-normal type-size-sm transition-colors hover:bg-muted/60 text-foreground disabled:pointer-events-none cursor-pointer"
               >
                 {t`Enregistrer le brouillon de fil`}
               </Button>
@@ -585,7 +585,7 @@ export function ComposerToolbar({
                   onShowDraftPopoverChange(false);
                   onOpenDrafts();
                 }}
-                className="w-full text-left justify-start py-1.5 rounded-lg font-normal text-[12px] transition-colors hover:bg-muted/60 text-foreground cursor-pointer"
+                className="w-full text-left justify-start py-1.5 rounded-lg font-normal type-size-sm transition-colors hover:bg-muted/60 text-foreground cursor-pointer"
               >
                 {t`Voir tous les brouillons`}
               </Button>
@@ -597,7 +597,7 @@ export function ComposerToolbar({
             type="submit"
             variant="ghost"
             disabled={!isPublishable || isSubmitting || isOverLimit}
-            className="bg-primary text-primary-foreground hover:opacity-95 hover:bg-primary disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground transition-all duration-150 px-4 py-2 rounded-xl text-[12px] font-bold flex items-center gap-1.5 cursor-pointer outline-none shadow-sm shrink-0 active:scale-[0.98]"
+            className="bg-primary text-primary-foreground hover:opacity-95 hover:bg-primary disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground transition-all duration-150 px-4 py-2 rounded-xl type-size-sm font-bold flex items-center gap-1.5 cursor-pointer outline-none shadow-sm shrink-0 active:scale-[0.98]"
           >
             {isSubmitting ? (
               <>

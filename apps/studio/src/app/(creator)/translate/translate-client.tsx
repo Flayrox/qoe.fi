@@ -144,7 +144,7 @@ export function TranslateClient({ articles }: { articles: TranslatableArticle[] 
           <div className="mt-3 whitespace-pre-wrap rounded-xl bg-muted/40 p-4 text-sm leading-relaxed text-foreground">
             {result}
           </div>
-          <p className="mt-3 text-[11px] text-muted-foreground">
+          <p className="mt-3 type-size-xs text-muted-foreground">
             {t`Traduction générée par IA : relisez-la avant publication. Les versions localisées publiées arrivent au prochain lot.`}
           </p>
         </section>

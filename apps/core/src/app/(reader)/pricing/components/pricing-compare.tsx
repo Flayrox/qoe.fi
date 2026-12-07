@@ -118,7 +118,7 @@ export function PricingCompare({ supportUrl }: { supportUrl: string }) {
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {t`Lecteur Gratuit`}
               </span>
-              <span className="text-[10px] font-semibold text-success-text bg-success/10 px-2 py-0.5 rounded-full border border-success/20">
+              <span className="type-size-micro font-semibold text-success-text bg-success/10 px-2 py-0.5 rounded-full border border-success/20">
                 {t`Actif`}
               </span>
             </div>
@@ -144,7 +144,7 @@ export function PricingCompare({ supportUrl }: { supportUrl: string }) {
 
         {/* Plus */}
         <div className="rounded-2xl border-2 border-primary/60 bg-gradient-to-br from-card via-card to-primary/5 p-6 relative shadow-md flex flex-col justify-between">
-          <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground shadow-xs flex items-center gap-1">
+          <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-0.5 type-size-micro font-bold uppercase tracking-wide text-primary-foreground shadow-xs flex items-center gap-1">
             <Sparkles className="w-3 h-3" />
             {t`Soutien Lecteur`}
           </span>
@@ -154,7 +154,7 @@ export function PricingCompare({ supportUrl }: { supportUrl: string }) {
               <span className="text-xs font-bold uppercase tracking-wider text-primary">
                 {t`Qoefi Plus`}
               </span>
-              <span className="text-[10px] font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
+              <span className="type-size-micro font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
                 {isCheckoutEnabled ? t`Disponible` : t`Lancement prochain`}
               </span>
             </div>
@@ -183,7 +183,7 @@ export function PricingCompare({ supportUrl }: { supportUrl: string }) {
                   <Sparkles className="w-3.5 h-3.5" />
                   {t`Demander un accès anticipé`}
                 </a>
-                <p className="text-[11px] text-muted-foreground text-center">
+                <p className="type-size-xs text-muted-foreground text-center">
                   {t`Le paiement par carte sera déployé avec Stripe. Pour tester en avant-première, écrivez-nous !`}
                 </p>
               </>
@@ -199,7 +199,7 @@ export function PricingCompare({ supportUrl }: { supportUrl: string }) {
           {/* ⚠️ L'espace reste dans une CHAÎNE : Prettier replie {' '} en espace
               inline, et le SSR perd cet espace après <strong> (mismatch
               d'hydratation React #418, vécu le 13/11 sur cette page). */}
-          <p className="text-muted-foreground text-[11px] mt-0.5">
+          <p className="text-muted-foreground type-size-xs mt-0.5">
             {t`L'abonnement `}
             <strong>{t`Pro`}</strong>
             {t` dans Studio inclut l'intégralité des avantages Plus sans aucun surcoût. Un seul abonnement pour tout l'écosystème.`}
@@ -218,10 +218,10 @@ export function PricingCompare({ supportUrl }: { supportUrl: string }) {
         <div className="grid grid-cols-[1fr_auto] gap-4 px-6 py-3 bg-muted/30 items-center border-b border-border/40">
           <span className="text-xs font-bold text-foreground">{t`Fonctionnalités`}</span>
           <div className="flex items-center gap-6">
-            <span className="text-[10px] font-bold uppercase text-muted-foreground w-16 text-center">
+            <span className="type-size-micro font-bold uppercase text-muted-foreground w-16 text-center">
               {t`Gratuit`}
             </span>
-            <span className="text-[10px] font-bold uppercase text-primary w-16 text-center">
+            <span className="type-size-micro font-bold uppercase text-primary w-16 text-center">
               {t`Plus`}
             </span>
           </div>
@@ -249,7 +249,7 @@ export function PricingCompare({ supportUrl }: { supportUrl: string }) {
                   </span>
                 )}
               </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">{row.hint}</p>
+              <p className="type-size-xs text-muted-foreground mt-0.5">{row.hint}</p>
             </div>
 
             <div className="flex items-center gap-6">
@@ -277,7 +277,7 @@ export function PricingCompare({ supportUrl }: { supportUrl: string }) {
       </div>
 
       {/* ─── Mention d'engagement ─── */}
-      <p className="text-[11px] text-muted-foreground leading-relaxed text-center">
+      <p className="type-size-xs text-muted-foreground leading-relaxed text-center">
         {t`Notre engagement : ce qui permet d'apprendre, de lire et de partager le savoir restera toujours accessible et gratuit. Les abonnements soutiennent le développement de fonctionnalités d'exception et les coûts variables de serveurs.`}
       </p>
     </div>

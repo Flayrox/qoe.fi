@@ -93,18 +93,18 @@ export function CommandPalette({ capabilities, dossiers = [] }: CommandPalettePr
             <Command.Input
               autoFocus
               placeholder="Chercher un dossier, une action, un écran…"
-              className="h-11 w-full bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
+              className="h-11 w-full bg-transparent type-size-md outline-none placeholder:text-muted-foreground"
             />
           </div>
           <Command.List className="max-h-[420px] overflow-y-auto p-1.5">
-            <Command.Empty className="py-6 text-center text-[12px] text-muted-foreground">
+            <Command.Empty className="py-6 text-center type-size-sm text-muted-foreground">
               Rien ne correspond.
             </Command.Empty>
 
             {actions.length > 0 && (
               <Command.Group
                 heading="Actions"
-                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground"
+                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:type-size-micro [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground"
               >
                 {actions.map((action) => (
                   <Command.Item
@@ -112,7 +112,7 @@ export function CommandPalette({ capabilities, dossiers = [] }: CommandPalettePr
                     value={`${action.label} ${action.keywords} ${action.href}`}
                     onSelect={() => go(action.href)}
                     data-testid={`admin-command-action-${action.id}`}
-                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground aria-selected:bg-muted aria-selected:text-foreground"
+                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 type-size-md text-muted-foreground aria-selected:bg-muted aria-selected:text-foreground"
                   >
                     <Zap className="size-3.5 shrink-0" aria-hidden />
                     <span className="truncate">{action.label}</span>
@@ -124,7 +124,7 @@ export function CommandPalette({ capabilities, dossiers = [] }: CommandPalettePr
             {dossiers.length > 0 && (
               <Command.Group
                 heading="Dossiers"
-                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground"
+                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:type-size-micro [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground"
               >
                 {dossiers.map((dossier) => (
                   <Command.Item
@@ -132,10 +132,10 @@ export function CommandPalette({ capabilities, dossiers = [] }: CommandPalettePr
                     value={`${dossier.title} ${dossier.queue} ${dossier.id} ${dossier.status}`}
                     onSelect={() => go(dossier.href)}
                     data-testid={`admin-command-dossier-${dossier.id}`}
-                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground aria-selected:bg-muted aria-selected:text-foreground"
+                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 type-size-md text-muted-foreground aria-selected:bg-muted aria-selected:text-foreground"
                   >
                     <span className="min-w-0 flex-1 truncate">{dossier.title}</span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
+                    <span className="shrink-0 type-size-micro text-muted-foreground">
                       {SLA_LABELS[dossier.slaState] ?? dossier.status}
                     </span>
                     <CopyableId id={dossier.id} max={6} label="Copier l’identifiant du dossier" />
@@ -146,7 +146,7 @@ export function CommandPalette({ capabilities, dossiers = [] }: CommandPalettePr
 
             <Command.Group
               heading="Écrans"
-              className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground"
+              className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:type-size-micro [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground"
             >
               {screens.map((item) => (
                 <Command.Item
@@ -156,8 +156,8 @@ export function CommandPalette({ capabilities, dossiers = [] }: CommandPalettePr
                   data-testid={`admin-command-${item.href.replace(/\//g, '-')}`}
                   className="flex cursor-pointer flex-col gap-0.5 rounded-md px-2 py-1.5 text-muted-foreground aria-selected:bg-muted aria-selected:text-foreground"
                 >
-                  <span className="text-[13px] font-medium">{item.label}</span>
-                  <span className="text-[11px] opacity-70">
+                  <span className="type-size-md font-medium">{item.label}</span>
+                  <span className="type-size-xs opacity-70">
                     {ADMIN_DOMAIN_LABELS[ADMIN_CAPABILITY_DOMAINS[item.capability]]} —{' '}
                     {item.description}
                   </span>

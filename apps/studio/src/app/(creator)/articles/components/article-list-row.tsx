@@ -135,7 +135,7 @@ export function ArticleListRow({
                 variant="soft"
                 tone="success"
                 size="sm"
-                className="shrink-0 gap-1 text-[10px]"
+                className="shrink-0 gap-1 type-size-micro"
                 title={t`Publication automatique programmée`}
               >
                 <Icon name="calendar-clock" size="xs" />
@@ -145,7 +145,12 @@ export function ArticleListRow({
                 )}
               </Badge>
             ) : article.status === 'SUBMITTED' ? (
-              <Badge variant="soft" tone="brand" size="sm" className="shrink-0 gap-1 text-[10px]">
+              <Badge
+                variant="soft"
+                tone="brand"
+                size="sm"
+                className="shrink-0 gap-1 type-size-micro"
+              >
                 <Icon name="clock" size="xs" />
                 {article.published ? t`En revue (modifications)` : t`En revue`}
               </Badge>
@@ -160,7 +165,7 @@ export function ArticleListRow({
                     variant="soft"
                     tone="brand"
                     size="sm"
-                    className="shrink-0 gap-1 text-[10px]"
+                    className="shrink-0 gap-1 type-size-micro"
                     title={t`Brouillon avec des modifications non publiées`}
                   >
                     <Icon name="git-compare" size="xs" />
@@ -174,7 +179,7 @@ export function ArticleListRow({
           )}
           {article.publisher?.type === 'MEDIA' && (
             <span
-              className="inline-flex shrink-0 items-center gap-1 rounded-control border border-border/50 bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+              className="inline-flex shrink-0 items-center gap-1 rounded-control border border-border/50 bg-muted/40 px-1.5 py-0.5 type-size-micro font-medium text-muted-foreground"
               title={article.publisher.name}
             >
               <Icon name="building" size="xs" className="text-primary" />
@@ -183,7 +188,7 @@ export function ArticleListRow({
           )}
           {article.isAuthorSovereignCopy && article.originPublisher && (
             <span
-              className="inline-flex shrink-0 items-center gap-1 rounded-control border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+              className="inline-flex shrink-0 items-center gap-1 rounded-control border border-primary/25 bg-primary/10 px-1.5 py-0.5 type-size-micro font-medium text-primary"
               title={t`Exemplaire personnel issu de ${article.originPublisher.name}`}
             >
               <Icon name="shield-check" size="xs" />
@@ -193,7 +198,7 @@ export function ArticleListRow({
             </span>
           )}
           {article.canEdit === false && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-control border border-muted bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-control border border-muted bg-muted/60 px-1.5 py-0.5 type-size-micro font-medium text-muted-foreground">
               {t`Lecture seule`}
             </span>
           )}
@@ -201,7 +206,7 @@ export function ArticleListRow({
             <a
               href={`/articles/${article.sovereignCopyId}`}
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex shrink-0 items-center gap-1 rounded-control border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/20"
+              className="inline-flex shrink-0 items-center gap-1 rounded-control border border-primary/30 bg-primary/10 px-1.5 py-0.5 type-size-micro font-medium text-primary hover:bg-primary/20"
               title={t`Ouvrir votre exemplaire personnel de cet essai`}
             >
               <Icon name="git-fork" size="xs" />
@@ -217,7 +222,7 @@ export function ArticleListRow({
                 event.stopPropagation();
                 setRecoverModalOpen(true);
               }}
-              className="h-5 gap-1 border-highlight/30 bg-highlight/10 px-1.5 text-[10px] font-medium text-highlight hover:bg-highlight/20"
+              className="h-5 gap-1 border-highlight/30 bg-highlight/10 px-1.5 type-size-micro font-medium text-highlight hover:bg-highlight/20"
               title={t`Créer ou importer un exemplaire personnel éditable.`}
             >
               <Icon name="git-fork" size="xs" />
@@ -227,7 +232,7 @@ export function ArticleListRow({
           {pinned && <Icon name="pin" size="xs" className="shrink-0 text-primary" />}
         </div>
 
-        <div className="mt-0.5 flex items-center gap-2 font-sans text-[11px] text-muted-foreground">
+        <div className="mt-0.5 flex items-center gap-2 font-sans type-size-xs text-muted-foreground">
           {columns.category && (
             <span
               className={cn(

@@ -103,7 +103,7 @@ function ToolbarButton({ active, onClick, icon, label, shortcut, disabled }: Too
         {shortcut && (
           <kbd
             data-slot="kbd"
-            className="border border-background/25 bg-background/15 px-1 py-px text-[10px] leading-4 text-background/90"
+            className="border border-background/25 bg-background/15 px-1 py-px type-size-micro leading-4 text-background/90"
           >
             {shortcut}
           </kbd>
@@ -450,10 +450,10 @@ export function EditorToolbar({
                 className="mr-1 flex h-8 max-w-[190px] items-center gap-1.5 rounded-[10px] border border-border/60 bg-muted/40 pr-1 pl-2"
               >
                 <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
-                <span className="shrink-0 text-[10px] font-medium tabular-nums text-foreground">
+                <span className="shrink-0 type-size-micro font-medium tabular-nums text-foreground">
                   {uploadProgress.current}/{uploadProgress.total}
                 </span>
-                <span className="min-w-0 truncate text-[10px] text-muted-foreground">
+                <span className="min-w-0 truncate type-size-micro text-muted-foreground">
                   {uploadProgress.fileName}
                 </span>
                 {onCancelUpload ? (

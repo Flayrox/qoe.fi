@@ -416,7 +416,7 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
             <SlidersHorizontal className="size-4 text-primary" />
             <div>
               <DrawerTitle className="text-sm font-bold">{t`Paramètres de l'article`}</DrawerTitle>
-              <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
+              <div className="flex items-center gap-2 type-size-xs text-muted-foreground mt-0.5">
                 <span
                   className={cn(
                     'w-1.5 h-1.5 rounded-full',
@@ -461,7 +461,7 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
 
             {articleId && hasTransferTarget && (
               <div className="space-y-1.5">
-                <p className="text-[11px] text-muted-foreground">
+                <p className="type-size-xs text-muted-foreground">
                   {t`Transférer cet article vers une autre publication en 1 clic :`}
                 </p>
                 <div className="grid grid-cols-1 gap-1.5">
@@ -484,19 +484,19 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
                             <UserRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                           )}
                           <span className="truncate">{ws.name}</span>
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="type-size-micro text-muted-foreground">
                             {ws.type === 'MEDIA' ? t`Média` : t`Personnel`}
                           </span>
                         </span>
                         {current ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold">
+                          <span className="inline-flex items-center gap-1 type-size-micro font-semibold">
                             <Check className="h-3 w-3" />
                             {t`Actuel`}
                           </span>
                         ) : isTransferring ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-primary">
+                          <span className="inline-flex items-center gap-1 type-size-xs text-primary">
                             <ArrowRightLeft className="h-3 w-3" />
                             {t`Transférer`}
                           </span>
@@ -585,7 +585,7 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
                   const fullUrl = `https://${subdomain ? `${subdomain}.qoe.fi` : 'qoe.fi'}${articlePath}/${slug || ''}`;
                   void handleCopySlug(fullUrl);
                 }}
-                className="h-auto px-1.5 py-0.5 text-[11px]"
+                className="h-auto px-1.5 py-0.5 type-size-xs"
               >
                 {slugCopied ? (
                   <>
@@ -618,7 +618,7 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
             {slugCopyError && (
               <p
                 role="alert"
-                className="rounded-control border border-destructive/30 bg-destructive/10 p-2.5 text-[11px] text-destructive-text"
+                className="rounded-control border border-destructive/30 bg-destructive/10 p-2.5 type-size-xs text-destructive-text"
               >
                 {slugCopyError}
               </p>
@@ -655,12 +655,12 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
               <p className="text-sm font-medium text-primary line-clamp-1">
                 {seoTitle.trim() || autoSeoTitle || t`Titre de l'article`}
               </p>
-              <p className="text-[11px] text-muted-foreground line-clamp-2 leading-snug">
+              <p className="type-size-xs text-muted-foreground line-clamp-2 leading-snug">
                 {seoDescription.trim() ||
                   autoSeoDescription ||
                   t`Description générée depuis le début de l'article.`}
               </p>
-              <p className="text-[10px] text-muted-foreground/70 truncate">
+              <p className="type-size-micro text-muted-foreground/70 truncate">
                 {`${subdomain ? `${subdomain}.qoe.fi` : 'qoe.fi'}${articlePath}/${slug || 'mon-titre-article'}`}
               </p>
             </div>
@@ -670,7 +670,7 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
               tone="brand"
               size="xs"
               onClick={() => setSeoAdvancedOpen((value) => !value)}
-              className="h-auto px-0 py-0.5 text-[11px] hover:bg-transparent hover:underline"
+              className="h-auto px-0 py-0.5 type-size-xs hover:bg-transparent hover:underline"
             >
               {seoAdvancedOpen ? t`Masquer la configuration avancée` : t`Personnaliser le SEO`}
             </Button>
@@ -763,7 +763,7 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
               <SectionTitle icon={<RotateCcw className="h-3.5 w-3.5 text-destructive-text" />}>
                 {t`Modifications non publiées`}
               </SectionTitle>
-              <p className="text-[10px] text-muted-foreground leading-relaxed">
+              <p className="type-size-micro text-muted-foreground leading-relaxed">
                 {t`Abandonner le brouillon réinitialise l'éditeur à la version actuellement visible par vos lecteurs.`}
               </p>
               <Button variant="outline" tone="danger" size="sm" onClick={onDiscardDraft}>
@@ -778,7 +778,7 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
               <SectionTitle icon={<Trash2 className="h-3.5 w-3.5 text-destructive-text" />}>
                 {t`Zone sensible`}
               </SectionTitle>
-              <p className="text-[10px] text-muted-foreground leading-relaxed">
+              <p className="type-size-micro text-muted-foreground leading-relaxed">
                 {t`Dépublier retire immédiatement l'article du site public. Le contenu est conservé en brouillon.`}
               </p>
               <Button variant="outline" tone="danger" size="sm" onClick={onUnpublish}>

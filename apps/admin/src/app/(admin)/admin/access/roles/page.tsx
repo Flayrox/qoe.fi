@@ -38,12 +38,12 @@ export default async function AdminAccessRolesPage() {
             <span className="text-muted-foreground/60">·</span>
             <Link
               href="/admin/access"
-              className="text-[12px] font-medium text-muted-foreground hover:text-foreground hover:underline"
+              className="type-size-sm font-medium text-muted-foreground hover:text-foreground hover:underline"
             >
               Attributions du personnel
             </Link>
           </div>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="type-size-sm text-muted-foreground">
             Cartographie rôle × capacité et simulateur d’habilitation · audit des attributions
             actives.
           </p>

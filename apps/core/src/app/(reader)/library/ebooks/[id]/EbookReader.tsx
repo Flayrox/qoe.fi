@@ -66,7 +66,7 @@ function Snippet({ hit }: { hit: EbookSearchHit }) {
   const match = hit.snippet.slice(hit.matchStart, hit.matchStart + hit.matchLength);
   const after = hit.snippet.slice(hit.matchStart + hit.matchLength);
   return (
-    <span className="text-[11px] text-muted-foreground leading-snug">
+    <span className="type-size-xs text-muted-foreground leading-snug">
       {before}
       <mark className="bg-primary/20 text-foreground rounded px-0.5">{match}</mark>
       {after}
@@ -369,7 +369,7 @@ function EbookReaderInner({
             </div>
           </div>
           <div className="flex items-center gap-2.5 shrink-0 mt-1">
-            <span className="text-[10px] font-medium text-muted-foreground flex items-center gap-1">
+            <span className="type-size-micro font-medium text-muted-foreground flex items-center gap-1">
               {state === 'saving' && (
                 <>
                   <Loader2 className="w-3 h-3 animate-spin" /> {t`Enregistrement…`}
@@ -457,7 +457,7 @@ function EbookReaderInner({
               >
                 <StickyNote className="w-4! h-4!" />
                 {chapterNotes.length > 0 && (
-                  <span className="text-[10px] font-semibold">{chapterNotes.length}</span>
+                  <span className="type-size-micro font-semibold">{chapterNotes.length}</span>
                 )}
               </Button>
             </Tooltip>
@@ -508,7 +508,7 @@ function EbookReaderInner({
                         hit.chapterIndex === index && 'bg-muted/30 justify-normal '
                       )}
                     >
-                      <span className="block text-[10px] font-semibold text-primary mb-0.5">
+                      <span className="block type-size-micro font-semibold text-primary mb-0.5">
                         {hit.chapterTitle}
                       </span>
                       <Snippet hit={hit} />
@@ -601,7 +601,7 @@ function EbookReaderInner({
           className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-lg w-[calc(100%-2rem)]"
         >
           <div className="rounded-2xl border border-border/60 bg-card shadow-lg px-3 py-2 flex items-center gap-3">
-            <p className="text-[11px] italic text-muted-foreground line-clamp-2 flex-1">
+            <p className="type-size-xs italic text-muted-foreground line-clamp-2 flex-1">
               « {selection} »
             </p>
             <Button
@@ -614,7 +614,7 @@ function EbookReaderInner({
                 setNotesOpen(true);
                 setSelection(null);
               }}
-              className="shrink-0 items-center rounded-xl py-1.5 text-[11px] font-semibold justify-normal"
+              className="shrink-0 items-center rounded-xl py-1.5 type-size-xs font-semibold justify-normal"
             >
               <StickyNote className="w-3.5! h-3.5!" />
               <span>{t`Noter ce passage`}</span>

@@ -95,7 +95,7 @@ export function RolesMatrixSimulator({ roles, capabilities }: RolesMatrixSimulat
             placeholder="Simuler : rechercher une capacité…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-7 text-[11px]"
+            className="h-7 type-size-xs"
           />
         </div>
       </div>
@@ -106,10 +106,10 @@ export function RolesMatrixSimulator({ roles, capabilities }: RolesMatrixSimulat
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Shield className="size-4 text-primary" />
-              <span className="text-[12px] font-semibold text-foreground">
+              <span className="type-size-sm font-semibold text-foreground">
                 Simulateur : « Qui peut {inspectedCapability.label.toLowerCase()} ? »
               </span>
-              <span className="text-[11px] text-muted-foreground tabular-nums">
+              <span className="type-size-xs text-muted-foreground tabular-nums">
                 ({inspectedCapability.key})
               </span>
             </div>
@@ -127,20 +127,20 @@ export function RolesMatrixSimulator({ roles, capabilities }: RolesMatrixSimulat
             {authorizedRoles.map((role) => (
               <div
                 key={role.key}
-                className="flex items-center justify-between rounded border border-success/30 bg-success/10 px-2.5 py-1.5 text-[11px]"
+                className="flex items-center justify-between rounded border border-success/30 bg-success/10 px-2.5 py-1.5 type-size-xs"
               >
                 <div>
                   <span className="font-semibold text-success-text">{role.label}</span>
-                  <p className="text-[10px] text-muted-foreground">{role.key}</p>
+                  <p className="type-size-micro text-muted-foreground">{role.key}</p>
                 </div>
-                <span className="inline-flex items-center gap-1 text-[10px] tabular-nums text-muted-foreground font-medium">
+                <span className="inline-flex items-center gap-1 type-size-micro tabular-nums text-muted-foreground font-medium">
                   <Users className="size-3" />
                   {role.holders} actif{role.holders > 1 ? 's' : ''}
                 </span>
               </div>
             ))}
             {authorizedRoles.length === 0 && (
-              <p className="text-[11px] italic text-muted-foreground">
+              <p className="type-size-xs italic text-muted-foreground">
                 Aucun rôle ne détient cette capacité (verrouillée par défaut).
               </p>
             )}
@@ -153,11 +153,11 @@ export function RolesMatrixSimulator({ roles, capabilities }: RolesMatrixSimulat
         {roles.map((role) => (
           <span
             key={role.key}
-            className="inline-flex items-center gap-1.5 rounded border border-border bg-background px-2 py-0.5 text-[11px]"
+            className="inline-flex items-center gap-1.5 rounded border border-border bg-background px-2 py-0.5 type-size-xs"
             title={role.description}
           >
             <span className="font-medium text-foreground">{role.label}</span>
-            <span className="inline-flex items-center gap-0.5 tabular-nums text-muted-foreground text-[10px]">
+            <span className="inline-flex items-center gap-0.5 tabular-nums text-muted-foreground type-size-micro">
               <Users className="size-3" /> {role.holders}
             </span>
           </span>
@@ -201,12 +201,12 @@ export function RolesMatrixSimulator({ roles, capabilities }: RolesMatrixSimulat
                       title="Cliquer pour simuler les accès à cette capacité"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-medium text-foreground text-[11px]">
+                        <span className="font-medium text-foreground type-size-xs">
                           {capability.label}
                         </span>
                         <ArrowRight className="size-3 text-muted-foreground/40" />
                       </div>
-                      <span className="tabular-nums text-[10px] text-muted-foreground">
+                      <span className="tabular-nums type-size-micro text-muted-foreground">
                         {capability.key}
                       </span>
                     </div>
@@ -221,14 +221,14 @@ export function RolesMatrixSimulator({ roles, capabilities }: RolesMatrixSimulat
                       >
                         {has ? (
                           <span
-                            className="inline-flex size-4 items-center justify-center rounded-full bg-success/15 text-success-text text-[10px] font-bold"
+                            className="inline-flex size-4 items-center justify-center rounded-full bg-success/15 text-success-text type-size-micro font-bold"
                             aria-label="détenue"
                           >
                             <Check className="size-2.5" />
                           </span>
                         ) : (
                           <span
-                            className="text-muted-foreground/30 text-[10px]"
+                            className="text-muted-foreground/30 type-size-micro"
                             aria-label="absente"
                           >
                             —

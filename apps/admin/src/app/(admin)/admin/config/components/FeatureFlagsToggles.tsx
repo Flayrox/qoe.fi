@@ -191,7 +191,7 @@ export function FeatureFlagsToggles({ initialFlags }: { initialFlags: FeatureFla
                   </span>
                   <span
                     className={cn(
-                      'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shrink-0',
+                      'rounded-full px-2 py-0.5 type-size-micro font-bold uppercase tracking-wider shrink-0',
                       flag.is_enabled
                         ? 'bg-success/15 text-success-text'
                         : 'bg-muted text-muted-foreground'
@@ -208,10 +208,10 @@ export function FeatureFlagsToggles({ initialFlags }: { initialFlags: FeatureFla
 
               <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] uppercase font-bold text-muted-foreground">
+                  <span className="type-size-micro uppercase font-bold text-muted-foreground">
                     Rôle :
                   </span>
-                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                  <span className="type-size-xs tabular-nums text-muted-foreground">
                     {flag.target_roles?.join(', ') || 'all'}
                   </span>
                 </div>

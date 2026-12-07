@@ -45,7 +45,7 @@ export function HiddenParentNotice({ reason, className }: HiddenParentNoticeProp
         </span>
       </Button>
       {expanded && (
-        <p className="pt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="pt-1.5 type-size-xs leading-relaxed text-muted-foreground">
           {blocked
             ? t`Le contenu de ce compte reste masqué, dans les deux sens, pour préserver le blocage.`
             : t`Le contenu d'origine a été supprimé ou n'est plus visible.`}

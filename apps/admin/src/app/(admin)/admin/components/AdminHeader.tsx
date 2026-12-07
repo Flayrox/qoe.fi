@@ -53,7 +53,7 @@ export function AdminHeader({ user, roles = [], environment = 'production' }: Ad
     >
       <nav
         aria-label="Fil d’Ariane"
-        className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground"
+        className="flex min-w-0 items-center gap-1.5 type-size-sm text-muted-foreground"
       >
         <Link href="/admin" className="shrink-0 transition-colors hover:text-foreground">
           Console
@@ -81,7 +81,7 @@ export function AdminHeader({ user, roles = [], environment = 'production' }: Ad
           aria-label="Ouvrir la palette de commandes"
           aria-haspopup="dialog"
           data-testid="admin-open-command-palette"
-          className="h-7 gap-1.5 px-2 text-[11px] font-normal text-muted-foreground"
+          className="h-7 gap-1.5 px-2 type-size-xs font-normal text-muted-foreground"
         >
           <Icon name="search" size="sm" aria-hidden />
           <span className="hidden sm:inline">Rechercher</span>
@@ -91,7 +91,7 @@ export function AdminHeader({ user, roles = [], environment = 'production' }: Ad
         </Button>
 
         <span
-          className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${
+          className={`rounded-full border px-2 py-0.5 type-size-micro font-medium uppercase tracking-wide ${
             environment === 'production'
               ? 'border-border bg-muted text-muted-foreground'
               : 'border-highlight/40 bg-highlight/10 text-highlight'
@@ -112,13 +112,13 @@ export function AdminHeader({ user, roles = [], environment = 'production' }: Ad
             {roles.slice(0, 2).map((role) => (
               <span
                 key={role}
-                className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                className="rounded-full bg-muted px-2 py-0.5 type-size-micro font-medium text-muted-foreground"
               >
                 {role}
               </span>
             ))}
             {roles.length > 2 && (
-              <span className="text-[10px] font-medium text-muted-foreground">
+              <span className="type-size-micro font-medium text-muted-foreground">
                 +{roles.length - 2}
               </span>
             )}

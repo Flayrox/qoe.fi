@@ -119,7 +119,7 @@ export function DeveloperRequestForm({ rejected = false }: { rejected?: boolean 
                       <span className="block truncate text-xs font-semibold text-foreground">
                         {preset.title}
                       </span>
-                      <span className="block truncate text-[11px] text-muted-foreground">
+                      <span className="block truncate type-size-xs text-muted-foreground">
                         {preset.subtitle}
                       </span>
                     </span>
@@ -166,7 +166,7 @@ export function DeveloperRequestForm({ rejected = false }: { rejected?: boolean 
           </StudioField>
 
           <div className="flex flex-col gap-2 border-t border-border/50 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="type-size-xs leading-relaxed text-muted-foreground">
               {t`La demande est examinée sous 24 h ouvrées.`}
             </p>
             <Button

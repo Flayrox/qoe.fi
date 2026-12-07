@@ -269,7 +269,7 @@ export function MinimalCraftShell({
                   title="Retour à l'accueil"
                 >
                   <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
-                  <span className="hidden md:inline text-[11px] font-medium">Accueil</span>
+                  <span className="hidden md:inline type-size-xs font-medium">Accueil</span>
                 </a>
               )}
             </div>
@@ -400,7 +400,7 @@ export function MinimalCraftShell({
                         target={isExt ? '_blank' : undefined}
                         rel={isExt ? 'noopener noreferrer' : undefined}
                         className={cn(
-                          'text-xs sm:text-[13px] font-medium tracking-tight transition-colors shrink-0',
+                          'text-xs sm:type-size-md font-medium tracking-tight transition-colors shrink-0',
                           isActive
                             ? 'text-foreground font-semibold underline underline-offset-4 decoration-2 decoration-[var(--tenant-accent)]'
                             : 'text-muted-foreground hover:text-foreground'
@@ -419,7 +419,7 @@ export function MinimalCraftShell({
                         onClick={() => setActiveDropdownCatId(isDropdownOpen ? null : item.id)}
                         aria-expanded={isDropdownOpen}
                         className={cn(
-                          'select-none gap-1 text-xs font-medium tracking-tight sm:text-[13px]',
+                          'select-none gap-1 text-xs font-medium tracking-tight sm:type-size-md',
                           isActive
                             ? 'text-foreground font-semibold underline underline-offset-4 decoration-2 decoration-[var(--tenant-accent)]'
                             : isDropdownOpen
@@ -468,7 +468,7 @@ export function MinimalCraftShell({
                                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'
                                 )}
                               >
-                                <span className="opacity-40 font-sans text-[10px]">↳</span>
+                                <span className="opacity-40 font-sans type-size-micro">↳</span>
                                 <span>{sub.label}</span>
                               </a>
                             ))}
@@ -502,7 +502,7 @@ export function MinimalCraftShell({
                 <div className="border-b border-border/30 pb-4">
                   <nav
                     aria-label="Fil d’Ariane"
-                    className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground flex-wrap"
+                    className="flex items-center gap-1.5 type-size-xs font-medium tracking-wide text-muted-foreground flex-wrap"
                   >
                     <a href="/" className="hover:text-foreground transition-colors">
                       Accueil
@@ -539,7 +539,7 @@ export function MinimalCraftShell({
                         </p>
                       )}
                     </div>
-                    <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground shrink-0">
+                    <span className="type-size-xs font-medium uppercase tracking-wider text-muted-foreground shrink-0">
                       {articles.length} article{articles.length > 1 ? 's' : ''}
                     </span>
                   </div>

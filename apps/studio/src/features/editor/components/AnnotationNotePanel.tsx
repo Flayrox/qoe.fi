@@ -67,7 +67,7 @@ export function AnnotationNotePanel({
               </div>
               <div className="min-w-0">
                 <h4 className="text-xs font-bold text-foreground">{t`Note d'auteur`}</h4>
-                <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
+                <p className="mt-0.5 type-size-micro leading-snug text-muted-foreground">
                   {t`Visible par les lecteurs en marge`}
                 </p>
               </div>
@@ -102,7 +102,7 @@ export function AnnotationNotePanel({
                   variant="ghost"
                   onClick={() => setQuoteExpanded((value) => !value)}
                   aria-expanded={quoteExpanded}
-                  className="min-h-6 gap-1 px-1 text-[10px] font-medium text-muted-foreground justify-normal py-0"
+                  className="min-h-6 gap-1 px-1 type-size-micro font-medium text-muted-foreground justify-normal py-0"
                 >
                   {quoteExpanded ? (
                     <ChevronUp className="size-3!" />
@@ -132,7 +132,7 @@ export function AnnotationNotePanel({
               aria-label={t`Note d'auteur`}
               className="min-h-24 w-full resize-none rounded-xl border border-border/60 bg-background p-3 font-sans text-xs leading-relaxed text-foreground transition-all placeholder:text-muted-foreground/40 focus:border-highlight/60 focus:ring-1 focus:ring-highlight/30 focus:outline-none"
             />
-            <div className="mt-1.5 flex items-center justify-between gap-3 text-[10px] text-muted-foreground/70">
+            <div className="mt-1.5 flex items-center justify-between gap-3 type-size-micro text-muted-foreground/70">
               <span>{t`${MOD} + Entrée pour enregistrer`}</span>
               <span className="tabular-nums">{note.length} car.</span>
             </div>
@@ -159,7 +159,7 @@ export function AnnotationNotePanel({
                 </Button>
               </div>
             ) : (
-              <span className="text-[10px] text-muted-foreground/60">
+              <span className="type-size-micro text-muted-foreground/60">
                 {t`Ajoutez une note pour ce passage`}
               </span>
             )}

@@ -269,7 +269,7 @@ export function ArticleDiffModal({
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     {t`Version publiée (en ligne)`}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="type-size-micro text-muted-foreground">
                     {stats.deletions > 0 && (
                       <span className="text-destructive-text font-medium">
                         -{stats.deletions} {t`mots supprimés`}
@@ -277,7 +277,7 @@ export function ArticleDiffModal({
                     )}
                   </span>
                 </div>
-                <div className="whitespace-pre-wrap text-foreground/80 leading-relaxed font-sans text-[13px]">
+                <div className="whitespace-pre-wrap text-foreground/80 leading-relaxed font-sans type-size-md">
                   {diffResult.map((part: Change, index: number) => {
                     if (part.added) return null;
                     if (part.removed) {
@@ -301,7 +301,7 @@ export function ArticleDiffModal({
                   <span className="text-xs font-semibold text-primary uppercase tracking-wider">
                     {t`Brouillon proposé`}
                   </span>
-                  <span className="text-[10px]">
+                  <span className="type-size-micro">
                     {stats.additions > 0 && (
                       <span className="text-success-text font-medium">
                         +{stats.additions} {t`mots ajoutés`}
@@ -309,7 +309,7 @@ export function ArticleDiffModal({
                     )}
                   </span>
                 </div>
-                <div className="whitespace-pre-wrap text-foreground leading-relaxed font-sans text-[13px]">
+                <div className="whitespace-pre-wrap text-foreground leading-relaxed font-sans type-size-md">
                   {diffResult.map((part: Change, index: number) => {
                     if (part.removed) return null;
                     if (part.added) {
@@ -330,7 +330,7 @@ export function ArticleDiffModal({
           ) : (
             /* Unified Mode */
             <div className="mx-auto max-w-3xl rounded-xl border border-border/40 bg-card p-5">
-              <div className="whitespace-pre-wrap text-foreground leading-relaxed font-sans text-[13px]">
+              <div className="whitespace-pre-wrap text-foreground leading-relaxed font-sans type-size-md">
                 {diffResult.map((part: Change, index: number) => {
                   if (part.added) {
                     return (

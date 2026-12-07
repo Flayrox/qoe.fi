@@ -170,7 +170,7 @@ export function FeatureInterstitial({
             <FeatureIcon className="w-4 h-4" />
           </span>
           <DialogHeader className="flex-1">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 type-size-micro font-mono uppercase tracking-wider text-muted-foreground">
               <StatusIcon className="w-3 h-3" aria-hidden="true" />
               {localize(statusCopy.label, locale)}
               <span aria-hidden="true" className="text-border">
@@ -200,7 +200,7 @@ export function FeatureInterstitial({
             ))}
           </ul>
 
-          <p className="flex items-start gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="flex items-start gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2.5 type-size-xs leading-relaxed text-muted-foreground">
             <Clock className="mt-0.5 w-3.5 h-3.5 shrink-0 opacity-70" aria-hidden="true" />
             <span>{localize(copy.availability, locale)}</span>
           </p>
@@ -209,7 +209,7 @@ export function FeatureInterstitial({
         {/* Pied : une action principale, une sortie discrète. */}
         <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 px-5 pb-5 pt-1">
           {failed && (
-            <p className="text-[11px] text-destructive-text sm:mr-auto" role="status">
+            <p className="type-size-xs text-destructive-text sm:mr-auto" role="status">
               {localize(
                 {
                   fr: 'Enregistrement impossible. Réessayez dans un instant.',
@@ -266,7 +266,7 @@ export function FeatureInterstitial({
         </div>
 
         {copy.ctaHint && isNotify && !isNotified && (
-          <p className="px-5 pb-4 -mt-2 text-[10px] text-muted-foreground/80">
+          <p className="px-5 pb-4 -mt-2 type-size-micro text-muted-foreground/80">
             {localize(copy.ctaHint, locale)}
           </p>
         )}

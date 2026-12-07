@@ -154,7 +154,7 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
             <ShieldCheck className="w-4 h-4 text-primary" />
           </div>
           <div className="text-2xl font-bold">{current?.activeGrants ?? 0}</div>
-          <div className="text-[11px] text-muted-foreground">habilitations actives</div>
+          <div className="type-size-xs text-muted-foreground">habilitations actives</div>
         </div>
 
         <div className="p-4 rounded-lg border border-border bg-card/50 space-y-1">
@@ -167,12 +167,12 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
           <div className="text-2xl font-bold flex items-center gap-2">
             <span>{current?.expiringSoon ?? 0}</span>
             {(current?.expiringSoon ?? 0) > 0 && (
-              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-highlight/15 text-highlight border border-highlight/30">
+              <span className="type-size-micro font-semibold px-1.5 py-0.5 rounded-full bg-highlight/15 text-highlight border border-highlight/30">
                 Action requise
               </span>
             )}
           </div>
-          <div className="text-[11px] text-muted-foreground">à renouveler bientôt</div>
+          <div className="type-size-xs text-muted-foreground">à renouveler bientôt</div>
         </div>
 
         <div className="p-4 rounded-lg border border-border bg-card/50 space-y-1">
@@ -183,7 +183,7 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
           <div className="text-2xl font-bold text-muted-foreground">
             {current?.expiredGrants ?? 0}
           </div>
-          <div className="text-[11px] text-muted-foreground">gelés à la lecture</div>
+          <div className="type-size-xs text-muted-foreground">gelés à la lecture</div>
         </div>
 
         <div className="p-4 rounded-lg border border-border bg-card/50 space-y-1">
@@ -192,7 +192,7 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
             <Users className="w-4 h-4 text-primary" />
           </div>
           <div className="text-2xl font-bold">{current?.totalStaff ?? 0}</div>
-          <div className="text-[11px] text-muted-foreground">personnes habilitées</div>
+          <div className="type-size-xs text-muted-foreground">personnes habilitées</div>
         </div>
       </div>
 
@@ -254,11 +254,11 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-primary" />
                     <span className="font-bold">{rev.period}</span>
-                    <span className="text-muted-foreground text-[11px]">
+                    <span className="text-muted-foreground type-size-xs">
                       scellé le {fmtDate(rev.createdAt)}
                     </span>
                   </div>
-                  <div className="flex items-center gap-4 text-muted-foreground text-[11px]">
+                  <div className="flex items-center gap-4 text-muted-foreground type-size-xs">
                     <span>{rev.report.activeGrants} actifs</span>
                     <span>{rev.report.expiringSoon} imminents</span>
                     <span>{rev.report.expiredGrants} échus</span>

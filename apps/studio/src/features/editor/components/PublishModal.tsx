@@ -283,7 +283,7 @@ export function PublishModal({
               </div>
             </RadioGroup>
             {isAuthorSovereignCopy && (
-              <p className="text-[11px] text-muted-foreground rounded-lg border border-border/50 bg-muted/30 px-3 py-2">
+              <p className="type-size-xs text-muted-foreground rounded-lg border border-border/50 bg-muted/30 px-3 py-2">
                 {originPublisherName
                   ? t`Cet essai souverain provient de « ${originPublisherName} ». « Web uniquement » est pré-sélectionné par défaut afin d'éviter un doublon newsletter aux lecteurs qui suivent le média.`
                   : t`Cet essai souverain provient d'un média. « Web uniquement » est pré-sélectionné par défaut pour éviter un doublon newsletter.`}
@@ -311,7 +311,7 @@ export function PublishModal({
               <div className="pt-2 border-t border-border/40 flex items-center justify-between">
                 <div>
                   <span className="text-xs font-semibold text-foreground">{t`Mise à jour majeure (PRO)`}</span>
-                  <p className="text-[11px] text-muted-foreground">{t`Renvoie une version mise à jour précédée de [Mise à jour]. Limité à 1 envoi.`}</p>
+                  <p className="type-size-xs text-muted-foreground">{t`Renvoie une version mise à jour précédée de [Mise à jour]. Limité à 1 envoi.`}</p>
                 </div>
                 <Button
                   size="xs"
@@ -514,7 +514,7 @@ export function PublishModal({
                         </span>
                       </div>
                       {emailPreviewText.trim() && (
-                        <div className="text-muted-foreground text-[11px] truncate">
+                        <div className="text-muted-foreground type-size-xs truncate">
                           {t`Aperçu :`}{' '}
                           <span className="text-muted-foreground">{emailPreviewText.trim()}</span>
                         </div>
@@ -532,7 +532,7 @@ export function PublishModal({
                       {isPremium && (
                         <div className="p-3 bg-muted/60 border border-border/50 rounded-lg text-center">
                           <p className="text-xs font-semibold text-foreground">{t`Contenu réservé aux abonnés payants`}</p>
-                          <span className="inline-block mt-2 px-3 py-1 rounded-md text-[11px] font-semibold bg-foreground text-background">
+                          <span className="inline-block mt-2 px-3 py-1 rounded-md type-size-xs font-semibold bg-foreground text-background">
                             {t`Découvrir l'offre Premium →`}
                           </span>
                         </div>
@@ -561,7 +561,7 @@ export function PublishModal({
             {warnings.map((warning) => (
               <p
                 key={warning}
-                className="flex items-start gap-2 text-[11px] font-sans text-foreground/80"
+                className="flex items-start gap-2 type-size-xs font-sans text-foreground/80"
               >
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-highlight mt-0.5" />
                 <span>{warning}</span>

@@ -72,7 +72,7 @@ export function RecommendedSection({ authorName, recommendations }: RecommendedS
     <section className="w-full my-16 border-t border-border/60 pt-10">
       <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
         <div className="mb-6">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="type-size-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
             {t`Recommandations`}
           </p>
           <h3 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight">
@@ -116,7 +116,7 @@ export function RecommendedSection({ authorName, recommendations }: RecommendedS
                   </Link>
 
                   {pub.authorName && (
-                    <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                    <p className="type-size-xs text-muted-foreground mt-0.5 truncate">
                       {t`par ${pub.authorName}`}
                     </p>
                   )}
@@ -127,7 +127,7 @@ export function RecommendedSection({ authorName, recommendations }: RecommendedS
                     </p>
                   )}
 
-                  <div className="mt-1.5 flex items-center gap-3 text-[11px] text-muted-foreground">
+                  <div className="mt-1.5 flex items-center gap-3 type-size-xs text-muted-foreground">
                     {pub.articlesCount > 0 && <span>{t`${pub.articlesCount} écrits`}</span>}
                     <Button
                       variant="ghost"
@@ -136,7 +136,7 @@ export function RecommendedSection({ authorName, recommendations }: RecommendedS
                         if (!isSubscribed) setEmailModalPub(pub);
                       }}
                       disabled={isSubscribed || isLoading}
-                      className="h-auto px-0 py-0 text-[11px] font-medium text-foreground underline underline-offset-4 decoration-border hover:bg-transparent hover:decoration-foreground"
+                      className="h-auto px-0 py-0 type-size-xs font-medium text-foreground underline underline-offset-4 decoration-border hover:bg-transparent hover:decoration-foreground"
                     >
                       {isSubscribed ? (
                         <>

@@ -106,7 +106,7 @@ export function ArticleSummary({ articleId }: { articleId: string }) {
       </Button>
       {open && !loading && summary && (
         <div className="mt-2 space-y-1.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-primary flex items-center gap-1">
+          <p className="type-size-micro font-bold uppercase tracking-wider text-primary flex items-center gap-1">
             <Sparkles className="w-3 h-3" />
             {t`Résumé IA — lire l'article ci-dessous`}
           </p>

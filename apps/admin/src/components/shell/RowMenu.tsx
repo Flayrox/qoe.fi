@@ -133,7 +133,7 @@ function ActionList({
           )}
           <span className="flex-1 truncate text-left">{item.label}</span>
           {item.shortcut && (
-            <span className="shrink-0 text-[10px] text-muted-foreground">{item.shortcut}</span>
+            <span className="shrink-0 type-size-micro text-muted-foreground">{item.shortcut}</span>
           )}
         </Button>
       ))}

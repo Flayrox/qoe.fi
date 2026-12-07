@@ -496,7 +496,7 @@ export function ProfileView({
                   nameClassName="text-xl sm:text-2xl font-bold leading-none"
                 />
                 {isPrivate && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 type-size-micro font-medium text-muted-foreground">
                     <Lock className="h-3 w-3" />
                     {t`Compte privé`}
                   </span>
@@ -506,7 +506,7 @@ export function ProfileView({
                 @{user.username || user.subdomain}
               </p>
               {user.pronouns && (
-                <p className="text-[11px] text-muted-foreground/80 italic">{user.pronouns}</p>
+                <p className="type-size-xs text-muted-foreground/80 italic">{user.pronouns}</p>
               )}
             </div>
 
@@ -566,7 +566,7 @@ export function ProfileView({
                     href={s.url.startsWith('http') ? s.url : `https://${s.url}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full type-size-xs font-medium bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                   >
                     <ExternalLink className="size-3" />
                     <span className="capitalize">{s.platform}</span>

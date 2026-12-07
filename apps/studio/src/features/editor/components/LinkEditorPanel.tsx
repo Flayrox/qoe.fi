@@ -96,7 +96,7 @@ export function LinkEditorPanel({
           </div>
           <div>
             <h4 className="text-xs font-bold text-foreground">{t`Lien`}</h4>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="type-size-micro text-muted-foreground">
               {t`Laissez vide ou retirez le lien existant`}
             </p>
           </div>
@@ -132,7 +132,7 @@ export function LinkEditorPanel({
 
       {resolveArticleUrl ? (
         <div className="space-y-1.5 border-t border-border/30 pt-2">
-          <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+          <p className="type-size-micro font-semibold tracking-wide text-muted-foreground uppercase">
             {t`Lien vers un de mes articles`}
           </p>
           <InputGroup size="sm" left={<Search className="size-3.5 text-muted-foreground" />}>
@@ -146,12 +146,12 @@ export function LinkEditorPanel({
             />
           </InputGroup>
           {searching ? (
-            <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <p className="flex items-center gap-1.5 type-size-micro text-muted-foreground">
               <Loader2 className="size-3 animate-spin" aria-hidden />
               {t`Recherche…`}
             </p>
           ) : searchError ? (
-            <p className="text-[10px] text-destructive-text">{searchError}</p>
+            <p className="type-size-micro text-destructive-text">{searchError}</p>
           ) : internalResults.length > 0 ? (
             <ul className="max-h-36 space-y-0.5 overflow-y-auto">
               {internalResults.map((hit) => (
@@ -165,7 +165,7 @@ export function LinkEditorPanel({
                       setInternalQuery('');
                       setInternalResults([]);
                     }}
-                    className="w-full items-start gap-1.5 rounded-md px-1.5 py-1 text-left text-[11px] text-foreground hover:bg-muted/60 justify-normal"
+                    className="w-full items-start gap-1.5 rounded-md px-1.5 py-1 text-left type-size-xs text-foreground hover:bg-muted/60 justify-normal"
                   >
                     <FileText className="mt-0.5 size-3! shrink-0 text-primary" aria-hidden />
                     <span className="line-clamp-2">{hit.title}</span>
@@ -174,7 +174,7 @@ export function LinkEditorPanel({
               ))}
             </ul>
           ) : internalQuery.trim().length >= 2 ? (
-            <p className="text-[10px] text-muted-foreground">{t`Aucun article trouvé.`}</p>
+            <p className="type-size-micro text-muted-foreground">{t`Aucun article trouvé.`}</p>
           ) : null}
         </div>
       ) : null}
@@ -192,7 +192,7 @@ export function LinkEditorPanel({
             {t`Retirer`}
           </Button>
         ) : (
-          <span className="text-[10px] text-muted-foreground/70">{t`${MOD}K`}</span>
+          <span className="type-size-micro text-muted-foreground/70">{t`${MOD}K`}</span>
         )}
 
         <div className="flex items-center gap-2">

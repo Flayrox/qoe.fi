@@ -150,7 +150,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
       sort: { kind: 'text', value: (a) => `${a.subjectType}:${a.subjectId}` },
       cell: (a) => (
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="text-[10px] uppercase font-semibold text-muted-foreground">
+          <span className="type-size-micro uppercase font-semibold text-muted-foreground">
             {a.subjectType}
           </span>
           <CopyableId id={a.subjectId} max={6} />
@@ -171,7 +171,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
       sort: { kind: 'text', value: (a) => a.status },
       cell: (a) => (
         <span
-          className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+          className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
             STATUS_CLASSES[a.status] ?? STATUS_CLASSES.open
           }`}
         >
@@ -187,14 +187,14 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
       cell: (a) =>
         a.outcome ? (
           <span
-            className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+            className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
               OUTCOME_CLASSES[a.outcome] ?? ''
             }`}
           >
             {OUTCOME_LABELS[a.outcome] ?? a.outcome}
           </span>
         ) : (
-          <span className="text-[10px] text-muted-foreground/60">—</span>
+          <span className="type-size-micro text-muted-foreground/60">—</span>
         ),
     },
     {
@@ -206,7 +206,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
         a.decidedBy ? (
           <CopyableId id={a.decidedBy} max={6} />
         ) : (
-          <span className="text-[10px] text-muted-foreground/60">—</span>
+          <span className="type-size-micro text-muted-foreground/60">—</span>
         ),
     },
     {
@@ -215,7 +215,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
       width: 110,
       sort: { kind: 'number', value: (a) => new Date(a.createdAt).getTime() },
       cell: (a) => (
-        <span className="tabular-nums text-[11px] text-muted-foreground">
+        <span className="tabular-nums type-size-xs text-muted-foreground">
           {formatDate(new Date(a.createdAt), {
             day: '2-digit',
             month: '2-digit',
@@ -316,7 +316,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
       />
 
       {status && (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <p role="status" className="type-size-xs text-muted-foreground">
           {status}
         </p>
       )}
@@ -352,7 +352,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
             </DrawerHeader>
 
             <DrawerBody className="space-y-4">
-              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 text-[12px]">
+              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 type-size-sm">
                 <dt className="text-muted-foreground">ID Recours</dt>
                 <dd>
                   <CopyableId id={preview.id} />
@@ -372,7 +372,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
                 <dt className="text-muted-foreground">Statut</dt>
                 <dd>
                   <span
-                    className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+                    className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
                       STATUS_CLASSES[preview.status] ?? STATUS_CLASSES.open
                     }`}
                   >
@@ -400,14 +400,14 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
               {detailError && (
                 <p
                   role="alert"
-                  className="rounded border border-destructive/30 bg-destructive/10 p-2.5 text-[11px] text-destructive-text"
+                  className="rounded border border-destructive/30 bg-destructive/10 p-2.5 type-size-xs text-destructive-text"
                 >
                   {detailError}
                 </p>
               )}
 
               <div className="space-y-2 border-t border-border/60 pt-3">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                <span className="type-size-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Échanges contradictoires
                 </span>
 
@@ -417,14 +417,14 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
                     return (
                       <div
                         key={m.id}
-                        className={`rounded p-2.5 text-[11px] leading-relaxed select-text ${
+                        className={`rounded p-2.5 type-size-xs leading-relaxed select-text ${
                           isUser
                             ? 'bg-muted/40 text-foreground border border-border/70'
                             : 'bg-primary/10 text-primary border border-primary/20 ml-4'
                         }`}
                       >
                         <p className="whitespace-pre-wrap">{m.body}</p>
-                        <p className="mt-1 text-[10px] text-muted-foreground tabular-nums">
+                        <p className="mt-1 type-size-micro text-muted-foreground tabular-nums">
                           {isUser ? 'Utilisateur' : 'Staff'} ·{' '}
                           {new Date(m.createdAt).toLocaleString('fr-FR')}
                         </p>
@@ -432,7 +432,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
                     );
                   })}
                   {(preview.messages ?? []).length === 0 && (
-                    <p className="text-[11px] italic text-muted-foreground">
+                    <p className="type-size-xs italic text-muted-foreground">
                       Aucun message détaillé joint au recours.
                     </p>
                   )}
@@ -441,7 +441,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
 
               {preview.status !== 'decided' ? (
                 <div className="rounded border border-border/80 bg-background p-3 space-y-3">
-                  <span className="text-[11px] font-semibold text-foreground uppercase tracking-wide">
+                  <span className="type-size-xs font-semibold text-foreground uppercase tracking-wide">
                     Trancher le recours
                   </span>
 
@@ -450,13 +450,13 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
                       placeholder="Note interne (audit, non visible)…"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      className="h-7 text-[11px]"
+                      className="h-7 type-size-xs"
                     />
                     <Input
                       placeholder="Réponse notifiée à l’utilisateur…"
                       value={reply}
                       onChange={(e) => setReply(e.target.value)}
-                      className="h-7 text-[11px]"
+                      className="h-7 type-size-xs"
                     />
                   </div>
 
@@ -498,7 +498,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
                   </div>
                 </div>
               ) : (
-                <div className="rounded border border-border bg-muted/20 p-3 text-[11px] text-muted-foreground flex items-center gap-1.5">
+                <div className="rounded border border-border bg-muted/20 p-3 type-size-xs text-muted-foreground flex items-center gap-1.5">
                   <ShieldCheck className="size-3.5 shrink-0" />
                   <span>
                     Dossier clos — pour rouvrir, l’utilisateur doit déposer un nouveau recours.

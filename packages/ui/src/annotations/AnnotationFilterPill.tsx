@@ -81,7 +81,7 @@ export function AnnotationFilterPill({
         <span
           className={cn(
             'pl-2.5 pr-1 font-medium tracking-tight text-muted-foreground/80 select-none',
-            isSm ? 'text-[11px]' : 'text-xs'
+            isSm ? 'type-size-xs' : 'text-xs'
           )}
         >
           {t`Annotations`}

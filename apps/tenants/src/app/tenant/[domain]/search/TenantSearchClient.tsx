@@ -221,7 +221,7 @@ export function TenantSearchClient({
                       </span>
                     )}
                     <span>·</span>
-                    <span className="uppercase font-semibold tracking-wider text-[10px]">
+                    <span className="uppercase font-semibold tracking-wider type-size-micro">
                       {art.isPremium ? t`Payant` : t`Gratuit`}
                     </span>
                   </div>

@@ -120,7 +120,7 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
               className={inputCls}
             />
             <div className="grid gap-2 md:grid-cols-2">
-              <label className="text-[11px] text-muted-foreground space-y-1 block">
+              <label className="type-size-xs text-muted-foreground space-y-1 block">
                 Début (vide = maintenant)
                 <Input
                   type="datetime-local"
@@ -129,7 +129,7 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
                   className={inputCls}
                 />
               </label>
-              <label className="text-[11px] text-muted-foreground space-y-1 block">
+              <label className="type-size-xs text-muted-foreground space-y-1 block">
                 Fin (vide = sans fin)
                 <Input
                   type="datetime-local"
@@ -177,11 +177,11 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
                         {item.effective ? 'Effectif' : 'Inactif'}
                       </StatusPill>
                       <StatusPill>{item.plan === 'pro' ? 'Pro' : 'Plus'}</StatusPill>
-                      <code className="text-[11px] text-muted-foreground tabular-nums truncate max-w-full">
+                      <code className="type-size-xs text-muted-foreground tabular-nums truncate max-w-full">
                         {item.subjectType}:{item.subjectId}
                       </code>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="type-size-xs text-muted-foreground">
                       du {fmtDate(item.startsAt)} au {fmtDate(item.endsAt)} · par {item.grantedBy}
                       {item.note && ` · ${item.note}`}
                     </p>

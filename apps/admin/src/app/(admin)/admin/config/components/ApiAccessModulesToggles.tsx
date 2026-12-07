@@ -82,7 +82,7 @@ export function ApiAccessModulesToggles({ initialModules }: { initialModules: Ap
       <div className="space-y-5">
         {categories.map((cat) => (
           <div key={cat}>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
+            <div className="flex items-center gap-1.5 type-size-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
               {CATEGORY_META[cat]?.icon}
               {CATEGORY_META[cat]?.label ?? cat}
             </div>
@@ -114,7 +114,7 @@ export function ApiAccessModulesToggles({ initialModules }: { initialModules: Ap
                         <span className="text-sm font-semibold">{m.label}</span>
                         <span
                           className={cn(
-                            'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                            'rounded-full px-2 py-0.5 type-size-micro font-bold uppercase tracking-wider',
                             enabled
                               ? 'bg-success/15 text-success-text'
                               : 'bg-muted text-muted-foreground'

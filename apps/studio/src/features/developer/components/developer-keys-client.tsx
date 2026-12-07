@@ -251,7 +251,7 @@ export function DeveloperKeysClient({
           </div>
 
           <div className="space-y-2">
-            <p className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
+            <p className="type-size-xs font-bold tracking-wider text-muted-foreground uppercase">
               {t`Permissions de la clé`}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -279,7 +279,7 @@ export function DeveloperKeysClient({
                 );
               })}
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="type-size-xs text-muted-foreground">
               {t`Une clé ne peut jamais dépasser les permissions accordées à votre compte.`}
             </p>
           </div>
@@ -317,7 +317,7 @@ export function DeveloperKeysClient({
               <TableRow id={key.id}>
                 <TableCell>
                   <p className="font-semibold text-foreground">{key.name}</p>
-                  <code className="mt-1 inline-block rounded border border-border/50 bg-muted/60 px-2 py-0.5 font-sans text-[11px] text-muted-foreground">
+                  <code className="mt-1 inline-block rounded border border-border/50 bg-muted/60 px-2 py-0.5 font-sans type-size-xs text-muted-foreground">
                     {key.keyPrefix}
                     {t`••••••••••••`}
                   </code>
@@ -331,10 +331,10 @@ export function DeveloperKeysClient({
                     ))}
                   </div>
                 </TableCell>
-                <TableCell className="text-[11px] text-muted-foreground">
+                <TableCell className="type-size-xs text-muted-foreground">
                   {key.lastUsedAt ? formatDate(key.lastUsedAt) : t`Jamais utilisée`}
                 </TableCell>
-                <TableCell className="text-[11px] text-muted-foreground">
+                <TableCell className="type-size-xs text-muted-foreground">
                   {formatDate(key.createdAt, true)}
                 </TableCell>
                 <TableCell className="text-right">

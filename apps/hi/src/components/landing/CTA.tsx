@@ -56,7 +56,7 @@ export const CTA = ({ config }: CTAProps) => {
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          className="text-[10px] tracking-[0.3em] text-white/60 uppercase font-semibold mb-8"
+          className="type-size-micro tracking-[0.3em] text-white/60 uppercase font-semibold mb-8"
         >
           {eyebrow}
         </motion.p>
@@ -112,7 +112,7 @@ export const CTA = ({ config }: CTAProps) => {
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
           transition={{ delay: 0.4 }}
-          className="mt-10 text-[11px] text-white/40"
+          className="mt-10 type-size-xs text-white/40"
         >
           {socialProof}
         </motion.p>

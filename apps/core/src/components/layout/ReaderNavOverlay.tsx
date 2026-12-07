@@ -126,7 +126,7 @@ export function ReaderNavOverlay({
               name={userName}
               type={userType}
               size={24}
-              className="text-[10px] font-semibold"
+              className="type-size-micro font-semibold"
             />
           </ProfileHoverCard>
         </Link>

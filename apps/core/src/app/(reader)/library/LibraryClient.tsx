@@ -587,7 +587,7 @@ export function LibraryClient({
                           </a>
 
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
+                            <span className="inline-flex items-center gap-1 type-size-xs text-muted-foreground font-medium">
                               <Clock className="w-3 h-3 text-primary/80" />
                               <span>{b.article.readingTime} min</span>
                             </span>
@@ -638,11 +638,11 @@ export function LibraryClient({
                       <div className="flex items-center justify-between pt-2 border-t border-border/40 text-xs">
                         <div className="flex items-center gap-2">
                           {b.article.category && (
-                            <span className="text-[11px] font-medium text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-md border border-border/40">
+                            <span className="type-size-xs font-medium text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-md border border-border/40">
                               {b.article.category.name}
                             </span>
                           )}
-                          <span className="text-[11px] text-muted-foreground/60">
+                          <span className="type-size-xs text-muted-foreground/60">
                             {formatDate(new Date(b.createdAt), {
                               day: 'numeric',
                               month: 'short',
@@ -713,7 +713,7 @@ export function LibraryClient({
                           >
                             {b.article.title}
                           </a>
-                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
+                          <div className="flex items-center gap-2 type-size-xs text-muted-foreground mt-0.5">
                             <span className="font-semibold truncate">{b.article.author.name}</span>
                             <span>•</span>
                             <span className="flex items-center gap-1 shrink-0">
@@ -723,7 +723,7 @@ export function LibraryClient({
                             {b.article.category && (
                               <>
                                 <span>•</span>
-                                <span className="text-[11px] font-medium text-muted-foreground/80">
+                                <span className="type-size-xs font-medium text-muted-foreground/80">
                                   {b.article.category.name}
                                 </span>
                               </>
@@ -733,7 +733,7 @@ export function LibraryClient({
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[11px] text-muted-foreground/60 hidden sm:inline-block">
+                        <span className="type-size-xs text-muted-foreground/60 hidden sm:inline-block">
                           {formatDate(new Date(b.createdAt), {
                             day: 'numeric',
                             month: 'short',
@@ -888,7 +888,7 @@ export function LibraryClient({
                         {/* Éditeur d'annotation en ligne */}
                         {isEditing && (
                           <div className="bg-muted/40 border border-border/50 rounded-lg p-2.5 space-y-2">
-                            <div className="flex items-center justify-between text-[11px] font-semibold text-foreground/80">
+                            <div className="flex items-center justify-between type-size-xs font-semibold text-foreground/80">
                               <span className="flex items-center gap-1.5">
                                 <PenLine className="w-3 h-3 text-primary" />
                                 <span>{t`Rédiger une annotation`}</span>

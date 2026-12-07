@@ -80,7 +80,7 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
       <div className="max-w-6xl mx-auto relative z-10 space-y-20">
         {/* Title block */}
         <div className="text-center space-y-4">
-          <span className="text-[10px] tracking-wider text-muted-foreground uppercase font-semibold block">
+          <span className="type-size-micro tracking-wider text-muted-foreground uppercase font-semibold block">
             {tagline}
           </span>
           <h2 className="text-4xl md:text-6xl text-foreground font-medium tracking-tight">
@@ -97,7 +97,7 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
               <Circle className="w-3.5 h-3.5 fill-red-500/80 text-transparent" />
               <Circle className="w-3.5 h-3.5 fill-yellow-500/80 text-transparent" />
               <Circle className="w-3.5 h-3.5 fill-green-500/80 text-transparent" />
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider ml-4">
+              <span className="type-size-micro text-muted-foreground uppercase tracking-wider ml-4">
                 {t`IDE FORMATS`}
               </span>
             </div>
@@ -127,7 +127,7 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
             </div>
 
             {/* Sidebar Footer */}
-            <div className="p-4 border-t border-border/40 bg-muted/40 text-[10px] text-muted-foreground flex items-center gap-2">
+            <div className="p-4 border-t border-border/40 bg-muted/40 type-size-micro text-muted-foreground flex items-center gap-2">
               <Terminal className="w-3.5 h-3.5 text-primary" />
               <span>{t`v1.0.2 prêt`}</span>
             </div>
@@ -136,7 +136,7 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
           {/* Right panel: Editor Workspace view */}
           <div className="flex-1 flex flex-col bg-card relative">
             <div className="px-6 py-4 border-b border-border/40 flex items-center justify-between bg-muted/10">
-              <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+              <div className="flex items-center gap-2 type-size-micro text-muted-foreground">
                 <span>src</span>
                 <span>/</span>
                 <span>formats</span>
@@ -171,7 +171,7 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
                     {current.content.preview}
                   </p>
 
-                  <div className="pt-4 flex items-center justify-between text-[10px] text-muted-foreground uppercase tracking-wider border-t border-border/40">
+                  <div className="pt-4 flex items-center justify-between type-size-micro text-muted-foreground uppercase tracking-wider border-t border-border/40">
                     <span>{current.content.meta}</span>
                     <span className="flex items-center gap-1 text-primary animate-pulse">
                       <Zap className="w-3.5 h-3.5" /> {t`EN DIRECT`}

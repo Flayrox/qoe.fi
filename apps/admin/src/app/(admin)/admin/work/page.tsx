@@ -46,7 +46,7 @@ export default async function AdminWorkPage() {
       {queue.ok ? <MetricChips items={chips} /> : <UnavailableNotice what="Ma file" />}
 
       {queue.ok && view.items.length === 0 ? (
-        <p className="rounded border border-border/60 bg-muted/20 px-2 py-1.5 text-[11px] text-muted-foreground">
+        <p className="rounded border border-border/60 bg-muted/20 px-2 py-1.5 type-size-xs text-muted-foreground">
           Aucune file accessible.
         </p>
       ) : queue.ok ? (

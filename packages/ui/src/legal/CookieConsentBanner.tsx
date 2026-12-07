@@ -418,12 +418,12 @@ export function CookiePreferencesCenter({
                       <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
                         {localized(category.label, locale)}
                         {category.locked && (
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                          <span className="rounded-full bg-muted px-2 py-0.5 type-size-micro font-medium uppercase tracking-wide text-muted-foreground">
                             {copy.alwaysOn}
                           </span>
                         )}
                         {!category.locked && !category.consentRequired && (
-                          <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-success-text">
+                          <span className="rounded-full bg-success/10 px-2 py-0.5 type-size-micro font-medium uppercase tracking-wide text-success-text">
                             {copy.exemptBadge}
                           </span>
                         )}
@@ -438,7 +438,7 @@ export function CookiePreferencesCenter({
                           tone="brand"
                           onClick={() => setExpanded(isOpen ? null : category.key)}
                           aria-expanded={isOpen}
-                          className="mt-2 text-[11px] font-semibold underline"
+                          className="mt-2 type-size-xs font-semibold underline"
                         >
                           {copy.trackers} ({trackers.length})
                           <ChevronDown
@@ -452,7 +452,7 @@ export function CookiePreferencesCenter({
                   {showTrackers && isOpen && (
                     <ul className="space-y-2 border-t border-border bg-muted/30 px-3 py-3">
                       {trackers.length === 0 && (
-                        <li className="text-[11px] text-muted-foreground">{copy.noTrackers}</li>
+                        <li className="type-size-xs text-muted-foreground">{copy.noTrackers}</li>
                       )}
                       {trackers.map((tracker) => (
                         <li
@@ -460,39 +460,39 @@ export function CookiePreferencesCenter({
                           className="rounded-xl border border-border bg-card px-3 py-2"
                         >
                           <div className="flex flex-wrap items-center gap-2">
-                            <code className="text-[11px] font-semibold text-foreground">
+                            <code className="type-size-xs font-semibold text-foreground">
                               {tracker.name}
                             </code>
-                            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            <span className="rounded-full bg-muted px-1.5 py-0.5 type-size-micro font-medium text-muted-foreground">
                               {tracker.firstParty ? copy.firstParty : copy.thirdParty}
                             </span>
                             {tracker.href && (
                               <Link
                                 href={tracker.href}
-                                className="text-[10px] font-semibold text-primary underline"
+                                className="type-size-micro font-semibold text-primary underline"
                               >
                                 {copy.provider}
                               </Link>
                             )}
                           </div>
-                          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                          <p className="mt-1 type-size-xs leading-relaxed text-muted-foreground">
                             <span className="font-medium text-foreground/80">
                               {copy.provider} :
                             </span>{' '}
                             {tracker.provider}
                           </p>
-                          <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                          <p className="mt-0.5 type-size-xs leading-relaxed text-muted-foreground">
                             <span className="font-medium text-foreground/80">{copy.purpose} :</span>{' '}
                             {localized(tracker.purpose, locale)}
                           </p>
-                          <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                          <p className="mt-0.5 type-size-xs leading-relaxed text-muted-foreground">
                             <span className="font-medium text-foreground/80">
                               {copy.retention} :
                             </span>{' '}
                             {localized(tracker.retention, locale)}
                           </p>
                           {tracker.exemption && (
-                            <p className="mt-1 rounded-lg bg-success/10 px-2 py-1 text-[11px] leading-relaxed text-foreground/80">
+                            <p className="mt-1 rounded-lg bg-success/10 px-2 py-1 type-size-xs leading-relaxed text-foreground/80">
                               <span className="font-medium">{copy.exemptBadge} :</span>{' '}
                               {localized(tracker.exemption, locale)}
                             </p>
@@ -505,7 +505,7 @@ export function CookiePreferencesCenter({
               );
             })}
 
-            <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="pt-1 type-size-xs leading-relaxed text-muted-foreground">
               <Link
                 href={getLegalDocumentUrl(COOKIE_POLICY_SLUG)}
                 className="font-semibold text-primary underline"

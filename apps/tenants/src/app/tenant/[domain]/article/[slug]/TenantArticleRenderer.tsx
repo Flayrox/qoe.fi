@@ -436,7 +436,7 @@ export async function TenantArticleRenderer({
                       })}
                     </time>
                     <span className="text-muted-foreground/40">·</span>
-                    <span className="uppercase font-semibold tracking-wider text-[10px]">
+                    <span className="uppercase font-semibold tracking-wider type-size-micro">
                       {article.isPremium ? 'PAYANT' : 'GRATUIT'}
                     </span>
                     <span className="text-muted-foreground/40">·</span>
@@ -559,7 +559,7 @@ export async function TenantArticleRenderer({
         </section>
 
         {/* Pied de page sobre : pages de la publication + documents de la plateforme */}
-        <footer className="mt-12 border-t border-border/60 pt-6 pb-2 text-[11px] text-muted-foreground">
+        <footer className="mt-12 border-t border-border/60 pt-6 pb-2 type-size-xs text-muted-foreground">
           <nav aria-label={t`Liens de la publication`} className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href="/about" className="hover:text-foreground transition-colors">
               {t`À propos`}

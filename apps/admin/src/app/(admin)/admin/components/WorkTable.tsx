@@ -264,7 +264,7 @@ export function WorkTable({
       sort: { kind: 'text', value: (row) => row.title },
       cell: (row) => (
         <div className="flex min-w-0 items-center gap-2">
-          <span className="w-[88px] shrink-0 truncate text-[10px] uppercase tracking-wide text-muted-foreground">
+          <span className="w-[88px] shrink-0 truncate type-size-micro uppercase tracking-wide text-muted-foreground">
             {queueLabels[row.queue] ?? row.queue}
           </span>
           <Link
@@ -304,7 +304,7 @@ export function WorkTable({
       sort: { kind: 'rank', rank: SLA_RANK, value: (row) => row.slaState },
       cell: (row) => (
         <span
-          className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${SLA_TONE[row.slaState]}`}
+          className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${SLA_TONE[row.slaState]}`}
         >
           {SLA_LABELS[row.slaState]}
         </span>
@@ -373,14 +373,14 @@ export function WorkTable({
         count={visible.length}
       />
       {status && (
-        <p role="status" className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <p role="status" className="flex items-center gap-2 type-size-xs text-muted-foreground">
           <span>{status}</span>
           {undoSnapshots.length > 0 && (
             <Button
               type="button"
               size="xs"
               variant="ghost"
-              className="h-5 px-1 text-[11px] underline underline-offset-2"
+              className="h-5 px-1 type-size-xs underline underline-offset-2"
               onClick={undoBulk}
             >
               Annuler
@@ -410,7 +410,7 @@ export function WorkTable({
               size="xs"
               variant="soft"
               tone="brand"
-              className="h-6 px-1.5 text-[11px]"
+              className="h-6 px-1.5 type-size-xs"
               onClick={() => bulkAssign(rows, true)}
             >
               M’assigner
@@ -419,16 +419,16 @@ export function WorkTable({
               type="button"
               size="xs"
               variant="ghost"
-              className="h-6 px-1.5 text-[11px] text-muted-foreground"
+              className="h-6 px-1.5 type-size-xs text-muted-foreground"
               onClick={() => bulkAssign(rows, false)}
             >
               Libérer
             </Button>
             <details className="relative">
-              <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+              <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
                 Priorité ▾
               </summary>
-              <div className="absolute left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 text-[11px] shadow-lg">
+              <div className="absolute left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 type-size-xs shadow-lg">
                 {PRIORITY_RANK.map((p) => (
                   <Button
                     key={p}
@@ -444,10 +444,10 @@ export function WorkTable({
               </div>
             </details>
             <details className="relative">
-              <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+              <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
                 Échéance ▾
               </summary>
-              <div className="absolute left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 text-[11px] shadow-lg">
+              <div className="absolute left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 type-size-xs shadow-lg">
                 {[
                   { label: '+24 heures', hours: 24 },
                   { label: '+48 heures', hours: 48 },
@@ -507,7 +507,7 @@ export function WorkTable({
               </DrawerTitle>
             </DrawerHeader>
             <DrawerBody>
-              <dl className="grid grid-cols-[112px_1fr] gap-x-3 gap-y-2 text-[12px]">
+              <dl className="grid grid-cols-[112px_1fr] gap-x-3 gap-y-2 type-size-sm">
                 <dt className="text-muted-foreground">Identifiant</dt>
                 <dd>
                   <CopyableId id={preview.id} />

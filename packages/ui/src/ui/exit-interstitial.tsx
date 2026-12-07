@@ -96,11 +96,11 @@ export function ExitInterstitialModal({
           <div className="space-y-0.5 min-w-0 flex-1">
             <h3
               id="exit-modal-title"
-              className="text-[13px] font-semibold text-foreground tracking-tight leading-tight truncate"
+              className="type-size-md font-semibold text-foreground tracking-tight leading-tight truncate"
             >
               Ouvrir {parsed.hostname} ?
             </h3>
-            <p className="text-[11px] text-muted-foreground leading-normal line-clamp-2">
+            <p className="type-size-xs text-muted-foreground leading-normal line-clamp-2">
               Lien externe vers un site tiers hors de {sourceName || 'cette publication'}.
             </p>
           </div>
@@ -327,7 +327,7 @@ export function ExitCard({ targetUrl, publisherName, onBackUrl = '/' }: ExitCard
     <div className="mx-auto w-full max-w-lg py-16 sm:py-24 select-none text-left">
       <div className="space-y-6">
         {/* Kicker typographique */}
-        <div className="flex items-center gap-2 text-[11px] font-medium tracking-wider uppercase text-muted-foreground">
+        <div className="flex items-center gap-2 type-size-xs font-medium tracking-wider uppercase text-muted-foreground">
           <ArrowUpRight className="w-3.5 h-3.5 text-foreground" />
           <span>Redirection externe</span>
         </div>

@@ -148,7 +148,7 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
                   }`}
                 >
                   <span className="line-clamp-2">{article.title}</span>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-[10px] tabular-nums">
+                  <span className="inline-flex shrink-0 items-center gap-1 type-size-micro tabular-nums">
                     <MessageSquare className="h-3! w-3!" />
                     {count}
                   </span>
@@ -187,7 +187,7 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
                         ? t`Message supprimé`
                         : comment.author?.name || comment.author?.username || t`Lecteur`}
                       {(comment.replyCount ?? 0) > 0 && (
-                        <span className="ml-2 text-[10px] font-normal text-muted-foreground">
+                        <span className="ml-2 type-size-micro font-normal text-muted-foreground">
                           {t`${comment.replyCount ?? 0} réponses`}
                         </span>
                       )}

@@ -49,7 +49,7 @@ export function SimilarArticlesSection({ articleId }: SimilarArticlesSectionProp
       <h2 className="flex items-center gap-2 text-sm font-bold text-foreground mb-4">
         <Sparkles className="w-4 h-4 text-highlight" />
         {t`À lire aussi`}
-        <span className="text-[10px] font-medium text-muted-foreground normal-case">
+        <span className="type-size-micro font-medium text-muted-foreground normal-case">
           {t`recommandé par IA`}
         </span>
       </h2>
@@ -85,7 +85,7 @@ export function SimilarArticlesSection({ articleId }: SimilarArticlesSectionProp
                 <h3 className="text-sm font-semibold text-foreground group-hover:text-primary line-clamp-2 leading-snug">
                   {item.title}
                 </h3>
-                <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-medium">
+                <div className="flex items-center gap-2 type-size-xs text-muted-foreground font-medium">
                   <span className="truncate">
                     {item.publisherName || item.authorName || 'qoefi'}
                   </span>

@@ -425,7 +425,7 @@ export function ThoughtCard({
 
             {/* Sub-reply target indicator (In thread view when replying to a nested reply) */}
             {parent && (variant === 'reply' || isFocus) && depth > 0 && (
-              <div className="text-[11px] text-muted-foreground font-sans">
+              <div className="type-size-xs text-muted-foreground font-sans">
                 {t`En réponse à`}{' '}
                 <span className="text-brand font-medium">
                   {parentHandle ? `@${parentHandle}` : parent.author.name || t`auteur`}
@@ -481,7 +481,7 @@ export function ThoughtCard({
                     }}
                     iconSize="xs"
                     className={cn(
-                      'group/context mb-2 max-w-full justify-start gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2.5 py-1 text-left text-[12px] text-muted-foreground',
+                      'group/context mb-2 max-w-full justify-start gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2.5 py-1 text-left type-size-sm text-muted-foreground',
                       onOpenArticle && 'hover:border-border hover:text-foreground'
                     )}
                   >

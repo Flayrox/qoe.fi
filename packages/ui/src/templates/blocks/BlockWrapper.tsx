@@ -148,15 +148,15 @@ export function BlockWrapper<TProps extends object = object>({
             : 'opacity-0 -translate-y-1 group-hover/block:opacity-100 group-hover/block:translate-y-0'
         }`}
       >
-        <div className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-foreground text-background flex items-center gap-1.5">
+        <div className="px-2.5 py-1 rounded-md type-size-xs font-medium bg-foreground text-background flex items-center gap-1.5">
           <span>{label}</span>
           {!visible && (
-            <span className="flex items-center gap-1 text-[10px] opacity-80">
+            <span className="flex items-center gap-1 type-size-micro opacity-80">
               <EyeOff className="w-3 h-3" /> Masqué
             </span>
           )}
           {responsiveClass && (
-            <span className="text-[10px] opacity-80">
+            <span className="type-size-micro opacity-80">
               {hideMobile && hideTablet
                 ? 'Mobile + tablette masqués'
                 : hideMobile

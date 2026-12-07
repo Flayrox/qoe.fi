@@ -87,7 +87,7 @@ function VisibilityButton({
             ? t`Masquer de la signature publique`
             : t`Afficher dans la signature publique`
       }
-      className="gap-1 px-1.5 text-[10px]"
+      className="gap-1 px-1.5 type-size-micro"
     >
       {waiting ? (
         <Clock aria-hidden />
@@ -201,7 +201,7 @@ export function ArticleAttributionEditor({
           <h3 className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
             {t`Attribution éditoriale`}
           </h3>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 type-size-xs leading-relaxed text-muted-foreground">
             {t`Définissez qui signe l’article, dans quel ordre, et ce qui apparaît dans le feed.`}
           </p>
         </div>
@@ -221,7 +221,7 @@ export function ArticleAttributionEditor({
 
       <div className="space-y-2">
         {value.length === 0 ? (
-          <div className="flex items-center gap-2 rounded-control border border-dashed border-border/50 p-2.5 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-2 rounded-control border border-dashed border-border/50 p-2.5 type-size-xs text-muted-foreground">
             <UserRound className="size-4 shrink-0" aria-hidden />
             <span>{t`Vous serez ajouté comme auteur principal à la sauvegarde.`}</span>
           </div>
@@ -238,7 +238,7 @@ export function ArticleAttributionEditor({
                   {person.name || person.username || t`Contributeur`}
                 </div>
                 {resolvePublicHandle(person) ? (
-                  <div className="truncate text-[10px] text-muted-foreground">
+                  <div className="truncate type-size-micro text-muted-foreground">
                     @{resolvePublicHandle(person)}
                   </div>
                 ) : null}
@@ -348,7 +348,7 @@ export function ArticleAttributionEditor({
                     {person.name || person.username || t`Contributeur`}
                   </span>
                   {resolvePublicHandle(person) ? (
-                    <span className="block truncate text-[10px] text-muted-foreground">
+                    <span className="block truncate type-size-micro text-muted-foreground">
                       @{resolvePublicHandle(person)}
                     </span>
                   ) : null}
@@ -359,7 +359,7 @@ export function ArticleAttributionEditor({
         )}
       </div>
 
-      <p className="text-[10px] leading-relaxed text-muted-foreground">
+      <p className="type-size-micro leading-relaxed text-muted-foreground">
         {t`L’auteur principal reste toujours affiché. Les autres rôles peuvent être masqués de la signature publique sans perdre la collaboration interne.`}
       </p>
 

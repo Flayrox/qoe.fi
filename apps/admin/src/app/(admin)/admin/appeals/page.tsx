@@ -30,7 +30,7 @@ export default async function AdminAppealsPage() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div>
           <h1 className="text-[15px] font-semibold tracking-tight text-foreground">Recours</h1>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="type-size-sm text-muted-foreground">
             Contestations des sanctions visant un compte · confirmation ou levée pour faux positif.
           </p>
         </div>

@@ -103,7 +103,7 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
           <div className="min-w-0 flex-1 truncate">
             <span className="font-medium text-foreground">{r.userName || r.userEmail}</span>
             {r.userName && (
-              <span className="ml-1.5 text-[11px] text-muted-foreground">{r.userEmail}</span>
+              <span className="ml-1.5 type-size-xs text-muted-foreground">{r.userEmail}</span>
             )}
           </div>
           <CopyableId id={r.userId} max={6} />
@@ -118,13 +118,13 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
       cell: (r) => {
         if (r.status === 'PROCESSED') {
           return (
-            <span className="inline-flex items-center gap-1 rounded border border-success/20 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success-text">
+            <span className="inline-flex items-center gap-1 rounded border border-success/20 bg-success/10 px-2 py-0.5 type-size-micro font-semibold text-success-text">
               <CheckCircle2 className="h-3 w-3" /> Traité
             </span>
           );
         }
         return (
-          <span className="inline-flex items-center gap-1 rounded border border-highlight/30 bg-highlight/10 px-2 py-0.5 text-[10px] font-semibold text-highlight">
+          <span className="inline-flex items-center gap-1 rounded border border-highlight/30 bg-highlight/10 px-2 py-0.5 type-size-micro font-semibold text-highlight">
             <CalendarClock className="h-3 w-3" /> En attente
           </span>
         );
@@ -137,24 +137,24 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
       sort: { kind: 'number', value: (r) => (r.status === 'PROCESSED' ? 999 : r.daysRemaining) },
       cell: (r) => {
         if (r.status === 'PROCESSED') {
-          return <span className="text-[11px] text-muted-foreground">Terminé</span>;
+          return <span className="type-size-xs text-muted-foreground">Terminé</span>;
         }
         if (r.daysRemaining < 0) {
           return (
-            <span className="inline-flex items-center gap-1 rounded border border-destructive/20 bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive-text tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded border border-destructive/20 bg-destructive/10 px-2 py-0.5 type-size-micro font-semibold text-destructive-text tabular-nums">
               <AlertTriangle className="h-3 w-3" /> {Math.abs(r.daysRemaining)} j de retard
             </span>
           );
         }
         if (r.isUrgent) {
           return (
-            <span className="inline-flex items-center gap-1 rounded border border-destructive/20 bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive-text tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded border border-destructive/20 bg-destructive/10 px-2 py-0.5 type-size-micro font-semibold text-destructive-text tabular-nums">
               <AlertTriangle className="h-3 w-3" /> J-{r.daysRemaining} (Urgent)
             </span>
           );
         }
         return (
-          <span className="rounded border border-border bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-foreground tabular-nums">
+          <span className="rounded border border-border bg-muted/50 px-2 py-0.5 type-size-micro font-medium text-foreground tabular-nums">
             J-{r.daysRemaining} restant(s)
           </span>
         );
@@ -166,7 +166,7 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
       width: 130,
       sort: { kind: 'text', value: (r) => r.requestedAt },
       cell: (r) => (
-        <span className="text-[11px] tabular-nums text-muted-foreground">
+        <span className="type-size-xs tabular-nums text-muted-foreground">
           {formatDateTime(r.requestedAt)}
         </span>
       ),
@@ -175,7 +175,7 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
       id: 'reason',
       header: 'Motif de l’utilisateur',
       cell: (r) => (
-        <span className="line-clamp-1 text-[11px] text-muted-foreground" title={r.reason ?? ''}>
+        <span className="line-clamp-1 type-size-xs text-muted-foreground" title={r.reason ?? ''}>
           {r.reason || 'Non spécifié'}
         </span>
       ),
@@ -192,7 +192,7 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
               type="submit"
               variant="outline"
               size="xs"
-              className="h-6 gap-1 px-2 text-[10px]"
+              className="h-6 gap-1 px-2 type-size-micro"
               title="Exporter l'archive complète des données personnelles"
             >
               <Download className="h-3 w-3" /> DSAR
@@ -202,7 +202,7 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
             <Button
               tone="danger"
               size="xs"
-              className="h-6 gap-1 px-2 text-[10px]"
+              className="h-6 gap-1 px-2 type-size-micro"
               onClick={() => {
                 setSelectedRequest(r);
                 setReason(
@@ -259,7 +259,7 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
               Demandes d’effacement RGPD & DSAR (Art. 12, 15, 17)
             </h2>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 type-size-xs leading-relaxed text-muted-foreground">
             Délai légal de traitement : <strong>30 jours calendaires</strong> à compter de la
             réception. L’effacement purge les données personnelles, isole l’email dans le registre
             d’exclusion et consigne une preuve cryptographique scellée dans l’audit.
@@ -267,7 +267,7 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
         </div>
 
         {status && (
-          <span className="rounded border border-success/20 bg-success/10 px-2.5 py-1 text-[11px] font-semibold text-success-text">
+          <span className="rounded border border-success/20 bg-success/10 px-2.5 py-1 type-size-xs font-semibold text-success-text">
             {status}
           </span>
         )}
@@ -276,19 +276,19 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
       {/* Métriques d'exploitation */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded border border-border bg-muted/30 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
             Demandes totales
           </p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{requests.length}</p>
         </div>
         <div className="rounded border border-border bg-muted/30 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
             En attente
           </p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{pendingCount}</p>
         </div>
         <div className="rounded border border-border bg-muted/30 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
             Urgentes (&le; 7 jours)
           </p>
           <p
@@ -300,7 +300,7 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
           </p>
         </div>
         <div className="rounded border border-border bg-muted/30 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
             Traitées
           </p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-success-text">{processedCount}</p>
@@ -309,11 +309,11 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
 
       {/* Attestation d'effacement récente */}
       {receipt && (
-        <div className="rounded border border-success/30 bg-success/5 p-4 text-[12px] space-y-2">
+        <div className="rounded border border-success/30 bg-success/5 p-4 type-size-sm space-y-2">
           <div className="flex items-center gap-2 font-semibold text-success-text">
             <CheckCircle2 className="h-4 w-4" /> Attestation d’effacement délivrée (Preuve scellée)
           </div>
-          <div className="grid grid-cols-1 gap-1 text-[11px] text-muted-foreground sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-1 type-size-xs text-muted-foreground sm:grid-cols-2">
             <div>
               <span className="text-foreground">Reçu :</span>{' '}
               <span className="tabular-nums">{receipt.receiptId}</span>
@@ -368,7 +368,7 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
           </DialogHeader>
 
           <DialogBody className="space-y-3">
-            <div className="rounded border border-destructive/20 bg-destructive/10 p-3 text-[11px] leading-relaxed text-destructive-text">
+            <div className="rounded border border-destructive/20 bg-destructive/10 p-3 type-size-xs leading-relaxed text-destructive-text">
               <p className="font-semibold">Conséquences de l’acte :</p>
               <ul className="mt-1 list-disc pl-4 space-y-0.5">
                 <li>Suppression du compte, profil, articles, commentaires et signets.</li>
@@ -384,7 +384,7 @@ export function DSARRequestsManager({ requests }: { requests: DeletionRequestIte
             <div>
               <label
                 htmlFor="dsar-erasure-reason"
-                className="block text-[11px] font-medium text-foreground mb-1"
+                className="block type-size-xs font-medium text-foreground mb-1"
               >
                 Motif légal d’effacement (obligatoire pour audit)
               </label>

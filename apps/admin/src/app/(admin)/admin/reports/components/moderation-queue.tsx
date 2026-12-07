@@ -86,7 +86,7 @@ const STATUS_CLASSES: Record<string, string> = {
 function TypeBadge({ type }: { type: string }) {
   if (type === 'article') {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+      <span className="inline-flex items-center gap-1 type-size-xs text-muted-foreground">
         <FileText className="size-3 shrink-0" />
         <span>Article</span>
       </span>
@@ -94,14 +94,14 @@ function TypeBadge({ type }: { type: string }) {
   }
   if (type === 'user') {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+      <span className="inline-flex items-center gap-1 type-size-xs text-muted-foreground">
         <UserIcon className="size-3 shrink-0" />
         <span>Compte</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+    <span className="inline-flex items-center gap-1 type-size-xs text-muted-foreground">
       <MessageSquareQuote className="size-3 shrink-0" />
       <span>Pensée</span>
     </span>
@@ -165,7 +165,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
           {r.targetCount > 1 && (
             <span
               title={`${r.targetCount} signalements sur cette cible`}
-              className="inline-flex rounded-full border border-highlight/40 bg-highlight/15 px-1 text-[10px] tabular-nums font-semibold text-highlight"
+              className="inline-flex rounded-full border border-highlight/40 bg-highlight/15 px-1 type-size-micro tabular-nums font-semibold text-highlight"
             >
               +{r.targetCount - 1}
             </span>
@@ -180,7 +180,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
       cell: (r) => {
         const text = r.targetPreview || r.details || '—';
         return (
-          <span className="truncate text-[11px] text-foreground/90" title={text}>
+          <span className="truncate type-size-xs text-foreground/90" title={text}>
             {text}
           </span>
         );
@@ -192,7 +192,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
       width: 120,
       sort: { kind: 'text', value: (r) => r.reason },
       cell: (r) => (
-        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1 type-size-xs text-muted-foreground">
           <Flag className="size-3 shrink-0 text-destructive-text" />
           <span className="truncate">{REASON_LABELS[r.reason] ?? r.reason}</span>
         </span>
@@ -207,7 +207,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
         value: (r) => r.reporter.name || r.reporter.username || 'Utilisateur',
       },
       cell: (r) => (
-        <span className="truncate text-[11px] text-muted-foreground">
+        <span className="truncate type-size-xs text-muted-foreground">
           {r.reporter.name ||
             (r.reporter.username ? `@${r.reporter.username.replace(/^@/, '')}` : 'Utilisateur')}
         </span>
@@ -220,7 +220,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
       sort: { kind: 'text', value: (r) => r.status },
       cell: (r) => (
         <span
-          className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+          className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
             STATUS_CLASSES[r.status] ?? STATUS_CLASSES.dismissed
           }`}
         >
@@ -235,11 +235,11 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
       sort: { kind: 'text', value: (r) => r.actionTaken || '' },
       cell: (r) =>
         r.actionTaken && r.actionTaken !== 'none' ? (
-          <span className="truncate text-[10px] text-muted-foreground font-medium">
+          <span className="truncate type-size-micro text-muted-foreground font-medium">
             {ACTION_LABELS[r.actionTaken] ?? r.actionTaken}
           </span>
         ) : (
-          <span className="text-[10px] text-muted-foreground/60">—</span>
+          <span className="type-size-micro text-muted-foreground/60">—</span>
         ),
     },
     {
@@ -248,7 +248,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
       width: 110,
       sort: { kind: 'number', value: (r) => new Date(r.createdAt).getTime() },
       cell: (r) => (
-        <span className="tabular-nums text-[11px] text-muted-foreground">
+        <span className="tabular-nums type-size-xs text-muted-foreground">
           {formatDate(new Date(r.createdAt), {
             day: '2-digit',
             month: '2-digit',
@@ -400,7 +400,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
       />
 
       {status && (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <p role="status" className="type-size-xs text-muted-foreground">
           {status}
         </p>
       )}
@@ -436,7 +436,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
             </DrawerHeader>
 
             <DrawerBody className="space-y-4">
-              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 text-[12px]">
+              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 type-size-sm">
                 <dt className="text-muted-foreground">ID Signalement</dt>
                 <dd>
                   <CopyableId id={preview.id} />
@@ -465,7 +465,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
                 <dt className="text-muted-foreground">Statut</dt>
                 <dd>
                   <span
-                    className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+                    className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
                       STATUS_CLASSES[preview.status] ?? STATUS_CLASSES.dismissed
                     }`}
                   >
@@ -484,10 +484,10 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
 
               {preview.targetPreview && (
                 <div className="space-y-1">
-                  <span className="text-[11px] font-medium text-muted-foreground">
+                  <span className="type-size-xs font-medium text-muted-foreground">
                     Aperçu du contenu signalé :
                   </span>
-                  <div className="rounded border border-border bg-muted/30 p-2.5 text-[12px] leading-relaxed select-text whitespace-pre-wrap">
+                  <div className="rounded border border-border bg-muted/30 p-2.5 type-size-sm leading-relaxed select-text whitespace-pre-wrap">
                     {preview.targetPreview}
                   </div>
                 </div>
@@ -495,10 +495,10 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
 
               {preview.details && (
                 <div className="space-y-1">
-                  <span className="text-[11px] font-medium text-muted-foreground">
+                  <span className="type-size-xs font-medium text-muted-foreground">
                     Explications du signaleur :
                   </span>
-                  <div className="rounded border border-border bg-muted/20 p-2 text-[11px] text-muted-foreground leading-normal">
+                  <div className="rounded border border-border bg-muted/20 p-2 type-size-xs text-muted-foreground leading-normal">
                     {preview.details}
                   </div>
                 </div>
@@ -506,7 +506,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
 
               {preview.status === 'pending' && (
                 <div className="rounded border border-border/80 bg-background p-3 space-y-3">
-                  <span className="text-[11px] font-semibold text-foreground uppercase tracking-wide">
+                  <span className="type-size-xs font-semibold text-foreground uppercase tracking-wide">
                     Prendre une décision
                   </span>
 
@@ -564,7 +564,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
 
                   {preview.targetType !== 'user' && (
                     <div className="space-y-2 border-t border-border/60 pt-2.5">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="type-size-xs text-muted-foreground">
                         Sanction lourde : suspendre l’auteur de ce contenu
                       </span>
                       <div className="flex gap-2">
@@ -572,7 +572,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
                           placeholder="Motif de suspension obligatoire…"
                           value={suspendNote}
                           onChange={(e) => setSuspendNote(e.target.value)}
-                          className="h-7 text-[11px]"
+                          className="h-7 type-size-xs"
                         />
                         <Button
                           type="button"
@@ -594,7 +594,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
               {preview.status !== 'pending' &&
                 (preview.actionTaken === 'hide_post' || preview.actionTaken === 'hide_article') && (
                   <div className="rounded border border-border bg-muted/20 p-3 space-y-2">
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="type-size-xs text-muted-foreground">
                       Contenu actuellement masqué.
                     </span>
                     <div>

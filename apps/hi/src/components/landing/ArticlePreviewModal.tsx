@@ -67,7 +67,7 @@ export const ArticlePreviewModal = ({ article, onClose }: ArticlePreviewModalPro
         <DialogBody className="flex-1 overflow-y-auto p-8 md:p-16 custom-scrollbar space-y-12">
           {/* Editorial Hero */}
           <div className="max-w-2xl mx-auto text-center space-y-6">
-            <div className="flex items-center justify-center gap-6 text-[10px] font-mono text-muted-foreground uppercase tracking-widest">
+            <div className="flex items-center justify-center gap-6 type-size-micro font-mono text-muted-foreground uppercase tracking-widest">
               <span className="flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />{' '}
                 {new Date(article.createdAt).toLocaleDateString()}
@@ -92,7 +92,7 @@ export const ArticlePreviewModal = ({ article, onClose }: ArticlePreviewModalPro
                 <span className="block text-xs font-semibold text-foreground">
                   {article.author.name}
                 </span>
-                <span className="block text-[10px] text-muted-foreground">
+                <span className="block type-size-micro text-muted-foreground">
                   {t`Média Certifié Souverain`}
                 </span>
               </div>

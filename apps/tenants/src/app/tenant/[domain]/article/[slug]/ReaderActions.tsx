@@ -286,7 +286,7 @@ export function ReaderActions({
       {isAuthenticated && (
         <>
           <span aria-hidden className="hidden h-4 w-px shrink-0 bg-border sm:block" />
-          <div className="hidden items-center gap-1 px-1 text-[10px] font-medium whitespace-nowrap text-muted-foreground sm:flex">
+          <div className="hidden items-center gap-1 px-1 type-size-micro font-medium whitespace-nowrap text-muted-foreground sm:flex">
             <HelpCircle className="size-3 shrink-0" strokeWidth={1.75} />
             <span>{t`Surlignez du texte pour annoter`}</span>
           </div>

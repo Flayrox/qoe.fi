@@ -109,7 +109,7 @@ function SaveState({
   }
   if (autoSaveStatus === 'error') {
     return (
-      <span className="flex max-w-[320px] items-center gap-1.5 text-[11px] text-destructive-text">
+      <span className="flex max-w-[320px] items-center gap-1.5 type-size-xs text-destructive-text">
         <AlertCircle className="size-3 shrink-0" />
         <span className="truncate">
           {t`Échec de l'enregistrement`}
@@ -124,7 +124,7 @@ function SaveState({
   }
   if (autoSaveStatus === 'saved') {
     return (
-      <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <span className="flex items-center gap-1.5 type-size-xs text-muted-foreground">
         <Check className="size-3 text-success-text" />
         {t`Brouillon enregistré`}
         {lastSaved ? ' ' + t`à ${lastSaved.toLocaleTimeString()}` : ''}
@@ -133,14 +133,14 @@ function SaveState({
   }
   if (hasUnsavedChanges) {
     return (
-      <span className="text-[11px] whitespace-nowrap text-muted-foreground">
+      <span className="type-size-xs whitespace-nowrap text-muted-foreground">
         {t`Modifications en cours… (${MOD}S)`}
       </span>
     );
   }
   if (lastSaved) {
     return (
-      <span className="flex items-center gap-1.5 text-[11px] whitespace-nowrap text-muted-foreground">
+      <span className="flex items-center gap-1.5 type-size-xs whitespace-nowrap text-muted-foreground">
         <Check className="size-3.5" />
         {t`Sauvegardé à`} {lastSaved.toLocaleTimeString()}
       </span>
@@ -212,7 +212,7 @@ export function EditorHeader(props: EditorHeaderProps) {
                 <>
                   <span
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] font-medium',
+                      'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 type-size-micro font-medium',
                       collaborationStatus === 'error'
                         ? 'bg-destructive/10 text-destructive-text'
                         : collaborationStatus === 'disconnected'
@@ -238,7 +238,7 @@ export function EditorHeader(props: EditorHeaderProps) {
                               : t`Co-édition`}
                   </span>
                   {collaborationUnsyncedChanges > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-highlight/10 px-1.5 py-0.5 text-[10px] font-medium text-highlight">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-highlight/10 px-1.5 py-0.5 type-size-micro font-medium text-highlight">
                       {t`${collaborationUnsyncedChanges} en attente`}
                     </span>
                   ) : null}
@@ -259,7 +259,7 @@ export function EditorHeader(props: EditorHeaderProps) {
               ) : null}
             </div>
 
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="mt-1 flex flex-wrap items-center gap-2 type-size-xs text-muted-foreground">
               <span
                 className={cn(
                   'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5',
@@ -431,7 +431,7 @@ export function EditorHeader(props: EditorHeaderProps) {
       (collaborationStatus === 'disconnected' || collaborationStatus === 'error') ? (
         <div
           role="status"
-          className="flex flex-wrap items-start gap-2 rounded-control border border-highlight/25 bg-highlight/10 px-3 py-2 text-[11px] text-highlight"
+          className="flex flex-wrap items-start gap-2 rounded-control border border-highlight/25 bg-highlight/10 px-3 py-2 type-size-xs text-highlight"
         >
           <CloudOff className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <div className="min-w-0 flex-1">

@@ -158,7 +158,7 @@ export function LegalConsentGate({ pending, locale, hrefBase = '/legal' }: Legal
                     />
                     <span className="min-w-0 flex-1 text-sm">
                       <span className="font-medium text-foreground">{item.title}</span>
-                      <span className="ml-2 text-[11px] uppercase tracking-wide text-muted-foreground">
+                      <span className="ml-2 type-size-xs uppercase tracking-wide text-muted-foreground">
                         v{item.version}
                       </span>
                       {isExternal ? (
@@ -166,7 +166,7 @@ export function LegalConsentGate({ pending, locale, hrefBase = '/legal' }: Legal
                           href={href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="ml-2 inline-flex items-center gap-1 text-[11px] font-semibold text-primary underline"
+                          className="ml-2 inline-flex items-center gap-1 type-size-xs font-semibold text-primary underline"
                         >
                           {copy.read} <ExternalLink className="h-3 w-3" />
                         </a>
@@ -175,7 +175,7 @@ export function LegalConsentGate({ pending, locale, hrefBase = '/legal' }: Legal
                           href={href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="ml-2 inline-flex items-center gap-1 text-[11px] font-semibold text-primary underline"
+                          className="ml-2 inline-flex items-center gap-1 type-size-xs font-semibold text-primary underline"
                         >
                           {copy.read} <ExternalLink className="h-3 w-3" />
                         </Link>

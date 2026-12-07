@@ -32,7 +32,7 @@ export default async function AdminSecurityPage() {
           <h1 className="text-[15px] font-semibold tracking-tight text-foreground">
             Cockpit sécurité &amp; Trust
           </h1>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="type-size-sm text-muted-foreground">
             Synthèse 30 jours du noyau PolicyV3, sanctions actives et recalcul Trust en direct.
           </p>
         </div>

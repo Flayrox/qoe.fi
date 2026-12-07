@@ -153,7 +153,7 @@ export function SandboxConsole({ scenarios }: SandboxConsoleProps) {
                       {sc.targetFile}
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  <p className="type-size-xs text-muted-foreground leading-relaxed">
                     {sc.description}
                   </p>
                   <div className="flex flex-wrap gap-1 pt-1">
@@ -203,7 +203,7 @@ export function SandboxConsole({ scenarios }: SandboxConsoleProps) {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-[11px] text-muted-foreground space-y-1 block">
+          <label className="type-size-xs text-muted-foreground space-y-1 block">
             Email ou identifiant du compte
             <Input
               size="sm"
@@ -212,7 +212,7 @@ export function SandboxConsole({ scenarios }: SandboxConsoleProps) {
               placeholder="ex: lecteur@qoe.test"
             />
           </label>
-          <label className="text-[11px] text-muted-foreground space-y-1 block">
+          <label className="type-size-xs text-muted-foreground space-y-1 block">
             Motif obligatoire (audit, support ticket #…)
             <Input
               size="sm"
@@ -224,7 +224,7 @@ export function SandboxConsole({ scenarios }: SandboxConsoleProps) {
         </div>
 
         <div className="flex items-center justify-between gap-3 pt-1">
-          <div className="text-[11px] text-muted-foreground">
+          <div className="type-size-xs text-muted-foreground">
             Chaque demande est horodatée et auditée avec le compte opérateur responsable. Cette
             action n&apos;ouvre aucune session.
           </div>
@@ -266,7 +266,7 @@ export function SandboxConsole({ scenarios }: SandboxConsoleProps) {
               <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
               <span>{impersonateResult.message}</span>
             </div>
-            <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-4">
+            <div className="type-size-xs text-muted-foreground flex flex-wrap items-center gap-4">
               <span>
                 Rôle : <strong className="text-foreground">{impersonateResult.role}</strong>
               </span>
@@ -277,7 +277,7 @@ export function SandboxConsole({ scenarios }: SandboxConsoleProps) {
                 </span>
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="type-size-xs text-muted-foreground">
               Aucune session n&apos;est ouverte par cette action : elle vérifie la cible et laisse
               une trace d&apos;audit. La connexion en tant que relève du flux devtools.
             </p>

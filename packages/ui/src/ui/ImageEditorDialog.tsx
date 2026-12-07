@@ -421,11 +421,11 @@ export function ImageEditorDialog({
         <DialogHeader className="shrink-0 border-b border-border/50 px-4 py-3 pr-12 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <DialogTitle className="truncate text-[15px]">{title ?? t`Éditer l’image`}</DialogTitle>
-            <span className="hidden shrink-0 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline">
+            <span className="hidden shrink-0 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 font-mono type-size-micro text-muted-foreground sm:inline">
               {formatAspect(activePreset.aspect)} · {activePreset.width} × {activePreset.height}
             </span>
           </div>
-          <DialogDescription className="line-clamp-1 text-[11px]">
+          <DialogDescription className="line-clamp-1 type-size-xs">
             {description ??
               t`Choisissez le format, ajustez le cadrage, puis vérifiez l’aperçu avant d’envoyer.`}
           </DialogDescription>
@@ -472,14 +472,14 @@ export function ImageEditorDialog({
                 </div>
               )}
 
-              <div className="pointer-events-none absolute top-2 left-2 rounded-md border border-border/40 bg-background/80 px-2 py-1 text-[10px] font-medium text-foreground shadow-xs backdrop-blur-xs">
+              <div className="pointer-events-none absolute top-2 left-2 rounded-md border border-border/40 bg-background/80 px-2 py-1 type-size-micro font-medium text-foreground shadow-xs backdrop-blur-xs">
                 {activePreset.label}
                 <span className="ml-1 font-mono text-muted-foreground">
                   {formatAspect(activePreset.aspect)}
                 </span>
               </div>
 
-              <div className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1 rounded-md bg-background/80 px-2 py-1 text-[10px] text-muted-foreground backdrop-blur-xs">
+              <div className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1 rounded-md bg-background/80 px-2 py-1 type-size-micro text-muted-foreground backdrop-blur-xs">
                 <Move className="size-3" />
                 {t`Glisser · molette · pincer`}
               </div>
@@ -520,7 +520,7 @@ export function ImageEditorDialog({
                 >
                   <ZoomIn className="size-3.5" />
                 </Button>
-                <span className="w-9 text-right font-mono text-[10px] tabular-nums text-muted-foreground">
+                <span className="w-9 text-right font-mono type-size-micro tabular-nums text-muted-foreground">
                   {Math.round(zoom * 100)} %
                 </span>
               </div>
@@ -561,7 +561,7 @@ export function ImageEditorDialog({
               </div>
             </div>
 
-            <p className="mt-2 hidden text-[10px] text-muted-foreground sm:block">
+            <p className="mt-2 hidden type-size-micro text-muted-foreground sm:block">
               {t`Flèches : déplacer · +/− : zoom · R : pivoter · 0 : réinitialiser`}
             </p>
           </div>
@@ -599,7 +599,7 @@ export function ImageEditorDialog({
                     <span className="font-mono text-xs font-medium">
                       {formatAspect(activePreset.aspect)}
                     </span>
-                    <span className="font-mono text-[10px] text-muted-foreground">
+                    <span className="font-mono type-size-micro text-muted-foreground">
                       {activePreset.width} × {activePreset.height}
                     </span>
                   </div>
@@ -644,7 +644,7 @@ export function ImageEditorDialog({
                     <p className="font-mono text-xs font-medium tabular-nums text-foreground">
                       {activePreset.width} × {activePreset.height}
                     </p>
-                    <p className="truncate text-[10px] text-muted-foreground">
+                    <p className="truncate type-size-micro text-muted-foreground">
                       {fileName || t`Image source`}
                     </p>
                     {mediaSize && (
@@ -661,7 +661,7 @@ export function ImageEditorDialog({
                 </div>
               </section>
 
-              <div className="rounded-md border border-border/40 bg-muted/20 px-2.5 py-2 text-[10px] leading-relaxed text-muted-foreground">
+              <div className="rounded-md border border-border/40 bg-muted/20 px-2.5 py-2 type-size-micro leading-relaxed text-muted-foreground">
                 {t`Le fichier source reste intact.`}
               </div>
             </div>
@@ -678,7 +678,7 @@ export function ImageEditorDialog({
         )}
 
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/50 px-4 py-2.5 sm:px-5">
-          <p className="hidden min-w-0 truncate text-[10px] text-muted-foreground sm:block">
+          <p className="hidden min-w-0 truncate type-size-micro text-muted-foreground sm:block">
             {t`Sortie`}{' '}
             <span className="font-mono tabular-nums">
               {activePreset.width} × {activePreset.height} px

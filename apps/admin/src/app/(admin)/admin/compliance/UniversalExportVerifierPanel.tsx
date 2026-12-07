@@ -65,7 +65,7 @@ export function UniversalExportVerifierPanel() {
       </div>
 
       <div className="space-y-2">
-        <label className="text-[11px] text-muted-foreground block">
+        <label className="type-size-xs text-muted-foreground block">
           Coller le document JSON d&apos;export scellé
         </label>
         <Textarea
@@ -130,7 +130,7 @@ export function UniversalExportVerifierPanel() {
             )}
           </div>
           {result.isValid && (
-            <div className="mt-2 text-[11px] text-muted-foreground space-y-1">
+            <div className="mt-2 type-size-xs text-muted-foreground space-y-1">
               <div>
                 Registre / Périmètre :{' '}
                 <span className="font-semibold text-foreground">{result.scope ?? 'Inconnu'}</span>

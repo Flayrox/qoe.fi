@@ -153,7 +153,7 @@ export function RecentArticleTile({
         {(article.publisherType === 'MEDIA' ||
           article.relation === 'COAUTHOR' ||
           article.relation === 'MEDIA_TEAM') && (
-          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 type-size-xs text-muted-foreground">
             {article.publisherType === 'MEDIA' && article.publisherName && (
               <span className="inline-flex items-center gap-1 rounded bg-muted/60 px-1.5 py-0.5 font-medium">
                 <Building2 className="h-3 w-3 stroke-[1.5]" />

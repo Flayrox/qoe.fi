@@ -112,7 +112,7 @@ export function AccessGrantForm({ people, roles, canGrant }: AccessGrantFormProp
       {canGrant && people.length > 0 && showForm && (
         <div className="space-y-3 border-t border-border/40 pt-4" data-testid="access-grant-form">
           <div className="grid gap-3 md:grid-cols-3">
-            <label className="block space-y-1 text-[11px] text-muted-foreground">
+            <label className="block space-y-1 type-size-xs text-muted-foreground">
               Personne
               <Select
                 label="Personne"
@@ -126,7 +126,7 @@ export function AccessGrantForm({ people, roles, canGrant }: AccessGrantFormProp
                 }))}
               />
             </label>
-            <label className="block space-y-1 text-[11px] text-muted-foreground">
+            <label className="block space-y-1 type-size-xs text-muted-foreground">
               Rôle
               <Select
                 label="Rôle"
@@ -140,7 +140,7 @@ export function AccessGrantForm({ people, roles, canGrant }: AccessGrantFormProp
                 }))}
               />
             </label>
-            <label className="block space-y-1 text-[11px] text-muted-foreground">
+            <label className="block space-y-1 type-size-xs text-muted-foreground">
               Échéance (vide = sans fin)
               <Input
                 size="sm"

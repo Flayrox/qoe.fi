@@ -150,7 +150,7 @@ export function SupportForm() {
       >
         {sending ? t`Envoi…` : t`Envoyer`}
       </Button>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="type-size-xs text-muted-foreground">
         {t`3 dossiers maximum par jour et par adresse (anti-spam).`}
       </p>
     </div>

@@ -38,7 +38,7 @@ export default async function AdminOAuthAppsPage() {
         <h1 className="text-[17px] font-semibold tracking-tight text-foreground">
           Applications OAuth
         </h1>
-        <p className="mt-1 max-w-3xl text-[12px] leading-5 text-muted-foreground">
+        <p className="mt-1 max-w-3xl type-size-sm leading-5 text-muted-foreground">
           Auditez et activez les applications « Se connecter avec qoefi » créées par les
           développeurs du réseau.
         </p>

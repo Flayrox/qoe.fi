@@ -121,7 +121,7 @@ export function EditorStatusBar({
   }
 
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/40 pt-3 font-sans text-[11px] text-muted-foreground">
+    <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/40 pt-3 font-sans type-size-xs text-muted-foreground">
       <span className="inline-flex items-center gap-1.5 tabular-nums">
         <Type className="h-3 w-3" aria-hidden="true" />
         {stats.words} {stats.words === 1 ? t`mot` : t`mots`}
@@ -198,14 +198,14 @@ export function EditorStatusBar({
               size="auto"
               onMouseDown={(event) => event.preventDefault()}
               onClick={onOpenShortcuts}
-              className="items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted/60 hover:text-foreground justify-normal"
+              className="items-center gap-1 rounded-md px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground justify-normal"
             >
               <Keyboard className="h-3! w-3!" aria-hidden="true" />
               {t`Raccourcis`}
             </Button>
           </Tooltip>
         )}
-        <span className="hidden text-[11px] text-muted-foreground/60 sm:inline">
+        <span className="hidden type-size-xs text-muted-foreground/60 sm:inline">
           {t`Enregistrement auto · ${MOD}S pour forcer`}
         </span>
       </div>

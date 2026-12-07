@@ -206,7 +206,7 @@ export function OutboxObservabilityConsole({ metrics }: OutboxObservabilityConso
           <div className="text-2xl font-semibold tabular-nums text-foreground">
             {metrics.queuedTotal}
           </div>
-          <div className="text-[11px] text-muted-foreground">
+          <div className="type-size-xs text-muted-foreground">
             {metrics.queuedTotal > 0
               ? `Le plus ancien : ${formatQueuedFor(metrics.oldestQueuedSeconds)}`
               : 'File entièrement dépilée'}
@@ -221,7 +221,7 @@ export function OutboxObservabilityConsole({ metrics }: OutboxObservabilityConso
           <div className="text-2xl font-semibold tabular-nums text-foreground">
             {metrics.processingTotal}
           </div>
-          <div className="text-[11px] text-muted-foreground">
+          <div className="type-size-xs text-muted-foreground">
             {metrics.stuckProcessing > 0 ? (
               <span className="text-destructive font-medium">
                 {metrics.stuckProcessing} coincé(s) &gt; 10 min
@@ -240,7 +240,7 @@ export function OutboxObservabilityConsole({ metrics }: OutboxObservabilityConso
           <div className="text-2xl font-semibold tabular-nums text-foreground">
             {metrics.failedTotal}
           </div>
-          <div className="text-[11px] text-muted-foreground">
+          <div className="type-size-xs text-muted-foreground">
             {metrics.failed24h} échec{metrics.failed24h > 1 ? 's' : ''} sur 24h
           </div>
         </div>
@@ -253,7 +253,7 @@ export function OutboxObservabilityConsole({ metrics }: OutboxObservabilityConso
           <div className="text-2xl font-semibold tabular-nums text-foreground">
             {metrics.sent24h}
           </div>
-          <div className="text-[11px] text-muted-foreground">Sur les 24 dernières heures</div>
+          <div className="type-size-xs text-muted-foreground">Sur les 24 dernières heures</div>
         </div>
       </div>
 

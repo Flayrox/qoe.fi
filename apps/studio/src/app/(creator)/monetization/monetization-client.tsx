@@ -139,12 +139,12 @@ export function MonetizationClient({
               <div className="flex items-center gap-3">
                 <span className="text-sm font-bold tabular-nums text-foreground">
                   {formatEuro(tier.monthlyPriceCents)}
-                  <span className="ml-0.5 text-[10px] font-normal text-muted-foreground">
+                  <span className="ml-0.5 type-size-micro font-normal text-muted-foreground">
                     {t`/mois`}
                   </span>
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`rounded-full px-2 py-0.5 type-size-micro font-semibold ${
                     tier.stripePriceIdMonthly
                       ? 'bg-success/10 text-success-text'
                       : 'bg-muted text-muted-foreground'

@@ -109,7 +109,7 @@ export function ArticleInspectorDrawer({
                 <FileText className="h-5 w-5 stroke-[1.5]" />
               </div>
               <div className="min-w-0">
-                <DrawerDescription className="mt-0 text-[11px] font-bold uppercase tracking-wider">
+                <DrawerDescription className="mt-0 type-size-xs font-bold uppercase tracking-wider">
                   {t`Analyses de l'article`}
                 </DrawerDescription>
                 <DrawerTitle className="truncate">{detail?.title || urlPath}</DrawerTitle>
@@ -151,20 +151,20 @@ export function ArticleInspectorDrawer({
               {/* Top Metric Header */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl border border-border/30 bg-muted/20">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <span className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
                     {t`Vues sur l'écrit (`}
                     {period})
                   </span>
                   <p className="text-2xl font-bold text-foreground mt-1">
                     {detail.totalViews.toLocaleString()}
                   </p>
-                  <p className="text-[11px] text-muted-foreground mt-1">
+                  <p className="type-size-xs text-muted-foreground mt-1">
                     {t`Toutes les lectures (feed, direct, tenant) sur cet articleId — plein par co-auteur`}
                   </p>
                 </div>
 
                 <div className="p-4 rounded-xl border border-border/30 bg-muted/20">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <span className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
                     {t`Chemin d'accès`}
                   </span>
                   <p className="text-xs font-sans font-medium text-foreground mt-2 truncate">
@@ -193,7 +193,7 @@ export function ArticleInspectorDrawer({
                 {/* Likes & Reposts */}
                 <div className="p-3.5 rounded-xl border border-border/30 bg-card">
                   <div className="flex items-center justify-between text-muted-foreground mb-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider">
+                    <span className="type-size-xs font-semibold uppercase tracking-wider">
                       J&apos;aime & Reposts
                     </span>
                     <Heart className="h-3.5 w-3.5 stroke-[1.5]" />
@@ -213,7 +213,7 @@ export function ArticleInspectorDrawer({
                 {/* Bookmarks */}
                 <div className="p-3.5 rounded-xl border border-border/30 bg-card">
                   <div className="flex items-center justify-between text-muted-foreground mb-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider">
+                    <span className="type-size-xs font-semibold uppercase tracking-wider">
                       {t`Marque-pages`}
                     </span>
                     <Bookmark className="h-3.5 w-3.5 stroke-[1.5]" />
@@ -226,7 +226,7 @@ export function ArticleInspectorDrawer({
                 {/* Surlignages */}
                 <div className="p-3.5 rounded-xl border border-border/30 bg-card">
                   <div className="flex items-center justify-between text-muted-foreground mb-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider">
+                    <span className="type-size-xs font-semibold uppercase tracking-wider">
                       {t`Surlignages`}
                     </span>
                     <Highlighter className="h-3.5 w-3.5 stroke-[1.5]" />
@@ -235,7 +235,7 @@ export function ArticleInspectorDrawer({
                     <span className="text-xl font-bold text-foreground">
                       {detail.highlights.toLocaleString()}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="type-size-micro text-muted-foreground">
                       ({detail.highlightsPublic} pub.)
                     </span>
                   </div>
@@ -244,7 +244,7 @@ export function ArticleInspectorDrawer({
                 {/* Commentaires & Complétion */}
                 <div className="p-3.5 rounded-xl border border-border/30 bg-card">
                   <div className="flex items-center justify-between text-muted-foreground mb-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider">
+                    <span className="type-size-xs font-semibold uppercase tracking-wider">
                       {t`Commentaires`}
                     </span>
                     <MessageSquare className="h-3.5 w-3.5 stroke-[1.5]" />
@@ -281,7 +281,7 @@ export function ArticleInspectorDrawer({
 
               {/* Dedicated Article Referrers — toutes les provenances envoyées */}
               <ReferrersBlock referrers={detail.referrers} />
-              <p className="text-[11px] text-muted-foreground text-center">
+              <p className="type-size-xs text-muted-foreground text-center">
                 {t`Données complètes envoyées : vues, uniques, timeseries, provenances (hostname / referrer), chemin canonique.`}
               </p>
             </div>

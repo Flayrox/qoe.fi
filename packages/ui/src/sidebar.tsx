@@ -218,7 +218,7 @@ export function SidebarGroup({
   return (
     <div className={cn('space-y-1', className)}>
       {title && (
-        <div className="px-3 py-1 text-[11px] font-bold tracking-wider text-muted-foreground/70 uppercase">
+        <div className="px-3 py-1 type-size-xs font-bold tracking-wider text-muted-foreground/70 uppercase">
           {title}
         </div>
       )}
@@ -294,7 +294,7 @@ export function SidebarItem({
         {badge !== undefined && (
           <span
             className={cn(
-              'text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sidebar-primary text-sidebar-primary-foreground'
+              'type-size-micro font-bold px-1.5 py-0.5 rounded-full bg-sidebar-primary text-sidebar-primary-foreground'
             )}
           >
             {badge}
@@ -714,14 +714,14 @@ export function Sidebar({
                       block
                       onClick={primaryAction.onClick}
                       className={cn(
-                        'justify-between gap-0 rounded-[12px] px-2.5 py-2 text-[13px] font-medium',
+                        'justify-between gap-0 rounded-[12px] px-2.5 py-2 type-size-md font-medium',
                         'bg-sidebar-accent/60 hover:bg-sidebar-accent border border-sidebar-border/60 text-sidebar-foreground active:scale-[0.98]'
                       )}
                     >
                       <span className="text-sidebar-primary flex items-center justify-center shrink-0 w-[22px] h-[22px]">
                         <Plus className="w-4 h-4" strokeWidth={2.5} />
                       </span>
-                      <span className="flex-1 text-left ml-2 truncate font-medium text-[13px] tracking-[-0.1px]">
+                      <span className="flex-1 text-left ml-2 truncate font-medium type-size-md tracking-[-0.1px]">
                         {primaryAction.label}
                       </span>
                       <span className="text-sidebar-foreground/45 shrink-0 hover:text-sidebar-foreground transition-colors">
@@ -732,14 +732,14 @@ export function Sidebar({
                     <Link
                       href={primaryAction.href || '#'}
                       className={cn(
-                        'w-full flex items-center justify-between px-2.5 py-2 rounded-[12px] text-[13px] font-medium transition-all duration-200',
+                        'w-full flex items-center justify-between px-2.5 py-2 rounded-[12px] type-size-md font-medium transition-all duration-200',
                         'bg-sidebar-accent/60 hover:bg-sidebar-accent border border-sidebar-border/60 text-sidebar-foreground active:scale-[0.98]'
                       )}
                     >
                       <span className="text-sidebar-primary flex items-center justify-center shrink-0 w-[22px] h-[22px]">
                         <Plus className="w-4 h-4" strokeWidth={2.5} />
                       </span>
-                      <span className="flex-1 text-left ml-2 truncate font-medium text-[13px] tracking-[-0.1px]">
+                      <span className="flex-1 text-left ml-2 truncate font-medium type-size-md tracking-[-0.1px]">
                         {primaryAction.label}
                       </span>
                       <span className="text-sidebar-foreground/45 shrink-0 hover:text-sidebar-foreground transition-colors">

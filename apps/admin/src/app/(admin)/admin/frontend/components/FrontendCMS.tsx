@@ -299,7 +299,7 @@ function ReaderSimulationBuilder({
           spacing="sm"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center text-[11px] text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          className="inline-flex items-center type-size-xs text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>
@@ -509,7 +509,7 @@ function CreatorHubTabsBuilder({
           spacing="sm"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center text-[11px] text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          className="inline-flex items-center type-size-xs text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>
@@ -519,7 +519,7 @@ function CreatorHubTabsBuilder({
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <label className="type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
               {t`Nom de l'onglet`}
             </label>
             <Input
@@ -532,7 +532,7 @@ function CreatorHubTabsBuilder({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <label className="type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
               {t`Surtitre / Cible`}
             </label>
             <Input
@@ -546,7 +546,7 @@ function CreatorHubTabsBuilder({
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          <label className="type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
             {t`Accroche / Titre`}
           </label>
           <Input
@@ -559,7 +559,7 @@ function CreatorHubTabsBuilder({
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          <label className="type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
             {t`Description`}
           </label>
           <Textarea
@@ -573,7 +573,7 @@ function CreatorHubTabsBuilder({
 
         {/* Feature Checklist List Editor */}
         <div className="space-y-2.5 pt-3 border-t border-border">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          <label className="type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
             {t`Liste des fonctionnalités (Puces)`}
           </label>
           <div className="space-y-2">
@@ -614,7 +614,7 @@ function CreatorHubTabsBuilder({
         {/* Buttons / Actions */}
         <div className="grid grid-cols-2 gap-4 pt-3 border-t border-border">
           <div className="space-y-1">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <label className="type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
               {t`Texte du CTA`}
             </label>
             <Input
@@ -627,7 +627,7 @@ function CreatorHubTabsBuilder({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <label className="type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
               {t`Redirection du CTA (URL)`}
             </label>
             <Input
@@ -746,7 +746,7 @@ function FooterColumnsBuilder({
           spacing="sm"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center text-[11px] text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          className="inline-flex items-center type-size-xs text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>
@@ -835,7 +835,7 @@ function FooterColumnsBuilder({
                       value={link.href}
                       onChange={(e) => updateLinkField(colIdx, linkIdx, 'href', e.target.value)}
                       placeholder={t`URL (ex: /login, https://...)`}
-                      className="w-full bg-transparent border-none p-0 text-[11px] font-medium text-muted-foreground focus:ring-0 focus:outline-none"
+                      className="w-full bg-transparent border-none p-0 type-size-xs font-medium text-muted-foreground focus:ring-0 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -847,7 +847,7 @@ function FooterColumnsBuilder({
               size="auto"
               type="button"
               onClick={() => addLinkToCol(colIdx)}
-              className="w-full flex items-center justify-center gap-1 border border-dashed border-border hover:border-border text-[11px] font-semibold text-muted-foreground hover:text-muted-foreground py-1.5 rounded-lg bg-card/40 hover:bg-card transition-colors px-0"
+              className="w-full flex items-center justify-center gap-1 border border-dashed border-border hover:border-border type-size-xs font-semibold text-muted-foreground hover:text-muted-foreground py-1.5 rounded-lg bg-card/40 hover:bg-card transition-colors px-0"
             >
               <Plus className="w-3! h-3!" /> {t`Ajouter un lien`}
             </Button>
@@ -1152,7 +1152,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
             {/* Language toggle for translatable fields */}
             {activeTab !== 'banner' && activeTab !== 'onboarding' && (
               <div className="flex items-center gap-2.5 bg-muted border border-border/60 rounded-xl p-1 text-xs shrink-0 select-none">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground pl-1.5">
+                <span className="type-size-micro uppercase font-bold text-muted-foreground pl-1.5">
                   {t`Langue d'édition :`}
                 </span>
                 <div className="flex items-center gap-1 bg-muted p-0.5 rounded-lg">
@@ -1328,7 +1328,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         {t`Mots philosophiques d'arrière-plan (Séparés par des virgules)`}
                       </label>
-                      <p className="text-[11px] text-muted-foreground mb-2">
+                      <p className="type-size-xs text-muted-foreground mb-2">
                         {t`Ces concepts défilent horizontalement en arrière-plan de la section.`}
                       </p>
                       <Textarea

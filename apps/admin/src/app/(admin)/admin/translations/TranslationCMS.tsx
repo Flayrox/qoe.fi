@@ -340,7 +340,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
             Base de traduction dynamique
             <Sparkles className="w-4 h-4 text-primary" />
           </h1>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="type-size-xs text-muted-foreground mt-0.5">
             Surchargez les textes du site en direct dans la base de données.
           </p>
         </div>
@@ -399,7 +399,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
 
       {/* Mini Active Overrides Status Bar */}
       {overriddenCount > 0 && (
-        <div className="bg-highlight/10 border border-highlight/30 px-3 py-2 rounded-xl flex items-center gap-2 text-[10px] text-highlight">
+        <div className="bg-highlight/10 border border-highlight/30 px-3 py-2 rounded-xl flex items-center gap-2 type-size-micro text-highlight">
           <Globe className="w-3.5 h-3.5 text-highlight shrink-0" />
           <span>
             <strong>{overriddenCount} surcharges</strong> actives en base de données.
@@ -449,7 +449,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
           size="auto"
           spacing="md"
           onClick={() => setShowUntranslatedOnly((v) => !v)}
-          className={`items-center rounded-lg border py-1.5 text-[11px] font-bold hover:bg-transparent ${
+          className={`items-center rounded-lg border py-1.5 type-size-xs font-bold hover:bg-transparent ${
             showUntranslatedOnly
               ? 'bg-highlight text-highlight-foreground border-highlight'
               : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -472,7 +472,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
       {/* Save Notification */}
       {saveStatus !== 'idle' && (
         <div
-          className={`p-3 rounded-lg border flex items-center gap-2 text-[11px] font-bold ${
+          className={`p-3 rounded-lg border flex items-center gap-2 type-size-xs font-bold ${
             saveStatus === 'success'
               ? 'bg-success/10 border-success text-success-text'
               : 'bg-destructive/10 border-destructive text-primary'
@@ -489,7 +489,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
 
       {/* Untranslated Summary Banner */}
       {untranslatedKeys.length > 0 && (
-        <div className="bg-highlight/10 border border-highlight/30 px-3 py-2 rounded-xl flex items-center gap-2 text-[10px] text-highlight">
+        <div className="bg-highlight/10 border border-highlight/30 px-3 py-2 rounded-xl flex items-center gap-2 type-size-micro text-highlight">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
           <span>
             <strong>{untranslatedKeys.length} clés</strong> encore non traduites en anglais (valeur
@@ -500,7 +500,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
             variant="ghost"
             size="auto"
             onClick={() => setShowUntranslatedOnly(true)}
-            className="gap-1 ml-auto p-0 text-[10px] font-bold underline underline-offset-2 hover:bg-transparent hover:opacity-80 justify-normal inline-block"
+            className="gap-1 ml-auto p-0 type-size-micro font-bold underline underline-offset-2 hover:bg-transparent hover:opacity-80 justify-normal inline-block"
           >
             Voir
           </Button>
@@ -510,7 +510,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
       {/* High-density grid-table of keys */}
       <div className="border border-border rounded-xl overflow-hidden bg-card shadow-xs">
         {/* Table Header */}
-        <div className="grid grid-cols-12 gap-4 bg-muted border-b border-border px-4 py-2 text-[10px] uppercase font-bold text-muted-foreground select-none">
+        <div className="grid grid-cols-12 gap-4 bg-muted border-b border-border px-4 py-2 type-size-micro uppercase font-bold text-muted-foreground select-none">
           <div className="col-span-3">Clé / Identifiant</div>
           <div className="col-span-4">🇫🇷 Version Française</div>
           <div className="col-span-4">🇬🇧 Version Anglaise</div>
@@ -557,7 +557,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                         </span>
                       )}
                       <span
-                        className="text-[11px] font-semibold text-foreground break-all select-all leading-tight"
+                        className="type-size-xs font-semibold text-foreground break-all select-all leading-tight"
                         title={key}
                       >
                         {restKey}
@@ -573,7 +573,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                   {/* FR Translation Input */}
                   <div className="col-span-4 space-y-1">
                     <span
-                      className="text-[10px] text-muted-foreground block truncate leading-none"
+                      className="type-size-micro text-muted-foreground block truncate leading-none"
                       title={defaultFrVal}
                     >
                       Défaut: {defaultFrVal}
@@ -585,7 +585,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                       value={overrides.fr?.[key] ?? ''}
                       placeholder={defaultFrVal}
                       onChange={(e) => handleOverrideChange('fr', key, e.target.value)}
-                      className={`w-full bg-muted/30 border rounded-lg py-1 text-[11px] focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
+                      className={`w-full bg-muted/30 border rounded-lg py-1 type-size-xs focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
                         isOverriddenFr
                           ? 'border-primary/40 bg-destructive/10 font-medium'
                           : 'border-border'
@@ -596,7 +596,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                   {/* EN Translation Input */}
                   <div className="col-span-4 space-y-1">
                     <span
-                      className={`text-[10px] block truncate leading-none ${
+                      className={`type-size-micro block truncate leading-none ${
                         isUntranslated && !isOverriddenEn
                           ? 'text-highlight font-bold'
                           : 'text-muted-foreground'
@@ -612,7 +612,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                       value={overrides.en?.[key] ?? ''}
                       placeholder={defaultEnVal || (defaultFrVal ? 'Traduire en anglais…' : '')}
                       onChange={(e) => handleOverrideChange('en', key, e.target.value)}
-                      className={`w-full bg-muted/30 border rounded-lg py-1 text-[11px] focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
+                      className={`w-full bg-muted/30 border rounded-lg py-1 type-size-xs focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
                         isOverriddenEn
                           ? 'border-primary/40 bg-destructive/10 font-medium'
                           : isUntranslated
@@ -651,7 +651,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
         <div className="fixed bottom-6 right-6 z-40 bg-card border border-border rounded-lg px-5 py-3 shadow-xl flex items-center gap-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
           <div className="flex flex-col gap-0.5">
             <span className="text-xs font-bold text-foreground">Modifications en attente</span>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="type-size-micro text-muted-foreground">
               {diff.length} clé(s) modifiée(s)
             </span>
           </div>
@@ -690,7 +690,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                       {item.lang === 'fr' ? '🇫🇷 FR' : '🇬🇧 EN'}
                     </Badge>
                   </div>
-                  <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 flex-wrap">
+                  <div className="type-size-micro text-muted-foreground flex items-center gap-1.5 flex-wrap">
                     <span
                       className="line-through text-muted-foreground truncate max-w-[200px]"
                       title={item.oldVal}

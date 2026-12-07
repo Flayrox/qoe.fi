@@ -41,12 +41,12 @@ export default async function AdminApprovalsPage() {
             <span className="text-muted-foreground/60">·</span>
             <Link
               href="/admin/legal"
-              className="text-[12px] font-medium text-muted-foreground hover:text-foreground hover:underline"
+              className="type-size-sm font-medium text-muted-foreground hover:text-foreground hover:underline"
             >
               Contenu juridique
             </Link>
           </div>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="type-size-sm text-muted-foreground">
             Actes irréversibles soumis à la règle de la seconde paire d’yeux (valable 72 h) ·
             décisions individuelles tracées.
           </p>

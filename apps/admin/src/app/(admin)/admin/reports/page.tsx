@@ -46,7 +46,7 @@ export default async function AdminReportsPage() {
           <h1 className="text-[15px] font-semibold tracking-tight text-foreground">
             File de modération
           </h1>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="type-size-sm text-muted-foreground">
             Signalements de la communauté (pensées, articles, comptes) · masquage et suspension
             d’auteur.
           </p>

@@ -480,7 +480,7 @@ export function LoginFormBento({
                           </svg>
                         </div>
                         <div className="flex-1 flex items-center justify-center pr-2">
-                          <span className="text-[12px] font-semibold text-card-foreground/80 group-hover:text-card-foreground transition-colors">
+                          <span className="type-size-sm font-semibold text-card-foreground/80 group-hover:text-card-foreground transition-colors">
                             Google
                           </span>
                         </div>
@@ -504,7 +504,7 @@ export function LoginFormBento({
                           </svg>
                         </div>
                         <div className="flex-1 flex items-center justify-center pr-2">
-                          <span className="text-[12px] font-semibold text-card-foreground/80 group-hover:text-card-foreground transition-colors">
+                          <span className="type-size-sm font-semibold text-card-foreground/80 group-hover:text-card-foreground transition-colors">
                             Apple
                           </span>
                         </div>
@@ -515,7 +515,7 @@ export function LoginFormBento({
                   {/* Separator */}
                   <div className="flex items-center gap-4 my-3 opacity-60">
                     <div className="flex-1 h-px bg-border"></div>
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground">
+                    <span className="type-size-micro uppercase tracking-wider font-bold text-muted-foreground">
                       {t`Ou`}
                     </span>
                     <div className="flex-1 h-px bg-border"></div>
@@ -527,7 +527,7 @@ export function LoginFormBento({
               {authMode === 'magic-link' && (
                 <form onSubmit={handleMagicLinkSubmit} className="space-y-3">
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
+                    <label className="type-size-micro uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
                       {t`Email`}
                     </label>
                     <input
@@ -558,7 +558,7 @@ export function LoginFormBento({
               {authMode === 'password' && (
                 <form onSubmit={handlePasswordSubmit} className="space-y-3">
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
+                    <label className="type-size-micro uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
                       {t`Email`}
                     </label>
                     <input
@@ -575,7 +575,7 @@ export function LoginFormBento({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
+                    <label className="type-size-micro uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
                       {t`Mot de passe`}
                     </label>
                     <input
@@ -607,7 +607,7 @@ export function LoginFormBento({
               {authMode === 'signup' && (
                 <form onSubmit={handlePasswordSubmit} className="space-y-3">
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
+                    <label className="type-size-micro uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
                       {t`Nom complet`}
                     </label>
                     <input
@@ -622,7 +622,7 @@ export function LoginFormBento({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
+                    <label className="type-size-micro uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
                       {t`Nom d'utilisateur`}
                     </label>
                     <input
@@ -639,7 +639,7 @@ export function LoginFormBento({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
+                    <label className="type-size-micro uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
                       {t`Adresse Email`}
                     </label>
                     <input
@@ -656,7 +656,7 @@ export function LoginFormBento({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
+                    <label className="type-size-micro uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
                       {t`Mot de passe`}
                     </label>
                     <input
@@ -682,7 +682,7 @@ export function LoginFormBento({
                       className="justify-between rounded-none px-3 py-2.5 text-left hover:bg-muted/40"
                       aria-expanded={showDemographics}
                     >
-                      <span className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground">
+                      <span className="type-size-micro uppercase tracking-wider font-bold text-muted-foreground">
                         {t`Votre profil (optionnel)`}
                       </span>
                       <ChevronDown
@@ -696,7 +696,7 @@ export function LoginFormBento({
                     {showDemographics && (
                       <div className="px-3 pb-3 pt-3 border-t border-border/60 space-y-3">
                         <div>
-                          <p className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-2">
+                          <p className="type-size-xs uppercase tracking-wider font-bold text-muted-foreground mb-2">
                             {t`Qu'est-ce qui vous décrit le mieux ?`}
                           </p>
                           <div className="flex flex-wrap gap-1.5">
@@ -712,7 +712,7 @@ export function LoginFormBento({
                                   onClick={() => setGender(selected ? null : opt.value)}
                                   aria-pressed={selected}
                                   className={cn(
-                                    'rounded-full px-3 text-[11px] font-semibold',
+                                    'rounded-full px-3 type-size-xs font-semibold',
                                     selected
                                       ? 'border border-primary'
                                       : 'border-border bg-muted/30 text-muted-foreground hover:text-card-foreground'
@@ -726,7 +726,7 @@ export function LoginFormBento({
                         </div>
 
                         <div>
-                          <p className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-2">
+                          <p className="type-size-xs uppercase tracking-wider font-bold text-muted-foreground mb-2">
                             {t`Votre tranche d'âge`}
                           </p>
                           <div className="flex flex-wrap gap-1.5">
@@ -742,7 +742,7 @@ export function LoginFormBento({
                                   onClick={() => setAgeRange(selected ? null : opt.value)}
                                   aria-pressed={selected}
                                   className={cn(
-                                    'rounded-full px-3 text-[11px] font-semibold',
+                                    'rounded-full px-3 type-size-xs font-semibold',
                                     selected
                                       ? 'border border-primary'
                                       : 'border-border bg-muted/30 text-muted-foreground hover:text-card-foreground'
@@ -756,7 +756,7 @@ export function LoginFormBento({
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-[10px] uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
+                          <label className="type-size-micro uppercase tracking-wider font-sans font-bold text-muted-foreground block mb-0.5">
                             {t`Vos pronoms (optionnel)`}
                           </label>
                           <input
@@ -776,7 +776,7 @@ export function LoginFormBento({
                                 type="button"
                                 variant="link"
                                 onClick={() => setPronouns(p)}
-                                className="rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground hover:text-card-foreground"
+                                className="rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 type-size-micro text-muted-foreground hover:text-card-foreground"
                               >
                                 {p}
                               </Button>
@@ -788,7 +788,7 @@ export function LoginFormBento({
                   </div>
 
                   {consentDocuments.length > 0 && (
-                    <p className="text-[11px] leading-relaxed text-muted-foreground text-center px-2">
+                    <p className="type-size-xs leading-relaxed text-muted-foreground text-center px-2">
                       {t`En créant votre compte, vous acceptez nos`}{' '}
                       {consentDocuments.map((doc, index) => (
                         <span key={doc.slug}>
@@ -832,7 +832,7 @@ export function LoginFormBento({
                         setAuthMode('magic-link');
                       }
                     }}
-                    className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground hover:text-card-foreground"
+                    className="type-size-xs uppercase tracking-wider font-semibold text-muted-foreground hover:text-card-foreground"
                   >
                     {authMode === 'magic-link'
                       ? t`Se connecter par mot de passe`
@@ -855,7 +855,7 @@ export function LoginFormBento({
               setLocalError(null);
               setAuthMode(authMode === 'signup' ? 'magic-link' : 'signup');
             }}
-            className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground hover:text-card-foreground"
+            className="type-size-xs uppercase tracking-wider font-semibold text-muted-foreground hover:text-card-foreground"
           >
             {authMode === 'signup'
               ? t`Déjà un compte ? Connexion`
@@ -867,7 +867,7 @@ export function LoginFormBento({
       {/* Accès privé : un email invité déverrouille le formulaire d'inscription */}
       {registrationsClosed && !inviteAccepted && (
         <div className="w-full pt-4 border-t border-border/40 space-y-2.5">
-          <p className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+          <p className="type-size-xs uppercase tracking-wider font-semibold text-muted-foreground">
             {t`Inscriptions sur invitation — vérifiez votre email`}
           </p>
           <div className="flex gap-2">
@@ -942,7 +942,7 @@ export function LoginFormBento({
                   transition={{ duration: 0.6, ease: 'easeOut' }}
                   className="absolute inset-0 flex flex-col justify-end pb-2"
                 >
-                  <p className="text-white/80 text-[10px] uppercase tracking-[0.2em] font-bold mb-2">
+                  <p className="text-white/80 type-size-micro uppercase tracking-[0.2em] font-bold mb-2">
                     {t`Pour les`} {manifestoMessages[manifestoIdx].target}
                   </p>
                   <h3 className="text-white text-2xl md:text-3xl font-bold tracking-tight leading-tight mb-3 whitespace-pre-line font-sans">

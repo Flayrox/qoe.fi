@@ -96,7 +96,7 @@ export default async function LegalIndexPage() {
                           {doc.summary}
                         </p>
                       )}
-                      <p className="mt-3 text-[11px] uppercase tracking-wide text-muted-foreground">
+                      <p className="mt-3 type-size-xs uppercase tracking-wide text-muted-foreground">
                         {t`Version`} {doc.version}
                         {doc.effectiveAt
                           ? ` · ${t`en vigueur le`} ${new Date(doc.effectiveAt).toLocaleDateString(

@@ -148,9 +148,9 @@ export function ApiAccessControlPanel({
         </div>
         <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">
           Un préfixe couvre le chemin et tous ses sous-chemins (ex.{' '}
-          <code className="tabular-nums text-[11px]">/v1/articles</code> bloque{' '}
-          <code className="tabular-nums text-[11px]">/v1/articles/123</code>). Un endpoint désactivé
-          répond 404 pour tout le monde (sauf console admin). Un par ligne.
+          <code className="tabular-nums type-size-xs">/v1/articles</code> bloque{' '}
+          <code className="tabular-nums type-size-xs">/v1/articles/123</code>). Un endpoint
+          désactivé répond 404 pour tout le monde (sauf console admin). Un par ligne.
         </p>
         <Textarea
           value={endpointsText}

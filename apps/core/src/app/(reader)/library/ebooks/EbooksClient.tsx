@@ -250,15 +250,17 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
                       {book.title}
                     </p>
                   </Link>
-                  <p className="text-[11px] text-muted-foreground truncate">
+                  <p className="type-size-xs text-muted-foreground truncate">
                     {book.author || t`Auteur inconnu`} · {book.chapterCount} chapitre
                     {book.chapterCount > 1 ? 's' : ''}
                   </p>
-                  {progress && <p className="text-[10px] text-primary font-medium">{progress}</p>}
+                  {progress && (
+                    <p className="type-size-micro text-primary font-medium">{progress}</p>
+                  )}
                   <div className="mt-auto pt-2 flex items-center justify-between">
                     <Link
                       href={ebookReadUrl(book.id)}
-                      className="text-[11px] font-semibold text-primary hover:underline"
+                      className="type-size-xs font-semibold text-primary hover:underline"
                     >
                       {book.progressPct > 0 ? 'Reprendre' : 'Lire'}
                     </Link>
@@ -270,7 +272,7 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
                         spacing="xs"
                         onClick={() => onDelete(book.id)}
                         loading={pendingDelete}
-                        className="rounded-md py-0.5 text-[11px] font-semibold justify-normal inline-block"
+                        className="rounded-md py-0.5 type-size-xs font-semibold justify-normal inline-block"
                       >
                         {t`Confirmer`}
                       </Button>

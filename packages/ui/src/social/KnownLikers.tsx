@@ -73,7 +73,7 @@ export function KnownLikers({
         />
 
         {/* Social Proof Text */}
-        <div className="text-[11px] leading-tight text-muted-foreground truncate">
+        <div className="type-size-xs leading-tight text-muted-foreground truncate">
           <span>{t`Aimé par `}</span>
           {renderLiker(firstLiker)}
 
@@ -112,7 +112,7 @@ export function KnownLikers({
       />
 
       {/* Social Proof Text */}
-      <div className="flex-1 min-w-0 text-[11px] leading-tight text-foreground/90 truncate">
+      <div className="flex-1 min-w-0 type-size-xs leading-tight text-foreground/90 truncate">
         <span>{t`Aimé par `}</span>
         {renderLiker(firstLiker)}
 

@@ -501,7 +501,7 @@ export function ProfileHoverCard({
             </h4>
             {isCertified && <CertifiedBadge size={14} />}
             {isMedia && (
-              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+              <span className="inline-flex items-center gap-0.5 type-size-micro font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
                 <Building2 className="w-2.5 h-2.5" />
                 {t`Média`}
               </span>

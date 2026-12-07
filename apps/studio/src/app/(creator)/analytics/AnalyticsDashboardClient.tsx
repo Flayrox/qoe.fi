@@ -121,7 +121,7 @@ export function AnalyticsDashboardClient({
         {/* KPI 1: Pageviews */}
         <div className="rounded-xl border border-border/50 bg-card p-5 shadow-2xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
               {t`Pages vues`}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
@@ -139,7 +139,7 @@ export function AnalyticsDashboardClient({
         {/* KPI 2: Visitors */}
         <div className="rounded-xl border border-border/50 bg-card p-5 shadow-2xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
               {t`Visiteurs uniques`}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
@@ -158,7 +158,7 @@ export function AnalyticsDashboardClient({
         {/* KPI 3: Visits */}
         <div className="rounded-xl border border-border/50 bg-card p-5 shadow-2xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
               {t`Visites / Sessions`}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
@@ -179,7 +179,7 @@ export function AnalyticsDashboardClient({
         {/* KPI 4: Avg Active Reading Dwell & Umami Session Duration */}
         <div className="rounded-xl border border-border/50 bg-card p-5 shadow-2xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
               {t`Temps de lecture actif`}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">

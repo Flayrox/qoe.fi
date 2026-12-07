@@ -190,7 +190,7 @@ export function PublishReadinessDialog(props: PublishReadinessDialogProps) {
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-foreground">{check.label}</p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                    <p className="mt-0.5 type-size-xs leading-relaxed text-muted-foreground">
                       {check.detail}
                     </p>
                   </div>
@@ -211,7 +211,7 @@ export function PublishReadinessDialog(props: PublishReadinessDialogProps) {
           </ul>
 
           {props.isPremium ? (
-            <p className="flex items-start gap-2 text-[11px] text-muted-foreground">
+            <p className="flex items-start gap-2 type-size-xs text-muted-foreground">
               <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               {t`Article Premium : vérifiez que l’extrait gratuit donne envie de s’abonner.`}
             </p>

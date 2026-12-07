@@ -247,7 +247,7 @@ export function PaywallOverlay({
         <div className="px-5 py-7 sm:px-8 sm:py-9">
           <header className="text-center">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 type-size-micro font-semibold uppercase tracking-[0.14em] ${
                 isBrutalist
                   ? 'border-2 border-foreground'
                   : 'border border-[var(--tenant-accent)]/25 bg-[var(--tenant-accent)]/10 text-[var(--tenant-accent)]'
@@ -297,7 +297,7 @@ export function PaywallOverlay({
               } `}
             >
               <div>
-                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--tenant-accent)]">
+                <span className="type-size-micro font-semibold uppercase tracking-[0.12em] text-[var(--tenant-accent)]">
                   {t`À la carte`}
                 </span>
                 <h4 className="mt-1 text-base font-semibold text-foreground">
@@ -342,10 +342,10 @@ export function PaywallOverlay({
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <span className="type-size-micro font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     {t`Abonnement`}
                   </span>
-                  <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success-text">
+                  <span className="rounded-full bg-success/10 px-2 py-0.5 type-size-micro font-medium text-success-text">
                     {t`Illimité`}
                   </span>
                 </div>

@@ -172,7 +172,7 @@ export function ArticleContentBlock({
                   </time>
                 )}
                 <span className="text-muted-foreground/40">·</span>
-                <span className="uppercase font-semibold tracking-wider text-[10px]">
+                <span className="uppercase font-semibold tracking-wider type-size-micro">
                   {article.isPremium ? 'PAYANT' : 'GRATUIT'}
                 </span>
                 {showReadingTime && article.readingTime ? (

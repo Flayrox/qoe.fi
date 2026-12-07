@@ -94,7 +94,7 @@ export function OfferCompare({ supportUrl }: { supportUrl: string }) {
           </p>
         </div>
         <div className="rounded-xl border-2 border-primary/60 p-6 relative">
-          <span className="absolute -top-2.5 left-5 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase text-primary-foreground">
+          <span className="absolute -top-2.5 left-5 rounded-full bg-primary px-2.5 py-0.5 type-size-micro font-bold uppercase text-primary-foreground">
             {t`Pro`}
           </span>
           <p className="text-3xl font-bold mt-1">
@@ -112,7 +112,7 @@ export function OfferCompare({ supportUrl }: { supportUrl: string }) {
           >
             {t`Être tenu au courant`}
           </a>
-          <p className="text-[11px] text-muted-foreground mt-2">
+          <p className="type-size-xs text-muted-foreground mt-2">
             {t`Pas de faux bouton d'achat : dites-le nous via le support, on vous recontacte.`}
           </p>
         </div>
@@ -122,10 +122,10 @@ export function OfferCompare({ supportUrl }: { supportUrl: string }) {
         <div className="grid grid-cols-[1fr_auto] gap-3 px-5 py-2.5 bg-muted/30 items-center">
           <span />
           <div className="flex items-center gap-4">
-            <span className="text-[10px] font-bold uppercase text-muted-foreground w-[62px] text-center">
+            <span className="type-size-micro font-bold uppercase text-muted-foreground w-[62px] text-center">
               {t`Gratuit`}
             </span>
-            <span className="text-[10px] font-bold uppercase text-muted-foreground w-[62px] text-center">
+            <span className="type-size-micro font-bold uppercase text-muted-foreground w-[62px] text-center">
               {t`Pro`}
             </span>
           </div>
@@ -151,7 +151,7 @@ export function OfferCompare({ supportUrl }: { supportUrl: string }) {
                   </span>
                 )}
               </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">{row.hint}</p>
+              <p className="type-size-xs text-muted-foreground mt-0.5">{row.hint}</p>
             </div>
             <div className="flex items-center gap-4">
               <span className="w-[62px] flex justify-center">
@@ -176,7 +176,7 @@ export function OfferCompare({ supportUrl }: { supportUrl: string }) {
           </div>
         ))}
       </div>
-      <p className="text-[11px] text-muted-foreground leading-relaxed">
+      <p className="type-size-xs text-muted-foreground leading-relaxed">
         {t`Ce qui crée le réseau reste gratuit : lire, publier, suivre, commenter, collections de base et réglages essentiels ne passeront jamais en payant.`}
       </p>
     </div>

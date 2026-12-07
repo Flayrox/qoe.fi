@@ -194,13 +194,13 @@ export function StudioField({
           <span className="text-xs font-semibold text-foreground">{label}</span>
         )}
         {counter ? (
-          <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+          <span className="font-mono type-size-micro tabular-nums text-muted-foreground">
             {counter}
           </span>
         ) : null}
       </div>
       {children}
-      {hint ? <p className="text-[11px] leading-relaxed text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="type-size-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }

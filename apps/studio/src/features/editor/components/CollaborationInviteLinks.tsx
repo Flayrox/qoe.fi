@@ -174,7 +174,7 @@ export function CollaborationInviteLinks({
           {copyError && (
             <p
               role="alert"
-              className="rounded-control border border-destructive/30 bg-destructive/10 p-2.5 text-[11px] text-destructive-text"
+              className="rounded-control border border-destructive/30 bg-destructive/10 p-2.5 type-size-xs text-destructive-text"
             >
               {copyError}
             </p>
@@ -279,18 +279,18 @@ export function CollaborationInviteLinks({
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge tone="brand">{roleLabel(link.role)}</Badge>
-                          <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <span className="flex items-center gap-1 type-size-xs text-muted-foreground">
                             <Clock className="size-3" aria-hidden />
                             {link.expiresAt
                               ? `Expire le ${formatExpiry(link.expiresAt)}`
                               : t`Permanent`}
                           </span>
-                          <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <span className="flex items-center gap-1 type-size-xs text-muted-foreground">
                             <Users className="size-3" aria-hidden />
                             {link.usedCount} / {link.maxUses > 0 ? link.maxUses : t`∞`}
                           </span>
                         </div>
-                        <p className="truncate font-sans text-[11px] text-muted-foreground">
+                        <p className="truncate font-sans type-size-xs text-muted-foreground">
                           {joinUrl}
                         </p>
                       </div>

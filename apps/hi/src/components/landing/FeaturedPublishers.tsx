@@ -256,7 +256,7 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            className="text-[10px] tracking-[0.3em] text-white/60 uppercase font-semibold mb-3"
+            className="type-size-micro tracking-[0.3em] text-white/60 uppercase font-semibold mb-3"
           >
             {tagline}
           </motion.p>
@@ -296,7 +296,7 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
                 <h3 className="text-[15px] font-semibold text-foreground leading-snug line-clamp-1 group-hover:text-[#EE4B2B] transition-colors duration-200">
                   {article.title}
                 </h3>
-                <p className="text-[10px] text-muted-foreground mt-1">
+                <p className="type-size-micro text-muted-foreground mt-1">
                   {article.author.name} · {formatDate(article.createdAt)}
                 </p>
               </div>

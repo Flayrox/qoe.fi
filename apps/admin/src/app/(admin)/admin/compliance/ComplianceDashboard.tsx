@@ -61,7 +61,7 @@ function StatusBadge({ status }: { status: string }) {
   const Icon = style.icon;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${style.className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 type-size-xs font-semibold ${style.className}`}
     >
       <Icon className="h-3 w-3" />
       {style.label}
@@ -92,12 +92,12 @@ function Metric({
           : 'text-foreground';
   return (
     <div className="rounded-lg border border-border bg-card p-4">
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="flex items-center gap-2 type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
         <Icon className="h-3.5 w-3.5" />
         {label}
       </div>
       <p className={`mt-2 text-3xl font-bold tracking-tight ${toneClass}`}>{value}</p>
-      {hint && <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{hint}</p>}
+      {hint && <p className="mt-1 type-size-xs leading-snug text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -112,7 +112,7 @@ function CoverageBar({ document, eligible }: { document: ComplianceDocument; eli
         : 'bg-success';
   return (
     <div className="min-w-[140px]">
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+      <div className="flex items-center justify-between type-size-xs text-muted-foreground">
         <span>
           {document.currentAcceptances} / {eligible} comptes
         </span>
@@ -183,11 +183,11 @@ export function ComplianceDashboard({ snapshot }: { snapshot: ComplianceSnapshot
             <li key={obligation.key} className="flex flex-wrap items-center gap-3 px-5 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground">{obligation.label}</p>
-                <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                <p className="mt-0.5 type-size-xs leading-snug text-muted-foreground">
                   {obligation.legal}
                 </p>
               </div>
-              <div className="text-right text-[11px] text-muted-foreground">
+              <div className="text-right type-size-xs text-muted-foreground">
                 <p>
                   Dernière publication :{' '}
                   <span className="text-foreground">{formatDate(obligation.lastDone)}</span>
@@ -199,7 +199,7 @@ export function ComplianceDashboard({ snapshot }: { snapshot: ComplianceSnapshot
               </div>
               <div className="w-[130px] text-right">
                 <StatusBadge status={obligation.status} />
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 type-size-xs text-muted-foreground">
                   {relativeDays(obligation.daysLeft)}
                 </p>
               </div>
@@ -218,7 +218,7 @@ export function ComplianceDashboard({ snapshot }: { snapshot: ComplianceSnapshot
           <h2 className="text-sm font-semibold text-foreground">Couverture du consentement</h2>
           <Link
             href="/admin/legal"
-            className="ml-auto text-[11px] font-semibold text-primary underline"
+            className="ml-auto type-size-xs font-semibold text-primary underline"
           >
             Gérer le contenu juridique
           </Link>
@@ -237,26 +237,26 @@ export function ComplianceDashboard({ snapshot }: { snapshot: ComplianceSnapshot
               <TableRow id={doc.id} className="align-top">
                 <TableCell>
                   <p className="font-medium text-foreground">{doc.slug}</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="type-size-xs text-muted-foreground">
                     {doc.audience} · {doc.category}
                     {doc.requiresAcceptance ? ' · consentement obligatoire' : ''}
                     {!doc.isActive ? ' · désactivé' : ''}
                   </p>
                 </TableCell>
-                <TableCell className="text-[12px] text-muted-foreground">
+                <TableCell className="type-size-sm text-muted-foreground">
                   {doc.publishedVersion || <span className="text-destructive-text">aucune</span>}
                   {doc.draftsCount > 0 && (
-                    <span className="ml-1 text-[10px]">({doc.draftsCount} brouillon)</span>
+                    <span className="ml-1 type-size-micro">({doc.draftsCount} brouillon)</span>
                   )}
                 </TableCell>
-                <TableCell className="text-[12px] text-muted-foreground">
+                <TableCell className="type-size-sm text-muted-foreground">
                   {doc.distinctLocales}
                 </TableCell>
                 <TableCell>
                   {doc.requiresAcceptance ? (
                     <CoverageBar document={doc} eligible={snapshot.eligibleUsers} />
                   ) : (
-                    <span className="text-[11px] text-muted-foreground">non requise</span>
+                    <span className="type-size-xs text-muted-foreground">non requise</span>
                   )}
                 </TableCell>
                 <TableCell>
@@ -264,11 +264,11 @@ export function ComplianceDashboard({ snapshot }: { snapshot: ComplianceSnapshot
                 </TableCell>
                 <TableCell>
                   {doc.issues.length === 0 ? (
-                    <span className="text-[11px] text-muted-foreground">—</span>
+                    <span className="type-size-xs text-muted-foreground">—</span>
                   ) : (
                     <ul className="space-y-1">
                       {doc.issues.map((issue) => (
-                        <li key={issue} className="text-[11px] leading-snug text-muted-foreground">
+                        <li key={issue} className="type-size-xs leading-snug text-muted-foreground">
                           • {issue}
                         </li>
                       ))}
@@ -296,7 +296,7 @@ export function ComplianceDashboard({ snapshot }: { snapshot: ComplianceSnapshot
                 <p className="text-sm font-medium text-foreground">
                   {notice.title} <span className="text-muted-foreground">v{notice.version}</span>
                 </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                <p className="mt-0.5 type-size-xs text-muted-foreground">
                   {formatDate(notice.createdAt)} · {notice.deliveries} destinataire(s) ·{' '}
                   <span className="text-success-text">{notice.sent} envoyé(s)</span>
                   {notice.failed > 0 && (
@@ -304,7 +304,7 @@ export function ComplianceDashboard({ snapshot }: { snapshot: ComplianceSnapshot
                   )}
                 </p>
                 {notice.changelog && (
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                  <p className="mt-1 line-clamp-2 type-size-xs leading-snug text-muted-foreground">
                     {notice.changelog}
                   </p>
                 )}
@@ -325,29 +325,29 @@ export function ComplianceDashboard({ snapshot }: { snapshot: ComplianceSnapshot
           </header>
           <div className="grid grid-cols-2 gap-3 p-5 text-sm">
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+              <p className="type-size-xs uppercase tracking-wide text-muted-foreground">
                 Choix enregistrés
               </p>
               <p className="text-2xl font-bold text-foreground">
                 {snapshot.cookieConsent?.total ?? 0}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="type-size-xs text-muted-foreground">
                 dont {snapshot.cookieConsent?.last30d ?? 0} sur 30 jours
               </p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+              <p className="type-size-xs uppercase tracking-wide text-muted-foreground">
                 Navigateurs distincts
               </p>
               <p className="text-2xl font-bold text-foreground">
                 {snapshot.cookieConsent?.distinctBrowsers ?? 0}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="type-size-xs text-muted-foreground">
                 mesure d’audience : {snapshot.cookieConsent?.analyticsOptIn ?? 0} accord ·{' '}
                 {snapshot.cookieConsent?.analyticsOptOut ?? 0} refus
               </p>
             </div>
-            <div className="col-span-2 border-t border-border pt-3 text-[11px] leading-snug text-muted-foreground">
+            <div className="col-span-2 border-t border-border pt-3 type-size-xs leading-snug text-muted-foreground">
               Journal append-only : chaque changement de choix ajoute une ligne, aucune preuve
               n&apos;est écrasée. Dernier choix {formatDate(snapshot.cookieConsent?.lastChoiceAt)}.
             </div>

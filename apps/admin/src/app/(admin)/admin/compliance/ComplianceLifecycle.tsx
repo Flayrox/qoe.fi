@@ -85,7 +85,7 @@ export function ComplianceLifecycle({
               variant="outline"
               size="auto"
               spacing="md"
-              className="rounded-xl py-1.5 text-[11px] font-semibold text-foreground hover:bg-muted justify-normal inline-block"
+              className="rounded-xl py-1.5 type-size-xs font-semibold text-foreground hover:bg-muted justify-normal inline-block"
             >
               Lancer le cycle maintenant
             </Button>
@@ -93,7 +93,7 @@ export function ComplianceLifecycle({
         </header>
 
         <div className="border-b border-border bg-muted/30 px-5 py-3">
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="type-size-xs leading-relaxed text-muted-foreground">
             Chaque échéance réglementaire ouvre une revue qui arrive{' '}
             <strong>déjà avec un brouillon</strong> reprenant le texte publié : relire coûte moins
             cher que repartir d&apos;une page blanche. Publier ce brouillon — manuellement ou à la
@@ -113,16 +113,16 @@ export function ComplianceLifecycle({
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
                       {review.documentSlug}
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${style.className}`}
+                        className={`rounded-full px-2 py-0.5 type-size-micro font-semibold ${style.className}`}
                       >
                         {style.label}
                       </span>
                     </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">{review.label}</p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                    <p className="mt-0.5 type-size-xs text-muted-foreground">{review.label}</p>
+                    <p className="mt-0.5 type-size-xs leading-snug text-muted-foreground">
                       {review.legal}
                     </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-1 type-size-xs text-muted-foreground">
                       Échéance {formatDate(review.dueAt)} ·{' '}
                       {review.daysLeft < 0
                         ? `${Math.abs(review.daysLeft)} j de retard`
@@ -145,7 +145,7 @@ export function ComplianceLifecycle({
                   <div className="flex shrink-0 flex-col items-end gap-2">
                     <Link
                       href="/admin/legal"
-                      className="rounded-lg border border-border px-2 py-1 text-[11px] font-semibold text-foreground hover:bg-muted"
+                      className="rounded-lg border border-border px-2 py-1 type-size-xs font-semibold text-foreground hover:bg-muted"
                     >
                       Ouvrir l&apos;éditeur
                     </Link>
@@ -157,14 +157,14 @@ export function ComplianceLifecycle({
                         name="notes"
                         required
                         placeholder="Motif de clôture"
-                        className="w-[180px] rounded-lg border border-border bg-background py-1 text-[11px] text-foreground"
+                        className="w-[180px] rounded-lg border border-border bg-background py-1 type-size-xs text-foreground"
                       />
                       <Button
                         type="submit"
                         variant="outline"
                         size="auto"
                         spacing="xs"
-                        className="rounded-lg py-1 text-[11px] font-semibold text-muted-foreground hover:bg-muted justify-normal inline-block"
+                        className="rounded-lg py-1 type-size-xs font-semibold text-muted-foreground hover:bg-muted justify-normal inline-block"
                       >
                         Clore
                       </Button>
@@ -183,12 +183,12 @@ export function ComplianceLifecycle({
 
         {otherReviews.length > 0 && (
           <details className="border-t border-border px-5 py-3">
-            <summary className="cursor-pointer text-[11px] font-semibold text-muted-foreground">
+            <summary className="cursor-pointer type-size-xs font-semibold text-muted-foreground">
               Historique des revues closes ({otherReviews.length})
             </summary>
             <ul className="mt-3 space-y-2">
               {otherReviews.map((review) => (
-                <li key={review.id} className="text-[11px] text-muted-foreground">
+                <li key={review.id} className="type-size-xs text-muted-foreground">
                   <span className="text-foreground">{review.documentSlug}</span> ·{' '}
                   {REVIEW_STATUS[review.status]?.label ?? review.status} le{' '}
                   {formatDate(review.completedAt)} · échéance {formatDate(review.dueAt)}
@@ -209,7 +209,7 @@ export function ComplianceLifecycle({
           </h2>
           {verification && (
             <span
-              className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+              className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 type-size-xs font-semibold ${
                 verification.broken.length === 0
                   ? 'text-success-text bg-success/10'
                   : 'text-destructive-text bg-destructive/10'
@@ -226,7 +226,7 @@ export function ComplianceLifecycle({
         </header>
 
         <div className="border-b border-border bg-muted/30 px-5 py-3">
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="type-size-xs leading-relaxed text-muted-foreground">
             Une réponse à une demande de contrôle ou à une réquisition doit être opposable. Chaque
             export est <strong>signé en Ed25519</strong> — la clé publique voyage dans la pièce,
             donc l&apos;autorité peut vérifier sans rien nous demander —, <strong>chaîné</strong> au
@@ -235,7 +235,7 @@ export function ComplianceLifecycle({
             produit.
           </p>
           {verification?.keyId && (
-            <p className="mt-1 inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="mt-1 inline-flex items-center gap-1.5 type-size-xs text-muted-foreground">
               <KeyRound className="h-3 w-3" /> Clé de signature :{' '}
               <code className="font-semibold text-foreground">{verification.keyId}</code>
             </p>
@@ -245,7 +245,7 @@ export function ComplianceLifecycle({
               {verification.broken.map((item) => (
                 <li
                   key={item.exportId}
-                  className="inline-flex items-center gap-1.5 text-[11px] text-destructive-text"
+                  className="inline-flex items-center gap-1.5 type-size-xs text-destructive-text"
                 >
                   <AlertTriangle className="h-3 w-3" />
                   Export #{item.seq} : {item.reason}
@@ -260,28 +260,28 @@ export function ComplianceLifecycle({
         <ul className="divide-y divide-border">
           {exportRecords.map((record) => (
             <li key={record.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-              <span className="rounded-lg bg-muted px-2 py-1 text-[11px] font-semibold text-foreground">
+              <span className="rounded-lg bg-muted px-2 py-1 type-size-xs font-semibold text-foreground">
                 #{record.seq}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground">
                   {record.subject || 'Export du registre'}
-                  <span className="ml-2 text-[11px] font-normal text-muted-foreground">
+                  <span className="ml-2 type-size-xs font-normal text-muted-foreground">
                     {record.scope}
                   </span>
                 </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                <p className="mt-0.5 type-size-xs text-muted-foreground">
                   {formatDateTime(record.generatedAt)} · par{' '}
                   {record.requestedByEmail || 'compte supprimé'} · {record.acceptancesCount}{' '}
                   acceptation(s) · {record.cookieRecordsCount} choix traceurs ·{' '}
                   {record.documentsCount} document(s)
                 </p>
-                <code className="mt-1 block truncate text-[10px] text-muted-foreground">
+                <code className="mt-1 block truncate type-size-micro text-muted-foreground">
                   {record.chainSha256}
                 </code>
               </div>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 type-size-micro font-semibold ${
                   verification
                     ? verification.broken.some((b) => b.exportId === record.id)
                       ? 'text-destructive-text bg-destructive/10'

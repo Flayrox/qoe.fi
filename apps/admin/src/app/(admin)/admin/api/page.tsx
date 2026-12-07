@@ -45,7 +45,7 @@ export default async function AdminApiRequestsPage() {
         <h1 className="text-[17px] font-semibold tracking-tight text-foreground">
           Demandes d'accès API
         </h1>
-        <p className="mt-1 max-w-3xl text-[12px] leading-5 text-muted-foreground">
+        <p className="mt-1 max-w-3xl type-size-sm leading-5 text-muted-foreground">
           Auditez les cas d'usage des créateurs du réseau et accordez-leur un accès API modulable :
           vous choisissez, permission par permission, ce qui leur est ouvert (API entrante en
           lecture ou écriture, API sortante webhooks, OAuth) — et pouvez le retirer à tout moment.

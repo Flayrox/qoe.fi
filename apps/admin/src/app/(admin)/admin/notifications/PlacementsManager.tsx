@@ -154,7 +154,7 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
           <div>
             <h2 className="text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
               Moteur In-App Messaging & Placements (2027)
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+              <span className="type-size-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                 Souverain
               </span>
             </h2>
@@ -178,7 +178,7 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
       </div>
 
       {feedback && (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <p role="status" className="type-size-xs text-muted-foreground">
           {feedback} · audité
         </p>
       )}
@@ -403,10 +403,10 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                     <span className="tabular-nums text-xs font-bold text-foreground bg-card px-2 py-0.5 rounded-md border border-border shadow-2xs">
                       {p.slot}
                     </span>
-                    <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                    <span className="type-size-micro font-semibold uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                       {p.format}
                     </span>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground flex items-center gap-1">
+                    <span className="type-size-micro font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground flex items-center gap-1">
                       <Target className="w-3 h-3" />
                       {p.targetAudience === 'free_only'
                         ? 'Free uniquement'
@@ -416,7 +416,9 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                             ? 'Pro uniquement'
                             : 'Tous'}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">Poids: {p.priority}</span>
+                    <span className="type-size-micro text-muted-foreground">
+                      Poids: {p.priority}
+                    </span>
                   </div>
 
                   <p className="text-xs font-bold text-foreground">{p.title}</p>

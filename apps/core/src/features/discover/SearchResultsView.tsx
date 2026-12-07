@@ -292,7 +292,7 @@ export function SearchResultsView({
                         fallbackName={t`Auteur`}
                       />
                       {u.heroText && (
-                        <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground/80">
+                        <p className="mt-0.5 line-clamp-1 type-size-xs text-muted-foreground/80">
                           {u.heroText}
                         </p>
                       )}
@@ -472,7 +472,7 @@ export function SearchResultsView({
               <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {t`Proches par le sens (${semanticItems.length})`}
               </h3>
-              <p className="px-1 text-[11px] text-muted-foreground">
+              <p className="px-1 type-size-xs text-muted-foreground">
                 {t`Classement par similarité de sens, indépendamment des mots exacts.`}
               </p>
               <div className="grid gap-2">
@@ -503,11 +503,11 @@ export function SearchResultsView({
                       <h4 className="text-sm font-bold text-foreground transition-colors hover:text-primary">
                         {item.title}
                       </h4>
-                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 type-size-micro font-semibold text-primary">
                         {Math.round(item.score * 100)} %
                       </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="type-size-xs text-muted-foreground">
                       {item.publisherName ? `${item.publisherName} · ` : ''}
                       {t`${item.readingTime} min`}
                       {item.isPremium ? t` · Premium` : ''}

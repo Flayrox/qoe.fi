@@ -42,7 +42,7 @@ export function CmdKDialog({ open, onOpenChange, children }: CmdKDialogProps) {
         >
           {children}
 
-          <div className="flex items-center justify-between px-4 py-2.5 bg-muted/40 border-t border-border text-[10px] text-muted-foreground select-none">
+          <div className="flex items-center justify-between px-4 py-2.5 bg-muted/40 border-t border-border type-size-micro text-muted-foreground select-none">
             <span>
               Sélectionner avec{' '}
               <kbd className="border border-border/60 rounded px-1 font-medium bg-background">
@@ -80,7 +80,7 @@ export function CmdKInput({ value, onValueChange, placeholder, onEscape }: CmdKI
           type="button"
           variant="link"
           onClick={onEscape}
-          className="shrink-0 rounded border border-border/50 bg-muted/60 px-1.5 py-0.5 text-[10px] font-sans font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="shrink-0 rounded border border-border/50 bg-muted/60 px-1.5 py-0.5 type-size-micro font-sans font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           Échap
         </Button>
@@ -151,7 +151,7 @@ export function CmdKItem({
         <div className="flex flex-col min-w-0">
           <span className="text-xs font-medium text-foreground/90 truncate">{label}</span>
           {subtitle && (
-            <span className="text-[10px] text-muted-foreground/80 truncate">{subtitle}</span>
+            <span className="type-size-micro text-muted-foreground/80 truncate">{subtitle}</span>
           )}
         </div>
       </div>

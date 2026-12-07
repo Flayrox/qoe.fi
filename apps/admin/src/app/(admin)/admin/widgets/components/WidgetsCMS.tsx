@@ -302,7 +302,7 @@ export function WidgetsCMS({
                           <span className="text-sm font-semibold text-foreground block truncate max-w-md">
                             {art.title}
                           </span>
-                          <span className="text-[10px] text-muted-foreground block mt-0.5">
+                          <span className="type-size-micro text-muted-foreground block mt-0.5">
                             Publié le {formatDate(new Date(art.createdAt))}
                           </span>
                         </TableCell>
@@ -409,7 +409,7 @@ export function WidgetsCMS({
                               spacing="xs"
                               className="w-24 tabular-nums"
                             />
-                            <span className="text-[10px] text-muted-foreground">
+                            <span className="type-size-micro text-muted-foreground">
                               (Sortir du champ pour enregistrer)
                             </span>
                           </div>
@@ -596,7 +596,7 @@ export function WidgetsCMS({
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-between pt-4 border-t border-border mt-4 text-[10px] text-muted-foreground">
+                        <div className="flex items-center justify-between pt-4 border-t border-border mt-4 type-size-micro text-muted-foreground">
                           <span>
                             CTA Link:{' '}
                             <code className="bg-muted px-1 py-0.5 rounded tabular-nums">

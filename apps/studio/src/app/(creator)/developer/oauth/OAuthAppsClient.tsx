@@ -470,7 +470,7 @@ export function OAuthAppsClient({
 
                     <div className="flex items-center gap-2 text-xs">
                       <span className="text-muted-foreground shrink-0">{t`Client ID :`}</span>
-                      <code className="bg-muted/60 text-muted-foreground px-2 py-0.5 rounded font-sans font-medium text-[11px] border border-border/50 truncate">
+                      <code className="bg-muted/60 text-muted-foreground px-2 py-0.5 rounded font-sans font-medium type-size-xs border border-border/50 truncate">
                         {client.clientId}
                       </code>
                       <Tooltip content={t`Copier le Client ID`}>
@@ -494,7 +494,7 @@ export function OAuthAppsClient({
                       {client.redirectUris.map((uri) => (
                         <p
                           key={uri}
-                          className="text-[11px] text-muted-foreground font-sans truncate"
+                          className="type-size-xs text-muted-foreground font-sans truncate"
                         >
                           ↳ {uri}
                         </p>
@@ -576,7 +576,7 @@ export function OAuthAppsClient({
           {revealed && (
             <div className="space-y-3">
               <div className="space-y-1">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                <span className="type-size-xs font-bold text-muted-foreground uppercase tracking-wider">
                   {t`Client ID`}
                 </span>
                 <code className="block bg-muted/50 border border-border rounded-xl p-3 font-sans text-xs break-all">
@@ -584,7 +584,7 @@ export function OAuthAppsClient({
                 </code>
               </div>
               <div className="space-y-1">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                <span className="type-size-xs font-bold text-muted-foreground uppercase tracking-wider">
                   {t`Client Secret`}
                 </span>
                 <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-xl p-3">
@@ -608,7 +608,7 @@ export function OAuthAppsClient({
 
           <div className="flex items-start gap-3 p-3.5 rounded-xl bg-highlight/10 border border-highlight/20 text-xs text-highlight">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <p className="leading-relaxed text-[11px]">
+            <p className="leading-relaxed type-size-xs">
               {t`Stockez ce secret côté serveur uniquement (variables d'environnement). Ne l'exposez jamais dans du code client public.`}
             </p>
           </div>

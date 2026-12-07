@@ -105,7 +105,7 @@ export function ContentHealthClient({
         <div className="mt-6 space-y-6">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-border/60 bg-card p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="type-size-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {t`Score de santé`}
               </p>
               <p className="mt-2 text-3xl font-semibold tabular-nums text-foreground">
@@ -117,7 +117,7 @@ export function ContentHealthClient({
               </p>
             </div>
             <div className="rounded-xl border border-border/60 bg-card p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="type-size-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {t`À vérifier`}
               </p>
               <p className="mt-2 text-3xl font-semibold tabular-nums text-foreground">
@@ -130,7 +130,7 @@ export function ContentHealthClient({
               </p>
             </div>
             <div className="rounded-xl border border-border/60 bg-card p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="type-size-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {t`Sans défaut`}
               </p>
               <p className="mt-2 flex items-center gap-2 text-3xl font-semibold tabular-nums text-foreground">
@@ -243,7 +243,7 @@ export function ContentHealthClient({
                             <span
                               key={issue}
                               title={definition.hint}
-                              className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground"
+                              className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 type-size-xs text-muted-foreground"
                             >
                               <Icon className="size-3" strokeWidth={1.5} />
                               {definition.label}

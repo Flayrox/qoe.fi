@@ -66,7 +66,7 @@ export function HotkeyHelpModal({ isOpen, onClose, scope }: HotkeyHelpModalProps
 
         <div className="min-h-0 space-y-1.5 overflow-y-auto pr-1">
           {navigationHotkeys.length > 0 && (
-            <p className="px-1 pt-1 text-[11px] font-bold tracking-wider text-muted-foreground/70 uppercase">
+            <p className="px-1 pt-1 type-size-xs font-bold tracking-wider text-muted-foreground/70 uppercase">
               {t`Navigation`}
             </p>
           )}
@@ -76,13 +76,13 @@ export function HotkeyHelpModal({ isOpen, onClose, scope }: HotkeyHelpModalProps
               className="flex items-center justify-between gap-3 rounded-control bg-muted/40 px-2.5 py-2"
             >
               <span className="type-control-sm text-muted-foreground">{hk.description}</span>
-              <kbd className="min-w-7 rounded-control border border-border bg-background px-2 py-0.5 text-center font-mono text-[11px] font-semibold text-foreground">
+              <kbd className="min-w-7 rounded-control border border-border bg-background px-2 py-0.5 text-center font-mono type-size-xs font-semibold text-foreground">
                 {hk.key}
               </kbd>
             </div>
           ))}
           {navigationHotkeys.length > 0 && (
-            <p className="px-1 pt-2 text-[11px] font-bold tracking-wider text-muted-foreground/70 uppercase">
+            <p className="px-1 pt-2 type-size-xs font-bold tracking-wider text-muted-foreground/70 uppercase">
               {t`Lecture`}
             </p>
           )}
@@ -92,7 +92,7 @@ export function HotkeyHelpModal({ isOpen, onClose, scope }: HotkeyHelpModalProps
               className="flex items-center justify-between gap-3 rounded-control bg-muted/40 px-2.5 py-2"
             >
               <span className="type-control-sm text-muted-foreground">{hk.description}</span>
-              <kbd className="min-w-7 rounded-control border border-border bg-background px-2 py-0.5 text-center font-mono text-[11px] font-semibold text-foreground">
+              <kbd className="min-w-7 rounded-control border border-border bg-background px-2 py-0.5 text-center font-mono type-size-xs font-semibold text-foreground">
                 {hk.key}
               </kbd>
             </div>
@@ -101,7 +101,7 @@ export function HotkeyHelpModal({ isOpen, onClose, scope }: HotkeyHelpModalProps
 
         <p className="border-t border-border/60 pt-3 text-center type-control-xs text-muted-foreground">
           {t`Appuyez sur`}{' '}
-          <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px]">
+          <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono type-size-micro">
             ?
           </kbd>{' '}
           {t`à tout moment pour afficher cette aide.`}

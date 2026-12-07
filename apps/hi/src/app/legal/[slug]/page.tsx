@@ -112,7 +112,7 @@ export default async function LegalDocumentPage({ params }: PageProps) {
 
       <div className="grid gap-10 lg:grid-cols-[260px_1fr]">
         <nav className="lg:sticky lg:top-8 lg:self-start">
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="mb-2 type-size-micro font-semibold uppercase tracking-widest text-muted-foreground">
             {t`Informations légales`}
           </p>
           <ul className="space-y-1.5 border-l border-border pl-3">
@@ -165,7 +165,7 @@ export default async function LegalDocumentPage({ params }: PageProps) {
 
           {headings.length >= 3 && (
             <nav className="mt-8 rounded-2xl border border-border bg-card p-5">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+              <p className="mb-3 type-size-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 {t`Sommaire`}
               </p>
               <ol className="space-y-1.5 text-sm">
@@ -184,7 +184,7 @@ export default async function LegalDocumentPage({ params }: PageProps) {
           )}
 
           <div
-            className="mt-8 space-y-4 text-[15px] leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-primary/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_h2]:mt-10 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:tracking-tight [&_h3]:mt-8 [&_h3]:text-xl [&_h3]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_strong]:font-semibold [&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-border [&_th]:bg-muted [&_th]:px-3 [&_th]:py-2 [&_th]:text-left"
+            className="mt-8 space-y-4 text-[15px] leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-primary/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:type-size-md [&_h2]:mt-10 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:tracking-tight [&_h3]:mt-8 [&_h3]:text-xl [&_h3]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_strong]:font-semibold [&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-border [&_th]:bg-muted [&_th]:px-3 [&_th]:py-2 [&_th]:text-left"
             dangerouslySetInnerHTML={{ __html: html }}
           />
 
@@ -210,7 +210,7 @@ export default async function LegalDocumentPage({ params }: PageProps) {
                         {version.locale}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                        className={`rounded-full px-2 py-0.5 type-size-micro font-semibold uppercase tracking-wide ${
                           version.status === 'PUBLISHED'
                             ? 'bg-success/10 text-success-text'
                             : 'bg-muted text-muted-foreground'

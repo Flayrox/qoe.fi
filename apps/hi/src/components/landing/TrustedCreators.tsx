@@ -55,7 +55,7 @@ export const TrustedCreators = ({ config }: TrustedCreatorsProps) => {
       <div className="max-w-6xl mx-auto relative z-10 space-y-24">
         {/* Header Title */}
         <div className="text-center max-w-2xl mx-auto space-y-4">
-          <span className="text-[10px] tracking-wider text-muted-foreground uppercase font-semibold block">
+          <span className="type-size-micro tracking-wider text-muted-foreground uppercase font-semibold block">
             {tagline}
           </span>
           <h2 className="text-4xl md:text-6xl text-foreground font-medium tracking-tight">

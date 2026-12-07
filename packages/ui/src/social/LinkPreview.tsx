@@ -96,7 +96,7 @@ export function LinkPreview({
         )}
       >
         <Loader2 className="w-3.5 h-3.5 animate-spin text-brand" />
-        <span className="text-[11px] uppercase tracking-wider font-medium">
+        <span className="type-size-xs uppercase tracking-wider font-medium">
           Chargement de l'aperçu...
         </span>
       </div>
@@ -186,7 +186,7 @@ export function LinkPreview({
               </p>
             )}
           </div>
-          <span className="text-[10px] text-muted-foreground uppercase tracking-wider flex items-center gap-1 font-medium pt-1">
+          <span className="type-size-micro text-muted-foreground uppercase tracking-wider flex items-center gap-1 font-medium pt-1">
             {meta.siteName || new URL(meta.url || 'https://qoe.fi').hostname}
             <ArrowUpRight className="w-3 h-3 opacity-70" />
           </span>

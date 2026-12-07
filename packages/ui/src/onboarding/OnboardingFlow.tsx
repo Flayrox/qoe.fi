@@ -265,11 +265,11 @@ export function OnboardingFlow({
               {/* Progress Bar with Endowed Progress */}
               <div className="mb-6">
                 <div className="flex items-center justify-between text-xs font-semibold mb-2">
-                  <span className="flex items-center gap-1.5 text-foreground font-sans text-[11px] font-semibold uppercase tracking-wider">
+                  <span className="flex items-center gap-1.5 text-foreground font-sans type-size-xs font-semibold uppercase tracking-wider">
                     <Zap className="w-3.5 h-3.5 text-[#EE4B2B] fill-[#EE4B2B]" />
                     {t`Sanctuaire configuré à ${progressPercent}%`}
                   </span>
-                  <span className="text-muted-foreground font-sans text-[11px] font-medium">
+                  <span className="text-muted-foreground font-sans type-size-xs font-medium">
                     {t`Étape ${step}/4`}
                   </span>
                 </div>
@@ -376,7 +376,7 @@ export function OnboardingFlow({
                                 transition={{ duration: 0.25, ease: 'easeOut' }}
                                 className="px-3 pb-3 pt-1 border-t border-[#EE4B2B]/15 bg-background/50"
                               >
-                                <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2 flex items-center gap-1">
+                                <p className="type-size-micro uppercase tracking-wider font-semibold text-muted-foreground mb-2 flex items-center gap-1">
                                   <Sparkles className="w-3 h-3 text-[#EE4B2B]" />
                                   {t`Sujets d'exploration`}
                                 </p>
@@ -397,7 +397,7 @@ export function OnboardingFlow({
                                         aria-pressed={isSubSelected}
                                         iconSize="xs"
                                         className={cn(
-                                          'gap-1 rounded-full px-2.5 text-[11px] font-sans',
+                                          'gap-1 rounded-full px-2.5 type-size-xs font-sans',
                                           !isSubSelected &&
                                             'border-border/80 bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground'
                                         )}
@@ -422,7 +422,7 @@ export function OnboardingFlow({
               {step === 2 && (
                 <div className="space-y-5">
                   <div>
-                    <label className="text-[11px] font-sans uppercase tracking-wider text-muted-foreground block mb-2 font-semibold">
+                    <label className="type-size-xs font-sans uppercase tracking-wider text-muted-foreground block mb-2 font-semibold">
                       {t`Quels types d'analyses recherchez-vous ?`}
                     </label>
                     <textarea
@@ -438,10 +438,10 @@ export function OnboardingFlow({
 
                   <div>
                     <div className="flex items-center justify-between mb-2.5">
-                      <span className="text-[11px] font-sans uppercase tracking-wider text-muted-foreground font-semibold">
+                      <span className="type-size-xs font-sans uppercase tracking-wider text-muted-foreground font-semibold">
                         {t`Créateurs suggérés d'après vos choix`}
                       </span>
-                      <span className="text-[10px] text-muted-foreground font-sans font-medium">
+                      <span className="type-size-micro text-muted-foreground font-sans font-medium">
                         {t`${followedCreators.length} suivi(s)`}
                       </span>
                     </div>
@@ -472,7 +472,7 @@ export function OnboardingFlow({
                                 <p className="text-xs font-semibold text-foreground truncate">
                                   {creator.name}
                                 </p>
-                                <p className="text-[10px] text-muted-foreground truncate">
+                                <p className="type-size-micro text-muted-foreground truncate">
                                   {creator.heroText || `@${creator.slug}`}
                                 </p>
                               </div>
@@ -509,7 +509,7 @@ export function OnboardingFlow({
               {step === 3 && (
                 <div className="space-y-5">
                   <div>
-                    <span className="text-[11px] font-sans uppercase tracking-wider text-muted-foreground block mb-2 font-semibold">
+                    <span className="type-size-xs font-sans uppercase tracking-wider text-muted-foreground block mb-2 font-semibold">
                       {t`Suggestions de filtres anti-bruit`}
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -540,7 +540,7 @@ export function OnboardingFlow({
                   </div>
 
                   <div>
-                    <span className="text-[11px] font-sans uppercase tracking-wider text-muted-foreground block mb-2 font-semibold">
+                    <span className="type-size-xs font-sans uppercase tracking-wider text-muted-foreground block mb-2 font-semibold">
                       {t`Ajouter vos propres mots ou sujets masqués`}
                     </span>
                     <form onSubmit={handleAddCustomMutedWord} className="flex gap-2">
@@ -565,7 +565,7 @@ export function OnboardingFlow({
               {step === 4 && (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-[10px] font-sans uppercase tracking-wider font-bold text-muted-foreground block mb-1.5">
+                    <label className="type-size-micro font-sans uppercase tracking-wider font-bold text-muted-foreground block mb-1.5">
                       {t`Tranche d'âge`}
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -590,7 +590,7 @@ export function OnboardingFlow({
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-sans uppercase tracking-wider font-bold text-muted-foreground block mb-1.5">
+                    <label className="type-size-micro font-sans uppercase tracking-wider font-bold text-muted-foreground block mb-1.5">
                       {t`Genre`}
                     </label>
                     <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
@@ -615,7 +615,7 @@ export function OnboardingFlow({
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-sans uppercase tracking-wider font-bold text-muted-foreground block mb-1">
+                    <label className="type-size-micro font-sans uppercase tracking-wider font-bold text-muted-foreground block mb-1">
                       {t`Vos pronoms`}
                     </label>
                     <Input
@@ -627,10 +627,10 @@ export function OnboardingFlow({
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-sans uppercase tracking-wider font-bold text-muted-foreground block mb-1">
+                    <label className="type-size-micro font-sans uppercase tracking-wider font-bold text-muted-foreground block mb-1">
                       {t`Langues de lecture`}
                     </label>
-                    <p className="mb-2 text-[11px] text-muted-foreground">
+                    <p className="mb-2 type-size-xs text-muted-foreground">
                       {t`Elles filtrent les découvertes et affinent vos recommandations. Laissez vide pour tout voir.`}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -721,7 +721,7 @@ export function OnboardingFlow({
                 transition={{ duration: 0.3 }}
                 className="flex flex-col justify-end"
               >
-                <p className="text-white/60 text-[10px] uppercase tracking-[0.2em] font-sans font-semibold mb-2">
+                <p className="text-white/60 type-size-micro uppercase tracking-[0.2em] font-sans font-semibold mb-2">
                   {step === 1 && t`SANCTUAIRE DE LECTURE`}
                   {step === 2 && t`INTELLIGENCE ALGORITHMIQUE SOUVERAINE`}
                   {step === 3 && t`DÉSINTOXICATION NUMÉRIQUE`}

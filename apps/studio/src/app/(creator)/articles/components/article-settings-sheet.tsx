@@ -47,7 +47,7 @@ function SettingsOverlay({
             </div>
             <div>
               <DrawerTitle className="text-sm font-bold">{t`Paramètres de l'article`}</DrawerTitle>
-              <DrawerDescription className="mt-0 text-[11px]">{subtitle}</DrawerDescription>
+              <DrawerDescription className="mt-0 type-size-xs">{subtitle}</DrawerDescription>
             </div>
           </div>
         </DrawerHeader>
@@ -259,7 +259,7 @@ export function ArticleSettingsSheet({
       }
       footer={
         <div className="w-full space-y-2.5">
-          <div className="flex min-h-4 items-center justify-between gap-2 text-[10px]">
+          <div className="flex min-h-4 items-center justify-between gap-2 type-size-micro">
             <div className="flex items-center gap-1.5">
               {error ? (
                 <>
@@ -286,7 +286,7 @@ export function ArticleSettingsSheet({
                 size="xs"
                 onClick={resetDraft}
                 disabled={saving || scheduling}
-                className="h-auto px-1.5 py-0.5 text-[10px]"
+                className="h-auto px-1.5 py-0.5 type-size-micro"
               >
                 {t`Réinitialiser`}
               </Button>

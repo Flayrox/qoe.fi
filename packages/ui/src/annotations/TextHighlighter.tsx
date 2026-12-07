@@ -1373,7 +1373,7 @@ export function TextHighlighter({
                       </ToggleGroup>
 
                       {!allowPublicAnnotations && (
-                        <p className="text-[10px] text-muted-foreground italic text-center">
+                        <p className="type-size-micro text-muted-foreground italic text-center">
                           {t`Les annotations publiques sont désactivées par l'auteur.`}
                         </p>
                       )}
@@ -1384,7 +1384,7 @@ export function TextHighlighter({
                         // hors du parcours de tabulation.
                         <p
                           role="alert"
-                          className="text-[11px] text-destructive-text font-medium text-center"
+                          className="type-size-xs text-destructive-text font-medium text-center"
                         >
                           {errorMessage}
                         </p>
@@ -1422,7 +1422,7 @@ export function TextHighlighter({
                 {errorMessage && !showNoteInput && (
                   <p
                     role="alert"
-                    className="w-80 max-w-full px-3.5 pt-1 pb-2 text-[11px] font-medium text-destructive-text"
+                    className="w-80 max-w-full px-3.5 pt-1 pb-2 type-size-xs font-medium text-destructive-text"
                   >
                     {errorMessage}
                   </p>

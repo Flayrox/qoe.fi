@@ -142,7 +142,7 @@ export function DeveloperAccessState({
               <li
                 key={String(label)}
                 className={cn(
-                  'rounded-lg border px-3 py-2 text-[11px]',
+                  'rounded-lg border px-3 py-2 type-size-xs',
                   complete
                     ? 'border-primary/20 bg-primary/5 text-foreground'
                     : 'border-border/60 bg-muted/20 text-muted-foreground'
@@ -172,7 +172,7 @@ export function DeveloperAccessState({
               </>
             ) : null}
             {access.updatedAt ? (
-              <p className={cn('text-[11px] text-muted-foreground', access.reason && 'mt-2')}>
+              <p className={cn('type-size-xs text-muted-foreground', access.reason && 'mt-2')}>
                 {t`Dernière mise à jour du dossier :`} {formatAccessDate(access.updatedAt)}
               </p>
             ) : null}
@@ -184,10 +184,10 @@ export function DeveloperAccessState({
 
       <aside className="rounded-xl border border-border/60 bg-muted/10 shadow-2xs">
         <div className="border-b border-border/50 px-3.5 py-3">
-          <h3 className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
+          <h3 className="type-size-xs font-bold tracking-wider text-muted-foreground uppercase">
             {t`Ce que l’accès débloque`}
           </h3>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 type-size-xs text-muted-foreground">
             {t`Seules les permissions accordées sont actives.`}
           </p>
         </div>
@@ -204,7 +204,7 @@ export function DeveloperAccessState({
               <li key={item.key} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-foreground">{item.label}</p>
-                  <p className="text-[11px] text-muted-foreground">{item.description}</p>
+                  <p className="type-size-xs text-muted-foreground">{item.description}</p>
                 </div>
                 <Badge
                   variant="soft"

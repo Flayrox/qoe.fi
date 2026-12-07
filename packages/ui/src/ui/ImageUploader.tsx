@@ -265,7 +265,7 @@ export function ImageUploader({
           ) : (
             <UploadCloud style={{ width: 20, height: 20 }} strokeWidth={1.5} />
           )}
-          <span className="text-[11px] font-medium">
+          <span className="type-size-xs font-medium">
             {isUploading ? t`Upload…` : t`Glisser ou cliquer pour ajouter`}
           </span>
         </Button>

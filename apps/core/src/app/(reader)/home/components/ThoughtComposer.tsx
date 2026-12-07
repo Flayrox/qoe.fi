@@ -650,14 +650,14 @@ export function ThoughtComposer({
               style={{ overflow: overflowStyle }}
             >
               {submitError && (
-                <div className="bg-destructive/10 text-destructive-text text-[11px] font-semibold p-3 rounded-lg flex items-center gap-2 border border-destructive/20">
+                <div className="bg-destructive/10 text-destructive-text type-size-xs font-semibold p-3 rounded-lg flex items-center gap-2 border border-destructive/20">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{submitError}</span>
                 </div>
               )}
 
               {submitProgress && (
-                <div className="bg-primary/10 text-primary text-[11px] font-semibold p-3 rounded-lg flex items-center gap-2.5 border border-primary/20 animate-pulse">
+                <div className="bg-primary/10 text-primary type-size-xs font-semibold p-3 rounded-lg flex items-center gap-2.5 border border-primary/20 animate-pulse">
                   <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
                   <span>{submitProgress}</span>
                 </div>

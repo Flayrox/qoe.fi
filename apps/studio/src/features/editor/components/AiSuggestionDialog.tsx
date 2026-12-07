@@ -82,7 +82,7 @@ export function AiSuggestionDialog({
                     }}
                     className="group w-full items-start rounded-control border border-border/45 bg-muted/10 py-2 text-left text-sm hover:border-primary/40 hover:bg-primary/5 leading-[20px] justify-normal"
                   >
-                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 type-size-micro font-bold text-primary">
                       {index + 1}
                     </span>
                     <span className="min-w-0 flex-1 leading-snug text-foreground">

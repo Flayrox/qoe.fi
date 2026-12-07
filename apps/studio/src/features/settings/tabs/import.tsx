@@ -122,7 +122,7 @@ function ArticlesImportUpcoming() {
         <div className="space-y-4 lg:col-span-7">
           <div className="flex flex-wrap items-center gap-2">
             <UpcomingBadge feature="article-import" />
-            <span className="text-[11px] text-muted-foreground">
+            <span className="type-size-xs text-muted-foreground">
               {t`Suspendu pendant la refonte de l’import.`}
             </span>
           </div>
@@ -374,7 +374,7 @@ function SubscribersImport() {
                 ? t`Déposez votre CSV ici`
                 : t`Complétez les déclarations ci-dessus`}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="type-size-xs text-muted-foreground">
             {declarationsComplete
               ? t`ou cliquez pour choisir un fichier CSV`
               : t`Le dépôt sera disponible une fois les déclarations complétées.`}

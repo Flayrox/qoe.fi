@@ -247,7 +247,7 @@ export function TriageBoard({ view }: { view: AdminWorkQueueView }) {
       sort: { kind: 'text', value: (entry) => entry.title },
       cell: (entry) => (
         <div className="flex min-w-0 items-center gap-2">
-          <span className="w-[88px] shrink-0 truncate text-[10px] uppercase tracking-wide text-muted-foreground">
+          <span className="w-[88px] shrink-0 truncate type-size-micro uppercase tracking-wide text-muted-foreground">
             {labels.get(entry.queue) ?? entry.queue}
           </span>
           <Link
@@ -271,7 +271,7 @@ export function TriageBoard({ view }: { view: AdminWorkQueueView }) {
           <span className="inline-flex items-center gap-1 text-muted-foreground">
             {entry.assignedName}
             {entry.assignedToMe && (
-              <span className="rounded-full border border-primary/30 bg-primary/5 px-1 text-[10px] text-primary">
+              <span className="rounded-full border border-primary/30 bg-primary/5 px-1 type-size-micro text-primary">
                 moi
               </span>
             )}
@@ -306,7 +306,7 @@ export function TriageBoard({ view }: { view: AdminWorkQueueView }) {
       sort: { kind: 'rank', rank: SLA_RANK, value: (entry) => entry.slaState },
       cell: (entry) => (
         <span
-          className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+          className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
             SLA_CLASSES[entry.slaState] ?? SLA_CLASSES.on_track
           }`}
         >
@@ -368,7 +368,7 @@ export function TriageBoard({ view }: { view: AdminWorkQueueView }) {
 
   if (view.entries.length === 0) {
     return (
-      <p className="rounded-md border border-border bg-muted/20 px-3 py-6 text-center text-[12px] text-muted-foreground">
+      <p className="rounded-md border border-border bg-muted/20 px-3 py-6 text-center type-size-sm text-muted-foreground">
         Aucun dossier ouvert dans les six files.
       </p>
     );
@@ -377,8 +377,8 @@ export function TriageBoard({ view }: { view: AdminWorkQueueView }) {
   return (
     <section className="space-y-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[13px] font-semibold">Triage</h2>
-        <p className="text-[11px] text-muted-foreground">
+        <h2 className="type-size-md font-semibold">Triage</h2>
+        <p className="type-size-xs text-muted-foreground">
           Priorité et échéance s’enregistrent à la modification · clic droit pour assigner.
         </p>
       </div>
@@ -406,14 +406,14 @@ export function TriageBoard({ view }: { view: AdminWorkQueueView }) {
       />
 
       {status && (
-        <p role="status" className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <p role="status" className="flex items-center gap-2 type-size-xs text-muted-foreground">
           <span>{status}</span>
           {undoSnapshots.length > 0 && (
             <Button
               type="button"
               size="xs"
               variant="ghost"
-              className="h-5 px-1 text-[11px] underline underline-offset-2"
+              className="h-5 px-1 type-size-xs underline underline-offset-2"
               onClick={undoBulk}
             >
               Annuler
@@ -442,7 +442,7 @@ export function TriageBoard({ view }: { view: AdminWorkQueueView }) {
               size="xs"
               variant="soft"
               tone="brand"
-              className="h-6 px-1.5 text-[11px]"
+              className="h-6 px-1.5 type-size-xs"
               onClick={() => bulkAssign(rows, true)}
             >
               M’assigner
@@ -451,16 +451,16 @@ export function TriageBoard({ view }: { view: AdminWorkQueueView }) {
               type="button"
               size="xs"
               variant="ghost"
-              className="h-6 px-1.5 text-[11px] text-muted-foreground"
+              className="h-6 px-1.5 type-size-xs text-muted-foreground"
               onClick={() => bulkAssign(rows, false)}
             >
               Libérer
             </Button>
             <details className="relative">
-              <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+              <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
                 Priorité ▾
               </summary>
-              <div className="absolute left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 text-[11px] shadow-lg">
+              <div className="absolute left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 type-size-xs shadow-lg">
                 {PRIORITY_RANK.map((p) => (
                   <Button
                     key={p}
@@ -476,10 +476,10 @@ export function TriageBoard({ view }: { view: AdminWorkQueueView }) {
               </div>
             </details>
             <details className="relative">
-              <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+              <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
                 Échéance ▾
               </summary>
-              <div className="absolute left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 text-[11px] shadow-lg">
+              <div className="absolute left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 type-size-xs shadow-lg">
                 {[
                   { label: '+24 heures', hours: 24 },
                   { label: '+48 heures', hours: 48 },

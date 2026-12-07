@@ -33,12 +33,12 @@ export function QueuePageHeader({
           </span>
           {title}
           {badge && (
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+            <span className="rounded-full bg-muted px-2 py-0.5 type-size-xs font-medium tabular-nums text-muted-foreground">
               {badge}
             </span>
           )}
         </h1>
-        <p className="mt-1 max-w-3xl text-[12px] leading-5 text-muted-foreground">{description}</p>
+        <p className="mt-1 max-w-3xl type-size-sm leading-5 text-muted-foreground">{description}</p>
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>

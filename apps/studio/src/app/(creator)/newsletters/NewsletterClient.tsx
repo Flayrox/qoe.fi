@@ -158,7 +158,7 @@ function Field({
         {aside}
       </div>
       {children}
-      {hint && <p className="text-[11px] leading-relaxed text-muted-foreground">{hint}</p>}
+      {hint && <p className="type-size-xs leading-relaxed text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -604,7 +604,7 @@ export function NewsletterClient({
                 label={t`Corps de l'email de bienvenue`}
                 hint={t`Texte brut, identique pour toutes les langues.`}
                 aside={
-                  <span className="font-mono text-[10px] text-muted-foreground">
+                  <span className="font-mono type-size-micro text-muted-foreground">
                     {(settings.welcomeBody ?? '').length}/2000
                   </span>
                 }
@@ -635,7 +635,7 @@ export function NewsletterClient({
                   shape="circle"
                   maxDimension={512}
                 />
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="type-size-xs leading-relaxed text-muted-foreground">
                   {t`À défaut, l'initiale de la publication.`}
                 </p>
               </div>
@@ -654,7 +654,7 @@ export function NewsletterClient({
                     defaultLabel={t`Couleur par défaut`}
                   />
                 </fieldset>
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="type-size-xs leading-relaxed text-muted-foreground">
                   {t`Couleur du bouton principal des emails.`}
                 </p>
               </div>
@@ -795,10 +795,10 @@ export function NewsletterClient({
                   )}
                 >
                   <div className="border-b border-border/40 bg-muted/30 px-3.5 py-2.5">
-                    <p className="truncate text-[11px] font-semibold text-foreground">
+                    <p className="truncate type-size-xs font-semibold text-foreground">
                       {preview?.from || publisherName}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] text-foreground">
+                    <p className="mt-0.5 truncate type-size-xs text-foreground">
                       {preview?.subject || t`Chargement…`}
                     </p>
                   </div>
@@ -846,13 +846,13 @@ export function NewsletterClient({
                   variant="ghost"
                   size="xs"
                   onClick={() => setShowTextVersion((visible) => !visible)}
-                  className="px-0 text-[11px] text-muted-foreground underline hover:bg-transparent hover:text-foreground"
+                  className="px-0 type-size-xs text-muted-foreground underline hover:bg-transparent hover:text-foreground"
                 >
                   {showTextVersion ? t`Masquer la version texte` : t`Voir la version texte`}
                 </Button>
 
                 {showTextVersion && preview && (
-                  <pre className="max-h-56 overflow-y-auto rounded-lg border border-border/30 bg-muted/20 p-3 text-[10px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                  <pre className="max-h-56 overflow-y-auto rounded-lg border border-border/30 bg-muted/20 p-3 type-size-micro leading-relaxed whitespace-pre-wrap text-muted-foreground">
                     {preview.text}
                   </pre>
                 )}
@@ -940,7 +940,7 @@ export function NewsletterClient({
                       id="composer-subject"
                       label={t`Objet du message`}
                       aside={
-                        <span className="font-mono text-[10px] text-muted-foreground">
+                        <span className="font-mono type-size-micro text-muted-foreground">
                           {composerSubject.length}/120
                         </span>
                       }
@@ -959,7 +959,7 @@ export function NewsletterClient({
                       id="composer-preheader"
                       label={t`Texte d'aperçu`}
                       aside={
-                        <span className="font-mono text-[10px] text-muted-foreground">
+                        <span className="font-mono type-size-micro text-muted-foreground">
                           {composerPreviewText.length}/140
                         </span>
                       }
@@ -1145,7 +1145,7 @@ export function NewsletterClient({
                             {issue.subject}
                           </span>
                           {issue.previewText && (
-                            <span className="block max-w-md truncate text-[11px] text-muted-foreground">
+                            <span className="block max-w-md truncate type-size-xs text-muted-foreground">
                               {issue.previewText}
                             </span>
                           )}

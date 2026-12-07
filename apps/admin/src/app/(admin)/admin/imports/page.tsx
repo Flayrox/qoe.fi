@@ -34,7 +34,7 @@ export default async function AdminImportsPage() {
             </span>
           )}
         </div>
-        <p className="mt-1 max-w-3xl text-[12px] leading-5 text-muted-foreground">
+        <p className="mt-1 max-w-3xl type-size-sm leading-5 text-muted-foreground">
           Les listes déposées restent en quarantaine : aucun contact n'est créé, aucun email n'est
           envoyé tant que le staff n'a pas statué. Importer n'est pas envoyer.
         </p>

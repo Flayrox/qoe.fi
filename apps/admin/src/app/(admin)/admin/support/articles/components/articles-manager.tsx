@@ -204,7 +204,7 @@ export function ArticlesManager({ initialItems }: ArticlesManagerProps) {
                       >
                         {item.published ? 'Publié' : 'Brouillon'}
                       </Badge>
-                      <code className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                      <code className="font-mono type-size-xs tabular-nums text-muted-foreground">
                         {item.slug}
                       </code>
                     </div>
@@ -262,7 +262,7 @@ export function ArticlesManager({ initialItems }: ArticlesManagerProps) {
                         className="min-h-24"
                       />
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="type-size-xs text-muted-foreground">
                       Champs vidés = inchangés (on ne vide jamais par omission).
                     </p>
                     <Button

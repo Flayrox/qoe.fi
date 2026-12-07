@@ -150,7 +150,7 @@ function MockDashboard() {
               >
                 <span className="text-xs text-muted-foreground font-medium">{card.label}</span>
                 <span className="text-2xl font-bold text-foreground">{card.value}</span>
-                <span className="text-[10px] text-success-text font-bold bg-success/10 self-start px-2 py-0.5 rounded">
+                <span className="type-size-micro text-success-text font-bold bg-success/10 self-start px-2 py-0.5 rounded">
                   {card.change}
                 </span>
               </div>
@@ -307,11 +307,11 @@ export function OnboardingWizard({
               <div className="flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#EE4B2B] animate-pulse" />
-                  <span className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">
+                  <span className="type-size-micro uppercase font-bold tracking-widest text-muted-foreground">
                     {t`qoefi · Studio Setup`}
                   </span>
                 </div>
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
                   {t`Configuration express`}
                 </span>
               </div>
@@ -360,7 +360,7 @@ export function OnboardingWizard({
                         </div>
 
                         {consentDocuments.length > 0 && (
-                          <p className="text-[11px] leading-relaxed text-muted-foreground">
+                          <p className="type-size-xs leading-relaxed text-muted-foreground">
                             {t`En lançant votre espace, vous acceptez`}{' '}
                             {consentDocuments.map((doc, index) => (
                               <span key={doc.slug}>
@@ -402,7 +402,7 @@ export function OnboardingWizard({
               {/* Launch CTA */}
               {status === 'idle' && (
                 <div className="flex justify-between items-center shrink-0 pt-4 border-t border-border">
-                  <p className="text-[11px] text-muted-foreground leading-snug max-w-[200px]">
+                  <p className="type-size-xs text-muted-foreground leading-snug max-w-[200px]">
                     {t`Thème minimal + accroche par défaut. Tout se change dans les réglages.`}
                   </p>
 

@@ -42,7 +42,7 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
               <motion.span
                 initial={{ opacity: 0 }}
                 whileInView={{ opacity: 1 }}
-                className="font-mono text-[10px] tracking-[0.4em] text-white/40 uppercase font-semibold mb-6 block"
+                className="font-mono type-size-micro tracking-[0.4em] text-white/40 uppercase font-semibold mb-6 block"
               >
                 {t`L'expérience sensorielle`}
               </motion.span>
@@ -61,7 +61,7 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
             {/* Accessibility Controls */}
             <div className="space-y-8 p-8 rounded-[2rem] bg-foreground/40 backdrop-blur-2xl border border-white/5">
               <div className="space-y-4">
-                <label className="flex items-center gap-2 text-[10px] font-mono text-white/40 uppercase tracking-widest">
+                <label className="flex items-center gap-2 type-size-micro font-mono text-white/40 uppercase tracking-widest">
                   <Type className="w-3 h-3" /> {t`Taille du texte`}
                 </label>
                 <div className="flex gap-2">
@@ -83,7 +83,7 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
               </div>
 
               <div className="space-y-4">
-                <label className="flex items-center gap-2 text-[10px] font-mono text-white/40 uppercase tracking-widest">
+                <label className="flex items-center gap-2 type-size-micro font-mono text-white/40 uppercase tracking-widest">
                   <Eye className="w-3 h-3" /> {t`Mode d'affichage`}
                 </label>
                 <div className="grid grid-cols-1 gap-3">
@@ -145,7 +145,7 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                   className="h-full flex flex-col"
                 >
                   <div className="flex items-center justify-between mb-16 opacity-40">
-                    <span className="text-[10px] font-mono uppercase tracking-[0.3em]">
+                    <span className="type-size-micro font-mono uppercase tracking-[0.3em]">
                       {t`Lecture en cours`}
                     </span>
                     <Coffee className="w-4 h-4" />
@@ -168,7 +168,7 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
 
                   <div className="mt-auto pt-12 flex items-center gap-4 opacity-20">
                     <div className="h-1 flex-1 bg-current rounded-full" />
-                    <span className="text-[10px] font-mono uppercase">15%</span>
+                    <span className="type-size-micro font-mono uppercase">15%</span>
                   </div>
                 </motion.div>
               </AnimatePresence>

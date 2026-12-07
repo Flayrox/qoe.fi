@@ -331,7 +331,7 @@ export function DataGrid<T extends { id: string }>({
       }}
     >
       {helpOpen && (
-        <div className="mb-1 grid grid-cols-2 gap-x-6 gap-y-1 rounded-md border border-border bg-popover px-3 py-2 text-[11px] text-muted-foreground">
+        <div className="mb-1 grid grid-cols-2 gap-x-6 gap-y-1 rounded-md border border-border bg-popover px-3 py-2 type-size-xs text-muted-foreground">
           {[
             ['j / k', 'ligne suivante / précédente'],
             ['x', 'sélectionner la ligne'],
@@ -348,7 +348,7 @@ export function DataGrid<T extends { id: string }>({
             ['g + n / c / x', 'aller à Outbox / Conformité / Sandbox'],
           ].map(([key, label]) => (
             <span key={key} className="flex items-center justify-between gap-3">
-              <kbd className="rounded border border-border bg-muted px-1 text-[10px] text-foreground">
+              <kbd className="rounded border border-border bg-muted px-1 type-size-micro text-foreground">
                 {key}
               </kbd>
               <span>{label}</span>
@@ -358,7 +358,7 @@ export function DataGrid<T extends { id: string }>({
       )}
 
       {gChordActive && (
-        <div className="mb-1 flex h-6 items-center gap-1.5 rounded-md border border-highlight/40 bg-highlight/5 px-2 text-[11px] font-medium text-highlight">
+        <div className="mb-1 flex h-6 items-center gap-1.5 rounded-md border border-highlight/40 bg-highlight/5 px-2 type-size-xs font-medium text-highlight">
           <span>Aller à :</span>
           <span className="text-muted-foreground">
             h (accueil), w (dossiers), u (users), r (signalements), a (audit), s (réglages), n
@@ -368,7 +368,7 @@ export function DataGrid<T extends { id: string }>({
       )}
 
       {selectable && selectedRows.length > 0 && (
-        <div className="mb-1 flex h-7 items-center gap-2 rounded-md border border-border bg-muted/40 px-2 text-[11px]">
+        <div className="mb-1 flex h-7 items-center gap-2 rounded-md border border-border bg-muted/40 px-2 type-size-xs">
           <span className="tabular-nums text-foreground">{selectedRows.length} sélectionné(s)</span>
           <div className="flex items-center gap-1">
             {bulkActions ? bulkActions(selectedRows) : null}
@@ -377,7 +377,7 @@ export function DataGrid<T extends { id: string }>({
             type="button"
             size="xs"
             variant="ghost"
-            className="ml-auto h-6 px-1.5 text-[11px] font-normal text-muted-foreground"
+            className="ml-auto h-6 px-1.5 type-size-xs font-normal text-muted-foreground"
             onClick={() => setSelectedKeys(new Set())}
           >
             Tout désélectionner

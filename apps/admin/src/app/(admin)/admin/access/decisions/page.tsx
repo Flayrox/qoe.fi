@@ -82,7 +82,7 @@ export default async function AdminAccessDecisionsPage({ searchParams }: Decisio
         className="flex flex-wrap items-end gap-3"
         data-testid="decisions-filters"
       >
-        <label className="text-[11px] text-muted-foreground space-y-1 block">
+        <label className="type-size-xs text-muted-foreground space-y-1 block">
           Capacité
           <Input
             name="capability"
@@ -93,7 +93,7 @@ export default async function AdminAccessDecisionsPage({ searchParams }: Decisio
             className="w-64"
           />
         </label>
-        <label className="text-[11px] text-muted-foreground space-y-1 block">
+        <label className="type-size-xs text-muted-foreground space-y-1 block">
           Fenêtre (heures)
           <Input
             name="window"
@@ -105,7 +105,7 @@ export default async function AdminAccessDecisionsPage({ searchParams }: Decisio
             className="w-28"
           />
         </label>
-        <label className="flex items-center gap-2 text-[11px] text-muted-foreground mb-1 cursor-pointer">
+        <label className="flex items-center gap-2 type-size-xs text-muted-foreground mb-1 cursor-pointer">
           {/* Une case ne s'envoie que cochée : c'est donc l'état « tout
               afficher » qu'elle transporte. */}
           <CheckboxInput
@@ -142,10 +142,10 @@ export default async function AdminAccessDecisionsPage({ searchParams }: Decisio
             <TableBody items={denials}>
               {(group) => (
                 <TableRow id={`${group.capability}-${group.mode}-${group.code}`}>
-                  <TableCell className="tabular-nums text-[11px] font-semibold text-foreground">
+                  <TableCell className="tabular-nums type-size-xs font-semibold text-foreground">
                     {group.capability}
                   </TableCell>
-                  <TableCell className="tabular-nums text-[11px] text-muted-foreground">
+                  <TableCell className="tabular-nums type-size-xs text-muted-foreground">
                     {group.code}
                   </TableCell>
                   <TableCell>
@@ -198,16 +198,16 @@ export default async function AdminAccessDecisionsPage({ searchParams }: Decisio
                   </TableCell>
                   <TableCell>
                     <div className="font-medium text-foreground">{item.email || '—'}</div>
-                    <div className="tabular-nums text-[10px] text-muted-foreground">
+                    <div className="tabular-nums type-size-micro text-muted-foreground">
                       {item.userId ?? 'anonyme'}
                     </div>
                   </TableCell>
                   <TableCell>
-                    <span className="tabular-nums text-[11px] text-foreground">
+                    <span className="tabular-nums type-size-xs text-foreground">
                       {item.method} {item.path}
                     </span>
                   </TableCell>
-                  <TableCell className="tabular-nums text-[11px]">
+                  <TableCell className="tabular-nums type-size-xs">
                     {item.capability}
                     {item.proofLevel ? (
                       <Badge variant="soft" tone="neutral" size="xs" className="ml-1 font-sans">
@@ -226,7 +226,7 @@ export default async function AdminAccessDecisionsPage({ searchParams }: Decisio
                       {item.allowed ? 'accordé' : item.mode === 'enforce' ? 'refusé' : 'observé'}
                     </Badge>
                     {!item.allowed && (
-                      <div className="mt-1 tabular-nums text-[10px] text-muted-foreground">
+                      <div className="mt-1 tabular-nums type-size-micro text-muted-foreground">
                         {item.code}
                       </div>
                     )}

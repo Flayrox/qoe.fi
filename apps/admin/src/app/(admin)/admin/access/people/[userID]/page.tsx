@@ -81,7 +81,7 @@ export default async function AdminAccessPersonPage({ params }: AccessPersonPage
                 <TableRow id={role.roleKey}>
                   <TableCell>
                     <div className="font-medium text-foreground">{role.roleLabel}</div>
-                    <div className="tabular-nums text-[11px] text-muted-foreground">
+                    <div className="tabular-nums type-size-xs text-muted-foreground">
                       {role.roleKey}
                     </div>
                   </TableCell>
@@ -116,8 +116,8 @@ export default async function AdminAccessPersonPage({ params }: AccessPersonPage
                 key={capability}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-4 py-2"
               >
-                <span className="tabular-nums text-[11px]">{capability}</span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="tabular-nums type-size-xs">{capability}</span>
+                <span className="type-size-xs text-muted-foreground">
                   {(person.capabilitySources[capability] ?? []).join(', ') || 'provenance inconnue'}
                 </span>
               </li>

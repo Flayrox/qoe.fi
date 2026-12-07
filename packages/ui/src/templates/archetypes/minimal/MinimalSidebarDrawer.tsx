@@ -140,7 +140,7 @@ export function MinimalSidebarDrawer({
                 <h4 className="text-sm font-bold text-foreground truncate tracking-tight">
                   {displayName}
                 </h4>
-                {domain && <p className="text-[11px] text-muted-foreground truncate">{domain}</p>}
+                {domain && <p className="type-size-xs text-muted-foreground truncate">{domain}</p>}
               </div>
             </div>
 
@@ -171,7 +171,7 @@ export function MinimalSidebarDrawer({
           {/* ── Section 2 : Rubriques & Catégories (si présentes) ── */}
           {categories.length > 0 && (
             <div className="space-y-2.5 border-t border-border/30 pt-6">
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
+              <span className="type-size-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                 Rubriques
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -192,7 +192,7 @@ export function MinimalSidebarDrawer({
 
           {/* ── Section 3 : Sommaire des chapitres avec tirets de graduation ── */}
           <div className="space-y-3 border-t border-border/30 pt-6">
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
+            <span className="type-size-xs font-semibold text-muted-foreground uppercase tracking-wider block">
               Chapitres & Notes ({items.length})
             </span>
 
@@ -271,7 +271,7 @@ export function MinimalSidebarDrawer({
               </a>
             ) : (
               <div className="text-center">
-                <span className="text-[11px] text-muted-foreground">
+                <span className="type-size-xs text-muted-foreground">
                   Lecture souveraine sans pistage
                 </span>
               </div>

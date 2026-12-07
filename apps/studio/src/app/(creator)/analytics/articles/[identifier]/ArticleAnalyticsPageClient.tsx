@@ -81,7 +81,7 @@ export function ArticleAnalyticsPageClient({
               { label: detail?.title || identifier },
             ]}
           />
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          <p className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
             {t`Analytics de l'article`}
           </p>
           <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">
@@ -126,25 +126,25 @@ export function ArticleAnalyticsPageClient({
         <div className={cn('space-y-6 transition-opacity', loading && 'opacity-60')}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-border/30 bg-muted/20 p-4">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <span className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {t`Vues sur l'écrit`} ({period})
               </span>
               <p className="mt-1 text-3xl font-bold tabular-nums">
                 {detail.totalViews.toLocaleString()}
               </p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 type-size-xs text-muted-foreground">
                 {t`Toutes les lectures de cet article, tous canaux confondus.`}
               </p>
             </div>
 
             <div className="rounded-xl border border-border/30 bg-muted/20 p-4">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <span className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {t`Engagement total`}
               </span>
               <p className="mt-1 text-3xl font-bold tabular-nums">
                 {detail.totalInteractions.toLocaleString()}
               </p>
-              <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 flex items-center gap-1 type-size-xs text-muted-foreground">
                 <Sparkles className="h-3 w-3 stroke-[1.5]" />
                 {t`J'aime, marque-pages, commentaires, surlignages et partages.`}
               </p>
@@ -203,12 +203,12 @@ function MetricCard({
   return (
     <div className="rounded-xl border border-border/30 bg-card p-3.5">
       <div className="mb-1 flex items-center justify-between text-muted-foreground">
-        <span className="text-[11px] font-semibold uppercase tracking-wider">{label}</span>
+        <span className="type-size-xs font-semibold uppercase tracking-wider">{label}</span>
         {icon}
       </div>
       <div className="flex items-baseline gap-1.5">
         <span className="text-xl font-bold tabular-nums">{value.toLocaleString()}</span>
-        {hint && <span className="text-[10px] text-muted-foreground">{hint}</span>}
+        {hint && <span className="type-size-micro text-muted-foreground">{hint}</span>}
       </div>
     </div>
   );

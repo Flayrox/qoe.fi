@@ -62,8 +62,8 @@ export function AdminSidebar({ identity, queueCounts = {} }: AdminSidebarProps) 
           className="flex items-baseline gap-1.5 transition-opacity hover:opacity-80"
           data-testid="admin-sidebar-home"
         >
-          <span className="text-[13px] font-semibold tracking-tight">qoefi</span>
-          <span className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
+          <span className="type-size-md font-semibold tracking-tight">qoefi</span>
+          <span className="type-size-micro font-medium uppercase tracking-widest text-muted-foreground">
             console
           </span>
         </Link>
@@ -94,7 +94,7 @@ export function AdminSidebar({ identity, queueCounts = {} }: AdminSidebarProps) 
         >
           {sections.length === 0 ? (
             <p
-              className="px-2 py-2 text-[12px] text-muted-foreground"
+              className="px-2 py-2 type-size-sm text-muted-foreground"
               data-testid="admin-sidebar-empty"
             >
               Aucun écran accessible avec vos rôles actuels.
@@ -137,7 +137,7 @@ export function AdminSidebar({ identity, queueCounts = {} }: AdminSidebarProps) 
                         )}
                         <span className="truncate">{item.label}</span>
                         {count > 0 && (
-                          <span className="ml-auto rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+                          <span className="ml-auto rounded-full bg-muted px-1.5 py-0.5 type-size-micro font-medium tabular-nums text-muted-foreground">
                             {count}
                           </span>
                         )}
@@ -151,7 +151,7 @@ export function AdminSidebar({ identity, queueCounts = {} }: AdminSidebarProps) 
         </nav>
 
         <div className="border-t border-border px-3 py-3">
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <span className="type-size-micro font-semibold uppercase tracking-widest text-muted-foreground">
             Vos rôles
           </span>
           <div className="mt-1.5 flex flex-wrap gap-1" data-testid="admin-sidebar-roles">
@@ -159,18 +159,18 @@ export function AdminSidebar({ identity, queueCounts = {} }: AdminSidebarProps) 
               identity.roles.map((role) => (
                 <span
                   key={role}
-                  className="rounded-full bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                  className="rounded-full bg-background px-2 py-0.5 type-size-micro font-medium text-muted-foreground"
                 >
                   {role}
                 </span>
               ))
             ) : (
-              <span className="text-[10px] text-muted-foreground">aucun rôle</span>
+              <span className="type-size-micro text-muted-foreground">aucun rôle</span>
             )}
           </div>
           <Link
             href="/admin/forbidden"
-            className="mt-2 block text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="mt-2 block type-size-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             data-testid="admin-sidebar-my-access"
           >
             Mon accès

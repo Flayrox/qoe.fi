@@ -1174,7 +1174,7 @@ export default function AccountSettingsPage({
                       );
                     })}
                   </div>
-                  <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="mt-2 type-size-xs leading-relaxed text-muted-foreground">
                     {t`Elles améliorent le classement de vos découvertes, sans jamais masquer les autres langues.`}
                   </p>
                 </div>
@@ -1282,7 +1282,7 @@ export default function AccountSettingsPage({
                   onClick={() => navigateToSection(section.id)}
                   aria-label={section.label()}
                   aria-current={isActive ? 'page' : undefined}
-                  className="h-auto min-w-0 flex-1 flex-col gap-1 px-1 py-1.5 text-[10px]"
+                  className="h-auto min-w-0 flex-1 flex-col gap-1 px-1 py-1.5 type-size-micro"
                 >
                   <Icon className="h-4 w-4" />
                   <span className="max-w-full truncate">{section.label()}</span>

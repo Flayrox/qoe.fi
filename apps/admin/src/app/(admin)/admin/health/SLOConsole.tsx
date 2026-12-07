@@ -80,7 +80,7 @@ export function SLOConsole({ report }: SLOConsoleProps) {
             associés.
           </p>
         </div>
-        <div className="text-[11px] tabular-nums text-muted-foreground">
+        <div className="type-size-xs tabular-nums text-muted-foreground">
           Mesuré à {new Date(generatedAt).toLocaleTimeString('fr-FR')}
         </div>
       </div>
@@ -117,11 +117,11 @@ export function SLOConsole({ report }: SLOConsoleProps) {
                       {alert.severity.toUpperCase()}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
+                  <p className="mt-1 type-size-xs text-muted-foreground leading-relaxed">
                     {alert.message}
                   </p>
                   {alert.recommendation && (
-                    <div className="mt-2 text-[11px] italic text-foreground">
+                    <div className="mt-2 type-size-xs italic text-foreground">
                       Action recommandée : {alert.recommendation}
                     </div>
                   )}
@@ -156,13 +156,13 @@ export function SLOConsole({ report }: SLOConsoleProps) {
                 <div className="mt-3 text-2xl font-semibold tabular-nums text-foreground">
                   {surf.currentValue}
                 </div>
-                <div className="text-[10px] text-muted-foreground mt-0.5">
+                <div className="type-size-micro text-muted-foreground mt-0.5">
                   Cible : {surf.target}
                 </div>
               </div>
 
               <div className="pt-2 border-t border-border/60 space-y-1.5">
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                <div className="flex items-center justify-between type-size-micro text-muted-foreground">
                   <span>Budget restant</span>
                   <span className="tabular-nums font-semibold text-foreground">
                     {surf.errorBudgetRemaining.toFixed(1)} %

@@ -91,7 +91,7 @@ export function ThoughtBody({
 
       {hasWarning && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-card/80 backdrop-blur-md transition-all duration-300 p-4 rounded-xl border border-border/40 z-20">
-          <span className="text-[10px] uppercase tracking-wider text-highlight mb-1.5 font-bold">
+          <span className="type-size-micro uppercase tracking-wider text-highlight mb-1.5 font-bold">
             Avertissement de contenu
           </span>
           <p className="text-xs font-medium text-foreground text-center max-w-[280px] mb-3 leading-snug">
@@ -106,7 +106,7 @@ export function ThoughtBody({
               e.stopPropagation();
               setIsRevealed(true);
             }}
-            className="rounded-lg bg-primary px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground shadow-xs hover:bg-primary/90 hover:text-primary-foreground"
+            className="rounded-lg bg-primary px-3 py-1.5 type-size-micro font-bold uppercase tracking-wider text-primary-foreground shadow-xs hover:bg-primary/90 hover:text-primary-foreground"
           >
             Afficher
           </Button>
@@ -183,7 +183,7 @@ function ImageGrid({
                   e.stopPropagation();
                   setActiveAlt(activeAlt === item.altText ? null : item.altText);
                 }}
-                className="absolute bottom-2 left-2 z-10 rounded border border-background/20 bg-foreground/80 px-1.5 py-0.5 text-[10px] font-bold text-background backdrop-blur-xs hover:bg-foreground hover:text-background"
+                className="absolute bottom-2 left-2 z-10 rounded border border-background/20 bg-foreground/80 px-1.5 py-0.5 type-size-micro font-bold text-background backdrop-blur-xs hover:bg-foreground hover:text-background"
               >
                 ALT
               </Button>

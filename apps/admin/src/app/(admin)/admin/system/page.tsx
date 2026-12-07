@@ -33,19 +33,19 @@ export default async function AdminSystemPage() {
 
       <section className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3">
         <div className="flex flex-col gap-0 bg-card px-3 py-2">
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <span className="type-size-micro font-semibold uppercase tracking-widest text-muted-foreground">
             Routes classées
           </span>
           <span className="text-lg font-semibold tabular-nums">{coverage.total}</span>
         </div>
         <div className="flex flex-col gap-0 bg-card px-3 py-2">
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <span className="type-size-micro font-semibold uppercase tracking-widest text-muted-foreground">
             Portées par un écran
           </span>
           <span className="text-lg font-semibold tabular-nums">{coverage.covered}</span>
         </div>
         <div className="flex flex-col gap-0 bg-card px-3 py-2">
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <span className="type-size-micro font-semibold uppercase tracking-widest text-muted-foreground">
             API-only assumées
           </span>
           <span className="text-lg font-semibold tabular-nums">{orphans.length}</span>
@@ -53,7 +53,7 @@ export default async function AdminSystemPage() {
       </section>
 
       <section className="space-y-1.5">
-        <h2 className="text-[13px] font-semibold">Routes sans écran</h2>
+        <h2 className="type-size-md font-semibold">Routes sans écran</h2>
         <Table aria-label="Routes sans écran" size="xs" className="rounded-md border-border/70">
           <TableHeader>
             <TableColumn id="route" isRowHeader width={320}>
@@ -72,7 +72,7 @@ export default async function AdminSystemPage() {
         </Table>
       </section>
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="type-size-xs text-muted-foreground">
         Le manifeste vit dans{' '}
         <span className="text-foreground">apps/admin/src/lib/admin-coverage.ts</span> ; le test Go
         refuse une route non classée.{' '}

@@ -54,7 +54,7 @@ export default async function AdminStoragePage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-lg border border-border bg-card p-6 shadow-sm">
-          <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
+          <div className="type-size-xs uppercase tracking-widest text-muted-foreground">
             Volume total
           </div>
           <div className="mt-2 text-3xl font-semibold" data-testid="storage-total">
@@ -62,7 +62,7 @@ export default async function AdminStoragePage() {
           </div>
         </div>
         <div className="rounded-lg border border-border bg-card p-6 shadow-sm">
-          <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
+          <div className="type-size-xs uppercase tracking-widest text-muted-foreground">
             Fichiers
           </div>
           <div className="mt-2 text-3xl font-semibold" data-testid="storage-assets">
@@ -70,7 +70,9 @@ export default async function AdminStoragePage() {
           </div>
         </div>
         <div className="rounded-lg border border-border bg-card p-6 shadow-sm">
-          <div className="text-[11px] uppercase tracking-widest text-muted-foreground">Statuts</div>
+          <div className="type-size-xs uppercase tracking-widest text-muted-foreground">
+            Statuts
+          </div>
           <div className="mt-2 flex flex-wrap gap-1.5" data-testid="storage-statuses">
             {statuses.length === 0 ? (
               <span className="text-xs text-muted-foreground">aucun média</span>
@@ -78,7 +80,7 @@ export default async function AdminStoragePage() {
               statuses.map(([status, count]) => (
                 <span
                   key={status}
-                  className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                  className="rounded-full bg-muted px-2 py-0.5 type-size-micro font-medium text-muted-foreground"
                 >
                   {status}: {count}
                 </span>
@@ -109,7 +111,7 @@ export default async function AdminStoragePage() {
                 const share = usage.totalBytes > 0 ? (user.totalBytes / usage.totalBytes) * 100 : 0;
                 return (
                   <TableRow id={user.ownerId}>
-                    <TableCell className="tabular-nums text-[11px] text-foreground">
+                    <TableCell className="tabular-nums type-size-xs text-foreground">
                       {user.ownerId}
                     </TableCell>
                     <TableCell>{user.assetCount.toLocaleString('fr-FR')}</TableCell>
@@ -124,7 +126,7 @@ export default async function AdminStoragePage() {
                             style={{ width: `${Math.min(100, share).toFixed(1)}%` }}
                           />
                         </div>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="type-size-xs text-muted-foreground">
                           {share.toFixed(1)} %
                         </span>
                       </div>

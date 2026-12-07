@@ -81,7 +81,7 @@ export function EditorShortcutsPanel({ open, onClose }: EditorShortcutsPanelProp
               <DialogTitle className="text-sm font-semibold">
                 {t`Raccourcis de l'éditeur`}
               </DialogTitle>
-              <DialogDescription className="mt-0.5 text-[11px]">
+              <DialogDescription className="mt-0.5 type-size-xs">
                 {t`Les gestes qui font gagner du temps, sans quitter le clavier.`}
               </DialogDescription>
             </div>
@@ -91,7 +91,7 @@ export function EditorShortcutsPanel({ open, onClose }: EditorShortcutsPanelProp
         <DialogBody className="space-y-4 py-1">
           {groups.map((group) => (
             <section key={group.title} className="space-y-1.5">
-              <h3 className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+              <h3 className="type-size-micro font-semibold tracking-wide text-muted-foreground uppercase">
                 {group.title}
               </h3>
               <dl className="divide-y divide-border/40 overflow-hidden rounded-lg border border-border/50">
@@ -100,9 +100,9 @@ export function EditorShortcutsPanel({ open, onClose }: EditorShortcutsPanelProp
                     key={item.label}
                     className="flex items-center justify-between gap-3 px-2.5 py-1.5"
                   >
-                    <dt className="text-[11px] text-foreground">{item.label}</dt>
+                    <dt className="type-size-xs text-foreground">{item.label}</dt>
                     <dd>
-                      <kbd className="rounded-md border border-border/60 bg-muted/50 px-1.5 py-0.5 font-sans text-[10px] text-muted-foreground">
+                      <kbd className="rounded-md border border-border/60 bg-muted/50 px-1.5 py-0.5 font-sans type-size-micro text-muted-foreground">
                         {item.keys}
                       </kbd>
                     </dd>

@@ -197,7 +197,7 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
               </Button>
             </Tooltip>
           ) : (
-            <kbd className="pointer-events-none absolute right-3 rounded-md border border-border/50 bg-muted/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+            <kbd className="pointer-events-none absolute right-3 rounded-md border border-border/50 bg-muted/60 px-2 py-0.5 font-mono type-size-micro font-semibold text-muted-foreground">
               /
             </kbd>
           )}
@@ -234,7 +234,7 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
 
           {suggestions.users.length > 0 && (
             <div className="border-b border-border/40 p-2">
-              <p className="flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <p className="flex items-center gap-1.5 px-2 py-1 type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
                 <UserIcon className="h-3 w-3" />
                 <span>{t`Profils`}</span>
               </p>
@@ -277,7 +277,7 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
 
           {suggestions.articles.length > 0 && (
             <div className="border-b border-border/40 p-2">
-              <p className="flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <p className="flex items-center gap-1.5 px-2 py-1 type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
                 <FileText className="h-3 w-3" />
                 <span>{t`Articles`}</span>
               </p>
@@ -302,7 +302,7 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
 
           {matchingTags.length > 0 && (
             <div className="border-b border-border/40 p-2">
-              <p className="flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <p className="flex items-center gap-1.5 px-2 py-1 type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
                 <Hash className="h-3 w-3" />
                 <span>{t`Sujets tendance`}</span>
               </p>
@@ -315,7 +315,7 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
                     size="auto"
                     spacing="sm"
                     onClick={() => submitQuery(`#${tag.hashtag}`)}
-                    className="rounded-full py-1 text-[11px] font-semibold"
+                    className="rounded-full py-1 type-size-xs font-semibold"
                   >
                     #{tag.hashtag}
                   </Button>

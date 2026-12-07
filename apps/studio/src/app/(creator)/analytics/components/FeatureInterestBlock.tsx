@@ -82,10 +82,10 @@ export function FeatureInterestBlock({
                   </div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                  <span className="type-size-xs text-muted-foreground tabular-nums">
                     {count(signal.views, t('vue', 'view'), t('vues', 'views'))}
                   </span>
-                  <span className="text-[11px] font-semibold text-foreground tabular-nums">
+                  <span className="type-size-xs font-semibold text-foreground tabular-nums">
                     {count(signal.notifies, t('demande', 'request'), t('demandes', 'requests'))}
                   </span>
                   {knownKey ? (

@@ -58,7 +58,7 @@ export function PollEditorPanel({
                 onOptionsChange(updated);
               }}
               maxLength={80}
-              className="flex-1 bg-background/80 border border-border/60 rounded-lg py-1.5 text-[12px] text-foreground focus:outline-none focus:border-primary"
+              className="flex-1 bg-background/80 border border-border/60 rounded-lg py-1.5 type-size-sm text-foreground focus:outline-none focus:border-primary"
             />
             {pollOptions.length > 2 && (
               <Tooltip content={t`Supprimer cette option`}>
@@ -83,7 +83,7 @@ export function PollEditorPanel({
             size="auto"
             variant="ghost"
             onClick={() => onOptionsChange([...pollOptions, ''])}
-            className="text-primary font-semibold hover:underline justify-start gap-1 text-[11px] cursor-pointer hover:bg-transparent p-0 rounded-none"
+            className="text-primary font-semibold hover:underline justify-start gap-1 type-size-xs cursor-pointer hover:bg-transparent p-0 rounded-none"
           >
             {t`+ Ajouter une option`}
           </Button>
@@ -91,7 +91,7 @@ export function PollEditorPanel({
           <span />
         )}
 
-        <div className="flex items-center gap-1 text-muted-foreground text-[11px]">
+        <div className="flex items-center gap-1 text-muted-foreground type-size-xs">
           <span>{t`Durée :`}</span>
           <Select
             label={t`Durée du vote`}

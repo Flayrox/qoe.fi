@@ -188,17 +188,17 @@ export function BentoGridBlock({
                               e.stopPropagation();
                               if (context.mode === 'editable') e.preventDefault();
                             }}
-                            className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-muted text-muted-foreground hover:text-foreground"
+                            className="px-2.5 py-0.5 rounded-md type-size-xs font-medium bg-muted text-muted-foreground hover:text-foreground"
                           >
                             {item.category.name}
                           </Link>
                         ) : (
-                          <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-muted text-muted-foreground">
+                          <span className="px-2.5 py-0.5 rounded-md type-size-xs font-medium bg-muted text-muted-foreground">
                             {item.category.name}
                           </span>
                         ))}
                       {item.isPremium && (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-medium border border-border bg-background text-muted-foreground flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-md type-size-micro font-medium border border-border bg-background text-muted-foreground flex items-center gap-1">
                           <Lock className="w-2.5 h-2.5" /> Payant
                         </span>
                       )}

@@ -214,7 +214,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
             {t`Aperçu interactif du profil média`}
           </h3>
         </div>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="type-size-xs text-muted-foreground">
           {t`Cliquez directement sur les éléments pour les modifier`}
         </span>
       </div>
@@ -315,7 +315,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                 )}
 
                 {/* Overlay hover */}
-                <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/40 text-[10px] font-semibold text-white opacity-0 transition-opacity group-hover/logo:opacity-100">
+                <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/40 type-size-micro font-semibold text-white opacity-0 transition-opacity group-hover/logo:opacity-100">
                   <Camera className="size-4!" aria-hidden />
                   <span>{isUploadingLogo ? t`Upload...` : t`Modifier`}</span>
                 </span>
@@ -369,7 +369,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
 
             {/* Description / Bio éditoriale du Média */}
             <div className="space-y-1 group/bio">
-              <label className="text-[11px] font-semibold text-muted-foreground block">
+              <label className="type-size-xs font-semibold text-muted-foreground block">
                 {t`Ligne éditoriale du média (visible publiquement) :`}
               </label>
               <Textarea
@@ -379,7 +379,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                 rows={2}
                 placeholder={t`Décrivez en quelques mots la mission, les valeurs et les thématiques couvertes par votre média...`}
                 aria-label={t`Ligne éditoriale du média`}
-                className="bg-muted/20 p-3 text-xs leading-relaxed hover:bg-muted/30 focus:bg-background sm:text-[13px]"
+                className="bg-muted/20 p-3 text-xs leading-relaxed hover:bg-muted/30 focus:bg-background sm:type-size-md"
               />
             </div>
 
@@ -481,7 +481,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                   {current.socialLinks.map((s) => (
                     <span
                       key={s.platform}
-                      className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-muted/40 text-muted-foreground capitalize"
+                      className="px-2 py-0.5 rounded-full type-size-micro font-semibold bg-muted/40 text-muted-foreground capitalize"
                     >
                       {s.platform}
                     </span>

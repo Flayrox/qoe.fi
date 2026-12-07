@@ -535,7 +535,7 @@ export function ArticleEngagementBar({
                 <span>
                   {isReposted ? t`Annuler la republication` : t`Republier sur mon profil`}
                 </span>
-                <span className="text-[10px] text-muted-foreground font-normal">
+                <span className="type-size-micro text-muted-foreground font-normal">
                   {isReposted ? t`Retirer du fil` : t`Partage direct dans le fil`}
                 </span>
               </div>
@@ -552,7 +552,7 @@ export function ArticleEngagementBar({
               <Quote className="text-primary shrink-0" style={{ width: 16, height: 16 }} />
               <div className="flex flex-col">
                 <span>{t`Citer la publication`}</span>
-                <span className="text-[10px] text-muted-foreground font-normal">
+                <span className="type-size-micro text-muted-foreground font-normal">
                   {t`Ajouter une note ou réflexion`}
                 </span>
               </div>
@@ -579,7 +579,7 @@ export function ArticleEngagementBar({
           'inline-flex items-center gap-1.5 rounded-full font-medium transition-all border',
           interactiveClass,
           isSmall || !showShareText
-            ? 'px-2 py-1 text-[11px] hover:text-foreground hover:bg-muted/60 border-transparent'
+            ? 'px-2 py-1 type-size-xs hover:text-foreground hover:bg-muted/60 border-transparent'
             : 'px-3 py-1 text-xs border-border/50 hover:border-foreground/40 hover:text-foreground bg-background hover:bg-muted/30 shadow-2xs',
           isShareOpen && 'bg-muted/50 text-foreground border-foreground/30'
         )}
@@ -707,7 +707,7 @@ export function ArticleEngagementBar({
         isCenter
           ? 'flex items-center justify-center gap-3 sm:gap-5'
           : 'flex items-center justify-between gap-3',
-        isSmall ? 'text-xs' : 'text-[13px] py-1.5 border-y border-border/40',
+        isSmall ? 'text-xs' : 'type-size-md py-1.5 border-y border-border/40',
         className
       )}
     >

@@ -152,7 +152,7 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
                   <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-muted">
                     {statusLabel(a.status)}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="type-size-xs text-muted-foreground">
                     {new Date(a.createdAt).toLocaleString()}
                     {a.outcome === 'overturned' && (
                       <>

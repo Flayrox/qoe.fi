@@ -878,13 +878,13 @@ export function MediaStudioClient({
                             {perms.slice(0, 2).map((perm) => (
                               <span
                                 key={perm}
-                                className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                                className="rounded bg-muted px-1.5 py-0.5 type-size-xs text-muted-foreground"
                               >
                                 {PERMISSION_LABELS[perm] ? PERMISSION_LABELS[perm]() : perm}
                               </span>
                             ))}
                             {perms.length > 2 && (
-                              <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                              <span className="rounded bg-muted px-1.5 py-0.5 type-size-xs text-muted-foreground">
                                 +{perms.length - 2}
                               </span>
                             )}
@@ -986,7 +986,7 @@ export function MediaStudioClient({
                         <span className="block truncate text-sm font-medium text-foreground">
                           {selectedMember.name || selectedMember.username}
                         </span>
-                        <span className="block truncate text-[11px] text-muted-foreground">
+                        <span className="block truncate type-size-xs text-muted-foreground">
                           @{selectedMember.username}
                         </span>
                       </span>
@@ -1067,7 +1067,7 @@ export function MediaStudioClient({
                           {person.name || person.username || t`Créateur`}
                         </span>
                         {resolvePublicHandle(person) ? (
-                          <span className="block truncate text-[11px] text-muted-foreground">
+                          <span className="block truncate type-size-xs text-muted-foreground">
                             @{resolvePublicHandle(person)}
                           </span>
                         ) : null}
@@ -1082,7 +1082,7 @@ export function MediaStudioClient({
                 memberQuery.trim().length >= 2 &&
                 !searchingMembers &&
                 memberResults.length === 0 && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="type-size-xs text-muted-foreground">
                     {t`Aucun créateur trouvé — les membres actuels du Média sont exclus.`}
                   </p>
                 )}
@@ -1093,11 +1093,11 @@ export function MediaStudioClient({
           {canManageMembers && (
             <div className="rounded-xl border border-border/50 bg-card p-5 space-y-4">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                <p className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                   <Link2 className="w-3.5 h-3.5" strokeWidth={1.5} />{' '}
                   {t`Liens d'invitation d'équipe`}
                 </p>
-                <p className="text-[11px] text-muted-foreground mt-1.5 leading-relaxed">
+                <p className="type-size-xs text-muted-foreground mt-1.5 leading-relaxed">
                   {t`Partagez un lien : le rôle est accordé automatiquement, sans avoir besoin de connaître une adresse email. Vous pouvez fixer la durée de validité et le nombre d'utilisations.`}
                 </p>
               </div>
@@ -1161,7 +1161,7 @@ export function MediaStudioClient({
               </Button>
 
               <div className="pt-3 border-t border-border/30">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
+                <p className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
                   {t`Liens du Média`}
                 </p>
                 {loadingLinks ? (
@@ -1272,7 +1272,7 @@ export function MediaStudioClient({
 
           {/* Role explainer */}
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
+            <p className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
               <Shield className="w-3.5 h-3.5" strokeWidth={1.5} />{' '}
               {t`Ce que chaque rôle peut faire`}
             </p>
@@ -1297,7 +1297,7 @@ export function MediaStudioClient({
                         {perms.map((p) => (
                           <li
                             key={p}
-                            className="text-[11px] text-muted-foreground flex items-start gap-1.5"
+                            className="type-size-xs text-muted-foreground flex items-start gap-1.5"
                           >
                             <Check
                               className="w-3 h-3 text-success-text mt-0.5 shrink-0"
@@ -1311,7 +1311,7 @@ export function MediaStudioClient({
                   );
                 })}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-4">
+            <p className="type-size-xs text-muted-foreground mt-4">
               {t`Le propriétaire peut affiner les permissions de chaque membre (bouton`}{' '}
               <Shield className="w-3 h-3 inline" strokeWidth={1.5} />{' '}
               {t`dans la liste des membres) pour un contrôle granulaire complet.`}
@@ -1373,7 +1373,7 @@ export function MediaStudioClient({
                   const description = describeAuditEntry(entry);
                   return (
                     <li key={entry.id} className="flex gap-3 px-4 py-3">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted/60 text-[10px] font-bold uppercase text-muted-foreground">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted/60 type-size-micro font-bold uppercase text-muted-foreground">
                         {actorName.slice(0, 2)}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -1386,7 +1386,7 @@ export function MediaStudioClient({
                             {description.detail}
                           </p>
                         )}
-                        <p className="mt-1 text-[11px] tabular-nums text-muted-foreground/70">
+                        <p className="mt-1 type-size-xs tabular-nums text-muted-foreground/70">
                           {formatMediaDateTime(entry.createdAt)}
                         </p>
                       </div>
@@ -1395,7 +1395,7 @@ export function MediaStudioClient({
                 })}
               </ol>
               <div className="flex items-center justify-between border-t border-border/30 px-4 py-3">
-                <span className="text-[11px] tabular-nums text-muted-foreground">
+                <span className="type-size-xs tabular-nums text-muted-foreground">
                   {auditEntries.length} / {auditTotal}
                 </span>
                 {auditEntries.length < auditTotal && (
@@ -1439,7 +1439,7 @@ function PermissionPopover({
 }) {
   return (
     <Popover>
-      <PopoverTrigger className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer">
+      <PopoverTrigger className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg type-size-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer">
         <Shield className="w-3 h-3" strokeWidth={1.5} /> {t`Permissions`}
       </PopoverTrigger>
       <PopoverContent
@@ -1447,7 +1447,7 @@ function PermissionPopover({
         aria-label={t`Permissions de ${member.user.name || member.user.username || t`ce membre`}`}
         className="w-64 space-y-1 p-3"
       >
-        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-1 pb-1">
+        <p className="type-size-micro font-bold uppercase tracking-wider text-muted-foreground px-1 pb-1">
           {t`Permissions de`} {member.user.name || member.user.username}
         </p>
         {ALL_MEDIA_PERMISSIONS.map((perm) => (
@@ -1516,7 +1516,7 @@ function MediaSettingsForm({
 
   const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
     <section className="py-6 border-b border-border/30 last:border-b-0">
-      <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-5">
+      <h3 className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground mb-5">
         {title}
       </h3>
       {children}

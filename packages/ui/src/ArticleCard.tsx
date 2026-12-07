@@ -158,7 +158,7 @@ function SharedContributorLine({
   const mediaHandle = forMedia ? resolvePublicHandle(forMedia) : '';
 
   return (
-    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[11px] text-muted-foreground font-sans">
+    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate type-size-xs text-muted-foreground font-sans">
       <span className="flex shrink-0 items-center -space-x-1">
         {allAvatars.slice(0, 3).map((person) => (
           <ProfileHoverCard
@@ -760,7 +760,7 @@ export function ArticleCard({
           <div className="flex min-w-0 items-center gap-2.5 text-left">
             {discovery && (
               <span
-                className="flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary"
+                className="flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 type-size-xs font-medium text-primary"
                 title={t`Sélection hors de ta bulle, choisie pour élargir tes horizons`}
               >
                 ✦ {t`Découverte`}
@@ -786,7 +786,7 @@ export function ArticleCard({
                   fallbackName={t`Auteur`}
                   nameClassName="text-[15px] font-semibold tracking-[-0.02em] text-foreground dark:text-white"
                 />
-                <span className="text-[11px] font-normal text-muted-foreground dark:text-white/60">
+                <span className="type-size-xs font-normal text-muted-foreground dark:text-white/60">
                   · {date}
                 </span>
               </div>
@@ -808,7 +808,7 @@ export function ArticleCard({
                 size="xs"
                 onClick={toggleFollow}
                 aria-pressed={followed}
-                className="gap-1.5 rounded-full px-3 text-[11px] font-semibold"
+                className="gap-1.5 rounded-full px-3 type-size-xs font-semibold"
               >
                 {followed ? (
                   <UserCheck className="h-3.5 w-3.5" />
@@ -855,7 +855,7 @@ export function ArticleCard({
                 tone="neutral"
                 size="xs"
                 onClick={openProfile}
-                className="shrink-0 rounded-full px-3 text-[11px] font-semibold"
+                className="shrink-0 rounded-full px-3 type-size-xs font-semibold"
               >
                 {t`Profil`}
               </Button>
@@ -904,7 +904,7 @@ export function ArticleCard({
                   <span className="text-muted-foreground/80 font-normal">
                     {article.category.parent.name}
                   </span>
-                  <span className="text-muted-foreground/50 text-[10px]">›</span>
+                  <span className="text-muted-foreground/50 type-size-micro">›</span>
                 </>
               )}
               <span>{article.category.name}</span>

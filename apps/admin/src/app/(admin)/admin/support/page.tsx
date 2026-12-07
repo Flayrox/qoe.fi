@@ -34,12 +34,12 @@ export default async function AdminSupportPage() {
             <span className="text-muted-foreground/60">·</span>
             <Link
               href="/admin/support/articles"
-              className="text-[12px] font-medium text-muted-foreground hover:text-foreground hover:underline"
+              className="type-size-sm font-medium text-muted-foreground hover:text-foreground hover:underline"
             >
               Gérer les articles d’aide
             </Link>
           </div>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="type-size-sm text-muted-foreground">
             Dossiers d’assistance utilisateur (accès, imports, livraisons, modération) · prise en
             main et clôture.
           </p>

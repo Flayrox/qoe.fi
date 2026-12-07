@@ -184,7 +184,7 @@ export function RecommendationsTab({ current, setCurrent }: RecommendationsTabPr
                 <span className="text-xs font-semibold text-foreground">{t`Colonne latérale`}</span>
               }
               description={
-                <span className="text-[11px] text-muted-foreground">
+                <span className="type-size-xs text-muted-foreground">
                   {t`Affiche « Recommandé par l’auteur » dans la barre latérale.`}
                 </span>
               }
@@ -203,7 +203,7 @@ export function RecommendationsTab({ current, setCurrent }: RecommendationsTabPr
                 </span>
               }
               description={
-                <span className="text-[11px] text-muted-foreground">
+                <span className="type-size-xs text-muted-foreground">
                   {t`Affiche la grille sous le flux d’articles.`}
                 </span>
               }

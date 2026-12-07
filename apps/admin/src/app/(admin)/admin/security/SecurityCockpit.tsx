@@ -180,10 +180,10 @@ export function SecurityCockpit({ overview, canDecide }: SecurityCockpitProps) {
     <div className="space-y-6">
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold text-foreground">
+          <h2 className="type-size-md font-semibold text-foreground">
             Règles PolicyV3 (30 derniers jours)
           </h2>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className="type-size-xs text-muted-foreground tabular-nums">
             Revues humaines : {overview.metrics.humanReviews} · Classements :{' '}
             {overview.metrics.humanDismissed}
           </span>
@@ -200,7 +200,7 @@ export function SecurityCockpit({ overview, canDecide }: SecurityCockpitProps) {
       <section className="space-y-3 rounded-md border border-border bg-card p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-[13px] font-semibold text-foreground">Recalcul Trust à chaud</h2>
+            <h2 className="type-size-md font-semibold text-foreground">Recalcul Trust à chaud</h2>
             <p className="text-[11.5px] text-muted-foreground">
               Invalide le cache Redis, réévalue le score en direct et trace l’acte dans le journal
               d’audit.
@@ -241,41 +241,41 @@ export function SecurityCockpit({ overview, canDecide }: SecurityCockpitProps) {
         ) : null}
 
         {errorMessage ? (
-          <p className="text-[12px] text-destructive" role="alert">
+          <p className="type-size-sm text-destructive" role="alert">
             {errorMessage}
           </p>
         ) : null}
 
         {trustResult ? (
-          <div className="grid gap-2 border-t border-border pt-3 text-[12px] sm:grid-cols-4">
+          <div className="grid gap-2 border-t border-border pt-3 type-size-sm sm:grid-cols-4">
             <div>
-              <div className="text-[11px] text-muted-foreground">Score / Palier</div>
+              <div className="type-size-xs text-muted-foreground">Score / Palier</div>
               <div className="font-semibold text-foreground tabular-nums">
                 {trustResult.score} / 100 · {trustResult.tier}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-muted-foreground">Ancienneté</div>
+              <div className="type-size-xs text-muted-foreground">Ancienneté</div>
               <div className="font-medium text-foreground tabular-nums">
                 {trustResult.accountAgeDays} j
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-muted-foreground">Facteurs vérifiés</div>
+              <div className="type-size-xs text-muted-foreground">Facteurs vérifiés</div>
               <div className="font-medium text-foreground">
                 Téléphone : {trustResult.phoneVerified ? 'oui' : 'non'} · MFA :{' '}
                 {trustResult.mfaEnabled ? 'oui' : 'non'}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-muted-foreground">Abonnés / Sous-réseau</div>
+              <div className="type-size-xs text-muted-foreground">Abonnés / Sous-réseau</div>
               <div className="font-medium text-foreground tabular-nums">
                 {trustResult.effectiveFollowers} effectifs · {trustResult.subnetAccountCount}{' '}
                 comptes/24
               </div>
             </div>
             <div className="sm:col-span-4">
-              <div className="text-[11px] text-muted-foreground">Signaux retenus</div>
+              <div className="type-size-xs text-muted-foreground">Signaux retenus</div>
               <div className="text-foreground">
                 {trustResult.reasons.length > 0 ? trustResult.reasons.join(' · ') : 'Aucun'}
               </div>
@@ -286,7 +286,7 @@ export function SecurityCockpit({ overview, canDecide }: SecurityCockpitProps) {
 
       {subjectRows.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="text-[13px] font-semibold text-foreground">
+          <h2 className="type-size-md font-semibold text-foreground">
             Sujets chauds (30 derniers jours)
           </h2>
           <DataGrid

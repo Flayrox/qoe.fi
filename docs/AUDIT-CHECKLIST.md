@@ -62,7 +62,7 @@ le 2026-11-23 ; R49 → L40.
   `TEST_DATABASE_URL` (`*_test` uniquement) en CI. Aucun skip : base absente = échec actionnable ;
 - UI : **166** contrôles `size="auto"` hors échelle, chacun nommé par motif (F902, arbitrage du 2026-12-06) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 hors échelle, 34 champs, 12 zones de texte ;
 - UI — hors mètre historique (2026-12-07) : sept compteurs ajoutés au ratchet (`autoWithoutSpacing` 166,
-  `importantUtilities` 822 (après le lot du même jour), `arbitraryTextSizes` 1 483, `paletteClasses` 292, `hardcodedZIndex` 203,
+  `importantUtilities` 822, `arbitraryTextSizes` 251 (après F903), `paletteClasses` 292, `hardcodedZIndex` 203,
   `clickableDivs` 33, `manualScrollLock` 9) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
   **et** `packages/ui` hors primitives, commentaires retirés.
 - `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
@@ -10645,6 +10645,40 @@ git diff --check             → 0
 gagnante (aucune classe concurrente émise par `auto`, `cn`/tailwind-merge tranche déjà), mais les
 écrans core/admin n'ont pas de référence visuelle (voir « Dette UI hors mètre »). Les 822 restants
 sont hors `auto`, ou des couleurs et bordures volontairement exclues : matière de V1b.
+
+## F903 — la typographie arbitraire passe par l'échelle (2026-12-07)
+
+**Constat.** 1 483 tailles de texte écrites en px (`text-[11px]`, `text-[10px]`…) dans les apps
+et `packages/ui`. Le contrat avait déjà `type-control-*` (taille + interligne), mais s'en servir
+aurait ajouté un `line-height` absent : aucun lot mécanique n'était possible sans déplacer des
+lignes. C'est pourquoi le compteur `arbitraryTextSizes` était resté à 1 483.
+
+**Décision.** Deux axes, pas un : `type-control-*` = taille + interligne (densité d'un contrôle) ;
+`type-size-*` = taille **seule**, contrepartie exacte de `text-[Npx]`. Nouveau pas
+`--text-micro: 10px` ; l'échelle s'arrête là (9 px et 11,5 px restent des exceptions nommées).
+
+**Ce qui est migré.** **1 232 occurrences** sur **247 fichiers** (hors Stage) :
+`text-[11px]` → `type-size-xs` (715), `text-[10px]` → `type-size-micro` (416),
+`text-[12px]` → `type-size-sm` (63), `text-[13px]` → `type-size-md` (38). Aucune autre classe
+touchée, aucun `line-height` ajouté. `arbitraryTextSizes` **1 483 → 251** (9/11,5/15/17 px et
+couleurs arbitraires, hors périmètre).
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+compilation Tailwind (@tailwindcss/node) → .type-size-xs / -micro générés, --text-micro: 10px
+pnpm ui:audit                → 0 dépassement (arbitraryTextSizes 251)
+pnpm typecheck               → 25/25
+pnpm --filter @qoe/ui test   → 747/747
+pnpm test:scripts            → 81/81
+pnpm ui:catalog --check      → à jour
+eslint (247 fichiers)        → 0 erreur
+```
+
+**Bloqué, hors lot.** `pnpm --filter @qoe/hi build` échoue avant toute compilation de page :
+`@lingui/swc-plugin` incompatible avec Next 16.5.0 (`swc_core` 35). Le bump du commit
+`9d712c68c` casse le build ; ce lot ne peut donc pas fournir de build Next ni de capture.
+Le CSS est prouvé par compilation Tailwind directe (même entrée `@qoe/theme/styles`).
 
 ## Annexe — plan de vérification `verify:ci`
 

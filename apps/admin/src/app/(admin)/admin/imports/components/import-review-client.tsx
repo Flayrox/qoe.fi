@@ -225,7 +225,7 @@ export function ImportReviewClient({ initial }: { initial: ImportReview }) {
             }
           />
         </div>
-        <pre className="overflow-x-auto rounded-xl bg-muted/40 p-3 tabular-nums text-[11px] leading-relaxed text-muted-foreground">
+        <pre className="overflow-x-auto rounded-xl bg-muted/40 p-3 tabular-nums type-size-xs leading-relaxed text-muted-foreground">
           {JSON.stringify(initial.signals ?? {}, null, 2)}
         </pre>
       </Section>
@@ -385,7 +385,7 @@ export function ImportReviewClient({ initial }: { initial: ImportReview }) {
               {busy === 'decide' ? 'Enregistrement…' : 'Enregistrer la décision'}
             </Button>
           </div>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="type-size-xs leading-relaxed text-muted-foreground">
             Une décision est immuable et porte sur la version exacte du fichier : modifier le CSV
             après approbation réexamine le lot au lieu d'hériter de l'accord. Approuver n'active
             personne — seule la reconfirmation (clic) ou l'envoi encadré (budget, suspension auto)
@@ -410,7 +410,7 @@ export function ImportReviewClient({ initial }: { initial: ImportReview }) {
                     expirés {w.expiredCount} · ignorés {w.skippedCount}
                   </span>
                 </p>
-                <p className="mt-1 tabular-nums text-[11px] text-muted-foreground">{w.id}</p>
+                <p className="mt-1 tabular-nums type-size-xs text-muted-foreground">{w.id}</p>
               </div>
             ))}
           </div>
@@ -468,7 +468,7 @@ export function ImportReviewClient({ initial }: { initial: ImportReview }) {
                     · désinscriptions {w.unsubscribeCount} · ignorés {w.skippedCount}
                   </span>
                 </p>
-                <p className="mt-1 tabular-nums text-[11px] text-muted-foreground">{w.id}</p>
+                <p className="mt-1 tabular-nums type-size-xs text-muted-foreground">{w.id}</p>
                 {(w.status === 'queued' || w.status === 'sending' || w.status === 'paused') && (
                   <Button
                     type="button"
@@ -517,7 +517,7 @@ export function ImportReviewClient({ initial }: { initial: ImportReview }) {
             {busy === 'sendwave' ? '…' : "Ouvrir une vague d'envoi"}
           </Button>
         </div>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="type-size-xs leading-relaxed text-muted-foreground">
           Réservé aux lots <span className="tabular-nums">approved_direct</span> avec preuves
           solides. Le budget est atomique (aucun dépassement même en concurrence), chaque envoi
           revérifie opposition et suspension, et la vague se suspend seule sur seuils (rejets durs,
@@ -532,7 +532,7 @@ export function ImportReviewClient({ initial }: { initial: ImportReview }) {
         ) : (
           <div className="space-y-1.5">
             {initial.events.map((e, i) => (
-              <p key={i} className="tabular-nums text-[11px] text-muted-foreground">
+              <p key={i} className="tabular-nums type-size-xs text-muted-foreground">
                 {e.createdAt} · {e.actorKind} · {e.type}
               </p>
             ))}

@@ -173,7 +173,7 @@ function ReaderScroll({ active, items }: { active: boolean; items: RItem[] }) {
       {doubled.map((item, i) => {
         if (item.type === 'title')
           return (
-            <h2 key={i} className="text-[11px] font-bold text-foreground leading-snug mb-2 mt-1">
+            <h2 key={i} className="type-size-xs font-bold text-foreground leading-snug mb-2 mt-1">
               {item.text}
             </h2>
           );
@@ -566,7 +566,7 @@ function PlateauPreview({
                       !isEngaged && active === 'reader' ? 'opacity-100' : 'opacity-0'
                     )}
                   >
-                    <p className="text-white/40 text-[10px] uppercase tracking-[0.2em] mb-2">{t`Éditeur`}</p>
+                    <p className="text-white/40 type-size-micro uppercase tracking-[0.2em] mb-2">{t`Éditeur`}</p>
                     <h3 className="text-white text-2xl font-bold tracking-tight">{t`Écrire.`}</h3>
                   </div>
                 </div>
@@ -591,7 +591,7 @@ function PlateauPreview({
                       !isEngaged && active === 'writer' ? 'opacity-100' : 'opacity-0'
                     )}
                   >
-                    <p className="text-white/40 text-[10px] uppercase tracking-[0.2em] mb-2">{t`Lecteur`}</p>
+                    <p className="text-white/40 type-size-micro uppercase tracking-[0.2em] mb-2">{t`Lecteur`}</p>
                     <h3 className="text-white text-xl font-bold tracking-tight">{t`Lire.`}</h3>
                   </div>
                 </div>
@@ -621,17 +621,17 @@ function PlateauPreview({
                     <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
                       <div className="flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-success" />
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="type-size-micro text-muted-foreground">
                           {t`Brouillon · Auto-sauvegardé`}
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="type-size-micro text-muted-foreground">
                           {t`${typedBody.split(' ').filter(Boolean).length.toString()} mots`}
                         </span>
                         <Link
                           href={URLS.STUDIO}
-                          className="inline-flex items-center gap-1 bg-[#EE4B2B] hover:bg-[#d63d20] text-white text-[10px] font-semibold px-3 py-1.5 rounded-md transition-colors"
+                          className="inline-flex items-center gap-1 bg-[#EE4B2B] hover:bg-[#d63d20] text-white type-size-micro font-semibold px-3 py-1.5 rounded-md transition-colors"
                         >
                           {t`Publier`} <ArrowUpRight className="w-3 h-3" />
                         </Link>
@@ -647,7 +647,7 @@ function PlateauPreview({
                         {['B', 'I', 'H1', '→'].map((l) => (
                           <span
                             key={l}
-                            className="text-[10px] font-medium px-2 py-0.5 rounded hover:bg-foreground/80 cursor-pointer transition-colors"
+                            className="type-size-micro font-medium px-2 py-0.5 rounded hover:bg-foreground/80 cursor-pointer transition-colors"
                           >
                             {l}
                           </span>
@@ -692,7 +692,7 @@ function PlateauPreview({
                       </p>
                       <Link
                         href={`${URLS.APP}/home`}
-                        className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-[#EE4B2B] font-medium transition-colors"
+                        className="inline-flex items-center gap-1 type-size-micro text-muted-foreground hover:text-[#EE4B2B] font-medium transition-colors"
                       >
                         {t`Explorer le flux (/home)`} <ArrowUpRight className="w-3 h-3" />
                       </Link>
@@ -715,10 +715,10 @@ function PlateauPreview({
               >
                 <div className="relative rounded-[28px] overflow-hidden min-h-[320px] bg-white flex flex-col">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
-                    <span className="text-[10px] text-muted-foreground">{t`Brouillon`}</span>
+                    <span className="type-size-micro text-muted-foreground">{t`Brouillon`}</span>
                     <Link
                       href={URLS.STUDIO}
-                      className="bg-[#EE4B2B] text-white text-[10px] font-semibold px-2.5 py-1 rounded-md"
+                      className="bg-[#EE4B2B] text-white type-size-micro font-semibold px-2.5 py-1 rounded-md"
                     >
                       {t`Publier`}
                     </Link>
@@ -937,7 +937,7 @@ export const Hero = ({ config }: HeroProps) => {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 4 }}
                     transition={{ duration: 0.2 }}
-                    className="relative z-10 absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 text-[10px] text-muted-foreground select-none pointer-events-none"
+                    className="relative z-10 absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 type-size-micro text-muted-foreground select-none pointer-events-none"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-[#EE4B2B]" />
                     {t`Cliquez × pour découvrir les publications`}

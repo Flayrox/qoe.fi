@@ -295,7 +295,7 @@ export function CraftSidebarDrawer({
             >
               <PlatformTick width={18} />
               <span
-                className="platform_label text-[11px] font-semibold tracking-wider uppercase text-muted-foreground/60 select-none whitespace-nowrap truncate"
+                className="platform_label type-size-xs font-semibold tracking-wider uppercase text-muted-foreground/60 select-none whitespace-nowrap truncate"
                 data-variant="primary"
               >
                 {categoryName}
@@ -345,7 +345,7 @@ export function CraftSidebarDrawer({
                       />
                       <span
                         className={cn(
-                          'platform_label text-[13px] tracking-tight whitespace-nowrap transition-colors truncate',
+                          'platform_label type-size-md tracking-tight whitespace-nowrap transition-colors truncate',
                           isChapterActive
                             ? 'text-foreground font-semibold'
                             : 'text-muted-foreground/80 group-hover:text-foreground'
@@ -378,7 +378,7 @@ export function CraftSidebarDrawer({
                       />
                       <span
                         className={cn(
-                          'platform_label text-[13px] tracking-tight whitespace-nowrap transition-colors truncate',
+                          'platform_label type-size-md tracking-tight whitespace-nowrap transition-colors truncate',
                           isChapterActive
                             ? 'text-foreground font-semibold'
                             : 'text-muted-foreground/80 group-hover:text-foreground'
@@ -428,7 +428,7 @@ export function CraftSidebarDrawer({
                               />
                               <span
                                 className={cn(
-                                  'platform_label text-[13px] tracking-tight whitespace-nowrap transition-colors truncate',
+                                  'platform_label type-size-md tracking-tight whitespace-nowrap transition-colors truncate',
                                   isHeadingActive
                                     ? 'font-medium'
                                     : 'text-muted-foreground/75 group-hover:text-foreground'

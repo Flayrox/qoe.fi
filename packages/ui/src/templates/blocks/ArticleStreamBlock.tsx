@@ -297,10 +297,10 @@ export function ArticleStreamBlock({
                     data-testid="trio-recent-column"
                   >
                     <div className="flex items-baseline justify-between border-b border-border/50 pb-2">
-                      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      <h3 className="type-size-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                         Les plus récents
                       </h3>
-                      <span className="text-[11px] tabular-nums text-muted-foreground/50">
+                      <span className="type-size-xs tabular-nums text-muted-foreground/50">
                         {String(recentColumnArticles.length).padStart(2, '0')}
                       </span>
                     </div>
@@ -323,10 +323,10 @@ export function ArticleStreamBlock({
                               />
                             </Link>
                             <div className="min-w-0">
-                              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
+                              <p className="type-size-micro font-medium uppercase tracking-wider text-muted-foreground/70">
                                 {formatShortDate(art.publishedAt) ?? art.category?.name}
                               </p>
-                              <h4 className="mt-1 text-[13px] font-semibold leading-snug text-foreground line-clamp-2">
+                              <h4 className="mt-1 type-size-md font-semibold leading-snug text-foreground line-clamp-2">
                                 <Link
                                   href={buildArticlePath(art)}
                                   onClick={(e) => context.mode === 'editable' && e.preventDefault()}
@@ -365,10 +365,10 @@ export function ArticleStreamBlock({
                     data-testid="trio-popular-column"
                   >
                     <div className="flex items-baseline justify-between border-b border-border/50 pb-2">
-                      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      <h3 className="type-size-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                         {hasPopularitySignal ? 'Les plus lus' : 'À lire aussi'}
                       </h3>
-                      <span className="text-[11px] tabular-nums text-muted-foreground/50">
+                      <span className="type-size-xs tabular-nums text-muted-foreground/50">
                         {String(popularColumnArticles.length).padStart(2, '0')}
                       </span>
                     </div>
@@ -382,11 +382,11 @@ export function ArticleStreamBlock({
                             className="flex gap-3 py-4 first:pt-3"
                             data-testid="trio-popular-item"
                           >
-                            <span className="w-4 shrink-0 pt-0.5 text-[11px] tabular-nums text-muted-foreground/50">
+                            <span className="w-4 shrink-0 pt-0.5 type-size-xs tabular-nums text-muted-foreground/50">
                               {String(index + 1).padStart(2, '0')}
                             </span>
                             <div className="min-w-0">
-                              <h4 className="text-[13px] font-semibold leading-snug text-foreground line-clamp-2">
+                              <h4 className="type-size-md font-semibold leading-snug text-foreground line-clamp-2">
                                 <Link
                                   href={buildArticlePath(art)}
                                   onClick={(e) => context.mode === 'editable' && e.preventDefault()}
@@ -395,7 +395,7 @@ export function ArticleStreamBlock({
                                   {art.title}
                                 </Link>
                               </h4>
-                              <p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
+                              <p className="mt-1 type-size-micro font-medium uppercase tracking-wider text-muted-foreground/70">
                                 {art.readingTime ? `${art.readingTime} min` : null}
                                 {comments > 0
                                   ? ` · ${comments} commentaire${comments > 1 ? 's' : ''}`
@@ -419,7 +419,7 @@ export function ArticleStreamBlock({
                 {items.length > 1 && (
                   <div className="pt-1 pb-2 flex items-center justify-between flex-wrap gap-3 border-b border-border/30 pb-3">
                     {availableCategories.length > 0 && (
-                      <span className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground/60">
+                      <span className="type-size-xs font-medium uppercase tracking-widest text-muted-foreground/60">
                         Rubriques
                       </span>
                     )}
@@ -467,7 +467,7 @@ export function ArticleStreamBlock({
                           tous les articles tiennent déjà dans la une. */}
                       {(!isTrioMode || streamArticles.length > 0) && (
                         <div className="flex items-center gap-1.5 pl-2 ml-1 border-l border-border/50">
-                          <span className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground/60">
+                          <span className="type-size-xs font-medium uppercase tracking-widest text-muted-foreground/60">
                             Tri
                           </span>
                           <Select
@@ -628,7 +628,7 @@ export function ArticleStreamBlock({
                         </span>
                       )}
                       {article.isPremium !== undefined && (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-medium border border-border bg-background text-muted-foreground">
+                        <span className="px-2 py-0.5 rounded-md type-size-micro font-medium border border-border bg-background text-muted-foreground">
                           {article.isPremium ? 'Payant' : 'Gratuit'}
                         </span>
                       )}

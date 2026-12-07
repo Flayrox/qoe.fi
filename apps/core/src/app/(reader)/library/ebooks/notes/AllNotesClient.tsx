@@ -154,11 +154,11 @@ export function AllNotesClient({
               <div className="flex items-center justify-between gap-2">
                 <Link
                   href={`${ebookReadUrl(note.ebookId)}?chapter=${note.chapterIndex}`}
-                  className="text-[10px] font-semibold text-primary hover:underline truncate"
+                  className="type-size-micro font-semibold text-primary hover:underline truncate"
                 >
                   {note.ebookTitle} · {note.chapterTitle || t`Chapitre ${note.chapterIndex + 1}`}
                 </Link>
-                <span className="text-[10px] text-muted-foreground shrink-0">
+                <span className="type-size-micro text-muted-foreground shrink-0">
                   {formatDate(new Date(note.createdAt), {
                     day: 'numeric',
                     month: 'short',
@@ -170,7 +170,7 @@ export function AllNotesClient({
               )}
               {note.note && <p className="text-xs whitespace-pre-wrap">{note.note}</p>}
               {!note.note && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="type-size-xs text-muted-foreground">
                   {t`Passage gardé sans commentaire.`}
                 </p>
               )}

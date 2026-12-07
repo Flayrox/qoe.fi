@@ -188,7 +188,7 @@ export function AudienceClient({ initialSubscribers, unavailable = false }: Audi
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-xl border border-border/50 bg-card p-5 shadow-2xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
               {t`Total Abonnés`}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
@@ -205,7 +205,7 @@ export function AudienceClient({ initialSubscribers, unavailable = false }: Audi
 
         <div className="rounded-xl border border-border/50 bg-card p-5 shadow-2xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
               {t`Formule Premium`}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -222,7 +222,7 @@ export function AudienceClient({ initialSubscribers, unavailable = false }: Audi
 
         <div className="rounded-xl border border-border/50 bg-card p-5 shadow-2xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
               {t`Revenu LTV Cumulé`}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-success/10 text-success-text">

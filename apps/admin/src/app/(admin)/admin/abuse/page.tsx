@@ -32,7 +32,7 @@ export default async function AdminAbusePage() {
           <h1 className="text-[15px] font-semibold tracking-tight text-foreground">
             Revue anti-abus
           </h1>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="type-size-sm text-muted-foreground">
             Verdicts automatiques non triviaux (rafales, essaims, raids) · classement sans suite ou
             escalade tracée.{' '}
             <Link href="/admin/security" className="underline hover:text-foreground">

@@ -101,7 +101,7 @@ export function GeneralTab({ current, setCurrent }: GeneralTabProps) {
               icon={PenTool}
               actions={
                 current.subdomain ? (
-                  <span className="font-mono text-[10px] text-muted-foreground">
+                  <span className="font-mono type-size-micro text-muted-foreground">
                     {current.subdomain}.qoe.fi
                   </span>
                 ) : null
@@ -227,7 +227,7 @@ export function GeneralTab({ current, setCurrent }: GeneralTabProps) {
                         title={t`Couleur personnalisée`}
                         className="size-6 cursor-pointer rounded-full border-border/50 bg-transparent p-0"
                       />
-                      <span className="font-mono text-[11px] text-muted-foreground uppercase">
+                      <span className="font-mono type-size-xs text-muted-foreground uppercase">
                         {activeColorHex}
                       </span>
                     </div>
@@ -237,7 +237,7 @@ export function GeneralTab({ current, setCurrent }: GeneralTabProps) {
                 <div className="space-y-2 border-t border-border/40 pt-4">
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-xs font-semibold text-foreground">{t`Couleur de fond`}</span>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="type-size-micro text-muted-foreground">
                       {current.siteOptions?.backgroundColor ? t`Personnalisée` : t`Par défaut`}
                     </span>
                   </div>
@@ -315,7 +315,7 @@ export function GeneralTab({ current, setCurrent }: GeneralTabProps) {
                       size="sm"
                       isSelected={isEnabled}
                       onChange={() => toggleSiteOption(option.key)}
-                      label={<span className="text-[11px] font-medium">{option.label}</span>}
+                      label={<span className="type-size-xs font-medium">{option.label}</span>}
                       className="items-center gap-2"
                     />
                   );

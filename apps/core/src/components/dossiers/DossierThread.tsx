@@ -51,7 +51,7 @@ export function DossierThread({
           }`}
         >
           <p className="whitespace-pre-wrap">{m.body}</p>
-          <p className="text-[10px] text-muted-foreground mt-1">
+          <p className="type-size-micro text-muted-foreground mt-1">
             {m.authorId === viewerId ? t`Vous` : t`Staff`} ·{' '}
             {new Date(m.createdAt).toLocaleString()}
           </p>
@@ -86,7 +86,7 @@ export function DossierThread({
           </Button>
         </div>
       ) : (
-        <p className="text-[11px] text-muted-foreground">{closedHint}</p>
+        <p className="type-size-xs text-muted-foreground">{closedHint}</p>
       )}
     </div>
   );

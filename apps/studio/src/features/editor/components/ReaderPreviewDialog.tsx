@@ -115,7 +115,7 @@ export function ReaderPreviewDialog({
               </Button>
             ))}
           </ButtonGroup>
-          <span className="ml-auto text-[10px] text-muted-foreground">
+          <span className="ml-auto type-size-micro text-muted-foreground">
             {t`${readingMinutes} min de lecture`}
           </span>
         </div>
@@ -134,7 +134,7 @@ export function ReaderPreviewDialog({
               </div>
             ) : null}
 
-            <p className="text-[10px] font-semibold tracking-[0.18em] text-primary uppercase">
+            <p className="type-size-micro font-semibold tracking-[0.18em] text-primary uppercase">
               {t`Aperçu`}
             </p>
             <h2 className="mt-1 font-serif text-2xl leading-tight font-bold tracking-tight text-foreground sm:text-3xl">
@@ -163,7 +163,7 @@ export function ReaderPreviewDialog({
                 <p className="mt-1 text-sm font-semibold text-foreground">
                   {t`La suite est réservée aux abonnés`}
                 </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                <p className="mt-0.5 type-size-xs text-muted-foreground">
                   {paidWords > 1
                     ? t`${paidWords} mots après la limite Premium.`
                     : t`${paidWords} mot après la limite Premium.`}

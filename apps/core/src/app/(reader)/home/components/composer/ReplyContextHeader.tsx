@@ -52,7 +52,7 @@ export function ReplyContextHeader({ replyToThought, onCancel }: ReplyContextHea
             {replyToThought.content}
           </p>
 
-          <div className="text-[11px] text-muted-foreground pt-1">
+          <div className="type-size-xs text-muted-foreground pt-1">
             {t`En réponse à`}{' '}
             <span className="text-brand font-medium">
               {[

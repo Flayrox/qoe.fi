@@ -111,13 +111,13 @@ export default async function ReadingHistoryPage() {
                   {formatDate(new Date(s.createdAt))}
                 </p>
                 <div className="flex gap-2 mt-1">
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                  <span className="type-size-micro px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                     {s.source}
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                  <span className="type-size-micro px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
                     {s.status}
                   </span>
-                  <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                  <span className="type-size-micro text-muted-foreground flex items-center gap-1">
                     <TrendingUp className="w-3 h-3" /> {s.scrollDepth}% • {s.dwellSeconds}s
                   </span>
                 </div>

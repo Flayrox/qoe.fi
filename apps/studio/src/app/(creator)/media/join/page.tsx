@@ -265,7 +265,7 @@ export default function MediaJoinPage() {
             </Button>
           )}
 
-          <p className="text-center text-[11px] text-muted-foreground">
+          <p className="text-center type-size-xs text-muted-foreground">
             {t`En rejoignant l’équipe, vous aurez accès aux brouillons et publications du média.`}
           </p>
         </div>

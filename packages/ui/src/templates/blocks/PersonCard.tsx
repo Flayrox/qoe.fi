@@ -145,7 +145,7 @@ export function PersonCard({
 
       {/* ── 2. Biographie éditoriale (13px, concis) ── */}
       {bio && (
-        <p className="text-[13px] text-muted-foreground leading-snug line-clamp-3 selection:bg-primary/20">
+        <p className="type-size-md text-muted-foreground leading-snug line-clamp-3 selection:bg-primary/20">
           {bio}
         </p>
       )}
@@ -220,7 +220,7 @@ export function PersonCard({
 
         {/* ── 4. Cartouche d'affiliation publication ── */}
         {publisherName && (
-          <div className="pt-2 border-t border-border/20 flex items-center gap-2 text-[11px] text-muted-foreground/80 truncate">
+          <div className="pt-2 border-t border-border/20 flex items-center gap-2 type-size-xs text-muted-foreground/80 truncate">
             {publisherLogoUrl && (
               <SafeImage
                 src={publisherLogoUrl}

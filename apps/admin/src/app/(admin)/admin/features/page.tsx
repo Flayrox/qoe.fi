@@ -67,7 +67,7 @@ export default async function AdminFeaturesPage() {
               </div>
 
               <div className="space-y-1">
-                <span className="text-[11px] text-muted-foreground">Statut</span>
+                <span className="type-size-xs text-muted-foreground">Statut</span>
                 <Select
                   label="Statut"
                   hideLabel
@@ -80,7 +80,7 @@ export default async function AdminFeaturesPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[11px] text-muted-foreground space-y-1 block">
+                <label className="type-size-xs text-muted-foreground space-y-1 block">
                   Flag lié
                   <Input
                     size="auto"
@@ -92,7 +92,7 @@ export default async function AdminFeaturesPage() {
                     className="w-full rounded-xl border border-border bg-background py-2 text-xs leading-[16px]"
                   />
                 </label>
-                <label className="text-[11px] text-muted-foreground space-y-1 block">
+                <label className="type-size-xs text-muted-foreground space-y-1 block">
                   Page de destination
                   <Input
                     size="auto"

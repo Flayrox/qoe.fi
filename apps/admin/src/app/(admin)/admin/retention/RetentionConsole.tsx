@@ -113,7 +113,7 @@ export function RetentionConsole({
               </span>
             )}
           </div>
-          <span className="text-[11px] text-muted-foreground">{p.label}</span>
+          <span className="type-size-xs text-muted-foreground">{p.label}</span>
         </div>
       ),
     },
@@ -122,10 +122,10 @@ export function RetentionConsole({
       header: 'Finalité & Base légale',
       cell: (p) => (
         <div className="flex min-w-0 flex-col">
-          <span className="line-clamp-1 text-[11px] text-foreground" title={p.purpose}>
+          <span className="line-clamp-1 type-size-xs text-foreground" title={p.purpose}>
             {p.purpose}
           </span>
-          <span className="line-clamp-1 text-[10px] text-muted-foreground" title={p.legalBasis}>
+          <span className="line-clamp-1 type-size-micro text-muted-foreground" title={p.legalBasis}>
             {p.legalBasis}
           </span>
         </div>
@@ -139,7 +139,7 @@ export function RetentionConsole({
       cell: (p) => (
         <div className="flex flex-col">
           <span className="font-medium text-foreground">{p.retentionPeriod}</span>
-          <span className="text-[10px] tabular-nums text-muted-foreground">{p.purgeRule}</span>
+          <span className="type-size-micro tabular-nums text-muted-foreground">{p.purgeRule}</span>
         </div>
       ),
     },
@@ -163,16 +163,16 @@ export function RetentionConsole({
       sort: { kind: 'number', value: (p) => p.expiredRows },
       cell: (p) => {
         if (p.isProtected) {
-          return <span className="text-[11px] text-muted-foreground">0</span>;
+          return <span className="type-size-xs text-muted-foreground">0</span>;
         }
         if (p.expiredRows > 0) {
           return (
-            <span className="inline-flex items-center gap-1 rounded border border-highlight/30 bg-highlight/10 px-2 py-0.5 text-[10px] font-semibold text-highlight tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded border border-highlight/30 bg-highlight/10 px-2 py-0.5 type-size-micro font-semibold text-highlight tabular-nums">
               <CalendarClock className="h-3 w-3" /> {p.expiredRows.toLocaleString('fr-FR')}
             </span>
           );
         }
-        return <span className="text-[11px] tabular-nums text-success-text">0</span>;
+        return <span className="type-size-xs tabular-nums text-success-text">0</span>;
       },
     },
     {
@@ -181,7 +181,7 @@ export function RetentionConsole({
       width: 140,
       sort: { kind: 'text', value: (p) => p.lastPurgeAt ?? '' },
       cell: (p) => (
-        <span className="text-[11px] tabular-nums text-muted-foreground">
+        <span className="type-size-xs tabular-nums text-muted-foreground">
           {formatDateTime(p.lastPurgeAt)}
         </span>
       ),
@@ -198,7 +198,7 @@ export function RetentionConsole({
             <Button
               variant="outline"
               size="xs"
-              className="h-6 gap-1 px-2 text-[10px]"
+              className="h-6 gap-1 px-2 type-size-micro"
               title="Purger cette table"
               onClick={() => {
                 setTargetTable(p.table);
@@ -295,7 +295,7 @@ export function RetentionConsole({
                 Politiques de rétention par table (Art. 5(1)(e) RGPD)
               </h2>
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-1 type-size-xs leading-relaxed text-muted-foreground">
               Chaque table stockant des données personnelles, comportementales ou techniques
               applique une durée de conservation bornée. Les purges sont inaltérablement tracées
               dans le journal d’audit.
@@ -304,7 +304,7 @@ export function RetentionConsole({
 
           <div className="flex items-center gap-2">
             {status && (
-              <span className="rounded border border-success/20 bg-success/10 px-2.5 py-1 text-[11px] font-semibold text-success-text">
+              <span className="rounded border border-success/20 bg-success/10 px-2.5 py-1 type-size-xs font-semibold text-success-text">
                 {status}
               </span>
             )}
@@ -335,7 +335,7 @@ export function RetentionConsole({
         {/* Métriques */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded border border-border bg-muted/30 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
               Tables sous politique
             </p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
@@ -343,7 +343,7 @@ export function RetentionConsole({
             </p>
           </div>
           <div className="rounded border border-border bg-muted/30 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
               Lignes totales
             </p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
@@ -351,7 +351,7 @@ export function RetentionConsole({
             </p>
           </div>
           <div className="rounded border border-border bg-muted/30 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
               Lignes périmées (à purger)
             </p>
             <p
@@ -363,7 +363,7 @@ export function RetentionConsole({
             </p>
           </div>
           <div className="rounded border border-border bg-muted/30 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
               Tables protégées
             </p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-neural-blue">
@@ -374,12 +374,12 @@ export function RetentionConsole({
 
         {/* Bilan de la dernière purge */}
         {purgeSummary && (
-          <div className="rounded border border-success/30 bg-success/5 p-4 text-[12px] space-y-2">
+          <div className="rounded border border-success/30 bg-success/5 p-4 type-size-sm space-y-2">
             <div className="flex items-center gap-2 font-semibold text-success-text">
               <CheckCircle2 className="h-4 w-4" /> Bilan de l’opération{' '}
               {purgeSummary.dryRun ? '(Simulation)' : '(Exécution réelle)'}
             </div>
-            <div className="flex flex-wrap items-center gap-6 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-6 type-size-xs text-muted-foreground">
               <div>
                 <span className="text-foreground">Lignes concernées :</span>{' '}
                 <span className="tabular-nums font-semibold text-foreground">
@@ -417,7 +417,7 @@ export function RetentionConsole({
               Journal d’audit des purges (AdminAuditLog)
             </h3>
           </div>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="type-size-xs text-muted-foreground">
             {journal.length} opération(s) enregistrée(s)
           </span>
         </div>
@@ -467,7 +467,7 @@ export function RetentionConsole({
           </DialogHeader>
 
           <DialogBody className="space-y-3">
-            <div className="rounded border border-destructive/20 bg-destructive/10 p-3 text-[11px] leading-relaxed text-destructive-text">
+            <div className="rounded border border-destructive/20 bg-destructive/10 p-3 type-size-xs leading-relaxed text-destructive-text">
               <p className="font-semibold">Conséquences de l’acte :</p>
               <ul className="mt-1 list-disc pl-4 space-y-0.5">
                 <li>Suppression définitive et irréversible des enregistrements expirés.</li>

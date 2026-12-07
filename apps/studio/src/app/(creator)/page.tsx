@@ -293,7 +293,7 @@ export default async function CreatorDashboardPage() {
         {/* Card 1: Total Pageviews (Umami Real Telemetry) */}
         <div className="bg-card rounded-xl border border-border/40 shadow-none p-5 flex flex-col justify-between hover:border-border/50 transition-all duration-200">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-medium tracking-wide text-muted-foreground">
               {t`Pages vues (30 j)`}
             </span>
             <Eye className="w-4.5 h-4.5 text-muted-foreground stroke-[1.5]" />
@@ -314,7 +314,7 @@ export default async function CreatorDashboardPage() {
         {/* Card 2: Active Subscribers & Paid Members (Real DB) */}
         <div className="bg-card rounded-xl border border-border/40 shadow-none p-5 flex flex-col justify-between hover:border-border/50 transition-all duration-200">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-medium tracking-wide text-muted-foreground">
               {t`Abonnés`}
             </span>
             <Users className="w-4.5 h-4.5 text-muted-foreground stroke-[1.5]" />
@@ -335,7 +335,7 @@ export default async function CreatorDashboardPage() {
         {/* Card 3: Estimated Revenue / MRR (Real DB) */}
         <div className="bg-card rounded-xl border border-border/40 shadow-none p-5 flex flex-col justify-between hover:border-border/50 transition-all duration-200">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-medium tracking-wide text-muted-foreground">
               {t`Revenu mensuel`}
             </span>
             <CreditCard className="w-4.5 h-4.5 text-muted-foreground stroke-[1.5]" />
@@ -480,11 +480,11 @@ export default async function CreatorDashboardPage() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span
-                    className={`text-[10px] font-bold uppercase tracking-wider ${item.isScheduled ? 'text-success-text' : 'text-primary'}`}
+                    className={`type-size-micro font-bold uppercase tracking-wider ${item.isScheduled ? 'text-success-text' : 'text-primary'}`}
                   >
                     {item.date}
                   </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-muted text-muted-foreground font-medium">
+                  <span className="type-size-micro px-2 py-0.5 rounded bg-muted text-muted-foreground font-medium">
                     {item.type}
                   </span>
                 </div>
@@ -504,7 +504,7 @@ export default async function CreatorDashboardPage() {
                 <BarChart3 className="h-5 w-5 stroke-[1.5]" />
               </div>
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
                   {t`Dernier article publié`}
                 </span>
                 <h3 className="text-lg font-bold text-foreground truncate max-w-lg">
@@ -536,7 +536,7 @@ export default async function CreatorDashboardPage() {
           {latestPublishedArticle ? (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
               <div className="p-4 rounded-xl bg-muted/20 border border-border/30">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
                   {t`Statut`}
                 </span>
                 <div className="flex items-center gap-1.5 mt-1.5">
@@ -546,7 +546,7 @@ export default async function CreatorDashboardPage() {
               </div>
 
               <div className="p-4 rounded-xl bg-muted/20 border border-border/30">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
                   {t`Thème`}
                 </span>
                 <p className="text-sm font-bold text-foreground mt-1 truncate">
@@ -557,7 +557,7 @@ export default async function CreatorDashboardPage() {
               </div>
 
               <div className="p-4 rounded-xl bg-muted/20 border border-border/30">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
                   {t`Temps de lecture`}
                 </span>
                 <p className="text-sm font-bold text-foreground mt-1">
@@ -566,7 +566,7 @@ export default async function CreatorDashboardPage() {
               </div>
 
               <div className="p-4 rounded-xl bg-muted/20 border border-border/30">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="type-size-xs font-bold uppercase tracking-wider text-muted-foreground">
                   {t`Réactions`}
                 </span>
                 <p className="text-sm font-bold text-foreground mt-1 flex items-center gap-1.5">

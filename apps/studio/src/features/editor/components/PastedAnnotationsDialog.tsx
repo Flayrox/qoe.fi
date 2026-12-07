@@ -189,7 +189,7 @@ export const PastedAnnotationsDialog = ({
                     <div className="pl-6.5">
                       <label
                         htmlFor={textareaId}
-                        className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block mb-1"
+                        className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground block mb-1"
                       >
                         {t`Note officielle`}
                       </label>

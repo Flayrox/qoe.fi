@@ -264,17 +264,17 @@ export function RecoverArticle({
                         <span className="text-xs font-semibold text-foreground">
                           {t`Votre dernière version rédigée`}
                         </span>
-                        <Badge variant="outline" size="sm" className="text-[10px]">
+                        <Badge variant="outline" size="sm" className="type-size-micro">
                           {reasonLabel(myAuthoredSnapshot.reason)}
                         </Badge>
                       </div>
                     }
                     description={
                       <div>
-                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        <p className="type-size-xs text-muted-foreground leading-relaxed">
                           {t`Préserve votre texte exact tel que vous l'aviez laissé (${myAuthoredSnapshot.wordCount} mots), sans modifications éditoriales tierces.`}
                         </p>
-                        <time className="mt-1 block text-[10px] text-muted-foreground/80">
+                        <time className="mt-1 block type-size-micro text-muted-foreground/80">
                           {new Date(myAuthoredSnapshot.createdAt).toLocaleString()}
                         </time>
                       </div>
@@ -289,13 +289,13 @@ export function RecoverArticle({
                       <span className="text-xs font-semibold text-foreground">
                         {t`Dernière version publiée / collective`}
                       </span>
-                      <Badge variant="soft" size="sm" className="text-[10px]">
+                      <Badge variant="soft" size="sm" className="type-size-micro">
                         {t`Actuelle`}
                       </Badge>
                     </div>
                   }
                   description={
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    <p className="type-size-xs text-muted-foreground leading-relaxed">
                       {t`Repart de l'état actuel de l'article chez le média, intégrant toutes les relectures et corrections collectives.`}
                     </p>
                   }
@@ -340,7 +340,7 @@ export function RecoverArticle({
                               {reasonLabel(s.reason)}
                             </Badge>
                           </div>
-                          <div className="shrink-0 text-right text-[10px] text-muted-foreground">
+                          <div className="shrink-0 text-right type-size-micro text-muted-foreground">
                             <div>
                               {s.wordCount} {t`mots`}
                             </div>
@@ -362,19 +362,19 @@ export function RecoverArticle({
                   <span className="font-semibold text-foreground">
                     {chosenSnapshot.title || articleTitle}
                   </span>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="type-size-xs text-muted-foreground">
                     {reasonLabel(chosenSnapshot.reason)} • {chosenSnapshot.wordCount} {t`mots`}
                     {chosenSnapshot.actorName ? ` • par ${chosenSnapshot.actorName}` : ''}
                   </div>
                 </div>
-                <time className="text-[10px] text-muted-foreground">
+                <time className="type-size-micro text-muted-foreground">
                   {new Date(chosenSnapshot.createdAt).toLocaleString()}
                 </time>
               </div>
 
               {diffResult ? (
                 <div className="rounded-lg border border-border/60 bg-muted/10 p-3 text-xs leading-relaxed max-h-72 overflow-y-auto">
-                  <div className="mb-2 text-[11px] font-medium text-muted-foreground">
+                  <div className="mb-2 type-size-xs font-medium text-muted-foreground">
                     {t`Différences par rapport à la version en ligne :`}
                   </div>
                   <div className="whitespace-pre-wrap font-sans">

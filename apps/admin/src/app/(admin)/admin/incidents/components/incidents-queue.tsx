@@ -267,7 +267,7 @@ export function IncidentsQueue({ initialItems, metrics }: IncidentsQueueProps) {
                           .join(' · ')}
                       </p>
                     )}
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="type-size-xs text-muted-foreground">
                       ouvert par {item.openedBy} · {new Date(item.createdAt).toLocaleString()}
                       {item.resolvedBy && ` · résolu par ${item.resolvedBy}`}
                     </p>

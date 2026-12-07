@@ -83,7 +83,7 @@ export function ImageDetailsPanel({
           </div>
           <div>
             <h4 className="text-xs font-bold text-foreground">{t`Détails de l'image`}</h4>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="type-size-micro text-muted-foreground">
               {isGallery
                 ? t`Description pour les lecteurs d'écran`
                 : t`Description, légende et crédit photo`}
@@ -99,7 +99,7 @@ export function ImageDetailsPanel({
       <div className="space-y-2">
         {fields.map((field, index) => (
           <label key={field.key} className="block space-y-1">
-            <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+            <span className="type-size-micro font-semibold tracking-wide text-muted-foreground uppercase">
               {field.label}
             </span>
             <Input
@@ -117,7 +117,7 @@ export function ImageDetailsPanel({
               placeholder={field.placeholder}
             />
             {field.key === 'alt' && !value.alt.trim() ? (
-              <span className="flex items-center gap-1 text-[10px] font-medium text-highlight">
+              <span className="flex items-center gap-1 type-size-micro font-medium text-highlight">
                 <ImageOff className="size-3 shrink-0" aria-hidden="true" />
                 {t`Alt manquant : décrivez l'image pour les lecteurs d'écran.`}
               </span>

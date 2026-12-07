@@ -320,7 +320,7 @@ export function ArticleHistoryModal({
                       <span className="text-xs font-semibold text-foreground truncate">
                         {snap.title || t`Sans titre`}
                       </span>
-                      <Badge variant="outline" size="sm" className="text-[10px]">
+                      <Badge variant="outline" size="sm" className="type-size-micro">
                         {snapshotReasonLabel(snap.reason)}
                       </Badge>
                       {idx === 0 && (
@@ -329,7 +329,7 @@ export function ArticleHistoryModal({
                         </Badge>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 type-size-xs text-muted-foreground">
                       <span>
                         {snap.wordCount} {t`mots`}
                       </span>
@@ -402,9 +402,9 @@ export function ArticleHistoryModal({
                   tone: TIMELINE_TONES[visual.tone],
                   icon: visual.icon,
                   meta: hasMeta ? (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground/80">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-size-xs text-muted-foreground/80">
                       {hasStatusTransition && (
-                        <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wide">
+                        <span className="inline-flex items-center gap-1 font-mono type-size-micro uppercase tracking-wide">
                           {event.fromStatus} → {event.toStatus}
                         </span>
                       )}

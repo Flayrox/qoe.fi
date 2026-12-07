@@ -46,7 +46,7 @@ export function DynamicBannerSlot({
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-bold text-foreground">{t`Qoefi Plus pour lecteurs`}</h2>
-            <span className="text-[10px] font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
+            <span className="type-size-micro font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
               {t`Offre découverte`}
             </span>
           </div>

@@ -376,7 +376,7 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
             <>
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="text-xs font-semibold text-foreground">{authorName}</span>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="type-size-micro text-muted-foreground">
                   {formatDate(comment.createdAt)}
                 </span>
               </div>
@@ -386,7 +386,7 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
             </>
           )}
 
-          <div className="mt-1.5 flex items-center gap-3 text-[11px] text-muted-foreground">
+          <div className="mt-1.5 flex items-center gap-3 type-size-xs text-muted-foreground">
             {replyCount > 0 && (
               <Button variant="link" iconSize="xs" onClick={toggle} className="font-medium">
                 {open ? <ChevronDown /> : <ChevronRight />}
@@ -452,7 +452,7 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
           </div>
 
           {error && (
-            <p role="alert" className="mt-2 text-[11px] text-destructive-text">
+            <p role="alert" className="mt-2 type-size-xs text-destructive-text">
               {error}
             </p>
           )}
@@ -485,7 +485,7 @@ function CommentNode({ comment, articleId, currentUserId, depth, onTombstone }: 
       {open && (
         <div>
           {loading && (
-            <p className="ml-10 mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="ml-10 mt-2 flex items-center gap-1.5 type-size-xs text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" />
               {t`Chargement des réponses…`}
             </p>

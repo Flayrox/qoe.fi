@@ -15,7 +15,7 @@ export function UnavailableNotice({ what }: { what: string }) {
     <p
       role="status"
       aria-live="polite"
-      className="flex items-start gap-2 rounded-md border border-border bg-muted px-3 py-2 text-[12px] leading-relaxed text-muted-foreground"
+      className="flex items-start gap-2 rounded-md border border-border bg-muted px-3 py-2 type-size-sm leading-relaxed text-muted-foreground"
     >
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive-text" aria-hidden />
       <span>

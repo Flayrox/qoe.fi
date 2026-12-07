@@ -96,7 +96,7 @@ export function BooksClient({ articles }: { articles: BookArticle[] }) {
                     {article.title}
                   </span>
                   {order >= 0 && (
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                    <span className="rounded-full bg-muted px-2 py-0.5 type-size-micro font-semibold text-muted-foreground">
                       {order + 1}
                     </span>
                   )}
@@ -153,7 +153,7 @@ export function BooksClient({ articles }: { articles: BookArticle[] }) {
         >
           {loading ? t`Compilation…` : t`Télécharger l’EPUB`}
         </Button>
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 type-size-xs text-muted-foreground">
           {selected.length} {t`chapitre(s) sélectionné(s)`}
         </p>
       </aside>

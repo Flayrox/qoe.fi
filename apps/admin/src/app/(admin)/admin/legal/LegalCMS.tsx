@@ -587,18 +587,18 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                       {(placeholdersByDoc.get(doc.id) ?? 0) > 0 && (
                         <span
                           title={`${placeholdersByDoc.get(doc.id)} jeton(s) à compléter dans le contenu`}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-highlight/10 px-2 py-0.5 text-[10px] font-semibold text-highlight ring-1 ring-highlight/40"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-highlight/10 px-2 py-0.5 type-size-micro font-semibold text-highlight ring-1 ring-highlight/40"
                         >
                           <AlertTriangle className="h-3! w-3!" /> à compléter
                         </span>
                       )}
                       {doc.requiresAcceptance && (
-                        <span className="shrink-0 rounded-full bg-highlight/15 px-2 py-0.5 text-[10px] font-semibold text-foreground ring-1 ring-highlight/40">
+                        <span className="shrink-0 rounded-full bg-highlight/15 px-2 py-0.5 type-size-micro font-semibold text-foreground ring-1 ring-highlight/40">
                           à accepter
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                    <div className="mt-1 flex flex-wrap items-center gap-2 type-size-xs text-muted-foreground">
                       <span className="tabular-nums">{doc.slug}</span>
                       <span>·</span>
                       <span>{CATEGORY_LABELS[doc.category] ?? doc.category}</span>
@@ -609,7 +609,7 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                         </>
                       )}
                     </div>
-                    <div className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
+                    <div className="mt-2 flex items-center gap-3 type-size-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <Globe className="h-3! w-3!" />
                         {doc.publishedVersion ? `v${doc.publishedVersion}` : 'non publié'}
@@ -673,7 +673,7 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-2 text-[11px] text-highlight/90">
+                    <p className="mt-2 type-size-xs text-highlight/90">
                       Ces valeurs (raison sociale, adresse, DPO, hébergeur…) sont des décisions
                       commerciales : remplace-les dans le contenu avant de publier.
                     </p>
@@ -729,7 +729,7 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ${
+                              className={`rounded-full px-2 py-0.5 type-size-micro font-semibold uppercase tracking-wide ring-1 ${
                                 STATUS_STYLES[version.status]
                               }`}
                             >
@@ -738,12 +738,12 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                             <span className="text-sm font-semibold text-foreground">
                               v{version.version}
                             </span>
-                            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">
+                            <span className="rounded bg-muted px-1.5 py-0.5 type-size-micro font-semibold uppercase text-muted-foreground">
                               {version.locale}
                             </span>
                           </div>
                           <p className="mt-1 truncate text-sm text-foreground">{version.title}</p>
-                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          <p className="mt-0.5 type-size-xs text-muted-foreground">
                             {version.status === 'PUBLISHED'
                               ? `publiée le ${formatDate(version.publishedAt)}`
                               : version.status === 'ARCHIVED'
@@ -766,7 +766,7 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                                 size="auto"
                                 spacing="xs"
                                 onClick={() => editVersion(version)}
-                                className="rounded-lg border border-border py-1 text-[11px] font-semibold text-foreground hover:bg-muted justify-normal inline-block"
+                                className="rounded-lg border border-border py-1 type-size-xs font-semibold text-foreground hover:bg-muted justify-normal inline-block"
                               >
                                 Éditer
                               </Button>
@@ -777,7 +777,7 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                                 spacing="xs"
                                 onClick={() => publish(version)}
                                 disabled={isPending}
-                                className="inline-flex items-center rounded-lg bg-success py-1 text-[11px] font-semibold text-success-foreground hover:opacity-90 disabled:opacity-50 justify-normal"
+                                className="inline-flex items-center rounded-lg bg-success py-1 type-size-xs font-semibold text-success-foreground hover:opacity-90 disabled:opacity-50 justify-normal"
                               >
                                 <Rocket className="h-3! w-3!" /> Publier
                               </Button>
@@ -790,7 +790,7 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                                 data-testid={`legal-request-approval-${version.id}`}
                                 aria-label="Demander la double validation"
                                 title="Demander la validation d’une seconde personne (obligatoire pour publier)"
-                                className="inline-flex items-center rounded-lg border border-border py-1 text-[11px] font-semibold text-foreground hover:bg-muted disabled:opacity-50 justify-normal"
+                                className="inline-flex items-center rounded-lg border border-border py-1 type-size-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 justify-normal"
                               >
                                 <Handshake className="h-3! w-3!" /> Valider à deux
                               </Button>
@@ -806,7 +806,7 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                                     ? 'Modifier ou annuler la planification'
                                     : 'Planifier la publication automatique'
                                 }
-                                className={`rounded-lg border py-1 text-[11px] font-semibold hover:bg-muted disabled:opacity-50 ${
+                                className={`rounded-lg border py-1 type-size-xs font-semibold hover:bg-muted disabled:opacity-50 ${
                                   version.scheduledAt
                                     ? 'border-primary text-primary'
                                     : 'border-border text-foreground'
@@ -833,13 +833,13 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                               spacing="xs"
                               onClick={() => archive(version)}
                               disabled={isPending}
-                              className="inline-flex items-center rounded-lg border border-border py-1 text-[11px] font-semibold text-foreground hover:bg-muted disabled:opacity-50 justify-normal"
+                              className="inline-flex items-center rounded-lg border border-border py-1 type-size-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 justify-normal"
                             >
                               <Archive className="h-3! w-3!" /> Archiver
                             </Button>
                           )}
                           {version.status === 'ARCHIVED' && (
-                            <span className="text-[11px] text-muted-foreground">immuable</span>
+                            <span className="type-size-xs text-muted-foreground">immuable</span>
                           )}
                         </div>
                       </li>
@@ -945,7 +945,7 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                     <TableCell className="text-xs text-muted-foreground">
                       {row.source} / {row.method}
                     </TableCell>
-                    <TableCell className="tabular-nums text-[11px] text-muted-foreground">
+                    <TableCell className="tabular-nums type-size-xs text-muted-foreground">
                       {row.ip ?? '—'}
                     </TableCell>
                   </TableRow>
@@ -1027,7 +1027,7 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
             href={getLegalDocumentUrl(document.slug)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-semibold text-foreground hover:bg-muted"
+            className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 type-size-xs font-semibold text-foreground hover:bg-muted"
           >
             <ExternalLink className="h-3 w-3" /> Voir la page
           </a>
@@ -1037,7 +1037,7 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
             size="auto"
             spacing="sm"
             onClick={onDelete}
-            className="inline-flex items-center rounded-lg border border-border py-1.5 text-[11px] font-semibold text-destructive-text hover:bg-destructive/5 justify-normal"
+            className="inline-flex items-center rounded-lg border border-border py-1.5 type-size-xs font-semibold text-destructive-text hover:bg-destructive/5 justify-normal"
           >
             <Trash2 className="h-3! w-3!" /> Supprimer
           </Button>
@@ -1046,17 +1046,17 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
 
       <div className="grid gap-4 px-5 py-5 sm:grid-cols-2">
         <label className="space-y-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Slug public
           </span>
           <Input value={slug} onChange={(e) => setSlug(e.target.value)} className={inputClass()} />
-          <span className="block text-[11px] text-muted-foreground">
+          <span className="block type-size-xs text-muted-foreground">
             URL : hi.qoe.fi/legal/{slug || '…'}
           </span>
         </label>
 
         <label className="space-y-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Ordre d&apos;affichage
           </span>
           <Input
@@ -1068,7 +1068,7 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
         </label>
 
         <div className="space-y-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Catégorie
           </span>
           <Select
@@ -1082,7 +1082,7 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
         </div>
 
         <div className="space-y-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Audience
           </span>
           <Select
@@ -1189,7 +1189,7 @@ function VersionEditorModal({
       <DialogContent className="max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden">
         <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle className="text-sm font-semibold">{title}</DialogTitle>
-          <DialogDescription className="text-[11px]">
+          <DialogDescription className="type-size-xs">
             Markdown supporté : titres, listes, tableaux, citations, liens. Le HTML brut est
             neutralisé.
           </DialogDescription>
@@ -1197,7 +1197,7 @@ function VersionEditorModal({
 
         <DialogBody className="grid flex-1 gap-4 overflow-y-auto p-5 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Locale
             </span>
             <Select
@@ -1215,7 +1215,7 @@ function VersionEditorModal({
           </div>
 
           <label className="space-y-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Version (semver)
             </span>
             <Input
@@ -1230,7 +1230,7 @@ function VersionEditorModal({
           </label>
 
           <label className="space-y-1.5 sm:col-span-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Titre
             </span>
             <Input
@@ -1242,7 +1242,7 @@ function VersionEditorModal({
           </label>
 
           <label className="space-y-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Résumé (meta description)
             </span>
             <Input
@@ -1254,7 +1254,7 @@ function VersionEditorModal({
           </label>
 
           <label className="space-y-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Entrée en vigueur
             </span>
             <Input
@@ -1267,7 +1267,7 @@ function VersionEditorModal({
           </label>
 
           <label className="space-y-1.5 sm:col-span-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Journal des modifications
             </span>
             <Input
@@ -1281,7 +1281,7 @@ function VersionEditorModal({
 
           <div className="sm:col-span-2">
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Contenu
               </span>
               <Button variant="outline" size="xs" onClick={onTogglePreview}>
@@ -1301,7 +1301,7 @@ function VersionEditorModal({
                 value={draft.body}
                 onChange={(e) => onChange({ ...draft, body: e.target.value })}
                 rows={18}
-                className="tabular-nums text-[12px] leading-relaxed"
+                className="tabular-nums type-size-sm leading-relaxed"
               />
             )}
           </div>
@@ -1372,7 +1372,7 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
 
         <DialogBody className="grid gap-4 overflow-y-auto p-5 sm:grid-cols-2">
           <label className="space-y-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Slug
             </span>
             <Input
@@ -1385,7 +1385,7 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
             />
           </label>
           <label className="space-y-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Titre
             </span>
             <Input
@@ -1396,7 +1396,7 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
             />
           </label>
           <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Catégorie
             </span>
             <Select
@@ -1409,7 +1409,7 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
             />
           </div>
           <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Audience
             </span>
             <Select
@@ -1422,7 +1422,7 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
             />
           </div>
           <label className="space-y-1.5 sm:col-span-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Résumé
             </span>
             <Input
@@ -1433,7 +1433,7 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
             />
           </label>
           <label className="space-y-1.5 sm:col-span-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Contenu (markdown)
             </span>
             <Textarea
@@ -1442,7 +1442,7 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={10}
-              className="tabular-nums text-[12px]"
+              className="tabular-nums type-size-sm"
             />
           </label>
           <div
@@ -1515,7 +1515,7 @@ function StatCard({
 }) {
   return (
     <div className="rounded-lg border border-border bg-card px-5 py-4">
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="flex items-center gap-2 type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
         <Icon className="h-3.5 w-3.5" /> {label}
       </div>
       <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">{value}</p>

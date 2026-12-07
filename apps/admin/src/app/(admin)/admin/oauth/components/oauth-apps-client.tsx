@@ -124,18 +124,18 @@ export function OAuthAppsClient({ initialClients }: { initialClients: OAuthClien
                       <div className="space-y-1">
                         <span className="font-bold text-foreground block">{c.name}</span>
                         {c.description && (
-                          <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
+                          <p className="type-size-xs text-muted-foreground line-clamp-2 leading-relaxed">
                             {c.description}
                           </p>
                         )}
-                        <code className="text-[10px] text-muted-foreground tabular-nums block truncate">
+                        <code className="type-size-micro text-muted-foreground tabular-nums block truncate">
                           {c.clientId}
                         </code>
                       </div>
                     </TableCell>
                     <TableCell>
                       <span className="font-semibold block">{c.ownerName || '—'}</span>
-                      <span className="text-[11px] text-muted-foreground tabular-nums block">
+                      <span className="type-size-xs text-muted-foreground tabular-nums block">
                         {c.ownerEmail}
                       </span>
                     </TableCell>
@@ -169,7 +169,7 @@ export function OAuthAppsClient({ initialClients }: { initialClients: OAuthClien
                         {c.redirectUris.map((uri) => (
                           <p
                             key={uri}
-                            className="text-[11px] text-muted-foreground tabular-nums break-all"
+                            className="type-size-xs text-muted-foreground tabular-nums break-all"
                           >
                             {uri}
                           </p>
@@ -218,7 +218,7 @@ export function OAuthAppsClient({ initialClients }: { initialClients: OAuthClien
                             </Button>
                           )}
                           {actions.length === 0 && (
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="type-size-xs text-muted-foreground">
                               Aucune action avant vérification du statut
                             </span>
                           )}

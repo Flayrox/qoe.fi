@@ -266,7 +266,7 @@ export function ApiRequestsClient({ initialApplicants, modules }: ApiRequestsCli
                       <span className="font-bold text-foreground block">
                         {app.name || 'Créateur Sans Nom'}
                       </span>
-                      <span className="text-[11px] text-muted-foreground block tabular-nums">
+                      <span className="type-size-xs text-muted-foreground block tabular-nums">
                         {app.email}
                       </span>
                     </div>
@@ -294,7 +294,7 @@ export function ApiRequestsClient({ initialApplicants, modules }: ApiRequestsCli
                     {app.apiApplicationReason ? (
                       <div className="space-y-1">
                         <p
-                          className={`text-muted-foreground leading-relaxed tabular-nums text-[11px] ${
+                          className={`text-muted-foreground leading-relaxed tabular-nums type-size-xs ${
                             expandedReasonId === app.id ? '' : 'line-clamp-2'
                           }`}
                         >
@@ -306,7 +306,7 @@ export function ApiRequestsClient({ initialApplicants, modules }: ApiRequestsCli
                           onClick={() =>
                             setExpandedReasonId(expandedReasonId === app.id ? null : app.id)
                           }
-                          className="h-auto p-0 text-[10px] font-bold text-primary hover:underline hover:bg-transparent"
+                          className="h-auto p-0 type-size-micro font-bold text-primary hover:underline hover:bg-transparent"
                         >
                           {expandedReasonId === app.id ? 'Replier' : "Voir tout l'usage"}
                         </Button>
@@ -322,7 +322,7 @@ export function ApiRequestsClient({ initialApplicants, modules }: ApiRequestsCli
                   <TableCell>
                     <div className="flex flex-wrap gap-1.5 max-w-[220px]">
                       {app.apiGrants.length === 0 ? (
-                        <span className="text-muted-foreground italic text-[11px]">
+                        <span className="text-muted-foreground italic type-size-xs">
                           Aucune permission
                         </span>
                       ) : (
@@ -349,7 +349,7 @@ export function ApiRequestsClient({ initialApplicants, modules }: ApiRequestsCli
                         variant="ghost"
                         size="xs"
                         onClick={() => openPicker(app, 'edit')}
-                        className="mt-1 h-auto p-0 text-[10px] text-muted-foreground hover:text-primary hover:bg-transparent"
+                        className="mt-1 h-auto p-0 type-size-micro text-muted-foreground hover:text-primary hover:bg-transparent"
                       >
                         <Settings2 className="w-3 h-3" />
                         Modifier les permissions
@@ -412,7 +412,7 @@ export function ApiRequestsClient({ initialApplicants, modules }: ApiRequestsCli
                           </Button>
                         )}
                         {actions.length === 0 && (
-                          <span className="text-[11px] text-muted-foreground">
+                          <span className="type-size-xs text-muted-foreground">
                             Aucune action avant vérification du statut
                           </span>
                         )}
@@ -497,7 +497,7 @@ function PermissionPicker({
         <DialogBody className="space-y-4 max-h-[50vh] overflow-y-auto pr-1">
           {categories.map((cat) => (
             <div key={cat}>
-              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
+              <div className="flex items-center gap-1.5 type-size-micro font-bold uppercase tracking-wider text-muted-foreground mb-2">
                 {CATEGORY_META[cat]?.icon}
                 {CATEGORY_META[cat]?.label ?? cat}
               </div>
@@ -524,7 +524,7 @@ function PermissionPicker({
                         />
                         <div className="space-y-0.5">
                           <span className="block text-xs font-bold text-foreground">{m.label}</span>
-                          <span className="block text-[11px] text-muted-foreground leading-snug">
+                          <span className="block type-size-xs text-muted-foreground leading-snug">
                             {m.description}
                           </span>
                         </div>

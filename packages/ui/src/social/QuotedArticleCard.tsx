@@ -133,7 +133,7 @@ export function QuotedArticleCard({
         {/* Clean Header: Type */}
         <div className="flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5 font-medium text-muted-foreground min-w-0">
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground/80 font-medium">
+            <span className="type-size-xs uppercase tracking-wider text-muted-foreground/80 font-medium">
               {t`Citation`}
             </span>
           </div>
@@ -243,7 +243,7 @@ export function QuotedArticleCard({
         <div className="flex items-center gap-1.5 font-medium text-muted-foreground min-w-0">
           <span className="font-semibold text-foreground truncate">{subdomain}</span>
           <span className="opacity-40">·</span>
-          <span className="text-[11px] uppercase tracking-wider text-muted-foreground/80 font-medium">
+          <span className="type-size-xs uppercase tracking-wider text-muted-foreground/80 font-medium">
             {citation ? t`Citation` : t`Article`}
           </span>
           {article.isPremium && (

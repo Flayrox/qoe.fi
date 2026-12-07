@@ -347,7 +347,7 @@ export function Editor({
                 <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
               )}
               {lastSaved && !isSaving && !isAutoSaving && (
-                <span className="text-[10px] font-normal text-muted-foreground flex items-center gap-1">
+                <span className="type-size-micro font-normal text-muted-foreground flex items-center gap-1">
                   <Check className="w-3 h-3 text-success-text" /> Saved{' '}
                   {lastSaved.toLocaleTimeString()}
                 </span>

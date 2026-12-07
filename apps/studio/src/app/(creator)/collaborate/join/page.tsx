@@ -218,7 +218,7 @@ export default function CollaborateJoinPage() {
 
           <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border/30 text-xs">
             <div className="space-y-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
                 {t`Rôle accordé`}
               </span>
               <div className="flex items-center gap-1.5 font-medium text-foreground">
@@ -227,7 +227,7 @@ export default function CollaborateJoinPage() {
               </div>
             </div>
             <div className="space-y-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
                 {t`Validité`}
               </span>
               <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -269,7 +269,7 @@ export default function CollaborateJoinPage() {
             </Button>
           )}
 
-          <p className="text-center text-[11px] text-muted-foreground">
+          <p className="text-center type-size-xs text-muted-foreground">
             {t`En rejoignant, votre profil sera associé à l’article conformément au rôle sélectionné.`}
           </p>
         </div>

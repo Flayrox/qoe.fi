@@ -173,7 +173,7 @@ export function UsersGrid({ users }: { users: AdminUserRow[] }) {
       width: 110,
       sort: { kind: 'text', value: (user) => user.role },
       cell: (user) => (
-        <span className="rounded border border-border bg-muted px-1.5 py-0 text-[10px] uppercase tracking-wide text-muted-foreground">
+        <span className="rounded border border-border bg-muted px-1.5 py-0 type-size-micro uppercase tracking-wide text-muted-foreground">
           {user.role}
         </span>
       ),
@@ -198,7 +198,7 @@ export function UsersGrid({ users }: { users: AdminUserRow[] }) {
         const state = statusOf(user);
         return (
           <span
-            className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${STATUS_TONE[state]}`}
+            className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${STATUS_TONE[state]}`}
           >
             {state}
           </span>
@@ -243,13 +243,13 @@ export function UsersGrid({ users }: { users: AdminUserRow[] }) {
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <h1 className="text-[15px] font-semibold tracking-tight">Comptes</h1>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="type-size-xs text-muted-foreground">
           {users.length} comptes · clic droit pour modérer
           {pending && ' · enregistrement…'}
         </p>
       </div>
       {status && (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <p role="status" className="type-size-xs text-muted-foreground">
           {status}
         </p>
       )}

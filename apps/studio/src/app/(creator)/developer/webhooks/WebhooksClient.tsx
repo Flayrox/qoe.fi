@@ -328,7 +328,7 @@ export function WebhooksClient({
           {revealedSecret && (
             <div className="flex items-center gap-3 p-3.5 rounded-xl bg-highlight/10 border border-highlight/20 text-xs">
               <span className="text-highlight font-bold shrink-0">{t`Secret HMAC :`}</span>
-              <code className="font-sans font-medium text-foreground truncate flex-1 text-[11px]">
+              <code className="font-sans font-medium text-foreground truncate flex-1 type-size-xs">
                 {revealedSecret}
               </code>
               <Tooltip content={t`Copier le secret`}>
@@ -481,7 +481,7 @@ export function WebhooksClient({
                         {d.httpStatus && (
                           <span
                             className={cn(
-                              t`px-1.5 py-0.5 rounded text-[10px] font-sans tabular-nums font-bold`,
+                              t`px-1.5 py-0.5 rounded type-size-micro font-sans tabular-nums font-bold`,
                               d.httpStatus >= 200 && d.httpStatus < 300
                                 ? 'bg-success/10 text-success-text'
                                 : 'bg-destructive/10 text-destructive-text'
@@ -491,7 +491,7 @@ export function WebhooksClient({
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="type-size-xs text-muted-foreground">
                         {formatDate(new Date(d.createdAt), {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -500,7 +500,7 @@ export function WebhooksClient({
                       </span>
                     </div>
                     {d.responseBody && (
-                      <p className="text-[11px] text-muted-foreground font-sans break-all line-clamp-2">
+                      <p className="type-size-xs text-muted-foreground font-sans break-all line-clamp-2">
                         {d.responseBody}
                       </p>
                     )}

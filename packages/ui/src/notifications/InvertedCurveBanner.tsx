@@ -180,7 +180,7 @@ export function InvertedCurveBanner({
               <div className="flex items-center gap-2 flex-shrink-0">
                 <span
                   className={cn(
-                    'flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider',
+                    'flex items-center gap-1 type-size-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-wider',
                     config.badgeClass
                   )}
                 >

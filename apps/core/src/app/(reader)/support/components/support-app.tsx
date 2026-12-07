@@ -186,7 +186,7 @@ export function SupportApp({ initialItems }: SupportAppProps) {
                       ? i18n._(STATUS_LABEL[ticket.status])
                       : ticket.status}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="type-size-xs text-muted-foreground">
                     {new Date(ticket.createdAt).toLocaleString()}
                   </span>
                 </div>

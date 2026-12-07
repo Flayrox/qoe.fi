@@ -122,7 +122,7 @@ export function MinimalDock({
               />
               <span className="font-medium text-foreground">{scrollProgress}% lu</span>
               <span className="text-muted-foreground/40 hidden sm:inline">·</span>
-              <span className="text-[11px] hidden sm:inline">
+              <span className="type-size-xs hidden sm:inline">
                 {scrollProgress >= 95 ? 'Terminé' : `${remainingMinutes} min restantes`}
               </span>
             </div>
@@ -141,12 +141,12 @@ export function MinimalDock({
               {copied ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-success-text" />
-                  <span className="text-[11px] font-medium text-success-text">Copié</span>
+                  <span className="type-size-xs font-medium text-success-text">Copié</span>
                 </>
               ) : (
                 <>
                   <Share2 className="w-3.5 h-3.5" />
-                  <span className="text-[11px] hidden sm:inline">Partager</span>
+                  <span className="type-size-xs hidden sm:inline">Partager</span>
                 </>
               )}
             </Button>
@@ -167,7 +167,7 @@ export function MinimalDock({
               />
               <span className="font-semibold tracking-tight">Index</span>
               {itemsCount > 0 && (
-                <span className="text-[11px] text-muted-foreground">({itemsCount})</span>
+                <span className="type-size-xs text-muted-foreground">({itemsCount})</span>
               )}
               <SidebarToggleIcon isOpen={isDrawerOpen} size={13} />
             </Button>
@@ -203,7 +203,7 @@ export function MinimalDock({
                 type="button"
                 variant="link"
                 onClick={onToggleDrawer}
-                className="rounded-full px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="rounded-full px-2.5 py-1 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 Rubriques
               </Button>

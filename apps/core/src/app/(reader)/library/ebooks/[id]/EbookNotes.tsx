@@ -152,7 +152,7 @@ export function EbookNotes({
       <div className="space-y-2">
         {excerpt && (
           <div className="flex items-start gap-2 rounded-xl bg-muted/40 border border-border/40 px-3 py-2">
-            <p className="text-[11px] italic text-muted-foreground line-clamp-3 flex-1">
+            <p className="type-size-xs italic text-muted-foreground line-clamp-3 flex-1">
               « {excerpt} »
             </p>
             <Tooltip content={t`Retirer le passage`}>
@@ -190,7 +190,7 @@ export function EbookNotes({
                 setExcerpt('');
                 setText('');
               }}
-              className="gap-1.5 p-0 text-[11px] font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
+              className="gap-1.5 p-0 type-size-xs font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
             >
               {t`Annuler`}
             </Button>
@@ -202,7 +202,7 @@ export function EbookNotes({
             spacing="md"
             onClick={() => void save()}
             loading={saving}
-            className="rounded-xl py-1.5 text-[11px] font-semibold justify-normal"
+            className="rounded-xl py-1.5 type-size-xs font-semibold justify-normal"
           >
             <span>{t`Ajouter la note`}</span>
           </Button>
@@ -211,7 +211,7 @@ export function EbookNotes({
 
       {/* ─── Notes du chapitre ─── */}
       {notes.length === 0 ? (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="type-size-xs text-muted-foreground">
           {t`Aucune note sur ce chapitre. Sélectionnez un passage dans le texte, ou écrivez directement ci-dessus.`}
         </p>
       ) : (
@@ -219,7 +219,7 @@ export function EbookNotes({
           {notes.map((note) => (
             <li key={note.id} className="rounded-xl border border-border/40 px-3 py-2 space-y-1.5">
               {note.excerpt && (
-                <p className="text-[11px] italic text-muted-foreground">« {note.excerpt} »</p>
+                <p className="type-size-xs italic text-muted-foreground">« {note.excerpt} »</p>
               )}
               {editingId === note.id ? (
                 <div className="space-y-1.5">
@@ -236,7 +236,7 @@ export function EbookNotes({
                       variant="ghost"
                       size="auto"
                       onClick={() => setEditingId(null)}
-                      className="gap-1.5 p-0 text-[11px] font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
+                      className="gap-1.5 p-0 type-size-xs font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
                     >
                       {t`Annuler`}
                     </Button>
@@ -247,7 +247,7 @@ export function EbookNotes({
                       spacing="sm"
                       onClick={() => void saveEdit(note.id)}
                       loading={pendingId === note.id}
-                      className="rounded-lg py-1 text-[11px] font-semibold justify-normal inline-block"
+                      className="rounded-lg py-1 type-size-xs font-semibold justify-normal inline-block"
                     >
                       {t`Enregistrer`}
                     </Button>
@@ -264,7 +264,7 @@ export function EbookNotes({
                 </p>
               )}
               <div className="flex items-center justify-between">
-                <span className="text-[10px] text-muted-foreground">
+                <span className="type-size-micro text-muted-foreground">
                   {formatDate(new Date(note.createdAt), {
                     day: 'numeric',
                     month: 'short',

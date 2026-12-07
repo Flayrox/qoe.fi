@@ -49,7 +49,7 @@ function Bar({
       <div className="flex items-center gap-2 shrink-0 w-32">
         <Progress value={pct} size="sm" className="flex-1" />
         <span className="text-xs font-semibold tabular-nums">{count}</span>
-        <span className="text-[10px] text-muted-foreground w-8 text-right">{pct}%</span>
+        <span className="type-size-micro text-muted-foreground w-8 text-right">{pct}%</span>
       </div>
     </div>
   );
@@ -71,12 +71,12 @@ export function ProvenanceBlock({ provenance, period = '30d' }: ProvenanceBlockP
           <Compass className="h-4 w-4 text-primary stroke-[1.5]" />
           <h3 className="text-[17px] font-semibold tracking-tight">{t`Provenance des vues`}</h3>
         </div>
-        <span className="text-[11px] text-muted-foreground">{PERIOD_LABELS[period]()}</span>
+        <span className="type-size-xs text-muted-foreground">{PERIOD_LABELS[period]()}</span>
       </div>
 
       {totalSource > 0 && (
         <div className="space-y-2">
-          <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+          <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
             {t`Par canal`}
           </span>
           {[...bySource]
@@ -105,7 +105,7 @@ export function ProvenanceBlock({ provenance, period = '30d' }: ProvenanceBlockP
 
       {byHostname.length > 0 && (
         <div className="space-y-2 pt-2 border-t border-border/40">
-          <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+          <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
             {t`Depuis quel tenant`}
           </span>
           {[...byHostname]
@@ -125,7 +125,7 @@ export function ProvenanceBlock({ provenance, period = '30d' }: ProvenanceBlockP
 
       {byReferrer.length > 0 && (
         <div className="space-y-2 pt-2 border-t border-border/40">
-          <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+          <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
             {t`Depuis quel profil`}
           </span>
           {[...byReferrer]

@@ -79,7 +79,7 @@ export function ArticleCard({
         <span
           className={cn(
             'inline-flex items-center gap-1 font-semibold text-primary',
-            isCenter ? 'text-[11px]' : 'text-[10px]'
+            isCenter ? 'type-size-xs' : 'type-size-micro'
           )}
         >
           📌 {isCenter ? '' : 'Épinglé'}
@@ -101,7 +101,7 @@ export function ArticleCard({
         </>
       )}
       {article.isPremium !== undefined && (
-        <span className="px-1.5 py-0.2 rounded-[3px] text-[10px] font-medium bg-muted border border-border/40 text-foreground normal-case">
+        <span className="px-1.5 py-0.2 rounded-[3px] type-size-micro font-medium bg-muted border border-border/40 text-foreground normal-case">
           {article.isPremium ? 'Payant' : 'Gratuit'}
         </span>
       )}
@@ -145,7 +145,7 @@ export function ArticleCard({
 
         {/* 4. Métadonnées centrées */}
         <div className="flex flex-col items-center justify-center gap-2.5 pt-2 border-t border-border/20">
-          <div className="flex items-center justify-center gap-2 flex-wrap uppercase tracking-wider text-[11px] font-medium text-muted-foreground/80">
+          <div className="flex items-center justify-center gap-2 flex-wrap uppercase tracking-wider type-size-xs font-medium text-muted-foreground/80">
             {renderMetaItems(true)}
             {/* Lien d'accessibilité discret pour lecteurs d'écran & tests */}
             <Link href={articleHref} onClick={handleLinkClick} className="sr-only">
@@ -213,7 +213,7 @@ export function ArticleCard({
 
           {/* 4. Métadonnées en bas */}
           <div className="pt-1.5 space-y-2 border-t border-border/20">
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/80 tracking-wide uppercase font-medium flex-wrap">
+            <div className="flex items-center gap-1.5 type-size-xs text-muted-foreground/80 tracking-wide uppercase font-medium flex-wrap">
               {renderMetaItems(false)}
             </div>
 

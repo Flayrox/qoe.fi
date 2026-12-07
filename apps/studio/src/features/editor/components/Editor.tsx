@@ -2158,7 +2158,7 @@ export function Editor({
                   <MessageSquare className="w-4 h-4 shrink-0" />
                   {t`Retouches demandées par le comité éditorial`}
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="type-size-xs text-muted-foreground">
                   {reviewFeedback.reviewerName || reviewFeedback.reviewerUsername
                     ? `${reviewFeedback.reviewerName || reviewFeedback.reviewerUsername} • `
                     : ''}
@@ -2175,7 +2175,7 @@ export function Editor({
                   « {reviewFeedback.comment} »
                 </blockquote>
               )}
-              <p className="text-[11px] text-muted-foreground">
+              <p className="type-size-xs text-muted-foreground">
                 {t`Effectuez les ajustements demandés ci-dessous, puis soumettez à nouveau votre article.`}
               </p>
             </div>

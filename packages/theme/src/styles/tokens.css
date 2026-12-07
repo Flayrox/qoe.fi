@@ -256,6 +256,11 @@
   --text-control-lg: 14px;
   --text-control-lg-lh: 20px;
 
+  /* Micro-typographie — 10 px pour les métadonnées et libellés de badge.
+     En dessous (9 px), ce n'est plus lisible : les sites existants sont des
+     exceptions nommées, pas un pas de plus dans l'échelle. */
+  --text-micro: 10px;
+
   /* Easings */
   --spring-snappy: cubic-bezier(0.16, 1, 0.3, 1);
   --spring-gentle: cubic-bezier(0.4, 0, 0.2, 1);

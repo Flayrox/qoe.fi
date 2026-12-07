@@ -179,7 +179,7 @@ export function ArticleBulkTransferDialog({
                         <UserRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                       )}
                       <span className="truncate">{workspace.name}</span>
-                      <span className="shrink-0 text-[10px] text-muted-foreground">
+                      <span className="shrink-0 type-size-micro text-muted-foreground">
                         {workspace.type === 'MEDIA' ? t`Média` : t`Personnel`}
                       </span>
                     </span>
@@ -191,7 +191,7 @@ export function ArticleBulkTransferDialog({
           )}
 
           {transferring && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="type-size-xs text-muted-foreground">
               {t`Transfert en cours…`} {progress}/{selectedIds.length}
             </p>
           )}

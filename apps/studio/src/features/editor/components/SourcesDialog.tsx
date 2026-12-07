@@ -102,7 +102,7 @@ export function SourcesDialog({ open, onClose, onInsert }: SourcesDialogProps) {
             {t`Ajouter une source`}
           </Button>
 
-          {error ? <p className="text-[11px] text-destructive-text">{error}</p> : null}
+          {error ? <p className="type-size-xs text-destructive-text">{error}</p> : null}
         </DialogBody>
 
         <DialogFooter>

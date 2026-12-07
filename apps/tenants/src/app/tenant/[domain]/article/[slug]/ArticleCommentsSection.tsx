@@ -325,7 +325,7 @@ export function ArticleCommentsSection({
                     <h4 className="text-sm font-semibold text-foreground">
                       {comment.author.name || comment.author.username || t`Lecteur`}
                     </h4>
-                    <span className="text-[11px] text-muted-foreground font-sans">
+                    <span className="type-size-xs text-muted-foreground font-sans">
                       {formatDate(new Date(comment.createdAt), {
                         day: 'numeric',
                         month: 'short',
@@ -418,7 +418,7 @@ export function ArticleCommentsSection({
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0 text-[10px] font-bold uppercase text-muted-foreground">
+                          <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0 type-size-micro font-bold uppercase text-muted-foreground">
                             {reply.author.logoUrl ? (
                               <Image
                                 src={reply.author.logoUrl}
@@ -434,7 +434,7 @@ export function ArticleCommentsSection({
                           <span className="text-xs font-semibold text-foreground">
                             {reply.author.name || reply.author.username || t`Lecteur`}
                           </span>
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="type-size-micro text-muted-foreground">
                             {formatDate(new Date(reply.createdAt), {
                               month: 'short',
                               day: 'numeric',

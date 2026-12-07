@@ -1241,7 +1241,7 @@ export function ArticlesClient({
                     </summary>
                     <div className="absolute right-0 top-full mt-1 z-30 w-64 rounded-xl border border-border/40 bg-card p-3 shadow-xl space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-foreground">
+                        <span className="type-size-xs font-semibold text-foreground">
                           {t`Densité`}
                         </span>
                         <div className="flex items-center gap-1">
@@ -1260,7 +1260,7 @@ export function ArticlesClient({
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <p className="type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
                           {t`Colonnes`}
                         </p>
                         {(
@@ -1487,11 +1487,11 @@ export function ArticlesClient({
                     <Move className="w-3.5 h-3.5" />
                     <span>{draggedCat.name}</span>
                     {dragOverParentId ? (
-                      <span className="text-[10px] bg-primary-foreground/20 px-1.5 py-0.5 rounded text-primary-foreground font-normal">
+                      <span className="type-size-micro bg-primary-foreground/20 px-1.5 py-0.5 rounded text-primary-foreground font-normal">
                         ↳ {categories.find((c) => c.id === dragOverParentId)?.name}
                       </span>
                     ) : dragOverRoot ? (
-                      <span className="text-[10px] bg-primary-foreground/20 px-1.5 py-0.5 rounded text-primary-foreground font-normal">
+                      <span className="type-size-micro bg-primary-foreground/20 px-1.5 py-0.5 rounded text-primary-foreground font-normal">
                         ↳ {t`Catégorie principale`}
                       </span>
                     ) : null}
@@ -1621,23 +1621,23 @@ export function ArticlesClient({
                                   <span className="truncate text-sm font-medium text-foreground">
                                     {root.name?.trim() || root.slug}
                                   </span>
-                                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                                  <span className="type-size-xs tabular-nums text-muted-foreground">
                                     {totalArticles} {totalArticles > 1 ? t`articles` : t`article`}
                                   </span>
                                   {subCategories.length > 0 && (
-                                    <span className="text-[11px] text-muted-foreground">
+                                    <span className="type-size-xs text-muted-foreground">
                                       {subCategories.length}{' '}
                                       {subCategories.length > 1
                                         ? t`sous-catégories`
                                         : t`sous-catégorie`}
                                     </span>
                                   )}
-                                  <span className="font-mono text-[10px] text-muted-foreground/70">
+                                  <span className="font-mono type-size-micro text-muted-foreground/70">
                                     /{root.slug}
                                   </span>
                                   {root.isDefault && (
                                     <span
-                                      className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"
+                                      className="inline-flex items-center gap-1 type-size-xs text-muted-foreground"
                                       title={t`Catégorie technique non supprimable, masquée de la navigation publique`}
                                     >
                                       <Lock className="h-3 w-3" />
@@ -1670,7 +1670,7 @@ export function ArticlesClient({
                                     </Tooltip>
                                     {movingCatId === root.id && (
                                       <div className="absolute right-0 top-full z-40 mt-1 w-52 space-y-0.5 rounded-xl border border-border/60 bg-card p-1.5 text-xs shadow-xl">
-                                        <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        <p className="px-2 py-1 type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
                                           {t`Déplacer sous...`}
                                         </p>
                                         {rootCategories
@@ -1774,11 +1774,11 @@ export function ArticlesClient({
                                     <span className="truncate text-xs font-medium text-foreground">
                                       {sub.name?.trim() || sub.slug}
                                     </span>
-                                    <span className="text-[10px] tabular-nums text-muted-foreground">
+                                    <span className="type-size-micro tabular-nums text-muted-foreground">
                                       {sub._count.articles}{' '}
                                       {sub._count.articles > 1 ? t`articles` : t`article`}
                                     </span>
-                                    <span className="font-mono text-[10px] text-muted-foreground/70">
+                                    <span className="font-mono type-size-micro text-muted-foreground/70">
                                       /{sub.slug}
                                     </span>
                                   </div>
@@ -1802,7 +1802,7 @@ export function ArticlesClient({
                                       </Tooltip>
                                       {movingCatId === sub.id && (
                                         <div className="absolute right-0 top-full z-40 mt-1 w-52 space-y-0.5 rounded-xl border border-border/60 bg-card p-1.5 text-xs shadow-xl">
-                                          <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                          <p className="px-2 py-1 type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
                                             {t`Déplacer vers...`}
                                           </p>
                                           <Button

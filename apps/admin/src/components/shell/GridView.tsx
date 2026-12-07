@@ -80,7 +80,7 @@ export function GridViewToolbar<T>({
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1" data-grid-facets="">
       {facets.map((group) => (
         <div key={group.id} className="flex items-center gap-1">
-          <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+          <span className="type-size-micro font-medium uppercase tracking-wide text-muted-foreground">
             {group.label}
           </span>
           {group.values.map((value) => {
@@ -94,7 +94,7 @@ export function GridViewToolbar<T>({
                 tone={active ? 'brand' : 'neutral'}
                 aria-pressed={active}
                 onClick={() => onToggleFacet(group.id, value.id)}
-                className="h-6 px-1.5 text-[11px] font-normal"
+                className="h-6 px-1.5 type-size-xs font-normal"
                 data-facet-button=""
               >
                 {value.label}
@@ -106,14 +106,14 @@ export function GridViewToolbar<T>({
 
       <div className="ml-auto flex items-center gap-1">
         {typeof count === 'number' && (
-          <span className="text-[11px] tabular-nums text-muted-foreground">{count} lignes</span>
+          <span className="type-size-xs tabular-nums text-muted-foreground">{count} lignes</span>
         )}
 
         <details className="relative">
-          <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+          <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
             Colonnes
           </summary>
-          <div className="absolute right-0 z-30 mt-1 w-52 rounded-md border border-border bg-popover p-1 text-[12px] shadow-lg">
+          <div className="absolute right-0 z-30 mt-1 w-52 rounded-md border border-border bg-popover p-1 type-size-sm shadow-lg">
             {columns.map((column) => {
               const hidden = state.hidden.includes(column.id);
               return (
@@ -164,7 +164,7 @@ export function GridViewToolbar<T>({
           size="xs"
           variant="ghost"
           onClick={() => onChange({ density: state.density === 'compact' ? 'normal' : 'compact' })}
-          className="h-6 px-1.5 text-[11px] font-normal text-muted-foreground"
+          className="h-6 px-1.5 type-size-xs font-normal text-muted-foreground"
           title="Basculer la densité des lignes"
         >
           Densité : {state.density === 'compact' ? 'compacte' : 'normale'}
@@ -198,7 +198,7 @@ export function GridViewToolbar<T>({
             size="xs"
             variant="ghost"
             onClick={save}
-            className="h-6 px-1.5 text-[11px] font-normal text-muted-foreground"
+            className="h-6 px-1.5 type-size-xs font-normal text-muted-foreground"
           >
             Enregistrer la vue
           </Button>
@@ -212,7 +212,7 @@ export function GridViewToolbar<T>({
                 onRemoveView(currentView);
                 setCurrentView('');
               }}
-              className="h-6 px-1.5 text-[11px] font-normal text-muted-foreground"
+              className="h-6 px-1.5 type-size-xs font-normal text-muted-foreground"
             >
               Supprimer
             </Button>

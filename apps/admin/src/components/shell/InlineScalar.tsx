@@ -85,7 +85,7 @@ export function InlineChoice({
         options={options}
         disabled={disabled || isSaving}
         onValueChange={handleChange}
-        className="w-full text-[11px]"
+        className="w-full type-size-xs"
       />
     </div>
   );
@@ -168,7 +168,7 @@ export function InlineText({
         onKeyDown={handleKeyDown}
         aria-label={label}
         className={cn(
-          'h-6 w-full rounded border-border bg-background px-1.5 text-[11px] tabular-nums text-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring',
+          'h-6 w-full rounded border-border bg-background px-1.5 type-size-xs tabular-nums text-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring',
           className
         )}
       />
@@ -194,7 +194,7 @@ export function InlineText({
         }
       }}
       className={cn(
-        'group flex h-6 w-full cursor-pointer items-center truncate rounded px-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring',
+        'group flex h-6 w-full cursor-pointer items-center truncate rounded px-1 type-size-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring',
         !current && 'italic text-muted-foreground/60',
         isSaving && 'opacity-70 cursor-wait',
         disabled && 'cursor-not-allowed hover:bg-transparent hover:text-muted-foreground',
@@ -280,7 +280,7 @@ export function InlineDate({
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => void commit()}
       className={cn(
-        'h-6 w-full rounded border-transparent bg-transparent px-1 text-[11px] tabular-nums text-muted-foreground shadow-none hover:border-border focus:border-border focus:bg-background focus:text-foreground focus-visible:ring-0',
+        'h-6 w-full rounded border-transparent bg-transparent px-1 type-size-xs tabular-nums text-muted-foreground shadow-none hover:border-border focus:border-border focus:bg-background focus:text-foreground focus-visible:ring-0',
         isSaving && 'opacity-70',
         className
       )}

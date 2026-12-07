@@ -100,7 +100,7 @@ export function ReadingSettingsSheet({
       <PopoverTrigger
         type="button"
         className={cn(
-          'flex h-8 items-center rounded-control border border-border/60 bg-background px-2.5 font-serif text-[13px] leading-none font-medium text-foreground transition-colors hover:bg-muted/60',
+          'flex h-8 items-center rounded-control border border-border/60 bg-background px-2.5 font-serif type-size-md leading-none font-medium text-foreground transition-colors hover:bg-muted/60',
           className
         )}
         title={t`Réglages d'accessibilité et de lecture`}
@@ -123,7 +123,7 @@ export function ReadingSettingsSheet({
             variant="ghost"
             onClick={reset}
             title={t`Rétablir les réglages par défaut`}
-            className="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-6 gap-1 px-1.5 type-size-xs text-muted-foreground hover:text-foreground"
           >
             <RotateCcw className="size-3" strokeWidth={1.75} />
             {t`Défaut`}
@@ -210,7 +210,7 @@ export function ReadingSettingsSheet({
                     key={lh.id}
                     id={lh.id}
                     size="xs"
-                    className="flex-1 justify-center rounded-[max(calc(var(--radius-button)-2px),4px)] px-0 text-[11px]"
+                    className="flex-1 justify-center rounded-[max(calc(var(--radius-button)-2px),4px)] px-0 type-size-xs"
                   >
                     {lh.label}
                   </ToggleButton>
@@ -237,7 +237,7 @@ export function ReadingSettingsSheet({
                     key={w.id}
                     id={w.id}
                     size="xs"
-                    className="flex-1 justify-center rounded-[max(calc(var(--radius-button)-2px),4px)] px-0 text-[11px]"
+                    className="flex-1 justify-center rounded-[max(calc(var(--radius-button)-2px),4px)] px-0 type-size-xs"
                   >
                     {w.label}
                   </ToggleButton>
@@ -251,7 +251,7 @@ export function ReadingSettingsSheet({
             <div className="flex items-center justify-between">
               <span className={SECTION_LABEL}>{t`Papier`}</span>
               {plusThemesLocked && (
-                <span className="text-[10px] text-muted-foreground/80">{t`Plus : Nuit chaude & Papier`}</span>
+                <span className="type-size-micro text-muted-foreground/80">{t`Plus : Nuit chaude & Papier`}</span>
               )}
             </div>
             <div className="flex items-center justify-between gap-1 rounded-control bg-muted/40 p-1">
@@ -298,7 +298,7 @@ export function ReadingSettingsSheet({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-medium text-foreground">{t`Mode Bionic`}</span>
-                <span className="text-[10px] text-muted-foreground">{t`(TDAH)`}</span>
+                <span className="type-size-micro text-muted-foreground">{t`(TDAH)`}</span>
               </div>
               <Switch
                 size="sm"

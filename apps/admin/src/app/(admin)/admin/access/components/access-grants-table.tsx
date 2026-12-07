@@ -100,7 +100,7 @@ export function AccessGrantsTable({ grants, query, canGrant }: AccessGrantsTable
                     <div className="text-muted-foreground">{grant.email}</div>
                     <Link
                       href={`/admin/access/people/${encodeURIComponent(grant.userId)}`}
-                      className="text-[11px] underline text-muted-foreground hover:text-foreground"
+                      className="type-size-xs underline text-muted-foreground hover:text-foreground"
                       data-testid={`access-explain-${grant.roleKey}`}
                     >
                       pourquoi ?
@@ -108,7 +108,7 @@ export function AccessGrantsTable({ grants, query, canGrant }: AccessGrantsTable
                   </TableCell>
                   <TableCell>
                     <div className="font-medium text-foreground">{grant.roleLabel}</div>
-                    <div className="tabular-nums text-[11px] text-muted-foreground">
+                    <div className="tabular-nums type-size-xs text-muted-foreground">
                       {grant.roleKey}
                     </div>
                   </TableCell>

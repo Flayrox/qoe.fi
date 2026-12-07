@@ -56,7 +56,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
         {/* KPI 1 : Interactions globales */}
         <div className="rounded-xl border border-border/30 bg-card p-6 shadow-none transition-all hover:bg-muted/10">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
               {t`Interactions globales`}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
@@ -79,7 +79,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
         {/* KPI 2 : Appréciations & Partages */}
         <div className="rounded-xl border border-border/30 bg-card p-6 shadow-none transition-all hover:bg-muted/10">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
               {t`Appréciations & Partages`}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
@@ -108,7 +108,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
         {/* KPI 3 : Sauvegardes & Surlignages */}
         <div className="rounded-xl border border-border/30 bg-card p-6 shadow-none transition-all hover:bg-muted/10">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
               Sauvegardes & Extraits
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
@@ -138,7 +138,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
         {/* KPI 4 : Discussions & Retours */}
         <div className="rounded-xl border border-border/30 bg-card p-6 shadow-none transition-all hover:bg-muted/10">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
               Discussions & Retours
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
@@ -174,7 +174,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
           {/* Abonnés */}
           <div className="rounded-xl border border-border/30 bg-card p-6 shadow-none">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+              <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
                 {t`Abonnés`}
               </span>
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
@@ -202,7 +202,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
           {/* Complétion de lecture certifiée & Qualité */}
           <div className="rounded-xl border border-border/30 bg-card p-6 shadow-none">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+              <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
                 {t`Complétion de lecture certifiée`}
               </span>
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
@@ -218,7 +218,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
 
             {readingQuality && (
               <div className="mt-4 pt-3 border-t border-border/30 space-y-2">
-                <div className="flex justify-between text-[11px]">
+                <div className="flex justify-between type-size-xs">
                   <span className="text-success-text font-medium">
                     {t`Lectures complètes (`}
                     {readingQuality.deepReadsRate}%)
@@ -242,7 +242,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
                     style={{ width: `${readingQuality.bouncesRate}%` }}
                   />
                 </div>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="type-size-micro text-muted-foreground">
                   {t`Basé sur le temps de lecture effectif (≥ 35% de la durée estimée)`}
                 </p>
               </div>
@@ -254,7 +254,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
             <div className="rounded-xl border border-border/30 bg-card p-6 shadow-none">
               <div className="flex items-center gap-1.5 mb-3">
                 <Tag className="h-3.5 w-3.5 text-muted-foreground stroke-[1.5]" />
-                <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+                <span className="type-size-xs font-bold tracking-wider uppercase text-muted-foreground">
                   {t`Catégories publiées`}
                 </span>
               </div>
@@ -265,7 +265,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted/50 border border-border/60 text-xs font-medium text-foreground"
                   >
                     {cat.name}
-                    <span className="text-[10px] text-muted-foreground font-semibold">
+                    <span className="type-size-micro text-muted-foreground font-semibold">
                       ×{cat.count}
                     </span>
                   </span>
@@ -322,7 +322,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
                       <span className="font-medium text-foreground text-sm truncate group-hover:text-primary transition-colors">
                         {article.title}
                       </span>
-                      <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-normal mt-0.5">
+                      <div className="flex items-center gap-2 type-size-xs text-muted-foreground font-normal mt-0.5">
                         <span>
                           {article.publishedAt
                             ? formatDate(new Date(article.publishedAt), {

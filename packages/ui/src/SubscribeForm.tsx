@@ -500,7 +500,7 @@ export function SubscribeForm({
 
           <div className="flex items-center gap-3 my-0.5">
             <div className="flex-1 h-px bg-border/50" />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70 select-none">
+            <span className="type-size-xs font-medium uppercase tracking-wider text-muted-foreground/70 select-none">
               {t`ou avec votre adresse email`}
             </span>
             <div className="flex-1 h-px bg-border/50" />
@@ -615,7 +615,7 @@ export function SubscribeForm({
         </form>
       )}
 
-      {helperText && <p className="mt-2 text-[12px] text-muted-foreground/70">{helperText}</p>}
+      {helperText && <p className="mt-2 type-size-sm text-muted-foreground/70">{helperText}</p>}
 
       {status === 'error' && (
         // `role="alert"` : le refus du serveur apparaît hors du parcours de

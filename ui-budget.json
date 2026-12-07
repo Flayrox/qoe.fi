@@ -18,7 +18,7 @@
     "copiedControlSpacing": 0,
     "autoWithoutSpacing": 166,
     "importantUtilities": 822,
-    "arbitraryTextSizes": 1483,
+    "arbitraryTextSizes": 251,
     "paletteClasses": 292,
     "hardcodedZIndex": 203,
     "clickableDivs": 33,
@@ -27,5 +27,5 @@
     "baseUiImports": 0,
     "herouiImportsOutsideUi": 0
   },
-  "updatedAt": "2026-12-07T12:53:20.586Z"
+  "updatedAt": "2026-12-07T13:02:15.248Z"
 }

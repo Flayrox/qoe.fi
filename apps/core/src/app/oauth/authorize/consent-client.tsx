@@ -150,7 +150,7 @@ export function OAuthConsentClient({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-bold leading-tight">{publisher.name}</span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-background/70 border border-border text-muted-foreground">
+                  <span className="type-size-micro font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-background/70 border border-border text-muted-foreground">
                     {t`Média officiel`}
                   </span>
                 </div>
@@ -194,12 +194,12 @@ export function OAuthConsentClient({
                     <p className="text-xs font-semibold flex items-center gap-2">
                       <code className="text-primary">{scope.name}</code>
                       {scope.required && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                        <span className="type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
                           {t`requis`}
                         </span>
                       )}
                     </p>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    <p className="type-size-xs text-muted-foreground leading-relaxed">
                       {scope.description}
                     </p>
                   </div>

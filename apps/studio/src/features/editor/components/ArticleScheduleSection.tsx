@@ -59,24 +59,24 @@ export function ArticleScheduleSection({
       </h4>
 
       {status === 'PUBLISHED' && !scheduledAt ? (
-        <p className="text-[10px] leading-relaxed text-muted-foreground">
+        <p className="type-size-micro leading-relaxed text-muted-foreground">
           {t`Cet article est en ligne. Le programmer le rendrait invisible jusqu'à la date choisie : dépubliez-le d'abord si vous voulez le repositionner dans le temps.`}
         </p>
       ) : (
         <>
           {scheduledAt && scheduledLabel ? (
             <div className="space-y-0.5">
-              <p className="text-[10px] font-semibold tracking-wider text-highlight uppercase">
+              <p className="type-size-micro font-semibold tracking-wider text-highlight uppercase">
                 {t`Programmé`}
               </p>
               <p className="mt-0.5 text-sm font-medium text-foreground">{scheduledLabel}</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 type-size-xs text-muted-foreground">
                 {scheduleCountdown(scheduledAt) ??
                   t`Publisher automatique à cette heure (${timeZoneLabel}).`}
               </p>
             </div>
           ) : (
-            <p className="text-[10px] leading-relaxed text-muted-foreground">
+            <p className="type-size-micro leading-relaxed text-muted-foreground">
               {t`Choisissez une date : l'article sera publié automatiquement à ce moment (heure locale ${timeZoneLabel}).`}
             </p>
           )}
@@ -124,7 +124,7 @@ export function ArticleScheduleSection({
             </Button>
           </div>
 
-          <p className="text-[10px] leading-relaxed text-muted-foreground/80">
+          <p className="type-size-micro leading-relaxed text-muted-foreground/80">
             {t`Tant que la date n'est pas passée, vous pouvez la déplacer autant de fois que nécessaire : chaque report est conservé dans l'historique.`}
           </p>
 
@@ -135,7 +135,7 @@ export function ArticleScheduleSection({
               size="xs"
               onClick={onClearSchedule}
               disabled={schedulePending}
-              className="h-auto px-0 py-0.5 text-[11px] hover:bg-transparent hover:underline"
+              className="h-auto px-0 py-0.5 type-size-xs hover:bg-transparent hover:underline"
             >
               {t`Annuler la programmation`}
             </Button>

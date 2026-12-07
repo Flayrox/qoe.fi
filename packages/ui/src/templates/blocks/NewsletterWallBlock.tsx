@@ -72,7 +72,7 @@ export function NewsletterWallBlock({
             <div>
               {/* Surtitre / pastille incitative */}
               {incentivePill && (
-                <div className="mb-3 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                <div className="mb-3 type-size-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
                   <EditableText
                     blockId={id}
                     propKey="incentivePill"
@@ -125,7 +125,7 @@ export function NewsletterWallBlock({
 
               {/* Preuve sociale / Compteur de lecteurs */}
               {showSubscriberCount && (
-                <div className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <div className="mt-3 flex items-center gap-1.5 type-size-xs text-muted-foreground">
                   <Users className="w-3 h-3 opacity-70" />
                   <span>{subscriberCount} abonnés</span>
                 </div>

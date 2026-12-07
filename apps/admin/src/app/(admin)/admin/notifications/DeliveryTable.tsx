@@ -143,7 +143,7 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
       width: 190,
       sort: { kind: 'text', value: (d) => d.recipient },
       cell: (d) => (
-        <span className="truncate text-[11px] font-medium text-foreground" title={d.recipient}>
+        <span className="truncate type-size-xs font-medium text-foreground" title={d.recipient}>
           {d.recipient}
         </span>
       ),
@@ -157,9 +157,9 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
       },
       cell: (d) => (
         <div className="flex min-w-0 items-center gap-1.5 truncate">
-          <span className="text-[11px] font-medium text-foreground">{d.notification.type}</span>
+          <span className="type-size-xs font-medium text-foreground">{d.notification.type}</span>
           {d.notification.articleTitle && (
-            <span className="truncate text-[11px] text-muted-foreground">
+            <span className="truncate type-size-xs text-muted-foreground">
               · {d.notification.articleTitle}
             </span>
           )}
@@ -173,7 +173,7 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
       sort: { kind: 'text', value: (d) => d.status },
       cell: (d) => (
         <span
-          className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+          className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
             STATUS_CLASSES[d.status] ?? STATUS_CLASSES.DISABLED
           }`}
         >
@@ -187,7 +187,7 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
       width: 80,
       sort: { kind: 'number', value: (d) => d.attempts },
       cell: (d) => (
-        <span className="tabular-nums text-[11px] text-muted-foreground">{d.attempts}</span>
+        <span className="tabular-nums type-size-xs text-muted-foreground">{d.attempts}</span>
       ),
     },
     {
@@ -196,7 +196,7 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
       width: 110,
       sort: { kind: 'text', value: (d) => d.provider || '' },
       cell: (d) => (
-        <span className="text-[10px] text-muted-foreground truncate">{d.provider || '—'}</span>
+        <span className="type-size-micro text-muted-foreground truncate">{d.provider || '—'}</span>
       ),
     },
     {
@@ -205,7 +205,7 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
       width: 110,
       sort: { kind: 'number', value: (d) => new Date(d.createdAt).getTime() },
       cell: (d) => (
-        <span className="tabular-nums text-[11px] text-muted-foreground">
+        <span className="tabular-nums type-size-xs text-muted-foreground">
           {formatDate(new Date(d.createdAt), {
             day: '2-digit',
             month: '2-digit',
@@ -294,7 +294,7 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
       />
 
       {status && (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <p role="status" className="type-size-xs text-muted-foreground">
           {status}
         </p>
       )}
@@ -317,7 +317,7 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
             size="xs"
             variant="soft"
             tone="brand"
-            className="h-6 px-2 text-[11px] gap-1"
+            className="h-6 px-2 type-size-xs gap-1"
             onClick={() => handleBatchRetry(rows)}
           >
             <RefreshCw className="h-3 w-3" />
@@ -344,7 +344,7 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
             </DrawerHeader>
 
             <DrawerBody className="space-y-4">
-              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 text-[12px]">
+              <dl className="grid grid-cols-[104px_1fr] gap-x-2 gap-y-1.5 type-size-sm">
                 <dt className="text-muted-foreground">ID Livraison</dt>
                 <dd>
                   <CopyableId id={preview.id} />
@@ -364,7 +364,7 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
                 <dt className="text-muted-foreground">Statut</dt>
                 <dd>
                   <span
-                    className={`inline-flex rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+                    className={`inline-flex rounded-full border px-1.5 py-0 type-size-micro font-medium ${
                       STATUS_CLASSES[preview.status] ?? STATUS_CLASSES.DISABLED
                     }`}
                   >
@@ -383,11 +383,11 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
 
               {preview.lastError && (
                 <div className="space-y-1 rounded border border-destructive/30 bg-destructive/5 p-3">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-destructive-text">
+                  <div className="flex items-center gap-1.5 type-size-xs font-semibold text-destructive-text">
                     <AlertTriangle className="size-3.5" />
                     <span>Dernier motif d’échec :</span>
                   </div>
-                  <pre className="mt-1 text-[11px] text-destructive-text leading-relaxed whitespace-pre-wrap select-text">
+                  <pre className="mt-1 type-size-xs text-destructive-text leading-relaxed whitespace-pre-wrap select-text">
                     {preview.lastError}
                   </pre>
                 </div>
@@ -413,7 +413,7 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
                     Relancer l’envoi
                   </Button>
                 ) : (
-                  <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                  <span className="type-size-xs text-muted-foreground flex items-center gap-1">
                     <Mail className="size-3.5" /> Outbox transactionnelle
                   </span>
                 )}
