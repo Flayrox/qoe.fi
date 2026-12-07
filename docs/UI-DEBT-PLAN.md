@@ -16,7 +16,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | V3b — surfaces média | `bd895f97b` | 222 classes → `on-media`/`paper`/`scrim`, 292 → 70 |
 | V4a — verrou de scroll | `48e92b4bf` | hook à compteur, 3 surcouches, 9 → 0 |
 | V4b — voiles/wrappers | `1cb3a7fea` | 10 `role="presentation"`, 33 → 22 |
-| V4c — cibles réelles | ce lot | `Pressable` + 4 rangées de cases, 22 → 13 |
+| V4c — cibles réelles | `6eda1973e` | `Pressable` + 4 rangées de cases, 22 → 13 |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
