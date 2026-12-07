@@ -10794,7 +10794,7 @@ le lot suivant (V4b).
 **Preuves exécutées le 2026-12-07.**
 
 ```
-pnpm ui:audit  → 0 dépassement, clickableDivs 23
+pnpm ui:audit  → 0 dépassement, clickableDivs 22
 prettier       → OK sur les 7 fichiers touchés
 ```
 
