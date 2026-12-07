@@ -11297,6 +11297,39 @@ re-materialisation). Après réinstallation : `types/index.d.ts` présent, `@qoe
 **retirés** : cette voie résout `types_generated/`, l'API strict de RN, qui produisait 619 erreurs dans
 `apps/mobile` — ce n'est pas la cible.
 
+### Base Hetzner — migration en retard et connexion (2026-12-07)
+
+Symptômes rapportés : « impossible de se connecter », « aucun post sans être connecté ». Diagnostic
+sur la stack vivante, base `postgres` sur `116.203.158.47:15409` (celle du VPS, 1 731 `Post`,
+520 `User`), relais Supabase `127.0.0.1:54321` actif.
+
+**Cause du feed vide : la migration 00111 n'était pas appliquée.** `goose_db_version` s'arrêtait à
+**110**, alors que `queries/embedding.sql` et `queries/search.sql` appellent `language_base(text)`.
+Conséquence mesurée :
+
+```
+GET /v1/feed/personalized  →  500  [feed] personalized: ERROR: function language_base(text) does not exist (SQLSTATE 42883)
+```
+
+Comme `loadHomeFeedData` replie sur `home.recommendationArticles` quand la première page est vide, la
+page répondait 200 mais sans recommandation — et `goose_db_version` restant à 110, le schéma
+applicatif ne correspondait plus au code. Correctif : `pnpm db:migrate` (00111 est un
+`CREATE OR REPLACE FUNCTION`, purement additif) → `goose: successfully migrated database to version:
+111`, puis `GET /v1/feed/personalized` **200** avec des items, et `/home` anonyme qui rend de vrais
+articles (Élise Olivier, Charlotte Dubois, posts de Sakura). Aucun 5xx après 17:51.
+
+**Connexion.** Le parcours mot de passe fonctionne de bout en bout, vérifié dans le navigateur (pas
+seulement en curl) : `/login` → « Se connecter par mot de passe » → identifiants réels → redirection
+vers `/home`, cookie `sb-127-auth-token` posé, `GET /auth/v1/user` **200**, nom du compte rendu dans
+la barre latérale, articles affichés. `POST /auth/v1/token?grant_type=password` par le relais →
+**200** (émetteur `http://116.203.158.47:54321/auth/v1`, accepté grâce à `SUPABASE_JWT_ISSUERS`).
+
+**Piège restant, côté configuration du relais (pas du code).** `GET /auth/v1/settings` sur le GoTrue
+Hetzner : `external.google = false`, `external.apple = false`. Les deux boutons Google/Apple de
+`/login` ne peuvent donc pas aboutir tant que les fournisseurs OAuth ne sont pas configurés sur
+l'instance — utiliser le mot de passe (ou le lien magique, `external.email = true`).
+`mailer_autoconfirm = true`, donc une inscription est utilisable immédiatement.
+
 **Stack vérifiée après réinstallation** (dev servers relancés, `pnpm dev:vps`) : 15401→15407 et 54321
 répondent ; session réelle recréée → `/home` **200** avec l'identité rendue, `/v1/me` **200**, aucun
 « Token invalide ou expiré », **0** occurrence de `503` dans le journal Go ; visiteur anonyme `/home`
