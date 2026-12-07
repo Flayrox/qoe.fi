@@ -40,7 +40,12 @@ vi.mock('@/components/social/ArticleAnnotatorView', () => ({
     />
   ),
 }));
-vi.mock('@qoe/ui', () => ({ ProgressiveBlur: () => null }));
+vi.mock('@qoe/ui', async (importOriginal) => {
+  // Mock partiel : le reste du paquet (dont `useBodyScrollLock`) reste réel,
+  // sinon le verrou de scroll testé plus bas n'existe pas dans le rendu.
+  const actual = await importOriginal<typeof import('@qoe/ui')>();
+  return { ...actual, ProgressiveBlur: () => null };
+});
 vi.mock('@qoe/ui/reader', () => ({
   TextToSpeechProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -78,6 +83,7 @@ const annotator = () => screen.getByTestId('annotator');
 beforeEach(() => {
   window.history.replaceState(null, '', '/home');
   document.body.style.overflow = '';
+  document.documentElement.classList.remove('qoe-scroll-locked');
 });
 
 afterEach(() => {
@@ -104,8 +110,10 @@ describe('ArticleOverlayProvider — ouverture, focus, scroll', () => {
     fireEvent.click(trigger);
 
     await waitFor(() => expect(screen.getByTestId('state').dataset.open).toBe('true'));
-    // Verrou de scroll posé par le drawer réel.
-    expect(document.body.style.overflow).toBe('hidden');
+    // Verrou de scroll posé par le drawer réel : une classe sur <html>,
+    // jamais un style inline écrasé.
+    expect(document.documentElement.classList.contains('qoe-scroll-locked')).toBe(true);
+    expect(document.body.style.overflow).toBe('');
 
     // Focus déplacé dans le panneau (le provider cible [data-testid=article-drawer]).
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('article-drawer')));
@@ -138,7 +146,9 @@ describe('ArticleOverlayProvider — ouverture, focus, scroll', () => {
 
     await waitFor(() => expect(screen.getByTestId('state').dataset.open).toBe('false'));
     // Le verrou est relâché et le focus revient là où le lecteur était.
-    await waitFor(() => expect(document.body.style.overflow).toBe(''));
+    await waitFor(() =>
+      expect(document.documentElement.classList.contains('qoe-scroll-locked')).toBe(false)
+    );
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 });

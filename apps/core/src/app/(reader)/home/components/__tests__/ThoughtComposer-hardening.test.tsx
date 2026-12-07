@@ -29,6 +29,9 @@ vi.mock('@qoe/sdk/actions/feed', () => feedActions);
 vi.mock('@qoe/ui/toast', () => ({ toast: toastMock }));
 vi.mock('@qoe/ui', () => ({
   ProfileHoverCard: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+  Pressable: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  ),
 }));
 vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => React.createElement('img', { src, alt }),
@@ -77,7 +80,7 @@ const dbUser = {
   type: 'PERSONAL',
 };
 
-const textarea = () => screen.getByRole('textbox') as HTMLTextAreaElement;
+const textarea = () => screen.getByRole('combobox') as HTMLTextAreaElement;
 
 async function openDraftsSheet() {
   vi.stubGlobal('localStorage', localStorage);
@@ -130,7 +133,7 @@ describe('ThoughtComposer — brouillons non fiables (L20b2b2b)', () => {
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
     expect(toastMock.success).not.toHaveBeenCalled();
     // Le compositeur reste utilisable : le champ est toujours là.
-    expect(screen.getByRole('textbox')).toBeDefined();
+    expect(screen.getByRole('combobox')).toBeDefined();
   });
 
   it('ne réécrit pas le store local pendant que la feuille de brouillons est ouverte', async () => {

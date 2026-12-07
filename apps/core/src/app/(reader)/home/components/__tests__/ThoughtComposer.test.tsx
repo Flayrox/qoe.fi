@@ -30,6 +30,11 @@ vi.mock('@qoe/sdk/actions/feed', () => feedActions);
 vi.mock('@qoe/ui/toast', () => ({ toast: toastMock }));
 vi.mock('@qoe/ui', () => ({
   ProfileHoverCard: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+  // Rendu neutre : ces tests portent sur le composer, pas sur la sémantique
+  // de la primitive (couverte par packages/ui).
+  Pressable: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  ),
 }));
 vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => React.createElement('img', { src, alt }),
@@ -89,7 +94,7 @@ function renderComposer(props: Partial<React.ComponentProps<typeof ThoughtCompos
 
 // Le placeholder change entre le premier nœud et les suivants : on cible le
 // textarea actif par son rôle.
-const textarea = () => screen.getByRole('textbox') as HTMLTextAreaElement;
+const textarea = () => screen.getByRole('combobox') as HTMLTextAreaElement;
 const submitButton = () => screen.getByRole('button', { name: /Publier|Tout publier|Répondre/ });
 
 function type(value: string) {

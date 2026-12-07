@@ -95,17 +95,23 @@ vi.mock('@qoe/sdk', () => ({ summarizeArticleAction: mockSummarize }));
 vi.mock('@qoe/flags', () => ({ useFlag: mockFlag }));
 vi.mock('@/lib/use-plus', () => ({ usePlus: mockPlus }));
 
-vi.mock('@qoe/ui', () => ({
-  SafeAvatar: () => <span data-testid="avatar" />,
-  UserIdentity: ({ user }: { user?: { name?: string | null } }) => <span>{user?.name}</span>,
-  ProgressiveBlur: () => null,
-  Popover: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  PopoverTrigger: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button {...props}>{children}</button>
-  ),
-  PopoverContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  useFeatureAnnouncement: () => ({ open: vi.fn() }),
-}));
+vi.mock('@qoe/ui', async () => {
+  // Le barrel réel chargerait les icônes (mockées ici) : on n'importe que le
+  // hook de verrou, qui doit rester le vrai pour que le test l'observe.
+  const { useBodyScrollLock } = await import('@qoe/ui/hooks/use-body-scroll-lock');
+  return {
+    useBodyScrollLock,
+    SafeAvatar: () => <span data-testid="avatar" />,
+    UserIdentity: ({ user }: { user?: { name?: string | null } }) => <span>{user?.name}</span>,
+    ProgressiveBlur: () => null,
+    Popover: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    PopoverTrigger: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+      <button {...props}>{children}</button>
+    ),
+    PopoverContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    useFeatureAnnouncement: () => ({ open: vi.fn() }),
+  };
+});
 
 vi.mock('@qoe/ui/reader', () => ({
   TextToSpeechPlayer: (props: Record<string, unknown>) => {
@@ -441,16 +447,22 @@ describe('DockedReaderToolbar', () => {
 });
 
 describe('ArticleReaderDrawer', () => {
-  it('rend au document son défilement d’origine à la fermeture', () => {
+  it('verrouille par une classe et ne touche jamais au style inline du document', () => {
+    // Un style inline préexistant doit survivre : le verrou n'est plus une
+    // valeur écrasée qu'il faudrait restaurer (F906).
     document.body.style.overflow = 'scroll';
 
     const { rerender } = render(
       <ArticleReaderDrawer isOpen article={ARTICLE} onClose={() => {}} />
     );
-    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.documentElement.classList.contains('qoe-scroll-locked')).toBe(true);
+    expect(document.body.style.overflow).toBe('scroll');
 
     rerender(<ArticleReaderDrawer isOpen={false} article={ARTICLE} onClose={() => {}} />);
+    expect(document.documentElement.classList.contains('qoe-scroll-locked')).toBe(false);
     expect(document.body.style.overflow).toBe('scroll');
+
+    document.body.style.overflow = '';
   });
 
   it('signe un média par son journaliste, même quand le compte média porte son nom (R132)', () => {

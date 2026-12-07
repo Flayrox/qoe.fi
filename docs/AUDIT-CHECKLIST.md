@@ -10876,17 +10876,23 @@ eslint                    → 0
 raccourci « nouvel onglet ». Deux arrêts de tabulation pour une seule destination, et un `div`
 cliquable de plus.
 
-**Décision.** Le lien du titre reste **le** lien de la carte et étire son `::after` sur toute la
-carte (`after:absolute after:inset-0`) : la couverture est cliquable sans lien imbriqué. Les
-contrôles internes (capsule, actions du pied) remontent en `relative z-raised` pour rester
-au-dessus. Le raccourci nouvel onglet devient décoratif (`aria-hidden`, `tabIndex={-1}`).
-Entrée est gérée explicitement (avec `preventDefault`) pour être testable sans double clic.
+**Décision.** La couverture porte un **lien transparent** (`data-article-cover-link`, `aria-hidden`,
+`tabIndex={-1}`) qui la recouvre : le clic souris tombe sur un vrai lien DOM, le clavier sur le
+lien du titre — un seul lien dans l'arbre d'accessibilité et un seul arrêt de tabulation. Les
+contrôles internes (capsule, actions du pied) restent en `relative z-raised` au-dessus. Le
+raccourci nouvel onglet est décoratif (`aria-hidden`, `tabIndex={-1}`). Entrée est gérée
+explicitement avec `preventDefault`, pour ne jamais doubler le clic natif du lien.
+
+Le choix d'un lien-overlay plutôt que d'un `::after` étiré est délibéré : un pseudo-élément
+n'est pas cliquable en jsdom, donc la preuve « une seule navigation » ne pouvait pas être écrite.
+Avec un vrai `<a>`, le test clique exactement ce que le navigateur clique.
 
 **Preuves exécutées le 2026-12-07.**
 
 ```
-article-card-link.test.tsx → 5/5 (un seul lien + href, couverture sans onClick,
-                             Entrée puis clic, bouton signet intact, raccourci hors tabulation)
+article-card-link.test.tsx → 7/7 (un seul lien tabbable ; clic couverture = 1 navigation ;
+                             Entrée = 1 ; clic lien = 1 ; signet = 0 ; Suivre = 0 ;
+                             2 raccourcis souris hors tabulation)
 pnpm --filter @qoe/ui test → vert
 pnpm ui:catalog --check    → 467 composants, à jour
 eslint                     → 0
@@ -10894,6 +10900,33 @@ eslint                     → 0
 
 **Non vérifié.** Aucun écran : le rendu est identique (mêmes éléments), la seule différence est
 la zone cliquable du `::after`.
+
+## F911 — consolidation : la suite core rattrape F906/F909 (2026-12-07)
+
+**Constat.** La suite `@qoe/core` n'avait pas été rejouée depuis F906/F909 : **20 échecs sur 4
+fichiers**, tous côté tests, aucun défaut de production.
+
+**Causes et correctifs.**
+
+- `vi.mock('@qoe/ui')` partiels : le nouveau `useBodyScrollLock` n'existait pas dans le mock, donc
+  le drawer levait au rendu. Les mocks n'importent plus le barrel (il chargerait les icônes, elles
+  aussi mockées) mais **le seul hook**, via le nouveau sous-chemin `@qoe/ui/hooks/use-body-scroll-lock`.
+- Assertions de scroll : elles observaient `document.body.style.overflow`. Elles vérifient
+  maintenant la classe `qoe-scroll-locked` **et** que le style inline préexistant (`scroll`) n'est
+  jamais écrasé — c'est la garantie apportée par F906.
+- 12 tests du composer cherchaient `role="textbox"` ; le champ est devenu `role="combobox"` avec
+  `aria-activedescendant`. Les helpers interrogent `combobox`.
+- `Pressable` manquait dans les mocks du composer : rendu neutre (`div`), la sémantique de la
+  primitive restant couverte dans `packages/ui`.
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+4 fichiers réparés (article-overlay-provider, article-reading-chain, ThoughtComposer,
+ThoughtComposer-hardening) → 4/4 fichiers, 0 échec
+pnpm --filter @qoe/core test → 75 fichiers verts, exit 0 (34,21 s)
+pnpm --filter @qoe/ui test   → 121 fichiers verts
+```
 
 ## Annexe — plan de vérification `verify:ci`
 
