@@ -242,7 +242,7 @@ export function ThoughtComposer({
     checkMentionTrigger,
     insertMention,
     clearMention,
-    moveSelection,
+    handleKeyDown: handleMentionKeyDown,
   } = useThoughtTypeahead({
     tagsList,
     postText,
@@ -594,27 +594,11 @@ export function ThoughtComposer({
             setIsComposerExpanded(true);
           }}
           onTextareaKeyDown={(e) => {
-            if (mentionSuggestions.length > 0) {
-              if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                moveSelection(1);
-                return;
-              }
-              if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                moveSelection(-1);
-                return;
-              }
-              if (e.key === 'Enter' || e.key === 'Tab') {
-                e.preventDefault();
-                insertMention(mentionSuggestions[mentionSelectedIndex]);
-                return;
-              }
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                clearMention();
-                return;
-              }
+            // Le champ garde le focus : la navigation se fait par
+            // `aria-activedescendant`, jamais en déplaçant le focus.
+            if (handleMentionKeyDown(e)) {
+              if (e.key === 'Escape') textareaRef.current?.focus();
+              return;
             }
 
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {

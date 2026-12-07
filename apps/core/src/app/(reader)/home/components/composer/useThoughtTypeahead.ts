@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { EMOJI_MAP, detectMentionTrigger, formatMentionInsertion } from './composer-text';
+import { mentionKeyAction } from './mention-keyboard';
 import type { MentionSuggestion } from './types';
 
 interface UseThoughtTypeaheadOptions {
@@ -112,10 +113,29 @@ export function useThoughtTypeahead({
     onInsertText(newText, newCursor);
   };
 
+  /**
+   * Applique le contrat clavier de la typeahead et dit si la touche a été
+   * consommée. La liste est ouverte tant qu'il y a des suggestions ; Échap la
+   * ferme sans quitter le champ, et le prochain caractère la rouvre.
+   */
+  const handleKeyDown = (event: { key: string; preventDefault: () => void }): boolean => {
+    const action = mentionKeyAction(event.key, mentionSuggestions.length);
+    if (!action) return false;
+    event.preventDefault();
+
+    if (action === 'next') moveSelection(1);
+    else if (action === 'previous') moveSelection(-1);
+    else if (action === 'select') insertMention(mentionSuggestions[mentionSelectedIndex]);
+    else clearMention();
+
+    return true;
+  };
+
   return {
     mentionSuggestions,
     mentionSelectedIndex,
     checkMentionTrigger,
+    handleKeyDown,
     insertMention,
     clearMention,
     moveSelection,

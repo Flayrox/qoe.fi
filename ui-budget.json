@@ -21,11 +21,11 @@
     "arbitraryTextSizes": 251,
     "paletteClasses": 70,
     "hardcodedZIndex": 63,
-    "clickableDivs": 13,
+    "clickableDivs": 12,
     "manualScrollLock": 0,
     "unusedPrimitives": 0,
     "baseUiImports": 0,
     "herouiImportsOutsideUi": 0
   },
-  "updatedAt": "2026-12-07T13:41:33.011Z"
+  "updatedAt": "2026-12-07T13:52:02.787Z"
 }

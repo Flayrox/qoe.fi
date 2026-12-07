@@ -13,6 +13,7 @@ import { QuotedArticleCard, type QuotedArticleData } from '@qoe/ui/social';
 import { QuotedThoughtCard } from '@/components/social/QuotedThoughtCard';
 import type { ThoughtData } from '@/components/social/ThoughtCard';
 import { MentionTypeahead } from './MentionTypeahead';
+import { mentionListId, mentionOptionId } from './mention-keyboard';
 import type { ComposerImage, DbUser, MentionSuggestion, ThreadNode } from './types';
 import { Textarea } from '@qoe/ui/input';
 
@@ -72,6 +73,8 @@ export function ThreadNodesList({
         const isLast = idx === threadNodes.length - 1;
         const displayText = isActive ? postText : node.text;
         const displayImages = isActive ? images : node.images;
+        const mentionList = mentionListId(node.id);
+        const mentionOpen = isActive && mentionSuggestions.length > 0;
 
         return (
           <div key={node.id} className="flex gap-3 items-start relative group">
@@ -88,6 +91,13 @@ export function ThreadNodesList({
                   <Textarea
                     size="auto"
                     ref={textareaRef}
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={mentionOpen}
+                    aria-controls={mentionOpen ? mentionList : undefined}
+                    aria-activedescendant={
+                      mentionOpen ? mentionOptionId(mentionList, mentionSelectedIndex) : undefined
+                    }
                     placeholder={
                       idx === 0 ? defaultPlaceholder : t`Ajouter une autre pensée à ce fil...`
                     }
@@ -106,6 +116,7 @@ export function ThreadNodesList({
                   />
 
                   <MentionTypeahead
+                    id={mentionList}
                     suggestions={mentionSuggestions}
                     selectedIndex={mentionSelectedIndex}
                     onSelect={onSelectMention}
