@@ -1431,7 +1431,7 @@ export function TextHighlighter({
 
               {/* Directional Caret (flèche vers le bas si le menu est au-dessus de la sélection) */}
               {!showNoteInput && placement.startsWith('top') && (
-                <div className="w-0 h-0 border-x-[6px] border-x-transparent border-t-[6px] border-t-popover/95 drop-shadow-[0_1px_1px_rgba(0,0,0,0.08)] mt-[-1px] z-10 pointer-events-none" />
+                <div className="w-0 h-0 border-x-[6px] border-x-transparent border-t-[6px] border-t-popover/95 drop-shadow-[0_1px_1px_rgba(0,0,0,0.08)] mt-[-1px] z-raised pointer-events-none" />
               )}
             </div>
           );

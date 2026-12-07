@@ -97,10 +97,10 @@ export function HeroBlock({
       >
         {/* Style 1 : Bannière Cinématique Panoramique */}
         {style === 'cinematic-banner' && effectiveShowCoverImage && effectiveHeaderImageUrl && (
-          <div className="absolute inset-0 w-full h-full -z-10 overflow-hidden">
+          <div className="absolute inset-0 w-full h-full -z-raised overflow-hidden">
             {showOverlay && (
               <div
-                className="absolute inset-0 z-10 bg-black/50 pointer-events-none"
+                className="absolute inset-0 z-raised bg-black/50 pointer-events-none"
                 style={{ opacity: overlayOpacity / 100 }}
               />
             )}
@@ -164,7 +164,7 @@ export function HeroBlock({
           </div>
         ) : (
           <div
-            className={`container mx-auto px-4 lg:px-8 flex flex-col ${alignClasses} ${heightClasses} relative z-20`}
+            className={`container mx-auto px-4 lg:px-8 flex flex-col ${alignClasses} ${heightClasses} relative z-sticky`}
           >
             {slots?.title ? (
               <NodeRenderer

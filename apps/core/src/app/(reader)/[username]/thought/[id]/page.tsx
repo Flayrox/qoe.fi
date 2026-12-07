@@ -98,7 +98,7 @@ export default async function ThoughtPage({ params }: ThoughtPageProps) {
 
   return (
     <ReaderPageLayout giantTitle="Pensée">
-      <main className="mt-64 sm:mt-72 bg-card/95 backdrop-blur-2xl text-card-foreground rounded-t-2xl border-t border-x border-border/40 shadow-2xl min-h-screen relative z-10 transition-all">
+      <main className="mt-64 sm:mt-72 bg-card/95 backdrop-blur-2xl text-card-foreground rounded-t-2xl border-t border-x border-border/40 shadow-2xl min-h-screen relative z-raised transition-all">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
           <ThoughtThreadView
             postId={postId}

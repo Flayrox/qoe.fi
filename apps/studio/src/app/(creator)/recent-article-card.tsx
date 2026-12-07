@@ -131,7 +131,7 @@ export function RecentArticleTile({
           )}
 
           {article.publisherType === 'MEDIA' && (
-            <div className="absolute bottom-2 left-2 z-10 drop-shadow-md">
+            <div className="absolute bottom-2 left-2 z-raised drop-shadow-md">
               <UserAvatar
                 user={{
                   name: article.publisherName,
@@ -184,7 +184,7 @@ export function RecentArticleTile({
         </div>
       </Link>
 
-      <div className="pointer-events-none absolute right-0 bottom-0 z-10 opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+      <div className="pointer-events-none absolute right-0 bottom-0 z-raised opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={t`Actions de l'article`}

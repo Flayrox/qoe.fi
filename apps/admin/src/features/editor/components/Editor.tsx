@@ -485,7 +485,7 @@ export function Editor({
         {/* Toolbar & Text Body */}
         <div className="flex flex-col bg-card border border-border rounded-xl shadow-lg overflow-hidden">
           {/* Formatting Toolbar */}
-          <div className="flex flex-wrap items-center gap-1 p-2 bg-muted/50 backdrop-blur-sm border-b border-border sticky top-0 z-10">
+          <div className="flex flex-wrap items-center gap-1 p-2 bg-muted/50 backdrop-blur-sm border-b border-border sticky top-0 z-raised">
             {/* Inline styles */}
             <ToolbarButton
               active={editor.isActive('bold')}

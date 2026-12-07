@@ -77,7 +77,7 @@ export function ExitInterstitialModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="exit-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 select-none animate-in fade-in duration-150"
+      className="fixed inset-0 z-modal flex items-center justify-center p-4 select-none animate-in fade-in duration-150"
     >
       {/* Voile flou en verre liquide sombre */}
       <div

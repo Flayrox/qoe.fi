@@ -172,7 +172,7 @@ export function ShareMenu({
       <PopoverContent
         align={align}
         side={side}
-        className="w-56 p-1.5 bg-popover/95 backdrop-blur-xl border border-border/40 shadow-2xl rounded-2xl font-sans z-50"
+        className="w-56 p-1.5 bg-popover/95 backdrop-blur-xl border border-border/40 shadow-2xl rounded-2xl font-sans z-modal"
         onClick={(e: React.MouseEvent) => e.stopPropagation()}
       >
         <Button

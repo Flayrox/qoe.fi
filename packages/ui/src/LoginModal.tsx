@@ -75,7 +75,7 @@ export function LoginModal({
               variant="ghost"
               shape="icon"
               size="sm"
-              className="absolute top-3 right-3 z-20 rounded-full bg-card shadow-sm"
+              className="absolute top-3 right-3 z-sticky rounded-full bg-card shadow-sm"
             />
           }
         >

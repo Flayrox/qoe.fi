@@ -518,7 +518,7 @@ export function ArticleEngagementBar({
 
         {/* Menu Popover de Republication (choix entre repost direct et citation) */}
         {isRepostOpen && (
-          <div className="absolute left-0 top-full mt-2 w-56 rounded-[4px] bg-card/95 backdrop-blur-xl border border-border/60 shadow-xl p-1.5 z-50 flex flex-col text-sm animate-in fade-in-0 zoom-in-95 font-sans">
+          <div className="absolute left-0 top-full mt-2 w-56 rounded-[4px] bg-card/95 backdrop-blur-xl border border-border/60 shadow-xl p-1.5 z-modal flex flex-col text-sm animate-in fade-in-0 zoom-in-95 font-sans">
             {/* 1. Republier directement */}
             <Button
               type="button"
@@ -593,7 +593,7 @@ export function ArticleEngagementBar({
 
       {/* Popover Menu Déroulant de Partage */}
       {isShareOpen && (
-        <div className="absolute right-0 top-full mt-2 w-56 rounded-[4px] bg-card/95 backdrop-blur-xl border border-border/60 shadow-xl p-1.5 z-50 flex flex-col text-sm animate-in fade-in-0 zoom-in-95">
+        <div className="absolute right-0 top-full mt-2 w-56 rounded-[4px] bg-card/95 backdrop-blur-xl border border-border/60 shadow-xl p-1.5 z-modal flex flex-col text-sm animate-in fade-in-0 zoom-in-95">
           {/* Copier le lien */}
           <Button
             type="button"

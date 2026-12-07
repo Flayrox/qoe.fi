@@ -145,7 +145,7 @@ export function InvertedCurveBanner({
       {isVisible && (
         <aside
           aria-label="Annonce de la plateforme"
-          className="fixed top-0 left-0 right-0 z-50 flex justify-center pointer-events-none select-none px-4"
+          className="fixed top-0 left-0 right-0 z-modal flex justify-center pointer-events-none select-none px-4"
         >
           <motion.div
             initial={{ y: -50, opacity: 0 }}

@@ -52,7 +52,7 @@ export const TrustedCreators = ({ config }: TrustedCreatorsProps) => {
     >
       {/* Glow decorations removed */}
 
-      <div className="max-w-6xl mx-auto relative z-10 space-y-24">
+      <div className="max-w-6xl mx-auto relative z-raised space-y-24">
         {/* Header Title */}
         <div className="text-center max-w-2xl mx-auto space-y-4">
           <span className="type-size-micro tracking-wider text-muted-foreground uppercase font-semibold block">
@@ -105,7 +105,7 @@ export const TrustedCreators = ({ config }: TrustedCreatorsProps) => {
             >
               {/* Subtle hover gradient shifts removed */}
 
-              <div className="relative z-10 space-y-6">
+              <div className="relative z-raised space-y-6">
                 {/* Profile Header */}
                 <div className="flex items-center gap-4">
                   <SafeAvatar
@@ -130,7 +130,7 @@ export const TrustedCreators = ({ config }: TrustedCreatorsProps) => {
               </div>
 
               {/* Creator stats */}
-              <div className="relative z-10 mt-8 pt-6 border-t border-border/40 flex justify-between text-xs font-medium">
+              <div className="relative z-raised mt-8 pt-6 border-t border-border/40 flex justify-between text-xs font-medium">
                 <div className="flex items-center gap-1.5 text-muted-foreground">
                   <Users className="w-3.5 h-3.5 text-primary" />
                   <span>{t`${creator.subscribers} abonnés`}</span>

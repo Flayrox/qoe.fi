@@ -1169,7 +1169,7 @@ export function ArticlesClient({
                         </span>
                       )}
                     </summary>
-                    <div className="absolute right-0 top-full mt-1 z-30 w-64 rounded-xl border border-border/40 bg-card p-3 shadow-xl space-y-3">
+                    <div className="absolute right-0 top-full mt-1 z-drawer w-64 rounded-xl border border-border/40 bg-card p-3 shadow-xl space-y-3">
                       <Select
                         label={t`Catégorie`}
                         hideLabel
@@ -1239,7 +1239,7 @@ export function ArticlesClient({
                       <Rows3 className="w-3.5 h-3.5" />
                       <span>{t`Affichage`}</span>
                     </summary>
-                    <div className="absolute right-0 top-full mt-1 z-30 w-64 rounded-xl border border-border/40 bg-card p-3 shadow-xl space-y-3">
+                    <div className="absolute right-0 top-full mt-1 z-drawer w-64 rounded-xl border border-border/40 bg-card p-3 shadow-xl space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="type-size-xs font-semibold text-foreground">
                           {t`Densité`}
@@ -1334,7 +1334,7 @@ export function ArticlesClient({
             </div>
 
             {/* Sélection & actions groupées */}
-            <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-border/40 bg-background/95 px-1 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+            <div className="sticky top-0 z-sticky flex flex-wrap items-center justify-between gap-3 border-b border-border/40 bg-background/95 px-1 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
               <Checkbox
                 size="sm"
                 isSelected={
@@ -1669,7 +1669,7 @@ export function ArticlesClient({
                                       </Button>
                                     </Tooltip>
                                     {movingCatId === root.id && (
-                                      <div className="absolute right-0 top-full z-40 mt-1 w-52 space-y-0.5 rounded-xl border border-border/60 bg-card p-1.5 text-xs shadow-xl">
+                                      <div className="absolute right-0 top-full z-overlay mt-1 w-52 space-y-0.5 rounded-xl border border-border/60 bg-card p-1.5 text-xs shadow-xl">
                                         <p className="px-2 py-1 type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
                                           {t`Déplacer sous...`}
                                         </p>
@@ -1801,7 +1801,7 @@ export function ArticlesClient({
                                         </Button>
                                       </Tooltip>
                                       {movingCatId === sub.id && (
-                                        <div className="absolute right-0 top-full z-40 mt-1 w-52 space-y-0.5 rounded-xl border border-border/60 bg-card p-1.5 text-xs shadow-xl">
+                                        <div className="absolute right-0 top-full z-overlay mt-1 w-52 space-y-0.5 rounded-xl border border-border/60 bg-card p-1.5 text-xs shadow-xl">
                                           <p className="px-2 py-1 type-size-micro font-semibold uppercase tracking-wider text-muted-foreground">
                                             {t`Déplacer vers...`}
                                           </p>

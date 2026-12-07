@@ -118,7 +118,7 @@ export function LeadStoryBlock({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
 
                 {/* Badge éditorial supérieur */}
-                <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
+                <div className="absolute top-4 left-4 z-raised flex items-center gap-2">
                   {badgeText && (
                     <span
                       className="px-2.5 py-1 rounded-md type-size-xs font-semibold text-primary-foreground"
@@ -159,7 +159,7 @@ export function LeadStoryBlock({
                 </div>
 
                 {/* Titre & extrait superposés sur grands écrans */}
-                <div className="absolute bottom-0 inset-x-0 p-6 md:p-10 text-white z-10">
+                <div className="absolute bottom-0 inset-x-0 p-6 md:p-10 text-white z-raised">
                   <div className="flex items-center gap-4 text-xs md:text-sm text-white/80 mb-3 font-medium">
                     {showDate && (
                       <span className="flex items-center gap-1.5">

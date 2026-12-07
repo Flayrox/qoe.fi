@@ -51,7 +51,7 @@ export const ProgressiveBlur = React.forwardRef<HTMLDivElement, ProgressiveBlurP
         ref={ref}
         aria-hidden="true"
         className={cn(
-          'pointer-events-none absolute z-20 overflow-hidden select-none',
+          'pointer-events-none absolute z-sticky overflow-hidden select-none',
           direction === 'top' && 'top-0 left-0 right-0 h-32',
           direction === 'bottom' && 'bottom-0 left-0 right-0 h-32',
           direction === 'left' && 'top-0 bottom-0 left-0 w-32',

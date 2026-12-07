@@ -95,7 +95,7 @@ export function FloatingAudioPlayer() {
   return (
     <aside
       aria-label={t`Lecteur audio`}
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-[94%] sm:w-auto min-w-[340px] max-w-xl bg-popover/95 text-popover-foreground backdrop-blur-2xl border border-border/60 shadow-2xl rounded-2xl p-3 flex flex-col gap-2 font-sans animate-in fade-in-0 slide-in-from-bottom-4 duration-200"
+      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-modal w-[94%] sm:w-auto min-w-[340px] max-w-xl bg-popover/95 text-popover-foreground backdrop-blur-2xl border border-border/60 shadow-2xl rounded-2xl p-3 flex flex-col gap-2 font-sans animate-in fade-in-0 slide-in-from-bottom-4 duration-200"
     >
       {/* Puce flottante : Reprendre le suivi automatique si l'utilisateur a scrollé ailleurs */}
       {userScrolledAway && (

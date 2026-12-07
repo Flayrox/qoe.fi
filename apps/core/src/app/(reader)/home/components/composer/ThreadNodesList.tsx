@@ -156,7 +156,7 @@ export function ThreadNodesList({
                       size="auto"
                       variant="ghost"
                       onClick={onClearQuotedThought}
-                      className="gap-1.5 absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer justify-normal inline-block"
+                      className="gap-1.5 absolute top-2 right-2 z-sticky p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer justify-normal inline-block"
                       aria-label={t`Retirer la citation`}
                     >
                       <X className="w-3.5! h-3.5!" />
@@ -173,7 +173,7 @@ export function ThreadNodesList({
                       size="auto"
                       variant="ghost"
                       onClick={onClearQuotedArticle}
-                      className="gap-1.5 absolute top-2 right-2 z-20 p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer shadow-md justify-normal inline-block"
+                      className="gap-1.5 absolute top-2 right-2 z-sticky p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer shadow-md justify-normal inline-block"
                       aria-label={t`Retirer la citation`}
                     >
                       <X className="w-3.5! h-3.5!" />

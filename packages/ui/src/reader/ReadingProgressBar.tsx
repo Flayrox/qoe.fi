@@ -50,7 +50,7 @@ export function ReadingProgressBar({ containerId, className = '' }: ReadingProgr
 
   return (
     <div
-      className={`fixed top-0 left-0 right-0 z-50 h-[2.5px] bg-transparent pointer-events-none ${className}`}
+      className={`fixed top-0 left-0 right-0 z-modal h-[2.5px] bg-transparent pointer-events-none ${className}`}
     >
       <div
         className="h-full transition-all duration-150 ease-out"

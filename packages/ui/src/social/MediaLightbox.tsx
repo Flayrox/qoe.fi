@@ -79,12 +79,12 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-2xl font-sans select-none"
+        className="fixed inset-0 z-modal flex items-center justify-center bg-black/90 backdrop-blur-2xl font-sans select-none"
         onClick={onClose}
       >
         {/* Top Controls Bar */}
         <div
-          className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between z-10 bg-gradient-to-b from-black/80 to-transparent"
+          className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between z-raised bg-gradient-to-b from-black/80 to-transparent"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="text-white/80 text-xs font-medium px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md">
@@ -154,7 +154,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
             }}
             style={{ width: 48, height: 48 }}
             iconSize="xl"
-            className="absolute left-4 z-10 rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
+            className="absolute left-4 z-raised rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
             title={t`Image précédente (Flèche gauche)`}
           >
             <ChevronLeft />
@@ -204,7 +204,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
             }}
             style={{ width: 48, height: 48 }}
             iconSize="xl"
-            className="absolute right-4 z-10 rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
+            className="absolute right-4 z-raised rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
             title={t`Image suivante (Flèche droite)`}
           >
             <ChevronRight />
@@ -214,7 +214,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
         {/* Thumbnail Dots Bar */}
         {images.length > 1 && (
           <div
-            className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-2 p-2 z-10"
+            className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-2 p-2 z-raised"
             onClick={(e) => e.stopPropagation()}
           >
             {images.map((_, idx) => (

@@ -439,7 +439,7 @@ export function ProfileHoverCard({
         onClick={(event: React.MouseEvent) => event.stopPropagation()}
         align={align}
         sideOffset={sideOffset}
-        className="w-80 p-0 overflow-hidden rounded-2xl bg-popover/95 backdrop-blur-xl border border-border/50 shadow-2xl z-50 font-sans select-none"
+        className="w-80 p-0 overflow-hidden rounded-2xl bg-popover/95 backdrop-blur-xl border border-border/50 shadow-2xl z-modal font-sans select-none"
       >
         {/* ── BANNER (Optimisé, 0 Ko si fallback gradient) ── */}
         <div className="h-20 w-full relative bg-muted overflow-hidden">
@@ -454,7 +454,7 @@ export function ProfileHoverCard({
         </div>
 
         {/* ── AVATAR & BOUTON FOLLOW ── */}
-        <div className="px-4 -mt-7 flex items-end justify-between relative z-10">
+        <div className="px-4 -mt-7 flex items-end justify-between relative z-raised">
           <SafeAvatar
             src={avatarUrl}
             name={name}

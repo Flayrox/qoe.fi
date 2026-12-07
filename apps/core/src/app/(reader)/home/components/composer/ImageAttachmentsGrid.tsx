@@ -51,7 +51,7 @@ export function ImageAttachmentsGrid({
               sizes="(max-width: 768px) 100vw, 640px"
             />
 
-            <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-2.5 z-10">
+            <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-2.5 z-raised">
               <div className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-1">
                   {idx > 0 && (

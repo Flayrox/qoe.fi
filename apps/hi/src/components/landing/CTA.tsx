@@ -50,7 +50,7 @@ export const CTA = ({ config }: CTAProps) => {
         }}
       />
 
-      <div className="relative z-10 max-w-2xl mx-auto">
+      <div className="relative z-raised max-w-2xl mx-auto">
         {/* Eyebrow */}
         <motion.p
           initial={{ opacity: 0 }}

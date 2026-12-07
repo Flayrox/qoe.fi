@@ -17,7 +17,7 @@ export function RealtimeFeedPill({ unreadCount, onFlush }: RealtimeFeedPillProps
   // compteur tombe à zéro, donc l'enveloppe ne pouvait jamais jouer la sortie
   // (code mort). L'entrée reste animée par `initial`/`animate`.
   return (
-    <div className="sticky top-20 z-40 flex justify-center w-full pointer-events-none mb-4">
+    <div className="sticky top-20 z-overlay flex justify-center w-full pointer-events-none mb-4">
       <motion.button
         initial={{ opacity: 0, y: -20, scale: 0.9 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}

@@ -168,7 +168,7 @@ export function RolesMatrixSimulator({ roles, capabilities }: RolesMatrixSimulat
       <div className="overflow-x-auto rounded border border-border bg-card">
         <Table aria-label="Matrice des rôles" size="xs" data-testid="access-roles-matrix">
           <TableHeader>
-            <TableColumn isRowHeader className="sticky left-0 bg-muted/30 z-10 w-72">
+            <TableColumn isRowHeader className="sticky left-0 bg-muted/30 z-raised w-72">
               Capacité & verbe ({filteredCapabilities.length})
             </TableColumn>
             {roles.map((role) => (
@@ -186,7 +186,7 @@ export function RolesMatrixSimulator({ roles, capabilities }: RolesMatrixSimulat
                   id={capability.key}
                   className={isSelected ? 'bg-primary/5' : undefined}
                 >
-                  <TableCell className="sticky left-0 bg-background z-10">
+                  <TableCell className="sticky left-0 bg-background z-raised">
                     <div
                       role="button"
                       tabIndex={0}

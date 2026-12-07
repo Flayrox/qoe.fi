@@ -508,13 +508,13 @@ function PlateauPreview({
           </div>
 
           {/* Contenu plateau */}
-          <div className="relative z-20 h-full">
+          <div className="relative z-sticky h-full">
             {/* Mac chrome bar */}
             <motion.div style={{ opacity: chromeOpacity }} className="absolute inset-0">
               <motion.div
                 animate={{ opacity: showChrome ? 1 : 0, y: showChrome ? 0 : -6 }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="absolute -top-9 left-3 z-30 flex items-center gap-1.5 pointer-events-auto group"
+                className="absolute -top-9 left-3 z-drawer flex items-center gap-1.5 pointer-events-auto group"
               >
                 <MacDot
                   bg="#EE4B2B"
@@ -698,8 +698,8 @@ function PlateauPreview({
                       </Link>
                     </div>
                     <div className="relative flex-1 overflow-hidden">
-                      <div className="absolute top-0 inset-x-0 h-6 bg-gradient-to-b from-white to-transparent z-10 pointer-events-none" />
-                      <div className="absolute bottom-0 inset-x-0 h-12 bg-gradient-to-t from-white to-transparent z-10 pointer-events-none" />
+                      <div className="absolute top-0 inset-x-0 h-6 bg-gradient-to-b from-white to-transparent z-raised pointer-events-none" />
+                      <div className="absolute bottom-0 inset-x-0 h-12 bg-gradient-to-t from-white to-transparent z-raised pointer-events-none" />
                       <div className="absolute inset-0 px-5 py-4 overflow-hidden">
                         <ReaderScroll active={active === 'reader'} items={readerItems} />
                       </div>
@@ -880,7 +880,7 @@ export const Hero = ({ config }: HeroProps) => {
                 Iris circulaire + dérive parallaxe pilotés par le scroll. */}
             <motion.div
               aria-hidden
-              className="absolute top-0 h-[112vh] inset-x-0 z-0 pointer-events-none select-none overflow-hidden will-change-transform"
+              className="absolute top-0 h-[112vh] inset-x-0 z-base pointer-events-none select-none overflow-hidden will-change-transform"
               style={{ y: bgY, maskImage: bgMask, WebkitMaskImage: bgMask }}
             >
               <Image
@@ -899,7 +899,7 @@ export const Hero = ({ config }: HeroProps) => {
               <AnimatePresence>
                 <motion.div
                   key="plateau"
-                  className="relative z-10 w-full flex items-center justify-center will-change-transform"
+                  className="relative z-raised w-full flex items-center justify-center will-change-transform"
                   style={{ opacity: boxOpacity, y: riseY }}
                   exit={
                     genieTargetRef.current
@@ -937,7 +937,7 @@ export const Hero = ({ config }: HeroProps) => {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 4 }}
                     transition={{ duration: 0.2 }}
-                    className="relative z-10 absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 type-size-micro text-muted-foreground select-none pointer-events-none"
+                    className="relative z-raised absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 type-size-micro text-muted-foreground select-none pointer-events-none"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-[#EE4B2B]" />
                     {t`Cliquez × pour découvrir les publications`}

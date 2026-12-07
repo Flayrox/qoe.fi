@@ -90,7 +90,7 @@ export function UserAvatar({
       />
 
       {showBadge && isCertified && (
-        <div className="absolute -bottom-0.5 -right-0.5 z-10">
+        <div className="absolute -bottom-0.5 -right-0.5 z-raised">
           <CertifiedBadge size={badgeSize} />
         </div>
       )}

@@ -107,7 +107,7 @@ function ActionList({
           move(-1);
         }
       }}
-      className="fixed z-50 rounded-md border border-border bg-popover p-1 shadow-lg"
+      className="fixed z-modal rounded-md border border-border bg-popover p-1 shadow-lg"
     >
       {items.map((item) => (
         <Button

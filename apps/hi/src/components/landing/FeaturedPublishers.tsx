@@ -124,7 +124,7 @@ function WordLane({
 function CenterFadeMask() {
   return (
     <div
-      className="absolute inset-0 pointer-events-none z-10"
+      className="absolute inset-0 pointer-events-none z-raised"
       style={{
         background: 'radial-gradient(ellipse 55% 60% at 50% 50%, #F97316 60%, transparent 100%)',
       }}
@@ -249,7 +249,7 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
       )}
 
       {/* ── Content (above background) ─── */}
-      <div className="relative z-20 max-w-3xl mx-auto">
+      <div className="relative z-sticky max-w-3xl mx-auto">
         {/* Header */}
         <div className="mb-12">
           <motion.p

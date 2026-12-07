@@ -77,7 +77,7 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
     <section className="py-32 px-6 bg-background relative overflow-hidden" id="formats">
       {/* Decorative halos removed */}
 
-      <div className="max-w-6xl mx-auto relative z-10 space-y-20">
+      <div className="max-w-6xl mx-auto relative z-raised space-y-20">
         {/* Title block */}
         <div className="text-center space-y-4">
           <span className="type-size-micro tracking-wider text-muted-foreground uppercase font-semibold block">

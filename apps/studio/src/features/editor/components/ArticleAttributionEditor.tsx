@@ -333,7 +333,7 @@ export function ArticleAttributionEditor({
           />
         </InputGroup>
         {results.length > 0 && (
-          <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-panel border border-border/50 bg-card p-1 shadow-xl">
+          <div className="absolute inset-x-0 top-full z-drawer mt-1 overflow-hidden rounded-panel border border-border/50 bg-card p-1 shadow-xl">
             {results.map((person) => (
               <Button
                 key={person.userId}

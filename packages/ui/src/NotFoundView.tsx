@@ -114,7 +114,7 @@ export function NotFoundView({ locale: propLocale }: NotFoundViewProps) {
         }
       `}</style>
 
-      <div className="w-full max-w-md flex flex-col items-center text-center gap-8 relative z-10">
+      <div className="w-full max-w-md flex flex-col items-center text-center gap-8 relative z-raised">
         {/* 🎨 Animation SVG construite en harmonie géométrique avec le logo Qoefi */}
         <div className="w-full max-w-xs sm:max-w-sm aspect-[520/200] relative">
           <svg

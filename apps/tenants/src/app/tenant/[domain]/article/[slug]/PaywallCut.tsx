@@ -232,7 +232,7 @@ export function PaywallOverlay({
 
       <section
         aria-labelledby="paywall-heading"
-        className={`not-prose relative z-10 mx-auto max-w-2xl overflow-hidden ${
+        className={`not-prose relative z-raised mx-auto max-w-2xl overflow-hidden ${
           isBrutalist
             ? 'border-4 border-foreground bg-background shadow-[10px_10px_0px_0px_rgba(0,0,0,1)]'
             : 'rounded-2xl border border-border/70 bg-card shadow-[0_24px_60px_-20px_rgba(0,0,0,0.25)]'

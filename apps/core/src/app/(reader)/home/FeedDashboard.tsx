@@ -790,7 +790,7 @@ export function FeedDashboard({
           borderTopRightRadius: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
         }}
         className={cn(
-          'w-full mx-auto bg-card text-card-foreground shadow-sm relative z-10 border-t border-x transition-colors duration-300',
+          'w-full mx-auto bg-card text-card-foreground shadow-sm relative z-raised border-t border-x transition-colors duration-300',
           isFullyCovered ? 'border-transparent' : 'border-border/40'
         )}
       >
@@ -804,7 +804,7 @@ export function FeedDashboard({
             borderTopLeftRadius: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
             borderTopRightRadius: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
           }}
-          className="sticky top-0 z-20 bg-card border-b border-border/40 px-4 sm:px-6 py-3"
+          className="sticky top-0 z-sticky bg-card border-b border-border/40 px-4 sm:px-6 py-3"
         >
           <div className="max-w-2xl mx-auto flex items-center justify-between">
             <FeedTabsHeader

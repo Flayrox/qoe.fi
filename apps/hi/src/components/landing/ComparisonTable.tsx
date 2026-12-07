@@ -76,7 +76,7 @@ export const ComparisonTable = ({ config }: ComparisonTableProps) => {
 
   return (
     <section className="py-32 px-6 bg-background relative overflow-hidden" id="comparison">
-      <div className="max-w-6xl mx-auto relative z-10">
+      <div className="max-w-6xl mx-auto relative z-raised">
         {/* Title Block */}
         <div className="mb-20 text-center">
           <motion.span

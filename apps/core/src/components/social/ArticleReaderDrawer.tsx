@@ -137,12 +137,12 @@ function ArticleReaderDrawerContent({
       {isOpen && (
         <div
           data-testid="article-drawer"
-          className="fixed top-[6px] bottom-0 md:bottom-[6px] left-0 md:left-[262px] right-0 md:right-[6px] z-50 flex flex-col pointer-events-auto select-text"
+          className="fixed top-[6px] bottom-0 md:bottom-[6px] left-0 md:left-[262px] right-0 md:right-[6px] z-modal flex flex-col pointer-events-auto select-text"
         >
           {/* Backdrop Click Area (No darkening overlay, strictly bounded to right stage, sidebar remains 100% uncovered) */}
           <div
             onClick={onClose}
-            className="fixed top-0 bottom-0 left-0 md:left-[262px] right-0 cursor-pointer -z-10"
+            className="fixed top-0 bottom-0 left-0 md:left-[262px] right-0 cursor-pointer -z-raised"
           />
 
           {/* Reader Panel aligned with sidebar */}
@@ -156,13 +156,13 @@ function ArticleReaderDrawerContent({
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            className="relative z-10 w-full h-full flex flex-col bg-background text-foreground border border-border/40 rounded-t-3xl md:rounded-[18px] shadow-2xl overflow-hidden font-sans outline-none"
+            className="relative z-raised w-full h-full flex flex-col bg-background text-foreground border border-border/40 rounded-t-3xl md:rounded-[18px] shadow-2xl overflow-hidden font-sans outline-none"
           >
             {/* 1. Zenithal Progressive Blur & Theme Gradient Fade */}
-            <ProgressiveBlur direction="top" className="h-32 z-20" />
+            <ProgressiveBlur direction="top" className="h-32 z-sticky" />
 
             {/* 2. Floating Header Controls (Drag Handle + Dynamic Title on Scroll + Circular Buttons) */}
-            <div className="absolute top-0 left-0 right-0 z-30 pointer-events-none flex flex-col">
+            <div className="absolute top-0 left-0 right-0 z-drawer pointer-events-none flex flex-col">
               {/* Drag Handle */}
               <div className="w-full pt-2.5 pb-1 flex items-center justify-center shrink-0">
                 <div className="w-10 h-1 rounded-full bg-foreground/25 hover:bg-foreground/45 transition-colors cursor-grab pointer-events-auto" />

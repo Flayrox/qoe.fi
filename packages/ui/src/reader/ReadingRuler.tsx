@@ -22,7 +22,7 @@ export function ReadingRuler() {
 
   return (
     <div
-      className="fixed inset-0 pointer-events-none z-30 transition-opacity duration-200"
+      className="fixed inset-0 pointer-events-none z-drawer transition-opacity duration-200"
       aria-hidden="true"
     >
       {/* Top overlay shadow */}

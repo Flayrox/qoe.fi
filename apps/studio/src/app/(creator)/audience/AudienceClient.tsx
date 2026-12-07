@@ -279,7 +279,7 @@ export function AudienceClient({ initialSubscribers, unavailable = false }: Audi
 
       {/* ─── Bulk Action Floating Bar ────────────────────────────── */}
       {hasSelection && (
-        <div className="sticky top-4 z-20 flex items-center justify-between gap-4 rounded-xl border border-border/50 bg-popover/95 px-4 py-3 shadow-lg backdrop-blur">
+        <div className="sticky top-4 z-sticky flex items-center justify-between gap-4 rounded-xl border border-border/50 bg-popover/95 px-4 py-3 shadow-lg backdrop-blur">
           <div className="flex items-center gap-2">
             <CheckSquare className="h-4 w-4 text-primary" />
             <span className="text-sm font-medium text-foreground">

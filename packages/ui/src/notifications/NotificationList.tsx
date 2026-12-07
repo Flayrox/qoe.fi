@@ -107,7 +107,7 @@ export function NotificationList({ onFollowRequestDecision }: NotificationListPr
   return (
     <div className="w-full">
       {/* Barre d'onglets & Actions */}
-      <div className="sticky top-0 z-10 flex items-center justify-between px-4 bg-background/80 backdrop-blur-md border-b border-border">
+      <div className="sticky top-0 z-raised flex items-center justify-between px-4 bg-background/80 backdrop-blur-md border-b border-border">
         {/* F137 — un filtre est un onglet : `role="tab"` + `aria-selected`
             disent à l'assistance technique lequel est actif, ce que cinq
             boutons muets ne pouvaient pas faire. */}

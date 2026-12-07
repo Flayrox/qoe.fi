@@ -604,7 +604,7 @@ export function ArticleStreamBlock({
                               e.stopPropagation();
                               if (context.mode === 'editable') e.preventDefault();
                             }}
-                            className="relative z-10 font-semibold text-foreground hover:underline"
+                            className="relative z-raised font-semibold text-foreground hover:underline"
                           >
                             {article.category.name}
                           </Link>
@@ -701,7 +701,7 @@ export function ArticleStreamBlock({
                                 e.stopPropagation();
                                 if (context.mode === 'editable') e.preventDefault();
                               }}
-                              className="relative z-10 font-semibold text-foreground hover:underline"
+                              className="relative z-raised font-semibold text-foreground hover:underline"
                             >
                               {article.category.name}
                             </Link>

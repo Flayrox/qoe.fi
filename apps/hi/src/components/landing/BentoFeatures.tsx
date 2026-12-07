@@ -83,7 +83,7 @@ export const BentoFeatures = ({ config }: BentoFeaturesProps) => {
               whileHover={{ y: -5 }}
               className={`group relative overflow-hidden rounded-[2.5rem] p-8 md:p-12 bg-card/60 backdrop-blur-2xl border border-border/40 hover:border-primary/40 transition-all duration-500 shadow-sm ${feature.size}`}
             >
-              <div className="relative z-10 flex flex-col h-full">
+              <div className="relative z-raised flex flex-col h-full">
                 <div className="w-12 h-12 rounded-2xl bg-muted border border-border/40 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-all duration-500">
                   <feature.icon className="w-6 h-6" />
                 </div>

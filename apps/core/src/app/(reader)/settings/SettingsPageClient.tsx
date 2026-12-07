@@ -1267,7 +1267,7 @@ export default function AccountSettingsPage({
 
         <nav
           aria-label={t`Navigation rapide des réglages`}
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-2 py-2 backdrop-blur md:hidden"
+          className="fixed inset-x-0 bottom-0 z-overlay border-t border-border bg-card/95 px-2 py-2 backdrop-blur md:hidden"
         >
           <div className="mx-auto flex max-w-2xl items-center justify-around gap-1">
             {sections.map((section) => {

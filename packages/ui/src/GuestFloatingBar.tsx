@@ -51,7 +51,7 @@ export function GuestFloatingBar({ onOpenAuth, labels }: GuestFloatingBarProps) 
       transition={
         reduceMotion ? { duration: 0 } : { delay: 0.3, duration: 0.5, ease: [0.16, 1, 0.3, 1] }
       }
-      className="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-panel border border-border/80 bg-card/90 p-2 shadow-xl backdrop-blur-md select-none sm:max-w-md"
+      className="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-overlay flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-panel border border-border/80 bg-card/90 p-2 shadow-xl backdrop-blur-md select-none sm:max-w-md"
     >
       <Button
         variant="ghost"

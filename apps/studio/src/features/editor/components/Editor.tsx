@@ -2451,7 +2451,7 @@ export function Editor({
       )}
 
       {annotationNotice.message && (
-        <div className="fixed bottom-6 right-6 z-50 bg-highlight text-highlight-foreground font-bold text-xs px-4 py-2.5 rounded-xl shadow-xl animate-in fade-in-50 slide-in-from-bottom-2 duration-200">
+        <div className="fixed bottom-6 right-6 z-modal bg-highlight text-highlight-foreground font-bold text-xs px-4 py-2.5 rounded-xl shadow-xl animate-in fade-in-50 slide-in-from-bottom-2 duration-200">
           {annotationNotice.message}
         </div>
       )}

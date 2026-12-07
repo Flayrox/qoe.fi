@@ -247,7 +247,7 @@ export function EntityActionMenu({
       <PopoverContent
         align="end"
         className={cn(
-          'w-56 p-1.5 space-y-0.5 bg-popover border border-border/40 rounded-xl shadow-lg z-50 font-sans',
+          'w-56 p-1.5 space-y-0.5 bg-popover border border-border/40 rounded-xl shadow-lg z-modal font-sans',
           className
         )}
       >

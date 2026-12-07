@@ -490,7 +490,7 @@ export function LibraryClient({
 
           {/* Champ de recherche compact */}
           <div className="relative w-full sm:w-56">
-            <Search className="w-3.5 h-3.5 text-muted-foreground/70 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+            <Search className="w-3.5 h-3.5 text-muted-foreground/70 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none z-raised" />
             <Input
               type="text"
               size="sm"

@@ -142,7 +142,7 @@ export function BlockWrapper<TProps extends object = object>({
     >
       {/* Badge Flottant d'Identification & Actions */}
       <div
-        className={`absolute top-2 left-4 z-40 flex items-center gap-2 pointer-events-auto transition-all ${
+        className={`absolute top-2 left-4 z-overlay flex items-center gap-2 pointer-events-auto transition-all ${
           isSelected
             ? 'opacity-100 translate-y-0'
             : 'opacity-0 -translate-y-1 group-hover/block:opacity-100 group-hover/block:translate-y-0'

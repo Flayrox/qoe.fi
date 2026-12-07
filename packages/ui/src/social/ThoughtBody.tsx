@@ -90,7 +90,7 @@ export function ThoughtBody({
       </div>
 
       {hasWarning && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-card/80 backdrop-blur-md transition-all duration-300 p-4 rounded-xl border border-border/40 z-20">
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-card/80 backdrop-blur-md transition-all duration-300 p-4 rounded-xl border border-border/40 z-sticky">
           <span className="type-size-micro uppercase tracking-wider text-highlight mb-1.5 font-bold">
             Avertissement de contenu
           </span>
@@ -183,7 +183,7 @@ function ImageGrid({
                   e.stopPropagation();
                   setActiveAlt(activeAlt === item.altText ? null : item.altText);
                 }}
-                className="absolute bottom-2 left-2 z-10 rounded border border-background/20 bg-foreground/80 px-1.5 py-0.5 type-size-micro font-bold text-background backdrop-blur-xs hover:bg-foreground hover:text-background"
+                className="absolute bottom-2 left-2 z-raised rounded border border-background/20 bg-foreground/80 px-1.5 py-0.5 type-size-micro font-bold text-background backdrop-blur-xs hover:bg-foreground hover:text-background"
               >
                 ALT
               </Button>

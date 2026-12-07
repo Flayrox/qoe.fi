@@ -156,7 +156,7 @@ export function NavbarBlock({
                     </Button>
 
                     {/* Menu Déroulant Enfant */}
-                    <div className="absolute top-full left-0 pt-1.5 opacity-0 translate-y-2 pointer-events-none group-hover/menu:opacity-100 group-hover/menu:translate-y-0 group-hover/menu:pointer-events-auto transition-all duration-200 z-50 min-w-[200px]">
+                    <div className="absolute top-full left-0 pt-1.5 opacity-0 translate-y-2 pointer-events-none group-hover/menu:opacity-100 group-hover/menu:translate-y-0 group-hover/menu:pointer-events-auto transition-all duration-200 z-modal min-w-[200px]">
                       <div className="bg-popover border border-border rounded-lg shadow-md p-1.5">
                         {item.children?.map((child) => {
                           const isMail = child.isMail || child.url?.startsWith('mailto:');

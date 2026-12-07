@@ -20,12 +20,12 @@
     "importantUtilities": 822,
     "arbitraryTextSizes": 251,
     "paletteClasses": 292,
-    "hardcodedZIndex": 203,
+    "hardcodedZIndex": 63,
     "clickableDivs": 33,
     "manualScrollLock": 9,
     "unusedPrimitives": 0,
     "baseUiImports": 0,
     "herouiImportsOutsideUi": 0
   },
-  "updatedAt": "2026-12-07T13:02:15.248Z"
+  "updatedAt": "2026-12-07T13:16:56.957Z"
 }

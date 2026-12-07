@@ -261,6 +261,19 @@
      exceptions nommées, pas un pas de plus dans l'échelle. */
   --text-micro: 10px;
 
+  /* Échelle de couches — une seule source pour l'ordre d'empilement.
+     Les valeurs reprennent exactement celles que les écrans écrivaient à la
+     main (10 / 20 / 30 / 40 / 50), pour que le remplacement d'un `z-*`
+     littéral ne change pas un pixel. `toast` est au-dessus de `modal` :
+     une notification doit rester visible au-dessus d'un dialogue. */
+  --layer-base: 0;
+  --layer-raised: 10;
+  --layer-sticky: 20;
+  --layer-drawer: 30;
+  --layer-overlay: 40;
+  --layer-modal: 50;
+  --layer-toast: 60;
+
   /* Easings */
   --spring-snappy: cubic-bezier(0.16, 1, 0.3, 1);
   --spring-gentle: cubic-bezier(0.4, 0, 0.2, 1);

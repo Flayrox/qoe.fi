@@ -102,7 +102,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           <div className="absolute -right-16 -top-16 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
 
           {/* Rangée supérieure de la carte */}
-          <div className="flex items-start justify-between relative z-10">
+          <div className="flex items-start justify-between relative z-raised">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-primary/15 flex items-center justify-center text-primary font-bold text-xs">
                 Q
@@ -124,7 +124,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           </div>
 
           {/* Solde central & Titulaire */}
-          <div className="my-6 relative z-10">
+          <div className="my-6 relative z-raised">
             <span className="text-xs font-medium text-muted-foreground block">
               {t`Solde disponible`}
             </span>
@@ -137,7 +137,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           </div>
 
           {/* Rangée inférieure : Titulaire & badge */}
-          <div className="flex items-center justify-between pt-4 border-t border-border/40 relative z-10 text-xs">
+          <div className="flex items-center justify-between pt-4 border-t border-border/40 relative z-raised text-xs">
             <div className="min-w-0">
               <span className="type-size-micro text-muted-foreground block font-medium">
                 {t`Titulaire`}

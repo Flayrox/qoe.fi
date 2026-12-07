@@ -77,7 +77,7 @@ export function MinimalSidebarDrawer({
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-background/60 backdrop-blur-xs transition-opacity duration-200"
+          className="fixed inset-0 z-overlay bg-background/60 backdrop-blur-xs transition-opacity duration-200"
           aria-hidden="true"
         />
       )}
@@ -85,7 +85,7 @@ export function MinimalSidebarDrawer({
       {/* Panneau latéral coulissant */}
       <aside
         className={cn(
-          'fixed top-0 left-0 bottom-0 z-50 w-full sm:w-[380px] bg-background/95 backdrop-blur-xl border-r border-border/50 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.23,0.88,0.26,0.92)] flex flex-col justify-between overflow-y-auto select-none',
+          'fixed top-0 left-0 bottom-0 z-modal w-full sm:w-[380px] bg-background/95 backdrop-blur-xl border-r border-border/50 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.23,0.88,0.26,0.92)] flex flex-col justify-between overflow-y-auto select-none',
           isOpen ? 'translate-x-0' : '-translate-x-full',
           className
         )}

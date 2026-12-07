@@ -208,10 +208,10 @@ export function MinimalCraftShell({
           {/* ── 1. EN-TÊTE FIXE SUPÉRIEUR DEVOURING DETAILS (top-4 sm:top-6 z-40) ── */}
           <header
             data-header="true"
-            className="platform_header fixed top-5 sm:top-7 left-6 right-6 z-40 flex items-center justify-between select-none pointer-events-auto text-muted-foreground"
+            className="platform_header fixed top-5 sm:top-7 left-6 right-6 z-overlay flex items-center justify-between select-none pointer-events-auto text-muted-foreground"
           >
             {/* Côté Gauche : Logo classique + Contrôles de navigation (Sidebar + Retour si mode article) */}
-            <div className="flex items-center gap-2.5 shrink-0 z-10 min-w-0">
+            <div className="flex items-center gap-2.5 shrink-0 z-raised min-w-0">
               {/* Marque : logo configuré dans les réglages, sinon l'avatar de la
               personne, sinon l'avatar de repli déterministe (jamais une lettre
               générique). */}
@@ -275,7 +275,7 @@ export function MinimalCraftShell({
             </div>
 
             {/* Centre : Wordmark typographique dédié ou Nom de la publication */}
-            <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center max-w-[42vw] sm:max-w-[48vw] text-center z-10 pointer-events-auto">
+            <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center max-w-[42vw] sm:max-w-[48vw] text-center z-raised pointer-events-auto">
               <a
                 href="/"
                 className="min-w-0 transition-opacity hover:opacity-85 inline-flex items-center justify-center max-w-full"
@@ -303,7 +303,7 @@ export function MinimalCraftShell({
             </div>
 
             {/* Côté Droit : Recherche, Partage, S'abonner, Se connecter */}
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 z-10 pointer-events-auto">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 z-raised pointer-events-auto">
               {/* Recherche */}
               <a
                 href="/search"
@@ -439,10 +439,10 @@ export function MinimalCraftShell({
                       {isDropdownOpen && (
                         <>
                           <div
-                            className="fixed inset-0 z-40"
+                            className="fixed inset-0 z-overlay"
                             onClick={() => setActiveDropdownCatId(null)}
                           />
-                          <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 min-w-[170px] rounded-xl border border-border/60 bg-background/95 backdrop-blur-xl p-1.5 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150 space-y-0.5 text-left">
+                          <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 min-w-[170px] rounded-xl border border-border/60 bg-background/95 backdrop-blur-xl p-1.5 shadow-xl z-modal animate-in fade-in zoom-in-95 duration-150 space-y-0.5 text-left">
                             <a
                               href={item.url}
                               onClick={() => setActiveDropdownCatId(null)}
@@ -486,14 +486,14 @@ export function MinimalCraftShell({
           {showProgressiveBlur && (
             <ProgressiveBlur
               direction="top"
-              className="h-16 sm:h-20 fixed top-0 left-0 right-0 z-20 pointer-events-none"
+              className="h-16 sm:h-20 fixed top-0 left-0 right-0 z-sticky pointer-events-none"
             />
           )}
 
           {/* ── 3. CONTENU PRINCIPAL DE L'ARTICLE (z-10) ── */}
           <main
             className={cn(
-              'relative z-10 transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
+              'relative z-raised transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
               isSidebarOpen ? 'sm:translate-x-[240px] md:translate-x-[280px]' : 'translate-x-0'
             )}
           >

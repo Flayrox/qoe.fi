@@ -46,7 +46,7 @@ export function ReaderNavOverlay({
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-background/85 backdrop-blur-xl border-b border-border/40 px-3 sm:px-4 flex items-center justify-between md:hidden select-none">
+    <header className="fixed top-0 left-0 right-0 z-drawer h-14 bg-background/85 backdrop-blur-xl border-b border-border/40 px-3 sm:px-4 flex items-center justify-between md:hidden select-none">
       {/* ── GAUCHE : Bouton Hamburger & Marque ── */}
       <div className="flex items-center gap-2.5">
         <IconButton

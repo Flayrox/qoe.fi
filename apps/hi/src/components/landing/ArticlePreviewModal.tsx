@@ -127,7 +127,7 @@ export const ArticlePreviewModal = ({ article, onClose }: ArticlePreviewModalPro
         </DialogBody>
 
         {/* Floating Actions Bar at bottom of modal */}
-        <DialogFooter className="px-8 py-5 border-t border-border/40 bg-card flex sm:flex-row items-center justify-between z-10">
+        <DialogFooter className="px-8 py-5 border-t border-border/40 bg-card flex sm:flex-row items-center justify-between z-raised">
           <div className="flex items-center gap-3">
             <Button variant="outline" size="sm">
               <Share2 /> {t`Partager`}

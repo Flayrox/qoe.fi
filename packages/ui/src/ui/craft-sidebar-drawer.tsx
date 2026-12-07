@@ -262,7 +262,7 @@ export function CraftSidebarDrawer({
       aria-hidden={!isOpen}
       data-open={isOpen ? 'true' : 'false'}
       className={cn(
-        'platform_sidebar fixed top-0 bottom-0 z-30 flex flex-col select-none transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
+        'platform_sidebar fixed top-0 bottom-0 z-drawer flex flex-col select-none transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
         isLeft ? 'left-6 sm:left-10 items-start' : 'right-6 sm:right-10 items-end',
         isOpen
           ? 'translate-x-0 opacity-100 pointer-events-auto'

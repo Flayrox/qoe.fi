@@ -148,7 +148,7 @@ export function PollBlock({ poll: initialPoll, onVoteSuccess, className }: PollB
                   style={{ width: `${Math.max(option.percentage, 2)}%` }}
                 />
 
-                <div className="relative z-10 flex items-center gap-2 min-w-0 pr-2">
+                <div className="relative z-raised flex items-center gap-2 min-w-0 pr-2">
                   <span
                     className={cn(
                       'truncate text-xs',
@@ -166,7 +166,7 @@ export function PollBlock({ poll: initialPoll, onVoteSuccess, className }: PollB
                   )}
                 </div>
 
-                <span className="relative z-10 font-mono type-size-xs text-muted-foreground font-medium shrink-0 pl-2">
+                <span className="relative z-raised font-mono type-size-xs text-muted-foreground font-medium shrink-0 pl-2">
                   {option.percentage}%
                 </span>
               </div>

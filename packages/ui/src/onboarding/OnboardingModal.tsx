@@ -59,7 +59,7 @@ export function OnboardingModal({
             size="lg"
             onClick={() => onOpenChange?.(false)}
             iconSize="md"
-            className="absolute top-3 right-3 z-20 rounded-full border-border bg-card text-card-foreground shadow-xl hover:scale-105 active:scale-95"
+            className="absolute top-3 right-3 z-sticky rounded-full border-border bg-card text-card-foreground shadow-xl hover:scale-105 active:scale-95"
           >
             <X aria-hidden />
           </IconButton>

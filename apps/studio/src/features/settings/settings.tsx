@@ -348,7 +348,7 @@ export default function SettingsView({ initialCreator, publisherId }: SettingsPr
   return (
     <div className="w-full pb-24 text-foreground">
       {/* ── HEADER SUPÉRIEUR ÉPURÉ ── */}
-      <header className="w-full border-b border-border/40 bg-background/95 backdrop-blur-md sticky top-0 z-20">
+      <header className="w-full border-b border-border/40 bg-background/95 backdrop-blur-md sticky top-0 z-sticky">
         <div className="flex items-center justify-between gap-4 py-5">
           <div>
             <div className="flex items-center gap-2.5">
@@ -556,7 +556,7 @@ export default function SettingsView({ initialCreator, publisherId }: SettingsPr
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.15 }}
-            className="fixed bottom-6 right-8 z-30 flex items-center gap-4 rounded-xl border border-border/60 bg-card p-3 text-card-foreground shadow-lg select-none backdrop-blur-md"
+            className="fixed bottom-6 right-8 z-drawer flex items-center gap-4 rounded-xl border border-border/60 bg-card p-3 text-card-foreground shadow-lg select-none backdrop-blur-md"
           >
             <span className="text-xs text-muted-foreground font-medium px-1">
               {t`Modifications non enregistrées`}

@@ -460,7 +460,7 @@ export function TriageBoard({ view }: { view: AdminWorkQueueView }) {
               <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
                 Priorité ▾
               </summary>
-              <div className="absolute left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 type-size-xs shadow-lg">
+              <div className="absolute left-0 z-drawer mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 type-size-xs shadow-lg">
                 {PRIORITY_RANK.map((p) => (
                   <Button
                     key={p}
@@ -479,7 +479,7 @@ export function TriageBoard({ view }: { view: AdminWorkQueueView }) {
               <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
                 Échéance ▾
               </summary>
-              <div className="absolute left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 type-size-xs shadow-lg">
+              <div className="absolute left-0 z-drawer mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 type-size-xs shadow-lg">
                 {[
                   { label: '+24 heures', hours: 24 },
                   { label: '+48 heures', hours: 48 },

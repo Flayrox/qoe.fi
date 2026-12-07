@@ -214,12 +214,12 @@ export function ZoomableLightbox({
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
         style={{ opacity: backdropOpacity }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 backdrop-blur-2xl font-sans select-none overflow-hidden"
+        className="fixed inset-0 z-modal flex items-center justify-center bg-black/92 backdrop-blur-2xl font-sans select-none overflow-hidden"
         onClick={scale === 1 ? onClose : undefined}
       >
         {/* Barre de Contrôles Supérieure */}
         <div
-          className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between z-20 bg-gradient-to-b from-black/85 via-black/40 to-transparent"
+          className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between z-sticky bg-gradient-to-b from-black/85 via-black/40 to-transparent"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center gap-2">
@@ -355,7 +355,7 @@ export function ZoomableLightbox({
             }}
             style={{ width: 48, height: 48 }}
             iconSize="xl"
-            className="absolute left-4 z-20 rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
+            className="absolute left-4 z-sticky rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
             title={t`Image précédente (Flèche gauche)`}
           >
             <ChevronLeft />
@@ -409,7 +409,7 @@ export function ZoomableLightbox({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
-                className="absolute bottom-16 left-6 right-6 sm:left-auto sm:right-6 sm:max-w-md p-4 rounded-2xl bg-black/85 text-white/90 text-sm leading-relaxed border border-white/15 backdrop-blur-xl max-h-48 overflow-y-auto shadow-2xl z-20"
+                className="absolute bottom-16 left-6 right-6 sm:left-auto sm:right-6 sm:max-w-md p-4 rounded-2xl bg-black/85 text-white/90 text-sm leading-relaxed border border-white/15 backdrop-blur-xl max-h-48 overflow-y-auto shadow-2xl z-sticky"
               >
                 <div className="font-semibold text-primary mb-1 flex items-center gap-1.5">
                   <Info className="w-4 h-4" /> {t`Description de l’image`}
@@ -433,7 +433,7 @@ export function ZoomableLightbox({
             }}
             style={{ width: 48, height: 48 }}
             iconSize="xl"
-            className="absolute right-4 z-20 rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
+            className="absolute right-4 z-sticky rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
             title={t`Image suivante (Flèche droite)`}
           >
             <ChevronRight />
@@ -443,7 +443,7 @@ export function ZoomableLightbox({
         {/* Barre de Vignettes / Indicateurs Inférieurs */}
         {images.length > 1 && (
           <div
-            className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-2 p-2 z-20"
+            className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-2 p-2 z-sticky"
             onClick={(e) => e.stopPropagation()}
           >
             {images.map((_, idx) => (

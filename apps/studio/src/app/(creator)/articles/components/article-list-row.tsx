@@ -348,7 +348,7 @@ export function ArticleListRow({
             <Icon name="more-horizontal" />
           </summary>
         </Tooltip>
-        <div className="absolute right-0 top-full z-40 mt-1 w-52 rounded-panel border border-border/40 bg-card p-1 shadow-xl">
+        <div className="absolute right-0 top-full z-overlay mt-1 w-52 rounded-panel border border-border/40 bg-card p-1 shadow-xl">
           {(article.hasUnpublishedChanges || article.status === 'SUBMITTED') && onOpenDiff && (
             <Button
               variant="ghost"

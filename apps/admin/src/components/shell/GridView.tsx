@@ -113,7 +113,7 @@ export function GridViewToolbar<T>({
           <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
             Colonnes
           </summary>
-          <div className="absolute right-0 z-30 mt-1 w-52 rounded-md border border-border bg-popover p-1 type-size-sm shadow-lg">
+          <div className="absolute right-0 z-drawer mt-1 w-52 rounded-md border border-border bg-popover p-1 type-size-sm shadow-lg">
             {columns.map((column) => {
               const hidden = state.hidden.includes(column.id);
               return (

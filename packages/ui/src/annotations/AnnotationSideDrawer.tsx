@@ -644,7 +644,7 @@ export function AnnotationSideDrawer({
   return createPortal(
     <AnimatePresence>
       {activeAnnotation && (
-        <div className="pointer-events-none fixed inset-y-0 right-0 z-50 flex font-sans select-text">
+        <div className="pointer-events-none fixed inset-y-0 right-0 z-modal flex font-sans select-text">
           {/* Voile : un panneau blanc sur une page blanche n'a pas de bord.
               Il rend le focus à l'article au clic, sans voler le focus
               clavier (tabIndex -1, aria-hidden). */}
@@ -657,7 +657,7 @@ export function AnnotationSideDrawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="pointer-events-auto fixed inset-0 z-0 cursor-default bg-foreground/[0.08]"
+            className="pointer-events-auto fixed inset-0 z-base cursor-default bg-foreground/[0.08]"
           />
 
           {/* Le tiroir était un panneau visuel sans sémantique : le focus
@@ -674,7 +674,7 @@ export function AnnotationSideDrawer({
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: '100%', opacity: 0 }}
               transition={{ type: 'spring', damping: 30, stiffness: 240 }}
-              className="pointer-events-auto relative z-10 flex h-full w-screen max-w-[420px] flex-col overflow-hidden border-border/60 bg-card text-card-foreground shadow-[-16px_0_40px_-24px_rgba(0,0,0,0.28)] sm:rounded-l-[var(--radius-card)] sm:border-l"
+              className="pointer-events-auto relative z-raised flex h-full w-screen max-w-[420px] flex-col overflow-hidden border-border/60 bg-card text-card-foreground shadow-[-16px_0_40px_-24px_rgba(0,0,0,0.28)] sm:rounded-l-[var(--radius-card)] sm:border-l"
               style={
                 {
                   '--qoe-annotation-accent': `var(${MARK_ACCENT_TOKENS[markKind]})`,

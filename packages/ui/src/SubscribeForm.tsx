@@ -437,7 +437,7 @@ export function SubscribeForm({
           {/* Dropdown Menu */}
           {isDropdownOpen && (
             <div
-              className={`absolute right-0 top-full mt-2 w-full sm:w-72 text-popover-foreground p-1.5 z-50 text-left ${
+              className={`absolute right-0 top-full mt-2 w-full sm:w-72 text-popover-foreground p-1.5 z-modal text-left ${
                 isBrutalist
                   ? 'border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] bg-background'
                   : 'bg-popover border border-border/60 rounded-xl shadow-xl'

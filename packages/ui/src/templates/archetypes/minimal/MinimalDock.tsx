@@ -80,7 +80,7 @@ export function MinimalDock({
     <div
       data-footer="true"
       className={cn(
-        'footer_root fixed bottom-6 max-sm:bottom-4 left-1/2 -translate-x-1/2 z-30 select-none pointer-events-auto rounded-[20px] shadow-lg border border-border/50 bg-background/90 backdrop-blur-md px-3 py-1.5',
+        'footer_root fixed bottom-6 max-sm:bottom-4 left-1/2 -translate-x-1/2 z-drawer select-none pointer-events-auto rounded-[20px] shadow-lg border border-border/50 bg-background/90 backdrop-blur-md px-3 py-1.5',
         className
       )}
     >

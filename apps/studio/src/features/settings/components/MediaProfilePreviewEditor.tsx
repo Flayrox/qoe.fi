@@ -328,7 +328,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                   size="auto"
                   shape="icon"
                   onClick={() => setCurrent((prev) => ({ ...prev, logoUrl: null }))}
-                  className="px-0 gap-1 absolute -top-1 -right-1 z-10 rounded-full border border-border/60 bg-background opacity-0 shadow-xs transition-opacity group-hover/logo:opacity-100 justify-normal inline-block"
+                  className="px-0 gap-1 absolute -top-1 -right-1 z-raised rounded-full border border-border/60 bg-background opacity-0 shadow-xs transition-opacity group-hover/logo:opacity-100 justify-normal inline-block"
                   aria-label={t`Supprimer le logo`}
                   title={t`Supprimer le logo`}
                 >

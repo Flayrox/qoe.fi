@@ -269,7 +269,7 @@ export function SidebarItem({
         {active && (
           <motion.span
             layoutId="sidebar-active-pill"
-            className="absolute inset-0 bg-sidebar-accent/80 rounded-[10px] -z-10"
+            className="absolute inset-0 bg-sidebar-accent/80 rounded-[10px] -z-raised"
             transition={{ type: 'spring', stiffness: 400, damping: 32 }}
           />
         )}
@@ -604,7 +604,7 @@ export function Sidebar({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsMobileOpen(false)}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs md:hidden"
+            className="fixed inset-0 z-overlay bg-black/60 backdrop-blur-xs md:hidden"
             aria-hidden="true"
           />
         )}
@@ -614,7 +614,7 @@ export function Sidebar({
         style={{ viewTransitionName: 'app-sidebar' }}
         className={cn(
           'font-sans select-none w-[250px] flex flex-col',
-          'fixed top-[6px] left-[6px] bottom-[6px] z-50 transition-transform duration-300 ease-out',
+          'fixed top-[6px] left-[6px] bottom-[6px] z-modal transition-transform duration-300 ease-out',
           isMobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%+16px)] md:translate-x-0',
           className
         )}

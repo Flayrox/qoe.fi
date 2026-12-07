@@ -217,7 +217,7 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
         <div
           role="listbox"
           aria-label={t`Suggestions de recherche`}
-          className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-border/60 bg-card shadow-lg backdrop-blur-md"
+          className="absolute left-0 right-0 top-full z-drawer mt-2 overflow-hidden rounded-2xl border border-border/60 bg-card shadow-lg backdrop-blur-md"
         >
           {isFetching && !hasAnySuggestion && (
             <div className="flex items-center justify-center gap-2 py-4 text-xs text-muted-foreground">

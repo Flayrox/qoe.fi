@@ -161,7 +161,7 @@ export function ReaderActions({
       transition={
         reduceMotion ? { duration: 0 } : { delay: 0.8, duration: 0.6, ease: [0.16, 1, 0.3, 1] }
       }
-      className="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex max-w-[95%] -translate-x-1/2 items-center gap-1 rounded-panel border border-border/80 bg-card/90 p-1.5 font-sans shadow-xl backdrop-blur-md select-none sm:max-w-fit"
+      className="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-overlay flex max-w-[95%] -translate-x-1/2 items-center gap-1 rounded-panel border border-border/80 bg-card/90 p-1.5 font-sans shadow-xl backdrop-blur-md select-none sm:max-w-fit"
     >
       <Button
         variant="ghost"

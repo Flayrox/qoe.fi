@@ -124,6 +124,18 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
 
+  /* Couches : Tailwind v4 lit l'espace `--z-index-*` pour produire
+     `z-<nom>` (`z-modal`, `z-toast`…). Les valeurs viennent de tokens.css,
+     jamais recopiées ici. Le nom reste sémantique : un écran ne décide plus
+     qu'un tiroir passe au-dessus d'une modale. */
+  --z-index-base: var(--layer-base);
+  --z-index-raised: var(--layer-raised);
+  --z-index-sticky: var(--layer-sticky);
+  --z-index-drawer: var(--layer-drawer);
+  --z-index-overlay: var(--layer-overlay);
+  --z-index-modal: var(--layer-modal);
+  --z-index-toast: var(--layer-toast);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);

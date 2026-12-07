@@ -380,7 +380,7 @@ export function ThoughtCard({
               />
             )}
 
-            <div className="relative z-10 shrink-0">
+            <div className="relative z-raised shrink-0">
               <ProfileHoverCard user={displayAuthor} onOpenProfile={onOpenProfile}>
                 <AuthorAvatar user={displayAuthor} size={isFocus ? 'lg' : 'md'} showBadge={false} />
               </ProfileHoverCard>

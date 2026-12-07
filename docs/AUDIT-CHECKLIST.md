@@ -62,7 +62,7 @@ le 2026-11-23 ; R49 → L40.
   `TEST_DATABASE_URL` (`*_test` uniquement) en CI. Aucun skip : base absente = échec actionnable ;
 - UI : **166** contrôles `size="auto"` hors échelle, chacun nommé par motif (F902, arbitrage du 2026-12-06) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 hors échelle, 34 champs, 12 zones de texte ;
 - UI — hors mètre historique (2026-12-07) : sept compteurs ajoutés au ratchet (`autoWithoutSpacing` 166,
-  `importantUtilities` 822, `arbitraryTextSizes` 251 (après F903), `paletteClasses` 292, `hardcodedZIndex` 203,
+  `importantUtilities` 822, `arbitraryTextSizes` 251 (après F903), `paletteClasses` 292, `hardcodedZIndex` 63 (après F904),
   `clickableDivs` 33, `manualScrollLock` 9) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
   **et** `packages/ui` hors primitives, commentaires retirés.
 - `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
@@ -10679,6 +10679,38 @@ eslint (247 fichiers)        → 0 erreur
 `@lingui/swc-plugin` incompatible avec Next 16.5.0 (`swc_core` 35). Le bump du commit
 `9d712c68c` casse le build ; ce lot ne peut donc pas fournir de build Next ni de capture.
 Le CSS est prouvé par compilation Tailwind directe (même entrée `@qoe/theme/styles`).
+
+## F904 — échelle de couches (2026-12-07)
+
+**Constat.** 203 couches littérales (`z-10` 57, `z-50` 36, `z-30` 24, `z-20` 22,
+`z-40` 18, `z-[…]` 16) dans 97 fichiers. Aucun contrat : chaque écran décidait qu'un tiroir
+passe au-dessus d'une modale, et une couche ajoutée ailleurs cassait l'ordre en silence.
+
+**Décision.** `--layer-*` dans `tokens.css` (base 0, raised 10, sticky 20, drawer 30, overlay 40,
+modal 50, toast 60), exposés à Tailwind via `--z-index-*` (espace lu par `z-<nom>` en v4).
+`toast` est au-dessus de `modal` : une notification reste visible sur un dialogue.
+
+**Ce qui est migré.** **143 occurrences** sur **82 fichiers** (hors Stage), à **valeur identique** :
+`z-0` → `z-base`, `z-10` → `z-raised`, `z-20` → `z-sticky`, `z-30` → `z-drawer`,
+`z-40` → `z-overlay`, `z-50` → `z-modal`. Le `z-index` calculé ne bouge pas d'un cran.
+`hardcodedZIndex` **203 → 63** (Stage en pause, `z-[…]` arbitraires, `z-60`).
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+compilation Tailwind → .z-raised { z-index: var(--layer-raised) } (idem drawer/modal/toast)
+pnpm ui:audit                → 0 dépassement (hardcodedZIndex 63)
+pnpm --filter @qoe/theme test → vert
+pnpm --filter @qoe/ui test   → 747/747
+pnpm test:scripts            → 81/81
+pnpm ui:catalog --check      → à jour
+eslint (82 fichiers)         → 0
+turbo typecheck (hors mobile/brand) → 23/23
+```
+
+**Non vérifié.** Aucun écran (pas de référence visuelle core/admin). `@qoe/brand#typecheck`
+échoue sur `react-native` sans déclarations : zone native en pause, défaut préexistant (cache
+invalidé, pas une régression de ce lot).
 
 ## Annexe — plan de vérification `verify:ci`
 
