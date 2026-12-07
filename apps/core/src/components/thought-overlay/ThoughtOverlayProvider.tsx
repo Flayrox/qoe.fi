@@ -182,6 +182,8 @@ export function ThoughtOverlayProvider({
           >
             {/* Backdrop Click Area (No darkening overlay, strictly bounded to right stage, sidebar remains 100% uncovered) */}
             <div
+              role="presentation"
+              aria-hidden="true"
               onClick={closeThought}
               className="fixed top-0 bottom-0 left-0 md:left-[262px] right-0 cursor-pointer -z-raised"
             />

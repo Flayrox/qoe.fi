@@ -219,6 +219,7 @@ export function ZoomableLightbox({
       >
         {/* Barre de Contrôles Supérieure */}
         <div
+          role="presentation"
           className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between z-sticky bg-gradient-to-b from-scrim/85 via-scrim/40 to-transparent"
           onClick={(e) => e.stopPropagation()}
         >
@@ -443,6 +444,7 @@ export function ZoomableLightbox({
         {/* Barre de Vignettes / Indicateurs Inférieurs */}
         {images.length > 1 && (
           <div
+            role="presentation"
             className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-2 p-2 z-sticky"
             onClick={(e) => e.stopPropagation()}
           >

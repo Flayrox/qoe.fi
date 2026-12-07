@@ -76,6 +76,7 @@ export function MinimalSidebarDrawer({
       {/* Fond de masquage doux au clic */}
       {isOpen && (
         <div
+          role="presentation"
           onClick={onClose}
           className="fixed inset-0 z-overlay bg-background/60 backdrop-blur-xs transition-opacity duration-200"
           aria-hidden="true"

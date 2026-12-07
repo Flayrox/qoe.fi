@@ -84,6 +84,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
       >
         {/* Top Controls Bar */}
         <div
+          role="presentation"
           className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between z-raised bg-gradient-to-b from-scrim/80 to-transparent"
           onClick={(e) => e.stopPropagation()}
         >
@@ -163,6 +164,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
 
         {/* Main Image View */}
         <div
+          role="presentation"
           className="relative max-w-[90vw] max-h-[85vh] flex items-center justify-center p-2"
           onClick={(e) => e.stopPropagation()}
         >
@@ -214,6 +216,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
         {/* Thumbnail Dots Bar */}
         {images.length > 1 && (
           <div
+            role="presentation"
             className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-2 p-2 z-raised"
             onClick={(e) => e.stopPropagation()}
           >

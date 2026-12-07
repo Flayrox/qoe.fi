@@ -14,7 +14,8 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | Build | `90cf40538` | `@lingui/swc-plugin` 6.7.1 ; Next 16.5.0 recompile |
 | V3a — couches | `300c62d1b` | 143 `z-*` → `z-base…z-modal`, 203 → 63 |
 | V3b — surfaces média | `bd895f97b` | 222 classes → `on-media`/`paper`/`scrim`, 292 → 70 |
-| V4a — verrou de scroll | ce lot | hook à compteur, 3 surcouches, 9 → 0 |
+| V4a — verrou de scroll | `48e92b4bf` | hook à compteur, 3 surcouches, 9 → 0 |
+| V4b — voiles/wrappers | ce lot | 10 `role="presentation"`, 33 → 23 |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
@@ -44,7 +45,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | `arbitraryTextSizes` | 251 | `text-[Npx]` restants (Stage, 9/11,5/15/17 px) |
 | `paletteClasses` | 70 | `text-black`, couleurs d'état, Stage |
 | `hardcodedZIndex` | 63 | Stage, `z-[…]`, `z-60` |
-| `clickableDivs` | 33 | `<div onClick>` sans rôle |
+| `clickableDivs` | 23 | vraies cibles restantes |
 | `manualScrollLock` | 0 | `useBodyScrollLock` |
 
 Les métriques d’origine (boutons/inputs/selects/tables bruts, overlays,

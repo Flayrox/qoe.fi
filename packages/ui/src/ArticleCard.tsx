@@ -754,6 +754,7 @@ export function ArticleCard({
 
         {/* Capsule flottante en verre dépoli (Auteur, Profil, Follow/Action) */}
         <div
+          role="presentation"
           onClick={(e) => e.stopPropagation()}
           className="absolute inset-x-3 top-3 z-raised flex items-center justify-between gap-3 rounded-[14px] bg-paper/90 px-2.5 py-2 text-black shadow-none backdrop-blur-md dark:bg-scrim/75 dark:text-on-media"
         >

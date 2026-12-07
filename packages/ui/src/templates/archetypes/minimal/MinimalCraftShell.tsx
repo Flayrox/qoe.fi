@@ -439,6 +439,8 @@ export function MinimalCraftShell({
                       {isDropdownOpen && (
                         <>
                           <div
+                            role="presentation"
+                            aria-hidden="true"
                             className="fixed inset-0 z-overlay"
                             onClick={() => setActiveDropdownCatId(null)}
                           />
