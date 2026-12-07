@@ -11413,3 +11413,44 @@ sérialisées dans le payload de la page. Aucun test rouge, aucune régression :
 `bloqué — décision produit` : re-seeder ces images en fichiers + URLs (via `resolveMediaCdnBase()`),
 ou refuser côté API tout `imageUrl` en `data:` au-delà d'un seuil ? Les deux touchent les données
 partagées et l'affichage, donc pas de correctif appliqué à l'aveugle ici.
+
+### Couche e2e déterministe : deux vrais défauts révélés par les 8 rouges (2026-12-07)
+
+Une fois le harnais servi sur son origine canonique (`http://lvh.me:3010` : les middlewares
+canonicalisent `localhost`/`127.0.0.1` → `lvh.me`, alors que `NEXT_PUBLIC_APP_URL` du poste
+fabriquait des URLs absolues cross-origin `admin.localhost:15403` → modale « lien externe » au lieu
+du tiroir, cookie invisible, `/article/<slug>` hors origine), **4 des 8 cas rouges de la vague 3
+restaient rouges pour deux raisons qui n'étaient pas des artefacts de harnais** :
+
+1. **`resolvePublicHandle` appelé depuis une page serveur.** La fonction vivait dans
+   `packages/ui/src/ui/UserIdentity.tsx`, module marqué `'use client'`. La page
+   `apps/core/src/app/(reader)/[username]/thought/[id]/page.tsx` l'appelait dans
+   `generateMetadata` **et** dans le composant : Next levait « Attempted to call
+   resolvePublicHandle() from the server but resolvePublicHandle is on the client », donc
+   `/:username/thought/:id` rendait l'écran « Panne temporaire » (mesuré dans le journal du
+   webServer). Correctif : la règle pure vit dans `packages/ui/src/ui/public-handle.ts` (aucune
+   directive client), `UserIdentity` la ré-exporte, la page l'importe du module neutre. Verrou :
+   `packages/ui/src/ui/__tests__/public-handle.test.ts` (4 tests, dont « le module ne porte pas
+   `use client` »).
+
+2. **Le deep-link article restait sur son squelette.** `/:owner/a/:slug` ouvre le tiroir par un
+   effet one-shot (`FeedDashboard`), puis le nettoyage de démontage du provider annulait la requête
+   `/api/articles/<slug>` ; en développement React StrictMode démonte puis remonte les effets,
+   l'effet one-shot ne rejouait pas, et rien ne relançait la requête. Mesure avant correctif :
+   `GET /admin/a/souverainete-medias-independantes` → `#article-content` **0**, `h1` **0**, requête
+   `net::ERR_ABORTED`, tiroir figé sur son squelette (donc `public-reading.spec.ts:98`,
+   `core-journeys.spec.ts:14` et `connected-feed-capture.spec.ts:219` rouges). Correctif : la
+   requête est extraite dans `requestArticle` et **reprise au remontage** quand le tiroir est
+   ouvert et qu'aucune requête n'est en vol ; l'annulation au démontage reste en place. Verrou :
+   `article-overlay-provider.test.tsx` → « relance la requête annulée par un remontage d'effets
+   (StrictMode) ».
+
+3. **Sélecteur périmé, pas un défaut produit.** `e2e/like-privacy.spec.ts` visait
+   `button[aria-label="J'aime"]` alors que le nom accessible porte le compteur
+   (`J'aime, N mentions j'aime`, verrouillé par
+   `packages/ui/src/social/__tests__/action-labels-count.test.tsx`). Le spec suit désormais le
+   contrat réel (`getByRole('button', { name: /^J'aime/ })`).
+
+Résultat mesuré après correctifs : **vague 3 = 38/38** (`public-web`, `core-journeys`,
+`security`, `standalone-contracts`, `chromium`, `like-privacy`, `admin-legal`), dont les 8 cas
+précédemment rouges, et un second passage identique.
