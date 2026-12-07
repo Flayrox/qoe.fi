@@ -63,7 +63,7 @@ le 2026-11-23 ; R49 → L40.
 - UI : **166** contrôles `size="auto"` hors échelle, chacun nommé par motif (F902, arbitrage du 2026-12-06) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 hors échelle, 34 champs, 12 zones de texte ;
 - UI — hors mètre historique (2026-12-07) : sept compteurs ajoutés au ratchet (`autoWithoutSpacing` 166,
   `importantUtilities` 822, `arbitraryTextSizes` 251 (après F903), `paletteClasses` 70 (après F905), `hardcodedZIndex` 63 (après F904),
-  `clickableDivs` 23 après F907, `manualScrollLock` 0 après F906) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
+  `clickableDivs` 22 après F907, `manualScrollLock` 0 après F906) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
   **et** `packages/ui` hors primitives, commentaires retirés.
 - `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
 - **Note historique** : les journaux de lots antérieurs au 2026-12-06 citent
@@ -10789,7 +10789,7 @@ le lot suivant (V4b).
 
 **Ce qui est migré.** 10 occurrences : `ArticleReaderDrawer`, `ThoughtOverlayProvider`,
 `MinimalCraftShell`, `MinimalSidebarDrawer`, `exit-interstitial`, `MediaLightbox` (×3),
-`ZoomableLightbox` (×2), capsule `ArticleCard`. `clickableDivs` **33 → 23**.
+`ZoomableLightbox` (×2), capsule `ArticleCard`. `clickableDivs` **33 → 22**.
 
 **Preuves exécutées le 2026-12-07.**
 
