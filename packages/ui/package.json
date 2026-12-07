@@ -19,6 +19,7 @@
     "./tabs": "./src/primitives/tabs/tabs.tsx",
     "./tag-group": "./src/primitives/tag-group/tag-group.tsx",
     "./dialog": "./src/primitives/dialog/dialog.tsx",
+    "./pressable": "./src/primitives/pressable/pressable.tsx",
     "./list-dialog": "./src/primitives/dialog/list-dialog.tsx",
     "./surface": "./src/primitives/surface/surface.tsx",
     "./card": "./src/primitives/card/card.tsx",

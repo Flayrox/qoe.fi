@@ -509,6 +509,7 @@ function PermissionPicker({
                     return (
                       <div
                         key={m.key}
+                        role="presentation"
                         onClick={() => toggle(m.key)}
                         className={`w-full flex items-start gap-3 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                           checked

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { cn } from '@qoe/utils';
+import { Pressable } from '../primitives/pressable/pressable';
 import { CertifiedBadge } from './CertifiedBadge';
 import { SafeAvatar, type AvatarShape } from '../SafeAvatar';
 import { ProfileHoverCard } from '../social/ProfileHoverCard';
@@ -70,7 +71,7 @@ export function UserAvatar({
   const handle = (user?.username || user?.subdomain || '').replace(/^@/, '').trim();
 
   const avatar = (
-    <div
+    <Pressable
       onClick={onClick}
       className={cn(
         'relative inline-block shrink-0 group/avatar font-sans',
@@ -94,7 +95,7 @@ export function UserAvatar({
           <CertifiedBadge size={badgeSize} />
         </div>
       )}
-    </div>
+    </Pressable>
   );
 
   if (!preview || disableHoverCard || !handle) return avatar;

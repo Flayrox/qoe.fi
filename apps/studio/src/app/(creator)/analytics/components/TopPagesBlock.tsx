@@ -4,6 +4,7 @@ import React from 'react';
 import { FileText, Eye, ChevronRight } from 'lucide-react';
 import { UmamiPageMetric } from '@qoe/analytics/server';
 import { t } from '@lingui/core/macro';
+import { Pressable } from '@qoe/ui';
 
 interface TopPagesBlockProps {
   topPages: UmamiPageMetric[];
@@ -46,7 +47,7 @@ export function TopPagesBlock({ topPages, articleTitlesMap, onSelectArticle }: T
             const formattedRank = index + 1 < 10 ? `0${index + 1}` : `${index + 1}`;
 
             return (
-              <div
+              <Pressable
                 key={page.x || index}
                 onClick={() => onSelectArticle?.(page.x)}
                 className="group relative flex flex-col justify-center h-14 px-3 -mx-3 rounded-lg hover:bg-muted/40 cursor-pointer transition-colors"
@@ -82,7 +83,7 @@ export function TopPagesBlock({ topPages, articleTitlesMap, onSelectArticle }: T
                     style={{ width: `${percentage}%` }}
                   />
                 </div>
-              </div>
+              </Pressable>
             );
           })}
         </div>

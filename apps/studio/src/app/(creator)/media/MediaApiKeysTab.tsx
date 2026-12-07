@@ -498,6 +498,7 @@ export function MediaApiKeysTab({ mediaId, mediaName }: MediaApiKeysTabProps) {
                     return (
                       <div
                         key={scope}
+                        role="presentation"
                         onClick={() => handleToggleScope(scope)}
                         className="flex cursor-pointer items-start gap-3 border-b border-border/40 py-3 last:border-0"
                       >

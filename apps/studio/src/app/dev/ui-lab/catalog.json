@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07T13:06:12.572Z",
-  "total": 464,
+  "generatedAt": "2026-12-07T13:41:26.984Z",
+  "total": 467,
   "signals": {
     "primitivesNeverImported": 0,
     "primitivesTotal": 29,
@@ -243,6 +243,13 @@
           "usages": 3
         },
         {
+          "name": "pressable",
+          "path": "packages/ui/src/primitives/pressable/pressable.tsx",
+          "lines": 85,
+          "source": "primitives",
+          "usages": 5
+        },
+        {
           "name": "progress",
           "path": "packages/ui/src/primitives/progress/progress.tsx",
           "lines": 93,
@@ -461,7 +468,7 @@
         {
           "name": "exit-interstitial",
           "path": "packages/ui/src/ui/exit-interstitial.tsx",
-          "lines": 389,
+          "lines": 390,
           "source": "ui",
           "usages": 5
         },
@@ -594,7 +601,7 @@
         {
           "name": "UserAvatar",
           "path": "packages/ui/src/ui/UserAvatar.tsx",
-          "lines": 108,
+          "lines": 109,
           "source": "ui",
           "usages": 3
         },
@@ -621,7 +628,7 @@
         {
           "name": "ArticleCard",
           "path": "packages/ui/src/ArticleCard.tsx",
-          "lines": 996,
+          "lines": 997,
           "source": "ui",
           "usages": 0
         },
@@ -671,6 +678,13 @@
           "name": "GuestFloatingBar",
           "path": "packages/ui/src/GuestFloatingBar.tsx",
           "lines": 88,
+          "source": "ui",
+          "usages": 3
+        },
+        {
+          "name": "use-body-scroll-lock",
+          "path": "packages/ui/src/hooks/use-body-scroll-lock.ts",
+          "lines": 36,
           "source": "ui",
           "usages": 3
         },
@@ -1053,6 +1067,13 @@
           "usages": 3
         },
         {
+          "name": "pressable",
+          "path": "packages/ui/src/primitives/pressable/pressable.tsx",
+          "lines": 85,
+          "source": "ui",
+          "usages": 5
+        },
+        {
           "name": "progress",
           "path": "packages/ui/src/primitives/progress/progress.tsx",
           "lines": 93,
@@ -1335,7 +1356,7 @@
         {
           "name": "MediaLightbox",
           "path": "packages/ui/src/social/MediaLightbox.tsx",
-          "lines": 240,
+          "lines": 243,
           "source": "ui",
           "usages": 1
         },
@@ -1412,7 +1433,7 @@
         {
           "name": "ZoomableLightbox",
           "path": "packages/ui/src/social/ZoomableLightbox.tsx",
-          "lines": 520,
+          "lines": 522,
           "source": "ui",
           "usages": 0
         },
@@ -1495,7 +1516,7 @@
         {
           "name": "AnnotationSideDrawer",
           "path": "packages/ui/src/annotations/AnnotationSideDrawer.tsx",
-          "lines": 799,
+          "lines": 797,
           "source": "ui",
           "usages": 1
         },
@@ -1697,7 +1718,7 @@
         {
           "name": "MinimalCraftShell",
           "path": "packages/ui/src/templates/archetypes/minimal/MinimalCraftShell.tsx",
-          "lines": 598,
+          "lines": 600,
           "source": "ui",
           "usages": 0
         },
@@ -1711,7 +1732,7 @@
         {
           "name": "MinimalSidebarDrawer",
           "path": "packages/ui/src/templates/archetypes/minimal/MinimalSidebarDrawer.tsx",
-          "lines": 285,
+          "lines": 286,
           "source": "ui",
           "usages": 0
         },
@@ -2920,7 +2941,7 @@
         {
           "name": "ArticleReaderDrawer",
           "path": "apps/core/src/components/social/ArticleReaderDrawer.tsx",
-          "lines": 272,
+          "lines": 270,
           "source": "core",
           "usages": null
         },
@@ -3053,7 +3074,7 @@
         {
           "name": "ThoughtOverlayProvider",
           "path": "apps/core/src/components/thought-overlay/ThoughtOverlayProvider.tsx",
-          "lines": 265,
+          "lines": 259,
           "source": "core",
           "usages": null
         }

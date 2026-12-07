@@ -306,6 +306,11 @@ export {
 } from './hooks/useOptimisticMutation';
 export { useBodyScrollLock } from './hooks/use-body-scroll-lock';
 export * from './cmdk';
+export {
+  Pressable,
+  type PressableProps,
+  type PressableRole,
+} from './primitives/pressable/pressable';
 export * from './primitives/dialog/dialog';
 export * from './ui/hover-card';
 export * from './ui/popover';

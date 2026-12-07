@@ -4,6 +4,7 @@ import React from 'react';
 import NextImage from 'next/image';
 import { Trash2, X } from 'lucide-react';
 import { cn } from '@qoe/utils';
+import { Pressable } from '@qoe/ui';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
 import { Tooltip } from '@qoe/ui/tooltip';
@@ -111,7 +112,7 @@ export function ThreadNodesList({
                   />
                 </div>
               ) : (
-                <div
+                <Pressable
                   onClick={() => onSwitchNode(idx)}
                   className="cursor-pointer py-1.5 min-h-[44px] text-foreground/85 hover:text-foreground transition-all text-sm font-sans"
                 >
@@ -146,7 +147,7 @@ export function ThreadNodesList({
                       ))}
                     </div>
                   )}
-                </div>
+                </Pressable>
               )}
 
               {idx === 0 && quotedThought && (

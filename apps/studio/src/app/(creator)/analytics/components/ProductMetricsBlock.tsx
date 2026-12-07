@@ -17,6 +17,7 @@ import {
 import { ProductMetrics } from '../actions';
 import { t } from '@lingui/core/macro';
 import { formatDate } from '@qoe/formatters';
+import { Pressable } from '@qoe/ui';
 
 interface ProductMetricsBlockProps {
   metrics: ProductMetrics;
@@ -310,7 +311,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
                 const formattedRank = index + 1 < 10 ? `0${index + 1}` : `${index + 1}`;
 
                 return (
-                  <div
+                  <Pressable
                     key={article.slug}
                     onClick={() => onSelectArticle?.(`/articles/${article.slug}`)}
                     className="group relative flex items-center gap-3.5 h-16 px-3 -mx-3 rounded-lg hover:bg-muted/30 transition-colors cursor-pointer"
@@ -400,7 +401,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
 
                       <ChevronRight className="h-4 w-4 text-muted-foreground/30 group-hover:text-foreground group-hover:translate-x-0.5 transition-all stroke-[1.5]" />
                     </div>
-                  </div>
+                  </Pressable>
                 );
               })}
             </div>

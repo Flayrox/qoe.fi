@@ -1446,6 +1446,7 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
             />
           </label>
           <div
+            role="presentation"
             onClick={() => setRequiresAcceptance(!requiresAcceptance)}
             className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 cursor-pointer hover:bg-muted/40"
           >
@@ -1458,6 +1459,7 @@ function NewDocumentModal({ pending, onClose, onCreate }: NewDocumentModalProps)
             <span className="text-xs font-semibold text-foreground">Consentement obligatoire</span>
           </div>
           <div
+            role="presentation"
             onClick={() => setPublish(!publish)}
             className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 cursor-pointer hover:bg-muted/40"
           >

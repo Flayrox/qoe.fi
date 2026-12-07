@@ -63,7 +63,7 @@ le 2026-11-23 ; R49 → L40.
 - UI : **166** contrôles `size="auto"` hors échelle, chacun nommé par motif (F902, arbitrage du 2026-12-06) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 hors échelle, 34 champs, 12 zones de texte ;
 - UI — hors mètre historique (2026-12-07) : sept compteurs ajoutés au ratchet (`autoWithoutSpacing` 166,
   `importantUtilities` 822, `arbitraryTextSizes` 251 (après F903), `paletteClasses` 70 (après F905), `hardcodedZIndex` 63 (après F904),
-  `clickableDivs` 22 après F907, `manualScrollLock` 0 après F906) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
+  `clickableDivs` 13 après F908, `manualScrollLock` 0 après F906) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
   **et** `packages/ui` hors primitives, commentaires retirés.
 - `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
 - **Note historique** : les journaux de lots antérieurs au 2026-12-06 citent
@@ -10800,6 +10800,46 @@ prettier       → OK sur les 7 fichiers touchés
 
 **Non vérifié.** Aucun écran : le changement ne touche que la sémantique ARIA (aucune classe,
 aucun gestionnaire déplacé).
+
+## F908 — cibles réelles : la primitive `Pressable` (2026-12-07)
+
+**Constat.** Sur les 22 `<div>` cliquables restants, trois familles : neuf vraies cibles
+(une ligne d'analytics, une rangée de fil, un avatar), quatre rangées qui entourent déjà une
+`Checkbox` native, et neuf cas structurels qui contiennent d'autres contrôles.
+
+**Décision.**
+
+- `Pressable` (@qoe/ui) rend **le même `div`**, mêmes classes, donc zéro déplacement de layout ;
+  il ajoute `role`, `tabIndex`, Entrée/Espace (avec `preventDefault` sur l'espace) et
+  l'anneau `FOCUS_RING` du contrat. Sans `onClick`, il redevient `presentation` hors tabulation ;
+  `disabled` garde le rôle mais retire clic et clavier. Un contrôle enfant garde ses touches.
+- Les quatre rangées de cases ne reçoivent pas un second rôle de bouton : la `Checkbox`
+  react-aria est déjà la cible clavier et lecteur d'écran, la rangée n'est qu'un confort de
+  clic — elle est déclarée `role="presentation"`.
+
+**Ce qui est migré.** `ProductMetricsBlock`, `TopPagesBlock`, `ThoughtFeedSlice`,
+`ThreadNodesList`, `UserAvatar` → `Pressable`. `MediaApiKeysTab`, `api-requests-client`,
+`LegalCMS` ×2 → `role="presentation"`. `clickableDivs` **22 → 13**.
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+packages/ui/src/__tests__/pressable.test.tsx → 6/6 (rôle, tabulation, Entrée, Espace,
+                                                contrôle enfant, disabled, sans rappel)
+pnpm --filter @qoe/ui test                   → vert
+pnpm ui:catalog --check                      → 467 composants, à jour
+turbo typecheck ui/core/studio/admin          → 4/4
+eslint                                       → 0
+pnpm ui:audit                                → 0 dépassement, clickableDivs 13
+pnpm test:scripts                             → 81/81
+```
+
+**Reste 13, nommés.** Cas structurels à décider, pas à attribuer : cover `ArticleCard`
+(contient déjà des boutons → lien, pas bouton), image `ThoughtBody` (contient le bouton alt),
+`KnownLikers` (contient des liens de profil), éditeur (`BlockWrapper`, `NodeRenderer`),
+`MentionTypeahead` (motif listbox/`aria-activedescendant`), zone de dépôt `articles-client`.
+
+**Non vérifié.** Aucun écran : rendu identique par construction (même élément, mêmes classes).
 
 ## Annexe — plan de vérification `verify:ci`
 

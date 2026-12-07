@@ -18,6 +18,7 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { MessageSquare } from 'lucide-react';
+import { Pressable } from '@qoe/ui';
 import { ThoughtCard } from '@/components/social/ThoughtCard';
 import type { FeedItem } from '@/lib/feed-types';
 
@@ -121,7 +122,7 @@ export function ThoughtFeedSlice({
 
       {/* 2. Dotted Thread Divider for Incomplete Threads */}
       {isIncompleteThread && (
-        <div
+        <Pressable
           onClick={handleOpenRootThread}
           className="flex items-center gap-3 px-3.5 sm:px-4 py-1 hover:bg-muted/30 cursor-pointer transition-colors"
         >
@@ -136,7 +137,7 @@ export function ThoughtFeedSlice({
                 : t`Afficher la suite du fil (1 message de plus)`}
             </span>
           </div>
-        </div>
+        </Pressable>
       )}
 
       {/* 3. Immediate Parent Post */}
