@@ -13,6 +13,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { cn } from '@qoe/utils';
+import { FOCUS_RING } from './primitives/contract';
 import { getArticleUrl } from '@qoe/config';
 import { getCoverPlaceholder } from '@qoe/theme';
 import type { FeedArticleDTO } from '@qoe/sdk/types';
@@ -728,9 +729,11 @@ export function ArticleCard({
       )}
     >
       {/* 1. COVER IMAGE AVEC CAPSULE AUTEUR FLOTTANTE */}
+      {/* La couverture n'est plus une cible : le lien du titre étire son
+          `::after` sur toute la carte, donc un seul arrêt de tabulation mène
+          à l'article et les contrôles internes restent au-dessus. */}
       <div
         data-article-cover
-        onClick={openArticle}
         className={cn(
           'relative rounded-[17px] bg-muted cursor-pointer',
           isCompact ? 'h-[152px]' : featured ? 'h-[250px]' : 'h-[205px]'
@@ -873,7 +876,22 @@ export function ArticleCard({
         data-article-title={article.title}
         data-article-owner={articleOwner}
         onClick={openArticle}
-        className="block px-1.5 pb-1 pt-3 cursor-pointer group/title"
+        onKeyDown={(event) => {
+          // Un lien s'active nativement avec Entrée ; on le fait explicitement
+          // pour que le geste soit testable, et `preventDefault` évite le
+          // double déclenchement du clic synthétique du navigateur.
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            openArticle(event as unknown as React.MouseEvent);
+          }
+        }}
+        className={cn(
+          'block px-1.5 pb-1 pt-3 cursor-pointer group/title rounded-[14px]',
+          // Étend la zone cliquable à la carte entière (couverture comprise)
+          // sans imbriquer les boutons de la capsule dans le lien.
+          'after:absolute after:inset-0 after:content-[""]',
+          FOCUS_RING
+        )}
       >
         <h2
           className={cn(
@@ -921,7 +939,7 @@ export function ArticleCard({
           {article.isPremium && <Crown className="h-3.5 w-3.5 text-highlight" />}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="relative z-raised flex shrink-0 items-center gap-1">
           {!isPreview && (
             <>
               <Button
@@ -976,6 +994,8 @@ export function ArticleCard({
               {bookmarked ? <BookMarked className="fill-current text-primary" /> : <Bookmark />}
             </IconButton>
           )}
+          {/* Doublon souris du lien de la carte : même destination, même
+              article. Décoratif pour l'accessibilité, donc hors tabulation. */}
           <a
             href={url}
             target="_blank"
@@ -984,7 +1004,9 @@ export function ArticleCard({
             data-article-slug={article.slug}
             data-article-title={article.title}
             data-article-owner={articleOwner}
-            className="rounded-full p-1.5 hover:bg-muted transition-colors cursor-pointer"
+            aria-hidden="true"
+            tabIndex={-1}
+            className="relative z-raised rounded-full p-1.5 hover:bg-muted transition-colors cursor-pointer"
             title={t`Lire l'article`}
           >
             <ArrowUpRight className="h-4 w-4" />
