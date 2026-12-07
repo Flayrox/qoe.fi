@@ -11,6 +11,8 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | V0 — gardes | `b03bb8952` | 7 compteurs ajoutés, `ui-budget.json` 18 → 25 métriques |
 | V1a — `!` redondants | `f0bde657f` | 616 `!` retirés sur 247 contrôles `auto`, plafond 1 438 → 822 |
 | V1b — tailles arbitraires | `c96f2f74f` | 1 232 `text-[Npx]` → `type-size-*`, 0 déplacement de ligne |
+| Build | `90cf40538` | `@lingui/swc-plugin` 6.7.1 ; Next 16.5.0 recompile |
+| V3a — couches | `300c62d1b` | 143 `z-*` → `z-base…z-modal`, 203 → 63 |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
@@ -39,7 +41,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | `importantUtilities` | 822 | apps + `packages/ui` hors primitives, commentaires retirés |
 | `arbitraryTextSizes` | 251 | `text-[Npx]` restants (Stage, 9/11,5/15/17 px) |
 | `paletteClasses` | 292 | `text-white`, `bg-black`… |
-| `hardcodedZIndex` | 203 | `z-10…50`, `z-[…]` |
+| `hardcodedZIndex` | 63 | Stage, `z-[…]`, `z-60` |
 | `clickableDivs` | 33 | `<div onClick>` sans rôle |
 | `manualScrollLock` | 9 | `document.body.style.overflow` |
 
@@ -51,7 +53,7 @@ primitives locales, `copiedControlSpacing`, moteurs) restent inchangées.
 | Vague | Contenu | Garde | Preuve |
 | --- | --- | --- | --- |
 | V2 | `type-size-*` sur 11/10/12/13 px ; 15/17/11,5 px arbitrés au cas | `arbitraryTextSizes` | diff exact (même `font-size`), build + grep CSS |
-| V3 | `--color-on-media`/`--color-scrim`, `--layer-*` | `paletteClasses`, `hardcodedZIndex` | captures lightbox/landing, grep 0 |
+| V3 | Couches faites (F904) ; restent `--color-on-media`/`--color-scrim` et la palette brute | `paletteClasses` | captures lightbox/landing, grep 0 |
 | V4 | `<div onClick>` → `Button`/`Dialog`, verrous de scroll | `clickableDivs`, `manualScrollLock` | 3 parcours clavier Playwright |
 | V5 | 6 réf. visuelles core/admin | `visual.yml` élargi | `e2e:visual` |
 
@@ -70,15 +72,13 @@ primitives locales, `copiedControlSpacing`, moteurs) restent inchangées.
 
 ## Blocages connus (hors UI, ne pas oublier)
 
-- **`pnpm build` est cassé** depuis le bump Next 16.5.0 (`9d712c68c`) :
-  `@lingui/swc-plugin` 6.6.0 est bâti pour un `swc_core` antérieur (35), et les
-  384 erreurs SWC tombent sur toutes les pages. Conséquence : pas de build Next,
-  pas de matrice de routes fiable, pas de capture visuelle. Le CSS de ce lot a
-  donc été prouvé par compilation Tailwind directe (`@tailwindcss/node`), pas
-  par un build d'app.
-- **`@qoe/mobile#typecheck` échoue** : `react-native/index.js` est parsé comme du
-  TypeScript (TS1109/TS1005). Préexistant, L26 en pause ; les 24 autres tâches
-  passent (`turbo run typecheck --filter=!@qoe/mobile` → 24/24).
+- **Build réparé** (`90cf40538`) : `@lingui/swc-plugin` 6.7.1 (au lieu de 6.6.0)
+  accepte le `swc_core` de Next 16.5.0. `pnpm --filter @qoe/hi build` est vert, et
+  le CSS du build contient bien `.type-size-xs` / `.type-size-micro`.
+- **Zone native en pause** : `@qoe/mobile#typecheck` et `@qoe/brand#typecheck`
+  échouent sur `react-native` sans déclarations (TS7016/TS1109). Hors périmètre
+  (L26), laissé tel quel ; `turbo typecheck --filter=!@qoe/mobile
+  --filter=!@qoe/brand` → 23/23.
 
 ## Commandes
 
