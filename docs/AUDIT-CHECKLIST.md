@@ -11264,14 +11264,42 @@ ne simule plus que le réseau (`fetch` + session Supabase) et traverse
 401 strict, 503 remonté, jeton expiré rafraîchi avec `Authorization: Bearer fresh-jwt`) passent par
 le vrai code du SDK.
 
-**Verts du lot.** typecheck `@qoe/core`/`@qoe/sdk`/… (25 tâches moins `@qoe/brand` et
-`@qoe/mobile` — voir limite), lint 25/25, `@qoe/core` **77 fichiers / 475 tests**, `@qoe/sdk` **257
-tests**, `test:browser` **16/16**, `guard:i18n` 0, `go test` middleware/config/cmd vert, `gofmt`
-propre sur les fichiers touchés.
+**Verts du lot.** typecheck **25/25 tâches** (`@qoe/brand` et `@qoe/mobile` compris), lint 25/25,
+`@qoe/core` **77 fichiers / 475 tests**, `@qoe/sdk` **257 tests**, `test:browser` **16/16**,
+`guard:i18n` 0, `go test` middleware/config/cmd vert, `gofmt` propre sur les fichiers touchés.
 
-**Limite (environnement, hors correctif).** `@qoe/brand#typecheck` et `@qoe/mobile#typecheck`
-échouent sur `node_modules/react-native` : le paquet installé (0.86.2) n'a pas son
-`types/index.d.ts`, donc TS parse `index.js` (syntaxe Flow) — `TS7016`, `TS1109`, `TS1005`. Aucun
-de mes fichiers n'est en cause (les deux paquets sont intacts dans `git status`), et un `pnpm install`
-propre devrait restaurer ces déclarations ; je ne l'ai pas lancé pour ne pas perturber la stack en
-cours d'exécution.
+### Point d'environnement résolu — `node_modules/react-native` incomplet (2026-12-07)
+
+`@qoe/brand#typecheck` et `@qoe/mobile#typecheck` échouaient (`TS7016`, puis TS qui parse
+`index.js` en Flow : `TS1109`, `TS1005`). **Ce n'était ni un défaut amont ni le lock.** Vérifié
+contre le registre : le tarball `react-native-0.86.2.tgz` contient bien les 11 entrées
+`package/types/*`, dont `types/index.d.ts` (celui que la condition `types` des `exports` désigne).
+
+La copie locale, elle, était **partielle** : `node_modules/react-native` avait `types/modules`,
+`types/private`, `types/public` mais ni `types/index.d.ts` ni `types/tsconfig.json` — une copie
+interrompue (le dossier datait d'une installation antérieure `package-import-method=hardlink`, layout
+`hoisted`). D'où l'absence de déclarations et le repli de TS sur le JavaScript Flow.
+
+Réparation (aucun `skipLibCheck` ajouté, aucun `any`, aucun `paths` de complaisance) :
+
+```
+rm -rf node_modules && pnpm install      # 3 min 54 s, 27 projets, exit 0
+```
+
+À savoir : `pnpm install` — même avec `--force` — répond « Already up to date » et ne répare pas un
+paquet manquant, parce que le contrôle *headless* de pnpm compare seulement `node_modules/.pnpm/lock.yaml`
+au lockfile (supprimer `.modules.yaml` ne suffit pas : seul un `node_modules` vidé déclenche la
+re-materialisation). Après réinstallation : `types/index.d.ts` présent, `@qoe/brand` et
+`@qoe/mobile` typecheck verts (2/2 en 25 s), puis **typecheck 25/25** sur tout le monorepo.
+
+**Rien à versionner pour ce correctif** : il vit uniquement dans `node_modules` (non suivi). Les deux
+`tsconfig` explorés en première hypothèse (`customConditions: ["react-native-strict-api"]`) ont été
+**retirés** : cette voie résout `types_generated/`, l'API strict de RN, qui produisait 619 erreurs dans
+`apps/mobile` — ce n'est pas la cible.
+
+**Stack vérifiée après réinstallation** (dev servers relancés, `pnpm dev:vps`) : 15401→15407 et 54321
+répondent ; session réelle recréée → `/home` **200** avec l'identité rendue, `/v1/me` **200**, aucun
+« Token invalide ou expiré », **0** occurrence de `503` dans le journal Go ; visiteur anonyme `/home`
+**200**. Les deux cas de `reader-401-guest` qui importent tout le layout passent à un budget explicite
+de 30 s (l'import du graphe applicatif dépasse 5 s sous charge parallèle), l'assertion restant la
+même.
