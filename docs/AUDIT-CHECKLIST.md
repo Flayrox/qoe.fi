@@ -11000,3 +11000,58 @@ pnpm ui:catalog --check      → 467 composants, à jour
 pnpm ui:audit                → aucun dépassement, ui-budget.json inchangé
 pnpm test:scripts            → 81/81
 ```
+## F913 — accessibilité : le compteur visible entre dans le nom, et un garde axe mesure le rendu réel (2026-12-07)
+
+**Constat (mesuré, pas supposé).** `@axe-core/playwright` 4.14.1 exécuté sur la carte article
+réellement montée (vrai composant, vrai CSS du thème, Chromium 1255) signalait **une violation
+sérieuse** : `label-content-name-mismatch`, nœud `button[aria-label="Aimer"]`. Le bouton affichait
+« 12 » à l'écran mais son nom accessible ne contenait pas ce nombre — WCAG 2.5.3 « Label in
+Name » : le compte n'était jamais annoncé, et « clique 12 » ne trouvait pas la cible.
+
+La même forme existait sur trois contrôles que le premier scan ne couvrait pas
+(`ThoughtActions` : mention **et** réponse ; `RepostPopover` : repartage, dont le « 0 » est
+toujours affiché sur une pensée). Tous étaient des `aria-label` fixes posés sur un contrôle dont
+le texte visible est un compteur.
+
+**Correctif.** Le nom accessible porte le compteur affiché, au singulier comme au pluriel :
+« Aimer, 12 mentions j'aime », « Je n'aime plus, 1 mention j'aime », « Répondre, 0 réponses »,
+« Repartager, 2 repartages ». Aucun changement de rendu : seuls `aria-label`/`title` changent,
+d'où des tests existants réécrits sur le nouveau contrat (deux suites core, deux suites `@qoe/ui`).
+Dix `msgid` ajoutés, traduits en anglais dans le même lot.
+
+**Garde installé.** Le banc navigateur devient multi-cas (`?case=`), marque la page prête
+(`html[data-bench-ready]`) et sa page porte un `h1` dans un `header` (règles `page-has-heading-one`
+et `region`). `tests/browser/a11y.spec.ts` scanne chaque cas avec les étiquettes `wcag2a`,
+`wcag2aa`, `wcag21a`, `wcag21aa`, `best-practice` et échoue sur la moindre violation ; un cas neuf
+coûte une entrée dans `CASES` (le dialogue est scanné **ouvert**, sinon seul le déclencheur serait
+mesuré). Un échec imprime la cible, le HTML tronqué et la raison, pour ne pas relancer le scan à
+l'aveugle.
+
+**Défaut de garde corrigé au passage.** `guard:i18n` échouait sur
+`apps/tenants/.../ReaderActions.tsx`, zone censée être à 0 : le vocabulaire d'utilitaires de
+`check-i18n-hardcoded.mjs` ignorait `outline`, donc une pile de classes Tailwind passée à `cn()`
+était lue comme de la copie française. Le mot est ajouté (`d8338bb68`) ; la sortie repasse à
+**0 copie hors macro** sur tout le dépôt.
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+pnpm test:browser → 8/8 (Chromium 1255, axe 4.14.1)
+  · 6 parcours carte (F912) inchangés et verts
+  · article-card : 0 violation (avant correctif : 1 sérieuse, button[aria-label="Aimer"])
+  · dialog : 0 violation (dialogue react-aria scanné ouvert)
+pnpm --filter @qoe/ui test    → 122 fichiers, 768 tests (+1 fichier, +5 tests)
+pnpm --filter @qoe/core test  → 75 fichiers, 462 tests
+turbo typecheck (hors mobile/brand) → 23/23
+turbo lint                    → 25/25
+pnpm guard:i18n               → 0 copie hors macro dans 0 fichier
+pnpm ui:catalog --check       → 467 composants, à jour
+pnpm ui:audit                 → aucun dépassement, ui-budget.json inchangé
+pnpm test:scripts             → 81/81
+intl:extract                  → 4 356 messages ; EN 72 non traduits (préexistant), les 10 du lot traduits
+```
+
+**Reste ouvert, nommé.** Les autres surfaces partagées (`KnownLikers`, tiroir tenant, éditeur de
+blocs) n'ont pas encore de cas : `KnownLikers` en particulier imbrique des déclencheurs de profil
+focusables dans une surface cliquable, ce qui demande un arbitrage produit (surface entièrement
+bouton, ou ouverture dédiée) avant de pouvoir être verrouillé par un scan.

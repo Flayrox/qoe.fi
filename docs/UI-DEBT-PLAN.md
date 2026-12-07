@@ -21,6 +21,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | V4e — carte article | `d7b4c59e4` | lien-overlay : 1 navigation par activation, 13 → 11 |
 | V4f — consolidation | `30c344388` | suites core réalignées, 20 échecs → 0 |
 | V4g — preuve navigateur | `f78e000b4` | overlay `z-0` → `z-raised`, 6 tests Chromium |
+| V4h — garde a11y | `973b1a3f4` | axe sur 2 cas réels, WCAG 2.5.3 corrigé (mention, réponse, repartage) |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
@@ -74,8 +75,11 @@ primitives locales, `copiedControlSpacing`, moteurs) restent inchangées.
   aucun garde ne détecte une dérive avec le spec Go.
 - **Bundle** : `arch-budget.json` ne contient que `asUnknownMax` ; aucune
   limite de first-load JS.
-- **a11y** : pas d’`axe-core` dans le repo ; seuls des parcours clavier
-  manuels couvrent les overlays.
+- **a11y** : `axe-core` (via `@axe-core/playwright`) couvre désormais les cas du
+  banc (`tests/browser` : carte article, dialogue ouvert) sur WCAG 2.1 A/AA +
+  structure. Les autres surfaces restent hors scan tant qu’elles n’ont pas de cas
+  — un cas coûte une entrée dans `CASES`, et `KnownLikers` attend d’abord un
+  arbitrage produit (surface cliquable contenant des déclencheurs focusables).
 - **Stage / mobile** : hors périmètre (pause totale), y compris pour ces lots.
 
 ## Blocages connus (hors UI, ne pas oublier)
