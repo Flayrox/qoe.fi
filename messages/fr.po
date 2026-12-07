@@ -11405,6 +11405,9 @@ msgstr "Sombre"
 msgid "Sommaire"
 msgstr "Sommaire"
 
+msgid "Sommaire de la publication"
+msgstr "Sommaire de la publication"
+
 msgid "Sondage terminé"
 msgstr "Sondage terminé"
 

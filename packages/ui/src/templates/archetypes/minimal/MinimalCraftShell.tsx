@@ -19,6 +19,7 @@ import { ChevronDown, ArrowLeft, Search, Share2, Check } from 'lucide-react';
 import { cn } from '@qoe/utils';
 import { ProgressiveBlur } from '../../../ui/progressive-blur';
 import {
+  CRAFT_DRAWER_ID,
   CraftSidebarDrawer,
   SidebarToggleIcon,
   type CraftDrawerItem,
@@ -257,6 +258,8 @@ export function MinimalCraftShell({
                   iconSize="md"
                   className="m-[-6px] shrink-0 rounded-md"
                   title={isSidebarOpen ? 'Replier la sidebar' : 'Déplier la sidebar'}
+                  aria-expanded={isSidebarOpen}
+                  aria-controls={CRAFT_DRAWER_ID}
                 >
                   <SidebarToggleIcon isOpen={isSidebarOpen} size={16} />
                 </IconButton>

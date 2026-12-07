@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T15:08:55.862Z",
+  "generatedAt": "2026-12-07T15:23:02.534Z",
   "total": 467,
   "signals": {
     "primitivesNeverImported": 0,
@@ -454,7 +454,7 @@
         {
           "name": "craft-sidebar-drawer",
           "path": "packages/ui/src/ui/craft-sidebar-drawer.tsx",
-          "lines": 458,
+          "lines": 576,
           "source": "ui",
           "usages": 4
         },
@@ -1718,14 +1718,14 @@
         {
           "name": "MinimalCraftShell",
           "path": "packages/ui/src/templates/archetypes/minimal/MinimalCraftShell.tsx",
-          "lines": 600,
+          "lines": 603,
           "source": "ui",
           "usages": 0
         },
         {
           "name": "MinimalDock",
           "path": "packages/ui/src/templates/archetypes/minimal/MinimalDock.tsx",
-          "lines": 217,
+          "lines": 223,
           "source": "ui",
           "usages": 2
         },

@@ -15,11 +15,23 @@
 // 6. Espacements et cibles de clic (hit-areas) confortables avec h-6 flex items-center
 // =====================================================================
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@qoe/utils';
+import { t } from '@lingui/core/macro';
 import type { TemplatePublisherContext } from '../templates/schema';
 import { Button } from '../primitives/button/button';
+
+/** Identifiant stable : le déclencheur le vise via `aria-controls`. */
+export const CRAFT_DRAWER_ID = 'craft-sidebar-drawer';
+
+/**
+ * Anneau de focus du thème, identique à celui des cartes de profil : la
+ * réglette n'invente pas une couleur, elle emprunte `--ring` et compense
+ * l'offset pour rester visible sur le fond de la publication.
+ */
+const ENTRY_FOCUS =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm';
 
 export interface SidebarToggleIconProps {
   isOpen: boolean;
@@ -152,11 +164,63 @@ export function CraftSidebarDrawer({
   activeId,
   indicatorColor = '#F97316',
   onSelectItem,
+  onClose,
   className = '',
 }: CraftSidebarProps) {
   const [headings, setHeadings] = useState<CraftTocHeading[]>([]);
   const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
+
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  // Le rappel de fermeture est recréé à chaque rendu par l'appelant : le lire
+  // par référence évite de relancer l'effet de focus (et de voler le focus)
+  // à chaque frappe.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const titleId = `${CRAFT_DRAWER_ID}-title`;
+  const panelLabel = title || t`Sommaire de la publication`;
+
+  // Focus : à l'ouverture, on entre dans la réglette (première entrée) ; à la
+  // fermeture, on rend le focus au déclencheur. Le tiroir n'a pas de voile et
+  // la page reste utilisable à la souris : il n'est donc **pas modal** — un
+  // piège à focus mentirait sur ce que l'écran fait vraiment. Échap ferme tant
+  // que le focus est dedans. Tant qu'il est fermé, `inert` retire tout son
+  // sous-arbre de l'ordre de tabulation.
+  useEffect(() => {
+    if (!isOpen) return;
+    const panel = panelRef.current;
+    restoreFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const firstEntry = panel?.querySelector<HTMLElement>('[data-drawer-entry]');
+    (firstEntry ?? panel)?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      const active = document.activeElement;
+      // Un autre calque (dialogue, tiroir d'annotation) garde son Échap : on ne
+      // ferme que si le focus est dans la réglette, ou nulle part.
+      if (panel && active && active !== document.body && !panel.contains(active)) return;
+      event.preventDefault();
+      onCloseRef.current?.();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      const target = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      // Un clic souris ne donne pas toujours le focus au déclencheur (Safari) :
+      // dans ce cas `activeElement` vaut `body`, et le lui rendre reviendrait
+      // à perdre le focus de l'utilisateur ailleurs. On ne restaure qu'un
+      // élément réel de la page.
+      if (target && target !== document.body && document.contains(target)) target.focus();
+    };
+  }, [isOpen]);
 
   const isLeft = side === 'left';
 
@@ -252,13 +316,26 @@ export function CraftSidebarDrawer({
   const categoryEntries = Array.from(categoriesMap.entries());
 
   return (
-    <aside
+    <div
+      ref={panelRef}
+      id={CRAFT_DRAWER_ID}
+      // Un dialogue nommé : le lecteur d'écran annonce la surface qui s'ouvre.
+      // Pas de `aria-modal` tant qu'il n'y a pas de voile : la page reste
+      // utilisable derrière, un tiroir modal serait un mensonge.
+      //
+      // ⚠️ Pas `<aside>` : ARIA in HTML interdit `role="dialog"` sur un
+      // landmark `complementary` (axe `aria-allowed-role`). Le rôle suit ce
+      // que la surface fait — un panneau qui s'ouvre — pas sa position.
+      role="dialog"
+      aria-labelledby={titleId}
       // ⚠️ Fermé, le sommaire restait dans l'ordre de tabulation : on
       // atteignait au clavier une dizaine de liens invisibles avant le
       // contenu de l'article. `inert` retire le sous-arbre du focus ET des
       // interactions ; `aria-hidden` seul ne fait que taire l'annonce.
       inert={!isOpen || undefined}
-      tabIndex={isOpen ? 0 : -1}
+      // Le panneau n'est pas un arrêt de tabulation : le focus va à la
+      // première entrée, pas au conteneur.
+      tabIndex={-1}
       aria-hidden={!isOpen}
       data-open={isOpen ? 'true' : 'false'}
       className={cn(
@@ -272,7 +349,13 @@ export function CraftSidebarDrawer({
         className
       )}
     >
-      <div className="my-auto flex flex-col gap-1.5 max-h-[85vh] overflow-y-auto no-scrollbar py-8 w-[240px] sm:w-[260px]">
+      <h2 id={titleId} className="sr-only">
+        {panelLabel}
+      </h2>
+      <nav
+        aria-labelledby={titleId}
+        className="my-auto flex flex-col gap-1.5 max-h-[85vh] overflow-y-auto no-scrollbar py-8 w-[240px] sm:w-[260px]"
+      >
         {categoryEntries.map(([categoryName, categoryItems], catIdx) => (
           <React.Fragment key={categoryName}>
             {/* 6 tirets intercalaires séparateurs de catégorie majeure */}
@@ -331,12 +414,16 @@ export function CraftSidebarDrawer({
                       }}
                       onMouseEnter={() => setHoveredItemId(item.id)}
                       onMouseLeave={() => setHoveredItemId(null)}
-                      className="platform_link relative flex items-center gap-[10px] group cursor-pointer h-6"
+                      className={cn(
+                        'platform_link relative flex items-center gap-[10px] group cursor-pointer h-6',
+                        ENTRY_FOCUS
+                      )}
                       data-variant="secondary"
                       data-disabled="false"
                       data-active={isChapterActive ? 'true' : 'false'}
                       data-interactive="true"
-                      tabIndex={0}
+                      data-drawer-entry=""
+                      aria-current={isChapterActive ? 'page' : undefined}
                     >
                       <PlatformTick
                         width={18}
@@ -355,21 +442,24 @@ export function CraftSidebarDrawer({
                         {item.label}
                       </span>
                     </a>
-                  ) : (
-                    // ⚠️ Sans `href`, le chapitre était un `<div tabIndex={0}>` :
-                    // focalisable mais muet — Entrée et Espace ne faisaient
-                    // rien. Un vrai bouton rend l'action atteignable.
+                  ) : // ⚠️ Sans `href`, le chapitre était un `<div tabIndex={0}>` :
+                  // focalisable mais muet — Entrée et Espace ne faisaient
+                  // rien. Un vrai bouton rend l'action atteignable ; sans
+                  // action, ce n'est plus un contrôle mais un libellé.
+                  onSelectItem ? (
                     <Button
                       type="button"
                       variant="link"
                       onMouseEnter={() => setHoveredItemId(item.id)}
                       onMouseLeave={() => setHoveredItemId(null)}
-                      onClick={() => onSelectItem?.(item)}
+                      onClick={() => onSelectItem(item)}
                       className="platform_link group relative h-6 justify-start gap-[10px] text-left text-inherit"
                       data-variant="secondary"
                       data-disabled="false"
                       data-active={isChapterActive ? 'true' : 'false'}
                       data-interactive="true"
+                      data-drawer-entry=""
+                      aria-current={isChapterActive ? 'page' : undefined}
                     >
                       <PlatformTick
                         width={18}
@@ -388,6 +478,30 @@ export function CraftSidebarDrawer({
                         {item.label}
                       </span>
                     </Button>
+                  ) : (
+                    // Aucun lien, aucune action : un libellé, pas un contrôle
+                    // qui ne fait rien (un bouton mort est un piège clavier).
+                    <div
+                      className="platform_link group relative flex h-6 items-center gap-[10px]"
+                      data-variant="secondary"
+                      data-disabled="true"
+                      data-active={isChapterActive ? 'true' : 'false'}
+                      data-interactive="false"
+                      aria-current={isChapterActive ? 'page' : undefined}
+                    >
+                      <PlatformTick width={18} isActive={isChapterActive} isAccent={false} />
+                      <span
+                        className={cn(
+                          'platform_label type-size-md tracking-tight whitespace-nowrap transition-colors truncate',
+                          isChapterActive
+                            ? 'text-foreground font-semibold'
+                            : 'text-muted-foreground/80'
+                        )}
+                        data-variant="secondary"
+                      >
+                        {item.label}
+                      </span>
+                    </div>
                   )}
 
                   {/* Sous-titres H2 de l'article actif (ex: 'Interactive examples' en orange) */}
@@ -413,12 +527,16 @@ export function CraftSidebarDrawer({
                                   setActiveHeadingId(heading.id);
                                 }
                               }}
-                              className="platform_link relative flex items-center gap-[10px] group cursor-pointer h-6"
+                              className={cn(
+                                'platform_link relative flex items-center gap-[10px] group cursor-pointer h-6',
+                                ENTRY_FOCUS
+                              )}
                               data-variant="secondary"
                               data-disabled="false"
                               data-active={isHeadingActive ? 'true' : 'false'}
                               data-interactive="true"
-                              tabIndex={0}
+                              data-drawer-entry=""
+                              aria-current={isHeadingActive ? 'location' : undefined}
                             >
                               <PlatformTick
                                 width={18}
@@ -451,7 +569,7 @@ export function CraftSidebarDrawer({
             })}
           </React.Fragment>
         ))}
-      </div>
-    </aside>
+      </nav>
+    </div>
   );
 }

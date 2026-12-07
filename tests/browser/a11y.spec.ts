@@ -13,7 +13,7 @@ import { expect, test } from '@playwright/test';
  * Un composant neuf s'ajoute en deux endroits : `CASES` dans `main.tsx` et la
  * liste ci-dessous.
  */
-const CASES = ['article-card', 'dialog'] as const;
+const CASES = ['article-card', 'dialog', 'tenant-drawer'] as const;
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
 
@@ -35,11 +35,16 @@ for (const scenario of CASES) {
     await expect(page.locator('html[data-bench-ready="true"]')).toHaveCount(1);
     await expect(page.locator('html')).toHaveAttribute('data-bench-case', scenario);
 
-    // Le dialogue est un parcours : le garde le scanne ouvert, sinon il ne
-    // mesurerait que le déclencheur.
+    // Les surfaces repliées sont des parcours : le garde les scanne ouvertes,
+    // sinon il ne mesurerait que le déclencheur.
     if (scenario === 'dialog') {
       await page.getByRole('button', { name: 'Ouvrir le dialogue' }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
+    }
+
+    if (scenario === 'tenant-drawer') {
+      await page.getByRole('button', { name: 'Ouvrir le sommaire' }).click();
+      await expect(page.getByRole('dialog', { name: 'Sommaire du carnet' })).toBeVisible();
     }
 
     const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();

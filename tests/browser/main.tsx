@@ -5,6 +5,11 @@ import '../../packages/theme/src/styles/index.css';
 
 import { ArticleCard } from '../../packages/ui/src/ArticleCard';
 import { AuthModalProvider } from '../../packages/ui/src/auth/AuthModalContext';
+import {
+  CRAFT_DRAWER_ID,
+  CraftSidebarDrawer,
+  type CraftDrawerItem,
+} from '../../packages/ui/src/ui/craft-sidebar-drawer';
 import { Button } from '../../packages/ui/src/primitives/button/button';
 import {
   Dialog,
@@ -34,12 +39,16 @@ declare global {
     __navCount?: number;
     __bookmarkCount?: number;
     __profileCount?: number;
+    __drawerSelectCount?: number;
+    __drawerSelected?: string | null;
   }
 }
 
 window.__navCount = 0;
 window.__bookmarkCount = 0;
 window.__profileCount = 0;
+window.__drawerSelectCount = 0;
+window.__drawerSelected = null;
 
 const article = {
   id: 'art-browser-1',
@@ -116,9 +125,60 @@ function DialogCase() {
   );
 }
 
+// Le tiroir du tenant tel que le monte `MinimalCraftShell` : liens de vraies
+// routes, un chapitre sans lien (bouton), une entrée active.
+const DRAWER_ITEMS: CraftDrawerItem[] = [
+  { id: 'home', label: 'Accueil', href: '/', category: 'Navigation' },
+  {
+    id: 'a1',
+    label: 'Le carnet des marées',
+    href: '/carnet/marees',
+    category: 'Chapitres',
+  },
+  {
+    id: 'a2',
+    label: 'Une maison en pierre sèche',
+    href: '/carnet/pierre-seche',
+    category: 'Chapitres',
+  },
+  // Sans `href` : le composant doit en faire un contrôle activable, pas un
+  // `div` focalisable et muet.
+  { id: 'a3', label: 'Chapitre sans lien', category: 'Chapitres' },
+];
+
+function TenantDrawerCase() {
+  const [isOpen, setIsOpen] = React.useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={CRAFT_DRAWER_ID}
+        onClick={() => setIsOpen((open) => !open)}
+        className="rounded-control border border-border px-3 py-1.5 text-sm text-foreground"
+      >
+        Ouvrir le sommaire
+      </button>
+      <CraftSidebarDrawer
+        isOpen={isOpen}
+        title="Sommaire du carnet"
+        items={DRAWER_ITEMS}
+        activeId="a2"
+        onClose={() => setIsOpen(false)}
+        onSelectItem={(item) => {
+          window.__drawerSelectCount = (window.__drawerSelectCount ?? 0) + 1;
+          window.__drawerSelected = item.label;
+        }}
+      />
+    </>
+  );
+}
+
 const CASES: Record<string, () => React.ReactElement> = {
   'article-card': ArticleCardCase,
   dialog: DialogCase,
+  'tenant-drawer': TenantDrawerCase,
 };
 
 const requested = new URLSearchParams(window.location.search).get('case') ?? 'article-card';

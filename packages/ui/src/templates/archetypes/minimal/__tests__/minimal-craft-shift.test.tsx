@@ -37,7 +37,10 @@ describe('MinimalCraftShell - Devouring Details Exact Match (Screenshots 1 & 2)'
     const rootElement = container.querySelector('.platform_root');
     expect(rootElement?.getAttribute('data-sidebar-open')).toBe('false');
 
-    const sidebarElement = container.querySelector('aside.platform_sidebar');
+    // Le panneau est un dialogue nommé, pas un `<aside>` : `role="dialog"`
+    // n'est pas autorisé sur le landmark `complementary` (axe
+    // `aria-allowed-role`). L'id stable le désigne.
+    const sidebarElement = container.querySelector('#craft-sidebar-drawer');
     expect(sidebarElement).toBeTruthy();
     // Quand fermé (Screenshot 2) : sidebar complètement masquée / escamotée à gauche
     expect(sidebarElement?.className).toContain('-translate-x-full');

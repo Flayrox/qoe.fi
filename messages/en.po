@@ -11404,6 +11404,9 @@ msgstr "Dark"
 msgid "Sommaire"
 msgstr "Contents"
 
+msgid "Sommaire de la publication"
+msgstr "Publication contents"
+
 msgid "Sondage terminé"
 msgstr "Poll ended"
 

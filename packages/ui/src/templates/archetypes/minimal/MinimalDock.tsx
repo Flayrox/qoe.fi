@@ -17,7 +17,7 @@
 import React, { useState, useEffect } from 'react';
 import { Share2, Check, ArrowLeft } from 'lucide-react';
 import { cn } from '@qoe/utils';
-import { SidebarToggleIcon } from '../../../ui/craft-sidebar-drawer';
+import { CRAFT_DRAWER_ID, SidebarToggleIcon } from '../../../ui/craft-sidebar-drawer';
 import { Button } from '../../../primitives/button/button';
 
 export interface MinimalDockProps {
@@ -106,7 +106,9 @@ export function MinimalDock({
               variant="link"
               onClick={onToggleDrawer}
               className="gap-1.5 rounded-full px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-              title="Ouvrir le sommaire"
+              title={isDrawerOpen ? 'Fermer le sommaire' : 'Ouvrir le sommaire'}
+              aria-expanded={isDrawerOpen}
+              aria-controls={CRAFT_DRAWER_ID}
             >
               <SidebarToggleIcon isOpen={isDrawerOpen} size={13} />
               <span className="font-medium hidden sm:inline">Sommaire</span>
@@ -160,6 +162,8 @@ export function MinimalDock({
               variant="link"
               onClick={onToggleDrawer}
               className="group gap-2 rounded-full px-3.5 py-1.5 text-xs text-foreground hover:bg-muted"
+              aria-expanded={isDrawerOpen}
+              aria-controls={CRAFT_DRAWER_ID}
             >
               <div
                 className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs transition-transform group-hover:scale-110"
@@ -204,6 +208,8 @@ export function MinimalDock({
                 variant="link"
                 onClick={onToggleDrawer}
                 className="rounded-full px-2.5 py-1 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-expanded={isDrawerOpen}
+                aria-controls={CRAFT_DRAWER_ID}
               >
                 Rubriques
               </Button>
