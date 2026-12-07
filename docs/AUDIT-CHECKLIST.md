@@ -11119,3 +11119,54 @@ pnpm test:scripts             → 81/81
 **Reste hors scan, nommé.** `KnownLikers` (arbitrage produit ouvert), éditeur de blocs, composeur
 de pensées. Le tiroir n'est pas testé sur un vrai tenant (build `apps/tenants` non lancé) : la
 preuve porte sur le composant réel, ses classes et son CSS, pas sur la route `[domain]`.
+## F915 — un jeton de session périmé ne fait plus tomber le lecteur (2026-12-07)
+
+**Symptôme.** `GET /home` → **500**, à chaque requête (même `/favicon.ico`), avec
+`Error: Token invalide ou expiré` levée par `goFetch` (`packages/sdk/.../go-client.ts`) sur un
+**401** du backend Go, remontée par `fetchMeWithSync` → `getRequestDbUser` → `MainLayout`. Le
+visiteur n'était pas déconnecté : `supabase.auth.getUser()` le disait connecté, et le middleware
+venait de rafraîchir son cookie.
+
+**Deux causes, deux correctifs.**
+
+1. **Le jeton envoyé à Go pouvait être mort.** `goRequest` lisait
+   `supabase.auth.getSession()`, qui rend la session **telle qu'elle est stockée** : un jeton
+   d'accès expiré partait tel quel, alors que le refresh token était encore bon. Le middleware
+   rafraîchit les *cookies* ; cette lecture-là ne rafraîchissait rien. Les trois clients Go
+   (`@qoe/sdk`, `@qoe/auth`, `@qoe/devtools`) rafraîchissent maintenant quand `expires_at` est
+   dépassé **ou à moins de 60 s** de l'être, et retombent sur le jeton courant si le réseau d'auth
+   échoue (Go répondra 401, que les surfaces savent traiter). C'est exactement la règle déjà
+   documentée dans `apps/studio/.../useCollaborationSession.ts`, qui avait subi la même boucle de
+   « token invalide ».
+
+2. **Un 401 prenait la page en otage.** Le layout lecteur laissait remonter l'erreur : toute la
+   coquille tombait pour un refus d'authentification. Un 401 y vaut désormais « visiteur
+   anonyme » : `getRequestDbUser(id, authenticated)` → `fetchMeProfile({ authenticated: true })` →
+   `fetchMeWithSync({ authenticated: true })` rend `null`, et le layout ne l'attrape que pour un
+   refus d'auth (`isUnauthorizedError`). Une **vraie** panne (503) remonte toujours en 500 : on ne
+   déguise pas une panne en déconnexion. Les Server Actions gardent le contrat strict (un 401 y
+   lève) et `/settings` redirige vers `/login`, comme avant.
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+@qoe/sdk test        → 37 fichiers, 256 tests (dont 6 sur le jeton : expiré → refresh,
+                       marge de 60 s, pas de session, refresh en échec, 401 → null, 401 hors rendu)
+@qoe/core test       → 75 fichiers, 468 tests (me.ts : 401 → null en rendu, 401 lève en action ;
+                       cached-queries : profil refusé → null ; layout : 401 → coquille rendue,
+                       503 → l'erreur remonte)
+@qoe/auth test       → 4 fichiers, 26 tests (jeton expiré rafraîchi avant l'appel Go)
+@qoe/devtools test   → 15 tests · @qoe/supabase test → 73 tests · @qoe/ui test → 772 tests
+turbo typecheck / lint (core, sdk, auth, devtools, supabase, ui) → 6/6 et 5/5
+```
+
+**La génération d'`AGENTS.md` par `next dev` est coupée** (`experimental.agentUpgrade: false`
+dans les cinq apps). Vérifié en conditions réelles : après redémarrage de la stack `pnpm dev`,
+plus aucun `AGENTS.md` n'est réécrit alors qu'il l'était à chaque démarrage (et même en double
+`AGENTS 2.md` quand deux process se chevauchaient pendant un redémarrage). Les fichiers générés
+sont supprimés du dépôt ; `apps/mobile/AGENTS.md` reste (écrit à la main).
+
+**Limite de la preuve.** Le chemin complet n'a pas été rejoué contre Go + Supabase réels (la
+stack `pnpm dev` de l'utilisateur tourne, mais je n'ai pas fabriqué un cookie périmé pour la
+frapper) : la preuve est faite en tests sur les trois étages exacts de la trace (`me.ts`,
+`cached-queries`, `MainLayout`) plus le rafraîchissement du jeton dans le client Go.
