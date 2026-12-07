@@ -7408,6 +7408,9 @@ msgstr "The authorization service is unavailable."
 msgid "Le service ne répond pas : impossible de savoir si un accès existe. Rechargez la page — aucune demande n’a été perdue."
 msgstr "The service is not responding: we cannot tell whether access exists. Reload the page — no request was lost."
 
+msgid "Le service ne répond pas pour le moment"
+msgstr "The service is not responding right now"
+
 msgid "Le signet n'a pas pu être enregistré. Réessaie."
 msgstr "The bookmark could not be saved. Try again."
 
@@ -9094,6 +9097,9 @@ msgstr "A soft palette designed for long nighttime reading sessions."
 msgid "Pan"
 msgstr "Pan"
 
+msgid "Panne temporaire"
+msgstr "Temporary outage"
+
 msgid "Papier"
 msgstr "Paper"
 
@@ -10036,6 +10042,9 @@ msgstr "qoefi is designed for creators who refuse the compromise of algorithmic 
 msgid "qoefi est en ligne ! Rejoignez-nous."
 msgstr "qoefi is live! Join us."
 
+msgid "Qoefi n'a pas pu joindre son backend. Vous êtes toujours connecté : rien n'a été perdu, réessayez dans un instant."
+msgstr "Qoefi couldn't reach its backend. You are still signed in: nothing was lost, try again in a moment."
+
 msgid "Qoefi Plus"
 msgstr "Qoefi Plus"
 
@@ -10805,6 +10814,9 @@ msgstr "Back"
 
 msgid "Retour à {backTarget}"
 msgstr "Back to {backTarget}"
+
+msgid "Retour à l'accueil"
+msgstr "Back to home"
 
 msgid "Retour à la bibliothèque"
 msgstr "Back to library"

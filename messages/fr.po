@@ -7409,6 +7409,9 @@ msgstr "Le service d'autorisation est indisponible."
 msgid "Le service ne répond pas : impossible de savoir si un accès existe. Rechargez la page — aucune demande n’a été perdue."
 msgstr "Le service ne répond pas : impossible de savoir si un accès existe. Rechargez la page — aucune demande n’a été perdue."
 
+msgid "Le service ne répond pas pour le moment"
+msgstr "Le service ne répond pas pour le moment"
+
 msgid "Le signet n'a pas pu être enregistré. Réessaie."
 msgstr "Le signet n'a pas pu être enregistré. Réessaie."
 
@@ -9095,6 +9098,9 @@ msgstr "Palette douce pour les yeux pensée pour les longues sessions de lecture
 msgid "Pan"
 msgstr "Pan"
 
+msgid "Panne temporaire"
+msgstr "Panne temporaire"
+
 msgid "Papier"
 msgstr "Papier"
 
@@ -10037,6 +10043,9 @@ msgstr "qoefi est conçu pour les créateurs qui refusent le compromis de la cen
 msgid "qoefi est en ligne ! Rejoignez-nous."
 msgstr "qoefi est en ligne ! Rejoignez-nous."
 
+msgid "Qoefi n'a pas pu joindre son backend. Vous êtes toujours connecté : rien n'a été perdu, réessayez dans un instant."
+msgstr "Qoefi n'a pas pu joindre son backend. Vous êtes toujours connecté : rien n'a été perdu, réessayez dans un instant."
+
 msgid "Qoefi Plus"
 msgstr "Qoefi Plus"
 
@@ -10806,6 +10815,9 @@ msgstr "Retour"
 
 msgid "Retour à {backTarget}"
 msgstr "Retour à {backTarget}"
+
+msgid "Retour à l'accueil"
+msgstr "Retour à l'accueil"
 
 msgid "Retour à la bibliothèque"
 msgstr "Retour à la bibliothèque"

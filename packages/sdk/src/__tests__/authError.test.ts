@@ -29,4 +29,18 @@ describe('isUnauthorizedError — détection d’expiration de session', () => {
     expect(isUnauthorizedError({ message: 'Article introuvable', status: 404 })).toBe(false);
     expect(isUnauthorizedError({ message: 'Forbidden' })).toBe(false);
   });
+
+  it('ne classe aucun 5xx comme une session expirée', () => {
+    // Une panne du backend ne doit jamais se lire « reconnectez-vous » : le
+    // layout lecteur ne dégrade en invité que sur un vrai refus d'auth (F916).
+    expect(isUnauthorizedError({ status: 500 })).toBe(false);
+    expect(isUnauthorizedError({ status: 502, message: 'Bad gateway' })).toBe(false);
+    expect(
+      isUnauthorizedError({
+        status: 503,
+        message: 'Vérification de la clé API momentanément indisponible',
+      })
+    ).toBe(false);
+    expect(isUnauthorizedError(new Error('Go API 503'))).toBe(false);
+  });
 });
