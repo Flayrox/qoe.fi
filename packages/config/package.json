@@ -12,6 +12,7 @@
     "./features": "./src/features.ts",
     "./routes": "./src/routes.ts",
     "./article-url": "./src/article-url.ts",
+    "./canonical-origin": "./src/canonical-origin.ts",
     "./schemas": "./src/schemas.ts",
     "./tenant": "./src/tenant.ts",
     "./legal": "./src/legal.ts",

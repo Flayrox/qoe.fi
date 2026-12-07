@@ -1,12 +1,21 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'node:path';
+import { toCanonicalDevOrigin } from '@qoe/config/canonical-origin';
 import { resolveSupabaseUrl } from '@qoe/supabase/url';
 import { loadEnv } from './e2e/lib/env';
 
 const localApiEnv = loadEnv(path.join(process.cwd(), 'apps/api/.env'));
 
 const PORT = Number(process.env.PLAYWRIGHT_PORT) || 3010;
-const BASE_URL = process.env.PLAYWRIGHT_TEST_BASE_URL || `http://localhost:${PORT}`;
+// Origine canonique : les apps canonicalisent `localhost`/`127.0.0.1` vers
+// `lvh.me` (cf. `apps/*/middleware.ts`). Servir l'app sur `localhost` pendant
+// que `NEXT_PUBLIC_APP_URL` (`.env` du poste) pointe ailleurs produisait des
+// URLs absolues cross-origin (`admin.localhost:15403` → modale « lien
+// externe » au lieu du drawer), des cookies invisibles et des redirections
+// canoniques hors origine. Le harnais sert donc une origine canonique unique.
+const BASE_URL = toCanonicalDevOrigin(
+  process.env.PLAYWRIGHT_TEST_BASE_URL || `http://localhost:${PORT}`
+);
 const GO_API_PORT = Number(process.env.PLAYWRIGHT_GO_API_PORT) || 8090;
 const GO_API_URL = `http://localhost:${GO_API_PORT}`;
 // Mode « prod » de la matrice : sert le build (`next start`) au lieu de
@@ -32,7 +41,7 @@ const supabaseAuthUrl = resolveSupabaseUrl(
     process.env.NEXT_PUBLIC_SUPABASE_URL ??
     localApiEnv.NEXT_PUBLIC_SUPABASE_URL ??
     '',
-  process.env.NEXT_PUBLIC_APP_URL
+  BASE_URL
 );
 const supabaseJwtSecret =
   process.env.SUPABASE_JWT_SECRET ??
@@ -94,6 +103,7 @@ export default defineConfig({
               NEXT_TELEMETRY_DISABLED: '1',
               SKIP_ENV_VALIDATION: 'true',
               HOSTNAME: '127.0.0.1',
+              NEXT_PUBLIC_APP_URL: BASE_URL,
               QOE_API_URL: GO_API_URL,
             },
           },
@@ -113,6 +123,9 @@ export default defineConfig({
         HOSTNAME: '127.0.0.1',
         NEXT_TELEMETRY_DISABLED: '1',
         SKIP_ENV_VALIDATION: 'true',
+        // L'app doit croire qu'elle est servie sur l'origine du harnais, pas
+        // sur le port dev du `.env` du poste.
+        NEXT_PUBLIC_APP_URL: BASE_URL,
         QOE_API_URL: GO_API_URL,
       },
     },
@@ -131,6 +144,7 @@ export default defineConfig({
         HOSTNAME: '127.0.0.1',
         NEXT_TELEMETRY_DISABLED: '1',
         SKIP_ENV_VALIDATION: 'true',
+        NEXT_PUBLIC_APP_URL: BASE_URL,
         QOE_API_URL: GO_API_URL,
       },
     },

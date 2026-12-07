@@ -27,7 +27,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { Client } from 'pg';
 import path from 'path';
-import { loadEnv } from './lib/env';
+import { AUTH_COOKIE_DOMAIN, loadEnv } from './lib/env';
 
 // ── Env local (apps/api/.env) ────────────────────────────────────────────
 // L'environnement de processus (CI/e2e.sh) PRIME sur apps/api/.env : c'est
@@ -65,7 +65,9 @@ test.describe('Capture du feed (connecté)', () => {
       {
         name: COOKIE_NAME,
         value: sessionCookieValue,
-        domain: 'localhost',
+        // Hôte canonique du harnais (lvh.me), pas `localhost` : l'app se
+        // canonicalise sur lvh.me et n'enverrait jamais ce cookie.
+        domain: AUTH_COOKIE_DOMAIN,
         path: '/',
         httpOnly: true,
         secure: false,

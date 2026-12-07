@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
+import { toCanonicalDevOrigin } from '@qoe/config/canonical-origin';
 import { resolveSupabaseUrl } from '@qoe/supabase/url';
 
 export function loadEnv(file: string): Record<string, string> {
@@ -33,6 +34,20 @@ function resolve(key: string, fallback = ''): string {
 
 /** URL de la base de l'app (Postgres, schéma goose). */
 export const DATABASE_URL = resolve('DATABASE_URL', resolve('API_DATABASE_URL', ''));
+
+/**
+ * Hôte canonique sur lequel le harnais sert les apps (même règle que les
+ * middlewares : `localhost`/`127.0.0.1` → `lvh.me`). Les specs qui posent un
+ * cookie de session à la main doivent viser CET hôte : un cookie posé sur
+ * `localhost` n'est pas envoyé à `lvh.me`, d'où un `/settings` qui retombait
+ * sur `/login` (mesuré avant correctif).
+ */
+export const AUTH_COOKIE_DOMAIN = new URL(
+  toCanonicalDevOrigin(
+    process.env.PLAYWRIGHT_TEST_BASE_URL ||
+      `http://localhost:${process.env.PLAYWRIGHT_PORT ?? 3010}`
+  )
+).hostname;
 
 /**
  * URL de l'API Go. ⚠️ N'utilise PAS le fallback apps/api/.env : celui-ci

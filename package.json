@@ -147,6 +147,7 @@
     "@lingui/format-po": "6.6.0",
     "@lingui/swc-plugin": "^6.7.1",
     "@playwright/test": "^1.65.1",
+    "@qoe/config": "workspace:*",
     "@qoe/supabase": "workspace:*",
     "@qoe/tsconfig": "workspace:*",
     "@types/node": "^20.19.43",

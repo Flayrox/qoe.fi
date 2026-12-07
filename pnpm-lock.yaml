@@ -50,10 +50,13 @@ importers:
         version: 6.6.0
       '@lingui/swc-plugin':
         specifier: ^6.7.1
-        version: 6.7.1(@lingui/core@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0))
+        version: 6.7.1(@lingui/core@6.6.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0))
       '@playwright/test':
         specifier: ^1.65.1
         version: 1.65.1
+      '@qoe/config':
+        specifier: workspace:*
+        version: link:packages/config
       '@qoe/supabase':
         specifier: workspace:*
         version: link:packages/supabase
@@ -10027,16 +10030,6 @@ snapshots:
       - '@babel/core'
       - '@babel/types'
 
-  '@lingui/core@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0)':
-    dependencies:
-      '@lingui/babel-plugin-lingui-macro': 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)
-      '@lingui/message-utils': 6.6.0
-    optionalDependencies:
-      babel-plugin-macros: 3.1.0
-    transitivePeerDependencies:
-      - '@babel/core'
-      - '@babel/types'
-
   '@lingui/core@6.6.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0)':
     dependencies:
       '@lingui/babel-plugin-lingui-macro': 6.6.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/types@7.29.8)
@@ -10071,10 +10064,10 @@ snapshots:
       - '@babel/core'
       - '@babel/types'
 
-  '@lingui/swc-plugin@6.7.1(@lingui/core@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0))':
+  '@lingui/swc-plugin@6.7.1(@lingui/core@6.6.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0))':
     dependencies:
       '@lingui/conf': 6.6.0
-      '@lingui/core': 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0)
+      '@lingui/core': 6.6.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0)
 
   '@lingui/vite-plugin@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@lingui/babel-plugin-lingui-macro@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.17))(babel-plugin-macros@3.1.0)(esbuild@0.28.2)(rolldown@1.2.4)(supports-color@8.1.1)(vite@8.2.4(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))':
     dependencies:

@@ -10,6 +10,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 import {
+  AUTH_COOKIE_DOMAIN,
   COOKIE_NAME,
   DATABASE_URL,
   GO_API_URL,
@@ -60,7 +61,9 @@ test.describe('Confidentialité des likes (Core)', () => {
       {
         name: COOKIE_NAME,
         value: sessionCookieValue,
-        domain: 'localhost',
+        // Hôte canonique du harnais (lvh.me) : un cookie posé sur `localhost`
+        // n'atteint jamais la page servie sur `lvh.me`.
+        domain: AUTH_COOKIE_DOMAIN,
         path: '/',
         httpOnly: true,
         secure: false,
@@ -212,7 +215,13 @@ test.describe('Confidentialité des likes (Core)', () => {
       waitUntil: 'networkidle',
     });
     await dismissLegalGate(page);
-    const likeButton = page.locator('button[aria-label="J\'aime"]').first();
+    // Nom accessible réel du bouton : le compteur fait partie du libellé
+    // (`J'aime, 3 mentions j'aime`, verrouillé par
+    // `packages/ui/src/social/__tests__/action-labels-count.test.tsx`).
+    const likeButton = page
+      .getByRole('article')
+      .getByRole('button', { name: /^J'aime/ })
+      .first();
     await expect(likeButton).toBeVisible({ timeout: 30_000 });
     await likeButton.click();
 
