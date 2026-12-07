@@ -61,6 +61,10 @@ le 2026-11-23 ; R49 → L40.
   réel requis — `pnpm db:local:start` (cluster sans Docker, `docs/DEVELOPMENT.md`) ou
   `TEST_DATABASE_URL` (`*_test` uniquement) en CI. Aucun skip : base absente = échec actionnable ;
 - UI : **166** contrôles `size="auto"` hors échelle, chacun nommé par motif (F902, arbitrage du 2026-12-06) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 hors échelle, 34 champs, 12 zones de texte ;
+- UI — hors mètre historique (2026-12-07) : sept compteurs ajoutés au ratchet (`autoWithoutSpacing` 166,
+  `importantUtilities` 1 438, `arbitraryTextSizes` 1 483, `paletteClasses` 292, `hardcodedZIndex` 203,
+  `clickableDivs` 33, `manualScrollLock` 9) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
+  **et** `packages/ui` hors primitives, commentaires retirés.
 - `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
 - **Note historique** : les journaux de lots antérieurs au 2026-12-06 citent
   `QOE_DB_TESTS_OPTIONAL=1`. Cette échappatoire a été retirée du harnais ; le chemin actuel est
@@ -10575,6 +10579,40 @@ et le `[role="dialog"]` masqué de cet overlay, exclu par `labDialog(page)`.
 Le garde de F897 reste un test de contrat (`absolute: true` sur les deux
 cartes) ; les lightboxes, l’audio et l’onboarding n’ont pas de test permanent ;
 8 points d’appel d’apps migrés ne sont pas rendus dans le Lab.
+
+## Dette UI hors mètre — fermeture des angles morts (2026-12-07)
+
+**Constat.** `pnpm ui:audit` était vert avec 18 métriques, mais six poches de dette n'étaient mesurées
+nulle part : le reliquat `size="auto"` sans `spacing` (166) pouvait grossir en silence ; les
+`!important` n'étaient vus que sur quatre motifs (9 fichiers pour ~1 400 occurrences) ; la
+typographie en px, la palette brute, les couches `z-*`, les `<div>` cliquables et les verrous de
+scroll n'avaient aucun compteur. Le périmètre était aussi trop étroit : `measure()` ne lisait que
+`apps/*/src`, donc une régression dans `packages/ui/src/social/**` ne faisait rien échouer.
+
+**Correction.** Sept compteurs ajoutés à `ui-scan.mjs`, mesurés sur les apps **et** les composants
+partagés hors primitives, commentaires retirés (`stripComments`) : `autoWithoutSpacing`,
+`importantUtilities`, `arbitraryTextSizes`, `paletteClasses`, `hardcodedZIndex`, `clickableDivs`,
+`manualScrollLock`. `ui-budget.json` passe de 18 à **25** métriques, plafonds figés à la mesure du
+jour : aucune migration, seulement l'interdiction d'empirer.
+
+| Métrique | Mesure au 2026-12-07 | Pourquoi elle manquait |
+| --- | ---: | --- |
+| `autoWithoutSpacing` | **166** | `copiedControlSpacing` n'attrape que le tuple exact ; aucun compteur du reliquat |
+| `importantUtilities` | **1 438** | le plafond ne voyait que `h-auto!`, `leading-[inherit]!`, `[font-size:inherit]!`, `[font-weight:inherit]!` |
+| `arbitraryTextSizes` | **1 483** | aucune métrique de typographie |
+| `paletteClasses` | **292** | aucune métrique de couleur |
+| `hardcodedZIndex` | **203** | aucune échelle de couches |
+| `clickableDivs` | **33** | aucune métrique a11y |
+| `manualScrollLock` | **9** | idem |
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+pnpm ui:audit          → 25 métriques, 0 dépassement (figées par --update)
+pnpm test:scripts      → 81/81
+```
+
+**Non vérifié.** Aucun écran : le lot ne touche que le scanner, le budget et la checklist.
 
 ## Annexe — plan de vérification `verify:ci`
 

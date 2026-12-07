@@ -87,6 +87,34 @@ const METRICS = {
     label: 'contrôles auto avec un espacement de densité recopié',
     fix: 'utiliser spacing="xs|sm|md|lg" : le padding et la gouttière viennent du contrat',
   },
+  autoWithoutSpacing: {
+    label: 'contrôles auto sans spacing (espacement hors contrat)',
+    fix: 'utiliser spacing="xs|sm|md|lg", ou nommer l’exception hors échelle dans la checklist',
+  },
+  importantUtilities: {
+    label: 'utilitaires !important (occurrences)',
+    fix: 'retirer le `!` : sur un contrôle auto il est redondant, ailleurs il faut une densité ou une variante',
+  },
+  arbitraryTextSizes: {
+    label: 'tailles de texte arbitraires (text-[Npx])',
+    fix: 'utiliser type-control-* ou un pas de l’échelle typographique',
+  },
+  paletteClasses: {
+    label: 'couleurs de palette brutes',
+    fix: 'utiliser les tokens sémantiques du thème (foreground, muted, card, on-media…)',
+  },
+  hardcodedZIndex: {
+    label: 'couches z-* littérales',
+    fix: 'utiliser l’échelle de couches du thème',
+  },
+  clickableDivs: {
+    label: '<div> cliquables sans rôle',
+    fix: 'utiliser <Button asChild>, ou role="button" + gestion clavier',
+  },
+  manualScrollLock: {
+    label: 'verrous de scroll manuels',
+    fix: 'utiliser @qoe/ui/dialog|sheet : il gère focus, scroll et Échap',
+  },
   unusedPrimitives: {
     label: 'primitives jamais importées',
     fix: 'soit on migre ses usages, soit on la supprime — jamais la laisser pourrir',

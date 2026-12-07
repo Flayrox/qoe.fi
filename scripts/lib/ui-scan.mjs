@@ -442,6 +442,108 @@ function countCopiedControlSpacing(sources) {
   return count;
 }
 
+// ─── Dette hors budget historique ───────────────────────────────────
+// Ces compteurs couvrent ce que les métriques d'origine ne voyaient pas :
+// un contrôle `auto` sans `spacing`, les `!` qui neutralisent une primitive,
+// la typographie recopiée en px, la palette brute, les couches `z-*`
+// littérales et les cibles cliquables non clavier.
+//
+// ⚠️ Ils mesurent les apps **et** les composants partagés hors primitives
+// (`getSharedSources`) : une régression dans `packages/ui/src/social/**`
+// échappait entièrement au ratchet, qui ne lisait que `apps/*/src`.
+
+/** Corps de la balise qui contient `index` (attribut), accolades équilibrées. */
+function tagAt(code, index) {
+  const start = code.lastIndexOf('<', index);
+  if (start < 0) return null;
+  const name = (code.slice(start, index).match(/^<([A-Za-z][\w.]*)/) ?? [])[1] ?? '';
+  let depth = 0;
+  let end = index;
+  for (let i = index; i < code.length; i++) {
+    const char = code[i];
+    if (char === '{') depth++;
+    else if (char === '}') depth--;
+    else if (char === '>' && depth === 0) {
+      end = i;
+      break;
+    }
+  }
+  return { start, end, name, body: code.slice(start, end + 1) };
+}
+
+/** Apps + composants partagés, commentaires retirés (un exemple cité n'est pas un usage). */
+function getDebtSources(appSources) {
+  return [...appSources, ...getSharedSources()].map((source) => ({
+    ...source,
+    code: stripComments(source.code),
+  }));
+}
+
+/**
+ * Contrôles `size="auto"` sans `spacing` : leur padding et leur gouttière
+ * viennent donc du point d'appel, pas du contrat. C'est le reliquat nommé
+ * (166 au 2026-12-06) — sans ce compteur, il pouvait grossir en silence.
+ */
+function countAutoWithoutSpacing(sources) {
+  let count = 0;
+  for (const source of sources) {
+    const re = /size=(?:"auto"|\{\s*['"]auto['"]\s*\})/g;
+    let match;
+    while ((match = re.exec(source.code))) {
+      const tag = tagAt(source.code, match.index);
+      if (!tag || /\bspacing=/.test(tag.body)) continue;
+      count++;
+    }
+  }
+  return count;
+}
+
+/**
+ * Utilitaires `!important` (syntaxe suffixe de Tailwind v4). Sur un contrôle
+ * `size="auto"`, `h-auto!`, `text-xs!`, `font-semibold!` ou
+ * `whitespace-normal!` sont redondants : `buttonClasses('auto')` n'émet ni
+ * hauteur, ni typographie, ni `nowrap`. Le `!` ne sert donc qu'à empêcher un
+ * futur pas de densité de reprendre la main.
+ */
+const IMPORTANT_UTILITY = /(?:^|[\s"'`])([a-zA-Z][a-zA-Z0-9:./%\[\]$-]*!)(?=[\s"'`])/g;
+const countImportantUtilities = (sources) =>
+  sources.reduce((sum, s) => sum + (s.code.match(IMPORTANT_UTILITY)?.length ?? 0), 0);
+
+/** Tailles de texte écrites en px (`text-[11px]`) : l'échelle typographique recopiée. */
+const ARBITRARY_TEXT_SIZE = /text-\[\d+(?:\.\d+)?px\]/g;
+const countArbitraryTextSizes = (sources) =>
+  sources.reduce((sum, s) => sum + (s.code.match(ARBITRARY_TEXT_SIZE)?.length ?? 0), 0);
+
+/** Couleurs de palette brutes : elles court-circuitent les tokens du thème. */
+const PALETTE_CLASS =
+  /\b(?:bg|text|border|border-[xytrbl]|ring|ring-offset|fill|stroke|from|via|to|divide|outline|shadow|decoration|caret|accent)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)(?:-\d{2,3})?\b/g;
+const countPaletteClasses = (sources) =>
+  sources.reduce((sum, s) => sum + (s.code.match(PALETTE_CLASS)?.length ?? 0), 0);
+
+/** Couches `z-*` littérales : sans échelle, l'ordre d'empilement se décide au site. */
+const Z_LITERAL = /\bz-(?:10|20|30|40|50)\b|\bz-\[[^\]]+\]/g;
+const countHardcodedZIndex = (sources) =>
+  sources.reduce((sum, s) => sum + (s.code.match(Z_LITERAL)?.length ?? 0), 0);
+
+/** `<div onClick>` sans rôle : une cible de clic invisible au clavier. */
+function countClickableDivs(sources) {
+  let count = 0;
+  for (const source of sources) {
+    const re = /<div\b/g;
+    let match;
+    while ((match = re.exec(source.code))) {
+      const tag = tagAt(source.code, match.index);
+      if (tag && /\bonClick=/.test(tag.body) && !/\brole=/.test(tag.body)) count++;
+    }
+  }
+  return count;
+}
+
+/** Verrou de scroll écrit à la main : le dialogue partagé le fait déjà. */
+const MANUAL_SCROLL_LOCK = /document\.body\.style\.overflow/g;
+const countManualScrollLock = (sources) =>
+  sources.reduce((sum, s) => sum + (s.code.match(MANUAL_SCROLL_LOCK)?.length ?? 0), 0);
+
 /**
  * Dette « HTML brut » : du markup qui réimplémente une primitive.
  *
@@ -451,6 +553,7 @@ function countCopiedControlSpacing(sources) {
  */
 export function measure(rawSources) {
   const sources = rawSources ?? getAppSources();
+  const debt = getDebtSources(sources);
   return {
     rawButtons: countAllMatching(sources, /<button/g),
     rawButtonFiles: countFilesMatching(sources, /<button/g),
@@ -472,6 +575,13 @@ export function measure(rawSources) {
       /(?:h-auto|leading-\[inherit\]|\[font-size:inherit\]|\[font-weight:inherit\])!/
     ),
     copiedControlSpacing: countCopiedControlSpacing(sources),
+    autoWithoutSpacing: countAutoWithoutSpacing(debt),
+    importantUtilities: countImportantUtilities(debt),
+    arbitraryTextSizes: countArbitraryTextSizes(debt),
+    paletteClasses: countPaletteClasses(debt),
+    hardcodedZIndex: countHardcodedZIndex(debt),
+    clickableDivs: countClickableDivs(debt),
+    manualScrollLock: countManualScrollLock(debt),
   };
 }
 
