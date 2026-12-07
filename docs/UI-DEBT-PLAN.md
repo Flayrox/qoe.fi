@@ -18,7 +18,8 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | V4b — voiles/wrappers | `1cb3a7fea` | 10 `role="presentation"`, 33 → 22 |
 | V4c — cibles réelles | `6eda1973e` | `Pressable` + 4 rangées de cases, 22 → 13 |
 | V4d — typeahead | `e1d827cb0` | listbox + `aria-activedescendant`, 4 tests de parcours |
-| V4e — carte article | `92037a438` | un seul lien tabbable, 13 → 11 |
+| V4e — carte article | `d7b4c59e4` | lien-overlay : 1 navigation par activation, 13 → 11 |
+| V4f — consolidation | `30c344388` | suites core réalignées, 20 échecs → 0 |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
