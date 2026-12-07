@@ -11386,3 +11386,30 @@ passe masqué) + 1 test d’intégration sur la base vivante qui exige `Post > 0
 **Non-régression** : `/home` anonyme **200** et rend les articles réels de la base (Riri, Sakura,
 Charlotte Dubois, micro-posts), `GET /v1/feed/personalized` **200**, et les seuls 5xx du journal sont
 les 22 occurrences de **17:xx**, toutes antérieures à la migration de 17:51 — aucun 5xx depuis.
+
+### Vérification complète du workspace (2026-12-07, après `pnpm db:studio` + garde-fou migrations)
+
+Tout est vert, sans régression : typecheck forcé (`pnpm turbo run typecheck --force`, cache ignoré) →
+**25/25 tâches, 1 min 13 s, exit 0** ; `pnpm lint` → **25/25, exit 0** ; `pnpm test` → **3 448 tests
+/ 530 fichiers / 25 paquets, exit 0** (core 475, studio 686, ui 772, sdk 257, mobile 206, admin 191,
+utils 151, config 108, supabase 73, content 56, tenants 54, analytics 53, collab-server 44, brand 37,
+flags 37, observability 34, schemas 33, formatters 29, social 27, auth 26, hi 21, theme 18, devtools 15,
+moderation 15) ; `bash scripts/test-api.sh` → `go vet` + build + `go test -p 1` **90 paquets ok,
+0 échec, exit 0** (Postgres de test local 55432) ; `pnpm test:scripts` → **87/87**. Smoke live sur la
+base Hetzner : `/home` anonyme **200** (20 occurrences de titres réels dans le payload), `GET
+/v1/feed/personalized` **200** avec 5 items réels (`art_52a9b35084a753108f43`…), `go run ./cmd/migrate
+up` **idempotent** (`no migrations to run. current version: 111`, exit 0).
+
+### `/home` : 17 Mo de HTML à cause des images base64 en base — `bloqué` (décision produit)
+
+Défaut **préexistant**, mesuré pendant la vérification ci-dessus, sans rapport avec le devtool ni les
+migrations : `GET /home` anonyme renvoie **17 426 675 octets**, dont **16,78 Mo** en **152 `data:`
+URIs** JPEG à l'intérieur d'un unique script inline RSC. Cause : les images sont stockées en base64
+dans des colonnes texte — `Article.imageUrl` **209/210** lignes (**72 Mo**), `Publisher.headerImageUrl`
+**219/225** (**76 Mo**), `Post.imageUrl` **281/1 731** (**100 Mo**), ~110 Ko par image, toutes
+sérialisées dans le payload de la page. Aucun test rouge, aucune régression : c'est un défaut de
+**données/seed**, pas de code.
+
+`bloqué — décision produit` : re-seeder ces images en fichiers + URLs (via `resolveMediaCdnBase()`),
+ou refuser côté API tout `imageUrl` en `data:` au-delà d'un seuil ? Les deux touchent les données
+partagées et l'affichage, donc pas de correctif appliqué à l'aveugle ici.
