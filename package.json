@@ -142,7 +142,7 @@
   "devDependencies": {
     "@lingui/cli": "^6.6.0",
     "@lingui/format-po": "6.6.0",
-    "@lingui/swc-plugin": "^6.6.0",
+    "@lingui/swc-plugin": "^6.7.1",
     "@playwright/test": "^1.65.1",
     "@qoe/supabase": "workspace:*",
     "@qoe/tsconfig": "workspace:*",
