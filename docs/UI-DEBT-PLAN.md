@@ -17,6 +17,8 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | V4a — verrou de scroll | `48e92b4bf` | hook à compteur, 3 surcouches, 9 → 0 |
 | V4b — voiles/wrappers | `1cb3a7fea` | 10 `role="presentation"`, 33 → 22 |
 | V4c — cibles réelles | `6eda1973e` | `Pressable` + 4 rangées de cases, 22 → 13 |
+| V4d — typeahead | `e1d827cb0` | listbox + `aria-activedescendant`, 4 tests de parcours |
+| V4e — carte article | `92037a438` | un seul lien tabbable, 13 → 11 |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
@@ -46,7 +48,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | `arbitraryTextSizes` | 251 | `text-[Npx]` restants (Stage, 9/11,5/15/17 px) |
 | `paletteClasses` | 70 | `text-black`, couleurs d'état, Stage |
 | `hardcodedZIndex` | 63 | Stage, `z-[…]`, `z-60` |
-| `clickableDivs` | 13 | cas structurels restants |
+| `clickableDivs` | 11 | cas structurels restants |
 | `manualScrollLock` | 0 | `useBodyScrollLock` |
 
 Les métriques d’origine (boutons/inputs/selects/tables bruts, overlays,

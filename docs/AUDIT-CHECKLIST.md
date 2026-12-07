@@ -63,7 +63,7 @@ le 2026-11-23 ; R49 → L40.
 - UI : **166** contrôles `size="auto"` hors échelle, chacun nommé par motif (F902, arbitrage du 2026-12-06) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 hors échelle, 34 champs, 12 zones de texte ;
 - UI — hors mètre historique (2026-12-07) : sept compteurs ajoutés au ratchet (`autoWithoutSpacing` 166,
   `importantUtilities` 822, `arbitraryTextSizes` 251 (après F903), `paletteClasses` 70 (après F905), `hardcodedZIndex` 63 (après F904),
-  `clickableDivs` 13 après F908, `manualScrollLock` 0 après F906) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
+  `clickableDivs` 11 après F910, `manualScrollLock` 0 après F906) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
   **et** `packages/ui` hors primitives, commentaires retirés.
 - `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
 - **Note historique** : les journaux de lots antérieurs au 2026-12-06 citent
@@ -10840,6 +10840,60 @@ pnpm test:scripts                             → 81/81
 `MentionTypeahead` (motif listbox/`aria-activedescendant`), zone de dépôt `articles-client`.
 
 **Non vérifié.** Aucun écran : rendu identique par construction (même élément, mêmes classes).
+
+## F909 — typeahead de mention : vraie listbox clavier (2026-12-07)
+
+**Constat.** Les flèches existaient, mais uniquement dans le handler du composer : aucune
+`listbox`, aucun `aria-activedescendant`, l'option active pouvait sortir de la zone visible, et
+la table des touches était recopiée dans le JSX donc non testable seule.
+
+**Décision.**
+
+- `mention-keyboard.ts` : table pure (`next`/`previous`/`select`/`dismiss`, bouclage assumé) et
+  identifiants partagés champ/liste. Liste vide → aucune touche consommée, le textarea garde son
+  comportement natif.
+- `MentionTypeahead` : `role="listbox"` + `option` avec `id` stable et `aria-selected` ;
+  `scrollIntoView({ block: 'nearest' })` garde l'option active visible (appel optionnel : jsdom
+  n'en dispose pas).
+- Le champ porte `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant` ;
+  le focus ne quitte jamais le textarea, Échap ferme la liste et le rappelle explicitement.
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+mention-keyboard.test.ts  → 4/4 (mapping, liste vide, touches neutres, ids)
+mention-typeahead.test.tsx → 4/4 (rôles, aria-selected, scroll, vide, clic)
+mention-flow.test.tsx     → 4/4 (tape → flèches → Entrée ; bouclage ; Échap + focus ; sans résultat)
+turbo typecheck ui/core   → 2/2
+eslint                    → 0
+```
+
+**Non vérifié.** Aucun navigateur : le parcours est couvert par le hook réel avec le SDK mocké.
+
+## F910 — carte article : un seul lien tabbable (2026-12-07)
+
+**Constat.** Trois chemins vers le même article : `onClick` sur la couverture, lien du titre,
+raccourci « nouvel onglet ». Deux arrêts de tabulation pour une seule destination, et un `div`
+cliquable de plus.
+
+**Décision.** Le lien du titre reste **le** lien de la carte et étire son `::after` sur toute la
+carte (`after:absolute after:inset-0`) : la couverture est cliquable sans lien imbriqué. Les
+contrôles internes (capsule, actions du pied) remontent en `relative z-raised` pour rester
+au-dessus. Le raccourci nouvel onglet devient décoratif (`aria-hidden`, `tabIndex={-1}`).
+Entrée est gérée explicitement (avec `preventDefault`) pour être testable sans double clic.
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+article-card-link.test.tsx → 5/5 (un seul lien + href, couverture sans onClick,
+                             Entrée puis clic, bouton signet intact, raccourci hors tabulation)
+pnpm --filter @qoe/ui test → vert
+pnpm ui:catalog --check    → 467 composants, à jour
+eslint                     → 0
+```
+
+**Non vérifié.** Aucun écran : le rendu est identique (mêmes éléments), la seule différence est
+la zone cliquable du `::after`.
 
 ## Annexe — plan de vérification `verify:ci`
 
