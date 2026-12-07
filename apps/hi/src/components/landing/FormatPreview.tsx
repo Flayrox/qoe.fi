@@ -113,11 +113,11 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
                     variant="ghost"
                     block
                     onClick={() => setActiveFormat(f.id)}
-                    className={`w-full! items-center gap-3 rounded-lg px-4 py-3.5 text-left text-xs! font-medium! tracking-wide hover:bg-transparent ${
+                    className={`w-full items-center gap-3 rounded-lg px-4 py-3.5 text-left text-xs font-medium tracking-wide hover:bg-transparent ${
                       activeFormat === f.id
                         ? 'bg-card border border-border/40 text-foreground font-bold shadow-md'
                         : 'text-muted-foreground hover:text-foreground'
-                    } leading-[16px]! justify-normal `}
+                    } leading-[16px] justify-normal `}
                   >
                     <Icon className={`w-4! h-4! ${f.color}`} />
                     <span>{f.label}</span>

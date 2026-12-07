@@ -304,7 +304,7 @@ export function MessagesApp() {
           size="auto"
           spacing="lg"
           onClick={() => setComposing((v) => !v)}
-          className="items-center rounded-xl py-2 text-xs! font-semibold! leading-[16px]! justify-normal"
+          className="items-center rounded-xl py-2 text-xs font-semibold leading-[16px] justify-normal"
         >
           <PenLine className="w-3.5! h-3.5!" />
           {t`Nouveau message`}
@@ -339,7 +339,7 @@ export function MessagesApp() {
                     if (e.key === 'Escape') setComposing(false);
                   }}
                   placeholder={t`Chercher un membre…`}
-                  className="flex-1 bg-transparent text-sm! outline-none placeholder:text-muted-foreground leading-[20px]!"
+                  className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground leading-[20px]"
                 />
               </div>
               <div className="space-y-1 max-h-56 overflow-y-auto">
@@ -356,7 +356,7 @@ export function MessagesApp() {
                       variant="ghost"
                       block
                       onClick={() => void startConversation(u)}
-                      className="w-full! items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-muted/60 justify-normal"
+                      className="w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-muted/60 justify-normal"
                     >
                       <SafeAvatar
                         src={u.logoUrl}
@@ -415,7 +415,7 @@ export function MessagesApp() {
                   variant="ghost"
                   block
                   onClick={() => void openConversation(c)}
-                  className={`w-full! items-center gap-3 rounded-none px-3 py-3 text-left hover:bg-transparent ${
+                  className={`w-full items-center gap-3 rounded-none px-3 py-3 text-left hover:bg-transparent ${
                     active ? 'bg-primary/10' : 'hover:bg-muted/40'
                   } justify-normal`}
                 >
@@ -546,7 +546,7 @@ export function MessagesApp() {
                   }}
                   rows={Math.min(4, Math.max(1, draft.split('\n').length))}
                   placeholder={t`Écrire un message…`}
-                  className="flex-1 resize-none rounded-xl border border-border/70 bg-background text-sm! outline-none focus:border-primary/60 min-h-[42px] max-h-32 leading-[20px]! justify-normal inline-block"
+                  className="flex-1 resize-none rounded-xl border border-border/70 bg-background text-sm outline-none focus:border-primary/60 min-h-[42px] max-h-32 leading-[20px] justify-normal inline-block"
                 />
                 <Button
                   size="auto"
@@ -556,7 +556,7 @@ export function MessagesApp() {
                   shape="icon"
                   disabled={!draft.trim()}
                   loading={sending}
-                  className="px-0 gap-1.5 h-10! w-10! shrink-0 rounded-full justify-normal inline-block"
+                  className="px-0 gap-1.5 h-10 w-10 shrink-0 rounded-full justify-normal inline-block"
                   aria-label={t`Envoyer`}
                 >
                   {!sending && <Send className="w-4! h-4!" />}

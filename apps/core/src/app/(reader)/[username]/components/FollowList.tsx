@@ -227,7 +227,7 @@ export function FollowList({
                 spacing="md"
                 onClick={() => void handleRemoveFollower(actor)}
                 loading={removingId === actor.id}
-                className="shrink-0 rounded-lg border-border/60 bg-card py-1.5 text-xs! font-medium! text-muted-foreground leading-[16px]! justify-normal inline-block"
+                className="shrink-0 rounded-lg border-border/60 bg-card py-1.5 text-xs font-medium text-muted-foreground leading-[16px] justify-normal inline-block"
                 title={t`Retirer cet abonné`}
               >
                 {t`Retirer`}
@@ -240,10 +240,10 @@ export function FollowList({
                 loading={busyId === actor.id}
                 className={cn(
                   'gap-1.5',
-                  'shrink-0 rounded-lg px-4 py-1.5 text-xs! font-semibold! ',
+                  'shrink-0 rounded-lg px-4 py-1.5 text-xs font-semibold ',
                   actor.viewerFollows
                     ? 'border-border/60 bg-card text-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive-text'
-                    : 'bg-foreground text-background hover:bg-foreground/90 leading-[16px]! justify-normal inline-block '
+                    : 'bg-foreground text-background hover:bg-foreground/90 leading-[16px] justify-normal inline-block '
                 )}
               >
                 {actor.viewerFollows ? (
@@ -268,7 +268,7 @@ export function FollowList({
             size="auto"
             onClick={() => void load(false)}
             loading={loading}
-            className="flex items-center gap-1.5 p-0 text-xs! font-semibold! text-brand hover:bg-transparent hover:underline leading-[16px]! justify-normal"
+            className="flex items-center gap-1.5 p-0 text-xs font-semibold text-brand hover:bg-transparent hover:underline leading-[16px] justify-normal"
           >
             {t`Afficher plus`}
           </Button>

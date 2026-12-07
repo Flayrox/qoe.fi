@@ -178,7 +178,7 @@ export function RegistrationsControl({
               }
             }}
             placeholder="adresse@domaine.fr"
-            className="bg-muted border border-border py-2 rounded-lg text-sm! outline-none focus:border-border leading-[20px]!"
+            className="bg-muted border border-border py-2 rounded-lg text-sm outline-none focus:border-border leading-[20px]"
           />
           <Input
             size="auto"
@@ -193,7 +193,7 @@ export function RegistrationsControl({
               }
             }}
             placeholder="Note (optionnel)"
-            className="bg-muted border border-border py-2 rounded-lg text-sm! outline-none focus:border-border leading-[20px]!"
+            className="bg-muted border border-border py-2 rounded-lg text-sm outline-none focus:border-border leading-[20px]"
           />
           <Button
             size="auto"
@@ -201,7 +201,7 @@ export function RegistrationsControl({
             tone="brand"
             disabled={isPending || !email.trim()}
             onClick={handleAdd}
-            className="items-center justify-center gap-2 rounded-lg bg-[var(--qoe-vermillion)] px-5 py-2 text-sm! font-bold! text-primary-foreground hover:bg-[var(--qoe-vermillion)]/90 leading-[20px]!"
+            className="items-center justify-center gap-2 rounded-lg bg-[var(--qoe-vermillion)] px-5 py-2 text-sm font-bold text-primary-foreground hover:bg-[var(--qoe-vermillion)]/90 leading-[20px]"
           >
             <UserPlus className="w-4! h-4!" />
             Inviter

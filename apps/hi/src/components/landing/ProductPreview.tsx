@@ -70,11 +70,11 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                       size="auto"
                       key={size}
                       onClick={() => setFontSize(size as FontSize)}
-                      className={`gap-1.5 flex-1 rounded-xl border py-3 text-sm! ${
+                      className={`gap-1.5 flex-1 rounded-xl border py-3 text-sm ${
                         fontSize === size
                           ? 'bg-white text-black border-white'
                           : 'bg-white/5 text-white/40 border-white/10 hover:border-white/20'
-                      } leading-[20px]! justify-normal inline-block px-0 `}
+                      } leading-[20px] justify-normal inline-block px-0 `}
                     >
                       {size === 'text-base' ? 'A' : size === 'text-lg' ? 'A+' : 'A++'}
                     </Button>

@@ -141,7 +141,7 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
                   size="auto"
                   spacing="md"
                   onClick={() => setSelectedId(article.id)}
-                  className={`flex w-full! justify-between rounded-xl py-2 text-left transition-colors ${
+                  className={`flex w-full justify-between rounded-xl py-2 text-left transition-colors ${
                     active
                       ? 'bg-muted font-semibold text-foreground'
                       : 'text-muted-foreground hover:bg-muted/60'
@@ -204,7 +204,7 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
                       size="auto"
                       spacing="xs"
                       onClick={() => void remove(comment.id)}
-                      className="shrink-0 rounded-lg border border-border py-1 font-medium! text-muted-foreground transition-colors hover:bg-transparent hover:text-destructive-text justify-normal"
+                      className="shrink-0 rounded-lg border border-border py-1 font-medium text-muted-foreground transition-colors hover:bg-transparent hover:text-destructive-text justify-normal"
                     >
                       <Trash2 />
                       {t`Supprimer`}
@@ -223,7 +223,7 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
             iconSize="xs"
             onClick={() => void loadMore()}
             loading={loadingMore}
-            className="mt-3 rounded-lg border border-border py-1.5 font-medium! text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal"
+            className="mt-3 rounded-lg border border-border py-1.5 font-medium text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal"
           >
             {t`Afficher plus`}
           </Button>

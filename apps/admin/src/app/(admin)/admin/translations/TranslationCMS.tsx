@@ -449,7 +449,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
           size="auto"
           spacing="md"
           onClick={() => setShowUntranslatedOnly((v) => !v)}
-          className={`items-center rounded-lg border py-1.5 text-[11px]! font-bold! hover:bg-transparent ${
+          className={`items-center rounded-lg border py-1.5 text-[11px] font-bold hover:bg-transparent ${
             showUntranslatedOnly
               ? 'bg-highlight text-highlight-foreground border-highlight'
               : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -500,7 +500,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
             variant="ghost"
             size="auto"
             onClick={() => setShowUntranslatedOnly(true)}
-            className="gap-1 ml-auto p-0 text-[10px]! font-bold! underline underline-offset-2 hover:bg-transparent hover:opacity-80 justify-normal inline-block"
+            className="gap-1 ml-auto p-0 text-[10px] font-bold underline underline-offset-2 hover:bg-transparent hover:opacity-80 justify-normal inline-block"
           >
             Voir
           </Button>
@@ -585,7 +585,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                       value={overrides.fr?.[key] ?? ''}
                       placeholder={defaultFrVal}
                       onChange={(e) => handleOverrideChange('fr', key, e.target.value)}
-                      className={`w-full! bg-muted/30 border rounded-lg py-1 text-[11px]! focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
+                      className={`w-full bg-muted/30 border rounded-lg py-1 text-[11px] focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
                         isOverriddenFr
                           ? 'border-primary/40 bg-destructive/10 font-medium'
                           : 'border-border'
@@ -612,7 +612,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                       value={overrides.en?.[key] ?? ''}
                       placeholder={defaultEnVal || (defaultFrVal ? 'Traduire en anglais…' : '')}
                       onChange={(e) => handleOverrideChange('en', key, e.target.value)}
-                      className={`w-full! bg-muted/30 border rounded-lg py-1 text-[11px]! focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
+                      className={`w-full bg-muted/30 border rounded-lg py-1 text-[11px] focus:ring-1 focus:ring-primary focus:border-primary focus:bg-card outline-none transition-colors ${
                         isOverriddenEn
                           ? 'border-primary/40 bg-destructive/10 font-medium'
                           : isUntranslated
@@ -660,7 +660,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
             variant="solid"
             tone="brand"
             onClick={() => setShowModal(true)}
-            className="items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs! font-bold! shadow-sm leading-[16px]! justify-normal"
+            className="items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold shadow-sm leading-[16px] justify-normal"
           >
             <Save className="w-4! h-4!" /> Enregistrer
           </Button>

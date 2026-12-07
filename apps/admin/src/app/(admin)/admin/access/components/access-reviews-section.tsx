@@ -91,7 +91,7 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
             spacing="md"
             onClick={() => setIsSnapshotting(true)}
             disabled={loadingId === 'snapshot'}
-            className="items-center rounded-xl py-2 text-xs! font-bold! leading-[16px]! justify-normal"
+            className="items-center rounded-xl py-2 text-xs font-bold leading-[16px] justify-normal"
             data-testid="access-snapshot-trigger"
           >
             <Camera className="w-3.5! h-3.5!" />
@@ -118,7 +118,7 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
               value={snapshotReason}
               onChange={(e) => setSnapshotReason(e.target.value)}
               placeholder="Motif de la revue (ex. : Audit trimestriel Q4 2026)…"
-              className="text-xs! py-2 rounded-xl border border-border bg-background outline-none flex-1 leading-[16px]!"
+              className="text-xs py-2 rounded-xl border border-border bg-background outline-none flex-1 leading-[16px]"
             />
             <div className="flex gap-2">
               <Button
@@ -128,7 +128,7 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
                 spacing="md"
                 onClick={handleSnapshot}
                 disabled={loadingId === 'snapshot' || snapshotReason.trim().length < 5}
-                className="rounded-xl py-2 text-xs! font-bold! leading-[16px]! justify-normal inline-block"
+                className="rounded-xl py-2 text-xs font-bold leading-[16px] justify-normal inline-block"
               >
                 Confirmer le scellement
               </Button>
@@ -137,7 +137,7 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
                 size="auto"
                 spacing="md"
                 onClick={() => setIsSnapshotting(false)}
-                className="rounded-xl py-2 text-xs! leading-[16px]! justify-normal inline-block"
+                className="rounded-xl py-2 text-xs leading-[16px] justify-normal inline-block"
               >
                 Annuler
               </Button>
@@ -234,7 +234,7 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
             variant="ghost"
             size="auto"
             onClick={() => setShowHistory(!showHistory)}
-            className="items-center gap-2 p-0 text-xs! font-semibold! text-muted-foreground hover:bg-transparent hover:text-foreground leading-[16px]! justify-normal"
+            className="items-center gap-2 p-0 text-xs font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground leading-[16px] justify-normal"
           >
             {showHistory ? (
               <ChevronUp className="w-3.5! h-3.5!" />

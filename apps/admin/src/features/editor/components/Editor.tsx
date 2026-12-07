@@ -335,7 +335,7 @@ export function Editor({
               spacing="md"
               variant="outline"
               onClick={onBack}
-              className="h-9! w-9! rounded-lg flex items-center justify-center border border-border bg-muted/50 hover:bg-secondary hover:text-foreground text-muted-foreground transition-colors cursor-pointer"
+              className="h-9 w-9 rounded-lg flex items-center justify-center border border-border bg-muted/50 hover:bg-secondary hover:text-foreground text-muted-foreground transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-4! w-4!" />
             </Button>
@@ -367,10 +367,10 @@ export function Editor({
             spacing="md"
             onClick={togglePremium}
             className={cn(
-              'h-9! rounded-lg flex items-center border border-border font-sans text-xs! font-medium! transition-colors cursor-pointer',
+              'h-9 rounded-lg flex items-center border border-border font-sans text-xs font-medium transition-colors cursor-pointer',
               isPremium
                 ? 'bg-highlight/10 border-highlight/80 text-highlight hover:bg-highlight/20'
-                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px]! justify-normal py-0'
+                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px] justify-normal py-0'
             )}
             title="Premium content will be hidden behind a paywall"
           >
@@ -396,10 +396,10 @@ export function Editor({
             spacing="md"
             onClick={togglePublished}
             className={cn(
-              'h-9! rounded-lg flex items-center border border-border font-sans text-xs! font-medium! transition-colors cursor-pointer',
+              'h-9 rounded-lg flex items-center border border-border font-sans text-xs font-medium transition-colors cursor-pointer',
               published
                 ? 'bg-success/10 border-success/80 text-success-text hover:bg-success/20'
-                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px]! justify-normal py-0'
+                : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px] justify-normal py-0'
             )}
           >
             {published ? (
@@ -463,7 +463,7 @@ export function Editor({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="The sovereign manifestation of independent media..."
-              className="w-full! bg-muted/30 border border-border rounded-lg p-3 text-lg! font-bold! font-sans text-foreground focus:outline-none focus:border-foreground placeholder:text-muted-foreground transition-colors leading-[28px]!"
+              className="w-full bg-muted/30 border border-border rounded-lg p-3 text-lg font-bold font-sans text-foreground focus:outline-none focus:border-foreground placeholder:text-muted-foreground transition-colors leading-[28px]"
             />
           </div>
 
@@ -477,7 +477,7 @@ export function Editor({
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_-]+/g, '-'))}
               placeholder="e.g. sovereign-manifesto"
-              className="w-full! bg-muted/10 border border-border rounded-lg p-3 text-sm! tabular-nums text-muted-foreground focus:outline-none focus:border-foreground focus:text-foreground transition-colors leading-[20px]!"
+              className="w-full bg-muted/10 border border-border rounded-lg p-3 text-sm tabular-nums text-muted-foreground focus:outline-none focus:border-foreground focus:text-foreground transition-colors leading-[20px]"
             />
           </div>
         </div>
@@ -654,11 +654,11 @@ function ToolbarButton({ active, onClick, icon, tooltip, disabled }: ToolbarButt
       disabled={disabled}
       className={cn(
         ' ',
-        'hover:bg-transparent h-8! w-8! flex items-center justify-center rounded-md transition-colors font-sans text-sm! cursor-pointer ',
+        'hover:bg-transparent h-8 w-8 flex items-center justify-center rounded-md transition-colors font-sans text-sm cursor-pointer ',
         active
           ? 'bg-foreground text-background font-medium'
           : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60',
-        disabled && 'opacity-50 cursor-not-allowed leading-[20px]! '
+        disabled && 'opacity-50 cursor-not-allowed leading-[20px] '
       )}
     >
       {icon}

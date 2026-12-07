@@ -47,7 +47,7 @@ function BubbleButton({ active, onClick, label, children }: BubbleButtonProps) {
         aria-pressed={active ?? undefined}
         className={cn(
           'px-0 gap-1.5',
-          'h-7! w-7! flex items-center justify-center rounded-md transition-colors cursor-pointer ',
+          'h-7 w-7 flex items-center justify-center rounded-md transition-colors cursor-pointer ',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
           active
             ? 'bg-foreground text-background'

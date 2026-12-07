@@ -344,7 +344,7 @@ export function OnboardingWizard({
                             size="auto"
                             type="text"
                             placeholder={t`Ton nom ou pseudo`}
-                            className="w-full! bg-[#FAF9F6] border border-border rounded-lg p-4 text-foreground focus:outline-none focus:border-[#EE4B2B] focus:ring-1 focus:ring-[#EE4B2B] transition-all"
+                            className="w-full bg-[#FAF9F6] border border-border rounded-lg p-4 text-foreground focus:outline-none focus:border-[#EE4B2B] focus:ring-1 focus:ring-[#EE4B2B] transition-all"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                           />
@@ -411,7 +411,7 @@ export function OnboardingWizard({
                     variant="solid"
                     onClick={handleLaunch}
                     disabled={!name.trim()}
-                    className="gap-1.5 items-center rounded-full bg-[#EE4B2B] px-6 py-3 text-xs! font-bold! uppercase tracking-wider text-white shadow-md shadow-red-500/10 hover:bg-[#d63d20] leading-[16px]! justify-normal"
+                    className="gap-1.5 items-center rounded-full bg-[#EE4B2B] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-md shadow-red-500/10 hover:bg-[#d63d20] leading-[16px] justify-normal"
                   >
                     {t`Lancer mon espace`} <ArrowRight size={14} className="ml-1.5" />
                   </Button>

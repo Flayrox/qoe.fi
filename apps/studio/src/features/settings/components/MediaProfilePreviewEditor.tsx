@@ -358,7 +358,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                   onChange={(e) => setCurrent((prev) => ({ ...prev, name: e.target.value }))}
                   placeholder={t`Nom du média (ex. L'Écho Indépendant)`}
                   aria-label={t`Nom du média`}
-                  className="border-x-0 border-t-0 border-b border-transparent bg-transparent pb-0.5 text-xl! font-black! hover:border-border/60 focus-visible:border-primary/80 focus-visible:ring-0 sm:text-2xl leading-[32px]! px-0"
+                  className="border-x-0 border-t-0 border-b border-transparent bg-transparent pb-0.5 text-xl font-black hover:border-border/60 focus-visible:border-primary/80 focus-visible:ring-0 sm:text-2xl leading-[32px] px-0"
                 />
                 <Edit2 className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover/title:opacity-60 shrink-0 pointer-events-none" />
               </div>
@@ -379,7 +379,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                 rows={2}
                 placeholder={t`Décrivez en quelques mots la mission, les valeurs et les thématiques couvertes par votre média...`}
                 aria-label={t`Ligne éditoriale du média`}
-                className="bg-muted/20 p-3 text-xs! leading-relaxed! hover:bg-muted/30 focus:bg-background sm:text-[13px]"
+                className="bg-muted/20 p-3 text-xs leading-relaxed hover:bg-muted/30 focus:bg-background sm:text-[13px]"
               />
             </div>
 

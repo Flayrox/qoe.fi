@@ -193,7 +193,7 @@ export default async function AdminConfig() {
               type="text"
               name="key"
               placeholder="ALLOW_NEW_REGISTRATIONS"
-              className="w-full! bg-transparent border-none py-1.5 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px]! px-0"
+              className="w-full bg-transparent border-none py-1.5 text-base font-medium text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px] px-0"
               required
             />
           </div>
@@ -205,7 +205,7 @@ export default async function AdminConfig() {
               type="text"
               name="value"
               placeholder="true"
-              className="w-full! bg-transparent border-none py-1.5 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px]! px-0"
+              className="w-full bg-transparent border-none py-1.5 text-base font-medium text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px] px-0"
               required
             />
           </div>
@@ -217,7 +217,7 @@ export default async function AdminConfig() {
               type="text"
               name="description"
               placeholder="Context..."
-              className="w-full! bg-transparent border-none py-1.5 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px]! px-0"
+              className="w-full bg-transparent border-none py-1.5 text-base font-medium text-foreground placeholder:text-muted-foreground focus:ring-0 shadow-none leading-[24px] px-0"
             />
           </div>
 
@@ -227,7 +227,7 @@ export default async function AdminConfig() {
               size="auto"
               spacing="sm"
               variant="outline"
-              className="text-sm! font-medium! leading-[20px]! justify-normal inline-block"
+              className="text-sm font-medium leading-[20px] justify-normal inline-block"
             >
               Add
             </Button>
@@ -267,7 +267,7 @@ export default async function AdminConfig() {
                   name="values"
                   defaultValue={formatReservedIdentifiers(values)}
                   rows={8}
-                  className="w-full! rounded-lg border border-border bg-transparent tabular-nums text-sm! leading-[20px]!"
+                  className="w-full rounded-lg border border-border bg-transparent tabular-nums text-sm leading-[20px]"
                   aria-label={`${label} protégés`}
                 />
               </label>
@@ -311,7 +311,7 @@ export default async function AdminConfig() {
                       name="value"
                       defaultValue={c.value}
                       rows={c.value.length > 80 || c.value.includes('\n') ? 3 : 1}
-                      className="w-full! bg-transparent border border-border/50 text-xs! text-foreground focus:ring-1 focus:ring-ring resize-y shadow-none tabular-nums rounded outline-none leading-[16px]!"
+                      className="w-full bg-transparent border border-border/50 text-xs text-foreground focus:ring-1 focus:ring-ring resize-y shadow-none tabular-nums rounded outline-none leading-[16px]"
                     />
                   </FeedbackForm>
                 </TableCell>
@@ -324,7 +324,7 @@ export default async function AdminConfig() {
                       form={`form-val-${c.key}`}
                       name="description"
                       defaultValue={c.description || ''}
-                      className="w-full! bg-transparent border border-border/50 py-1 text-xs! text-foreground focus:ring-1 focus:ring-ring shadow-none rounded outline-none leading-[16px]!"
+                      className="w-full bg-transparent border border-border/50 py-1 text-xs text-foreground focus:ring-1 focus:ring-ring shadow-none rounded outline-none leading-[16px]"
                       placeholder="Add a description..."
                     />
                     <Button

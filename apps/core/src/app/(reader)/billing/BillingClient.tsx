@@ -86,7 +86,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
             tone="brand"
             size="auto"
             onClick={handleTopUp}
-            className="gap-1.5 rounded-xl px-4 py-2 text-xs! font-semibold! shadow-xs leading-[16px]! justify-normal"
+            className="gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold shadow-xs leading-[16px] justify-normal"
           >
             <Plus className="w-3.5! h-3.5!" />
             {t`Recharger le solde`}
@@ -270,7 +270,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
                     size="auto"
                     spacing="md"
                     onClick={() => handleCancelSub(pubName)}
-                    className="shrink-0 items-center rounded-lg border-border/60 py-1.5 text-[11px]! font-semibold! text-muted-foreground hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive-text justify-normal"
+                    className="shrink-0 items-center rounded-lg border-border/60 py-1.5 text-[11px] font-semibold text-muted-foreground hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive-text justify-normal"
                   >
                     <ShieldX className="w-3.5! h-3.5!" />
                     {t`Gérer`}
@@ -300,10 +300,10 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
               spacing="md"
               onClick={() => setFilter('all')}
               className={cn(
-                'rounded-lg py-1 text-xs! font-semibold! hover:bg-transparent ',
+                'rounded-lg py-1 text-xs font-semibold hover:bg-transparent ',
                 filter === 'all'
                   ? 'bg-card font-bold text-foreground shadow-2xs hover:bg-card'
-                  : 'text-muted-foreground hover:text-foreground leading-[16px]! justify-normal inline-block '
+                  : 'text-muted-foreground hover:text-foreground leading-[16px] justify-normal inline-block '
               )}
             >
               {t`Toutes`} ({totalTransactions})
@@ -314,10 +314,10 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
               spacing="md"
               onClick={() => setFilter('credits')}
               className={cn(
-                'rounded-lg py-1 text-xs! font-semibold! hover:bg-transparent ',
+                'rounded-lg py-1 text-xs font-semibold hover:bg-transparent ',
                 filter === 'credits'
                   ? 'bg-card font-bold text-foreground shadow-2xs hover:bg-card'
-                  : 'text-muted-foreground hover:text-foreground leading-[16px]! justify-normal inline-block '
+                  : 'text-muted-foreground hover:text-foreground leading-[16px] justify-normal inline-block '
               )}
             >
               {t`Crédits`} ({creditsCount})
@@ -328,10 +328,10 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
               spacing="md"
               onClick={() => setFilter('debits')}
               className={cn(
-                'rounded-lg py-1 text-xs! font-semibold! hover:bg-transparent ',
+                'rounded-lg py-1 text-xs font-semibold hover:bg-transparent ',
                 filter === 'debits'
                   ? 'bg-card font-bold text-foreground shadow-2xs hover:bg-card'
-                  : 'text-muted-foreground hover:text-foreground leading-[16px]! justify-normal inline-block '
+                  : 'text-muted-foreground hover:text-foreground leading-[16px] justify-normal inline-block '
               )}
             >
               {t`Débits`} ({debitsCount})

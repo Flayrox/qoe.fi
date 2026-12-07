@@ -119,7 +119,7 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
           onChange={(e) => setMessage(e.target.value)}
           placeholder={t`Expliquez pourquoi la mesure est injustifiée…`}
           rows={3}
-          className="w-full! text-sm! rounded-xl border border-border bg-background outline-none leading-[20px]! justify-normal inline-block"
+          className="w-full text-sm rounded-xl border border-border bg-background outline-none leading-[20px] justify-normal inline-block"
         />
         <Button
           variant="solid"
@@ -127,7 +127,7 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
           loading={loading}
           disabled={message.trim().length < 1}
           onClick={() => void submitOpen()}
-          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal"
+          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-bold text-background leading-[16px] justify-normal"
         >
           {t`Déposer`}
         </Button>
@@ -172,7 +172,7 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
                   variant="ghost"
                   size="auto"
                   onClick={() => void openDetail(a.id)}
-                  className="gap-1.5 p-0 text-xs! font-semibold! underline underline-offset-2 hover:bg-transparent leading-[16px]! justify-normal inline-block"
+                  className="gap-1.5 p-0 text-xs font-semibold underline underline-offset-2 hover:bg-transparent leading-[16px] justify-normal inline-block"
                 >
                   {expanded ? t`Refermer` : t`Voir le dossier`}
                 </Button>

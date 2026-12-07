@@ -118,7 +118,7 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
           disabled={!canWrite}
           onClick={() => setShowNew((open) => !open)}
           data-testid="campaign-toggle-new"
-          className="items-center gap-1.5 rounded-xl px-4 py-2 text-xs! font-bold! leading-[16px]! justify-normal"
+          className="items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold leading-[16px] justify-normal"
         >
           <Plus className="w-3! h-3!" /> {showNew ? 'Fermer' : 'Nouvelle campagne'}
         </Button>
@@ -217,7 +217,7 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
             loading={running}
             disabled={subject.trim() === '' || bodyHtml.trim() === ''}
             data-testid="campaign-create"
-            className="items-center gap-1.5 rounded-xl px-4 py-2 text-xs! font-bold! leading-[16px]! justify-normal"
+            className="items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold leading-[16px] justify-normal"
           >
             {!running && <Plus className="w-3! h-3!" />}
             Créer le brouillon
@@ -275,7 +275,7 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
                       disabled={running}
                       onClick={() => transition(campaign, step.action)}
                       data-testid={`campaign-${step.action}-${campaign.id}`}
-                      className="rounded-lg py-1.5 text-[11px]! font-bold! justify-normal inline-block"
+                      className="rounded-lg py-1.5 text-[11px] font-bold justify-normal inline-block"
                     >
                       {step.label}
                     </Button>

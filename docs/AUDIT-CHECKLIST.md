@@ -62,7 +62,7 @@ le 2026-11-23 ; R49 → L40.
   `TEST_DATABASE_URL` (`*_test` uniquement) en CI. Aucun skip : base absente = échec actionnable ;
 - UI : **166** contrôles `size="auto"` hors échelle, chacun nommé par motif (F902, arbitrage du 2026-12-06) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 hors échelle, 34 champs, 12 zones de texte ;
 - UI — hors mètre historique (2026-12-07) : sept compteurs ajoutés au ratchet (`autoWithoutSpacing` 166,
-  `importantUtilities` 1 438, `arbitraryTextSizes` 1 483, `paletteClasses` 292, `hardcodedZIndex` 203,
+  `importantUtilities` 822 (après le lot du même jour), `arbitraryTextSizes` 1 483, `paletteClasses` 292, `hardcodedZIndex` 203,
   `clickableDivs` 33, `manualScrollLock` 9) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
   **et** `packages/ui` hors primitives, commentaires retirés.
 - `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
@@ -10613,6 +10613,38 @@ pnpm test:scripts      → 81/81
 ```
 
 **Non vérifié.** Aucun écran : le lot ne touche que le scanner, le budget et la checklist.
+
+## F902 — suite 2 : `!important` redondants sur les contrôles `auto` (2026-12-07)
+
+**Constat.** `size="auto"` n'émet ni hauteur, ni typographie, ni `nowrap` : `buttonClasses`
+retourne avant `SIZE_CLASSES`. Les `h-auto!`, `text-xs!`, `font-semibold!`, `whitespace-normal!`
+et `w-full!` posés sur ces contrôles ne neutralisaient donc rien : ils figeaient un futur pas de
+densité, et le ratchet ne les voyait pas (quatre motifs, 9 fichiers pour ~1 400 occurrences).
+
+**Ce qui est migré.** **616 occurrences** dans **247 balises** de **58 fichiers** (hors Stage,
+pause totale) : le `!` disparaît, la classe reste. Liste blanche des propriétés que `auto` n'émet
+jamais (`h-`, `w-`, `size-`, `p-*`, `gap-*`, `leading-`, `tracking-`, `font-`, `whitespace-`,
+`justify-`, `inline-block/flex`, `text-{xs…4xl|[Npx]}`) ; aucune couleur, bordure ni `bg-` touché.
+Équivalence structurelle : le codemod ne retire que le suffixe `!`, 0 refus, 0 classe perdue ;
+rejoué, il ne trouve plus rien (`occurrences 0`, `refused []`). `importantUtilities`
+**1 438 → 822**.
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+pnpm ui:audit                → 0 dépassement (importantUtilities 822)
+pnpm --filter @qoe/ui test   → 747/747 (118 fichiers)
+pnpm typecheck               → 25/25
+pnpm test:scripts            → 81/81
+pnpm ui:catalog --check      → catalog.json à jour (signaux identiques)
+eslint --max-warnings=0 (58) → 0
+git diff --check             → 0
+```
+
+**Non vérifié.** `pnpm e2e:visual` non rejoué : le retrait d'un `!` ne change aucune déclaration
+gagnante (aucune classe concurrente émise par `auto`, `cn`/tailwind-merge tranche déjà), mais les
+écrans core/admin n'ont pas de référence visuelle (voir « Dette UI hors mètre »). Les 822 restants
+sont hors `auto`, ou des couleurs et bordures volontairement exclues : matière de V1b.
 
 ## Annexe — plan de vérification `verify:ci`
 

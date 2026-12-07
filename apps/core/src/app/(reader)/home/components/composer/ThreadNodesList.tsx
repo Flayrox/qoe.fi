@@ -97,9 +97,9 @@ export function ThreadNodesList({
                     onPaste={onPaste}
                     disabled={isSubmitting}
                     className={cn(
-                      'w-full! text-sm! focus:outline-none resize-none transition-all duration-200 ',
+                      'w-full text-sm focus:outline-none resize-none transition-all duration-200 ',
                       'placeholder:text-muted-foreground/60 text-foreground font-normal p-0',
-                      'bg-transparent border-0 focus:ring-0 leading-relaxed! min-h-[44px] justify-normal inline-block '
+                      'bg-transparent border-0 focus:ring-0 leading-relaxed min-h-[44px] justify-normal inline-block '
                     )}
                     style={{ height: 'auto' }}
                   />

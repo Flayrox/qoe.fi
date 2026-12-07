@@ -238,10 +238,10 @@ export function WidgetsCMS({
               key={tab.id}
               onClick={() => setActiveTab(tab.id as 'featured' | 'trends' | 'promos')}
               className={cn(
-                'hover:bg-transparent relative pb-3 flex items-center gap-2 text-sm! font-semibold! transition-colors outline-none cursor-pointer ',
+                'hover:bg-transparent relative pb-3 flex items-center gap-2 text-sm font-semibold transition-colors outline-none cursor-pointer ',
                 isActive
                   ? 'text-primary'
-                  : 'text-muted-foreground hover:text-foreground leading-[20px]! justify-normal px-0 '
+                  : 'text-muted-foreground hover:text-foreground leading-[20px] justify-normal px-0 '
               )}
             >
               <Icon className="w-4! h-4!" />
@@ -407,7 +407,7 @@ export function WidgetsCMS({
                               onBlur={(e) => handleUpdateTrend(t.id, parseInt(e.target.value) || 0)}
                               size="auto"
                               spacing="xs"
-                              className="w-24! tabular-nums"
+                              className="w-24 tabular-nums"
                             />
                             <span className="text-[10px] text-muted-foreground">
                               (Sortir du champ pour enregistrer)
@@ -527,7 +527,7 @@ export function WidgetsCMS({
                     tone="brand"
                     size="auto"
                     spacing="md"
-                    className="w-full! md:w-auto justify-normal inline-block"
+                    className="w-full md:w-auto justify-normal inline-block"
                   >
                     Créer le widget publicitaire
                   </Button>

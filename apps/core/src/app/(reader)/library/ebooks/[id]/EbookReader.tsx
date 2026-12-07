@@ -487,7 +487,7 @@ function EbookReaderInner({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t`Rechercher dans ce livre…`}
-              className="w-full! text-xs! py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px]! justify-normal inline-block"
+              className="w-full text-xs py-2 rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px] justify-normal inline-block"
             />
             {query.trim().length >= 2 && (
               <div className="rounded-xl border border-border/50 bg-card max-h-64 overflow-y-auto divide-y divide-border/40">
@@ -504,7 +504,7 @@ function EbookReaderInner({
                       block
                       onClick={() => setIndex(hit.chapterIndex)}
                       className={cn(
-                        'w-full! flex-col items-start justify-start gap-0 rounded-none px-3 py-2 text-left hover:bg-muted/40 ',
+                        'w-full flex-col items-start justify-start gap-0 rounded-none px-3 py-2 text-left hover:bg-muted/40 ',
                         hit.chapterIndex === index && 'bg-muted/30 justify-normal '
                       )}
                     >
@@ -560,7 +560,7 @@ function EbookReaderInner({
           spacing="md"
           onClick={() => setIndex((i) => clampChapter(i - 1, chapters.length))}
           disabled={index === 0}
-          className="items-center rounded-xl border-border/50 bg-muted/60 py-1.5 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! justify-normal"
+          className="items-center rounded-xl border-border/50 bg-muted/60 py-1.5 text-xs font-semibold text-foreground hover:bg-muted leading-[16px] justify-normal"
         >
           <ChevronLeft className="w-3.5! h-3.5!" />
           <span>{t`Précédent`}</span>
@@ -586,7 +586,7 @@ function EbookReaderInner({
           spacing="md"
           onClick={() => setIndex((i) => clampChapter(i + 1, chapters.length))}
           disabled={index >= chapters.length - 1}
-          className="items-center rounded-xl py-1.5 text-xs! font-semibold! leading-[16px]! justify-normal"
+          className="items-center rounded-xl py-1.5 text-xs font-semibold leading-[16px] justify-normal"
         >
           <span>{t`Suivant`}</span>
           <ChevronRight className="w-3.5! h-3.5!" />
@@ -614,7 +614,7 @@ function EbookReaderInner({
                 setNotesOpen(true);
                 setSelection(null);
               }}
-              className="shrink-0 items-center rounded-xl py-1.5 text-[11px]! font-semibold! justify-normal"
+              className="shrink-0 items-center rounded-xl py-1.5 text-[11px] font-semibold justify-normal"
             >
               <StickyNote className="w-3.5! h-3.5!" />
               <span>{t`Noter ce passage`}</span>

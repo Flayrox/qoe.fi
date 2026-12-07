@@ -260,7 +260,7 @@ function MacDot({
       onClick={onClick}
       className={cn(
         'gap-1.5',
-        'relative w-3! shrink-0 rounded-full p-0 hover:bg-transparent hover:brightness-90 ',
+        'relative w-3 shrink-0 rounded-full p-0 hover:bg-transparent hover:brightness-90 ',
         pulsing && 'ring-2 ring-offset-1 justify-normal inline-block '
       )}
       style={{ background: bg, ...(pulsing ? { ringColor: bg } : {}) }}
@@ -539,7 +539,7 @@ function PlateauPreview({
               ref={redDotRef}
               variant="ghost"
               data-reddot
-              className="gap-1.5 pointer-events-none absolute -top-9 left-3 h-3! w-3! p-0 opacity-0 hover:bg-transparent justify-normal inline-block"
+              className="gap-1.5 pointer-events-none absolute -top-9 left-3 h-3 w-3 p-0 opacity-0 hover:bg-transparent justify-normal inline-block"
               aria-hidden
             />
 

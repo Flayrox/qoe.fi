@@ -89,7 +89,7 @@ export default async function AdminFeaturesPage() {
                     defaultValue={feature.flagKey ?? ''}
                     disabled={!canWrite}
                     placeholder="ex. reader-plus-banner"
-                    className="w-full! rounded-xl border border-border bg-background py-2 text-xs! leading-[16px]!"
+                    className="w-full rounded-xl border border-border bg-background py-2 text-xs leading-[16px]"
                   />
                 </label>
                 <label className="text-[11px] text-muted-foreground space-y-1 block">
@@ -101,7 +101,7 @@ export default async function AdminFeaturesPage() {
                     defaultValue={feature.href ?? ''}
                     disabled={!canWrite}
                     placeholder="/settings/domain"
-                    className="w-full! rounded-xl border border-border bg-background py-2 text-xs! leading-[16px]!"
+                    className="w-full rounded-xl border border-border bg-background py-2 text-xs leading-[16px]"
                   />
                 </label>
               </div>
@@ -122,7 +122,7 @@ export default async function AdminFeaturesPage() {
                   size="auto"
                   spacing="md"
                   disabled={!canWrite}
-                  className="rounded-xl py-2 text-xs! font-bold! leading-[16px]! justify-normal inline-block"
+                  className="rounded-xl py-2 text-xs font-bold leading-[16px] justify-normal inline-block"
                 >
                   Enregistrer
                 </Button>

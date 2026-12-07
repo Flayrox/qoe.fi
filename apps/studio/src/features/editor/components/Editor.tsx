@@ -2192,7 +2192,7 @@ export function Editor({
                 if (initialCanEdit) setTitle(event.target.value);
               }}
               placeholder={t`Titre de votre article...`}
-              className="w-full! bg-transparent border-0 text-3xl! md:text-4xl font-bold! tracking-tight text-foreground focus:outline-none placeholder:text-muted-foreground/30 font-sans leading-tight!"
+              className="w-full bg-transparent border-0 text-3xl md:text-4xl font-bold tracking-tight text-foreground focus:outline-none placeholder:text-muted-foreground/30 font-sans leading-tight"
             />
             {initialCanEdit ? (
               <div className="flex justify-end">
@@ -2227,7 +2227,7 @@ export function Editor({
                   setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9_-]+/g, '-'))
                 }
                 placeholder="slug-url"
-                className="bg-transparent border-0 p-0 text-xs! font-sans font-medium! text-muted-foreground focus:outline-none flex-1 min-w-0 leading-[16px]!"
+                className="bg-transparent border-0 p-0 text-xs font-sans font-medium text-muted-foreground focus:outline-none flex-1 min-w-0 leading-[16px]"
               />
             </div>
           </div>

@@ -80,7 +80,7 @@ export function DraftsSheet({
                   spacing="xs"
                   variant="ghost"
                   onClick={onClearLocalThreadDraft}
-                  className="text-[10px]! font-semibold text-muted-foreground hover:text-destructive-text hover:bg-destructive/10 py-1 rounded-[var(--radius-button)] transition-colors cursor-pointer"
+                  className="text-[10px] font-semibold text-muted-foreground hover:text-destructive-text hover:bg-destructive/10 py-1 rounded-[var(--radius-button)] transition-colors cursor-pointer"
                 >
                   {t`Effacer`}
                 </Button>
@@ -89,7 +89,7 @@ export function DraftsSheet({
                   spacing="sm"
                   variant="ghost"
                   onClick={onRestoreLocalThreadDraft}
-                  className="text-[10px]! font-bold text-white bg-primary hover:opacity-95 hover:bg-transparent py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
+                  className="text-[10px] font-bold text-white bg-primary hover:opacity-95 hover:bg-transparent py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
                 >
                   {t`Restaurer le fil`}
                 </Button>
@@ -158,7 +158,7 @@ export function DraftsSheet({
                       spacing="sm"
                       variant="ghost"
                       onClick={() => onLoadDraft(draft)}
-                      className="text-[10px]! font-bold text-[var(--qoe-vermillion)] hover:text-[#d63d20] hover:bg-transparent bg-[var(--qoe-vermillion-08)] py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
+                      className="text-[10px] font-bold text-[var(--qoe-vermillion)] hover:text-[#d63d20] hover:bg-transparent bg-[var(--qoe-vermillion-08)] py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
                     >
                       {t`Charger`}
                     </Button>

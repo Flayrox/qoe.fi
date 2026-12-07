@@ -299,7 +299,7 @@ function ReaderSimulationBuilder({
           spacing="sm"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center text-[11px]! text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          className="inline-flex items-center text-[11px] text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>
@@ -341,7 +341,7 @@ function ReaderSimulationBuilder({
                   value={item.text || ''}
                   onChange={(e) => updateItemField(idx, 'text', e.target.value)}
                   placeholder={t`Saisissez le texte...`}
-                  className="flex-1 min-w-0 bg-transparent border-none p-0 text-sm! font-medium! text-foreground focus:ring-0 focus:outline-none resize-none leading-[20px]!"
+                  className="flex-1 min-w-0 bg-transparent border-none p-0 text-sm font-medium text-foreground focus:ring-0 focus:outline-none resize-none leading-[20px]"
                   rows={item.text?.length > 100 ? 2 : 1}
                 />
               ) : (
@@ -390,7 +390,7 @@ function ReaderSimulationBuilder({
         size="auto"
         type="button"
         onClick={addItem}
-        className="w-full! flex items-center justify-center gap-1.5 border border-dashed border-border hover:border-border text-muted-foreground hover:text-foreground text-xs! font-semibold! py-2.5 rounded-xl bg-card hover:bg-muted transition-colors shadow-sm leading-[16px]! px-0"
+        className="w-full flex items-center justify-center gap-1.5 border border-dashed border-border hover:border-border text-muted-foreground hover:text-foreground text-xs font-semibold py-2.5 rounded-xl bg-card hover:bg-muted transition-colors shadow-sm leading-[16px] px-0"
       >
         <Plus className="w-4! h-4!" /> {t`Ajouter un bloc de lecture`}
       </Button>
@@ -493,11 +493,11 @@ function CreatorHubTabsBuilder({
               key={idx}
               type="button"
               onClick={() => setActiveTabIdx(idx)}
-              className={`py-1.5 rounded-lg text-xs! font-semibold! transition-all ${
+              className={`py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeTabIdx === idx
                   ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted text-muted-foreground hover:text-foreground border border-border'
-              } leading-[16px]! justify-normal inline-block`}
+              } leading-[16px] justify-normal inline-block`}
             >
               {t.tab}
             </Button>
@@ -509,7 +509,7 @@ function CreatorHubTabsBuilder({
           spacing="sm"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center text-[11px]! text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          className="inline-flex items-center text-[11px] text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>
@@ -527,7 +527,7 @@ function CreatorHubTabsBuilder({
               type="text"
               value={currentTab.tab || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'tab', e.target.value)}
-              className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]!"
+              className="w-full bg-card border border-border rounded-lg p-2.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
             />
           </div>
 
@@ -540,7 +540,7 @@ function CreatorHubTabsBuilder({
               type="text"
               value={currentTab.eyebrow || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'eyebrow', e.target.value)}
-              className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]!"
+              className="w-full bg-card border border-border rounded-lg p-2.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
             />
           </div>
         </div>
@@ -554,7 +554,7 @@ function CreatorHubTabsBuilder({
             type="text"
             value={currentTab.headline || ''}
             onChange={(e) => updateTabField(activeTabIdx, 'headline', e.target.value)}
-            className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]!"
+            className="w-full bg-card border border-border rounded-lg p-2.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
           />
         </div>
 
@@ -566,7 +566,7 @@ function CreatorHubTabsBuilder({
             size="auto"
             value={currentTab.body || ''}
             onChange={(e) => updateTabField(activeTabIdx, 'body', e.target.value)}
-            className="w-full! bg-card border border-border rounded-lg p-2.5 text-sm! font-medium! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]!"
+            className="w-full bg-card border border-border rounded-lg p-2.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
             rows={3}
           />
         </div>
@@ -586,7 +586,7 @@ function CreatorHubTabsBuilder({
                   type="text"
                   value={feat}
                   onChange={(e) => updateFeature(activeTabIdx, featIdx, e.target.value)}
-                  className="flex-1 bg-card border border-border rounded-lg py-1.5 text-xs! font-medium! text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]!"
+                  className="flex-1 bg-card border border-border rounded-lg py-1.5 text-xs font-medium text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]"
                 />
                 <Button
                   size="auto"
@@ -605,7 +605,7 @@ function CreatorHubTabsBuilder({
             size="auto"
             type="button"
             onClick={() => addFeature(activeTabIdx)}
-            className="hover:bg-transparent inline-flex items-center gap-1 text-xs! text-muted-foreground hover:text-foreground transition-colors py-1.5 leading-[16px]! justify-normal px-0"
+            className="hover:bg-transparent inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors py-1.5 leading-[16px] justify-normal px-0"
           >
             <Plus className="w-3.5! h-3.5!" /> {t`Ajouter une fonctionnalité`}
           </Button>
@@ -622,7 +622,7 @@ function CreatorHubTabsBuilder({
               type="text"
               value={currentTab.cta || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'cta', e.target.value)}
-              className="w-full! bg-card border border-border rounded-lg p-2.5 text-xs! font-semibold! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]!"
+              className="w-full bg-card border border-border rounded-lg p-2.5 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]"
             />
           </div>
 
@@ -635,7 +635,7 @@ function CreatorHubTabsBuilder({
               type="text"
               value={currentTab.ctaHref || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'ctaHref', e.target.value)}
-              className="w-full! bg-card border border-border rounded-lg p-2.5 text-xs! font-semibold! text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]!"
+              className="w-full bg-card border border-border rounded-lg p-2.5 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]"
             />
           </div>
         </div>
@@ -746,7 +746,7 @@ function FooterColumnsBuilder({
           spacing="sm"
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center text-[11px]! text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          className="inline-flex items-center text-[11px] text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
         >
           <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
         </Button>
@@ -766,7 +766,7 @@ function FooterColumnsBuilder({
                 value={col.title}
                 onChange={(e) => updateColumnTitle(colIdx, e.target.value)}
                 placeholder={t`Titre du groupe`}
-                className="bg-transparent border-none p-0 text-sm! font-bold! text-foreground focus:ring-0 outline-none w-3/4! leading-[20px]!"
+                className="bg-transparent border-none p-0 text-sm font-bold text-foreground focus:ring-0 outline-none w-3/4 leading-[20px]"
               />
               <Button
                 size="auto"
@@ -794,7 +794,7 @@ function FooterColumnsBuilder({
                       value={link.label}
                       onChange={(e) => updateLinkField(colIdx, linkIdx, 'label', e.target.value)}
                       placeholder={t`Libellé du lien`}
-                      className="flex-1 bg-card border border-border rounded-lg py-1.5 text-xs! font-semibold! text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]!"
+                      className="flex-1 bg-card border border-border rounded-lg py-1.5 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]"
                     />
 
                     {/* External link indicator toggle */}
@@ -807,11 +807,11 @@ function FooterColumnsBuilder({
                       onClick={() =>
                         updateLinkField(colIdx, linkIdx, 'isExternal', !link.isExternal)
                       }
-                      className={`p-1.5 rounded-lg border text-xs! flex items-center justify-center shrink-0 ${
+                      className={`p-1.5 rounded-lg border text-xs flex items-center justify-center shrink-0 ${
                         link.isExternal
                           ? 'bg-primary/10 border-primary/20 text-primary'
                           : 'bg-card border-border text-muted-foreground hover:text-muted-foreground'
-                      } leading-[16px]!`}
+                      } leading-[16px]`}
                     >
                       <ExternalLink className="w-3.5! h-3.5!" />
                     </Button>
@@ -835,7 +835,7 @@ function FooterColumnsBuilder({
                       value={link.href}
                       onChange={(e) => updateLinkField(colIdx, linkIdx, 'href', e.target.value)}
                       placeholder={t`URL (ex: /login, https://...)`}
-                      className="w-full! bg-transparent border-none p-0 text-[11px]! font-medium! text-muted-foreground focus:ring-0 focus:outline-none"
+                      className="w-full bg-transparent border-none p-0 text-[11px] font-medium text-muted-foreground focus:ring-0 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -847,7 +847,7 @@ function FooterColumnsBuilder({
               size="auto"
               type="button"
               onClick={() => addLinkToCol(colIdx)}
-              className="w-full! flex items-center justify-center gap-1 border border-dashed border-border hover:border-border text-[11px]! font-semibold! text-muted-foreground hover:text-muted-foreground py-1.5 rounded-lg bg-card/40 hover:bg-card transition-colors px-0"
+              className="w-full flex items-center justify-center gap-1 border border-dashed border-border hover:border-border text-[11px] font-semibold text-muted-foreground hover:text-muted-foreground py-1.5 rounded-lg bg-card/40 hover:bg-card transition-colors px-0"
             >
               <Plus className="w-3! h-3!" /> {t`Ajouter un lien`}
             </Button>
@@ -860,7 +860,7 @@ function FooterColumnsBuilder({
         size="auto"
         type="button"
         onClick={addColumn}
-        className="w-full! flex items-center justify-center gap-1.5 border border-dashed border-border hover:border-border text-muted-foreground hover:text-foreground text-xs! font-semibold! py-2.5 rounded-xl bg-card hover:bg-muted transition-colors shadow-sm leading-[16px]! px-0"
+        className="w-full flex items-center justify-center gap-1.5 border border-dashed border-border hover:border-border text-muted-foreground hover:text-foreground text-xs font-semibold py-2.5 rounded-xl bg-card hover:bg-muted transition-colors shadow-sm leading-[16px] px-0"
       >
         <Plus className="w-4! h-4!" /> {t`Ajouter un groupe de liens`}
       </Button>
@@ -928,14 +928,14 @@ function OnboardingInterestsBuilder({
             }
           }}
           placeholder={t`Ajouter un centre d'intérêt (ex: Technologie, Économie...)`}
-          className="flex-1 bg-card border border-border rounded-lg p-2 text-sm! focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]!"
+          className="flex-1 bg-card border border-border rounded-lg p-2 text-sm focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
         />
         <Button
           variant="solid"
           size="auto"
           type="button"
           onClick={handleAdd}
-          className="gap-1.5 bg-foreground text-background hover:bg-secondary px-4 py-2 rounded-lg text-sm! font-semibold! transition-colors shrink-0 leading-[20px]! justify-normal inline-block"
+          className="gap-1.5 bg-foreground text-background hover:bg-secondary px-4 py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 leading-[20px] justify-normal inline-block"
         >
           {t`Ajouter`}
         </Button>
@@ -1119,11 +1119,11 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                 setActiveTab(tab.key);
                 setSaveStatus('idle');
               }}
-              className={`gap-1.5 flex-shrink-0 text-left px-4 py-2.5 rounded-lg text-sm! font-medium! transition-all relative ${
+              className={`gap-1.5 flex-shrink-0 text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-all relative ${
                 isActive
                   ? 'text-foreground bg-secondary/80'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              } leading-[20px]! justify-normal inline-block`}
+              } leading-[20px] justify-normal inline-block`}
             >
               {tab.label}
               {isActive && (
@@ -1164,7 +1164,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       key={lang}
                       type="button"
                       onClick={() => setActiveLang(lang)}
-                      className={`hover:bg-transparent py-1.5 rounded-md font-medium! transition-all ${
+                      className={`hover:bg-transparent py-1.5 rounded-md font-medium transition-all ${
                         activeLang === lang
                           ? 'bg-card text-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground'
@@ -1222,7 +1222,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         value={formValues['GLOBAL_BANNER_TEXT'] || ''}
                         onChange={(e) => updateValue('GLOBAL_BANNER_TEXT', e.target.value)}
                         placeholder={t`qoefi est en ligne ! Rejoignez-nous.`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 resize-none transition-colors outline-none leading-[24px]! px-0"
+                        className="w-full bg-transparent border-b border-border py-2 text-base font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 resize-none transition-colors outline-none leading-[24px] px-0"
                         rows={2}
                       />
                     </div>
@@ -1237,7 +1237,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         value={formValues['GLOBAL_BANNER_LINK'] || ''}
                         onChange={(e) => updateValue('GLOBAL_BANNER_LINK', e.target.value)}
                         placeholder="https://qoe.fi/changelog"
-                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! px-0"
+                        className="w-full bg-transparent border-b border-border py-2 text-base font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px] px-0"
                       />
                     </div>
                   </div>
@@ -1258,7 +1258,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           updateValue(`hero_editor_title_${activeLang}`, e.target.value)
                         }
                         placeholder={t`L'architecture du silence`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! px-0"
+                        className="w-full bg-transparent border-b border-border py-2 text-base font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px] px-0"
                       />
                     </div>
 
@@ -1273,7 +1273,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           updateValue(`hero_editor_body_${activeLang}`, e.target.value)
                         }
                         placeholder={t`Écrire, c'est d'abord creuser...`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                        className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         rows={5}
                       />
                     </div>
@@ -1304,7 +1304,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           updateValue(`featured_title_${activeLang}`, e.target.value)
                         }
                         placeholder={t`Publishers récentes`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! px-0"
+                        className="w-full bg-transparent border-b border-border py-2 text-base font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px] px-0"
                       />
                     </div>
 
@@ -1320,7 +1320,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           updateValue(`featured_tagline_${activeLang}`, e.target.value)
                         }
                         placeholder={t`Écrits sélectionnés`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-base! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px]! px-0"
+                        className="w-full bg-transparent border-b border-border py-2 text-base font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[24px] px-0"
                       />
                     </div>
 
@@ -1336,7 +1336,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         value={formValues['featured_background_words'] || ''}
                         onChange={(e) => updateValue('featured_background_words', e.target.value)}
                         placeholder={t`Phénoménologie, Dialectique, Épistémologie, Herméneutique, Ontologie...`}
-                        className="w-full! bg-card border border-border rounded-xl p-3 text-sm! text-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]!"
+                        className="w-full bg-card border border-border rounded-xl p-3 text-sm text-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]"
                         rows={5}
                       />
                     </div>
@@ -1359,7 +1359,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                             updateValue(`creator_hub_title_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Une infrastructure pour ceux qui pensent.`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                          className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         />
                       </div>
 
@@ -1375,7 +1375,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                             updateValue(`creator_hub_tagline_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Rejoignez l'écosystème`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                          className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         />
                       </div>
                     </div>
@@ -1393,7 +1393,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                             updateValue(`creator_hub_conviction_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Zéro VC. Zéro GAFAM. Zéro compromis.`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                          className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         />
                       </div>
 
@@ -1409,7 +1409,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                             updateValue(`creator_hub_manifesto_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Lire le manifeste`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                          className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         />
                       </div>
                     </div>
@@ -1425,7 +1425,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           updateValue(`creator_hub_conviction_sub_${activeLang}`, e.target.value)
                         }
                         placeholder={t`Bootstrapé par conviction. Hébergé en Allemagne...`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                        className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         rows={2}
                       />
                     </div>
@@ -1455,7 +1455,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           value={formValues[`cta_eyebrow_${activeLang}`] || ''}
                           onChange={(e) => updateValue(`cta_eyebrow_${activeLang}`, e.target.value)}
                           placeholder={t`Pour ceux qui veulent se cultiver`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                          className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         />
                       </div>
 
@@ -1471,7 +1471,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                             updateValue(`cta_headline_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Du temps bien dépensé.`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                          className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         />
                       </div>
                     </div>
@@ -1485,7 +1485,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         value={formValues[`cta_subline_${activeLang}`] || ''}
                         onChange={(e) => updateValue(`cta_subline_${activeLang}`, e.target.value)}
                         placeholder={t`Pas de scroll toxique. Pas d'algorithme marchand...`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                        className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         rows={3}
                       />
                     </div>
@@ -1503,7 +1503,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                             updateValue(`cta_btn_primary_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Commencer à lire`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                          className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         />
                       </div>
 
@@ -1519,7 +1519,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                             updateValue(`cta_btn_secondary_${activeLang}`, e.target.value)
                           }
                           placeholder={t`Se cultiver, gratuitement`}
-                          className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                          className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         />
                       </div>
                     </div>
@@ -1536,7 +1536,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                           updateValue(`cta_social_proof_${activeLang}`, e.target.value)
                         }
                         placeholder={t`Gratuit · Aucune carte bancaire requise · Données hébergées en Europe`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                        className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                       />
                     </div>
                   </div>
@@ -1554,7 +1554,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         value={formValues['footer_copyright'] || ''}
                         onChange={(e) => updateValue('footer_copyright', e.target.value)}
                         placeholder={t`© 2024 QOEFI. Crafted for the curious minds in the European creator economy.`}
-                        className="w-full! bg-transparent border-b border-border py-2 text-sm! font-medium! text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]! px-0"
+                        className="w-full bg-transparent border-b border-border py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px] px-0"
                         rows={2}
                       />
                     </div>
@@ -1606,11 +1606,11 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
               size="auto"
               type="submit"
               disabled={isSaving}
-              className={`inline-flex items-center gap-2 text-sm! font-semibold! px-5 py-2.5 rounded-xl text-background transition-all shadow-md ${
+              className={`inline-flex items-center gap-2 text-sm font-semibold px-5 py-2.5 rounded-xl text-background transition-all shadow-md ${
                 isSaving
                   ? 'bg-border cursor-not-allowed shadow-none'
                   : 'bg-foreground hover:bg-secondary hover:shadow-lg'
-              } leading-[20px]! justify-normal`}
+              } leading-[20px] justify-normal`}
             >
               {isSaving ? (
                 <>

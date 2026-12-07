@@ -82,7 +82,7 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
           variant="solid"
           size="auto"
           onClick={() => setShowNew((v) => !v)}
-          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal"
+          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-bold text-background leading-[16px] justify-normal"
         >
           <Plus className="w-3! h-3!" />
           Octroyer un palier
@@ -152,7 +152,7 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
               loading={loadingId === 'new'}
               disabled={subjectId.trim().length < 1}
               onClick={() => void grant()}
-              className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal"
+              className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-bold text-background leading-[16px] justify-normal"
             >
               Octroyer
             </Button>
@@ -193,7 +193,7 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
                       spacing="md"
                       loading={loadingId === item.id}
                       onClick={() => void revoke(item)}
-                      className="items-center rounded-full border-border bg-card py-1.5 text-xs! font-semibold! hover:bg-muted leading-[16px]! justify-normal"
+                      className="items-center rounded-full border-border bg-card py-1.5 text-xs font-semibold hover:bg-muted leading-[16px] justify-normal"
                     >
                       Révoquer
                     </Button>

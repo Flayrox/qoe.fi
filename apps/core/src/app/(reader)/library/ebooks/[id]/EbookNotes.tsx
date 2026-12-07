@@ -179,7 +179,7 @@ export function EbookNotes({
           placeholder={
             excerpt ? t`Votre mot sur ce passage (optionnel)…` : t`Écrire une note sur ce chapitre…`
           }
-          className="w-full! text-xs! rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 resize-y leading-[16px]! justify-normal inline-block"
+          className="w-full text-xs rounded-xl bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 resize-y leading-[16px] justify-normal inline-block"
         />
         <div className="flex items-center justify-end gap-2">
           {(excerpt || text) && (
@@ -190,7 +190,7 @@ export function EbookNotes({
                 setExcerpt('');
                 setText('');
               }}
-              className="gap-1.5 p-0 text-[11px]! font-semibold! text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
+              className="gap-1.5 p-0 text-[11px] font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
             >
               {t`Annuler`}
             </Button>
@@ -202,7 +202,7 @@ export function EbookNotes({
             spacing="md"
             onClick={() => void save()}
             loading={saving}
-            className="rounded-xl py-1.5 text-[11px]! font-semibold! justify-normal"
+            className="rounded-xl py-1.5 text-[11px] font-semibold justify-normal"
           >
             <span>{t`Ajouter la note`}</span>
           </Button>
@@ -229,14 +229,14 @@ export function EbookNotes({
                     onChange={(e) => setEditText(e.target.value)}
                     rows={2}
                     autoFocus
-                    className="w-full! text-xs! px-2 py-1.5 rounded-lg bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px]! justify-normal inline-block"
+                    className="w-full text-xs px-2 py-1.5 rounded-lg bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px] justify-normal inline-block"
                   />
                   <div className="flex items-center justify-end gap-2">
                     <Button
                       variant="ghost"
                       size="auto"
                       onClick={() => setEditingId(null)}
-                      className="gap-1.5 p-0 text-[11px]! font-semibold! text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
+                      className="gap-1.5 p-0 text-[11px] font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
                     >
                       {t`Annuler`}
                     </Button>
@@ -247,7 +247,7 @@ export function EbookNotes({
                       spacing="sm"
                       onClick={() => void saveEdit(note.id)}
                       loading={pendingId === note.id}
-                      className="rounded-lg py-1 text-[11px]! font-semibold! justify-normal inline-block"
+                      className="rounded-lg py-1 text-[11px] font-semibold justify-normal inline-block"
                     >
                       {t`Enregistrer`}
                     </Button>

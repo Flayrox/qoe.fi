@@ -463,7 +463,7 @@ export function EditorToolbar({
                     shape="icon"
                     onClick={onCancelUpload}
                     aria-label={t`Annuler l'envoi`}
-                    className="gap-1.5 size-6! shrink-0 rounded-md p-0 text-muted-foreground hover:bg-background hover:text-foreground justify-normal inline-block"
+                    className="gap-1.5 size-6 shrink-0 rounded-md p-0 text-muted-foreground hover:bg-background hover:text-foreground justify-normal inline-block"
                   >
                     <X className="size-3.5!" />
                   </Button>

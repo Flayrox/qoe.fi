@@ -102,7 +102,7 @@ export function MonetizationClient({
             variant="outline"
             onClick={openPortal}
             disabled={isPending}
-            className="rounded-xl py-2 text-xs! font-semibold! text-foreground hover:bg-muted leading-[16px]! justify-normal inline-block"
+            className="rounded-xl py-2 text-xs font-semibold text-foreground hover:bg-muted leading-[16px] justify-normal inline-block"
           >
             {t`Portail de facturation`}
           </Button>
@@ -169,7 +169,7 @@ export function MonetizationClient({
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={t`Membre Premium`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 text-sm! leading-[20px]!"
+              className="mt-1 w-full rounded-xl border border-border bg-background py-2 text-sm leading-[20px]"
             />
           </label>
 
@@ -181,7 +181,7 @@ export function MonetizationClient({
               value={priceEuro}
               onChange={(event) => setPriceEuro(event.target.value)}
               inputMode="decimal"
-              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 text-sm! leading-[20px]!"
+              className="mt-1 w-full rounded-xl border border-border bg-background py-2 text-sm leading-[20px]"
             />
           </label>
 
@@ -193,7 +193,7 @@ export function MonetizationClient({
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder={t`Accès aux archives et aux articles réservés.`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 text-sm! leading-[20px]!"
+              className="mt-1 w-full rounded-xl border border-border bg-background py-2 text-sm leading-[20px]"
             />
           </label>
 
@@ -205,7 +205,7 @@ export function MonetizationClient({
               value={stripePriceId}
               onChange={(event) => setStripePriceId(event.target.value)}
               placeholder="price_1P…"
-              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 font-mono text-sm! leading-[20px]!"
+              className="mt-1 w-full rounded-xl border border-border bg-background py-2 font-mono text-sm leading-[20px]"
             />
             <span className="mt-1 block font-normal text-muted-foreground">
               {t`Créez le prix dans Stripe, puis collez son identifiant : sans lui, la formule reste affichée mais non payable.`}
@@ -218,7 +218,7 @@ export function MonetizationClient({
               type="submit"
               variant="solid"
               loading={isPending}
-              className="gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal inline-block"
+              className="gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-bold text-background leading-[16px] justify-normal inline-block"
             >
               {isPending ? t`Création…` : t`Créer la formule`}
             </Button>

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T02:51:37.737Z",
+  "generatedAt": "2026-12-07T12:55:00.863Z",
   "total": 464,
   "signals": {
     "primitivesNeverImported": 0,
@@ -1948,7 +1948,7 @@
         {
           "name": "HeaderClient",
           "path": "apps/studio/src/features/dashboard/components/HeaderClient.tsx",
-          "lines": 88,
+          "lines": 89,
           "source": "studio",
           "usages": null
         },
@@ -2067,7 +2067,7 @@
         {
           "name": "AiSuggestionDialog",
           "path": "apps/studio/src/features/editor/components/AiSuggestionDialog.tsx",
-          "lines": 110,
+          "lines": 111,
           "source": "studio",
           "usages": null
         },
@@ -2116,14 +2116,14 @@
         {
           "name": "CoverUploader",
           "path": "apps/studio/src/features/editor/components/CoverUploader.tsx",
-          "lines": 285,
+          "lines": 288,
           "source": "studio",
           "usages": null
         },
         {
           "name": "Editor",
           "path": "apps/studio/src/features/editor/components/Editor.tsx",
-          "lines": 2645,
+          "lines": 2646,
           "source": "studio",
           "usages": null
         },
@@ -2151,7 +2151,7 @@
         {
           "name": "EditorStatusBar",
           "path": "apps/studio/src/features/editor/components/EditorStatusBar.tsx",
-          "lines": 213,
+          "lines": 215,
           "source": "studio",
           "usages": null
         },
@@ -2843,7 +2843,7 @@
         {
           "name": "MessagesApp",
           "path": "apps/core/src/components/messages/MessagesApp.tsx",
-          "lines": 571,
+          "lines": 572,
           "source": "core",
           "usages": null
         },

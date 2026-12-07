@@ -170,7 +170,7 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
           tone="brand"
           size="auto"
           onClick={() => setIsCreating((v) => !v)}
-          className="items-center gap-2 rounded-xl px-4 py-2 text-xs! font-bold! shadow-xs leading-[16px]! justify-normal"
+          className="items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-xs leading-[16px] justify-normal"
         >
           <Plus className="w-3.5! h-3.5!" />
           {isCreating ? 'Fermer le formulaire' : 'Nouveau placement'}
@@ -222,7 +222,7 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                   value={customSlot}
                   onChange={(e) => setCustomSlot(e.target.value)}
                   placeholder="ex: reader.modal.welcome"
-                  className="w-full! rounded-xl border border-border bg-card py-2 text-xs! leading-[16px]!"
+                  className="w-full rounded-xl border border-border bg-card py-2 text-xs leading-[16px]"
                 />
               </div>
             )}
@@ -296,7 +296,7 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                 type="number"
                 value={priority}
                 onChange={(e) => setPriority(Number(e.target.value))}
-                className="w-full! rounded-xl border border-border bg-card py-2 text-xs! leading-[16px]!"
+                className="w-full rounded-xl border border-border bg-card py-2 text-xs leading-[16px]"
               />
             </div>
           </div>
@@ -310,7 +310,7 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full! rounded-xl border border-border bg-card py-2 text-xs! leading-[16px]!"
+                className="w-full rounded-xl border border-border bg-card py-2 text-xs leading-[16px]"
               />
             </div>
 
@@ -324,7 +324,7 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                 rows={2}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                className="w-full! rounded-xl border border-border bg-card text-xs! leading-[16px]!"
+                className="w-full rounded-xl border border-border bg-card text-xs leading-[16px]"
               />
             </div>
 
@@ -338,7 +338,7 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                 type="text"
                 value={ctaLabel}
                 onChange={(e) => setCtaLabel(e.target.value)}
-                className="w-full! rounded-xl border border-border bg-card py-2 text-xs! leading-[16px]!"
+                className="w-full rounded-xl border border-border bg-card py-2 text-xs leading-[16px]"
               />
             </div>
 
@@ -352,7 +352,7 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                 type="text"
                 value={ctaUrl}
                 onChange={(e) => setCtaUrl(e.target.value)}
-                className="w-full! rounded-xl border border-border bg-card py-2 text-xs! leading-[16px]!"
+                className="w-full rounded-xl border border-border bg-card py-2 text-xs leading-[16px]"
               />
             </div>
           </div>
@@ -373,7 +373,7 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
               size="auto"
               onClick={handleCreate}
               loading={isPending}
-              className="gap-1.5 rounded-xl px-5 py-2 text-xs! font-bold! shadow-md leading-[16px]! justify-normal inline-block"
+              className="gap-1.5 rounded-xl px-5 py-2 text-xs font-bold shadow-md leading-[16px] justify-normal inline-block"
             >
               {isPending ? 'Déploiement...' : 'Déployer sur la plateforme'}
             </Button>
@@ -430,11 +430,11 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                     spacing="md"
                     onClick={() => handleToggleActive(p.id!, p.isActive)}
                     disabled={isPending}
-                    className={`items-center rounded-lg py-1.5 text-xs! font-medium! hover:bg-transparent ${
+                    className={`items-center rounded-lg py-1.5 text-xs font-medium hover:bg-transparent ${
                       p.isActive
                         ? 'bg-success/10 text-success-text border border-success/30 hover:bg-success/20'
                         : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                    } leading-[16px]! justify-normal`}
+                    } leading-[16px] justify-normal`}
                   >
                     {p.isActive ? (
                       <>

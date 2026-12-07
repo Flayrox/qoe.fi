@@ -118,7 +118,7 @@ export function BooksClient({ articles }: { articles: BookArticle[] }) {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder={t`Recueil 2026`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 text-sm! leading-[20px]!"
+              className="mt-1 w-full rounded-xl border border-border bg-background py-2 text-sm leading-[20px]"
             />
           </label>
           <label className="block text-xs font-medium text-foreground">
@@ -129,7 +129,7 @@ export function BooksClient({ articles }: { articles: BookArticle[] }) {
               value={author}
               onChange={(event) => setAuthor(event.target.value)}
               placeholder={t`Votre nom de publication`}
-              className="mt-1 w-full! rounded-xl border border-border bg-background py-2 text-sm! leading-[20px]!"
+              className="mt-1 w-full rounded-xl border border-border bg-background py-2 text-sm leading-[20px]"
             />
           </label>
         </div>
@@ -149,7 +149,7 @@ export function BooksClient({ articles }: { articles: BookArticle[] }) {
           block
           onClick={() => void compile()}
           loading={loading}
-          className="mt-4 items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-2 text-xs! font-bold! text-background leading-[16px]!"
+          className="mt-4 items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-2 text-xs font-bold text-background leading-[16px]"
         >
           {loading ? t`Compilation…` : t`Télécharger l’EPUB`}
         </Button>

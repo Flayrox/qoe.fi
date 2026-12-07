@@ -17,7 +17,7 @@
     "importantOverrideFiles": 9,
     "copiedControlSpacing": 0,
     "autoWithoutSpacing": 166,
-    "importantUtilities": 1438,
+    "importantUtilities": 822,
     "arbitraryTextSizes": 1483,
     "paletteClasses": 292,
     "hardcodedZIndex": 203,
@@ -27,5 +27,5 @@
     "baseUiImports": 0,
     "herouiImportsOutsideUi": 0
   },
-  "updatedAt": "2026-12-07T12:51:34.073Z"
+  "updatedAt": "2026-12-07T12:53:20.586Z"
 }

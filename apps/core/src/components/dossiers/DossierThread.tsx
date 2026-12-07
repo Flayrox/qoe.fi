@@ -65,7 +65,7 @@ export function DossierThread({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder={placeholder}
-            className="flex-1 text-xs! py-2 rounded-xl border border-border outline-none leading-[16px]! justify-normal inline-block"
+            className="flex-1 text-xs py-2 rounded-xl border border-border outline-none leading-[16px] justify-normal inline-block"
           />
           <Button
             size="auto"
@@ -80,7 +80,7 @@ export function DossierThread({
                 if (ok) setBody('');
               })
             }
-            className="rounded-xl bg-foreground py-2 text-xs! font-bold! text-background leading-[16px]! justify-normal inline-block"
+            className="rounded-xl bg-foreground py-2 text-xs font-bold text-background leading-[16px] justify-normal inline-block"
           >
             <Send className="w-3! h-3!" />
           </Button>

@@ -179,11 +179,11 @@ export function SearchResultsView({
           size="auto"
           spacing="lg"
           onClick={() => setActiveTab('all')}
-          className={`rounded-xl py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+          className={`rounded-xl py-1.5 text-xs font-semibold hover:bg-transparent ${
             activeTab === 'all'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-          } leading-[16px]! justify-normal inline-block `}
+          } leading-[16px] justify-normal inline-block `}
         >
           {t`Tous les résultats`}
         </Button>
@@ -192,11 +192,11 @@ export function SearchResultsView({
           size="auto"
           spacing="lg"
           onClick={() => setActiveTab('thoughts')}
-          className={`items-center rounded-xl py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+          className={`items-center rounded-xl py-1.5 text-xs font-semibold hover:bg-transparent ${
             activeTab === 'thoughts'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-          } leading-[16px]! justify-normal `}
+          } leading-[16px] justify-normal `}
         >
           <MessageSquare className="w-3.5! h-3.5!" />
           <span>{t`Pensées (${thoughtCountLabel})`}</span>
@@ -206,11 +206,11 @@ export function SearchResultsView({
           size="auto"
           spacing="lg"
           onClick={() => setActiveTab('users')}
-          className={`items-center rounded-xl py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+          className={`items-center rounded-xl py-1.5 text-xs font-semibold hover:bg-transparent ${
             activeTab === 'users'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-          } leading-[16px]! justify-normal `}
+          } leading-[16px] justify-normal `}
         >
           <UserIcon className="w-3.5! h-3.5!" />
           <span>{t`Profils (${users.length})`}</span>
@@ -220,11 +220,11 @@ export function SearchResultsView({
           size="auto"
           spacing="lg"
           onClick={() => setActiveTab('articles')}
-          className={`items-center rounded-xl py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+          className={`items-center rounded-xl py-1.5 text-xs font-semibold hover:bg-transparent ${
             activeTab === 'articles'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-          } leading-[16px]! justify-normal `}
+          } leading-[16px] justify-normal `}
         >
           <FileText className="w-3.5! h-3.5!" />
           <span>{t`Articles (${articleCountLabel})`}</span>
@@ -235,11 +235,11 @@ export function SearchResultsView({
             size="auto"
             spacing="lg"
             onClick={() => setActiveTab('semantic')}
-            className={`items-center rounded-xl py-1.5 text-xs! font-semibold! hover:bg-transparent ${
+            className={`items-center rounded-xl py-1.5 text-xs font-semibold hover:bg-transparent ${
               activeTab === 'semantic'
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-            } leading-[16px]! justify-normal `}
+            } leading-[16px] justify-normal `}
           >
             <Sparkles className="w-3.5! h-3.5!" />
             <span>
@@ -374,7 +374,7 @@ export function SearchResultsView({
                   size="auto"
                   onClick={() => infiniteThoughts.fetchNextPage()}
                   loading={infiniteThoughts.isFetchingNextPage}
-                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs! font-semibold! text-foreground hover:bg-muted/40 leading-[16px]! justify-normal "
+                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
                 >
                   {!infiniteThoughts.isFetchingNextPage && (
                     <ChevronDown className="w-3.5! h-3.5!" />
@@ -388,7 +388,7 @@ export function SearchResultsView({
                   variant="outline"
                   size="auto"
                   onClick={() => setActiveTab('thoughts')}
-                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs! font-semibold! text-foreground hover:bg-muted/40 leading-[16px]! justify-normal "
+                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
                 >
                   <MessageSquare className="w-3.5! h-3.5!" />
                   {t`Parcourir toutes les pensées`}
@@ -444,7 +444,7 @@ export function SearchResultsView({
                   size="auto"
                   onClick={() => infiniteArticles.fetchNextPage()}
                   loading={infiniteArticles.isFetchingNextPage}
-                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs! font-semibold! text-foreground hover:bg-muted/40 leading-[16px]! justify-normal "
+                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
                 >
                   {!infiniteArticles.isFetchingNextPage && (
                     <ChevronDown className="w-3.5! h-3.5!" />
@@ -458,7 +458,7 @@ export function SearchResultsView({
                   variant="outline"
                   size="auto"
                   onClick={() => setActiveTab('articles')}
-                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs! font-semibold! text-foreground hover:bg-muted/40 leading-[16px]! justify-normal "
+                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
                 >
                   <FileText className="w-3.5! h-3.5!" />
                   {t`Parcourir tous les articles`}

@@ -165,7 +165,7 @@ export function LinkEditorPanel({
                       setInternalQuery('');
                       setInternalResults([]);
                     }}
-                    className="w-full! items-start gap-1.5 rounded-md px-1.5 py-1 text-left text-[11px]! text-foreground hover:bg-muted/60 justify-normal"
+                    className="w-full items-start gap-1.5 rounded-md px-1.5 py-1 text-left text-[11px] text-foreground hover:bg-muted/60 justify-normal"
                   >
                     <FileText className="mt-0.5 size-3! shrink-0 text-primary" aria-hidden />
                     <span className="line-clamp-2">{hit.title}</span>

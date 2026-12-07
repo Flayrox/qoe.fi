@@ -140,7 +140,7 @@ export function ProfileReplies({
           spacing="md"
           onClick={() => void loadMore()}
           loading={loadingMore}
-          className="mx-auto flex rounded-xl border border-border py-2 font-medium! text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground justify-normal"
+          className="mx-auto flex rounded-xl border border-border py-2 font-medium text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground justify-normal"
         >
           {t`Charger plus de réponses`}
         </Button>

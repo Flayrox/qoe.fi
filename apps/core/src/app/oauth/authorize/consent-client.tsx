@@ -229,7 +229,7 @@ export function OAuthConsentClient({
             onClick={() => decide('deny')}
             loading={deciding === 'deny'}
             disabled={deciding !== null}
-            className="items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs! font-semibold! text-muted-foreground hover:bg-muted/60 hover:text-foreground leading-[16px]! justify-normal"
+            className="items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted/60 hover:text-foreground leading-[16px] justify-normal"
           >
             {deciding !== 'deny' && <X className="w-3.5! h-3.5!" />}
             Refuser
@@ -241,7 +241,7 @@ export function OAuthConsentClient({
             onClick={() => decide('approve')}
             loading={deciding === 'approve'}
             disabled={deciding !== null}
-            className="items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs! font-semibold! shadow-xs leading-[16px]! justify-normal"
+            className="items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-semibold shadow-xs leading-[16px] justify-normal"
           >
             {deciding !== 'approve' && <Check className="w-3.5! h-3.5!" />}
             Autoriser
