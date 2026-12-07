@@ -12,7 +12,13 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-process.env.QOE_API_URL = 'http://api.test';
+// Ports loopback en refus immédiat : aucune résolution DNS parasite (les tests
+// qui chargent tout le layout importent aussi le chargeur i18n, qui interroge Go).
+process.env.QOE_API_URL = 'http://127.0.0.1:9';
+
+// Le layout lecteur tire tout l'arbre applicatif : l'import coûte plusieurs
+// secondes sous charge parallèle, sans rapport avec la propriété testée.
+const LAYOUT_IMPORT_TIMEOUT_MS = 30_000;
 
 const auth = vi.hoisted(() => ({
   getUser: vi.fn(),
@@ -84,14 +90,18 @@ describe('lecteur — 401 Go sur le vrai chemin', () => {
     vi.unstubAllGlobals();
   });
 
-  it('rend la coquille en invité quand Go refuse la session (401)', async () => {
-    fetchMock.mockResolvedValue(errJson(401, 'Token invalide ou expiré'));
-    const { getRequestDbUser } = await import('@/lib/cached-queries');
-    const { default: MainLayout } = await import('../(reader)/layout');
+  it(
+    'rend la coquille en invité quand Go refuse la session (401)',
+    async () => {
+      fetchMock.mockResolvedValue(errJson(401, 'Token invalide ou expiré'));
+      const { getRequestDbUser } = await import('@/lib/cached-queries');
+      const { default: MainLayout } = await import('../(reader)/layout');
 
-    await expect(getRequestDbUser('u-401-a', true)).resolves.toBeNull();
-    await expect(MainLayout({ children: null })).resolves.toBeTruthy();
-  });
+      await expect(getRequestDbUser('u-401-a', true)).resolves.toBeNull();
+      await expect(MainLayout({ children: null })).resolves.toBeTruthy();
+    },
+    LAYOUT_IMPORT_TIMEOUT_MS
+  );
 
   it('garde un 401 strict hors rendu : une Server Action doit voir le refus', async () => {
     fetchMock.mockResolvedValue(errJson(401, 'Token invalide ou expiré'));
@@ -100,14 +110,18 @@ describe('lecteur — 401 Go sur le vrai chemin', () => {
     await expect(fetchMeProfile()).rejects.toMatchObject({ status: 401 });
   });
 
-  it('remonte une vraie panne (503) au lieu de déconnecter', async () => {
-    fetchMock.mockResolvedValue(errJson(503, 'Backend momentanément indisponible'));
-    const { getRequestDbUser } = await import('@/lib/cached-queries');
-    const { default: MainLayout } = await import('../(reader)/layout');
+  it(
+    'remonte une vraie panne (503) au lieu de déconnecter',
+    async () => {
+      fetchMock.mockResolvedValue(errJson(503, 'Backend momentanément indisponible'));
+      const { getRequestDbUser } = await import('@/lib/cached-queries');
+      const { default: MainLayout } = await import('../(reader)/layout');
 
-    await expect(getRequestDbUser('u-503-a', true)).rejects.toMatchObject({ status: 503 });
-    await expect(MainLayout({ children: null })).rejects.toMatchObject({ status: 503 });
-  });
+      await expect(getRequestDbUser('u-503-a', true)).rejects.toMatchObject({ status: 503 });
+      await expect(MainLayout({ children: null })).rejects.toMatchObject({ status: 503 });
+    },
+    LAYOUT_IMPORT_TIMEOUT_MS
+  );
 
   it('rafraîchit un jeton expiré avant d’appeler Go, sans 401', async () => {
     auth.getSession.mockResolvedValue({
