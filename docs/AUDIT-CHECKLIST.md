@@ -11160,13 +11160,62 @@ venait de rafraîchir son cookie.
 turbo typecheck / lint (core, sdk, auth, devtools, supabase, ui) → 6/6 et 5/5
 ```
 
-**La génération d'`AGENTS.md` par `next dev` est coupée** (`experimental.agentUpgrade: false`
-dans les cinq apps). Vérifié en conditions réelles : après redémarrage de la stack `pnpm dev`,
-plus aucun `AGENTS.md` n'est réécrit alors qu'il l'était à chaque démarrage (et même en double
-`AGENTS 2.md` quand deux process se chevauchaient pendant un redémarrage). Les fichiers générés
-sont supprimés du dépôt ; `apps/mobile/AGENTS.md` reste (écrit à la main).
+**La génération d'`AGENTS.md` par `next dev` est coupée** — mais **pas** par la clé annoncée ici au premier passage : c'est `agentRules: false` (option **top-level** de `NextConfig`, défaut `true`) qui arrête l'écriture, `experimental.agentUpgrade: false` ne coupant que les rappels de mise à jour. Mesuré le 2026-12-07 : avec `agentUpgrade` seul, `next dev` affichait toujours `✓ Generated AGENTS.md` et réécrivait le fichier à chaque démarrage (en double — `AGENTS 2.md` — quand deux process se chevauchaient) ; avec `agentRules: false`, plus aucune réécriture. Les fichiers générés sont supprimés du dépôt ; `apps/mobile/AGENTS.md` reste (écrit à la main).
 
 **Limite de la preuve.** Le chemin complet n'a pas été rejoué contre Go + Supabase réels (la
 stack `pnpm dev` de l'utilisateur tourne, mais je n'ai pas fabriqué un cookie périmé pour la
 frapper) : la preuve est faite en tests sur les trois étages exacts de la trace (`me.ts`,
 `cached-queries`, `MainLayout`) plus le rafraîchissement du jeton dans le client Go.
+## F916 — le vrai 401 : l'émetteur du jeton, pas le secret (2026-12-07)
+
+**Le soupçon du lot précédent était faux.** Un jeton HS256 forgé avec le
+`SUPABASE_JWT_SECRET` du `.env` est **accepté** par GoTrue (`GET /auth/v1/user` → 200) : le
+secret partagé est aligné. Le désaccord est ailleurs.
+
+**Mesure décisive.** Utilisateur réel créé par l'API admin, connexion réelle
+(`POST /auth/v1/token?grant_type=password`) : le jeton porte
+`iss = http://116.203.158.47:54321/auth/v1`, alors que l'API Go dérive l'émetteur attendu de
+`NEXT_PUBLIC_SUPABASE_URL = http://127.0.0.1:54321` — donc `http://127.0.0.1:54321/auth/v1`.
+Un poste atteint GoTrue par le **relais** local, mais GoTrue signe avec son origine **publique**.
+
+```
+GET /v1/me  Authorization: Bearer <jeton réellement frais>  →  401 {"error":"Token invalide ou expiré"}
+```
+
+Tout jeton était refusé, frais compris : ce n'était pas une session expirée, c'était une chaîne
+comparée à elle-même depuis deux adresses différentes. Le message du client (« Token invalide ou
+expiré ») désignait la mauvaise piste — d'où le second correctif.
+
+**Correctif (Go).**
+
+1. `Auth.issuers` est une **liste** : l'émetteur dérivé de l'URL d'auth, plus ceux de
+   `SUPABASE_JWT_ISSUERS` (séparés par des virgules, normalisés, dédupliqués). La tolérance
+   historique `…/auth/v1` ↔ base nue s'applique à chaque entrée. Le contrôle reste strict : un
+   émetteur étranger est refusé (`TestAuth_IssuerForeignStillRejected`).
+2. Le relais déclare l'émetteur canonique du service qu'il relaie : `scripts/dev-vps.sh` écrit
+   `SUPABASE_JWT_ISSUERS="http://<VPS>:54321/auth/v1"` dans `.env` — l'endroit qui connaît la
+   topologie, au lieu d'une valeur devinée dans le code.
+3. Le motif d'un refus est **journalisé** (au plus une fois par minute) alors que le client garde
+   le message générique : `[auth] jeton refusé: émetteur JWT inattendu "…" (attendus: …)`. Sans
+   cette trace, la cause exacte est invisible en développement.
+
+**Propriétés prouvées sur la vraie stack (`pnpm dev:vps`, Go sur :15407, Supabase relayé).**
+
+| Cas | Résultat |
+| --- | --- |
+| Session réelle, jeton frais, `/v1/me` direct | **200** avec le profil |
+| Session réelle, `/home` | **200**, identité du compte rendue |
+| Visiteur sans session, `/home` | **200**, pas de 500 |
+| Cookie dont le jeton est **réellement expiré** (même secret, même émetteur, `exp` dépassé, sans refresh) | **200**, page invitée, aucun « Token invalide ou expiré » |
+| Bug rejoué : liste d'émetteurs retirée du vérificateur | `/home` **200** (invité), log `[auth] jeton refusé: émetteur JWT inattendu …` |
+| `/favicon.ico` | **200** (fichier `public/favicon.ico` ajouté — il n'existait pas, d'où le 404 puis 500 dans les anciennes traces) |
+| Panne réelle du backend (API Go suspendue) | **500** — une panne n'est jamais déguisée en déconnexion, puis **200** à la reprise |
+
+**Tests.** `go test ./internal/middleware ./internal/config ./cmd/server` vert, dont
+`auth_issuer_test.go` : émetteur du relais accepté quand il est déclaré, **refusé** sinon (la
+régression exacte), variante sans `/auth/v1`, émetteur étranger refusé, liste dédupliquée.
+Côté TS, les tests du lot précédent couvrent déjà jeton périmé → rafraîchi, 401 → invité dans le
+rendu, 401 strict hors rendu.
+
+**Limite.** Le test « 503 » est obtenu en suspendant le process Go (`SIGSTOP`) : il prouve le
+chemin d'erreur du client, pas un 503 émis par la couche HTTP du serveur.
