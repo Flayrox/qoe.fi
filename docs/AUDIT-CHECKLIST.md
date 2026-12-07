@@ -11209,13 +11209,69 @@ expiré ») désignait la mauvaise piste — d'où le second correctif.
 | Cookie dont le jeton est **réellement expiré** (même secret, même émetteur, `exp` dépassé, sans refresh) | **200**, page invitée, aucun « Token invalide ou expiré » |
 | Bug rejoué : liste d'émetteurs retirée du vérificateur | `/home` **200** (invité), log `[auth] jeton refusé: émetteur JWT inattendu …` |
 | `/favicon.ico` | **200** (fichier `public/favicon.ico` ajouté — il n'existait pas, d'où le 404 puis 500 dans les anciennes traces) |
-| Panne réelle du backend (API Go suspendue) | **500** — une panne n'est jamais déguisée en déconnexion, puis **200** à la reprise |
+| Panne réelle servie par le HTTP de Go (`/v1/me` → **503** injecté) | `/home` **500** rendant la frontière de panne, journal Go `"path":"/v1/me","status":503` |
+| Injection retirée, rebuild, même session | `/home` **200**, identité rendue, `"path":"/v1/me","status":200` |
 
-**Tests.** `go test ./internal/middleware ./internal/config ./cmd/server` vert, dont
+### Le 503 réel, et l'état de panne qui manquait
+
+Le lot précédent avait suspendu le process (`SIGSTOP`) : 500 d'un côté, 200 après `SIGCONT`, mais
+la couche HTTP de Go n'avait jamais *émis* de 503 — et Next rendait sa page d'erreur brute.
+
+Deux ajouts :
+
+1. **`apps/core/src/app/error.tsx`** — frontière d'erreur racine, seule à couvrir les erreurs de
+   `(reader)/layout.tsx`. Elle dit littéralement la propriété : « Le service ne répond pas pour le
+   moment… **Vous êtes toujours connecté** », avec `Réessayer` (`reset`) et un retour à l'accueil.
+   Aucun lien de connexion : une panne n'est pas une déconnexion.
+2. Injection temporaire dans `users.handler.me` (`QOE_FORCE_ME_503=1` → `response.Error(…, 503)`),
+   **retirée** après la preuve ; binaire reconstruit, service relancé par `launchctl kickstart`.
+
+Mesure, session réelle (cookie `sb-127-auth-token` obtenu par un vrai `signInWithPassword`) :
+
+```
+GET /home       →  500
+charge RSC      →  contient « Panne temporaire », « Le service ne répond pas pour le moment »,
+                   « Réessayer », « Retour à l'accueil »
+marqueurs invités (texte visible) →  aucun (ni « Se connecter », ni « Créer un compte »)
+journal Go      →  "path":"/v1/me","status":503   (×2)
+--- injection retirée, binaire reconstruit ---
+GET /home       →  200, identité du compte rendue, "path":"/v1/me","status":200, aucun 503
+```
+
+Une panne ne se lit donc jamais comme une session expirée : le client ne classe aucun 5xx comme un
+refus d'auth (`isUnauthorizedError({ status: 500 | 502 | 503 }) === false`, test dédié).
+
+**Tests (Go).** `go test ./internal/middleware ./internal/config ./cmd/server` vert, dont
 `auth_issuer_test.go` : émetteur du relais accepté quand il est déclaré, **refusé** sinon (la
 régression exacte), variante sans `/auth/v1`, émetteur étranger refusé, liste dédupliquée.
-Côté TS, les tests du lot précédent couvrent déjà jeton périmé → rafraîchi, 401 → invité dans le
-rendu, 401 strict hors rendu.
 
-**Limite.** Le test « 503 » est obtenu en suspendant le process Go (`SIGSTOP`) : il prouve le
-chemin d'erreur du client, pas un 503 émis par la couche HTTP du serveur.
+**Tests (TS) — chaque propriété prouvée rouge sur le comportement fautif, puis verte.**
+
+| Propriété | Mutation jouée (rouge) | Test qui rougit |
+| --- | --- | --- |
+| Jeton périmé rafraîchi | `|| true` dans la garde d'expiration de `go-client.getAccessToken` | `fetchMeWithSync` : « rafraîchit un jeton expiré » + « à moins d'une minute » (2 échecs) |
+| 401 → invité **dans le rendu** | `status === 401 && options.authenticated && false` | `reader-401-guest` : « rend la coquille en invité » (rejet au lieu de `null`) |
+| 401 **strict** hors rendu | branche réduite à `status === 401` (avalée partout) | `reader-401-guest` : « garde un 401 strict » + SDK : « lève hors mode rendu » |
+| Panne jamais avalée | `isUnauthorizedError(err) || true` dans le `catch` du layout | `reader-401-guest` : « remonte une vraie panne (503) » (résout au lieu de rejeter) |
+| Émetteur du relais en liste | `extraIssuers` ignorés dans `NewAuth` | `TestAuth_IssuerFromRelayAcceptedWhenListed`, `…AcceptsBaseFormWithoutAuthPath`, `…ListDeduplicates…` |
+
+**Trou bouché au passage.** Les tests core antérieurs (`me.test.ts`, `cached-queries.test.ts`,
+`pages-hardening.test.ts`) **remplacent** `@qoe/sdk/actions/utils/go-client` par une copie de son
+contrat : la mutation « 401 + rendu → `null` » les laissait tous verts (20/20), donc le client réel
+n'était couvert nulle part de bout en bout. `apps/core/src/app/__tests__/reader-401-guest.test.ts`
+ne simule plus que le réseau (`fetch` + session Supabase) et traverse
+`fetchMeWithSync → fetchMeProfile → getRequestDbUser → MainLayout` : les quatre cas (401 → invité,
+401 strict, 503 remonté, jeton expiré rafraîchi avec `Authorization: Bearer fresh-jwt`) passent par
+le vrai code du SDK.
+
+**Verts du lot.** typecheck `@qoe/core`/`@qoe/sdk`/… (25 tâches moins `@qoe/brand` et
+`@qoe/mobile` — voir limite), lint 25/25, `@qoe/core` **77 fichiers / 475 tests**, `@qoe/sdk` **257
+tests**, `test:browser` **16/16**, `guard:i18n` 0, `go test` middleware/config/cmd vert, `gofmt`
+propre sur les fichiers touchés.
+
+**Limite (environnement, hors correctif).** `@qoe/brand#typecheck` et `@qoe/mobile#typecheck`
+échouent sur `node_modules/react-native` : le paquet installé (0.86.2) n'a pas son
+`types/index.d.ts`, donc TS parse `index.js` (syntaxe Flow) — `TS7016`, `TS1109`, `TS1005`. Aucun
+de mes fichiers n'est en cause (les deux paquets sont intacts dans `git status`), et un `pnpm install`
+propre devrait restaurer ces déclarations ; je ne l'ai pas lancé pour ne pas perturber la stack en
+cours d'exécution.
