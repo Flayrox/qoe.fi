@@ -11336,3 +11336,53 @@ répondent ; session réelle recréée → `/home` **200** avec l'identité rend
 **200**. Les deux cas de `reader-401-guest` qui importent tout le layout passent à un budget explicite
 de 30 s (l'import du graphe applicatif dépasse 5 s sous charge parallèle), l'assertion restant la
 même.
+
+### Console base (devtool) — cause du blocage et commande qui marche (2026-12-07)
+
+Symptôme n°1 restant : « je n’arrive pas à me connecter avec le devtool ». Le devtool base du projet
+est **Supabase Studio** (`supabase start` → `54323`, et `base.admin.qoe.fi` sur le VPS, cf.
+`scripts/bootstrap.sh`). Trois causes, toutes vérifiées :
+
+1. **`pnpm dev:vps` ne le démarre pas.** Le script ne monte qu’un relais GoTrue
+   (`127.0.0.1:54321`) ; `54322` (Postgres Supabase) et `54323` (Studio) restent fermés — mesuré :
+   `54321=UP 54322=down 54323=down`.
+2. **Même avec la stack Docker, Studio ne voit pas la base applicative.** D’après `scripts/dev-up.sh`,
+   il pointe sur la base Supabase `54322` (« auth UNIQUEMENT ») alors que le schéma applicatif vit sur
+   `15409` (Hetzner) : aucune table `Post` à l’écran, donc « impossible de se connecter ».
+3. **`base.admin.qoe.fi` est injoignable** : le DNS résout vers `159.195.110.239`, pas vers le VPS
+   `116.203.158.47`, et aucune réponse TLS (`curl` resté sans réponse).
+
+Correctif livré : **`pnpm db:studio`** (`scripts/db-studio.mjs` + `scripts/lib/db-studio.mjs`) — une
+console SQL qui lit **la même `DATABASE_URL` que l’API**, donc exactement les mêmes données, sans
+Docker :
+
+```
+$ pnpm db:studio
+  🔎 Console base   http://127.0.0.1:54324
+     cible          116.203.158.47:15409/postgres
+
+$ curl -s http://127.0.0.1:54324/api/overview
+  Post: 1731  User: 521  tables: 125
+  migrations: {"current":111,"latest":111,"upToDate":true}
+```
+
+Garde-fous : bind `127.0.0.1` uniquement, session Postgres en `default_transaction_read_only=on`
+(le serveur refuse l’écriture, pas seulement le filtre), filtre SQL `SELECT/WITH/EXPLAIN/SHOW/TABLE`,
+`statement_timeout` 15 s, 200 lignes max. Preuves : `delete from "Post"` →
+`{"error":"Lecture seule : SELECT, WITH, EXPLAIN, SHOW, TABLE ou VALUES."}` ;
+`select count(*) from "Post"` → `1731` en 21 ms.
+
+**Migrations garanties au bootstrap.** `scripts/dev-vps.sh` a une nouvelle étape 2c, juste après la
+compilation de l’API et **avant** le démarrage des apps : `go run ./cmd/migrate up`. Une migration en
+retard ne peut donc plus repartir en 500 (`language_base`). Vérifié : `goose: no migrations to run.
+current version: 111` / `migrations "up" : OK` (exit 0).
+
+**Tests du changement réel** : `scripts/lib/db-studio.test.mjs` — 5 tests unitaires (filtre lecture
+seule, y compris `WITH d AS (DELETE …)`, requêtes multiples, dernière migration sur disque, mot de
+passe masqué) + 1 test d’intégration sur la base vivante qui exige `Post > 0`, `User` présent,
+`migrations.upToDate === true`, l’égalité entre la console et un `count(*)` direct, et le refus d’un
+`DELETE`. `node --test scripts/lib/db-studio.test.mjs` → **6/6** ; `pnpm test:scripts` → **87/87**.
+
+**Non-régression** : `/home` anonyme **200** et rend les articles réels de la base (Riri, Sakura,
+Charlotte Dubois, micro-posts), `GET /v1/feed/personalized` **200**, et les seuls 5xx du journal sont
+les 22 occurrences de **17:xx**, toutes antérieures à la migration de 17:51 — aucun 5xx depuis.

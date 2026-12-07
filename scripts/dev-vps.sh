@@ -197,6 +197,18 @@ for label in com.qoefi.api-server com.qoefi.api-worker; do
 done
 ok "API Go & Worker prêts (:15407)"
 
+# 2c. Migrations : la base de dev doit être à jour AVANT le démarrage des apps.
+#     Une migration en retard casse l'API en 500 (00111 language_base → feed
+#     personnalisé vide, sans aucun post) : le bootstrap la rattrape donc
+#     systématiquement, au lieu de dépendre d'un `pnpm db:migrate` manuel.
+echo "→ Vérification des migrations (goose)…"
+if (cd apps/api && go run ./cmd/migrate up) >/tmp/qoe-migrate.log 2>&1; then
+  goose_now="$(grep -oE 'version: [0-9]+' /tmp/qoe-migrate.log | tail -1 | sed 's/version: /goose /')"
+  ok "Migrations à jour (${goose_now:-aucune à appliquer})"
+else
+  warn "Migrations NON appliquées — voir /tmp/qoe-migrate.log"
+fi
+
 # 3. Apps Next.js / dev
 echo "${C_BOLD}→ Lancement des applications Next.js (Ctrl+C pour arrêter)…${C_RESET}"
 echo "   http://qoe.test (core) | http://start.qoe.test (hi) | http://studio.qoe.test (studio) | http://admin.qoe.test (admin :15405)"

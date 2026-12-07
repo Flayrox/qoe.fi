@@ -129,6 +129,7 @@
     "docker:deploy": "bash scripts/deploy.sh",
     "db:migrate": "cd apps/api && go run ./cmd/migrate up",
     "db:migrate:status": "cd apps/api && go run ./cmd/migrate status",
+    "db:studio": "node scripts/db-studio.mjs",
     "db:seed": "cd apps/api && go run ./cmd/seed",
     "db:local:start": "bash scripts/db-local.sh start",
     "db:local:stop": "bash scripts/db-local.sh stop",
