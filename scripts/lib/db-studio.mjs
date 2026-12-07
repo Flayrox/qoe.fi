@@ -296,7 +296,7 @@ function renderPage(target) {
 <main>
   <aside><h2>Tables</h2><div id="tables"></div></aside>
   <section>
-    <textarea id="sql" spellcheck="false">select id, title, created_at from "Post" order by created_at desc limit 20</textarea>
+    <textarea id="sql" spellcheck="false">select id, left(content, 80) as content, "createdAt" from "Post" order by "createdAt" desc limit 20</textarea>
     <div class="bar">
       <button class="run" id="run" type="button">Exécuter</button>
       <span class="meta" id="status">Lecture seule · ${MAX_ROWS} lignes max</span>
