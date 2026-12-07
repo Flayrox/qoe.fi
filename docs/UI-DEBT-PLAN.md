@@ -10,7 +10,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | --- | --- | --- |
 | V0 — gardes | `b03bb8952` | 7 compteurs ajoutés, `ui-budget.json` 18 → 25 métriques |
 | V1a — `!` redondants | `f0bde657f` | 616 `!` retirés sur 247 contrôles `auto`, plafond 1 438 → 822 |
-| V1b — tailles arbitraires | ce lot | `text-[Npx]` → `type-size-*`, 0 déplacement de ligne |
+| V1b — tailles arbitraires | `c96f2f74f` | 1 232 `text-[Npx]` → `type-size-*`, 0 déplacement de ligne |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
@@ -37,7 +37,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | --- | ---: | --- |
 | `autoWithoutSpacing` | 166 | reliquat F902, apps |
 | `importantUtilities` | 822 | apps + `packages/ui` hors primitives, commentaires retirés |
-| `arbitraryTextSizes` | à refixer | `text-[Npx]` restants (Stage, 9/11,5/15/17 px) |
+| `arbitraryTextSizes` | 251 | `text-[Npx]` restants (Stage, 9/11,5/15/17 px) |
 | `paletteClasses` | 292 | `text-white`, `bg-black`… |
 | `hardcodedZIndex` | 203 | `z-10…50`, `z-[…]` |
 | `clickableDivs` | 33 | `<div onClick>` sans rôle |
@@ -67,6 +67,18 @@ primitives locales, `copiedControlSpacing`, moteurs) restent inchangées.
 - **a11y** : pas d’`axe-core` dans le repo ; seuls des parcours clavier
   manuels couvrent les overlays.
 - **Stage / mobile** : hors périmètre (pause totale), y compris pour ces lots.
+
+## Blocages connus (hors UI, ne pas oublier)
+
+- **`pnpm build` est cassé** depuis le bump Next 16.5.0 (`9d712c68c`) :
+  `@lingui/swc-plugin` 6.6.0 est bâti pour un `swc_core` antérieur (35), et les
+  384 erreurs SWC tombent sur toutes les pages. Conséquence : pas de build Next,
+  pas de matrice de routes fiable, pas de capture visuelle. Le CSS de ce lot a
+  donc été prouvé par compilation Tailwind directe (`@tailwindcss/node`), pas
+  par un build d'app.
+- **`@qoe/mobile#typecheck` échoue** : `react-native/index.js` est parsé comme du
+  TypeScript (TS1109/TS1005). Préexistant, L26 en pause ; les 24 autres tâches
+  passent (`turbo run typecheck --filter=!@qoe/mobile` → 24/24).
 
 ## Commandes
 
