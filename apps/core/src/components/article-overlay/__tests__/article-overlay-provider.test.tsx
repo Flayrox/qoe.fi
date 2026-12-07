@@ -203,6 +203,51 @@ describe('ArticleOverlayProvider — réseau (R128)', () => {
   });
 });
 
+describe('ArticleOverlayProvider — deep-link et remontage d’effets', () => {
+  function AutoOpenProbe({ slug }: { slug: string }) {
+    const api = useArticleOverlay();
+    const opened = React.useRef(false);
+    React.useEffect(() => {
+      if (opened.current) return;
+      opened.current = true;
+      api?.openArticle({ slug });
+    }, [api, slug]);
+    return <span data-testid="state" data-open={String(api?.isOpen)} />;
+  }
+
+  it('relance la requête annulée par un remontage d’effets (StrictMode)', async () => {
+    // StrictMode démonte puis remonte les effets : le nettoyage du provider
+    // annule la requête d'ouverture, et l'effet one-shot du parent ne rejoue
+    // pas. Sans reprise, le tiroir restait sur son squelette pour de bon
+    // (constaté sur /:owner/a/:slug avant correctif).
+    const signals: AbortSignal[] = [];
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.signal) signals.push(init.signal);
+      return {
+        status: 200,
+        ok: true,
+        json: async () => ({ ok: true, data: { article: ARTICLE } }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <React.StrictMode>
+        <ArticleOverlayProvider currentUserProfile={null}>
+          <AutoOpenProbe slug={ARTICLE.slug} />
+        </ArticleOverlayProvider>
+      </React.StrictMode>
+    );
+
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2));
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[signals.length - 1]?.aborted).toBe(false);
+    // L'article arrive malgré l'annulation : le tiroir ne reste pas en attente.
+    await waitFor(() => expect(annotator().dataset.loading).toBe('false'));
+    expect(annotator().dataset.title).toBe(ARTICLE.title);
+  });
+});
+
 describe('ArticleOverlayProvider — préchargement', () => {
   it('précharge au survol et ouvre sans squelette', async () => {
     const fetchMock = vi.fn(async () => ({

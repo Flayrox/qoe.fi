@@ -181,6 +181,8 @@ export function ArticleOverlayProvider({
   const requestAbortRef = React.useRef<AbortController | null>(null);
   const focusRef = React.useRef<HTMLElement | null>(null);
   const prefetchingRef = React.useRef<Set<string>>(new Set());
+  // Dernier article ouvert : sert à relancer la requête après un remontage.
+  const pendingInputRef = React.useRef<OpenArticleInput | null>(null);
   const teardownTimerRef = React.useRef<number | null>(null);
 
   /**
@@ -207,7 +209,9 @@ export function ArticleOverlayProvider({
   }, []);
 
   // Démontage : on coupe la requête en cours (aucune écriture dans un arbre
-  // démonté) et le timer de sortie différée.
+  // démonté) et le timer de sortie différée. Un remontage d'effets (React
+  // StrictMode en développement) relance la requête via l'effet de reprise
+  // ci-dessous : annuler ici ne condamne donc plus le tiroir au squelette.
   React.useEffect(
     () => () => {
       requestAbortRef.current?.abort();
@@ -249,6 +253,91 @@ export function ArticleOverlayProvider({
       origin.focus({ preventScroll: true });
     }
   }, []);
+
+  /**
+   * Requête du thread d'article, isolée de l'ouverture pour être rejouable :
+   * le démontage d'effets annule la requête en cours (aucune écriture dans un
+   * arbre démonté), et un remontage d'effets — React StrictMode en
+   * développement — la relance via l'effet de reprise plus bas.
+   */
+  const requestArticle = React.useCallback((input: OpenArticleInput) => {
+    const slug = input.slug;
+    const token = ++requestRef.current;
+    // Une seule requête d'article à la fois : la nouvelle annule l'ancienne,
+    // et un délai borne l'attente (R128).
+    requestAbortRef.current?.abort();
+    const controller = new AbortController();
+    requestAbortRef.current = controller;
+    pendingInputRef.current = input;
+
+    void withArticleTimeout(fetchArticleThread(slug, controller.signal), () => controller.abort())
+      .then((res) => {
+        if (token !== requestRef.current) return;
+        if (res.ok && res.data?.article) {
+          const article = toOverlayArticle(res.data.article);
+          setArticle(article);
+          if (res.data.canonicalDocument) {
+            setCanonicalDocument(res.data.canonicalDocument);
+          }
+          rememberArticle(slug, article);
+
+          // 🎯 Synchroniser l'URL avec l'URL canonique résolue une fois l'article chargé
+          const canonicalUrl = buildArticleUrl(article, slug);
+          if (
+            canonicalUrl &&
+            typeof window !== 'undefined' &&
+            window.location.pathname !== canonicalUrl
+          ) {
+            window.history.replaceState({ [HISTORY_KEY]: true, slug }, '', canonicalUrl);
+          }
+          return;
+        }
+        const errMsg = !res.ok ? res.error : 'article-introuvable';
+        throw new Error(typeof errMsg === 'string' ? errMsg : 'article-introuvable');
+      })
+      .catch((err: unknown) => {
+        if (token !== requestRef.current) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        const timedOut = msg === ARTICLE_TIMEOUT_MESSAGE;
+        // Démontage ou requête remplacée : plus personne n'attend ce résultat.
+        if (controller.signal.aborted && !timedOut) return;
+
+        // Si l'action a changé après un déploiement ou erreur de chunk client
+        if (
+          msg.includes('Failed to find Server Action') ||
+          msg.includes('older or newer deployment') ||
+          msg.includes('ChunkLoadError')
+        ) {
+          window.location.reload();
+          return;
+        }
+
+        // Panne, délai dépassé ou article introuvable : on affiche un état propre
+        // dans le drawer au lieu de le laisser bloqué en squelette de chargement.
+        setArticle((prev) => ({
+          ...(prev ?? buildPlaceholder(input)),
+          isLoading: false,
+          isError: true,
+          errorMessage: timedOut
+            ? t`Le chargement a pris trop de temps. Vérifiez votre connexion et réessayez.`
+            : msg === 'article-introuvable' || msg.toLowerCase().includes('introuvable')
+              ? t`Cet article n'est plus accessible ou est en cours de modification.`
+              : t`Impossible de charger l'article. Vérifiez votre connexion puis réessayez.`,
+        }));
+      });
+  }, []);
+
+  // ─── Reprise après remontage d'effets ───────────────────────────────
+  // Le nettoyage de démontage annule la requête en cours. En développement,
+  // React StrictMode démonte puis remonte les effets, et l'ouverture en
+  // deep-link (effet one-shot de `FeedDashboard`) ne rejoue pas : sans cette
+  // reprise, `/:owner/a/:slug` restait sur son squelette pour de bon
+  // (mesuré avant correctif). Une requête déjà en vol n'est jamais doublée.
+  React.useEffect(() => {
+    const pending = pendingInputRef.current;
+    if (!pending || !openRef.current || requestAbortRef.current) return;
+    requestArticle(pending);
+  }, [requestArticle]);
 
   const openArticle = React.useCallback(
     (input: OpenArticleInput, options: OpenArticleOptions = {}) => {
@@ -298,70 +387,9 @@ export function ArticleOverlayProvider({
         prev && prev.slug === slug && prev.content ? prev : (cached ?? buildPlaceholder(input))
       );
 
-      const token = ++requestRef.current;
-      // Une seule requête d'article à la fois : la nouvelle annule l'ancienne,
-      // et un délai borne l'attente (R128).
-      requestAbortRef.current?.abort();
-      const controller = new AbortController();
-      requestAbortRef.current = controller;
-
-      void withArticleTimeout(fetchArticleThread(slug, controller.signal), () => controller.abort())
-        .then((res) => {
-          if (token !== requestRef.current) return;
-          if (res.ok && res.data?.article) {
-            const article = toOverlayArticle(res.data.article);
-            setArticle(article);
-            if (res.data.canonicalDocument) {
-              setCanonicalDocument(res.data.canonicalDocument);
-            }
-            rememberArticle(slug, article);
-
-            // 🎯 Synchroniser l'URL avec l'URL canonique résolue une fois l'article chargé
-            const canonicalUrl = buildArticleUrl(article, slug);
-            if (
-              canonicalUrl &&
-              typeof window !== 'undefined' &&
-              window.location.pathname !== canonicalUrl
-            ) {
-              window.history.replaceState({ [HISTORY_KEY]: true, slug }, '', canonicalUrl);
-            }
-            return;
-          }
-          const errMsg = !res.ok ? res.error : 'article-introuvable';
-          throw new Error(typeof errMsg === 'string' ? errMsg : 'article-introuvable');
-        })
-        .catch((err: unknown) => {
-          if (token !== requestRef.current) return;
-          const msg = err instanceof Error ? err.message : String(err);
-          const timedOut = msg === ARTICLE_TIMEOUT_MESSAGE;
-          // Démontage ou requête remplacée : plus personne n'attend ce résultat.
-          if (controller.signal.aborted && !timedOut) return;
-
-          // Si l'action a changé après un déploiement ou erreur de chunk client
-          if (
-            msg.includes('Failed to find Server Action') ||
-            msg.includes('older or newer deployment') ||
-            msg.includes('ChunkLoadError')
-          ) {
-            window.location.reload();
-            return;
-          }
-
-          // Panne, délai dépassé ou article introuvable : on affiche un état propre
-          // dans le drawer au lieu de le laisser bloqué en squelette de chargement.
-          setArticle((prev) => ({
-            ...(prev ?? buildPlaceholder(input)),
-            isLoading: false,
-            isError: true,
-            errorMessage: timedOut
-              ? t`Le chargement a pris trop de temps. Vérifiez votre connexion et réessayez.`
-              : msg === 'article-introuvable' || msg.toLowerCase().includes('introuvable')
-                ? t`Cet article n'est plus accessible ou est en cours de modification.`
-                : t`Impossible de charger l'article. Vérifiez votre connexion puis réessayez.`,
-          }));
-        });
+      requestArticle(input);
     },
-    []
+    [requestArticle]
   );
 
   const closeArticle = React.useCallback(() => {
