@@ -70,6 +70,19 @@ const eslintConfig = defineConfig([
     name: tseslint.configs.recommended[2].name,
   },
 
+  // ---- Banc navigateur (tests/browser) ----
+  // Bloc autonome : il porte son parser et son plugin, sans hériter du
+  // découpage `recommended` réservé aux paquets et à l'e2e.
+  {
+    files: ['tests/**/*.{ts,tsx,mts}'],
+    languageOptions: { parser: tseslint.parser },
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    rules: {
+      ...tseslint.configs.recommended[1].rules,
+      ...tseslint.configs.recommended[2].rules,
+    },
+  },
+
   // ---- SDK: garder le garde-fou no-img actif ----
   // Les paquets n'embarquent volontairement pas le config Next complète, mais
   // la règle no-img-element reste pertinente pour le code TS/TSX du SDK.

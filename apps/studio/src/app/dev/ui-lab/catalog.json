@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T13:56:42.721Z",
+  "generatedAt": "2026-12-07T14:18:32.448Z",
   "total": 467,
   "signals": {
     "primitivesNeverImported": 0,
@@ -628,7 +628,7 @@
         {
           "name": "ArticleCard",
           "path": "packages/ui/src/ArticleCard.tsx",
-          "lines": 1025,
+          "lines": 1026,
           "source": "ui",
           "usages": 0
         },

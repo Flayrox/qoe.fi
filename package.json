@@ -70,6 +70,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test",
+    "test:browser": "playwright test -c tests/browser/playwright.config.ts",
     "e2e:isolated": "bash scripts/e2e.sh",
     "e2e:studio-auth": "node scripts/e2e-studio-auth.mjs",
     "e2e:visual": "playwright test -c playwright.visual.config.ts",

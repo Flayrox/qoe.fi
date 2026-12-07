@@ -736,9 +736,10 @@ export function ArticleCard({
           isCompact ? 'h-[152px]' : featured ? 'h-[250px]' : 'h-[205px]'
         )}
       >
-        {/* Cible souris de la couverture : un vrai lien, transparent, sous la
-            capsule (z-raised). Il double le lien du titre — même destination,
-            même geste — mais reste hors tabulation et hors arbre
+        {/* Cible souris de la couverture : un vrai lien, transparent, au-dessus
+            des couches visuelles de l'image mais sous la capsule (z-raised,
+            plus tard dans le DOM). Il double le lien du titre — même
+            destination, même geste — mais reste hors tabulation et hors arbre
             d'accessibilité : la carte n'a qu'un lien, celui du titre. */}
         <a
           href={url}
@@ -746,9 +747,9 @@ export function ArticleCard({
           aria-hidden="true"
           tabIndex={-1}
           onClick={openArticle}
-          className="absolute inset-0 z-0 block rounded-[17px] cursor-pointer"
+          className="absolute inset-0 z-raised block rounded-[17px] cursor-pointer"
         />
-        <div className="absolute inset-0 overflow-hidden rounded-[17px]">
+        <div className="absolute inset-0 z-0 overflow-hidden rounded-[17px]">
           {coverImage ? (
             <SafeImage
               src={coverImage}

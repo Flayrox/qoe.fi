@@ -10961,3 +10961,42 @@ Contrôles exécutés (20) — généré par pnpm verify:ci:doc ; ne pas éditer
 ```
 
 <!-- verify-ci-controls:end -->
+
+## F912 — carte article : preuve navigateur du lien-overlay et correctif d'empilement (2026-12-07)
+
+**Constat.** La suite jsdom passait, mais elle ne voit pas l'empilement. Montée dans un vrai
+navigateur (Chromium 1255, Playwright 1.65.1), la carte livrée en F910 **ne naviguait pas au clic
+sur la couverture** : le lien transparent était en `z-0`, donc la couche visuelle de l'image
+(`absolute inset-0`, peinte après, même `z`) recevait le clic. `document.elementFromPoint` au
+centre de la couverture renvoyait le `div` du dégradé, pas le lien ; compteur de navigation : 0.
+
+**Correctif.** Le lien-overlay passe en `z-raised` (au-dessus des couches visuelles) et la couche
+image en `z-0`. La capsule auteur reste au-dessus : même `z-raised`, plus tard dans le DOM. Aucun
+changement visuel, aucun changement de contrat : seuls deux `z`.
+
+**Banc navigateur.** `tests/browser` sert le vrai `ArticleCard` et le vrai CSS du thème sur
+`127.0.0.1:4317` (Vite + PostCSS Tailwind, imports du thème hissés : `index.css` place ses
+`@source` avant ses `@import`, ce que le parseur CSS du navigateur refuse). Seuls les effets de
+bord sont instrumentés : navigation (compteur + `history.pushState`), signet, profil ; i18n,
+`next/image` et les hooks de shadow SDK sont remplacés par des stubs neutres.
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+pnpm test:browser → 6/6 (Chromium 1255)
+  · un seul lien tabbable (3 <a>, 1 seul hors tabIndex -1), overlay = couverture au pixel
+  · clic couverture → nav +1, history +1, URL #art-browser-1
+  · Entrée sur l'unique lien → nav +1, history +1
+  · clic signet → 0 navigation, 0 entrée d'historique, action de signet +1
+  · 0 contrôle interactif bloqué (elementFromPoint au centre de chaque bouton/lien)
+  · après Tab depuis le lien, le focus ne revient pas sur un second lien de carte
+
+Avant correctif : clic couverture → nav +0 (test rouge), les 5 autres verts.
+pnpm --filter @qoe/ui test   → 121 fichiers, 763 tests
+pnpm --filter @qoe/core test → 75 fichiers, 462 tests
+turbo typecheck (hors mobile/brand) → 23/23
+turbo lint                   → 25/25
+pnpm ui:catalog --check      → 467 composants, à jour
+pnpm ui:audit                → aucun dépassement, ui-budget.json inchangé
+pnpm test:scripts            → 81/81
+```
