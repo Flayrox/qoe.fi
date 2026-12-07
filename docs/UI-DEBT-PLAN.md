@@ -20,6 +20,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | V4d — typeahead | `e1d827cb0` | listbox + `aria-activedescendant`, 4 tests de parcours |
 | V4e — carte article | `d7b4c59e4` | lien-overlay : 1 navigation par activation, 13 → 11 |
 | V4f — consolidation | `30c344388` | suites core réalignées, 20 échecs → 0 |
+| V4g — preuve navigateur | `f78e000b4` | overlay `z-0` → `z-raised`, 6 tests Chromium |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
