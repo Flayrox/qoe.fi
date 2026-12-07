@@ -58,15 +58,13 @@ export interface UserIdentityData {
   type?: 'PERSONAL' | 'MEDIA' | string | null;
 }
 
-/**
- * Handle public d'un acteur : `username` d'abord, puis `subdomain` média.
- * Ne fabrique jamais de handle depuis l'id : `@0193f2a1` n'existe pas.
- */
-export function resolvePublicHandle(
-  user?: Pick<UserIdentityData, 'username' | 'subdomain'> | null
-): string {
-  return (user?.username || user?.subdomain || '').replace(/^@/, '').trim();
-}
+// La règle vit dans un module neutre (`public-handle`) : les pages serveur
+// doivent pouvoir l'appeler sans passer par ce module `'use client'`.
+// ⚠️ Import local + ré-export : un `export ... from` ne crée aucune liaison
+// dans ce module, et la composition plus bas l'appelle directement.
+import { resolvePublicHandle } from './public-handle';
+
+export { resolvePublicHandle };
 
 export interface UserIdentityProps {
   user?: UserIdentityData | null;

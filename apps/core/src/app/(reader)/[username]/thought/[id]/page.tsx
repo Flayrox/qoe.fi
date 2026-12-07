@@ -8,7 +8,7 @@ import { ThoughtThreadView } from '@/app/(reader)/home/components/ThoughtThreadV
 import { routes } from '@qoe/config/routes';
 import type { OptimisticThought } from '@/app/(reader)/home/components/thread';
 import { decodeUrlSegment } from '@qoe/config/article-url';
-import { resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
+import { resolvePublicHandle } from '@qoe/ui/ui/public-handle';
 import { t } from '@lingui/core/macro';
 
 interface ThoughtPageProps {
