@@ -12,6 +12,12 @@ type Config struct {
 	DatabaseURL string
 	// SupabaseAuthURL est l'URL d'auth (pour la résolution JWKS RS256).
 	SupabaseAuthURL string
+	// SupabaseJWTIssuers : émetteurs supplémentaires acceptés dans `iss`
+	// (`SUPABASE_JWT_ISSUERS`, séparés par des virgules). Indispensable quand
+	// le process joint GoTrue par un relais : l'URL locale ne dit rien de
+	// l'origine publique que GoTrue inscrit dans les jetons, et comparer une
+	// seule chaîne refusait tous les jetons (cf. `Auth.issuers`).
+	SupabaseJWTIssuers []string
 	// SupabaseURL est l'origine Supabase (auth + storage REST) pour les uploads.
 	SupabaseURL string
 	// APIKeyRateLimit est le quota de requêtes par minute PAR CLÉ API créateur.
@@ -125,6 +131,7 @@ func Load() *Config {
 		// que pgx enverrait comme startup parameters (refusés par Postgres).
 		DatabaseURL:            envOr("API_DATABASE_URL", envOr("DATABASE_URL", "")),
 		SupabaseAuthURL:        resolveSupabaseOrigin(envOr("SUPABASE_AUTH_URL", envOr("NEXT_PUBLIC_SUPABASE_URL", "")), appOrigin),
+		SupabaseJWTIssuers:     envList("SUPABASE_JWT_ISSUERS"),
 		SupabaseURL:            resolveSupabaseOrigin(envOr("SUPABASE_URL", envOr("NEXT_PUBLIC_SUPABASE_URL", "")), appOrigin),
 		SupabaseServiceRoleKey: envOr("SUPABASE_SERVICE_ROLE_KEY", ""),
 		APIKeyRateLimit:        envPositiveInt("API_KEY_RATE_LIMIT", 600),
@@ -239,6 +246,23 @@ func (c *Config) PoolSize() int32 {
 		return 20
 	}
 	return int32(n)
+}
+
+// envList lit une liste séparée par des virgules, en ignorant les entrées
+// vides : `SUPABASE_JWT_ISSUERS="a, b,"` donne `[a b]`.
+func envList(key string) []string {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if v := strings.TrimSpace(part); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 func envOr(key, def string) string {

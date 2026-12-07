@@ -120,6 +120,7 @@ func run(ctx context.Context) error {
 		Asynq:                  queue.NewClient(cfg.RedisURL),
 		JWTSecret:              cfg.JWTSecret,
 		SupabaseAuthURL:        cfg.SupabaseAuthURL,
+		SupabaseJWTIssuers:     cfg.SupabaseJWTIssuers,
 		SupabaseServiceRoleKey: cfg.SupabaseServiceRoleKey,
 		StripeWebhookKey:       cfg.StripeWebhookSecret,
 		StripeSecretKey:        cfg.StripeSecretKey,
@@ -197,6 +198,7 @@ type RouterDeps struct {
 	Asynq                  *asynq.Client
 	JWTSecret              string
 	SupabaseAuthURL        string
+	SupabaseJWTIssuers     []string
 	SupabaseServiceRoleKey string
 	StripeWebhookKey       string
 	// Encaissement (Checkout/portail) : clé secrète, tarif Plus, origine de retour.
@@ -331,7 +333,7 @@ func newRouter(d RouterDeps) *chi.Mux {
 	// Recherche publique : articles (Meilisearch) + sémantique (pgvector/jina).
 	// Sous OptionalAuth : le userID éventuel prouve la propriété d'une
 	// publication (contenu premium complet), sinon retronqué.
-	authForSearch := authmw.NewAuth(d.JWTSecret, d.SupabaseAuthURL)
+	authForSearch := authmw.NewAuth(d.JWTSecret, d.SupabaseAuthURL, d.SupabaseJWTIssuers...)
 	searchHandler := search.NewHandler(search.NewSemanticService(d.Pool))
 	searchHandler.SetPool(d.Pool)
 	r.With(authForSearch.OptionalAuth).Group(func(pub chi.Router) {
@@ -375,7 +377,7 @@ func newRouter(d RouterDeps) *chi.Mux {
 	billingHandler.Register(r)
 
 	// Auth JWT Supabase (instance partagée : Middleware obligatoire + OptionalAuth).
-	auth := authmw.NewAuth(d.JWTSecret, d.SupabaseAuthURL)
+	auth := authmw.NewAuth(d.JWTSecret, d.SupabaseAuthURL, d.SupabaseJWTIssuers...)
 
 	// Articles : lecture publique (auth optionnelle, paywall) hors groupe protégé.
 	articlesSvc := articles.NewService(pool, rc, asynqClient)

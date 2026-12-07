@@ -163,6 +163,22 @@ else
   fi
 fi
 
+# 1c. Émetteur JWT canonique du stack Supabase atteint par relais.
+# GoTrue signe ses jetons avec son origine **publique** ($VPS_IP:54321), alors
+# que l'API Go le joint par 127.0.0.1 via le relais : sans cette liste, `iss` ne
+# correspond à aucune URL configurée et l'API refuse **tous** les jetons
+# (« Token invalide ou expiré » à chaque requête, jeton frais compris).
+node -e '
+  const fs = require("fs");
+  const key = "SUPABASE_JWT_ISSUERS";
+  const value = `"${process.argv[1]}"`;
+  const lines = fs.readFileSync(".env", "utf8").split("\n").filter((l) => !l.startsWith(key + "="));
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  lines.push(`${key}=${value}`, "");
+  fs.writeFileSync(".env", lines.join("\n"));
+' "http://$VPS_IP:54321/auth/v1"
+info "Émetteur JWT Supabase déclaré : http://$VPS_IP:54321/auth/v1"
+
 # 2. Sync .env & i18n
 echo "→ Synchronisation du .env et compilation i18n…"
 node scripts/copy-env.js >/dev/null

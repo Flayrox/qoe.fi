@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -48,7 +49,14 @@ func Claims(ctx context.Context) map[string]any {
 type Auth struct {
 	jwtSecret string
 	jwksURL   string
-	issuer    string
+	// issuers : émetteurs acceptés. Le premier est celui dérivé de l'URL
+	// d'auth configurée ; les suivants viennent de `SUPABASE_JWT_ISSUERS`.
+	// Une liste, et non une valeur : un poste atteint GoTrue par un relais
+	// (`127.0.0.1:54321`) alors que GoTrue signe avec son origine publique
+	// (`http://116.203.158.47:54321`). Même service, même projet, deux
+	// adresses — comparer une seule chaîne refusait **tous** les jetons
+	// (« Token invalide ou expiré » à chaque requête, jeton frais compris).
+	issuers []string
 
 	mu      sync.Mutex
 	jwks    *jwkSet
@@ -60,6 +68,12 @@ type Auth struct {
 	// requêtes, et le client HTTP est partagé (connexions réutilisées).
 	refreshMu sync.Mutex
 	client    *http.Client
+
+	// refusMu : cadence des traces de refus (une par minute au plus). Sans
+	// elle, un émetteur mal configuré écrivait une ligne par requête et noyait
+	// la vraie cause — c'est exactement ce qui a masqué le diagnostic.
+	refusMu   sync.Mutex
+	lastRefus time.Time
 }
 
 const (
@@ -85,16 +99,24 @@ type jwkSet struct {
 	Keys []jwkKey `json:"keys"`
 }
 
-func NewAuth(jwtSecret, supabaseAuthURL string) *Auth {
+func NewAuth(jwtSecret, supabaseAuthURL string, extraIssuers ...string) *Auth {
 	issuer := issuerFromAuthURL(supabaseAuthURL)
 	jwksURL := ""
 	if issuer != "" {
 		jwksURL = issuer + "/.well-known/jwks.json"
 	}
+	issuers := make([]string, 0, 1+len(extraIssuers))
+	seen := map[string]bool{}
+	for _, candidate := range append([]string{supabaseAuthURL}, extraIssuers...) {
+		if normalized := issuerFromAuthURL(candidate); normalized != "" && !seen[normalized] {
+			seen[normalized] = true
+			issuers = append(issuers, normalized)
+		}
+	}
 	return &Auth{
 		jwtSecret: jwtSecret,
 		jwksURL:   jwksURL,
-		issuer:    issuer,
+		issuers:   issuers,
 		client:    &http.Client{Timeout: jwksClientTimeout},
 	}
 }
@@ -196,6 +218,7 @@ func (a *Auth) Middleware(next http.Handler) http.Handler {
 
 		claims, err := a.parseToken(token)
 		if err != nil {
+			a.logRefusal(err)
 			writeUnauthorized(w, "Token invalide ou expiré")
 			return
 		}
@@ -212,6 +235,18 @@ func (a *Auth) Middleware(next http.Handler) http.Handler {
 	})
 }
 
+// logRefusal écrit la cause d'un refus au plus une fois par minute : le client
+// reçoit un message générique (aucune fuite), l'exploitant garde la cause.
+func (a *Auth) logRefusal(err error) {
+	a.refusMu.Lock()
+	defer a.refusMu.Unlock()
+	if time.Since(a.lastRefus) < time.Minute {
+		return
+	}
+	a.lastRefus = time.Now()
+	log.Printf("[auth] jeton refusé: %v", err)
+}
+
 func (a *Auth) parseToken(tokenString string) (jwt.MapClaims, error) {
 	// 1) HS256 avec le secret (GoTrue legacy `sb_secret_…`).
 	secret := a.hmacSecret()
@@ -224,9 +259,10 @@ func (a *Auth) parseToken(tokenString string) (jwt.MapClaims, error) {
 		}, jwt.WithExpirationRequired())
 		if err == nil && token.Valid {
 			if claims, ok := token.Claims.(jwt.MapClaims); ok {
-				if err := validateUserClaims(claims, a.issuer); err != nil {
+				if err := validateUserClaims(claims, a.issuers); err != nil {
 					return nil, err
 				}
+
 				return claims, nil
 			}
 		}
@@ -241,7 +277,7 @@ func (a *Auth) parseToken(tokenString string) (jwt.MapClaims, error) {
 			}, jwt.WithValidMethods([]string{"RS256", "ES256", "ES384", "ES512"}), jwt.WithExpirationRequired())
 			if err == nil && token.Valid {
 				if claims, ok := token.Claims.(jwt.MapClaims); ok {
-					if err := validateUserClaims(claims, a.issuer); err != nil {
+					if err := validateUserClaims(claims, a.issuers); err != nil {
 						return nil, err
 					}
 					return claims, nil
@@ -258,21 +294,24 @@ func (a *Auth) parseToken(tokenString string) (jwt.MapClaims, error) {
 // authentifiée, même si elle est correctement signée par le projet. L'absence
 // de `aud` reste tolérée pour les jetons legacy/tests, mais une audience
 // présente et étrangère est un refus explicite.
-func validateUserClaims(claims jwt.MapClaims, expectedIssuer string) error {
+//
+// `allowedIssuers` est la liste des émetteurs légitimes de ce service (voir
+// `Auth.issuers`) : un poste qui atteint GoTrue par un relais doit accepter
+// l'origine publique que GoTrue met dans ses jetons.
+func validateUserClaims(claims jwt.MapClaims, allowedIssuers []string) error {
 	issuer, _ := claims["iss"].(string)
 	issuer = strings.TrimSpace(issuer)
-	if expectedIssuer != "" {
-		// GoTrue émet historiquement l'un ou l'autre selon `API_EXTERNAL_URL`
-		// (base nue ou base + `/auth/v1`) : les deux désignent le MÊME hôte et
-		// le MÊME projet. Tout autre émetteur est refusé.
-		baseIssuer := strings.TrimSuffix(expectedIssuer, "/auth/v1")
-		if issuer == "" || (issuer != expectedIssuer && issuer != baseIssuer) {
-			return fmt.Errorf("émetteur JWT inattendu")
-		}
-	} else if issuer == "" {
+	if len(allowedIssuers) == 0 {
 		// Sans configuration d'émetteur (tests isolés), un jeton sans `iss`
 		// reste indistinguable d'un jeton d'un autre projet : refus.
-		return fmt.Errorf("claim iss manquant")
+		if issuer == "" {
+			return fmt.Errorf("claim iss manquant")
+		}
+	} else if !issuerAllowed(issuer, allowedIssuers) {
+		// La cause exacte est journalisée par le middleware, le client reçoit
+		// un message générique : sans `%q`, un refus d'émetteur se noie dans
+		// « Token invalide ou expiré » et fait chercher au mauvais endroit.
+		return fmt.Errorf("émetteur JWT inattendu %q (attendus: %s)", issuer, strings.Join(allowedIssuers, ", "))
 	}
 	if raw, ok := claims["aud"]; ok {
 		if !audienceContains(raw, "authenticated") {
@@ -283,6 +322,22 @@ func validateUserClaims(claims jwt.MapClaims, expectedIssuer string) error {
 		return fmt.Errorf("rôle JWT non utilisateur")
 	}
 	return nil
+}
+
+// issuerAllowed reconnaît les variantes d'un même émetteur : GoTrue émet
+// `…/auth/v1` ou la base nue selon `API_EXTERNAL_URL`, ce qui désigne le même
+// hôte et le même projet.
+func issuerAllowed(issuer string, allowed []string) bool {
+	if issuer == "" {
+		return false
+	}
+	base := strings.TrimSuffix(issuer, "/auth/v1")
+	for _, want := range allowed {
+		if issuer == want || base == strings.TrimSuffix(want, "/auth/v1") {
+			return true
+		}
+	}
+	return false
 }
 
 func audienceContains(raw any, want string) bool {

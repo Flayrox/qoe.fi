@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   reactCompiler: true,
+  // 🧾 `next dev` écrit un bloc « agent rules » dans un `AGENTS.md` à chaque
+  // démarrage : c'est la clé **top-level** `agentRules` qui le contrôle
+  // (`experimental.agentUpgrade`, lui, ne coupe que les rappels de mise à
+  // jour). Le dépôt a son propre guide, et deux `next dev` concurrents en
+  // écrivaient même des copies « AGENTS 2.md ». Même réglage dans les autres apps.
+  agentRules: false,
   experimental: {
     swcPlugins: [linguiMacroSwcPlugin()],
     // 🧹 Sans ce garde-fou, Turbopack met son graphe en cache dans
@@ -19,10 +25,8 @@ const nextConfig: NextConfig = {
     // `invalid digit found in string`) — donc toute la stack e2e. Le cache de
     // build (`turbopackFileSystemCacheForBuild`) reste actif.
     turbopackFileSystemCacheForDev: false,
-    // 🧾 `next dev` réécrit un `AGENTS.md` à chaque démarrage (règles du
-    // framework + rappels de mise à jour) et resalit l'arbre. Le dépôt a son
-    // propre guide : on coupe la réécriture au lieu de versionner un fichier
-    // généré qui réapparaît. Même réglage dans les autres apps.
+    // 🧾 Les rappels de mise à jour de Next (`next dev`) ne s'affichent pas
+    // dans un dépôt dont les versions sont pilotées par pnpm.
     agentUpgrade: false,
   },
   allowedDevOrigins: [

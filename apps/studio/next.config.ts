@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   reactCompiler: true,
+  // 🧾 `next dev` écrit un bloc « agent rules » dans `AGENTS.md` : la clé
+  // top-level `agentRules` le contrôle (voir apps/core/next.config.ts).
+  agentRules: false,
   experimental: {
     swcPlugins: [linguiMacroSwcPlugin()],
     // 🧹 Sans ce garde-fou, Turbopack met son graphe en cache dans
