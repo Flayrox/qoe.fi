@@ -90,6 +90,18 @@ export function ThoughtActions({
     if (onRepost) onRepost(e);
   };
 
+  // Les deux compteurs sont toujours rendus, même à zéro : WCAG 2.5.3 impose
+  // que le texte visible (« 12 », « 0 ») soit contenu dans le nom accessible.
+  const likeLabel = liked
+    ? likesCount === 1
+      ? t`Je n'aime plus, 1 mention j'aime`
+      : t`Je n'aime plus, ${likesCount} mentions j'aime`
+    : likesCount === 1
+      ? t`J'aime, 1 mention j'aime`
+      : t`J'aime, ${likesCount} mentions j'aime`;
+  const replyLabel =
+    repliesCount === 1 ? t`Répondre, 1 réponse` : t`Répondre, ${repliesCount} réponses`;
+
   const iconSizes = {
     sm: 'w-3.5 h-3.5',
     md: 'w-4 h-4',
@@ -128,8 +140,8 @@ export function ThoughtActions({
           'gap-1.5 group/like',
           liked ? 'text-brand font-semibold' : 'hover:text-brand'
         )}
-        title={liked ? t`Je n'aime plus` : t`J'aime`}
-        aria-label={liked ? t`Je n'aime plus` : t`J'aime`}
+        title={likeLabel}
+        aria-label={likeLabel}
         aria-pressed={liked}
       >
         <motion.div whileTap={{ scale: 1.3 }} transition={{ duration: 0.15 }}>
@@ -148,8 +160,8 @@ export function ThoughtActions({
         variant="link"
         onClick={onReply}
         className="gap-1.5 hover:text-foreground group/reply"
-        title="Répondre"
-        aria-label="Répondre"
+        title={replyLabel}
+        aria-label={replyLabel}
       >
         <MessageSquare
           className={cn(iconClass, 'transition-transform group-hover/reply:scale-110')}

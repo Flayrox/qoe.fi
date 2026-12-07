@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T14:18:32.448Z",
+  "generatedAt": "2026-12-07T15:08:55.862Z",
   "total": 467,
   "signals": {
     "primitivesNeverImported": 0,
@@ -628,7 +628,7 @@
         {
           "name": "ArticleCard",
           "path": "packages/ui/src/ArticleCard.tsx",
-          "lines": 1026,
+          "lines": 1042,
           "source": "ui",
           "usages": 0
         },
@@ -1391,7 +1391,7 @@
         {
           "name": "RepostPopover",
           "path": "packages/ui/src/social/RepostPopover.tsx",
-          "lines": 118,
+          "lines": 126,
           "source": "ui",
           "usages": 2
         },
@@ -1405,7 +1405,7 @@
         {
           "name": "ThoughtActions",
           "path": "packages/ui/src/social/ThoughtActions.tsx",
-          "lines": 193,
+          "lines": 205,
           "source": "ui",
           "usages": 1
         },

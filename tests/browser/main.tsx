@@ -5,14 +5,29 @@ import '../../packages/theme/src/styles/index.css';
 
 import { ArticleCard } from '../../packages/ui/src/ArticleCard';
 import { AuthModalProvider } from '../../packages/ui/src/auth/AuthModalContext';
+import { Button } from '../../packages/ui/src/primitives/button/button';
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '../../packages/ui/src/primitives/dialog/dialog';
 
 /**
- * Banc navigateur de la carte article.
+ * Banc navigateur du design system.
  *
- * Le composant, ses primitives et le CSS sont ceux du produit. Seuls les
+ * Les composants, leurs primitives et le CSS sont ceux du produit. Seuls les
  * effets de bord sont instrumentés : navigation (compteur + entrée
  * d'historique), signet, profil. C'est exactement ce qu'un écran réel
  * brancherait sur le routeur et les server actions.
+ *
+ * Un cas par surface (`?case=`) : le garde a11y (`a11y.spec.ts`) parcourt la
+ * liste et scanne ce qui est réellement rendu, avec le vrai thème.
  */
 declare global {
   interface Window {
@@ -41,7 +56,9 @@ const article = {
   likesCount: 12,
   bookmarks: 3,
   comments: 1,
-  reposts: 0,
+  // Un compteur non nul : le repartage expose lui aussi son nombre.
+  reposts: 2,
+  repostsCount: 2,
   author: {
     id: 'author-browser-1',
     name: 'Alice Martin',
@@ -55,7 +72,7 @@ const article = {
   },
 };
 
-function Harness() {
+function ArticleCardCase() {
   return (
     <AuthModalProvider isAuthenticated={false}>
       <ArticleCard
@@ -76,4 +93,46 @@ function Harness() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Harness />);
+function DialogCase() {
+  return (
+    <Dialog>
+      <DialogTrigger>Ouvrir le dialogue</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Supprimer cette pensée ?</DialogTitle>
+          <DialogDescription>La suppression est définitive.</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <p className="text-sm text-muted-foreground">
+            Le contenu restera trente jours dans l’historique avant purge.
+          </p>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose>Annuler</DialogClose>
+          <Button tone="danger">Supprimer</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const CASES: Record<string, () => React.ReactElement> = {
+  'article-card': ArticleCardCase,
+  dialog: DialogCase,
+};
+
+const requested = new URLSearchParams(window.location.search).get('case') ?? 'article-card';
+const Case = CASES[requested];
+
+if (!Case) {
+  throw new Error(`Cas inconnu : ${requested} (attendu : ${Object.keys(CASES).join(', ')})`);
+}
+
+createRoot(document.getElementById('root')!).render(<Case />);
+
+// Marqueur de disponibilité : le garde a11y attend qu'il soit posé avant de
+// scanner, sinon il mesure un DOM encore vide et conclut « tout va bien ».
+requestAnimationFrame(() => {
+  document.documentElement.dataset.benchCase = requested;
+  document.documentElement.dataset.benchReady = 'true';
+});

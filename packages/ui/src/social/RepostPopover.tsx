@@ -55,6 +55,14 @@ export function RepostPopover({
   const titleText =
     targetType === 'article' ? t`Repartager ou citer l'article` : t`Repartager ou citer`;
 
+  // Même règle que pour les autres compteurs : le nombre affiché fait partie
+  // du nom accessible (WCAG 2.5.3), sinon « 0 » n'est jamais annoncé.
+  const repostLabel = shouldShowCount
+    ? repostsCount === 1
+      ? t`Repartager, 1 repartage`
+      : t`Repartager, ${repostsCount} repartages`
+    : t`Repartager`;
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -73,7 +81,7 @@ export function RepostPopover({
               triggerClass
             )}
             title={titleText}
-            aria-label={t`Repartager`}
+            aria-label={repostLabel}
             aria-pressed={reposted}
           >
             <motion.div whileTap={{ scale: 1.25 }} transition={{ duration: 0.15 }}>

@@ -460,6 +460,22 @@ export function ArticleCard({
   const reposted = article.reposted ?? false;
   const repostsCount = article.repostsCount ?? 0;
 
+  // Le compteur est visible : WCAG 2.5.3 exige qu'il fasse partie du nom
+  // accessible. Un simple « Aimer » laissait « 12 » hors du nom, donc un
+  // lecteur d'écran ne connaissait pas le nombre de mentions.
+  const likeLabel =
+    likesCount === 0
+      ? liked
+        ? t`Je n'aime plus`
+        : t`Aimer`
+      : liked
+        ? likesCount === 1
+          ? t`Je n'aime plus, 1 mention j'aime`
+          : t`Je n'aime plus, ${likesCount} mentions j'aime`
+        : likesCount === 1
+          ? t`Aimer, 1 mention j'aime`
+          : t`Aimer, ${likesCount} mentions j'aime`;
+
   const isThought = !article.title;
   const authorHandle = resolvePublicHandle(article.author);
   const explicitContributors = (article.author.contributors || [])
@@ -955,8 +971,8 @@ export function ArticleCard({
                 onClick={toggleLike}
                 iconSize="md"
                 className={cn('gap-1 rounded-full p-1.5 hover:bg-muted', liked && 'text-primary')}
-                title={liked ? t`Je n'aime plus` : t`Aimer`}
-                aria-label={liked ? t`Je n'aime plus` : t`Aimer`}
+                title={likeLabel}
+                aria-label={likeLabel}
                 aria-pressed={liked}
               >
                 <Heart className={liked ? 'fill-current' : undefined} />

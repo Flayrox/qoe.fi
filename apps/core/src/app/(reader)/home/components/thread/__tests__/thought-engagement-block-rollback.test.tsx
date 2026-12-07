@@ -119,7 +119,7 @@ describe('Engagement — Rollback optimiste en cas de blocage (403)', () => {
     );
 
     // Trouve le bouton de like
-    const likeButton = screen.getByLabelText("J'aime");
+    const likeButton = screen.getByLabelText(/^J'aime/);
     expect(likeButton).toBeDefined();
 
     // Clic pour liker
@@ -154,8 +154,9 @@ describe('Engagement — Rollback optimiste en cas de blocage (403)', () => {
       </TestWrapper>
     );
 
-    // Trouve le bouton de repost
-    const repostButton = screen.getByLabelText('Repartager');
+    // Trouve le bouton de repost ; le compteur visible fait partie du nom
+    // accessible (WCAG 2.5.3), d'où la recherche par préfixe.
+    const repostButton = screen.getByLabelText(/^Repartager/);
     expect(repostButton).toBeDefined();
 
     // Clic sur le déclencheur de repost

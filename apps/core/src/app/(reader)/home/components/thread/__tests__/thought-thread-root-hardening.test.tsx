@@ -104,7 +104,7 @@ describe('ThoughtThreadRoot (L20b2b2c)', () => {
       </TestWrapper>
     );
 
-    fireEvent.click(screen.getByLabelText("J'aime"));
+    fireEvent.click(screen.getByLabelText(/^J'aime/));
 
     await waitFor(() => expect(mockToggleLikePost).toHaveBeenCalledWith('post-test-1'));
     // Le feed doit recevoir l'état visé (liké, 6), même si l'appel serveur échoue ensuite.

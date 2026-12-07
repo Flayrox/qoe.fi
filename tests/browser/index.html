@@ -6,6 +6,23 @@
     <title>ArticleCard — banc navigateur</title>
   </head>
   <body>
+    <!-- Le banc est une page : elle porte son titre de niveau 1. Le masquage
+         est inline (pas `sr-only`) : cette page n'est pas scannée par
+         Tailwind, la classe ne serait pas générée. -->
+    <header>
+      <h1
+        style="
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+          white-space: nowrap;
+        "
+      >
+        Banc navigateur du design system
+      </h1>
+    </header>
     <main id="root" style="max-width: 460px; margin: 40px auto"></main>
     <script type="module" src="./main.tsx"></script>
   </body>

@@ -18,7 +18,8 @@ describe('RepostPopover', () => {
       />
     );
 
-    const trigger = screen.getByRole('button', { name: 'Repartager' });
+    // Le compteur affiché fait partie du nom accessible (WCAG 2.5.3).
+    const trigger = screen.getByRole('button', { name: 'Repartager, 3 repartages' });
     expect(trigger).toBeDefined();
     expect(trigger.getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByText('3')).toBeDefined();
@@ -44,7 +45,7 @@ describe('RepostPopover', () => {
       />
     );
 
-    const trigger = screen.getByRole('button', { name: 'Repartager' });
+    const trigger = screen.getByRole('button', { name: 'Repartager, 5 repartages' });
     expect(trigger.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(trigger);
 
