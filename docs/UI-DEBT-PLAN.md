@@ -13,7 +13,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | V1b — tailles arbitraires | `c96f2f74f` | 1 232 `text-[Npx]` → `type-size-*`, 0 déplacement de ligne |
 | Build | `90cf40538` | `@lingui/swc-plugin` 6.7.1 ; Next 16.5.0 recompile |
 | V3a — couches | `300c62d1b` | 143 `z-*` → `z-base…z-modal`, 203 → 63 |
-| V3b — surfaces média | ce lot | 222 classes → `on-media`/`paper`/`scrim`, 292 → 70 |
+| V3b — surfaces média | `bd895f97b` | 222 classes → `on-media`/`paper`/`scrim`, 292 → 70 |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
