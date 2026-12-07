@@ -22,6 +22,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | V4f — consolidation | `30c344388` | suites core réalignées, 20 échecs → 0 |
 | V4g — preuve navigateur | `f78e000b4` | overlay `z-0` → `z-raised`, 6 tests Chromium |
 | V4h — garde a11y | `973b1a3f4` | axe sur 2 cas réels, WCAG 2.5.3 corrigé (mention, réponse, repartage) |
+| V4i — tiroir tenant | `7e04956bf` | dialogue nommé, focus/Échap rendus, axe ouvert, 7 parcours clavier, géométrie figée |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
@@ -75,11 +76,12 @@ primitives locales, `copiedControlSpacing`, moteurs) restent inchangées.
   aucun garde ne détecte une dérive avec le spec Go.
 - **Bundle** : `arch-budget.json` ne contient que `asUnknownMax` ; aucune
   limite de first-load JS.
-- **a11y** : `axe-core` (via `@axe-core/playwright`) couvre désormais les cas du
-  banc (`tests/browser` : carte article, dialogue ouvert) sur WCAG 2.1 A/AA +
-  structure. Les autres surfaces restent hors scan tant qu’elles n’ont pas de cas
-  — un cas coûte une entrée dans `CASES`, et `KnownLikers` attend d’abord un
-  arbitrage produit (surface cliquable contenant des déclencheurs focusables).
+- **a11y** : `axe-core` (via `@axe-core/playwright`) scanne trois surfaces du banc
+  (`tests/browser`) sur WCAG 2.1 A/AA + structure : carte article, dialogue
+  partagé (ouvert), tiroir tenant (ouvert, cf. F914). Restent hors scan :
+  `KnownLikers` (arbitrage produit ouvert — déclencheurs focusables dans une
+  surface cliquable), l’éditeur de blocs et le composeur de pensées. Un cas
+  coûte une entrée dans `CASES`, et pour une surface repliée le geste qui l’ouvre.
 - **Stage / mobile** : hors périmètre (pause totale), y compris pour ces lots.
 
 ## Blocages connus (hors UI, ne pas oublier)

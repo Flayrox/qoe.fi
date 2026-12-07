@@ -11051,7 +11051,71 @@ pnpm test:scripts             → 81/81
 intl:extract                  → 4 356 messages ; EN 72 non traduits (préexistant), les 10 du lot traduits
 ```
 
-**Reste ouvert, nommé.** Les autres surfaces partagées (`KnownLikers`, tiroir tenant, éditeur de
-blocs) n'ont pas encore de cas : `KnownLikers` en particulier imbrique des déclencheurs de profil
-focusables dans une surface cliquable, ce qui demande un arbitrage produit (surface entièrement
-bouton, ou ouverture dédiée) avant de pouvoir être verrouillé par un scan.
+**Couverture axe, état réel au 2026-12-07.** Trois surfaces sont scannées, chacune montée pour de
+vrai avec le CSS du thème : **carte article**, **dialogue partagé** (scanné ouvert) et **tiroir
+tenant** (scanné ouvert, cf. F914). Restent hors scan, nommés sans être contournés : `KnownLikers`
+(arbitrage produit ouvert — des déclencheurs de profil focusables dans une surface cliquable :
+surface entièrement bouton, ou ouverture dédiée), l'éditeur de blocs et le composeur de pensées.
+Ajouter un cas coûte une entrée dans `CASES` (plus, pour une surface repliée, le geste qui l'ouvre).
+## F914 — tiroir tenant : navigation clavier complète, mesurée en navigateur (2026-12-07)
+
+**Constat (mesuré).** `CraftSidebarDrawer` est la navigation latérale réellement montée par
+`MinimalCraftShell` → `TenantPageShell` dans `apps/tenants` (l'autre `MinimalSidebarDrawer` des
+templates n'est pas celui du shell). Le composant avait déjà reçu `inert` fermé et un vrai bouton
+pour les chapitres sans `href`, mais restait inopérable au clavier :
+
+1. **aucune sémantique** — ni rôle, ni nom accessible : un lecteur d'écran n'annonçait rien à
+   l'ouverture ;
+2. **le focus ne bougeait pas** — à l'ouverture il restait dans l'en-tête, à la fermeture il ne
+   revenait pas au déclencheur, et le déclencheur ne portait ni `aria-expanded` ni `aria-controls` ;
+3. **`onClose` accepté puis ignoré** — Échap ne fermait rien, et les trois boutons du dock qui
+   appellent `onToggleDrawer` ne pouvaient pas annoncer leur état ;
+4. **un bouton mort** — une entrée sans `href` et sans action était rendue comme un contrôle
+   activable qui ne faisait rien.
+
+**Correctif.** Le panneau est un **dialogue nommé** : `role="dialog"` + `aria-labelledby` sur un
+`<h2>` `sr-only`, liste dans un `<nav>` de même nom, entrée courante annoncée (`aria-current="page"`,
+`location` pour les sous-titres). Il est porté par un `<div>` et non un `<aside>` : axe
+`aria-allowed-role` refuse `role="dialog"` sur le landmark `complementary` (défaut trouvé par le
+scan, pas par la relecture). Le tiroir reste **non modal** — il n'a pas de voile, la page demeure
+utilisable — donc pas d'`aria-modal` ni de piège à focus qui mentirait sur l'écran.
+
+Focus : à l'ouverture, l'élément actif est mémorisé et le focus va à la **première entrée** (le
+panneau lui-même n'est plus un arrêt de tabulation : `tabIndex={-1}`) ; Échap ferme **si le focus
+est dans le panneau** (un autre calque garde son Échap) ; à la fermeture le focus revient au
+déclencheur, jamais à `body` (un clic souris ne donne pas toujours le focus au bouton, Safari).
+Les entrées portent l'anneau de focus du thème (`ring` + `ring-offset-background`, même recette que
+`ProfileHoverCard`) ; sans `href` ni action, l'entrée est un libellé et non un bouton.
+Déclencheurs (`MinimalCraftShell`, les trois de `MinimalDock`) exposent `aria-expanded` et
+`aria-controls` vers `CRAFT_DRAWER_ID`.
+
+**Aucun pixel déplacé, prouvé.** Le titre accessible est `sr-only` (position absolue), la liste est
+passée de `div` à `nav` avec exactement les mêmes classes, et le panneau de `aside` à `div` : un
+test de géométrie en navigateur fige la boîte réelle après la transition de 300 ms —
+`x = 40`, `y = 0`, `width = 260`, hauteur du viewport, entrée haute de 24 px (viewport 1280).
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+pnpm test:browser → 16/16 (Chromium 1255, axe 4.14.1)
+  · tiroir : dialogue nommé, focus dans la première entrée au clavier
+  · Tab parcourt les 4 entrées dans l'ordre du sommaire
+  · Entrée active un lien sans recharger ; Espace active le chapitre sans lien
+  · l'entrée courante est annoncée (aria-current="page")
+  · Échap ferme, inert revient, focus rendu au déclencheur, aria-expanded=false
+  · fermé, aucun arrêt de tabulation dans le sommaire
+  · géométrie du panneau inchangée
+  · axe : 0 violation sur tenant-drawer ouvert (avant : aria-allowed-role + color-contrast)
+pnpm --filter @qoe/ui test    → 122 fichiers, 772 tests
+pnpm --filter @qoe/core test  → 75 fichiers, 462 tests
+turbo typecheck (hors mobile/brand) → 23/23
+turbo lint                    → 25/25
+pnpm guard:i18n               → 0 copie hors macro
+pnpm ui:catalog --check       → 467 composants, à jour
+pnpm ui:audit                 → aucun dépassement, ui-budget.json inchangé
+pnpm test:scripts             → 81/81
+```
+
+**Reste hors scan, nommé.** `KnownLikers` (arbitrage produit ouvert), éditeur de blocs, composeur
+de pensées. Le tiroir n'est pas testé sur un vrai tenant (build `apps/tenants` non lancé) : la
+preuve porte sur le composant réel, ses classes et son CSS, pas sur la route `[domain]`.
