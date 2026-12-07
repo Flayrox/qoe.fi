@@ -256,7 +256,7 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            className="type-size-micro tracking-[0.3em] text-white/60 uppercase font-semibold mb-3"
+            className="type-size-micro tracking-[0.3em] text-on-media/60 uppercase font-semibold mb-3"
           >
             {tagline}
           </motion.p>
@@ -264,7 +264,7 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-3xl font-bold text-white tracking-tight"
+            className="text-3xl font-bold text-on-media tracking-tight"
           >
             {title}
           </motion.h2>
@@ -280,7 +280,7 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
               viewport={{ once: true }}
               transition={{ delay: index * 0.07, duration: 0.5 }}
               onClick={() => setSelectedArticle(article)}
-              className="group bg-white rounded-2xl px-7 py-5 cursor-pointer hover:shadow-lg transition-all duration-300 flex items-center justify-between gap-4"
+              className="group bg-paper rounded-2xl px-7 py-5 cursor-pointer hover:shadow-lg transition-all duration-300 flex items-center justify-between gap-4"
             >
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2.5 mb-1.5">

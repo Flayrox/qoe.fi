@@ -181,7 +181,7 @@ export function MinimalDock({
                 href={supportUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1 rounded-full text-xs font-semibold text-white shadow-2xs transition-transform active:scale-95"
+                className="px-3 py-1 rounded-full text-xs font-semibold text-on-media shadow-2xs transition-transform active:scale-95"
                 style={{ backgroundColor: indicatorColor }}
               >
                 S'abonner
@@ -193,7 +193,7 @@ export function MinimalDock({
                 tone="neutral"
                 size="xs"
                 onClick={onSubscribeClick}
-                className="rounded-full px-3 text-xs font-semibold text-white shadow-2xs active:scale-95"
+                className="rounded-full px-3 text-xs font-semibold text-on-media shadow-2xs active:scale-95"
                 style={{ backgroundColor: indicatorColor }}
               >
                 S'abonner

@@ -122,7 +122,7 @@ export function FloatingAudioPlayer() {
             size="lg"
             onClick={togglePlayPause}
             iconSize="md"
-            className="shrink-0 rounded-xl bg-foreground text-background shadow-xs dark:bg-white dark:text-black"
+            className="shrink-0 rounded-xl bg-foreground text-background shadow-xs dark:bg-paper dark:text-black"
             title={isPlaying ? t`Mettre en pause` : t`Reprendre la lecture`}
           >
             {isPlaying ? (

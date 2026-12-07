@@ -566,8 +566,8 @@ function PlateauPreview({
                       !isEngaged && active === 'reader' ? 'opacity-100' : 'opacity-0'
                     )}
                   >
-                    <p className="text-white/40 type-size-micro uppercase tracking-[0.2em] mb-2">{t`Éditeur`}</p>
-                    <h3 className="text-white text-2xl font-bold tracking-tight">{t`Écrire.`}</h3>
+                    <p className="text-on-media/40 type-size-micro uppercase tracking-[0.2em] mb-2">{t`Éditeur`}</p>
+                    <h3 className="text-on-media text-2xl font-bold tracking-tight">{t`Écrire.`}</h3>
                   </div>
                 </div>
 
@@ -591,8 +591,8 @@ function PlateauPreview({
                       !isEngaged && active === 'writer' ? 'opacity-100' : 'opacity-0'
                     )}
                   >
-                    <p className="text-white/40 type-size-micro uppercase tracking-[0.2em] mb-2">{t`Lecteur`}</p>
-                    <h3 className="text-white text-xl font-bold tracking-tight">{t`Lire.`}</h3>
+                    <p className="text-on-media/40 type-size-micro uppercase tracking-[0.2em] mb-2">{t`Lecteur`}</p>
+                    <h3 className="text-on-media text-xl font-bold tracking-tight">{t`Lire.`}</h3>
                   </div>
                 </div>
 
@@ -631,7 +631,7 @@ function PlateauPreview({
                         </span>
                         <Link
                           href={URLS.STUDIO}
-                          className="inline-flex items-center gap-1 bg-[#EE4B2B] hover:bg-[#d63d20] text-white type-size-micro font-semibold px-3 py-1.5 rounded-md transition-colors"
+                          className="inline-flex items-center gap-1 bg-[#EE4B2B] hover:bg-[#d63d20] text-on-media type-size-micro font-semibold px-3 py-1.5 rounded-md transition-colors"
                         >
                           {t`Publier`} <ArrowUpRight className="w-3 h-3" />
                         </Link>
@@ -698,8 +698,8 @@ function PlateauPreview({
                       </Link>
                     </div>
                     <div className="relative flex-1 overflow-hidden">
-                      <div className="absolute top-0 inset-x-0 h-6 bg-gradient-to-b from-white to-transparent z-raised pointer-events-none" />
-                      <div className="absolute bottom-0 inset-x-0 h-12 bg-gradient-to-t from-white to-transparent z-raised pointer-events-none" />
+                      <div className="absolute top-0 inset-x-0 h-6 bg-gradient-to-b from-paper to-transparent z-raised pointer-events-none" />
+                      <div className="absolute bottom-0 inset-x-0 h-12 bg-gradient-to-t from-paper to-transparent z-raised pointer-events-none" />
                       <div className="absolute inset-0 px-5 py-4 overflow-hidden">
                         <ReaderScroll active={active === 'reader'} items={readerItems} />
                       </div>
@@ -713,12 +713,12 @@ function PlateauPreview({
                 style={{ opacity: mobileFade }}
                 className="w-full h-full rounded-[36px] flex flex-col overflow-hidden p-2 gap-2"
               >
-                <div className="relative rounded-[28px] overflow-hidden min-h-[320px] bg-white flex flex-col">
+                <div className="relative rounded-[28px] overflow-hidden min-h-[320px] bg-paper flex flex-col">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
                     <span className="type-size-micro text-muted-foreground">{t`Brouillon`}</span>
                     <Link
                       href={URLS.STUDIO}
-                      className="bg-[#EE4B2B] text-white type-size-micro font-semibold px-2.5 py-1 rounded-md"
+                      className="bg-[#EE4B2B] text-on-media type-size-micro font-semibold px-2.5 py-1 rounded-md"
                     >
                       {t`Publier`}
                     </Link>
@@ -893,7 +893,7 @@ export const Hero = ({ config }: HeroProps) => {
               {/* Voile orange subtil pour incorporer l'image à la charte */}
               <div className="absolute inset-0 bg-[#F97316]/20 mix-blend-multiply" />
               {/* Léger dégradé neutre + orange pour la lisibilité */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-[#F97316]/10 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-scrim/25 via-[#F97316]/10 to-transparent" />
             </motion.div>
             <div className="sticky top-0 h-screen w-full flex flex-col items-center justify-center overflow-hidden">
               <AnimatePresence>

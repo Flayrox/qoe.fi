@@ -374,8 +374,8 @@ export function SubscribeForm({
                 'flex-1 min-w-0 rounded-none font-semibold font-[family:inherit] gap-2.5 cursor-pointer',
                 size === 'compact' ? 'h-10 px-3.5 text-xs' : 'h-13 px-5 text-base',
                 accentColor
-                  ? 'bg-transparent text-white hover:bg-transparent hover:opacity-95'
-                  : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90',
+                  ? 'bg-transparent text-on-media hover:bg-transparent hover:opacity-95'
+                  : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-black dark:hover:bg-white/90',
                 isBrutalist && 'uppercase tracking-wider'
               )}
               style={accentColor ? { backgroundColor: accentColor } : undefined}
@@ -408,8 +408,8 @@ export function SubscribeForm({
               className={cn(
                 'shrink-0 w-11 h-auto px-0 rounded-none border-l cursor-pointer',
                 accentColor
-                  ? 'bg-transparent border-white/20 text-white hover:bg-black/10'
-                  : 'border-background/20 dark:border-black/20 bg-foreground text-background hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
+                  ? 'bg-transparent border-on-media/20 text-on-media hover:bg-black/10'
+                  : 'border-background/20 dark:border-scrim/20 bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-black dark:hover:bg-white/90'
               )}
               style={accentColor ? { backgroundColor: accentColor } : undefined}
               title={t`Plus d'options d'inscription`}
@@ -539,8 +539,8 @@ export function SubscribeForm({
                       ? 'h-13 px-7 text-base rounded-none border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] uppercase tracking-wider'
                       : 'h-13 px-7 text-base rounded-xl shadow-xs',
                   accentColor
-                    ? 'bg-transparent text-white hover:bg-transparent hover:opacity-95'
-                    : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
+                    ? 'bg-transparent text-on-media hover:bg-transparent hover:opacity-95'
+                    : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-black dark:hover:bg-white/90'
                 )}
                 style={accentColor ? { backgroundColor: accentColor } : undefined}
               >
@@ -588,8 +588,8 @@ export function SubscribeForm({
                     ? 'h-13 px-7 text-base rounded-none border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] uppercase tracking-wider'
                     : 'h-13 px-7 text-base rounded-xl shadow-xs',
                 accentColor
-                  ? 'bg-transparent text-white hover:bg-transparent hover:opacity-95'
-                  : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
+                  ? 'bg-transparent text-on-media hover:bg-transparent hover:opacity-95'
+                  : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-black dark:hover:bg-white/90'
               )}
               style={accentColor ? { backgroundColor: accentColor } : undefined}
             >

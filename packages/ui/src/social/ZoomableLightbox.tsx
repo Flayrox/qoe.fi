@@ -214,20 +214,20 @@ export function ZoomableLightbox({
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
         style={{ opacity: backdropOpacity }}
-        className="fixed inset-0 z-modal flex items-center justify-center bg-black/92 backdrop-blur-2xl font-sans select-none overflow-hidden"
+        className="fixed inset-0 z-modal flex items-center justify-center bg-scrim/92 backdrop-blur-2xl font-sans select-none overflow-hidden"
         onClick={scale === 1 ? onClose : undefined}
       >
         {/* Barre de Contrôles Supérieure */}
         <div
-          className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between z-sticky bg-gradient-to-b from-black/85 via-black/40 to-transparent"
+          className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between z-sticky bg-gradient-to-b from-scrim/85 via-scrim/40 to-transparent"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center gap-2">
-            <span className="text-white/90 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/10">
+            <span className="text-on-media/90 text-xs font-semibold px-3 py-1.5 rounded-full bg-paper/10 backdrop-blur-md border border-on-media/10">
               {currentIndex + 1} / {images.length}
             </span>
             {scale > 1 && (
-              <span className="text-white/70 text-xs font-mono px-2 py-1 rounded-md bg-white/5 backdrop-blur-md">
+              <span className="text-on-media/70 text-xs font-mono px-2 py-1 rounded-md bg-paper/5 backdrop-blur-md">
                 {Math.round(scale * 100)}%
               </span>
             )}
@@ -235,7 +235,7 @@ export function ZoomableLightbox({
 
           <div className="flex items-center gap-2">
             {/* Boutons de Zoom */}
-            <div className="hidden sm:flex items-center gap-1 bg-white/10 backdrop-blur-md rounded-full p-1 border border-white/10">
+            <div className="hidden sm:flex items-center gap-1 bg-paper/10 backdrop-blur-md rounded-full p-1 border border-on-media/10">
               <IconButton
                 label={t`Dézoomer (-)`}
                 tooltip={false}
@@ -244,7 +244,7 @@ export function ZoomableLightbox({
                 onClick={zoomOut}
                 disabled={scale <= 1}
                 iconSize="md"
-                className="text-white hover:bg-white/15 hover:text-white"
+                className="text-on-media hover:bg-paper/15 hover:text-on-media"
                 title={t`Dézoomer (-)`}
               >
                 <ZoomOut />
@@ -256,7 +256,7 @@ export function ZoomableLightbox({
                 size="sm"
                 onClick={resetZoom}
                 iconSize="md"
-                className="text-white/80 hover:text-white"
+                className="text-on-media/80 hover:text-on-media"
                 title={t`Taille normale (0)`}
               >
                 <RotateCcw />
@@ -269,7 +269,7 @@ export function ZoomableLightbox({
                 onClick={zoomIn}
                 disabled={scale >= 4}
                 iconSize="md"
-                className="text-white hover:bg-white/15 hover:text-white"
+                className="text-on-media hover:bg-paper/15 hover:text-on-media"
                 title={t`Zoomer (+)`}
               >
                 <ZoomIn />
@@ -286,10 +286,10 @@ export function ZoomableLightbox({
                 onClick={() => setShowAlt((prev) => !prev)}
                 aria-pressed={showAlt}
                 iconSize="md"
-                className={`rounded-full border border-white/10 ${
+                className={`rounded-full border border-on-media/10 ${
                   showAlt
                     ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
-                    : 'bg-white/10 text-white hover:bg-white/20 hover:text-white'
+                    : 'bg-white/10 text-on-media hover:bg-paper/20 hover:text-white'
                 }`}
                 title={t`Afficher la description de l'image`}
               >
@@ -305,7 +305,7 @@ export function ZoomableLightbox({
               size="lg"
               onClick={handleCopyLink}
               iconSize="md"
-              className="rounded-full border border-white/10 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              className="rounded-full border border-on-media/10 bg-paper/10 text-on-media hover:bg-paper/20 hover:text-on-media"
               title={t`Copier le lien de l'image`}
             >
               {isCopied ? <Check className="text-primary" /> : <Copy />}
@@ -319,7 +319,7 @@ export function ZoomableLightbox({
               size="lg"
               onClick={handleDownload}
               iconSize="md"
-              className="rounded-full border border-white/10 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              className="rounded-full border border-on-media/10 bg-paper/10 text-on-media hover:bg-paper/20 hover:text-on-media"
               title={t`Télécharger l'image HD`}
             >
               <Download />
@@ -334,7 +334,7 @@ export function ZoomableLightbox({
               onClick={onClose}
               style={{ width: 40, height: 40 }}
               iconSize="lg"
-              className="ml-1 rounded-full border border-white/10 bg-white/15 text-white hover:bg-white/25 hover:text-white"
+              className="ml-1 rounded-full border border-on-media/10 bg-paper/15 text-on-media hover:bg-paper/25 hover:text-on-media"
               title={t`Fermer (Échap)`}
             >
               <X />
@@ -355,7 +355,7 @@ export function ZoomableLightbox({
             }}
             style={{ width: 48, height: 48 }}
             iconSize="xl"
-            className="absolute left-4 z-sticky rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
+            className="absolute left-4 z-sticky rounded-full border border-on-media/10 bg-paper/10 text-on-media backdrop-blur-md hover:scale-105 hover:bg-paper/20 hover:text-on-media"
             title={t`Image précédente (Flèche gauche)`}
           >
             <ChevronLeft />
@@ -409,12 +409,12 @@ export function ZoomableLightbox({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
-                className="absolute bottom-16 left-6 right-6 sm:left-auto sm:right-6 sm:max-w-md p-4 rounded-2xl bg-black/85 text-white/90 text-sm leading-relaxed border border-white/15 backdrop-blur-xl max-h-48 overflow-y-auto shadow-2xl z-sticky"
+                className="absolute bottom-16 left-6 right-6 sm:left-auto sm:right-6 sm:max-w-md p-4 rounded-2xl bg-scrim/85 text-on-media/90 text-sm leading-relaxed border border-on-media/15 backdrop-blur-xl max-h-48 overflow-y-auto shadow-2xl z-sticky"
               >
                 <div className="font-semibold text-primary mb-1 flex items-center gap-1.5">
                   <Info className="w-4 h-4" /> {t`Description de l’image`}
                 </div>
-                <p className="text-white/80">{currentImage.alt}</p>
+                <p className="text-on-media/80">{currentImage.alt}</p>
               </motion.div>
             )}
           </AnimatePresence>
@@ -433,7 +433,7 @@ export function ZoomableLightbox({
             }}
             style={{ width: 48, height: 48 }}
             iconSize="xl"
-            className="absolute right-4 z-sticky rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
+            className="absolute right-4 z-sticky rounded-full border border-on-media/10 bg-paper/10 text-on-media backdrop-blur-md hover:scale-105 hover:bg-paper/20 hover:text-on-media"
             title={t`Image suivante (Flèche droite)`}
           >
             <ChevronRight />
@@ -458,7 +458,7 @@ export function ZoomableLightbox({
                   setCurrentIndex(idx);
                 }}
                 className={`relative h-2 rounded-full p-0 before:absolute before:-inset-2 before:content-[''] ${
-                  idx === currentIndex ? 'w-7 bg-primary' : 'w-2 bg-white/30 hover:bg-white/60'
+                  idx === currentIndex ? 'w-7 bg-primary' : 'w-2 bg-paper/30 hover:bg-white/60'
                 }`}
                 title={t`Aller à l'image ${idx + 1}`}
               />

@@ -27,7 +27,7 @@ export function ReadingRuler() {
     >
       {/* Top overlay shadow */}
       <div
-        className="absolute inset-x-0 top-0 bg-black/15 dark:bg-black/35 backdrop-blur-[0.5px]"
+        className="absolute inset-x-0 top-0 bg-scrim/15 dark:bg-scrim/35 backdrop-blur-[0.5px]"
         style={{ height: Math.max(0, mouseY - 28) }}
       />
 
@@ -42,7 +42,7 @@ export function ReadingRuler() {
 
       {/* Bottom overlay shadow */}
       <div
-        className="absolute inset-x-0 bottom-0 bg-black/15 dark:bg-black/35 backdrop-blur-[0.5px]"
+        className="absolute inset-x-0 bottom-0 bg-scrim/15 dark:bg-scrim/35 backdrop-blur-[0.5px]"
         style={{ top: mouseY + 28 }}
       />
     </div>

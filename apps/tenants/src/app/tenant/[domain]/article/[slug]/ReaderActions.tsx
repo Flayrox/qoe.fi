@@ -239,7 +239,7 @@ export function ReaderActions({
             <DropdownMenuTrigger
               aria-label={t`Options de suivi des auteurs`}
               className={cn(
-                'inline-flex h-control-sm items-center justify-center rounded-r-control border-l border-white/20 px-1.5 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                'inline-flex h-control-sm items-center justify-center rounded-r-control border-l border-on-media/20 px-1.5 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                 followed
                   ? 'hover:bg-muted text-muted-foreground'
                   : 'bg-brand text-brand-foreground hover:brightness-110'

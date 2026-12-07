@@ -89,7 +89,7 @@ export function DraftsSheet({
                   spacing="sm"
                   variant="ghost"
                   onClick={onRestoreLocalThreadDraft}
-                  className="type-size-micro font-bold text-white bg-primary hover:opacity-95 hover:bg-transparent py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
+                  className="type-size-micro font-bold text-on-media bg-primary hover:opacity-95 hover:bg-transparent py-1 rounded-[var(--radius-button)] transition-all cursor-pointer"
                 >
                   {t`Restaurer le fil`}
                 </Button>

@@ -81,7 +81,7 @@ export function ExitInterstitialModal({
     >
       {/* Voile flou en verre liquide sombre */}
       <div
-        className="fixed inset-0 bg-black/30 dark:bg-black/50 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-scrim/30 dark:bg-scrim/50 backdrop-blur-md transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />

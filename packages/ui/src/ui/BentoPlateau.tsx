@@ -69,7 +69,7 @@ export function BentoItem({
       >
         <div
           className={cn(
-            'w-full h-full bg-white rounded-[24px] flex flex-col overflow-hidden',
+            'w-full h-full bg-paper rounded-[24px] flex flex-col overflow-hidden',
             innerClassName
           )}
         >

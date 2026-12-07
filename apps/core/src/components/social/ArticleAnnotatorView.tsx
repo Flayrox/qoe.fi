@@ -658,7 +658,7 @@ function ArticleAnnotatorViewInner({
 
   if (article.isLoading || !article.content) {
     return (
-      <div className="relative w-full space-y-6 max-w-4xl mx-auto font-sans pb-12 bg-white dark:bg-black text-black dark:text-white">
+      <div className="relative w-full space-y-6 max-w-4xl mx-auto font-sans pb-12 bg-paper dark:bg-scrim text-black dark:text-on-media">
         <div className="space-y-3 border-b border-border/30 pb-5">
           <Skeleton shape="block" className="h-10 rounded-xl w-3/4" />
           <Skeleton shape="block" className="h-4 rounded-lg w-1/3" />
@@ -671,7 +671,7 @@ function ArticleAnnotatorViewInner({
   return (
     <div
       className={cn(
-        'relative w-full space-y-6 max-w-4xl mx-auto font-sans pb-16 transition-colors duration-200 bg-white dark:bg-black text-black dark:text-white'
+        'relative w-full space-y-6 max-w-4xl mx-auto font-sans pb-16 transition-colors duration-200 bg-paper dark:bg-scrim text-black dark:text-white'
       )}
     >
       <ReadingRuler />

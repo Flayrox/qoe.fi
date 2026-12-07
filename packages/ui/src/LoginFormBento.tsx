@@ -927,7 +927,7 @@ export function LoginFormBento({
       <BentoItem
         active={false}
         flexBasisInactive="45%"
-        className="bg-[#EE4B2B] text-white border-0 hidden md:block overflow-hidden"
+        className="bg-[#EE4B2B] text-on-media border-0 hidden md:block overflow-hidden"
         inactiveContent={
           <div className="w-full h-full flex flex-col items-start justify-between">
             <Logo className="h-8 w-auto" fillColor="#FFFFFF" />
@@ -942,13 +942,13 @@ export function LoginFormBento({
                   transition={{ duration: 0.6, ease: 'easeOut' }}
                   className="absolute inset-0 flex flex-col justify-end pb-2"
                 >
-                  <p className="text-white/80 type-size-micro uppercase tracking-[0.2em] font-bold mb-2">
+                  <p className="text-on-media/80 type-size-micro uppercase tracking-[0.2em] font-bold mb-2">
                     {t`Pour les`} {manifestoMessages[manifestoIdx].target}
                   </p>
-                  <h3 className="text-white text-2xl md:text-3xl font-bold tracking-tight leading-tight mb-3 whitespace-pre-line font-sans">
+                  <h3 className="text-on-media text-2xl md:text-3xl font-bold tracking-tight leading-tight mb-3 whitespace-pre-line font-sans">
                     {manifestoMessages[manifestoIdx].title}
                   </h3>
-                  <p className="text-white/90 text-xs md:text-sm max-w-sm leading-relaxed font-sans">
+                  <p className="text-on-media/90 text-xs md:text-sm max-w-sm leading-relaxed font-sans">
                     {manifestoMessages[manifestoIdx].desc}
                   </p>
                 </motion.div>

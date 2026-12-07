@@ -227,7 +227,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
             </div>
 
             {/* Right: visual panel */}
-            <div className="rounded-2xl border border-border overflow-hidden bg-white shadow-sm">
+            <div className="rounded-2xl border border-border overflow-hidden bg-paper shadow-sm">
               {activeTab === 'api' ? (
                 /* Code block for API tab */
                 <div className="bg-foreground h-full min-h-[380px] flex flex-col">
@@ -287,7 +287,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
                 /* Creator setup mockup */
                 <div className="p-8 min-h-[380px] flex flex-col gap-6">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[#EE4B2B] flex items-center justify-center text-white font-bold text-sm">
+                    <div className="w-10 h-10 rounded-full bg-[#EE4B2B] flex items-center justify-center text-on-media font-bold text-sm">
                       M
                     </div>
                     <div>

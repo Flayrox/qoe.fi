@@ -176,7 +176,7 @@ export function BentoGridBlock({
                       }
                       className="object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-scrim/40 to-transparent pointer-events-none" />
 
                     <div className="absolute top-3 left-3 z-raised flex items-center gap-2">
                       {showCategories &&

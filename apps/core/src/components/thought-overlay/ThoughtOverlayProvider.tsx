@@ -232,7 +232,7 @@ export function ThoughtOverlayProvider({
 
               {/* 3. Scroll Container */}
               <div
-                className="relative flex-1 overflow-y-auto overflow-x-hidden pt-14 pb-16 px-4 sm:px-6 scroll-smooth bg-white dark:bg-black"
+                className="relative flex-1 overflow-y-auto overflow-x-hidden pt-14 pb-16 px-4 sm:px-6 scroll-smooth bg-paper dark:bg-scrim"
                 data-testid="thought-overlay"
               >
                 <div className="max-w-3xl mx-auto">

@@ -423,7 +423,7 @@ export function ColorPicker({
 
             {/* Curseur de sélection */}
             <div
-              className="absolute w-3.5 h-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-md pointer-events-none transition-transform"
+              className="absolute w-3.5 h-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-on-media shadow-md pointer-events-none transition-transform"
               style={{
                 left: `${hsv.s}%`,
                 top: `${100 - hsv.v}%`,
@@ -454,7 +454,7 @@ export function ColorPicker({
             }}
           >
             <div
-              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border border-border/50 shadow-xs pointer-events-none"
+              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-paper border border-border/50 shadow-xs pointer-events-none"
               style={{
                 left: `${(hsv.h / 360) * 100}%`,
               }}

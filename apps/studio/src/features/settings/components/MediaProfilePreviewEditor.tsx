@@ -232,12 +232,12 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
             />
           ) : (
             <div
-              className="w-full h-full flex items-center justify-center text-xs font-medium text-white/80"
+              className="w-full h-full flex items-center justify-center text-xs font-medium text-on-media/80"
               style={{
                 background: `linear-gradient(135deg, ${accentColor}cc 0%, #1e1e24 100%)`,
               }}
             >
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/20 backdrop-blur-md">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-scrim/20 backdrop-blur-md">
                 <Camera className="w-3.5 h-3.5" />
                 <span>{t`Cliquez pour ajouter une bannière`}</span>
               </div>
@@ -309,13 +309,13 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <span className="text-3xl font-black text-white">
+                  <span className="text-3xl font-black text-on-media">
                     {(current.name || 'M').charAt(0).toUpperCase()}
                   </span>
                 )}
 
                 {/* Overlay hover */}
-                <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/40 type-size-micro font-semibold text-white opacity-0 transition-opacity group-hover/logo:opacity-100">
+                <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-scrim/40 type-size-micro font-semibold text-on-media opacity-0 transition-opacity group-hover/logo:opacity-100">
                   <Camera className="size-4!" aria-hidden />
                   <span>{isUploadingLogo ? t`Upload...` : t`Modifier`}</span>
                 </span>

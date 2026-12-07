@@ -232,7 +232,7 @@ export default function SecuritySettings() {
                 <img
                   src={`data:image/svg+xml;utf8,${encodeURIComponent(enrollment.qr)}`}
                   alt={t`QR code TOTP`}
-                  className="h-40 w-40 rounded bg-white p-2"
+                  className="h-40 w-40 rounded bg-paper p-2"
                 />
                 <div className="flex items-center gap-2">
                   <p className="min-w-0 flex-1 break-all font-mono text-xs">{enrollment.secret}</p>

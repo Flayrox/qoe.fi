@@ -13,6 +13,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | V1b — tailles arbitraires | `c96f2f74f` | 1 232 `text-[Npx]` → `type-size-*`, 0 déplacement de ligne |
 | Build | `90cf40538` | `@lingui/swc-plugin` 6.7.1 ; Next 16.5.0 recompile |
 | V3a — couches | `300c62d1b` | 143 `z-*` → `z-base…z-modal`, 203 → 63 |
+| V3b — surfaces média | ce lot | 222 classes → `on-media`/`paper`/`scrim`, 292 → 70 |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
@@ -22,9 +23,9 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
      C’est l’axe de migration sans risque : aucun `line-height` ajouté.
    - L’échelle s’arrête à **10 px** (`--text-micro`). 9 px et 11,5 px sont des
      exceptions nommées dans la checklist, pas un pas de plus.
-2. **Média : tokens dédiés** (`--color-on-media`, `--color-scrim`) plutôt que
+2. **Média : tokens dédiés** (`--on-media`, `--paper`, `--scrim`) plutôt que
    `text-white` / `bg-black` : un overlay est une surface, pas une couleur de
-   palette. À implémenter en V3.
+   palette. Fait en F905, à valeur identique.
 3. **Couches : échelle unique** (`--layer-*`) pour remplacer les 203 `z-*`
    littéraux. Vérifier d’abord que Tailwind v4 génère bien l’utilitaire avant
    de migrer (sinon les couches disparaissent en silence).
@@ -40,7 +41,7 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 | `autoWithoutSpacing` | 166 | reliquat F902, apps |
 | `importantUtilities` | 822 | apps + `packages/ui` hors primitives, commentaires retirés |
 | `arbitraryTextSizes` | 251 | `text-[Npx]` restants (Stage, 9/11,5/15/17 px) |
-| `paletteClasses` | 292 | `text-white`, `bg-black`… |
+| `paletteClasses` | 70 | `text-black`, couleurs d'état, Stage |
 | `hardcodedZIndex` | 63 | Stage, `z-[…]`, `z-60` |
 | `clickableDivs` | 33 | `<div onClick>` sans rôle |
 | `manualScrollLock` | 9 | `document.body.style.overflow` |
@@ -53,7 +54,7 @@ primitives locales, `copiedControlSpacing`, moteurs) restent inchangées.
 | Vague | Contenu | Garde | Preuve |
 | --- | --- | --- | --- |
 | V2 | `type-size-*` sur 11/10/12/13 px ; 15/17/11,5 px arbitrés au cas | `arbitraryTextSizes` | diff exact (même `font-size`), build + grep CSS |
-| V3 | Couches faites (F904) ; restent `--color-on-media`/`--color-scrim` et la palette brute | `paletteClasses` | captures lightbox/landing, grep 0 |
+| V3 | Couches (F904) et surfaces média (F905) faites ; restent 70 classes (text-black, états, Stage) | `paletteClasses` | captures lightbox/landing, grep 0 |
 | V4 | `<div onClick>` → `Button`/`Dialog`, verrous de scroll | `clickableDivs`, `manualScrollLock` | 3 parcours clavier Playwright |
 | V5 | 6 réf. visuelles core/admin | `visual.yml` élargi | `e2e:visual` |
 

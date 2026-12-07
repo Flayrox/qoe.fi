@@ -209,6 +209,14 @@
   --border-default: rgba(0, 0, 0, 0.08);
   --border-strong: rgba(0, 0, 0, 0.14);
 
+  /* Surfaces média — le blanc et le noir d'un overlay ne suivent pas le thème :
+     une photo ne s'éclaircit pas en mode sombre, et un scrim reste noir.
+     Ces tokens existent pour que les écrans cessent d'écrire `text-white`,
+     `bg-white` ou `bg-black` (palette brute) sans changer un pixel. */
+  --on-media: #ffffff;
+  --paper: #ffffff;
+  --scrim: #000000;
+
   /* Shadow Vocabulary — jamais de shadow dure */
   --shadow-card:
     0 1px 2px rgba(0, 0, 0, 0.01), 0 2px 4px rgba(0, 0, 0, 0.015), 0 8px 16px rgba(0, 0, 0, 0.015),

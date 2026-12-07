@@ -129,7 +129,7 @@ function PlatformTick({
           ? 'shadow-2xs'
           : isActive
             ? 'bg-foreground'
-            : 'bg-black/20 dark:bg-white/20 group-hover:bg-foreground/60',
+            : 'bg-black/20 dark:bg-paper/20 group-hover:bg-foreground/60',
         className
       )}
       style={{

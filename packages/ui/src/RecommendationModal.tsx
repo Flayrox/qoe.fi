@@ -214,7 +214,7 @@ export function RecommendationModal({
                     aria-hidden
                     className={`mt-1 h-6 w-6 shrink-0 flex items-center justify-center rounded-full border transition-all ${
                       isChecked
-                        ? 'border-foreground bg-foreground text-background dark:border-white dark:bg-white dark:text-black'
+                        ? 'border-foreground bg-foreground text-background dark:border-on-media dark:bg-paper dark:text-black'
                         : 'border-muted-foreground/40 bg-transparent'
                     }`}
                   >

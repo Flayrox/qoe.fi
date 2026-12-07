@@ -79,15 +79,15 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-modal flex items-center justify-center bg-black/90 backdrop-blur-2xl font-sans select-none"
+        className="fixed inset-0 z-modal flex items-center justify-center bg-scrim/90 backdrop-blur-2xl font-sans select-none"
         onClick={onClose}
       >
         {/* Top Controls Bar */}
         <div
-          className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between z-raised bg-gradient-to-b from-black/80 to-transparent"
+          className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between z-raised bg-gradient-to-b from-scrim/80 to-transparent"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="text-white/80 text-xs font-medium px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md">
+          <div className="text-on-media/80 text-xs font-medium px-3 py-1.5 rounded-full bg-paper/10 backdrop-blur-md">
             {currentIndex + 1} / {images.length}
           </div>
 
@@ -104,7 +104,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
                 className={`rounded-full ${
                   showAlt
                     ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
-                    : 'bg-white/10 text-white hover:bg-white/20 hover:text-white'
+                    : 'bg-white/10 text-on-media hover:bg-paper/20 hover:text-white'
                 }`}
                 title={t`Afficher la description (Alt-Text)`}
               >
@@ -119,7 +119,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
               size="lg"
               onClick={handleDownload}
               iconSize="md"
-              className="rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              className="rounded-full bg-paper/10 text-on-media hover:bg-paper/20 hover:text-on-media"
               title={t`Télécharger l'image`}
             >
               <Download />
@@ -133,7 +133,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
               onClick={onClose}
               style={{ width: 40, height: 40 }}
               iconSize="lg"
-              className="rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              className="rounded-full bg-paper/10 text-on-media hover:bg-paper/20 hover:text-on-media"
               title={t`Fermer (Échap)`}
             >
               <X />
@@ -154,7 +154,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
             }}
             style={{ width: 48, height: 48 }}
             iconSize="xl"
-            className="absolute left-4 z-raised rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
+            className="absolute left-4 z-raised rounded-full bg-paper/10 text-on-media backdrop-blur-md hover:scale-105 hover:bg-paper/20 hover:text-on-media"
             title={t`Image précédente (Flèche gauche)`}
           >
             <ChevronLeft />
@@ -183,7 +183,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 10 }}
-              className="absolute bottom-4 left-4 right-4 p-4 rounded-xl bg-black/85 text-white/90 text-xs leading-relaxed border border-white/10 backdrop-blur-md max-h-32 overflow-y-auto"
+              className="absolute bottom-4 left-4 right-4 p-4 rounded-xl bg-scrim/85 text-on-media/90 text-xs leading-relaxed border border-on-media/10 backdrop-blur-md max-h-32 overflow-y-auto"
             >
               <span className="font-bold text-primary mr-1">ALT :</span>
               {currentImage.alt}
@@ -204,7 +204,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
             }}
             style={{ width: 48, height: 48 }}
             iconSize="xl"
-            className="absolute right-4 z-raised rounded-full bg-white/10 text-white backdrop-blur-md hover:scale-105 hover:bg-white/20 hover:text-white"
+            className="absolute right-4 z-raised rounded-full bg-paper/10 text-on-media backdrop-blur-md hover:scale-105 hover:bg-paper/20 hover:text-on-media"
             title={t`Image suivante (Flèche droite)`}
           >
             <ChevronRight />
@@ -226,7 +226,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
                 aria-pressed={idx === currentIndex}
                 onClick={() => setCurrentIndex(idx)}
                 className={`relative h-2 rounded-full p-0 before:absolute before:-inset-2 before:content-[''] ${
-                  idx === currentIndex ? 'w-6 bg-primary' : 'w-2 bg-white/30 hover:bg-white/50'
+                  idx === currentIndex ? 'w-6 bg-primary' : 'w-2 bg-paper/30 hover:bg-white/50'
                 }`}
                 title={t`Aller à l'image ${idx + 1}`}
               />

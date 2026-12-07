@@ -115,7 +115,7 @@ export function LeadStoryBlock({
                   priority
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-scrim/60 to-transparent pointer-events-none" />
 
                 {/* Badge éditorial supérieur */}
                 <div className="absolute top-4 left-4 z-raised flex items-center gap-2">
@@ -159,8 +159,8 @@ export function LeadStoryBlock({
                 </div>
 
                 {/* Titre & extrait superposés sur grands écrans */}
-                <div className="absolute bottom-0 inset-x-0 p-6 md:p-10 text-white z-raised">
-                  <div className="flex items-center gap-4 text-xs md:text-sm text-white/80 mb-3 font-medium">
+                <div className="absolute bottom-0 inset-x-0 p-6 md:p-10 text-on-media z-raised">
+                  <div className="flex items-center gap-4 text-xs md:text-sm text-on-media/80 mb-3 font-medium">
                     {showDate && (
                       <span className="flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5" />
@@ -192,7 +192,7 @@ export function LeadStoryBlock({
                   </h2>
 
                   {showExcerpt && displayArticle.excerpt && (
-                    <p className="mt-3 text-sm md:text-base text-white/85 line-clamp-2 max-w-3xl leading-relaxed">
+                    <p className="mt-3 text-sm md:text-base text-on-media/85 line-clamp-2 max-w-3xl leading-relaxed">
                       {displayArticle.excerpt}
                     </p>
                   )}

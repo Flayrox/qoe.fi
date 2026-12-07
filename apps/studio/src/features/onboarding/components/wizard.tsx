@@ -81,9 +81,9 @@ function MockDashboard() {
   return (
     <div className="absolute inset-0 w-full h-full bg-[#FCFBF9] flex overflow-hidden select-none pointer-events-none opacity-[0.22] dark:opacity-[0.1]">
       {/* Sidebar Mock */}
-      <div className="w-64 border-r border-border/60 bg-white flex flex-col p-6 gap-6 shrink-0">
+      <div className="w-64 border-r border-border/60 bg-paper flex flex-col p-6 gap-6 shrink-0">
         <div className="flex items-center gap-2 mb-2">
-          <div className="w-6 h-6 rounded bg-[#EE4B2B] flex items-center justify-center text-white font-serif font-black text-xs">
+          <div className="w-6 h-6 rounded bg-[#EE4B2B] flex items-center justify-center text-on-media font-serif font-black text-xs">
             q
           </div>
           <span className="font-sans text-sm font-semibold tracking-tight text-foreground">
@@ -121,7 +121,7 @@ function MockDashboard() {
       {/* Main Content Mock */}
       <div className="flex-1 flex flex-col">
         {/* Header Mock */}
-        <div className="h-16 border-b border-border/50 bg-white px-8 flex items-center justify-between">
+        <div className="h-16 border-b border-border/50 bg-paper px-8 flex items-center justify-between">
           <div className="text-xs text-muted-foreground font-medium">
             {t`Plateforme / Vue d'ensemble`}
           </div>
@@ -146,7 +146,7 @@ function MockDashboard() {
             ].map((card, i) => (
               <div
                 key={i}
-                className="p-6 bg-white border border-border/60 rounded-xl flex flex-col gap-2"
+                className="p-6 bg-paper border border-border/60 rounded-xl flex flex-col gap-2"
               >
                 <span className="text-xs text-muted-foreground font-medium">{card.label}</span>
                 <span className="text-2xl font-bold text-foreground">{card.value}</span>
@@ -159,7 +159,7 @@ function MockDashboard() {
 
           {/* Chart & Activity Mock */}
           <div className="grid grid-cols-3 gap-6 flex-1 min-h-0">
-            <div className="col-span-2 p-6 bg-white border border-border/60 rounded-xl flex flex-col gap-4">
+            <div className="col-span-2 p-6 bg-paper border border-border/60 rounded-xl flex flex-col gap-4">
               <div className="h-4 w-28 bg-muted rounded" />
               <div className="flex-1 w-full bg-muted rounded-lg border border-border flex items-end p-4 gap-3">
                 {/* Simulated Chart Bars */}
@@ -173,7 +173,7 @@ function MockDashboard() {
               </div>
             </div>
 
-            <div className="p-6 bg-white border border-border/60 rounded-xl flex flex-col gap-4">
+            <div className="p-6 bg-paper border border-border/60 rounded-xl flex flex-col gap-4">
               <div className="h-4 w-28 bg-muted rounded" />
               <div className="flex flex-col gap-3">
                 {[1, 2, 3].map((_, i) => (
@@ -411,7 +411,7 @@ export function OnboardingWizard({
                     variant="solid"
                     onClick={handleLaunch}
                     disabled={!name.trim()}
-                    className="gap-1.5 items-center rounded-full bg-[#EE4B2B] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-md shadow-red-500/10 hover:bg-[#d63d20] leading-[16px] justify-normal"
+                    className="gap-1.5 items-center rounded-full bg-[#EE4B2B] px-6 py-3 text-xs font-bold uppercase tracking-wider text-on-media shadow-md shadow-red-500/10 hover:bg-[#d63d20] leading-[16px] justify-normal"
                   >
                     {t`Lancer mon espace`} <ArrowRight size={14} className="ml-1.5" />
                   </Button>
@@ -428,8 +428,8 @@ export function OnboardingWizard({
             inactiveContent={
               <div className="w-full h-full flex flex-col items-start justify-between p-2">
                 {/* Subtle top indicator */}
-                <div className="flex items-center gap-1.5 opacity-90 text-white/70 mb-4 px-2 pt-1 select-none">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white/40 animate-pulse" />
+                <div className="flex items-center gap-1.5 opacity-90 text-on-media/70 mb-4 px-2 pt-1 select-none">
+                  <span className="w-1.5 h-1.5 rounded-full bg-paper/40 animate-pulse" />
                   <span className="text-[9px] uppercase font-bold tracking-[0.15em]">
                     {t`Aperçu en temps réel`}
                   </span>
@@ -441,7 +441,7 @@ export function OnboardingWizard({
                     initial={{ opacity: 0, scale: 0.95, y: 15 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                    className="w-full h-full max-w-sm bg-white rounded-[28px] overflow-hidden flex flex-col shadow-xl border border-white/10 transition-colors duration-300"
+                    className="w-full h-full max-w-sm bg-paper rounded-[28px] overflow-hidden flex flex-col shadow-xl border border-on-media/10 transition-colors duration-300"
                     style={{
                       backgroundColor: previewStyle.bg,
                       color: previewStyle.text,
@@ -477,7 +477,7 @@ export function OnboardingWizard({
                       </h1>
                       <div className="flex items-center gap-3 mt-4">
                         <div
-                          className="px-4 py-1.5 rounded text-white font-bold text-[8.5px] uppercase tracking-wider shadow-sm transition-all"
+                          className="px-4 py-1.5 rounded text-on-media font-bold text-[8.5px] uppercase tracking-wider shadow-sm transition-all"
                           style={{ backgroundColor: previewStyle.accent }}
                         >
                           {t`S'abonner`}

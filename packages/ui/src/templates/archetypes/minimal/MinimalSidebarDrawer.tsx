@@ -130,7 +130,7 @@ export function MinimalSidebarDrawer({
                 />
               ) : (
                 <div
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white shadow-2xs shrink-0"
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-on-media shadow-2xs shrink-0"
                   style={{ backgroundColor: indicatorColor }}
                 >
                   {displayName.charAt(0).toUpperCase()}
@@ -263,7 +263,7 @@ export function MinimalSidebarDrawer({
                 href={supportLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white shadow-2xs transition-transform active:scale-98"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-on-media shadow-2xs transition-transform active:scale-98"
                 style={{ backgroundColor: indicatorColor }}
               >
                 <span>Soutenir la publication</span>

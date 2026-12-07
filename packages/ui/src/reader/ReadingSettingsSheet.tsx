@@ -282,7 +282,7 @@ export function ReadingSettingsSheet({
                     >
                       <span className={cn('size-6 rounded-full border shadow-2xs', p.swatch)} />
                       {locked && (
-                        <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/25 text-white">
+                        <span className="absolute inset-0 flex items-center justify-center rounded-full bg-scrim/25 text-on-media">
                           <Lock className="size-2.5" strokeWidth={2.5} />
                         </span>
                       )}

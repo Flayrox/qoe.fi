@@ -221,7 +221,7 @@ export function InvertedCurveBanner({
                   tooltip={false}
                   size="xs"
                   onClick={handleDismiss}
-                  className="ml-1 shrink-0 rounded-full text-white/50 hover:bg-white/10 hover:text-white"
+                  className="ml-1 shrink-0 rounded-full text-on-media/50 hover:bg-paper/10 hover:text-on-media"
                 >
                   <X className="size-3.5" />
                 </IconButton>

@@ -708,10 +708,10 @@ export function OnboardingFlow({
         </div>
 
         {/* Right Side: Editorial Branding & Values */}
-        <div className="hidden md:flex flex-1 md:basis-[40%] bg-[#EE4B2B] text-white p-8 rounded-[26px] flex-col justify-between overflow-hidden">
+        <div className="hidden md:flex flex-1 md:basis-[40%] bg-[#EE4B2B] text-on-media p-8 rounded-[26px] flex-col justify-between overflow-hidden">
           <Logo className="h-8 w-auto opacity-95" fillColor="#FFFFFF" />
 
-          <div className="mt-auto relative w-full text-white">
+          <div className="mt-auto relative w-full text-on-media">
             <AnimatePresence mode="wait">
               <motion.div
                 key={step}
@@ -721,19 +721,19 @@ export function OnboardingFlow({
                 transition={{ duration: 0.3 }}
                 className="flex flex-col justify-end"
               >
-                <p className="text-white/60 type-size-micro uppercase tracking-[0.2em] font-sans font-semibold mb-2">
+                <p className="text-on-media/60 type-size-micro uppercase tracking-[0.2em] font-sans font-semibold mb-2">
                   {step === 1 && t`SANCTUAIRE DE LECTURE`}
                   {step === 2 && t`INTELLIGENCE ALGORITHMIQUE SOUVERAINE`}
                   {step === 3 && t`DÉSINTOXICATION NUMÉRIQUE`}
                   {step === 4 && t`COMMUNAUTÉ OUVERTE`}
                 </p>
-                <h3 className="text-white text-2xl font-bold tracking-tight leading-tight mb-3">
+                <h3 className="text-on-media text-2xl font-bold tracking-tight leading-tight mb-3">
                   {step === 1 && t`Le temps long, réinventé.`}
                   {step === 2 && t`Des écrits qui résonnent.`}
                   {step === 3 && t`Reprenez le contrôle.`}
                   {step === 4 && t`Bienvenue chez vous.`}
                 </h3>
-                <p className="text-white/80 text-xs leading-relaxed">
+                <p className="text-on-media/80 text-xs leading-relaxed">
                   {step === 1 &&
                     t`Votre sélection calibre l'embedding sémantique de votre sanctuaire sans publicité ni profilage commercial.`}
                   {step === 2 &&

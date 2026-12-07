@@ -56,7 +56,7 @@ export const CTA = ({ config }: CTAProps) => {
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          className="type-size-micro tracking-[0.3em] text-white/60 uppercase font-semibold mb-8"
+          className="type-size-micro tracking-[0.3em] text-on-media/60 uppercase font-semibold mb-8"
         >
           {eyebrow}
         </motion.p>
@@ -67,7 +67,7 @@ export const CTA = ({ config }: CTAProps) => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="text-4xl md:text-6xl font-bold text-white tracking-tight leading-tight mb-6"
+          className="text-4xl md:text-6xl font-bold text-on-media tracking-tight leading-tight mb-6"
         >
           {headline}
         </motion.h2>
@@ -78,7 +78,7 @@ export const CTA = ({ config }: CTAProps) => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-          className="text-white/70 text-base md:text-lg leading-relaxed mb-12 max-w-xl mx-auto"
+          className="text-on-media/70 text-base md:text-lg leading-relaxed mb-12 max-w-xl mx-auto"
         >
           {subline}
         </motion.p>
@@ -93,14 +93,14 @@ export const CTA = ({ config }: CTAProps) => {
         >
           <Link
             href={`${URLS.APP}/home`}
-            className="inline-flex items-center gap-2 bg-white text-[#EE4B2B] font-semibold px-7 py-3.5 rounded-xl hover:bg-muted transition-colors shadow-lg text-sm"
+            className="inline-flex items-center gap-2 bg-paper text-[#EE4B2B] font-semibold px-7 py-3.5 rounded-xl hover:bg-muted transition-colors shadow-lg text-sm"
           >
             {btnPrimary}
             <ArrowUpRight className="w-4 h-4" />
           </Link>
           <Link
             href={`${URLS.APP}/home`}
-            className="inline-flex items-center gap-2 text-white/80 hover:text-white font-medium px-7 py-3.5 rounded-xl border border-white/20 hover:border-white/40 transition-all text-sm"
+            className="inline-flex items-center gap-2 text-on-media/80 hover:text-on-media font-medium px-7 py-3.5 rounded-xl border border-on-media/20 hover:border-on-media/40 transition-all text-sm"
           >
             {btnSecondary}
           </Link>
@@ -112,7 +112,7 @@ export const CTA = ({ config }: CTAProps) => {
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
           transition={{ delay: 0.4 }}
-          className="mt-10 type-size-xs text-white/40"
+          className="mt-10 type-size-xs text-on-media/40"
         >
           {socialProof}
         </motion.p>

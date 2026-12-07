@@ -604,7 +604,7 @@ export function Sidebar({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsMobileOpen(false)}
-            className="fixed inset-0 z-overlay bg-black/60 backdrop-blur-xs md:hidden"
+            className="fixed inset-0 z-overlay bg-scrim/60 backdrop-blur-xs md:hidden"
             aria-hidden="true"
           />
         )}

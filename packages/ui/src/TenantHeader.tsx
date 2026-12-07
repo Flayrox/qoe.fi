@@ -191,7 +191,7 @@ export function TenantHeader({
 
             <a
               href="#subscribe"
-              className={`hidden sm:inline-flex items-center px-4 py-2 text-sm font-semibold text-white transition-all whitespace-nowrap ${isBrutalist ? 'border-2 border-foreground shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] uppercase tracking-wider hover:translate-y-px hover:shadow-none' : 'rounded-full hover:opacity-90 active:scale-95'}`}
+              className={`hidden sm:inline-flex items-center px-4 py-2 text-sm font-semibold text-on-media transition-all whitespace-nowrap ${isBrutalist ? 'border-2 border-foreground shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] uppercase tracking-wider hover:translate-y-px hover:shadow-none' : 'rounded-full hover:opacity-90 active:scale-95'}`}
               style={{ backgroundColor: 'var(--tenant-accent)' }}
             >
               {t`S'abonner`}
@@ -225,7 +225,7 @@ export function TenantHeader({
               <Link
                 href={supportLink}
                 target={supportUrl && !stripeAccountId ? '_blank' : '_self'}
-                className={`px-4 py-2 text-sm font-semibold text-white transition-all whitespace-nowrap ${isBrutalist ? 'border-2 border-foreground shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] uppercase tracking-wider hover:translate-y-px hover:shadow-none' : 'rounded-full hover:opacity-90 active:scale-95'}`}
+                className={`px-4 py-2 text-sm font-semibold text-on-media transition-all whitespace-nowrap ${isBrutalist ? 'border-2 border-foreground shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] uppercase tracking-wider hover:translate-y-px hover:shadow-none' : 'rounded-full hover:opacity-90 active:scale-95'}`}
                 style={{ backgroundColor: 'var(--tenant-accent)' }}
               >
                 {t`Nous soutenir`}
@@ -296,7 +296,7 @@ export function TenantHeader({
             <a
               href="#subscribe"
               onClick={() => setMobileOpen(false)}
-              className="mt-2 inline-flex items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold text-white"
+              className="mt-2 inline-flex items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold text-on-media"
               style={{ backgroundColor: 'var(--tenant-accent)' }}
             >
               {t`S'abonner`}

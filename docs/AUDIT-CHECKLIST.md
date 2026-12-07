@@ -62,7 +62,7 @@ le 2026-11-23 ; R49 → L40.
   `TEST_DATABASE_URL` (`*_test` uniquement) en CI. Aucun skip : base absente = échec actionnable ;
 - UI : **166** contrôles `size="auto"` hors échelle, chacun nommé par motif (F902, arbitrage du 2026-12-06) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 hors échelle, 34 champs, 12 zones de texte ;
 - UI — hors mètre historique (2026-12-07) : sept compteurs ajoutés au ratchet (`autoWithoutSpacing` 166,
-  `importantUtilities` 822, `arbitraryTextSizes` 251 (après F903), `paletteClasses` 292, `hardcodedZIndex` 63 (après F904),
+  `importantUtilities` 822, `arbitraryTextSizes` 251 (après F903), `paletteClasses` 70 (après F905), `hardcodedZIndex` 63 (après F904),
   `clickableDivs` 33, `manualScrollLock` 9) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
   **et** `packages/ui` hors primitives, commentaires retirés.
 - `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
@@ -10711,6 +10711,42 @@ turbo typecheck (hors mobile/brand) → 23/23
 **Non vérifié.** Aucun écran (pas de référence visuelle core/admin). `@qoe/brand#typecheck`
 échoue sur `react-native` sans déclarations : zone native en pause, défaut préexistant (cache
 invalidé, pas une régression de ce lot).
+
+## F905 — surfaces média : tokens dédiés (2026-12-07)
+
+**Constat.** 292 classes de palette brute : `text-white` 116, `bg-white` 78, `bg-black` 38,
+`border-white` 31, gradients noir 8, `from-white` 2. Le thème n'avait aucun token pour « sur
+média » : un lightbox doit rester blanc sur noir quel que soit le thème, donc `text-white`
+semblait légitime — mais il contournait le contrat et empêchait tout ratchet.
+
+**Décision.** Trois tokens constants (couche 2), indépendants du thème : `--on-media: #ffffff`,
+`--paper: #ffffff`, `--scrim: #000000`, exposés via `--color-*` → `text-on-media`, `bg-paper`,
+`bg-scrim`, `border-on-media`, `from-scrim`… L'opacité reste au site (`bg-scrim/90`), donc le
+rendu ne bouge pas.
+
+**Ce qui est migré.** **222 occurrences** sur **38 fichiers** (hors Stage) :
+`text-white` → `text-on-media` (101), `bg-white` → `bg-paper` (56), `bg-black` → `bg-scrim` (31),
+`border-white` → `border-on-media` (23), `from-black` → `from-scrim` (6), `from-white` →
+`from-paper` (2), `to-black`/`via-black`/`border-black` (3). `paletteClasses` **292 → 70**
+(`text-black` 15, couleurs d'état 5, occurrences Stage).
+
+**Preuves exécutées le 2026-12-07.**
+
+```
+compilation Tailwind → .text-on-media{color:var(--on-media)} · .bg-scrim{background-color:var(--scrim)}
+                       .bg-paper · .border-on-media · .from-scrim ; tokens #ffffff/#000000
+pnpm ui:audit                → 0 dépassement (paletteClasses 70)
+pnpm --filter @qoe/theme test → vert
+pnpm --filter @qoe/ui test   → 747/747
+pnpm test:scripts            → 81/81
+pnpm ui:catalog --check      → à jour
+eslint (38 fichiers)         → 0
+turbo typecheck (hors mobile/brand) → 23/23
+```
+
+**Non vérifié.** Aucun écran (pas de référence visuelle core/admin). Un `text-white` posé sur
+un fond de marque garde sa valeur mais porte un nom de média : un passage ultérieur pourra le
+renommer `primary-foreground` si le fond est un accent du thème.
 
 ## Annexe — plan de vérification `verify:ci`
 

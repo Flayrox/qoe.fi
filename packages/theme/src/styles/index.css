@@ -124,6 +124,11 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
 
+  /* Surfaces média : valeurs constantes, indépendantes du thème. */
+  --color-on-media: var(--on-media);
+  --color-paper: var(--paper);
+  --color-scrim: var(--scrim);
+
   /* Couches : Tailwind v4 lit l'espace `--z-index-*` pour produire
      `z-<nom>` (`z-modal`, `z-toast`…). Les valeurs viennent de tokens.css,
      jamais recopiées ici. Le nom reste sémantique : un écran ne décide plus

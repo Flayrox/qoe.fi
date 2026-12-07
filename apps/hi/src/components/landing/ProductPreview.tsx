@@ -33,7 +33,7 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
   };
 
   return (
-    <section className="py-32 px-6 bg-black overflow-hidden">
+    <section className="py-32 px-6 bg-scrim overflow-hidden">
       <div className="max-w-6xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           {/* Left Side: Controls */}
@@ -42,26 +42,26 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
               <motion.span
                 initial={{ opacity: 0 }}
                 whileInView={{ opacity: 1 }}
-                className="font-mono type-size-micro tracking-[0.4em] text-white/40 uppercase font-semibold mb-6 block"
+                className="font-mono type-size-micro tracking-[0.4em] text-on-media/40 uppercase font-semibold mb-6 block"
               >
                 {t`L'expérience sensorielle`}
               </motion.span>
               <motion.h2
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                className="font-classical text-4xl md:text-6xl text-white font-medium tracking-tight mb-8"
+                className="font-classical text-4xl md:text-6xl text-on-media font-medium tracking-tight mb-8"
               >
                 {t`Un confort de lecture absolu.`}
               </motion.h2>
-              <p className="font-sans text-white/40 text-lg leading-relaxed">
+              <p className="font-sans text-on-media/40 text-lg leading-relaxed">
                 {t`Testez en direct notre interface adaptative. Ajustez la typographie et l'ambiance pour créer votre propre espace de réflexion.`}
               </p>
             </div>
 
             {/* Accessibility Controls */}
-            <div className="space-y-8 p-8 rounded-[2rem] bg-foreground/40 backdrop-blur-2xl border border-white/5">
+            <div className="space-y-8 p-8 rounded-[2rem] bg-foreground/40 backdrop-blur-2xl border border-on-media/5">
               <div className="space-y-4">
-                <label className="flex items-center gap-2 type-size-micro font-mono text-white/40 uppercase tracking-widest">
+                <label className="flex items-center gap-2 type-size-micro font-mono text-on-media/40 uppercase tracking-widest">
                   <Type className="w-3 h-3" /> {t`Taille du texte`}
                 </label>
                 <div className="flex gap-2">
@@ -73,7 +73,7 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                       className={`gap-1.5 flex-1 rounded-xl border py-3 text-sm ${
                         fontSize === size
                           ? 'bg-white text-black border-white'
-                          : 'bg-white/5 text-white/40 border-white/10 hover:border-white/20'
+                          : 'bg-white/5 text-on-media/40 border-on-media/10 hover:border-white/20'
                       } leading-[20px] justify-normal inline-block px-0 `}
                     >
                       {size === 'text-base' ? 'A' : size === 'text-lg' ? 'A+' : 'A++'}
@@ -83,7 +83,7 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
               </div>
 
               <div className="space-y-4">
-                <label className="flex items-center gap-2 type-size-micro font-mono text-white/40 uppercase tracking-widest">
+                <label className="flex items-center gap-2 type-size-micro font-mono text-on-media/40 uppercase tracking-widest">
                   <Eye className="w-3 h-3" /> {t`Mode d'affichage`}
                 </label>
                 <div className="grid grid-cols-1 gap-3">
@@ -93,11 +93,11 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                     className={`items-center justify-start gap-4 rounded-xl border p-4 hover:bg-transparent ${
                       readingMode === 'classic'
                         ? 'bg-white/10 border-white/40'
-                        : 'bg-white/5 border-white/10 hover:border-white/20'
+                        : 'bg-white/5 border-on-media/10 hover:border-white/20'
                     } justify-normal `}
                   >
                     <div className="w-6 h-6 rounded-full bg-[#fcfbf9] border border-border" />
-                    <span className="text-white text-sm font-medium">
+                    <span className="text-on-media text-sm font-medium">
                       {t`Sanctuaire Elfique (Clair)`}
                     </span>
                   </Button>
@@ -107,11 +107,11 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                     className={`items-center justify-start gap-4 rounded-xl border p-4 hover:bg-transparent ${
                       readingMode === 'sepia'
                         ? 'bg-[#f4ecd8]/10 border-[#d3c1a5]/40'
-                        : 'bg-white/5 border-white/10 hover:border-white/20'
+                        : 'bg-white/5 border-on-media/10 hover:border-white/20'
                     } justify-normal `}
                   >
                     <div className="w-6 h-6 rounded-full bg-[#f4ecd8] border border-[#d3c1a5]" />
-                    <span className="text-white text-sm font-medium">{t`Sépia (Reposant)`}</span>
+                    <span className="text-on-media text-sm font-medium">{t`Sépia (Reposant)`}</span>
                   </Button>
                   <Button
                     size="auto"
@@ -119,11 +119,11 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                     className={`items-center justify-start gap-4 rounded-xl border p-4 hover:bg-transparent ${
                       readingMode === 'dyslexia'
                         ? 'bg-white/10 border-white/40'
-                        : 'bg-white/5 border-white/10 hover:border-white/20'
+                        : 'bg-white/5 border-on-media/10 hover:border-white/20'
                     } justify-normal `}
                   >
-                    <Accessibility className="w-6! h-6! text-white" />
-                    <span className="text-white text-sm font-medium">{t`Dyslexia Friendly`}</span>
+                    <Accessibility className="w-6! h-6! text-on-media" />
+                    <span className="text-on-media text-sm font-medium">{t`Dyslexia Friendly`}</span>
                   </Button>
                 </div>
               </div>

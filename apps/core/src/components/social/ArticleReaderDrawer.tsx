@@ -240,7 +240,7 @@ function ArticleReaderDrawerContent({
                 )}
               >
                 <div
-                  className="h-full bg-foreground dark:bg-white transition-all duration-100 ease-out"
+                  className="h-full bg-foreground dark:bg-paper transition-all duration-100 ease-out"
                   style={{ width: `${scrollProgress}%` }}
                 />
               </div>
@@ -250,7 +250,7 @@ function ArticleReaderDrawerContent({
             <div
               ref={scrollRef}
               onScroll={handleScroll}
-              className="relative flex-1 overflow-y-auto overflow-x-hidden pt-16 sm:pt-20 pb-16 px-4 sm:px-6 scroll-smooth bg-white dark:bg-black"
+              className="relative flex-1 overflow-y-auto overflow-x-hidden pt-16 sm:pt-20 pb-16 px-4 sm:px-6 scroll-smooth bg-paper dark:bg-scrim"
             >
               <div className="max-w-6xl mx-auto">
                 <ArticleAnnotatorView

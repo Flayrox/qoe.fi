@@ -100,7 +100,7 @@ export function HeroBlock({
           <div className="absolute inset-0 w-full h-full -z-raised overflow-hidden">
             {showOverlay && (
               <div
-                className="absolute inset-0 z-raised bg-black/50 pointer-events-none"
+                className="absolute inset-0 z-raised bg-scrim/50 pointer-events-none"
                 style={{ opacity: overlayOpacity / 100 }}
               />
             )}
