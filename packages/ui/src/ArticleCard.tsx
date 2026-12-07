@@ -729,9 +729,6 @@ export function ArticleCard({
       )}
     >
       {/* 1. COVER IMAGE AVEC CAPSULE AUTEUR FLOTTANTE */}
-      {/* La couverture n'est plus une cible : le lien du titre étire son
-          `::after` sur toute la carte, donc un seul arrêt de tabulation mène
-          à l'article et les contrôles internes restent au-dessus. */}
       <div
         data-article-cover
         className={cn(
@@ -739,6 +736,18 @@ export function ArticleCard({
           isCompact ? 'h-[152px]' : featured ? 'h-[250px]' : 'h-[205px]'
         )}
       >
+        {/* Cible souris de la couverture : un vrai lien, transparent, sous la
+            capsule (z-raised). Il double le lien du titre — même destination,
+            même geste — mais reste hors tabulation et hors arbre
+            d'accessibilité : la carte n'a qu'un lien, celui du titre. */}
+        <a
+          href={url}
+          data-article-cover-link
+          aria-hidden="true"
+          tabIndex={-1}
+          onClick={openArticle}
+          className="absolute inset-0 z-0 block rounded-[17px] cursor-pointer"
+        />
         <div className="absolute inset-0 overflow-hidden rounded-[17px]">
           {coverImage ? (
             <SafeImage
@@ -887,9 +896,6 @@ export function ArticleCard({
         }}
         className={cn(
           'block px-1.5 pb-1 pt-3 cursor-pointer group/title rounded-[14px]',
-          // Étend la zone cliquable à la carte entière (couverture comprise)
-          // sans imbriquer les boutons de la capsule dans le lien.
-          'after:absolute after:inset-0 after:content-[""]',
           FOCUS_RING
         )}
       >

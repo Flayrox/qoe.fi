@@ -54,40 +54,52 @@ describe('ArticleCard — un seul lien pour la carte', () => {
     vi.clearAllMocks();
   });
 
-  it('expose un unique lien tabbable, étiré sur la carte', () => {
+  it('expose un unique lien tabbable, avec l’anneau de focus', () => {
     renderCard();
 
     const links = screen.getAllByRole('link');
     expect(links).toHaveLength(1);
+    expect(links[0].tagName).toBe('A');
     expect(links[0].getAttribute('href')).toBe('https://qoe.fi/alice/a/mon-article');
-    // La zone cliquable couvre la carte (couverture comprise) sans imbriquer
-    // les boutons de la capsule dans le lien.
-    expect(links[0].className).toContain('after:absolute');
-    expect(links[0].className).toContain('after:inset-0');
     expect(links[0].className).toContain('focus-visible:ring-2');
   });
 
-  it('n’a plus de cible cliquable sur la couverture', () => {
-    const { container } = renderCard();
-    const cover = container.querySelector('[data-article-cover]');
-    expect(cover).not.toBeNull();
-    expect(cover?.getAttribute('onclick')).toBeNull();
-  });
-
-  it('ouvre l’article à Entrée comme au clic', () => {
+  it('un clic sur la couverture navigue exactement une fois', () => {
     const onOpenArticle = vi.fn();
-    renderCard({ onOpenArticle });
+    const { container } = renderCard({ onOpenArticle });
 
-    const link = screen.getByRole('link');
-    fireEvent.keyDown(link, { key: 'Enter' });
+    // En navigateur, le clic sur la couverture tombe sur ce lien transparent
+    // qui la recouvre ; en jsdom, on clique donc directement la cible réelle.
+    const coverLink = container.querySelector('[data-article-cover-link]');
+    expect(coverLink).not.toBeNull();
+    expect(coverLink?.getAttribute('tabindex')).toBe('-1');
+
+    fireEvent.click(coverLink as Element);
+
     expect(onOpenArticle).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(link);
-    expect(onOpenArticle).toHaveBeenCalledTimes(2);
     expect(onOpenArticle.mock.calls[0][0]).toMatchObject({ id: article.id });
   });
 
-  it('laisse le bouton interne agir sans ouvrir l’article', async () => {
+  it('Entrée sur le lien de la carte navigue exactement une fois', () => {
+    const onOpenArticle = vi.fn();
+    renderCard({ onOpenArticle });
+
+    fireEvent.keyDown(screen.getByRole('link'), { key: 'Enter' });
+
+    expect(onOpenArticle).toHaveBeenCalledTimes(1);
+    expect(onOpenArticle.mock.calls[0][0]).toMatchObject({ id: article.id });
+  });
+
+  it('un clic sur le lien de la carte navigue exactement une fois', () => {
+    const onOpenArticle = vi.fn();
+    renderCard({ onOpenArticle });
+
+    fireEvent.click(screen.getByRole('link'));
+
+    expect(onOpenArticle).toHaveBeenCalledTimes(1);
+  });
+
+  it('laisse le bouton interne agir sans naviguer', async () => {
     const onOpenArticle = vi.fn();
     const handleBookmarkToggle = vi.fn(async () => {});
     renderCard({ onOpenArticle, handleBookmarkToggle });
@@ -98,13 +110,33 @@ describe('ArticleCard — un seul lien pour la carte', () => {
     expect(onOpenArticle).not.toHaveBeenCalled();
   });
 
-  it('sort le raccourci « nouvel onglet » du flux de tabulation', () => {
+  it('laisse le bouton interne du panneau auteur agir sans naviguer', async () => {
+    const onOpenArticle = vi.fn();
+    const handleFollowToggle = vi.fn(async () => {});
+    renderCard({
+      onOpenArticle,
+      handleFollowToggle,
+      dbUser: { id: 'viewer-1', name: 'Lecteur' },
+    });
+
+    const follow = screen.getByRole('button', { name: /Suivre/ });
+    fireEvent.click(follow);
+
+    await waitFor(() => expect(handleFollowToggle).toHaveBeenCalledTimes(1));
+    expect(onOpenArticle).not.toHaveBeenCalled();
+  });
+
+  it('sort les deux raccourcis souris du flux de tabulation', () => {
     const { container } = renderCard();
     const anchors = container.querySelectorAll('a');
-    expect(anchors).toHaveLength(2);
+    expect(anchors).toHaveLength(3);
 
-    const shortcut = anchors[1];
-    expect(shortcut.getAttribute('aria-hidden')).toBe('true');
-    expect(shortcut.getAttribute('tabindex')).toBe('-1');
+    const shortcuts = Array.from(anchors).filter(
+      (anchor) => anchor.getAttribute('aria-hidden') === 'true'
+    );
+    expect(shortcuts).toHaveLength(2);
+    for (const shortcut of shortcuts) {
+      expect(shortcut.getAttribute('tabindex')).toBe('-1');
+    }
   });
 });
