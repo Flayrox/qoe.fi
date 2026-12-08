@@ -8,49 +8,12 @@ import {
   TYPE_A,
   TYPE_AAAA,
   answerQuery,
+  encodeQuery,
   inZone,
   isQuery,
   readQuestion,
+  readResponse,
 } from './dev-dns.mjs';
-
-/** Construit une requête DNS minimale (une question, RD activé). */
-function encodeQuery(name, type = TYPE_A, id = 0x1234) {
-  const header = Buffer.alloc(12);
-  header.writeUInt16BE(id, 0);
-  header.writeUInt16BE(0x0100, 2); // RD
-  header.writeUInt16BE(1, 4); // QDCOUNT
-
-  const labels = name.split('.').filter(Boolean);
-  const parts = labels.map((label) => {
-    const bytes = Buffer.from(label, 'ascii');
-    return Buffer.concat([Buffer.from([bytes.length]), bytes]);
-  });
-
-  const tail = Buffer.alloc(5);
-  tail.writeUInt8(0, 0); // fin du QNAME
-  tail.writeUInt16BE(type, 1);
-  tail.writeUInt16BE(1, 3); // classe IN
-
-  return Buffer.concat([header, ...parts, tail]);
-}
-
-function readAnswers(response) {
-  const ancount = response.readUInt16BE(6);
-  const answers = [];
-  let offset = 12;
-  // Sauter la question.
-  while (response[offset] !== 0) offset += response[offset] + 1;
-  offset += 5;
-  for (let index = 0; index < ancount; index += 1) {
-    const type = response.readUInt16BE(offset + 2);
-    const ttl = response.readUInt32BE(offset + 6);
-    const length = response.readUInt16BE(offset + 10);
-    const data = response.subarray(offset + 12, offset + 12 + length);
-    answers.push({ type, ttl, data });
-    offset += 12 + length;
-  }
-  return answers;
-}
 
 describe('inZone', () => {
   it('accepte l’apex, les sous-domaines, la casse et le point final', () => {
@@ -80,12 +43,18 @@ describe('inZone', () => {
   });
 });
 
-describe('readQuestion', () => {
-  it('lit le nom, le type et la classe', () => {
+describe('encodeQuery / readQuestion', () => {
+  it('lit le nom, le type et la classe de sa propre requête', () => {
     const question = readQuestion(encodeQuery('jean.qoe.test', TYPE_A));
     assert.equal(question.name, 'jean.qoe.test');
     assert.equal(question.type, TYPE_A);
     assert.equal(question.class, 1);
+  });
+
+  it('normalise le point final et le type demandé', () => {
+    const question = readQuestion(encodeQuery('jean.qoe.test.', TYPE_AAAA));
+    assert.equal(question.name, 'jean.qoe.test');
+    assert.equal(question.type, TYPE_AAAA);
   });
 
   it('renvoie null sur un paquet tronqué ou compressé', () => {
@@ -106,39 +75,38 @@ describe('readQuestion', () => {
 
 describe('answerQuery', () => {
   it('résout un sous-domaine arbitraire vers 127.0.0.1', () => {
-    const response = answerQuery(encodeQuery('jean.qoe.test'));
+    const response = answerQuery(encodeQuery('jean.qoe.test', TYPE_A, 0x1234));
     assert.ok(response);
     assert.equal(response.readUInt16BE(0), 0x1234, 'ID recopié');
     assert.equal(response.readUInt16BE(2) & 0x8000, 0x8000, 'bit QR');
     assert.equal(response.readUInt16BE(2) & 0x000f, RCODE.NOERROR);
     assert.equal(response.readUInt16BE(4), 1, 'question recopiée');
-    const [answer] = readAnswers(response);
-    assert.equal(answer.type, TYPE_A);
-    assert.equal(answer.data.join('.'), DEFAULT_ANSWER);
-    assert.equal(answer.ttl, 1);
+
+    const parsed = readResponse(response);
+    assert.equal(parsed.rcode, RCODE.NOERROR);
+    assert.deepEqual(parsed.answers, [{ type: TYPE_A, address: DEFAULT_ANSWER }]);
   });
 
   it('résout aussi l’apex et un sous-domaine à plusieurs niveaux', () => {
     for (const name of ['qoe.test', 'a.b.qoe.test', '5kmdumatin5033.qoe.test']) {
-      const [answer] = readAnswers(answerQuery(encodeQuery(name)));
-      assert.equal(answer?.data.join('.'), DEFAULT_ANSWER, name);
+      const parsed = readResponse(answerQuery(encodeQuery(name)));
+      assert.equal(parsed.answers[0]?.address, DEFAULT_ANSWER, name);
     }
   });
 
   it('ne résout que la zone configurée', () => {
-    const foreign = answerQuery(encodeQuery('example.com'));
-    assert.equal(foreign.readUInt16BE(2) & 0x000f, RCODE.NXDOMAIN);
-    assert.equal(foreign.readUInt16BE(6), 0, 'aucune réponse');
+    const foreign = readResponse(answerQuery(encodeQuery('example.com')));
+    assert.equal(foreign.rcode, RCODE.NXDOMAIN);
+    assert.deepEqual(foreign.answers, []);
 
-    const custom = answerQuery(encodeQuery('jean.lvh.me'), { zone: 'lvh.me' });
-    const [answer] = readAnswers(custom);
-    assert.equal(answer.data.join('.'), DEFAULT_ANSWER);
+    const custom = readResponse(answerQuery(encodeQuery('jean.lvh.me'), { zone: 'lvh.me' }));
+    assert.equal(custom.answers[0].address, DEFAULT_ANSWER);
   });
 
   it('répond NODATA (NOERROR, zéro réponse) en AAAA pour ne pas retarder le client', () => {
-    const response = answerQuery(encodeQuery('jean.qoe.test', TYPE_AAAA));
-    assert.equal(response.readUInt16BE(2) & 0x000f, RCODE.NOERROR);
-    assert.equal(response.readUInt16BE(6), 0);
+    const parsed = readResponse(answerQuery(encodeQuery('jean.qoe.test', TYPE_AAAA)));
+    assert.equal(parsed.rcode, RCODE.NOERROR);
+    assert.deepEqual(parsed.answers, []);
   });
 
   it('répond FORMERR à une question illisible, sans jeter', () => {
@@ -156,5 +124,19 @@ describe('answerQuery', () => {
     const response = answerQuery(encodeQuery('jean.qoe.test'));
     assert.equal(isQuery(response), false);
     assert.equal(isQuery(encodeQuery('jean.qoe.test')), true);
+  });
+});
+
+describe('readResponse', () => {
+  it('relit un NXDOMAIN sans réponse', () => {
+    const parsed = readResponse(answerQuery(encodeQuery('example.com')));
+    assert.equal(parsed.rcode, RCODE.NXDOMAIN);
+    assert.deepEqual(parsed.answers, []);
+  });
+
+  it('renvoie null sur un paquet tronqué', () => {
+    const response = answerQuery(encodeQuery('jean.qoe.test'));
+    assert.equal(readResponse(response.subarray(0, 20)), null);
+    assert.equal(readResponse(Buffer.alloc(0)), null);
   });
 });

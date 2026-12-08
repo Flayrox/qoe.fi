@@ -157,4 +157,77 @@ export function isQuery(packet) {
   );
 }
 
+/**
+ * Encode une requête DNS minimale (une question, RD activé).
+ * Vit ici, et pas dans le client : c'est le pendant exact de `readQuestion`,
+ * donc testable sans ouvrir de socket.
+ */
+export function encodeQuery(name, type = TYPE_A, id = 0x1234) {
+  const header = Buffer.alloc(HEADER_BYTES);
+  header.writeUInt16BE(id & 0xffff, 0);
+  header.writeUInt16BE(0x0100, 2); // RD
+  header.writeUInt16BE(1, 4); // QDCOUNT
+
+  const labels = String(name ?? '')
+    .replace(/\.$/, '')
+    .split('.')
+    .filter(Boolean)
+    .map((label) => {
+      const bytes = Buffer.from(label, 'ascii');
+      return Buffer.concat([Buffer.from([bytes.length]), bytes]);
+    });
+
+  const tail = Buffer.alloc(5);
+  tail.writeUInt8(0, 0); // fin du QNAME
+  tail.writeUInt16BE(type, 1);
+  tail.writeUInt16BE(CLASS_IN, 3);
+
+  return Buffer.concat([header, ...labels, tail]);
+}
+
+/** Saut d'un nom (littéral ou compressé) ; décalage suivant, `null` si tronqué. */
+function skipName(packet, start) {
+  let offset = start;
+  for (;;) {
+    if (offset >= packet.length) return null;
+    const length = packet[offset];
+    if ((length & 0xc0) === 0xc0) return offset + 2 > packet.length ? null : offset + 2;
+    if (length === 0) return offset + 1;
+    offset += 1 + length;
+  }
+}
+
+/**
+ * Lit une réponse DNS (rcode + réponses A). Miroir de `answerQuery`, utilisé
+ * par la sonde de `dev-up.sh` et par le test socket : `null` si illisible.
+ */
+export function readResponse(packet) {
+  if (!Buffer.isBuffer(packet) || packet.length < HEADER_BYTES) return null;
+  const questionCount = packet.readUInt16BE(4);
+  const answerCount = packet.readUInt16BE(6);
+
+  let offset = HEADER_BYTES;
+  for (let index = 0; index < questionCount; index += 1) {
+    const next = skipName(packet, offset);
+    if (next === null || next + 4 > packet.length) return null;
+    offset = next + 4;
+  }
+
+  const answers = [];
+  for (let index = 0; index < answerCount; index += 1) {
+    const next = skipName(packet, offset);
+    if (next === null || next + 10 > packet.length) return null;
+    const type = packet.readUInt16BE(next);
+    const dataLength = packet.readUInt16BE(next + 8);
+    if (next + 10 + dataLength > packet.length) return null;
+    const data = packet.subarray(next + 10, next + 10 + dataLength);
+    answers.push(
+      type === TYPE_A && dataLength === 4 ? { type, address: [...data].join('.') } : { type }
+    );
+    offset = next + 10 + dataLength;
+  }
+
+  return { id: packet.readUInt16BE(0), rcode: packet.readUInt16BE(2) & 0x000f, answers };
+}
+
 export { TYPE_A, TYPE_AAAA };

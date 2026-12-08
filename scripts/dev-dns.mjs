@@ -3,25 +3,24 @@
 // 🌐 dev-dns.mjs — résolveur DNS de dev : `*.qoe.test` → 127.0.0.1
 // =====================================================================
 // Pourquoi : `/etc/hosts` n'a pas de joker. `qoe.test` résout (ligne écrite
-// par `scripts/dev-up.sh` / à la main) mais `jean.qoe.test` reste NXDOMAIN,
-// alors que Caddy (`http://*.qoe.test`) et l'app tenants savent parfaitement
-// servir ce `Host`. Résultat mesuré le 2026-12-08 : un tenant arbitraire est
-// joignable en `curl --resolve` mais pas dans un navigateur.
+// à la main) mais `jean.qoe.test` reste NXDOMAIN, alors que Caddy
+// (`http://*.qoe.test`) et l'app tenants savent parfaitement servir ce `Host`.
+// Résultat mesuré le 2026-12-08 : un tenant arbitraire est joignable en
+// `curl --resolve` mais pas dans un navigateur.
 //
-// Ce serveur répond A → 127.0.0.1 pour la zone, NXDOMAIN pour le reste, sans
-// aucune dépendance (dgram + logique pure de `scripts/lib/dev-dns.mjs`).
-// macOS ne le consulte qu'après l'écriture de `/etc/resolver/test` (une seule
-// commande sudo, affichée au démarrage). dnsmasq n'est pas nécessaire.
+// Le calcul des paquets vit dans `lib/dev-dns.mjs`, le transport dans
+// `lib/dev-dns-server.mjs` (testé sur socket réel) : ce fichier ne fait que
+// les arguments, les messages et le cycle de vie.
 //
 // Usage :
-//   node scripts/dev-dns.mjs                 # 127.0.0.1:53 (le port de macOS)
-//   node scripts/dev-dns.mjs --port 5353     # port non privilégié (résolveur « port 5353 »)
+//   node scripts/dev-dns.mjs                  # sert sur 127.0.0.1:15353
+//   node scripts/dev-dns.mjs --port 53        # port de macOS (exige des privilèges)
+//   node scripts/dev-dns.mjs --check          # exit 0 si le résolveur répond la zone
 //   node scripts/dev-dns.mjs --zone qoe.test --answer 127.0.0.1 --quiet
 // =====================================================================
 
-import dgram from 'node:dgram';
-
-import { DEFAULT_ANSWER, DEFAULT_ZONE, RCODE, answerQuery, isQuery } from './lib/dev-dns.mjs';
+import { DEFAULT_ANSWER, DEFAULT_ZONE } from './lib/dev-dns.mjs';
+import { DEFAULT_DEV_DNS_PORT, createDevDnsServer, probeDevDns } from './lib/dev-dns-server.mjs';
 
 function flag(name, fallback = undefined) {
   const index = process.argv.indexOf(name);
@@ -30,32 +29,36 @@ function flag(name, fallback = undefined) {
   return value && !value.startsWith('--') ? value : fallback;
 }
 
-const PORT = Number(flag('--port', '53'));
+const PORT = Number(flag('--port', String(DEFAULT_DEV_DNS_PORT)));
 const HOST = flag('--host', '127.0.0.1');
 const ZONE = flag('--zone', DEFAULT_ZONE);
 const ANSWER = flag('--answer', DEFAULT_ANSWER);
 const QUIET = process.argv.includes('--quiet');
+const CHECK_ONLY = process.argv.includes('--check');
 
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
   console.error(`✖ port invalide : ${flag('--port')}`);
   process.exit(2);
 }
 
-const resolverFile = PORT === 53 ? 'nameserver 127.0.0.1' : `nameserver 127.0.0.1\nport ${PORT}`;
-const sudoCommand = `sudo tee /etc/resolver/test >/dev/null <<'EOF'\n${resolverFile}\nEOF`;
+/** Ligne unique, copiable telle quelle : c'est la seule étape sudo restante. */
+const RESOLVER_FILE_COMMAND = `printf 'nameserver 127.0.0.1\\nport ${PORT}\\n' | sudo tee /etc/resolver/test`;
 
-const socket = dgram.createSocket('udp4');
-let served = 0;
+if (CHECK_ONLY) {
+  const probe = await probeDevDns({ port: PORT, host: HOST, zone: ZONE, answer: ANSWER });
+  if (probe.ok) {
+    console.log(`✔ DNS de dev actif — ${probe.detail} (${HOST}:${PORT})`);
+    process.exit(0);
+  }
+  console.error(`✖ Aucun résolveur de dev sur ${HOST}:${PORT} — ${probe.detail}`);
+  process.exit(1);
+}
 
-socket.on('message', (message, remote) => {
-  if (!isQuery(message)) return;
-  const response = answerQuery(message, { zone: ZONE, answer: ANSWER });
-  if (!response) return;
-  served += 1;
-  socket.send(response, remote.port, remote.address, () => {});
-});
+const server = createDevDnsServer({ port: PORT, host: HOST, zone: ZONE, answer: ANSWER });
 
-socket.on('error', (error) => {
+try {
+  await server.listen();
+} catch (error) {
   if (error.code === 'EADDRINUSE') {
     console.error(
       `✖ ${HOST}:${PORT} est déjà pris — un autre résolveur écoute déjà.\n` +
@@ -66,34 +69,30 @@ socket.on('error', (error) => {
     console.error(
       `✖ ${HOST}:${PORT} exige des privilèges sur ce poste.\n` +
         `  Relancez sur un port haut : node scripts/dev-dns.mjs --port 15353\n` +
-        `  puis, une seule fois : sudo tee /etc/resolver/test avec « nameserver 127.0.0.1 » + « port 15353 ».`
+        `  puis, une seule fois : ${RESOLVER_FILE_COMMAND.replace(`port ${PORT}`, 'port 15353')}`
     );
   } else {
     console.error(`✖ résolveur DNS de dev : ${error.message}`);
   }
   process.exit(1);
-});
+}
 
-socket.bind(PORT, HOST, () => {
-  if (QUIET) return;
+if (!QUIET) {
   console.log(`✔ DNS de dev : *.${ZONE} et ${ZONE} → ${ANSWER} sur ${HOST}:${PORT}`);
   console.log('  (AAAA → NODATA, tout autre nom → NXDOMAIN, aucune requête relayée)');
   console.log('  Pour que macOS le consulte — une seule fois :');
-  for (const line of sudoCommand.split('\n')) console.log(`    ${line}`);
+  console.log(`    ${RESOLVER_FILE_COMMAND}`);
   console.log(`  Vérifier ensuite : dscacheutil -q host -a name jean.${ZONE}`);
-});
+}
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
-    if (!QUIET) console.log(`\n… arrêt du DNS de dev (${served} requête(s) servie(s))`);
-    socket.close(() => process.exit(0));
+    if (!QUIET) console.log(`\n… arrêt du DNS de dev (${server.served} requête(s) servie(s))`);
+    server.close().then(() => process.exit(0));
   });
 }
 
-// Une réponse NXDOMAIN explicite évite d'attendre le timeout du client.
 process.on('uncaughtException', (error) => {
   console.error(`✖ DNS de dev : ${error.message}`);
   process.exit(1);
 });
-
-export { RCODE };
