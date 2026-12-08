@@ -80,30 +80,16 @@ curl -sf --max-time 2 http://127.0.0.1:8081/health >/dev/null 2>&1 \
   && ok "Jina embeddings prêt (:8081)" \
   || warn "Jina embeddings injoignable sur :8081 (la recherche sémantique sera KO)"
 
-# ── 4b. API + worker launchd (détection du stall getcwd) ────────────────
-for label in com.qoefi.api-server com.qoefi.api-worker; do
-  if ! launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then
-    launchctl bootstrap "gui/$(id -u)" "scripts/launchd/$label.plist" 2>/dev/null || true
-  fi
-  launchctl kickstart -k "gui/$(id -u)/$label" 2>/dev/null || true
-  case "$label" in
-    com.qoefi.api-server) port=15407 ;;   # API Go sur :15407 (QOE_API_URL / NEXT_PUBLIC_API_URL)
-    com.qoefi.api-worker) port=0 ;;
-  esac
-  ready=0
-  for _ in $(seq 1 10); do
-    if [ "$port" = 0 ] || curl -sf --max-time 2 "http://127.0.0.1:$port/health" >/dev/null 2>&1; then
-      ready=1
-      break
-    fi
-    sleep 1
-  done
-  if [ "$ready" = 1 ]; then
-    ok "$label prêt"
-  else
-    warn "$label ne répond pas après 10s (possible stall getcwd) — voir /tmp/qoefi-api-*.err.log"
-  fi
-done
+# ── 4b. API + worker launchd (rebuild si le Go a bougé, puis recharge) ──
+# ⚠️ Le binaire est reconstruit AVANT le kickstart : sans ça, un correctif Go
+# commité continue d'être servi par l'ancien binaire (mesuré le 2026-12-08 —
+# l'allowlist CORS corrigée restait inopérante dans le navigateur).
+# `--if-stale` évite un build inutile quand rien n'a bougé.
+if node scripts/dev-api.mjs --if-stale; then
+  ok "API Go & worker prêts (:15407)"
+else
+  warn "API Go de dev : reconstruction/recharge incomplète — voir la sortie ci-dessus"
+fi
 
 # ── 4c. Caddy (reverse-proxy sans port : http://qoe.test, http://start.qoe.test…) ─
 if command -v caddy >/dev/null 2>&1; then
