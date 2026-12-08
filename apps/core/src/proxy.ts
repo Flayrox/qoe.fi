@@ -1,12 +1,17 @@
 // =====================================================================
-// 🔄 apps/core/middleware.ts — Auth + Session Refresh pour qoe.fi (Lecteurs)
+// 🔄 apps/core/src/proxy.ts — Auth + Session Refresh pour qoe.fi (Lecteurs)
+//
+// ⚠️ Next 16 : l'interception vit dans `src/proxy.ts` et s'exporte `proxy`.
+// Un `middleware.ts` racine, avec une app sous `src/`, est compilé puis
+// **ignoré** — sans erreur : canonicalisation d'hôte et rafraîchissement de
+// session tombaient en silence (mesuré le 2026-12-08).
 // =====================================================================
 
 import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@qoe/supabase/middleware';
 import { getSafeRedirectUrl, isCrossOriginServerAction } from '@qoe/utils';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // 0. Server actions : refus explicite d'une origine tierce avant toute
   //    lecture de session (voir packages/utils/server-action-origin).
   if (isCrossOriginServerAction(request)) {

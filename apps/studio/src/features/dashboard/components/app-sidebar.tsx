@@ -78,7 +78,7 @@ export async function AppSidebar() {
     (authUser?.user_metadata?.avatar_url as string | undefined) ||
     null;
 
-  // 🔕 Pas de badge tant qu'on est sur la page notifications (header posé par middleware.ts)
+  // 🔕 Pas de badge tant qu'on est sur la page notifications (header posé par src/proxy.ts)
   let isOnNotificationsPage = false;
   let requestHost: string | undefined;
   try {

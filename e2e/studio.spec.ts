@@ -16,7 +16,7 @@ import { COOKIE_NAME, DATABASE_URL, GO_API_URL, JWT_SECRET, mintJwt } from './li
 import { expectRedirect } from './lib/redirect';
 import { assertSupabaseTraffic, openAppRoot } from './lib/supabase-network-guard';
 
-const STUDIO = process.env.PLAYWRIGHT_STUDIO_URL ?? 'http://localhost:15404';
+const STUDIO = process.env.PLAYWRIGHT_STUDIO_URL ?? 'http://studio.lvh.me:15404';
 const RUN_FULL_STACK = process.env.RUN_FULL_STACK === '1';
 // User.id est UUID (schéma goose) : UUID déterministe = JWT sub valide.
 const CREATOR_ID = '00000000-0000-4000-8000-000000000001';

@@ -9,6 +9,7 @@ import { getStaticTranslations, getLanguage, initI18n } from '@qoe/i18n/server';
 import { cn } from '@qoe/utils';
 import { DevtoolsPanel, ThemeProvider, ThemeSeedScript, GlobalAuthModalProvider } from '@qoe/ui';
 import { getCurrentUser } from '@qoe/auth';
+import { resolveTenantMetadataBase } from '../lib/metadata-base';
 import {
   getDevtoolsData,
   getEmbeddingDiagnosticAction,
@@ -53,11 +54,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(
-      process.env.NEXT_PUBLIC_ROOT_DOMAIN
-        ? `https://${process.env.NEXT_PUBLIC_ROOT_DOMAIN}`
-        : process.env.NODE_ENV === 'development'
-          ? 'http://localhost:15403'
-          : 'https://qoe.fi'
+      resolveTenantMetadataBase({
+        NEXT_PUBLIC_ROOT_DOMAIN: process.env.NEXT_PUBLIC_ROOT_DOMAIN,
+        NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+        NODE_ENV: process.env.NODE_ENV,
+      })
     ),
     title: isFr
       ? 'qoefi — Publishers et blogs indépendants'

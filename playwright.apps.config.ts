@@ -18,9 +18,12 @@ const GO_API_URL = `http://127.0.0.1:${GO_API_PORT}`;
 // Les apps hardcodent leurs ports dev (next dev -p 15403/15404/15405 — le
 // flag CLI prime sur la variable PORT) : Playwright doit attendre CES ports,
 // pas des ports libres arbitraires.
-const TENANTS_URL = process.env.PLAYWRIGHT_TENANTS_URL ?? 'http://localhost:15403';
-const STUDIO_URL = process.env.PLAYWRIGHT_STUDIO_URL ?? 'http://localhost:15404';
-const ADMIN_URL = process.env.PLAYWRIGHT_ADMIN_URL ?? 'http://localhost:15405';
+// Origine canonique : les proxys des apps renvoient `localhost` vers leur hôte
+// `lvh.me` (307). Viser directement l'hôte canonique évite une redirection par
+// navigation et fait atterrir les cookies de session sur `.lvh.me`.
+const TENANTS_URL = process.env.PLAYWRIGHT_TENANTS_URL ?? 'http://lvh.me:15403';
+const STUDIO_URL = process.env.PLAYWRIGHT_STUDIO_URL ?? 'http://studio.lvh.me:15404';
+const ADMIN_URL = process.env.PLAYWRIGHT_ADMIN_URL ?? 'http://admin.lvh.me:15405';
 const HI_URL = process.env.PLAYWRIGHT_HI_URL ?? 'http://localhost:15401';
 
 // DSN sans paramètres réservés à Prisma (?schema=public).
@@ -60,7 +63,7 @@ const NEEDS_ADMIN = !hasProjectArg || process.argv.some((a) => a.includes('admin
 // Parcours authentifié complet (`RUN_FULL_STACK=1`) : le formulaire de login vit
 // dans le core (seule surface qui instancie le client Supabase navigateur).
 // Sans core, studio redirige vers `lvh.me:3010` et le login réel est impossible.
-// ⚠️ Hôte et port canoniques : `apps/studio/middleware.ts` réécrit
+// ⚠️ Hôte et port canoniques : `apps/studio/src/proxy.ts` réécrit
 // `localhost:15404` → `studio.lvh.me:15404`, et les apps redirigent vers le
 // core sur `lvh.me:15402`. Un core sur un autre port rend le parcours
 // impossible (`ERR_CONNECTION_REFUSED` sur `lvh.me:15402`) ; le cookie de

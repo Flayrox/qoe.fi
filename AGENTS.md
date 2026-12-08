@@ -152,6 +152,11 @@ campagne`) : jamais « plus tard » implicite, jamais de correctif mobile non de
 ## Conventions
 
 - Go est la source de vérité : ne pas réimplémenter une règle métier côté TS.
+- **Next 16 : l'interception vit dans `src/proxy.ts` (export `proxy`)**, pas dans un
+  `middleware.ts` racine. Ce dernier est compilé puis **ignoré** en dev quand l'app vit sous
+  `src/` — canonicalisation d'hôte, rafraîchissement de session et gardes studio/admin
+  tombent alors en silence (mesuré le 2026-12-08). `scripts/lib/next-proxy-convention.test.mjs`
+  verrouille la convention (`pnpm test:scripts`).
 - **L'espacement d'un contrôle vient du contrat** : `spacing="xs|sm|md|lg"` sur
   `Button`/`Input`/`Textarea` (padding + gouttière de la densité, sans hauteur ni
   typographie). Un écran ne recopie pas `gap-*`/`px-*` depuis `SIZE_CLASSES`.

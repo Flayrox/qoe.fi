@@ -1,5 +1,5 @@
 // =====================================================================
-// 🔄 apps/admin/middleware.ts — Auth & Protection pour admin.qoe.fi
+// 🔄 apps/admin/src/proxy.ts — Auth & Protection pour admin.qoe.fi
 // =====================================================================
 
 import { NextResponse, type NextRequest } from 'next/server';
@@ -7,7 +7,7 @@ import { updateSession } from '@qoe/supabase/middleware';
 import { getMonorepoUrl } from '@qoe/config';
 import { isCrossOriginServerAction } from '@qoe/utils';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // 0. Server actions de la console : refus d'une origine tierce avant toute
   //    lecture de session (révocation de sessions, octroi de capacités…).
   if (isCrossOriginServerAction(request)) {

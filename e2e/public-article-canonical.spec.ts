@@ -26,10 +26,10 @@ import { TestDb } from './lib/db';
 import { DATABASE_URL } from './lib/env';
 
 /**
- * 🧭 Suit UNIQUEMENT la canonicalisation d'hôte du middleware
- * (`apps/core/middleware.ts`, « étape 0 absolue ») : en production, un appel
- * sur `localhost`/`127.0.0.1` répond **307** vers `lvh.me:<port>`, alors qu'en
- * développement il passe directement. Les autres redirections restent
+ * 🧭 Suit UNIQUEMENT la canonicalisation d'hôte du proxy
+ * (`apps/core/src/proxy.ts`, « étape 0 absolue ») : un appel sur
+ * `localhost`/`127.0.0.1` répond **307** vers `lvh.me:<port>`, en dev comme en
+ * production (vérifié en réel le 2026-12-08). Les autres redirections restent
  * visibles par l'appelant, qui doit les asserter (c'est tout l'intérêt du
  * contrat : un lien court répond **308**, jamais autre chose).
  */

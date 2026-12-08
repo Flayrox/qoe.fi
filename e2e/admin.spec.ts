@@ -16,7 +16,7 @@ import { COOKIE_NAME, DATABASE_URL, GO_API_URL, JWT_SECRET, mintJwt } from './li
 import { expectRedirect } from './lib/redirect';
 import { assertSupabaseTraffic, openAppRoot } from './lib/supabase-network-guard';
 
-const ADMIN = process.env.PLAYWRIGHT_ADMIN_URL ?? 'http://localhost:15405';
+const ADMIN = process.env.PLAYWRIGHT_ADMIN_URL ?? 'http://admin.lvh.me:15405';
 const RUN_FULL_STACK = process.env.RUN_FULL_STACK === '1';
 // User.id est UUID (schéma goose) : UUID déterministe = JWT sub valide.
 const ADMIN_ID = '00000000-0000-4000-8000-000000000002';

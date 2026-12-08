@@ -8,7 +8,7 @@ const localApiEnv = loadEnv(path.join(process.cwd(), 'apps/api/.env'));
 
 const PORT = Number(process.env.PLAYWRIGHT_PORT) || 3010;
 // Origine canonique : les apps canonicalisent `localhost`/`127.0.0.1` vers
-// `lvh.me` (cf. `apps/*/middleware.ts`). Servir l'app sur `localhost` pendant
+// `lvh.me` (cf. `apps/*/src/proxy.ts`). Servir l'app sur `localhost` pendant
 // que `NEXT_PUBLIC_APP_URL` (`.env` du poste) pointe ailleurs produisait des
 // URLs absolues cross-origin (`admin.localhost:15403` → modale « lien
 // externe » au lieu du drawer), des cookies invisibles et des redirections
