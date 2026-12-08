@@ -37,9 +37,6 @@ export const PREFLIGHT_HOSTS = Object.freeze([
   { host: 'e2e-tenant.lvh.me', role: 'sous-domaine tenant (wildcard)' },
 ]);
 
-/** Hôte tenant volontairement arbitraire : prouve le joker du DNS. */
-export const QOE_TEST_PROBE_HOST = 'e2e-tenant.qoe.test';
-
 /** Port du résolveur DNS de dev (`scripts/dev-dns.mjs`). */
 export const DEFAULT_DEV_DNS_PORT = 15353;
 
