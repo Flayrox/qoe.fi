@@ -29,6 +29,14 @@ echo "==> Base de test : $TEST_DATABASE_URL"
 bash "$ROOT_DIR/scripts/ensure-supabase-hetzner.sh" ensure
 trap 'bash "$ROOT_DIR/scripts/ensure-supabase-hetzner.sh" stop' EXIT
 
+# 0bis. Préflight machine AVANT les cinq builds : sans `lvh.me`/sous-domaines
+# résolus ou sans relais GoTrue, la suite serait rouge spec par spec 40 minutes
+# plus tard. Chaque échec sort ici avec le message exact et la commande de
+# réparation (`QOE_E2E_STRICT=1` y ajoute Redis).
+echo
+echo "==> Préflight e2e (DNS lvh.me + sous-domaines, GoTrue 54321, Redis)"
+node "$ROOT_DIR/scripts/e2e-preflight.mjs"
+
 # 1. Up + migrations
 bash "$ROOT_DIR/scripts/test-db.sh" up
 bash "$ROOT_DIR/scripts/test-db.sh" migrate

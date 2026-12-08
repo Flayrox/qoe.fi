@@ -129,6 +129,9 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
+  // Même préflight que la config principale : les apps ne se rendent pas sans
+  // sous-domaines `lvh.me` ni sans relais GoTrue (session résolue côté serveur).
+  globalSetup: './e2e/global-setup.ts',
   webServer: [
     {
       // Même contrat que `playwright.config.ts` : migrations appliquées par le

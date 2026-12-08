@@ -66,6 +66,10 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
+  // Préflight machine (DNS lvh.me + sous-domaines, relais GoTrue 54321, Redis)
+  // avant le premier test : un run direct (`pnpm e2e --project=…`) échoue avec
+  // la même cause nommée et la même commande de réparation que `e2e:isolated`.
+  globalSetup: './e2e/global-setup.ts',
   // Backend-of-record Go (QOE_API_URL) : requis par toutes les pages qui
   // lisent le feed/articles (Prisma retiré). Démarre l'API Go avec la base
   // seedée ; tolère Redis absent (rate-limit pass-through en erreur).
