@@ -6,22 +6,31 @@
 //
 // Vérifie, avant le premier navigateur, ce que la suite exige de la machine :
 // résolution de `lvh.me` et de ses sous-domaines (wildcard), relais GoTrue
-// sur 127.0.0.1:54321, Redis du run. Échec = code 1 + message exact + commande
-// de réparation ; il est appelé par `scripts/e2e.sh` et par le `globalSetup`
-// de Playwright, donc aucun run ne peut plus « découvrir » ces pannes spec
-// par spec.
+// sur 127.0.0.1:54321, Redis du run, et — pour les tenants sur `qoe.test` —
+// le résolveur de dev (`pnpm dev:dns`) **et** `/etc/resolver/test`. Échec =
+// code 1 + message exact + commande de réparation ; il est appelé par
+// `scripts/e2e.sh` et par le `globalSetup` de Playwright, donc aucun run ne
+// peut plus « découvrir » ces pannes spec par spec.
 //
-// `QOE_E2E_STRICT=1` promeut les avertissements (Redis en local) en échecs.
+// Le diagnostic `*.qoe.test` ne devine plus : il envoie une vraie requête DNS
+// au résolveur de dev et lit le fichier resolver réellement présent. Les deux
+// moitiés sont nécessaires — l'une sans l'autre est précisément l'état qui
+// faisait croire que « qoe.test ne résout pas ».
+//
+// `QOE_E2E_STRICT=1` promeut les avertissements (Redis, DNS de dev) en échecs.
 
+import { readFileSync } from 'node:fs';
 import dns from 'node:dns/promises';
 import net from 'node:net';
 
+import { probeDevDns } from './lib/dev-dns-server.mjs';
 import {
   applyResults,
   buildPlan,
   checkHostNames,
   exitCodeOf,
   formatReport,
+  parseResolverFile,
 } from './lib/e2e-preflight.mjs';
 
 const DNS_TIMEOUT_MS = 1500;
@@ -61,12 +70,26 @@ async function probeHttp(url) {
   }
 }
 
+/** Lit `/etc/resolver/test` (ou `QOE_RESOLVER_DIR/test`) sans jamais jeter. */
+function readResolverFile(path) {
+  try {
+    const content = readFileSync(path, 'utf8');
+    return { present: true, path, ...parseResolverFile(content) };
+  } catch (error) {
+    return { present: false, path, error: error?.code ?? 'ERR_READ' };
+  }
+}
+
 async function probeCheck(check) {
-  if (check.kind === 'dns' || check.kind === 'dns-info') {
+  if (check.kind === 'dns') {
     const entries = await Promise.all(
       checkHostNames(check).map(async (host) => [host, await resolveHost(host)])
     );
     return Object.fromEntries(entries);
+  }
+  if (check.kind === 'dev-dns') {
+    const probe = await probeDevDns({ port: check.port, zone: check.zone });
+    return { probe, resolverFile: readResolverFile(check.resolverPath) };
   }
   if (check.kind === 'health') return probeHttp(check.url);
   return probeTcp(check.host, check.port);

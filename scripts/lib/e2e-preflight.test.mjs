@@ -5,12 +5,15 @@ import {
   applyResults,
   buildPlan,
   checkHostNames,
+  DEFAULT_DEV_DNS_PORT,
+  describeDevDns,
   exitCodeOf,
   formatReport,
   isLoopbackAddress,
   parseRedisTarget,
+  parseResolverFile,
   PREFLIGHT_HOSTS,
-  QOE_TEST_PROBE_HOST,
+  resolverFileCommand,
   summarize,
 } from './e2e-preflight.mjs';
 
@@ -21,9 +24,9 @@ const healthyResults = () => ({
   dns: dnsAllLoopback(),
   gotrue: { status: 401 },
   redis: { open: true },
-  'qoe-test': {
-    'qoe.test': { address: '127.0.0.1' },
-    [QOE_TEST_PROBE_HOST]: { address: '127.0.0.1' },
+  'dev-dns': {
+    probe: { ok: true, detail: 'probe.qoe.test → 127.0.0.1' },
+    resolverFile: { present: true, nameserver: '127.0.0.1', port: DEFAULT_DEV_DNS_PORT },
   },
 });
 
@@ -63,11 +66,9 @@ describe('checkHostNames', () => {
       'studio.lvh.me',
       'e2e-tenant.lvh.me',
     ]);
-    // Les hôtes de diagnostic étaient sondés `undefined` avant normalisation.
-    assert.deepEqual(checkHostNames(plan.checks.find((check) => check.id === 'qoe-test')), [
-      'qoe.test',
-      QOE_TEST_PROBE_HOST,
-    ]);
+    // Le diagnostic DNS de dev ne sonde plus /etc/hosts : il interroge le
+    // résolveur et lit /etc/resolver/test.
+    assert.deepEqual(checkHostNames(plan.checks.find((check) => check.id === 'dev-dns')), []);
   });
 });
 
@@ -93,7 +94,9 @@ describe('buildPlan', () => {
     assert.equal(byId.dns.severity, 'fail');
     assert.equal(byId.gotrue.severity, 'fail');
     assert.equal(byId.redis.severity, 'warn');
-    assert.equal(byId['qoe-test'].severity, 'info');
+    assert.equal(byId['dev-dns'].severity, 'warn');
+    assert.equal(byId['dev-dns'].port, DEFAULT_DEV_DNS_PORT);
+    assert.match(byId['dev-dns'].repair, /sudo tee \/etc\/resolver\/test/);
     assert.equal(byId.gotrue.url, 'http://127.0.0.1:54321/auth/v1/health');
   });
 
@@ -194,30 +197,112 @@ describe('applyResults', () => {
   });
 });
 
-describe('qoe.test — diagnostic du joker absent', () => {
-  it('explique pourquoi qoe.test n’est pas l’origine du harnais', () => {
-    const results = healthyResults();
-    results['qoe-test'] = {
-      'qoe.test': { address: '127.0.0.1' },
-      [QOE_TEST_PROBE_HOST]: { error: 'ENOTFOUND' },
-    };
-    const check = applyResults(buildPlan({}), results).checks.find(
-      (item) => item.id === 'qoe-test'
-    );
-    assert.equal(check.status, 'ok');
-    assert.match(check.detail, /\/etc\/hosts n’a pas de joker/);
-    assert.match(check.detail, /lvh\.me/);
+describe('parseResolverFile / resolverFileCommand', () => {
+  it('lit nameserver + port, ignore les commentaires', () => {
+    assert.deepEqual(parseResolverFile('# relais\nnameserver 127.0.0.1\nport 15353\n'), {
+      nameserver: '127.0.0.1',
+      port: 15353,
+    });
+    assert.deepEqual(parseResolverFile('nameserver 127.0.0.1'), {
+      nameserver: '127.0.0.1',
+      port: null,
+    });
+    assert.deepEqual(parseResolverFile(''), { nameserver: null, port: null });
   });
 
-  it('reste informatif quand qoe.test est totalement absent', () => {
+  it('produit la commande sudo exacte, sans ligne port quand le port est 53', () => {
+    assert.equal(
+      resolverFileCommand(DEFAULT_DEV_DNS_PORT),
+      `printf 'nameserver 127.0.0.1\\nport ${DEFAULT_DEV_DNS_PORT}\\n' | sudo tee /etc/resolver/test`
+    );
+    assert.equal(
+      resolverFileCommand(53),
+      "printf 'nameserver 127.0.0.1\\n' | sudo tee /etc/resolver/test"
+    );
+  });
+});
+
+describe('qoe.test — diagnostic du résolveur de dev', () => {
+  const active = { ok: true, detail: 'probe.qoe.test → 127.0.0.1' };
+  const resolverFile = { present: true, nameserver: '127.0.0.1', port: DEFAULT_DEV_DNS_PORT };
+
+  it('succès quand le résolveur répond ET que /etc/resolver/test pointe dessus', () => {
+    const state = applyResults(buildPlan({}), healthyResults());
+    const check = state.checks.find((item) => item.id === 'dev-dns');
+    assert.equal(check.status, 'ok');
+    assert.match(check.detail, /résolveur de dev :15353 \+ \/etc\/resolver\/test/);
+    assert.equal(exitCodeOf(state), 0);
+  });
+
+  it('résolveur actif mais fichier absent : avertissement avec la commande sudo exacte', () => {
     const results = healthyResults();
-    results['qoe-test'] = {
-      'qoe.test': { error: 'ENOTFOUND' },
-      [QOE_TEST_PROBE_HOST]: { error: 'ENOTFOUND' },
+    results['dev-dns'] = { probe: active, resolverFile: { present: false, error: 'ENOENT' } };
+    const state = applyResults(buildPlan({}), results);
+    const check = state.checks.find((item) => item.id === 'dev-dns');
+
+    assert.equal(check.status, 'warn');
+    assert.equal(exitCodeOf(state), 0, 'non bloquant');
+    assert.match(check.detail, /\/etc\/resolver\/test absent/);
+    const report = formatReport(state);
+    assert.match(
+      report,
+      /printf 'nameserver 127\.0\.0\.1\\nport 15353\\n' \| sudo tee \/etc\/resolver\/test/
+    );
+  });
+
+  it('fichier présent mais résolveur muet : avertissement qui nomme les deux causes', () => {
+    const results = healthyResults();
+    results['dev-dns'] = {
+      probe: { ok: false, detail: 'probe.qoe.test → ETIMEOUT' },
+      resolverFile,
+    };
+    const check = applyResults(buildPlan({}), results).checks.find((item) => item.id === 'dev-dns');
+
+    assert.equal(check.status, 'warn');
+    assert.match(check.detail, /aucun résolveur ne répond sur :15353/);
+    assert.match(check.detail, /ETIMEOUT/);
+  });
+
+  it('fichier pointant ailleurs : avertissement explicite', () => {
+    const mismatch = describeDevDns({
+      probe: active,
+      resolverFile: { present: true, nameserver: '127.0.0.1', port: 5353 },
+      port: DEFAULT_DEV_DNS_PORT,
+    });
+    assert.equal(mismatch.ok, false);
+    assert.match(mismatch.detail, /ne pointe pas sur 127\.0\.0\.1:15353/);
+  });
+
+  it('rien en place : avertissement qui rappelle lvh.me, sans échouer', () => {
+    const results = healthyResults();
+    results['dev-dns'] = {
+      probe: { ok: false, detail: 'probe.qoe.test → ETIMEOUT' },
+      resolverFile: { present: false },
     };
     const state = applyResults(buildPlan({}), results);
-    const check = state.checks.find((item) => item.id === 'qoe-test');
-    assert.equal(check.status, 'ok');
+    const check = state.checks.find((item) => item.id === 'dev-dns');
+
+    assert.equal(check.status, 'warn');
+    assert.match(check.detail, /seul lvh\.me/);
     assert.equal(exitCodeOf(state), 0);
+  });
+
+  it('QOE_DEV_DNS_PORT et QOE_RESOLVER_DIR pilotent le plan', () => {
+    const plan = buildPlan({ QOE_DEV_DNS_PORT: '15555', QOE_RESOLVER_DIR: '/tmp/resolver-test/' });
+    const check = plan.checks.find((item) => item.id === 'dev-dns');
+    assert.equal(check.port, 15555);
+    assert.equal(check.resolverPath, '/tmp/resolver-test/test');
+    assert.match(check.repair, /port 15555/);
+  });
+
+  it('QOE_E2E_STRICT=1 promeut l’avertissement en échec', () => {
+    const results = healthyResults();
+    results['dev-dns'] = {
+      probe: { ok: false, detail: 'ETIMEOUT' },
+      resolverFile: { present: false },
+    };
+    const state = applyResults(buildPlan({ QOE_E2E_STRICT: '1' }), results);
+    assert.equal(state.checks.find((item) => item.id === 'dev-dns').status, 'fail');
+    assert.equal(exitCodeOf(state), 1);
   });
 });

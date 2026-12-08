@@ -1,10 +1,12 @@
 // =====================================================================
 // 🧭 e2e-preflight.mjs — logique PURE du préflight du harnais e2e
 // =====================================================================
-// Le harnais ne peut être vert que si trois choses existent sur la machine :
+// Le harnais ne peut être vert que si quatre choses existent sur la machine :
 //   1. `lvh.me` **et ses sous-domaines** résolvent vers la boucle locale ;
 //   2. le stack Supabase de test/dev répond sur `127.0.0.1:54321` ;
-//   3. Redis répond sur le `REDIS_URL` du run (dégradé s'il manque, en local).
+//   3. Redis répond sur le `REDIS_URL` du run (dégradé s'il manque, en local) ;
+//   4. un sous-domaine de tenant **arbitraire** sur `qoe.test` résout, ce qui
+//      exige le résolveur de dev (`pnpm dev:dns`) **et** `/etc/resolver/test`.
 //
 // Sans (1), chaque spec meurt en `ERR_NAME_NOT_RESOLVED` ; sans (2), toutes
 // les surfaces authentifiées retombent sur `/login` et les parcours de
@@ -37,6 +39,99 @@ export const PREFLIGHT_HOSTS = Object.freeze([
 
 /** Hôte tenant volontairement arbitraire : prouve le joker du DNS. */
 export const QOE_TEST_PROBE_HOST = 'e2e-tenant.qoe.test';
+
+/** Port du résolveur DNS de dev (`scripts/dev-dns.mjs`). */
+export const DEFAULT_DEV_DNS_PORT = 15353;
+
+/** Dossier que macOS consulte pour un domaine (`/etc/resolver/<domaine>`). */
+export const DEFAULT_RESOLVER_DIR = '/etc/resolver';
+
+/** Port réellement attendu, surchargeable pour les tests d'intégration. */
+export function devDnsPort(env = process.env) {
+  const value = Number(env.QOE_DEV_DNS_PORT);
+  return Number.isInteger(value) && value > 0 ? value : DEFAULT_DEV_DNS_PORT;
+}
+
+/**
+ * Fichier `/etc/resolver/test` réellement lu. `QOE_RESOLVER_DIR` permet de
+ * faire tourner le préflight sur un dossier isolé (tests, CI, poste partagé)
+ * sans écrire dans `/etc`.
+ */
+export function resolverFilePath(env = process.env) {
+  const dir = String(env.QOE_RESOLVER_DIR ?? DEFAULT_RESOLVER_DIR).replace(/\/+$/, '');
+  return `${dir}/test`;
+}
+
+/** Commande sudo exacte et copiable qui installe la redirection système. */
+export function resolverFileCommand(port = DEFAULT_DEV_DNS_PORT) {
+  const body = port === 53 ? 'nameserver 127.0.0.1\\n' : `nameserver 127.0.0.1\\nport ${port}\\n`;
+  return `printf '${body}' | sudo tee /etc/resolver/test`;
+}
+
+/** Lit le contenu d'un fichier resolver (`nameserver` + `port` optionnel). */
+export function parseResolverFile(content) {
+  let nameserver = null;
+  let port = null;
+  for (const raw of String(content ?? '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const [key, ...rest] = line.split(/\s+/);
+    const value = rest.join(' ');
+    if (key === 'nameserver' && !nameserver) {
+      nameserver = value;
+    } else if (key === 'port' && port === null) {
+      const parsed = Number(value);
+      port = Number.isInteger(parsed) ? parsed : null;
+    }
+  }
+  return { nameserver, port };
+}
+
+/**
+ * Diagnostic honnête de `*.qoe.test` : on ne devine pas, on confronte ce qui
+ * répond (sonde DNS réelle) à ce que macOS est configuré pour consulter
+ * (`/etc/resolver/test`). Les deux sont nécessaires ; l'un sans l'autre est
+ * exactement l'état qui faisait croire que « qoe.test ne résout pas ».
+ */
+export function describeDevDns({ probe, resolverFile, port = DEFAULT_DEV_DNS_PORT } = {}) {
+  const active = probe?.ok === true;
+  const present = resolverFile?.present === true;
+  const nameserver = String(resolverFile?.nameserver ?? '').trim();
+  const filePort = resolverFile?.port ?? null;
+  const pointsHere =
+    present &&
+    nameserver === '127.0.0.1' &&
+    (Number(port) === 53 ? filePort === null : Number(filePort) === Number(port));
+
+  if (active && pointsHere) {
+    return {
+      ok: true,
+      detail: `qoe.test et un sous-domaine arbitraire résolvent (résolveur de dev :${port} + /etc/resolver/test)`,
+    };
+  }
+  if (active && !present) {
+    return {
+      ok: false,
+      detail: `résolveur de dev actif sur :${port}, mais /etc/resolver/test absent : macOS ne le consulte pas, donc un tenant arbitraire ne résout pas`,
+    };
+  }
+  if (active && present) {
+    return {
+      ok: false,
+      detail: `/etc/resolver/test ne pointe pas sur 127.0.0.1:${port} (nameserver « ${nameserver || '?'} », port « ${filePort ?? '?'} »)`,
+    };
+  }
+  if (present) {
+    return {
+      ok: false,
+      detail: `/etc/resolver/test existe mais aucun résolveur ne répond sur :${port} (${probe?.detail ?? 'aucune réponse'})`,
+    };
+  }
+  return {
+    ok: false,
+    detail: `aucun résolveur de dev sur :${port} et pas de /etc/resolver/test : seul lvh.me (DNS public à joker) porte les tenants`,
+  };
+}
 
 const HOSTS_REPAIR =
   "printf '127.0.0.1 lvh.me admin.lvh.me studio.lvh.me e2e-tenant.lvh.me\\n' | sudo tee -a /etc/hosts";
@@ -150,13 +245,15 @@ export function buildPlan(env = process.env) {
         'brew install redis && brew services start redis   # ou : REDIS_URL=redis://116.203.158.47:15410 pnpm e2e:isolated',
     },
     {
-      id: 'qoe-test',
-      kind: 'dns-info',
-      severity: 'info',
-      title: `Alias de dev · qoe.test + ${QOE_TEST_PROBE_HOST}`,
-      why: 'diagnostic : qoe.test vit dans /etc/hosts (sans joker), lvh.me dans un DNS public à joker',
-      hosts: ['qoe.test', QOE_TEST_PROBE_HOST],
-      repair: 'utilisez lvh.me pour l’e2e ; pour qoe.test, Caddy + une entrée par sous-domaine',
+      id: 'dev-dns',
+      kind: 'dev-dns',
+      severity: 'warn',
+      title: `DNS de dev · *.qoe.test (127.0.0.1:${devDnsPort(env)})`,
+      why: 'un sous-domaine de tenant arbitraire sur qoe.test ne résout que par le résolveur de dev ET /etc/resolver/test',
+      port: devDnsPort(env),
+      zone: 'qoe.test',
+      resolverPath: resolverFilePath(env),
+      repair: `node scripts/dev-dns.mjs --port ${devDnsPort(env)}   # puis, une seule fois : ${resolverFileCommand(devDnsPort(env))}`,
     },
   ];
 
@@ -189,33 +286,17 @@ function detailForDns(check, results) {
   return { ok: false, detail: parts.join(' ; ') };
 }
 
-function detailForQoeTest(check, results) {
-  const apex = results?.['qoe.test']?.address;
-  const wildcard = results?.[QOE_TEST_PROBE_HOST]?.address;
-  if (apex && wildcard) {
-    return { ok: true, detail: `qoe.test et un sous-domaine arbitraire résolvent (${wildcard})` };
-  }
-  if (apex && !wildcard) {
-    return {
-      ok: true,
-      detail:
-        'qoe.test résout mais pas un sous-domaine arbitraire : /etc/hosts n’a pas de joker. ' +
-        'Le harnais épingle donc lvh.me (DNS public à joker) — un tenant sur qoe.test exige Caddy + une entrée explicite.',
-    };
-  }
-  return {
-    ok: true,
-    detail: 'qoe.test non résolu sur cette machine : le harnais ne l’utilise pas (lvh.me suffit).',
-  };
-}
-
 function evaluate(check, results, plan) {
   let ok;
   let detail;
   if (check.kind === 'dns') {
     ({ ok, detail } = detailForDns(check, results));
-  } else if (check.kind === 'dns-info') {
-    ({ ok, detail } = detailForQoeTest(check, results));
+  } else if (check.kind === 'dev-dns') {
+    ({ ok, detail } = describeDevDns({
+      probe: results?.probe,
+      resolverFile: results?.resolverFile,
+      port: check.port,
+    }));
   } else if (check.kind === 'health') {
     const status = Number(results?.status);
     ok = status === 200 || status === 401;
@@ -243,7 +324,8 @@ function evaluate(check, results, plan) {
 /**
  * Confronte le plan aux résultats des sondes.
  * `results` est indexé par `id` de vérification :
- *   • `dns` / `dns-info` : `{ [host]: { address } | { error } }` ;
+ *   • `dns` : `{ [host]: { address } | { error } }` ;
+ *   • `dev-dns` : `{ probe: { ok, detail }, resolverFile: { present, nameserver, port } }` ;
  *   • `health` : `{ status } | { error }` ;
  *   • `tcp` : `{ open }`.
  */
@@ -292,6 +374,18 @@ export function formatReport(state) {
   if (blocked.length) {
     lines.push('');
     for (const check of blocked) {
+      lines.push(`   ${check.title}`);
+      lines.push(`     pourquoi  : ${check.why}`);
+      lines.push(`     réparation : ${check.repair}`);
+    }
+  }
+
+  // Un avertissement nomme lui aussi la commande exacte : c'est ce qui le rend
+  // actionnable sans relire ce fichier.
+  const warned = state.checks.filter((check) => check.status === 'warn');
+  if (warned.length) {
+    lines.push('');
+    for (const check of warned) {
       lines.push(`   ${check.title}`);
       lines.push(`     pourquoi  : ${check.why}`);
       lines.push(`     réparation : ${check.repair}`);
