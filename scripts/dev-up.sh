@@ -114,6 +114,14 @@ else
   warn "Caddy non installé — http://lvh.me:1540x reste dispo, mais http://qoe.test nécessite : brew install caddy"
 fi
 
+# ── 4d. DNS de dev (joker *.qoe.test → 127.0.0.1) ─────────────────────────────
+# /etc/hosts n'a pas de joker : sans ce résolveur, un sous-domaine de tenant
+# arbitraire (`jean.qoe.test`) ne résout pas, alors que Caddy le sert. Le
+# script est idempotent (un résolveur déjà actif est détecté par une vraie
+# requête) et nomme la panne au lieu de l'avaler.
+echo "→ DNS de dev…"
+bash scripts/dev-dns-up.sh || warn "DNS de dev KO — les tenants arbitraires sur qoe.test ne résoudront pas (voir ci-dessus)"
+
 # ── 5. Apps (turbo, au premier plan) ─────────────────────────────────────────
 echo "${C_BOLD}→ Lancement des apps (Ctrl+C pour tout couper)…${C_RESET}"
 echo "   http://qoe.test (ou http://lvh.me) → core:15402 | http://start.qoe.test → hi:15401 | http://studio.qoe.test → studio:15404"
