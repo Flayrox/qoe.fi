@@ -6,23 +6,23 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 
 ## État
 
-| Lot | Commit | Effet |
-| --- | --- | --- |
-| V0 — gardes | `b03bb8952` | 7 compteurs ajoutés, `ui-budget.json` 18 → 25 métriques |
-| V1a — `!` redondants | `f0bde657f` | 616 `!` retirés sur 247 contrôles `auto`, plafond 1 438 → 822 |
-| V1b — tailles arbitraires | `c96f2f74f` | 1 232 `text-[Npx]` → `type-size-*`, 0 déplacement de ligne |
-| Build | `90cf40538` | `@lingui/swc-plugin` 6.7.1 ; Next 16.5.0 recompile |
-| V3a — couches | `300c62d1b` | 143 `z-*` → `z-base…z-modal`, 203 → 63 |
-| V3b — surfaces média | `bd895f97b` | 222 classes → `on-media`/`paper`/`scrim`, 292 → 70 |
-| V4a — verrou de scroll | `48e92b4bf` | hook à compteur, 3 surcouches, 9 → 0 |
-| V4b — voiles/wrappers | `1cb3a7fea` | 10 `role="presentation"`, 33 → 22 |
-| V4c — cibles réelles | `6eda1973e` | `Pressable` + 4 rangées de cases, 22 → 13 |
-| V4d — typeahead | `e1d827cb0` | listbox + `aria-activedescendant`, 4 tests de parcours |
-| V4e — carte article | `d7b4c59e4` | lien-overlay : 1 navigation par activation, 13 → 11 |
-| V4f — consolidation | `30c344388` | suites core réalignées, 20 échecs → 0 |
-| V4g — preuve navigateur | `f78e000b4` | overlay `z-0` → `z-raised`, 6 tests Chromium |
-| V4h — garde a11y | `973b1a3f4` | axe sur 2 cas réels, WCAG 2.5.3 corrigé (mention, réponse, repartage) |
-| V4i — tiroir tenant | `7e04956bf` | dialogue nommé, focus/Échap rendus, axe ouvert, 7 parcours clavier, géométrie figée |
+| Lot                       | Commit      | Effet                                                                               |
+| ------------------------- | ----------- | ----------------------------------------------------------------------------------- |
+| V0 — gardes               | `b03bb8952` | 7 compteurs ajoutés, `ui-budget.json` 18 → 25 métriques                             |
+| V1a — `!` redondants      | `f0bde657f` | 616 `!` retirés sur 247 contrôles `auto`, plafond 1 438 → 822                       |
+| V1b — tailles arbitraires | `c96f2f74f` | 1 232 `text-[Npx]` → `type-size-*`, 0 déplacement de ligne                          |
+| Build                     | `90cf40538` | `@lingui/swc-plugin` 6.7.1 ; Next 16.5.0 recompile                                  |
+| V3a — couches             | `300c62d1b` | 143 `z-*` → `z-base…z-modal`, 203 → 63                                              |
+| V3b — surfaces média      | `bd895f97b` | 222 classes → `on-media`/`paper`/`scrim`, 292 → 70                                  |
+| V4a — verrou de scroll    | `48e92b4bf` | hook à compteur, 3 surcouches, 9 → 0                                                |
+| V4b — voiles/wrappers     | `1cb3a7fea` | 10 `role="presentation"`, 33 → 22                                                   |
+| V4c — cibles réelles      | `6eda1973e` | `Pressable` + 4 rangées de cases, 22 → 13                                           |
+| V4d — typeahead           | `e1d827cb0` | listbox + `aria-activedescendant`, 4 tests de parcours                              |
+| V4e — carte article       | `d7b4c59e4` | lien-overlay : 1 navigation par activation, 13 → 11                                 |
+| V4f — consolidation       | `30c344388` | suites core réalignées, 20 échecs → 0                                               |
+| V4g — preuve navigateur   | `f78e000b4` | overlay `z-0` → `z-raised`, 6 tests Chromium                                        |
+| V4h — garde a11y          | `973b1a3f4` | axe sur 2 cas réels, WCAG 2.5.3 corrigé (mention, réponse, repartage)               |
+| V4i — tiroir tenant       | `7e04956bf` | dialogue nommé, focus/Échap rendus, axe ouvert, 7 parcours clavier, géométrie figée |
 
 ## Décisions prises (déléguées, 2026-12-07)
 
@@ -45,27 +45,27 @@ preuves (`docs/AUDIT-CHECKLIST.md`) ; ce fichier garde les **décisions**, la
 
 ## Carte des métriques (`ui-budget.json`, plafonds figés)
 
-| Métrique | Sens | Où elle mord |
-| --- | ---: | --- |
-| `autoWithoutSpacing` | 166 | reliquat F902, apps |
-| `importantUtilities` | 822 | apps + `packages/ui` hors primitives, commentaires retirés |
-| `arbitraryTextSizes` | 251 | `text-[Npx]` restants (Stage, 9/11,5/15/17 px) |
-| `paletteClasses` | 70 | `text-black`, couleurs d'état, Stage |
-| `hardcodedZIndex` | 63 | Stage, `z-[…]`, `z-60` |
-| `clickableDivs` | 11 | cas structurels restants |
-| `manualScrollLock` | 0 | `useBodyScrollLock` |
+| Métrique             | Sens | Où elle mord                                               |
+| -------------------- | ---: | ---------------------------------------------------------- |
+| `autoWithoutSpacing` |  166 | reliquat F902, apps                                        |
+| `importantUtilities` |  822 | apps + `packages/ui` hors primitives, commentaires retirés |
+| `arbitraryTextSizes` |  251 | `text-[Npx]` restants (Stage, 9/11,5/15/17 px)             |
+| `paletteClasses`     |   70 | `text-black`, couleurs d'état, Stage                       |
+| `hardcodedZIndex`    |   63 | Stage, `z-[…]`, `z-60`                                     |
+| `clickableDivs`      |   11 | cas structurels restants                                   |
+| `manualScrollLock`   |    0 | `useBodyScrollLock`                                        |
 
 Les métriques d’origine (boutons/inputs/selects/tables bruts, overlays,
 primitives locales, `copiedControlSpacing`, moteurs) restent inchangées.
 
 ## Vagues restantes
 
-| Vague | Contenu | Garde | Preuve |
-| --- | --- | --- | --- |
-| V2 | `type-size-*` sur 11/10/12/13 px ; 15/17/11,5 px arbitrés au cas | `arbitraryTextSizes` | diff exact (même `font-size`), build + grep CSS |
-| V3 | Couches (F904) et surfaces média (F905) faites ; restent 70 classes (text-black, états, Stage) | `paletteClasses` | captures lightbox/landing, grep 0 |
-| V4 | `<div onClick>` → `Button`/`Dialog`, verrous de scroll | `clickableDivs`, `manualScrollLock` | 3 parcours clavier Playwright |
-| V5 | 6 réf. visuelles core/admin | `visual.yml` élargi | `e2e:visual` |
+| Vague | Contenu                                                                                        | Garde                               | Preuve                                          |
+| ----- | ---------------------------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------- |
+| V2    | `type-size-*` sur 11/10/12/13 px ; 15/17/11,5 px arbitrés au cas                               | `arbitraryTextSizes`                | diff exact (même `font-size`), build + grep CSS |
+| V3    | Couches (F904) et surfaces média (F905) faites ; restent 70 classes (text-black, états, Stage) | `paletteClasses`                    | captures lightbox/landing, grep 0               |
+| V4    | `<div onClick>` → `Button`/`Dialog`, verrous de scroll                                         | `clickableDivs`, `manualScrollLock` | 3 parcours clavier Playwright                   |
+| V5    | 6 réf. visuelles core/admin                                                                    | `visual.yml` élargi                 | `e2e:visual`                                    |
 
 ## Angles morts assumés
 
@@ -92,7 +92,7 @@ primitives locales, `copiedControlSpacing`, moteurs) restent inchangées.
 - **Zone native en pause** : `@qoe/mobile#typecheck` et `@qoe/brand#typecheck`
   échouent sur `react-native` sans déclarations (TS7016/TS1109). Hors périmètre
   (L26), laissé tel quel ; `turbo typecheck --filter=!@qoe/mobile
-  --filter=!@qoe/brand` → 23/23.
+--filter=!@qoe/brand` → 23/23.
 
 ## Commandes
 
