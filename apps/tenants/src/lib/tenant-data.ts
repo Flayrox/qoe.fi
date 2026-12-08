@@ -425,6 +425,11 @@ export async function fetchTenantRecommendations(domain: string): Promise<Recomm
     );
     return res?.items ?? [];
   } catch (err) {
+    // 404 = publisher inexistant : c'est le cas NORMAL d'un sous-domaine sans
+    // publication, et l'appelant fait `notFound()` (même contrat que
+    // `fetchTenantPublisher`). Crier une erreur avec stack à chaque hit noyait
+    // les vraies pannes (mesuré le 2026-12-08 sur `inconnu-xyz.qoe.test`).
+    if ((err as { status?: number })?.status === 404) return [];
     console.warn('[tenant-data] fetchTenantRecommendations:', err);
     return [];
   }
