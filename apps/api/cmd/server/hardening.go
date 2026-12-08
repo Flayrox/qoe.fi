@@ -38,10 +38,18 @@ var devAppPorts = []int{3000, 3001, 3002, 3003, 3010, 15401, 15402, 15403, 15404
 // L'origine canonique du poste est `lvh.me` (alias `qoe.test` derrière Caddy) :
 // sans `http://lvh.me:<port>`, le navigateur bloquait les appels du core vers
 // l'API Go (`No 'Access-Control-Allow-Origin' header`, mesuré le 2026-12-08).
+//
+// Caddy de dev sert `qoe.test` sur le port **80** : le navigateur envoie alors
+// une origine SANS port (`http://qoe.test`, `http://studio.qoe.test`). Le motif
+// `http://*.qoe.test` ne couvre pas l'apex (le middleware exige un milieu non
+// vide), donc l'hôte racine reste listé explicitement à côté du wildcard.
+// Sans ces deux entrées, une page servie sur `http://qoe.test` recevait un
+// preflight sans `Access-Control-Allow-Origin` (mesuré le 2026-12-08).
 func devCorsOrigins() []string {
 	hosts := []string{"localhost", "lvh.me", "qoe.test"}
-	out := make([]string, 0, len(hosts)*len(devAppPorts)*2)
+	out := make([]string, 0, len(hosts)*(len(devAppPorts)*2+2))
 	for _, host := range hosts {
+		out = append(out, "http://"+host, "http://*."+host)
 		for _, port := range devAppPorts {
 			out = append(out, fmt.Sprintf("http://%s:%d", host, port))
 			// Motifs `*.hôte` : le middleware CORS les accepte (préfixe/suffixe).

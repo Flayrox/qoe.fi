@@ -38,6 +38,17 @@ func TestCorsAllowedOrigins_DevOnlyGating(t *testing.T) {
 			t.Fatalf("origine canonique de dev absente : %s", origin)
 		}
 	}
+	// Chemin Caddy : `qoe.test` est servi sur le port 80, donc l'origine
+	// envoyée par le navigateur n'a PAS de port. Le wildcard ne matche pas
+	// l'apex (milieu vide), les deux entrées sont nécessaires.
+	for _, origin := range []string{"http://qoe.test", "http://*.qoe.test"} {
+		if !slices.Contains(dev, origin) {
+			t.Fatalf("origine Caddy de dev absente : %s", origin)
+		}
+		if slices.Contains(prod, origin) {
+			t.Fatalf("origine Caddy de dev exposée en prod : %s", origin)
+		}
+	}
 	// Aucune origine de dev ne fuit en production (lvh.me = origine canonique
 	// du poste, jamais servie en prod).
 	for _, o := range prod {
@@ -162,8 +173,15 @@ func TestNewRouter_HardeningEndToEnd(t *testing.T) {
 
 	// 3. Origine canonique du poste (`lvh.me`, sous-domaines compris) : refusée
 	// en prod, autorisée en dev. Régression mesurée : le navigateur bloquait
-	// `/v1/home/config` depuis `http://lvh.me:15402` (aucun ACAO).
-	for _, origin := range []string{"http://lvh.me:15402", "http://media-e2e.lvh.me:15403"} {
+	// `/v1/home/config` depuis `http://lvh.me:15402` (aucun ACAO). Même contrat
+	// pour les origines sans port servies par Caddy (`http://qoe.test`,
+	// `http://media-e2e.qoe.test`).
+	for _, origin := range []string{
+		"http://lvh.me:15402",
+		"http://media-e2e.lvh.me:15403",
+		"http://qoe.test",
+		"http://media-e2e.qoe.test",
+	} {
 		canonical := httptest.NewRequest(http.MethodOptions, "/healthz", nil)
 		canonical.Header.Set("Origin", origin)
 		prodRes := httptest.NewRecorder()
