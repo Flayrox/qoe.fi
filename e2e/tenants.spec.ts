@@ -12,6 +12,7 @@
 // =====================================================================
 
 import { test, expect } from '@playwright/test';
+import { isLocalDevUrl } from '@qoe/config/canonical-origin';
 import { TestDb } from './lib/db';
 import { DATABASE_URL, GO_API_URL } from './lib/env';
 import { tenantArticlePath } from './lib/tenant-paths';
@@ -147,7 +148,11 @@ test.describe('Parcours public tenants — hermétique', () => {
     page.on('request', (req) => {
       const url = req.url();
       if (!/^https?:/i.test(url)) return;
-      if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(url)) return;
+      // L'app sous test EST l'hôte local : ses assets (`lvh.me:<port>`) ne sont
+      // pas des requêtes sortantes. Un filtre limité à `localhost` comptait
+      // chaque asset comme distant dès que le baseURL du harnais est devenu
+      // l'origine canonique (mesuré le 2026-12-08).
+      if (isLocalDevUrl(url)) return;
       outgoingRequests.push(url);
     });
 

@@ -27,6 +27,24 @@ func TestCorsAllowedOrigins_DevOnlyGating(t *testing.T) {
 	if !slices.Contains(dev, "http://localhost:3000") || !slices.Contains(dev, "https://*.qoe.test") {
 		t.Fatalf("origines dev attendues quand DevtoolsDevOnly=true : %v", dev)
 	}
+	// Origine canonique du poste : le navigateur envoie toujours le port, et
+	// les tenants/studio/admin vivent sur des sous-domaines `lvh.me`.
+	for _, origin := range []string{
+		"http://lvh.me:15402",
+		"http://*.lvh.me:15403",
+		"http://lvh.me:15407",
+	} {
+		if !slices.Contains(dev, origin) {
+			t.Fatalf("origine canonique de dev absente : %s", origin)
+		}
+	}
+	// Aucune origine de dev ne fuit en production (lvh.me = origine canonique
+	// du poste, jamais servie en prod).
+	for _, o := range prod {
+		if strings.Contains(o, "lvh.me") {
+			t.Fatalf("origine de dev lvh.me exposée en prod : %s", o)
+		}
+	}
 }
 
 func TestBodyLimitForPath_PreservesMediaAndEbooks(t *testing.T) {
@@ -140,6 +158,24 @@ func TestNewRouter_HardeningEndToEnd(t *testing.T) {
 	devRouter.ServeHTTP(pwDev, preflight.Clone(t.Context()))
 	if got := pwDev.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:3000" {
 		t.Fatalf("localhost CORS attendu en dev, obtenu %q", got)
+	}
+
+	// 3. Origine canonique du poste (`lvh.me`, sous-domaines compris) : refusée
+	// en prod, autorisée en dev. Régression mesurée : le navigateur bloquait
+	// `/v1/home/config` depuis `http://lvh.me:15402` (aucun ACAO).
+	for _, origin := range []string{"http://lvh.me:15402", "http://media-e2e.lvh.me:15403"} {
+		canonical := httptest.NewRequest(http.MethodOptions, "/healthz", nil)
+		canonical.Header.Set("Origin", origin)
+		prodRes := httptest.NewRecorder()
+		prodRouter.ServeHTTP(prodRes, canonical)
+		if got := prodRes.Header().Get("Access-Control-Allow-Origin"); got != "" {
+			t.Fatalf("origine canonique %s interdite en prod, obtenu %q", origin, got)
+		}
+		devRes := httptest.NewRecorder()
+		devRouter.ServeHTTP(devRes, canonical.Clone(t.Context()))
+		if got := devRes.Header().Get("Access-Control-Allow-Origin"); got != origin {
+			t.Fatalf("origine canonique %s attendue en dev, obtenu %q", origin, got)
+		}
 	}
 
 	// 3. Corps JSON > 256 Ko sur route standard (/v1/tracking/reading-session)

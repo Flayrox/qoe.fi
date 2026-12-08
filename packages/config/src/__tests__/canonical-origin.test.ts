@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { CANONICAL_DEV_HOSTNAME, toCanonicalDevOrigin } from '../canonical-origin';
+import {
+  CANONICAL_DEV_HOSTNAME,
+  isLocalDevHostname,
+  isLocalDevUrl,
+  toCanonicalDevOrigin,
+} from '../canonical-origin';
 import { getArticleUrl } from '../routes';
 
 describe('toCanonicalDevOrigin', () => {
@@ -32,6 +37,42 @@ describe('toCanonicalDevOrigin', () => {
   it('rend une entrée vide telle quelle, sans planter', () => {
     expect(toCanonicalDevOrigin('')).toBe('');
     expect(toCanonicalDevOrigin('   ')).toBe('');
+  });
+});
+
+describe('isLocalDevHostname / isLocalDevUrl', () => {
+  it('reconnaît les hôtes servis en dev, sous-domaines compris', () => {
+    for (const host of [
+      'lvh.me',
+      'media.lvh.me',
+      'admin.lvh.me',
+      'localhost',
+      'studio.localhost',
+      'qoe.test',
+      'media.qoe.test',
+    ]) {
+      expect(isLocalDevHostname(host), host).toBe(true);
+    }
+  });
+
+  it('reconnaît les adresses de boucle locale', () => {
+    for (const host of ['127.0.0.1', '::1', '0.0.0.0']) {
+      expect(isLocalDevHostname(host), host).toBe(true);
+    }
+  });
+
+  it('refuse un hôte distant, un quasi-domaine et le vide', () => {
+    for (const host of ['qoe.fi', 'evil-lvh.me', '116.203.158.47', 'notlvh.me', '', null]) {
+      expect(isLocalDevHostname(host), String(host)).toBe(false);
+    }
+  });
+
+  it('applique la même règle à une URL absolue', () => {
+    expect(isLocalDevUrl('http://media.lvh.me:15403/_next/static/chunk.js')).toBe(true);
+    expect(isLocalDevUrl('http://localhost:3010/home')).toBe(true);
+    expect(isLocalDevUrl('https://116.203.158.47:15411/api/send')).toBe(false);
+    expect(isLocalDevUrl('https://qoe.fi/legal')).toBe(false);
+    expect(isLocalDevUrl('pas-une-url')).toBe(false);
   });
 });
 

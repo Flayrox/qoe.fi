@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync/atomic"
@@ -26,21 +27,38 @@ const (
 	ebookBodyLimitBytes   int64 = 22 << 20  // 22 Mo (upload EPUB 20 Mo + overhead multipart)
 )
 
+// devAppPorts : ports servis par la stack de dev locale (`pnpm dev`) et par
+// les précédentes origines de preview. Un navigateur envoie TOUJOURS l'origine
+// avec le port explicite (`http://lvh.me:15402`) : une allowlist d'hôtes sans
+// port ne matcherait rien.
+var devAppPorts = []int{3000, 3001, 3002, 3003, 3010, 15401, 15402, 15403, 15404, 15405, 15406, 15407}
+
+// devCorsOrigins énumère les origines de la stack de dev : hôte racine et
+// n'importe quel sous-domaine (tenants, studio, admin…) pour chaque port.
+// L'origine canonique du poste est `lvh.me` (alias `qoe.test` derrière Caddy) :
+// sans `http://lvh.me:<port>`, le navigateur bloquait les appels du core vers
+// l'API Go (`No 'Access-Control-Allow-Origin' header`, mesuré le 2026-12-08).
+func devCorsOrigins() []string {
+	hosts := []string{"localhost", "lvh.me", "qoe.test"}
+	out := make([]string, 0, len(hosts)*len(devAppPorts)*2)
+	for _, host := range hosts {
+		for _, port := range devAppPorts {
+			out = append(out, fmt.Sprintf("http://%s:%d", host, port))
+			// Motifs `*.hôte` : le middleware CORS les accepte (préfixe/suffixe).
+			out = append(out, fmt.Sprintf("http://*.%s:%d", host, port))
+		}
+	}
+	return out
+}
+
 // corsAllowedOrigins retourne les origines CORS autorisées.
-// Les origines localhost et *.qoe.test ne sont exposées qu'en mode dev (DevtoolsDevOnly).
+// Les origines de dev (localhost, lvh.me, *.qoe.test, quel que soit le port de
+// la stack) ne sont exposées qu'en mode dev (DevtoolsDevOnly).
 func corsAllowedOrigins(devOnly bool) []string {
 	origins := []string{"https://qoe.fi", "https://*.qoe.fi"}
 	if devOnly {
-		origins = append(origins,
-			"http://localhost:3000",
-			"http://localhost:3001",
-			"http://localhost:3002",
-			"http://localhost:3003",
-			"http://qoe.test",
-			"http://*.qoe.test",
-			"https://qoe.test",
-			"https://*.qoe.test",
-		)
+		origins = append(origins, devCorsOrigins()...)
+		origins = append(origins, "https://qoe.test", "https://*.qoe.test")
 	}
 	return origins
 }
