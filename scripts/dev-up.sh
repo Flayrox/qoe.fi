@@ -15,6 +15,11 @@
 #
 # Usage :  pnpm dev:up        (ou ./scripts/dev-up.sh)
 # Arrêt :  Ctrl+C tue les apps ; `pnpm dev:down` stoppe infra + supabase.
+#
+# Sauts de diagnostic — inoffensifs en usage normal, jamais requis pour dev :
+#   QOE_SKIP_CLEAN=1  ne tue pas les orphelins des ports web 15401-15406
+#   QOE_SKIP_APPS=1   s'arrête après le bloc DNS (infra + résolveur seuls,
+#                     sans turbo) et propage le code de sortie du DNS
 # =============================================================================
 
 set -euo pipefail
@@ -120,9 +125,27 @@ fi
 # script est idempotent (un résolveur déjà actif est détecté par une vraie
 # requête) et nomme la panne au lieu de l'avaler.
 echo "→ DNS de dev…"
-bash scripts/dev-dns-up.sh || warn "DNS de dev KO — les tenants arbitraires sur qoe.test ne résoudront pas (voir ci-dessus)"
+dns_status=0
+if bash scripts/dev-dns-up.sh; then
+  ok "DNS de dev prêt (*.qoe.test → 127.0.0.1)"
+else
+  warn "DNS de dev KO — les tenants arbitraires sur qoe.test ne résoudront pas (voir ci-dessus)"
+  dns_status=1
+fi
 
 # ── 5. Apps (turbo, au premier plan) ─────────────────────────────────────────
+if [ "${QOE_SKIP_APPS:-0}" = 1 ]; then
+  echo "${C_BOLD}→ Apps ignorées (QOE_SKIP_APPS=1) — infra et DNS seuls${C_RESET}"
+  exit "$dns_status"
+fi
+
 echo "${C_BOLD}→ Lancement des apps (Ctrl+C pour tout couper)…${C_RESET}"
 echo "   http://qoe.test (ou http://lvh.me) → core:15402 | http://start.qoe.test → hi:15401 | http://studio.qoe.test → studio:15404"
-node scripts/copy-env.js && pnpm intl:compile && pnpm exec turbo run dev --parallel
+if node scripts/copy-env.js && pnpm intl:compile && pnpm exec turbo run dev --parallel; then
+  apps_status=0
+else
+  apps_status=$?
+fi
+# Un résolveur KO garde le stack utilisable sur les hôtes connus, mais le
+# démarrage n'a pas tenu sa promesse : le code de sortie le dit.
+[ "$dns_status" = 0 ] && exit "$apps_status" || exit "$dns_status"
