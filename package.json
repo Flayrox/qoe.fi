@@ -19,6 +19,7 @@
     "build": "pnpm intl:compile && turbo run build",
     "dev": "node scripts/copy-env.js && pnpm intl:compile && node scripts/dev-api.mjs --if-stale && turbo run dev --parallel",
     "dev:api": "node scripts/dev-api.mjs",
+    "dev:dns": "node scripts/dev-dns.mjs",
     "dev:up": "./scripts/dev-up.sh",
     "dev:vps": "bash scripts/dev-vps.sh",
     "dev:light": "./scripts/dev-light.sh",

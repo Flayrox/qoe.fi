@@ -47,3 +47,12 @@ http://*.localhost, http://*.qoe.test, http://*.lvh.me {
 	reverse_proxy localhost:15403
 }
 
+# 🚫 Hôte non servi : 404 explicite (joker sur UN seul niveau).
+# Sans ce repli, Caddy répondait `200 OK` avec un corps vide pour
+# `a.b.qoe.test` ou `www.<tenant>.qoe.test` (mesuré le 2026-12-08) : un
+# navigateur affichait une page blanche et une sonde de santé lisait un
+# succès. Un hôte inconnu doit échouer franchement, pas mentir.
+http:// {
+	respond 404
+}
+

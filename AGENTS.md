@@ -66,7 +66,10 @@ d'environnement. Règle appliquée à chaque lot (axe 8 de la checklist).
   binaire en service est périmé.
 - **PostgreSQL de test local (sans Docker)** : `pnpm db:local:start` provisionne un cluster éphémère pgvector sur `127.0.0.1:55432`, avec `stop`/`status`/`reset`. Les tests Go l'utilisent par défaut ; s'il est absent, ils échouent avec `pnpm db:local:start`, jamais en skip. Détails : `docs/DEVELOPMENT.md`.
 - `pnpm dev:vps` démarre la stack locale (Next.js + API Go via launchd + Caddy) branchée sur cette base distante (`DATABASE_URL` → `116.203.158.47:15409`).
-- Domaines locaux : `qoe.test` (core), `studio.qoe.test`, `admin.qoe.test`, API sur `api.qoe.test:15407`. Les sous-domaines de tenant **arbitraires** ne passent que par `lvh.me` (DNS public à joker) : `/etc/hosts` ne porte que les `*.qoe.test` listés, un `x.qoe.test` non déclaré ne résout pas.
+- Domaines locaux : `qoe.test` (core), `studio.qoe.test`, `admin.qoe.test`, API sur `api.qoe.test:15407`. `/etc/hosts` ne porte que les `*.qoe.test` **listés** et macOS n'y connaît pas de joker : un `jean.qoe.test` non déclaré ne résout pas, alors que Caddy (`http://*.qoe.test`) et l'app tenants le servent parfaitement.
+- **Sous-domaine de tenant arbitraire sur `qoe.test`** : `pnpm dev:dns` (zéro dépendance, `scripts/dev-dns.mjs`) répond `A → 127.0.0.1` pour `qoe.test` et `*.qoe.test`, NODATA en AAAA et NXDOMAIN hors zone. macOS ne l'interroge qu'après **une seule commande sudo** (affichée au démarrage du script) :
+  `sudo tee /etc/resolver/test` avec `nameserver 127.0.0.1` puis `port 15353` (53 exige des privilèges, 5353 est le mDNS de macOS). Sans cette étape, seul `lvh.me` (DNS public à joker) porte les sous-domaines arbitraires ; `curl --resolve` et `--host-resolver-rules` de Chromium restent les contournements de preuve.
+- Caddy de dev a un **repli 404 explicite** : un hôte non apparié (ex. `a.b.qoe.test`, `www.<tenant>.qoe.test`) renvoyait `200 OK` avec un corps vide — une sonde de santé lisait un succès et le navigateur une page blanche (mesuré le 2026-12-08).
 - **Préflight e2e** : `pnpm e2e:preflight` (joué par `scripts/e2e.sh` avant les cinq builds **et** par le
   `globalSetup` de Playwright pour tout `pnpm e2e`) vérifie la machine avant le premier navigateur :
   résolution de `lvh.me` **et d'un sous-domaine arbitraire**, relais GoTrue sur
