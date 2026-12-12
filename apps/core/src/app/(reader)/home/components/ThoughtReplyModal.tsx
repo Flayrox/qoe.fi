@@ -42,14 +42,15 @@ export function ThoughtReplyModal({
         {/* Modal Top Navigation Header Bar */}
         <div className="flex items-center justify-between pb-3 mb-2 border-b border-border/30">
           <Button
-            size="auto"
+            size="sm"
             variant="ghost"
             shape="icon"
             onClick={onClose}
-            className="gap-1.5 rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground justify-normal inline-block"
+            className="rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label={t`Fermer`}
+            iconSize="md"
           >
-            <X className="w-4! h-4!" />
+            <X />
           </Button>
           <span className="text-xs font-semibold text-muted-foreground">
             {t`En réponse à`}{' '}

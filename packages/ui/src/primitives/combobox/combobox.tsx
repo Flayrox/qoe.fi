@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import {
   Button as AriaButton,
   ComboBox as AriaComboBox,

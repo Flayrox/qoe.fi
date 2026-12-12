@@ -5,32 +5,23 @@ import enTranslations from '../../../../../../../messages/en.json';
 import frCatalog from '../../../../../../../messages/fr.js';
 import enCatalog from '../../../../../../../messages/en.js';
 import { getAdminIdentity, requireCapability } from '@/lib/admin-identity';
-
-function flattenMessages(obj: Record<string, unknown>, prefix = ''): Record<string, string> {
-  let res: Record<string, string> = {};
-  for (const [k, v] of Object.entries(obj)) {
-    const keyName = prefix ? `${prefix}.${k}` : k;
-    if (typeof v === 'object' && v !== null) {
-      Object.assign(res, flattenMessages(v as Record<string, unknown>, keyName));
-    } else if (typeof v === 'string') {
-      res[keyName] = v;
-    }
-  }
-  return res;
-}
+import { flattenMessages } from '@qoe/i18n/core';
+import { catalogMessages } from '@qoe/i18n/compiled';
 
 export default async function TranslationsPage() {
   requireCapability(await getAdminIdentity(), 'admin.config.read');
 
   // Même fusion qu'au runtime (packages/i18n/src/server.ts) : catalogues
   // compilés Lingui (macro t`...`) en priorité, puis clés sémantiques JSON.
+  // `catalogMessages` (packages/i18n) rend placeholders et branches plurielles
+  // en ICU éditable : une seule implémentation de la forme compilée.
   const defaultFr = {
     ...flattenMessages(frTranslations),
-    ...(frCatalog.messages || {}),
+    ...catalogMessages(frCatalog),
   };
   const defaultEn = {
     ...flattenMessages(enTranslations),
-    ...(enCatalog.messages || {}),
+    ...catalogMessages(enCatalog),
   };
 
   // Load db overrides (Go en primaire : aucune écriture locale)

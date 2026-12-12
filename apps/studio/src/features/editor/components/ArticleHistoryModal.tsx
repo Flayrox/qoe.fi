@@ -250,7 +250,7 @@ export function ArticleHistoryModal({
         if (!nextOpen) onClose();
       }}
     >
-      <DialogContent overlayClassName="z-[100] items-start pt-[8vh]" height="fixed">
+      <DialogContent overlayClassName="z-critical items-start pt-[8vh]" height="fixed">
         <DialogHeader className="border-b border-border/50 pb-3">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
@@ -324,7 +324,7 @@ export function ArticleHistoryModal({
                         {snapshotReasonLabel(snap.reason)}
                       </Badge>
                       {idx === 0 && (
-                        <Badge variant="soft" size="sm" className="text-[9px]">
+                        <Badge variant="soft" size="sm" className="type-size-micro">
                           {t`Plus récent`}
                         </Badge>
                       )}

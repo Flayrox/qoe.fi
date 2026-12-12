@@ -90,7 +90,7 @@ export function BooksClient({ articles }: { articles: BookArticle[] }) {
                   <CheckboxInput
                     checked={order >= 0}
                     onChange={() => toggle(article.id)}
-                    className="h-4! w-4!"
+                    className="h-4 w-4"
                   />
                   <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                     {article.title}
@@ -145,11 +145,12 @@ export function BooksClient({ articles }: { articles: BookArticle[] }) {
 
         <Button
           size="auto"
+          spacing="lg"
           variant="solid"
           block
           onClick={() => void compile()}
           loading={loading}
-          className="mt-4 items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-2 text-xs font-bold text-background leading-[16px]"
+          className="mt-4 items-center justify-center rounded-xl bg-foreground py-2 text-xs font-bold text-background leading-[16px]"
         >
           {loading ? t`Compilation…` : t`Télécharger l’EPUB`}
         </Button>

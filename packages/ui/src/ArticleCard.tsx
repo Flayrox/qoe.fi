@@ -12,7 +12,7 @@ import {
   UserCheck,
   UserPlus,
 } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { FOCUS_RING } from './primitives/contract';
 import { getArticleUrl } from '@qoe/config';
 import { getCoverPlaceholder } from '@qoe/theme';
@@ -739,7 +739,7 @@ export function ArticleCard({
       className={cn(
         'group relative bg-card shadow-none transition-colors border border-border/30 hover:border-border/60',
         'rounded-[24px] p-2.5 sm:p-3 flex flex-col',
-        'hover:z-20 has-[[data-slot=hover-card-content]]:z-30',
+        'hover:z-sticky has-[[data-slot=hover-card-content]]:z-drawer',
         featured && 'rounded-[28px]',
         isCompact && 'w-[290px] sm:w-[320px] shrink-0'
       )}
@@ -785,7 +785,7 @@ export function ArticleCard({
         <div
           role="presentation"
           onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-3 top-3 z-raised flex items-center justify-between gap-3 rounded-[14px] bg-paper/90 px-2.5 py-2 text-black shadow-none backdrop-blur-md dark:bg-scrim/75 dark:text-on-media"
+          className="absolute inset-x-3 top-3 z-raised flex items-center justify-between gap-3 rounded-[14px] bg-paper/90 px-2.5 py-2 text-paper-foreground shadow-none backdrop-blur-md dark:bg-scrim/75 dark:text-on-media"
         >
           <div className="flex min-w-0 items-center gap-2.5 text-left">
             {discovery && (
@@ -814,7 +814,7 @@ export function ArticleCard({
                   interactive="preview"
                   onOpenProfile={onOpenProfile}
                   fallbackName={t`Auteur`}
-                  nameClassName="text-[15px] font-semibold tracking-[-0.02em] text-foreground dark:text-white"
+                  nameClassName="text-base font-semibold tracking-[-0.02em] text-foreground"
                 />
                 <span className="type-size-xs font-normal text-muted-foreground dark:text-on-media/60">
                   · {date}
@@ -868,7 +868,7 @@ export function ArticleCard({
                     viewerId: dbUser?.id ?? null,
                     capabilities: article.capabilities,
                   }}
-                  triggerClassName="text-black/60 transition-colors hover:text-black dark:text-white/60 dark:hover:text-white"
+                  triggerClassName="text-paper-foreground/60 transition-colors hover:text-paper-foreground dark:text-on-media/60 dark:hover:text-on-media"
                   onShowLessClick={() => {
                     if (onHideArticle && window.confirm(t`Voir moins de contenu comme ça ?`)) {
                       onHideArticle(article);
@@ -908,7 +908,10 @@ export function ArticleCard({
           // double déclenchement du clic synthétique du navigateur.
           if (event.key === 'Enter') {
             event.preventDefault();
-            openArticle(event as unknown as React.MouseEvent);
+            // Un vrai clic plutôt qu'un clavier converti : `openArticle`
+            // reçoit le `MouseEvent` de son type, et le lien n'est activé
+            // qu'une fois (le `keydown` par défaut est annulé).
+            event.currentTarget.click();
           }
         }}
         className={cn(
@@ -919,13 +922,13 @@ export function ArticleCard({
         <h2
           className={cn(
             'line-clamp-2 font-semibold tracking-[-0.03em] text-foreground group-hover/title:text-primary transition-colors',
-            isCompact ? 'text-[17px] leading-snug' : 'text-[21px] leading-[1.12]'
+            isCompact ? 'text-lg leading-snug' : 'text-xl leading-[1.12]'
           )}
         >
           {article.title}
         </h2>
         {!isCompact && excerpt && (
-          <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 line-clamp-2 type-size-md leading-relaxed text-muted-foreground">
             {excerpt}
           </p>
         )}

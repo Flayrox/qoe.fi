@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 interface BentoPlateauProps {
   children: React.ReactNode;

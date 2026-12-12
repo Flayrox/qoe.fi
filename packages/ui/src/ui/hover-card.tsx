@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 interface HoverCardContextValue {
   isOpen: boolean;
@@ -160,7 +160,7 @@ export function HoverCard({
         closeNow,
       }}
     >
-      <div className={cn('relative inline-block', isOpen && 'z-50')} data-slot="hover-card">
+      <div className={cn('relative inline-block', isOpen && 'z-modal')} data-slot="hover-card">
         {children}
       </div>
     </HoverCardContext.Provider>
@@ -414,7 +414,7 @@ export function HoverCardContent({
         visibility: coords ? 'visible' : 'hidden',
       }}
       className={cn(
-        'z-50 w-80 rounded-2xl bg-popover text-sm text-popover-foreground shadow-2xl ring-1 ring-border/50 outline-hidden',
+        'z-modal w-80 rounded-2xl bg-popover text-sm text-popover-foreground shadow-2xl ring-1 ring-border/50 outline-hidden',
         className
       )}
     >

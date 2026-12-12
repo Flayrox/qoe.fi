@@ -4,7 +4,7 @@
 // Le lab est une page de revue : on y cherche un composant par son nom ou
 // son chemin. Le champ doit donc être nommé pour un lecteur d'écran, et le
 // raccourci qu'il annonce (« esc ») doit réellement vider la recherche.
-// Les 24 spécimens sont neutralisés : c'est le filtre qui est mesuré, pas
+// Les 26 spécimens sont neutralisés : c'est le filtre qui est mesuré, pas
 // leurs rendus respectifs.
 // =====================================================================
 

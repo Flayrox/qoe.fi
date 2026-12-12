@@ -3,10 +3,12 @@
 // =====================================================================
 
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Inter, JetBrains_Mono, Geist } from 'next/font/google';
 import { I18nClientProvider } from '@qoe/i18n/provider';
 import { getStaticTranslations, getLanguage, initI18n } from '@qoe/i18n/server';
 import { cn } from '@qoe/utils';
+import { AppUrlsProvider } from '@qoe/ui/app-urls';
 import { AnalyticsGate } from '@/components/AnalyticsGate';
 import { DevtoolsPanel, ThemeProvider, ThemeSeedScript } from '@qoe/ui';
 import { JsonLd } from '@qoe/ui';
@@ -138,14 +140,19 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await initI18n();
   const staticTranslations = await getStaticTranslations();
-  let staticData: Record<string, unknown> = {};
+  let staticData: Awaited<ReturnType<typeof staticTranslations.loadTranslations>> = {};
   try {
     staticData = (await staticTranslations.loadTranslations()) ?? {};
   } catch {
     staticData = {};
   }
+  const locale = await initI18n(
+    undefined,
+    Object.keys(staticData).length > 0 ? staticData : undefined
+  );
+  const reqHeaders = await headers();
+  const ssrHost = reqHeaders.get('x-forwarded-host') || reqHeaders.get('host') || undefined;
 
   const devtoolsActions = {
     getDevtoolsData,
@@ -167,8 +174,10 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      data-scroll-behavior="smooth"
-      className={cn('scroll-smooth', 'font-sans', geist.variable)}
+      // Pas de `scroll-smooth` ni de `data-scroll-behavior="smooth"` : le
+      // saut vers une ancre devenait une animation, qui reste figée quand
+      // l'onglet n'est pas au premier plan (lien profond, aperçu, test).
+      className={cn('font-sans', geist.variable)}
       suppressHydrationWarning
     >
       <head>
@@ -207,8 +216,12 @@ export default async function RootLayout({
       >
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <I18nClientProvider language={locale} staticData={staticData}>
-            {children}
-            {process.env.NODE_ENV === 'development' && <DevtoolsPanel actions={devtoolsActions} />}
+            <AppUrlsProvider host={ssrHost}>
+              {children}
+              {process.env.NODE_ENV === 'development' && (
+                <DevtoolsPanel actions={devtoolsActions} />
+              )}
+            </AppUrlsProvider>
           </I18nClientProvider>
         </ThemeProvider>
 

@@ -1,0 +1,9 @@
+{
+  "title": "Bouton",
+  "category": "actions",
+  "status": "stable",
+  "summary": "Action de surface, en plusieurs densités et tons.",
+  "a11y": "Le nom vient du texte ; sinon aria-label obligatoire.",
+  "related": ["icon-button", "pressable"],
+  "aliases": ["bouton"]
+}

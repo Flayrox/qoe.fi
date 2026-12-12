@@ -7,7 +7,7 @@ import { useI18n } from '@qoe/i18n';
 import Link from 'next/link';
 import { ArrowUpRight, Check } from 'lucide-react';
 import { Tab, TabList, Tabs } from '@qoe/ui/tabs';
-import { URLS } from '@qoe/config';
+import { useAppUrls } from '@qoe/ui/app-urls';
 import { isFilledString, isRecord, isStringArray, parseJsonArray } from '@/lib/config-json';
 
 interface CreatorHubProps {
@@ -58,6 +58,7 @@ const getTabLabel = (tab: CreatorTab): string => {
 
 export const CreatorHub = ({ config }: CreatorHubProps) => {
   const [activeTab, setActiveTab] = useState<CreatorTab>('creators');
+  const urls = useAppUrls();
 
   const TAB_CONTENT: Record<CreatorTab, TabContent> = {
     creators: {
@@ -73,7 +74,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
         t`Hébergement zéro coût jusqu'à 1 000 abonnés`,
       ],
       cta: t`Créer mon média`,
-      ctaHref: URLS.STUDIO,
+      ctaHref: urls.STUDIO,
     },
     media: {
       eyebrow: t`Rédactions, titres indépendants`,
@@ -88,7 +89,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
         t`Dashboard éditorial centralisé`,
       ],
       cta: t`Rejoindre l'écosystème`,
-      ctaHref: URLS.STUDIO,
+      ctaHref: urls.STUDIO,
     },
     api: {
       eyebrow: t`Développeurs, intégrateurs`,
@@ -103,7 +104,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
         t`SLA 99.9% — hébergement Hetzner (Allemagne)`,
       ],
       cta: t`Lire la documentation`,
-      ctaHref: URLS.DOCS,
+      ctaHref: urls.DOCS,
     },
   };
 
@@ -252,7 +253,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
                     <span className="type-size-micro text-muted-foreground uppercase tracking-wider">
                       {t`Dashboard éditorial`}
                     </span>
-                    <span className="text-[9px] text-[#EE4B2B] font-semibold">{t`● En direct`}</span>
+                    <span className="type-size-micro text-[#EE4B2B] font-semibold">{t`● En direct`}</span>
                   </div>
                   {[
                     { title: t`Vers une presse souveraine`, stat: t`4.2k lecteurs`, prog: 82 },
@@ -294,7 +295,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
                       <p className="text-sm font-semibold text-foreground">{t`Mon Média`}</p>
                       <p className="type-size-micro text-muted-foreground">monmedia.qoe.fi</p>
                     </div>
-                    <span className="ml-auto text-[9px] text-success-text font-semibold border border-success bg-success/10 px-2 py-0.5 rounded-full">
+                    <span className="ml-auto type-size-micro text-success-text font-semibold border border-success bg-success/10 px-2 py-0.5 rounded-full">
                       {t`Actif`}
                     </span>
                   </div>
@@ -307,7 +308,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
                     ].map((s) => (
                       <div key={s.l} className="bg-muted rounded-xl p-3 text-center">
                         <p className="text-lg font-bold text-foreground">{s.n}</p>
-                        <p className="text-[9px] text-muted-foreground mt-0.5">{s.l}</p>
+                        <p className="type-size-micro text-muted-foreground mt-0.5">{s.l}</p>
                       </div>
                     ))}
                   </div>
@@ -344,7 +345,7 @@ export const CreatorHub = ({ config }: CreatorHubProps) => {
             <p className="text-sm text-muted-foreground">{convictionSubtitle}</p>
           </div>
           <Link
-            href={`${URLS.APP}/login`}
+            href={`${urls.APP}/login`}
             className="inline-flex items-center gap-2 border border-border text-muted-foreground font-medium px-5 py-2.5 rounded-lg hover:border-border transition-colors text-sm flex-shrink-0"
           >
             {manifestoText}

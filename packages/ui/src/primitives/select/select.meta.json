@@ -1,0 +1,9 @@
+{
+  "title": "Liste de choix",
+  "category": "inputs",
+  "status": "stable",
+  "summary": "Sélection d'une valeur dans une liste.",
+  "a11y": "Le déclencheur est un bouton, pas un champ natif.",
+  "related": ["combobox"],
+  "aliases": ["liste"]
+}

@@ -105,7 +105,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
                 className={`rounded-full ${
                   showAlt
                     ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
-                    : 'bg-white/10 text-on-media hover:bg-paper/20 hover:text-white'
+                    : 'bg-paper/10 text-on-media hover:bg-paper/20 hover:text-on-media'
                 }`}
                 title={t`Afficher la description (Alt-Text)`}
               >
@@ -229,7 +229,7 @@ export function MediaLightbox({ isOpen, images, initialIndex = 0, onClose }: Med
                 aria-pressed={idx === currentIndex}
                 onClick={() => setCurrentIndex(idx)}
                 className={`relative h-2 rounded-full p-0 before:absolute before:-inset-2 before:content-[''] ${
-                  idx === currentIndex ? 'w-6 bg-primary' : 'w-2 bg-paper/30 hover:bg-white/50'
+                  idx === currentIndex ? 'w-6 bg-primary' : 'w-2 bg-paper/30 hover:bg-paper/50'
                 }`}
                 title={t`Aller à l'image ${idx + 1}`}
               />

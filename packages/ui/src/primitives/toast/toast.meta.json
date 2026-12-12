@@ -1,0 +1,9 @@
+{
+  "title": "Notification",
+  "category": "feedback",
+  "status": "beta",
+  "summary": "Message bref qui confirme ou alerte.",
+  "a11y": "Elle est annoncée par une région live, sans voler le focus.",
+  "related": ["callout"],
+  "aliases": ["notification"]
+}

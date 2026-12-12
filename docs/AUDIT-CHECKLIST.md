@@ -60,11 +60,38 @@ le 2026-11-23 ; R49 → L40.
 - tests d'intégration Go (`articles`, `feed`, `notifications`, `adminauthz`, `workers`) : PostgreSQL
   réel requis — `pnpm db:local:start` (cluster sans Docker, `docs/DEVELOPMENT.md`) ou
   `TEST_DATABASE_URL` (`*_test` uniquement) en CI. Aucun skip : base absente = échec actionnable ;
-- UI : **166** contrôles `size="auto"` hors échelle, chacun nommé par motif (F902, arbitrage du 2026-12-06) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 hors échelle, 34 champs, 12 zones de texte ;
-- UI — hors mètre historique (2026-12-07) : sept compteurs ajoutés au ratchet (`autoWithoutSpacing` 166,
-  `importantUtilities` 822, `arbitraryTextSizes` 251 (après F903), `paletteClasses` 70 (après F905), `hardcodedZIndex` 63 (après F904),
-  `clickableDivs` 11 après F910, `manualScrollLock` 0 après F906) ; `ui-budget.json` passe à 25 métriques, mesurées sur les apps
-  **et** `packages/ui` hors primitives, commentaires retirés.
+- UI — dette hors Stage soldée (2026-12-09, F917) : les cinq métriques mécaniques valent **0 hors
+  Stage** hors exceptions nommées — `!important` (plafond 529, Stage seul), `text-[Npx]` (133, Stage
+  seul), palette (2, Stage seul), couches `z-*` (20, Stage seul), `<div>` cliquables (plafond 6 :
+  3 Stage + 3 surfaces structurelles nommées) ; `manualScrollLock` 0. Le compteur `!` exige un tiret :
+  les assertions TypeScript (`post.repost!`) et la prose ne sont plus comptées (4 faux positifs).
+- UI — `size="auto"` sans `spacing` : **106 → 0** (2026-12-09, F919). Les 106 formes libres
+  déclarent désormais leur espacement : **48** prennent un pas du contrat (écart ≤ 2,5 px par côté)
+  et **58** nomment `spacing="none"` (padding nul voulu ou inset asymétrique). `Spacing = Size |
+'none'` vivait dans `contract.ts` (remplacé par F922) ; `autoWithoutSpacing` est figé à **0**
+  dans `ui-budget.json`.
+- UI — `none` remplacé par trois raisons nommées (2026-12-10, F922) : un plafond unique cachait
+  trois dettes différentes. `Spacing = Size | 'flush' | 'inset' | 'free'` — `flush` : le contrôle
+  est posé sur sa bordure (`p-0`, `border-b`, champ transparent) ; `inset` : le padding horizontal
+  vient d'une classe asymétrique (`pl-9`, `pl-11 pr-14`) ; `free` : forme libre (CTA, carte, cible
+  à dimension imposée). **59 sites** renommés, **aucune classe émise en plus** : `spacingFlush`
+  **35**, `spacingInset` **3**, `spacingFree` **21** dans `ui-budget.json` (**28 métriques**). Une
+  poussée de `free` ne se cache plus dans un total unique.
+- UI — `spacing="none"` sous plafond (2026-12-10, F921) : `none` déclarait une décision, mais
+  restait la sortie de secours la plus facile — `autoWithoutSpacing` valait 0 même si chaque
+  nouveau contrôle écrivait `none` sans choisir de densité. La métrique `spacingNone` entre dans
+  `ui:audit` (**26 métriques**), figée à **59** (mesure du scanner ; le bilan du lot V8 en
+  annonçait 58). Un site ajouté casse la CI : la sortie est de choisir un pas, ou de nommer
+  l’exception ici.
+- UI — `arch:audit` réparé (2026-12-09, F920) : le ratchet `as unknown as` comptait **3** pour un
+  plafond de **1** (`Pressable`, `ArticleCard`, `Button asChild`) — `arch:audit` était donc rouge
+  avant ce lot. Les deux activations clavier passent désormais par `currentTarget.click()` (un vrai
+  clic, un seul appel) et le ref d'`asChild` par un cast simple. Garde **vert** : 1/1.
+- UI — écarts assumés du lot : tailles alignées à 1–2,5 px (7,5 → 10 = 2,5 ; 8–10,5 → 10 ;
+  11–11,5 → 11, 12–12,5 → 12, 13–13,5 → 13, 15 → 16, 17 → 18, 21 → 20, 23 → 24, 34 → 36) ;
+  cibles d'icône : exactes à 16 px (24/28/32), +2 px à 14 px (22 → 24, 26 → 28), et boutons `p-0`
+  passés de 12–16 px à 24 px (+8 à +12). Passage navigateur du 2026-12-09 (F918) : cibles
+  mesurées à 24/28 px, deux pannes corrigées.
 - `pnpm verify` reste léger ; `pnpm verify:ci` exécute le plan complet de contrôles (liste générée en fin de fichier, section « Annexe — plan de vérification `verify:ci` »). `pnpm test:scripts` refuse tout `guard:*`/`arch:*` ou commande CI qui ne serait ni dans le plan de `verify:ci` ni dans `CI_OUT_OF_SCOPE`, et inversement tout contrôle du plan dont le script ou le fichier a disparu, ainsi que toute entrée hors périmètre dont le script racine ou la commande CI n'existe plus. La liste est régénérée par `pnpm verify:ci:doc` et vérifiée contre le plan.
 - **Note historique** : les journaux de lots antérieurs au 2026-12-06 citent
   `QOE_DB_TESTS_OPTIONAL=1`. Cette échappatoire a été retirée du harnais ; le chemin actuel est
@@ -6535,14 +6562,16 @@ services Postgres `pgvector/pgvector:pg16` + Redis, `goose` puis `go run ./cmd/s
 docker-compose.test.yml` ; `playwright.config.ts` démarre trois `webServer` (API Go `go run
 ./cmd/server` après `go run ./cmd/migrate up`, `next dev` core :3010, `next dev` admin :15405).
 
-| Commande                                                | Résultat mesuré                                 | Détail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm build`                                            | **✅ `Tasks: 6 successful, 6 total`, 4 m 30 s** | Les 6 tâches (`@qoe/{core,studio,admin,tenants,hi}` + packages) construites par Turbopack/Next 16.2.6 ; premier build prod vérifié du dépôt. Seuls messages : 4× `DEPRECATION WARNING` de `@sentry/nextjs` (`disableLogger`, amont, hors code du repo).                                                                                                                                                                                                                                                                                                                                |
-| `pnpm test:api`                                         | **❌ bloqué (environnement)**                   | `scripts/test-api.sh` échoue en 3 tentatives sur `unable to get image 'pgvector/pgvector:pg16': failed to connect to the docker API at unix:///Users/ephe/.orbstack/run/docker.sock` puis `✗ Base de test injoignable sur 127.0.0.1:55432`. Mesuré : daemon Docker **arrêté** (socket absent), **aucun serveur Postgres local** (`initdb`/`postgres`/`pg_ctl` absents du PATH et de Homebrew, seul `libpq` est installé), et `AGENTS.md` interdit `docker compose` sur ce poste. Aucune base de test ne peut donc être créée sans installer un service ou écrire sur l'infra partagée. |
-| `pnpm test:api` (partie prouvable)                      | **✅**                                          | Mêmes étapes non-DB du script, lancées à la main : `go vet ./...` (exit 0), `go build ./...` (exit 0), `go test -count=1 ./internal/{slug,canon,flags,pow,netguard}/...` → 5 paquets `ok`. Le reste des paquets dépend de Testcontainers/Postgres et n'est pas exécutable ici.                                                                                                                                                                                                                                                                                                         |
-| `pnpm e2e --list`                                       | **✅ 242 tests / 29 fichiers**                  | Harnais Playwright résolu, Chromium présent (`chromium-1234` dans `~/Library/Caches/ms-playwright`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `pnpm e2e --project=standalone-contracts`               | **✅ 4/4 passés** (10,9 s)                      | Vrais serveurs : `goose: no migrations to run. current version: 93`, API Go sur 8090, `next dev` sur 3010 (les `redis: connection pool: failed to dial` sont tolérés par config). Contrats UI (modale de publication studio) rendus dans Chromium réel.                                                                                                                                                                                                                                                                                                                                |
-| `pnpm e2e --project=public-web --project=core-journeys` | **9 passés / 6 échoués, 2 m 12 s**              | Les 6 échecs sont des **préconditions de données**, pas des bugs : `Error: au moins un article premium seedé` et `Error: au moins un média certifié seedé` (requêtes `SELECT … WHERE "isPremium" = true` et `p.type = 'MEDIA'` vides), une page **404** pour `/article/souverainete-medias-independants` (slug **codé en dur** dans `e2e/core-journeys.spec.ts:17`, présent uniquement après `go run ./cmd/seed`), et 2 `page.goto: Test timeout of 60000ms exceeded` sur les parcours `public-reading-completion` (première compilation `next dev` + pages dépendantes du même seed). |
+| Commande                                                | Résultat mesuré                                       | Détail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm build`                                            | **✅ `Tasks: 6 successful, 6 total`, 4 m 30 s**       | Les 6 tâches (`@qoe/{core,studio,admin,tenants,hi}` + packages) construites par Turbopack/Next 16.2.6 ; premier build prod vérifié du dépôt. Seuls messages : 4× `DEPRECATION WARNING` de `@sentry/nextjs` (`disableLogger`, amont, hors code du repo).                                                                                                                                                                                                                                                                                                                                |
+| `pnpm test:api`                                         | **❌ bloqué (environnement) → ✅ levé le 2026-12-08** | `scripts/test-api.sh` échoue en 3 tentatives sur `unable to get image 'pgvector/pgvector:pg16': failed to connect to the docker API at unix:///Users/ephe/.orbstack/run/docker.sock` puis `✗ Base de test injoignable sur 127.0.0.1:55432`. Mesuré : daemon Docker **arrêté** (socket absent), **aucun serveur Postgres local** (`initdb`/`postgres`/`pg_ctl` absents du PATH et de Homebrew, seul `libpq` est installé), et `AGENTS.md` interdit `docker compose` sur ce poste. Aucune base de test ne peut donc être créée sans installer un service ou écrire sur l'infra partagée. |
+| `pnpm test:api` (partie prouvable)                      | **✅**                                                | Mêmes étapes non-DB du script, lancées à la main : `go vet ./...` (exit 0), `go build ./...` (exit 0), `go test -count=1 ./internal/{slug,canon,flags,pow,netguard}/...` → 5 paquets `ok`. Le reste des paquets dépend de Testcontainers/Postgres et n'est pas exécutable ici.                                                                                                                                                                                                                                                                                                         |
+| `pnpm e2e --list`                                       | **✅ 242 tests / 29 fichiers**                        | Harnais Playwright résolu, Chromium présent (`chromium-1234` dans `~/Library/Caches/ms-playwright`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `pnpm e2e --project=standalone-contracts`               | **✅ 4/4 passés** (10,9 s)                            | Vrais serveurs : `goose: no migrations to run. current version: 93`, API Go sur 8090, `next dev` sur 3010 (les `redis: connection pool: failed to dial` sont tolérés par config). Contrats UI (modale de publication studio) rendus dans Chromium réel.                                                                                                                                                                                                                                                                                                                                |
+| `pnpm e2e --project=public-web --project=core-journeys` | **9 passés / 6 échoués, 2 m 12 s**                    | Les 6 échecs sont des **préconditions de données**, pas des bugs : `Error: au moins un article premium seedé` et `Error: au moins un média certifié seedé` (requêtes `SELECT … WHERE "isPremium" = true` et `p.type = 'MEDIA'` vides), une page **404** pour `/article/souverainete-medias-independants` (slug **codé en dur** dans `e2e/core-journeys.spec.ts:17`, présent uniquement après `go run ./cmd/seed`), et 2 `page.goto: Test timeout of 60000ms exceeded` sur les parcours `public-reading-completion` (première compilation `next dev` + pages dépendantes du même seed). |
+
+**Re-mesuré le 2026-12-08 — le blocage de la ligne `pnpm test:api` n'existe plus.** Les binaires PostgreSQL sont présents (`initdb`, `postgres`, `pg_ctl`, `pg_isready` dans `/opt/homebrew/bin`) et `bash scripts/db-local.sh status` répond « Cluster démarré sur 127.0.0.1:55432 ». `pnpm test:api` sort donc en **0** contre cette base réelle : `go vet ./...`, `go build ./...`, puis `go test -p 1 -count=1 ./cmd/... ./internal/...` — **90 paquets `ok`, 0 `FAIL`, 0 `SKIP`** (`grep -c '^--- SKIP'` = 0), deux runs consécutifs. Aucun test n'a été sauté ni doublé pour y arriver : `QOE_TEST_DB_RESET=1` (défaut du script) rejoue le schéma par paquet sur le cluster éphémère. La mesure Docker du 2026-11-20 ci-dessus reste l'état de la CI, pas celui du poste.
 
 **Blocage nommé, non contourné (levé en L20f).** Le seed CI (`go run ./cmd/seed`) n'avait **pas** été lancé faute de base locale : il l'a été en L20f sur une base jetable (voir fiche L20f). Les six échecs de cette mesure étaient bien des préconditions de données, pas des bugs — la preuve est apportée en L20f : 18/19 → et le 19ᵉ s'explique par un lien tenant, pas par un défaut.
 
@@ -10462,7 +10491,7 @@ mot masqué 12, check de langue 12 ; « Ajouter » et son champ à 32 px.
 | F899 | **Cause racine de F897** : `getArticleUrl` choisissait l’absolu en lisant `window.location.host` (`getClientHost`), si bien que SSR et hydratation ne calculaient pas la même cible. `getArticleShortUrl` et `getProfileUrl` avaient le même défaut. | Les trois fonctions n’observent plus `window` : l’hôte vient de `options.host`, sinon de l’origine de configuration. `domain-hub` expose `allowWindow: false` pour couper le repli navigateur ; le presse-papier de la bibliothèque passe `absolute: true` et perd son préfixe `https://qoe.fi` codé en dur. | `article-url-ssr` **5/5** (node, window hostile ignoré, absolu identique avec et sans window) ; config **108/108** ; bibliothèque **73/73** ; typechecks config/core/ui 0. |
 | F900 | **Surcharges `!important` sur les primitives** : 79 fichiers neutralisaient à la main la hauteur, le poids et la typographie de `Button`/`Input`/`Textarea` (`h-auto!`, `[font-size:inherit]!`, `leading-[inherit]!`, `[font-weight:inherit]!`) au lieu d’exprimer une densité. | `size="auto"` sur `Button`, `Input` et `Textarea` : ni hauteur, ni padding, ni typographie, ni `nowrap` ; l’écran fournit `px-*`, `text-*` et `gap-*`. Vague 1 : composeur complet + surfaces lecteur (24 fichiers) ; `ui-budget` **79 → 55**. | `button.test.tsx` 28/28 (`auto` ne pose ni `h-control`, ni `type-control`, ni `nowrap`, ni `font-medium`) ; core **449/449** ; typecheck et lint core/ui 0 ; `ui:audit` 55 ; catalogue à jour. |
 | F901 | **Reliquat des surcharges `!important` (vague 2)** : 55 fichiers hors Stage neutralisaient encore les primitives — dont 99 `Input` et 16 `Textarea` dont la hauteur **et le padding** venaient de la densité, et 8 `CheckboxInput` où les jetons n’avaient aucun sens (la case native ne pose ni hauteur ni typographie). Passer à `size="auto"` sans restituer `px-*`/`gap-*` aurait collé le texte au bord. | Migration mécanique des **46 fichiers** hors `features/stage/**` : `size="auto"`, retrait des jetons neutralisés, puis restitution de ce que l’ancienne densité fournissait **sans être neutralisé** — `px-*` du bouton/champ, `px-* py-*` de la zone de texte, `gap-*`, `type-control-*` et `font-medium` seulement quand le jeton `inherit` était absent, `whitespace-nowrap` quand `whitespace-normal!` manquait. Les champs `hidden`/`file`/`sr-only` perdent leurs seuls jetons (aucun rendu à préserver) ; `justify-normal inline-block` disparaît des champs (sans effet sur un `<input>`). **6 contrôles changent de rendu, assumé et nommé.** 4 sites retrouvent la taille/graisse qu’ils déclaraient déjà, qu’un `[font-*:inherit]!` collé à côté neutralisait (l’arbitraire `!important` sort après l’utilitaire dans la feuille, vérifié par compilation) : `WidgetsCMS.tsx:241` (onglets) 16 px/400 → 14 px/600 ; `admin/features/editor/Editor.tsx:367` et `:395` 16 → 12 px ; `:649` 16 → 14 px. Les deux sites conditionnels (`count === 0`, `effectiveFollowing`) avaient perdu, à la première passe, la hauteur, la graisse et le `nowrap` de leur **état actif** : `size` était devenu `auto` alors que la neutralisation, elle, n’était que conditionnelle. La densité complète est désormais portée dans les deux branches : l’état actif est identique à avant ; l’état inactif **gagne** les quatre propriétés que les jetons `!` neutralisaient (hauteur, taille, interligne, graisse) et garde son alignement (`justify-normal inline-block`), son `whitespace-normal`, `opacity-45` pour les puces et le variant/couleurs de « Abonné ». Aucun pixel ne le prouve — l’E2E admin ne compare pas d’image : à confirmer sur une session admin. | `ui-budget` **55 → 9** (ne restent que les 9 fichiers Stage, pause totale) ; 2130 tests / 374 fichiers verts (ui 735, core 449, studio 681, admin 191, hi 21, tenants 53) ; typecheck et lint des 5 apps à 0 ; catalogue à jour. |
-| F902 | **L’espacement des contrôles était recopié au point d’appel** : après `size="auto"`, 140 contrôles reportaient à la main le `gap-*`/`px-*` (et parfois `py-*`) d’une densité — changer l’espacement de `md` dans le contrat ne les touchait plus. | Nouvel axe `spacing` sur `Button`/`Input`/`Textarea` (`CONTROL_SPACING`, `FIELD_SPACING`, `TEXTAREA_SPACING` dans `contract.ts`) : il pose **l’espacement seul**, sans hauteur, typographie ni `nowrap`. 140 sites migrés (70 boutons, 60 champs, 10 zones de texte) — le tuple recopié devient `spacing="…"`, à l’identique. Un test (`primitives/__tests__/spacing.test.tsx`) tient l’égalité des trois échelles à la hauteur/typographie près, et vérifie que `link` ignore `spacing`. Preuve d’équivalence : comparaison jeton par jeton des 279 balises `size="auto"` des 43 fichiers touchés — ensembles de classes et padding/gap effectifs identiques (140 migrées, 0 écart) ; `e2e:visual` 27/27. **Reste hors échelle, nommé** : **166** contrôles `auto` après l'arbitrage du 2026-12-06 (section « F902 — suite » plus bas) — 64 boutons à padding global `p-*`, 15 `px-0`, 41 boutons hors échelle (`px-1`/`1.5`/`4`/`5`/`6`, `gap-0`/`2.5`/`3`), 34 champs et 12 zones de texte ; les 36 sites dont le pas était celui du contrat sont passés à `spacing=`. Le ratchet `copiedControlSpacing` (`pnpm ui:audit`, plafond 0) interdit la recopie littérale d’un tuple dans un `className` (une indirection, `gap-x-*` ou `size={'auto'}` lui échappent) ; tuples lus depuis `contract.ts`, chiffres mesurés sur les 5 apps, hors Lab. |
+| F902 | **L’espacement des contrôles était recopié au point d’appel** : après `size="auto"`, 140 contrôles reportaient à la main le `gap-*`/`px-*` (et parfois `py-*`) d’une densité — changer l’espacement de `md` dans le contrat ne les touchait plus. | Nouvel axe `spacing` sur `Button`/`Input`/`Textarea` (`CONTROL_SPACING`, `FIELD_SPACING`, `TEXTAREA_SPACING` dans `contract.ts`) : il pose **l’espacement seul**, sans hauteur, typographie ni `nowrap`. 140 sites migrés (70 boutons, 60 champs, 10 zones de texte) — le tuple recopié devient `spacing="…"`, à l’identique. Un test (`primitives/__tests__/spacing.test.tsx`) tient l’égalité des trois échelles à la hauteur/typographie près, et vérifie que `link` ignore `spacing`. Preuve d’équivalence : comparaison jeton par jeton des 279 balises `size="auto"` des 43 fichiers touchés — ensembles de classes et padding/gap effectifs identiques (140 migrées, 0 écart) ; `e2e:visual` 27/27. **Restait hors échelle au 2026-12-06** : **166** contrôles `auto` (section « F902 — suite » plus bas), ramenés à **106** par F917 le 2026-12-09 — 64 boutons à padding global `p-*`, 15 `px-0`, 41 boutons hors échelle (`px-1`/`1.5`/`4`/`5`/`6`, `gap-0`/`2.5`/`3`), 34 champs et 12 zones de texte ; les 36 sites dont le pas était celui du contrat sont passés à `spacing=`. Le ratchet `copiedControlSpacing` (`pnpm ui:audit`, plafond 0) interdit la recopie littérale d’un tuple dans un `className` (une indirection, `gap-x-*` ou `size={'auto'}` lui échappent) ; tuples lus depuis `contract.ts`, chiffres mesurés sur les 5 apps, hors Lab. |
 
 **Preuves exécutées le 2026-12-05.**
 
@@ -10513,7 +10542,8 @@ rayons et les couleurs restent au point d'appel.
 le `gap-*` recopiés sortent du `className`, `spacing="…"` entre. La gouttière bouge de 2 px au plus
 sur ces sites — assumé et nommé ici, aucun autre rendu ne change.
 
-**Mètre.** `size="auto"` sans `spacing` : **202 → 166**, répartis par motif :
+**Mètre.** `size="auto"` sans `spacing` : **202 → 166** au 2026-12-06. **106** au 2026-12-09
+(F917), qui détaille les 48 conversions. Répartition du reliquat de 166 par motif :
 
 | Motif                                                                           |   n | Pourquoi il reste hors échelle                                                       |
 | ------------------------------------------------------------------------------- | --: | ------------------------------------------------------------------------------------ |
@@ -10655,7 +10685,9 @@ lignes. C'est pourquoi le compteur `arbitraryTextSizes` était resté à 1 483.
 
 **Décision.** Deux axes, pas un : `type-control-*` = taille + interligne (densité d'un contrôle) ;
 `type-size-*` = taille **seule**, contrepartie exacte de `text-[Npx]`. Nouveau pas
-`--text-micro: 10px` ; l'échelle s'arrête là (9 px et 11,5 px restent des exceptions nommées).
+`--text-micro: 10px` ; l'échelle s'arrête là. Les valeurs hors Stage inférieures ou
+fractionnaires (7,5 à 11,5 px) ont été alignées sur cette échelle le 2026-12-09 (F917) ; le Stage
+garde ses valeurs, hors périmètre.
 
 **Ce qui est migré.** **1 232 occurrences** sur **247 fichiers** (hors Stage) :
 `text-[11px]` → `type-size-xs` (715), `text-[10px]` → `type-size-micro` (416),
@@ -10937,27 +10969,28 @@ main. Le hors-périmètre et sa justification sont dans
 <!-- verify-ci-controls:start -->
 
 ```text
-Contrôles exécutés (20) — généré par pnpm verify:ci:doc ; ne pas éditer à la main.
+Contrôles exécutés (21) — généré par pnpm verify:ci:doc ; ne pas éditer à la main.
   1. turbo — Turbo lint, typecheck, test (--summarize)
   2. test-scripts — script test:scripts
   3. ui-audit — script ui:audit
   4. ui-catalog — script ui:catalog --check
-  5. guard-secrets — script guard:secrets
-  6. govulncheck — binaire govulncheck ./... (indisponible toléré)
-  7. typecheck-root — script typecheck:root
-  8. arch-audit — script arch:audit
-  9. guard-seed-script — script guard:seed-script
- 10. guard-legal-consent — script guard:legal-consent
- 11. guard-dangerous-html — script guard:dangerous-html
- 12. guard-flags-parity — script guard:flags-parity
- 13. guard-article-links — script guard:article-links
- 14. guard-profile-links — script guard:profile-links
- 15. guard-media-origin — script guard:media-origin
- 16. guard-tsconfig — script guard:tsconfig
- 17. guard-i18n — script guard:i18n
- 18. guard-native-confirm — script guard:native-confirm
- 19. guard-order-total — script guard:order-total
- 20. guard-sqlc — script guard:sqlc
+  5. ui-pack — script ui:pack --check
+  6. guard-secrets — script guard:secrets
+  7. govulncheck — binaire govulncheck ./... (indisponible toléré)
+  8. typecheck-root — script typecheck:root
+  9. arch-audit — script arch:audit
+ 10. guard-seed-script — script guard:seed-script
+ 11. guard-legal-consent — script guard:legal-consent
+ 12. guard-dangerous-html — script guard:dangerous-html
+ 13. guard-flags-parity — script guard:flags-parity
+ 14. guard-article-links — script guard:article-links
+ 15. guard-profile-links — script guard:profile-links
+ 16. guard-media-origin — script guard:media-origin
+ 17. guard-tsconfig — script guard:tsconfig
+ 18. guard-i18n — script guard:i18n
+ 19. guard-native-confirm — script guard:native-confirm
+ 20. guard-order-total — script guard:order-total
+ 21. guard-sqlc — script guard:sqlc
 ```
 
 <!-- verify-ci-controls:end -->
@@ -11458,3 +11491,147 @@ restaient rouges pour deux raisons qui n'étaient pas des artefacts de harnais**
 Résultat mesuré après correctifs : **vague 3 = 38/38** (`public-web`, `core-journeys`,
 `security`, `standalone-contracts`, `chromium`, `like-privacy`, `admin-legal`), dont les 8 cas
 précédemment rouges, et un second passage identique.
+
+## F917 — dette UI hors Stage soldée (2026-12-09)
+
+**Constat.** Cinq métriques comptaient encore des sites hors Stage après F914 : `!important` 65,
+`text-[Npx]` 118, palette 68, couches `z-*` 43, `<div>` cliquables 8. `autoWithoutSpacing` était à 154. Les nombres de ce lot viennent d'une mesure fraîche sur l'arbre final, pas d'un cumul.
+
+**Ce qui est migré.**
+
+- `!important` : **65 → 0** (61 utilitaires réels). Icônes rendues à `iconSize` ou à leur classe
+  simple, deux boutons de l'éditeur admin passés en `size="auto"`, cases à cocher sans `!`. Le
+  compteur exige désormais un tiret dans le jeton : 3 assertions TypeScript (`post.repost!`) et un
+  mot de prose (`Basta!`) ne sont plus comptés (V7c).
+- `text-[Npx]` : **118 → 0**. Alignement sur l'échelle : 7,5–10,5 → `type-size-micro`, 11–11,5 →
+  `type-size-xs`, 12–12,5 → `type-size-sm`, 13–13,5 → `type-size-md`, 14 → `type-size-lg`, 15–16 →
+  `text-base`, 17–18 → `text-lg`, 20–21 → `text-xl`, 23 → `text-2xl`, 34 → `text-4xl`. Écart
+  assumé de 1–2,5 px sur les valeurs fractionnaires et les grands titres.
+- Palette : **68 → 0**. `bg-white` → `bg-paper`, `text-white` → `text-on-media`, `bg-black` →
+  `bg-scrim`, `text-black` sur papier → `text-paper-foreground` (nouveau token, V7a), et les feux
+  décoratifs d'une maquette → `destructive`/`highlight`/`success`.
+- Couches : **43 → 0**. 10/20/30/40/50 → `z-raised`/`z-sticky`/`z-drawer`/`z-overlay`/`z-modal` ;
+  60 → `z-toast` ; 65/70/80 → `z-consent` ; 100/110/150 → `z-critical` ; 999999 → `z-top` (V7a).
+  Les primitives suivent la même échelle. Exception volontaire : `TenantHeader` 50 → `z-sticky`
+  (20), pour rester sous le tiroir et les surcouches qui doivent le couvrir.
+- `<div>` cliquables : **3 surfaces réelles → 0**, plus 2 entrées inertes de `KnownLikers`. L'image
+  de `ThoughtBody`, la rangée de `MinimalSidebarDrawer` et la drop zone d'`articles-client` passent
+  à `Pressable` ou à un bouton réel. `KnownLikers` n'était pas cliquable (`onOpenLikersList` jamais
+  fourni) : la première conversion avait sorti les profils du tab order ; V7f rend la rangée non
+  interactive, garde les profils focusables et fait de « et N autres » le seul contrôle.
+- `autoWithoutSpacing` : **154 → 106** (48 conversions). Bouton icône carré à padding uniforme
+  `p-1`/`p-1.5`/`p-2` → `size` `xs`/`sm`/`md` + `shape="icon"` (24/28/32 px : exact à 16 px,
+  +2 px à 14 px ; un `p-0` passe à 24 px, soit +8 à +12) ; action
+  texte `p-0` sans fond → `variant="link"`. Les 106 restants étaient des formes libres, réparties en
+  trois familles : champs/zones inline, CTA sur mesure, cartes/rangées ou pastilles à dimension
+  imposée (50 admin, 30 core, 17 studio, 7 hi, 2 tenants). **Soldés en V8 le 2026-12-09 : 106 →
+  0** — 48 sites sur un pas du contrat, 58 `spacing="none"` nommés (voir le lot V8 du plan).
+- `packages/ui` : **0** taille arbitraire et **0** couleur de palette, primitives et devtools
+  compris (V7e). Écarts visibles assumés : `section-header` h1 22 → 20, `stat` 22 → 20,
+  `kbd`/`badge`/`tag` 10,5 → 10.
+
+**Exceptions nommées (hors Stage).** Trois surfaces structurelles restent des `div` cliquables :
+`ZoomableLightbox` (pan/zoom, pas une action), `BlockWrapper` (sélection d'éditeur contenant des
+`IconButton` focusables), `NodeRenderer` (conteneur de nœuds dont les enfants peuvent être
+interactifs). Deux `<details>` légitimes (FAQ d'aide, section de conformité repliée) et neuf
+primitives jamais montées hors Lab (`unusedPrimitives`, arbitrage « ne rien faire ») restent
+inchangés. Le Stage garde 529 `!`, 133 tailles, 2 couleurs, 20 couches, 3 cliquables, 3 overlays
+faits main et 9 fichiers de surcharge.
+
+**Preuves exécutées sur l'arbre final (2026-12-09).**
+
+```
+turbo typecheck --force (tous les paquets) → 25/25
+pnpm ui:audit                → 25 métriques, 0 dépassement
+                               caps : auto 106 · ! 529 · text 133 · palette 2 · z 20 · cliquables 6
+pnpm ui:catalog --check      → catalog.json à jour (412 composants)
+pnpm test:scripts            → 154/154
+mesure hors Stage (apps + packages/ui) → ! 0 · text 0 · palette 0 · z 0 · cliquables 0
+                                         (3 exceptions structurelles nommées)
+```
+
+**Vérifié au navigateur le 2026-12-09 (F918).** Les cibles qui ont grandi mesurent 24 ou 28 px
+selon leur famille **sur les cinq écrans mesurés ci-dessous**, sans débordement. Le passage a révélé deux pannes, corrigées dans le même
+lot. `docs/UI-DEBT-PLAN.md` porte la décision et le détail des vagues.
+
+**Commits.** `54ca2d9c1` (thème), `4d4b3a0a1` (cinq métriques), `3b84db1a3` (mesure `!`),
+`86f2aa2b7` (budget), `285e92196` (primitives), `0e1c2bd97` (plan), `7cf33c741` (audit),
+`1fad9c477` (plan, bilan).
+
+## F918 — passage navigateur sur les cibles d'icône (2026-12-09)
+
+**Méthode.** Stack local branché sur l'infra du VPS : core sur `lvh.me:15402`, admin sur
+`admin.lvh.me:15405`, GoTrue relayé sur `127.0.0.1:54321`, API Go sur 15407. Session GoTrue
+réelle d'un superadmin temporaire, une bibliothèque de test (un livre, une note), Chromium
+local. Aucun `e2e:visual`.
+
+**Cibles mesurées** (`getBoundingClientRect`, icône lue sur le `svg`) :
+
+| Écran                     | Contrôle                                                | Avant |    Mesuré |
+| ------------------------- | ------------------------------------------------------- | ----: | --------: |
+| Admin → Contenu juridique | `Supprimer le brouillon` (`p-1`, icône 14)              |    22 | **24×24** |
+| Admin → Traducteur        | `Réinitialiser` (`p-1`, icône 14)                       |    22 | **24×24** |
+| Composeur (`/home`)       | déplacer G/D, recadrer, remplacer, supprimer (icône 14) |    26 | **28×28** |
+| `/library/ebooks`         | `Supprimer ce livre` (`p-0`, icône 14)                  |    14 | **24×24** |
+| Lecteur → notes           | modifier, supprimer (`p-0`, icône 12)                   |    12 | **24×24** |
+
+Toutes les icônes gardent leur taille (14 ou 12) : aucun rognage. Aucun débordement horizontal
+sur les cinq écrans.
+
+**Deux pannes révélées et corrigées.**
+
+- `ImageAttachmentsGrid` rendait `next/image` sans `width`, `height` ni `fill` : attacher une
+  image faisait tomber `/home` en « PANNE TEMPORAIRE » (`Image with src "blob:…" is missing
+required "width" property`). `fill` ajouté (`1ce46511f`) ; rejoué avec deux images, le
+  composeur reste ouvert et les cinq contrôles mesurent 28×28.
+- `/admin/translations` levait `frVal.trim is not a function` : les 4 361 messages des
+  catalogues Lingui compilés sont des tableaux, pas des chaînes. Aplatissement avant le merge
+  (`53bf757df`) ; les 8 branches plurielles sont rendues en ICU éditable, jamais en
+  `[object Object]` (`98625def9`) ; la page rend 10 214 champs, le bouton `Réinitialiser`
+  fonctionne.
+
+**Surcharge plurielle, rejouée au navigateur le 2026-12-09.** `MkDoWf` affiche
+`{count, plural, one {# publication disponible} other {# publications disponibles}}` en
+« Défaut » ; la page ne contient ni `[object Object]` ni `{plural}`. Une surcharge créée depuis
+ce défaut (POST 200) est stockée telle quelle dans `TRANSLATIONS_OVERRIDE`, revient intacte après
+un rechargement complet et garde ses branches `one`/`other` ; `Réinitialiser` mesure 24×24
+(icône 14). Les cinq écrans ont été re-mesurés après le correctif : brouillon juridique 24×24,
+composeur 28×28 (déplacer, recadrer, remplacer, supprimer), bibliothèque 24×24, notes 24×24
+(icône 12), aucun débordement horizontal. Session Playwright avec superadmin GoTrue réel, un
+livre et une note de test, supprimés après la mesure.
+
+**Surcharge de traduction effective côté client (2026-12-09).** `I18nClientProvider`
+charge désormais `staticData` (catalogue + surcharges) **avant le premier rendu** : les macros
+`t`/`plural` appellent `i18n._` directement et ne s'abonnent pas au contexte, donc un
+chargement en `useEffect` laissait la surcharge invisible. `initI18n(locale, staticData)`
+applique le même catalogue au singleton SSR (pas de divergence d'hydratation), et
+`setMessagesCompiler(compileMessage)` est posé explicitement dans `core.ts`/`server.ts` :
+Lingui ne l'active par défaut qu'en développement, alors que les surcharges sont des chaînes
+ICU non compilées. `getCachedOverrides` lit l'API à chaque requête en développement et le
+cache de production est borné à 300 s (les apps Next ne partagent pas leur cache de tags) ;
+`setSystemConfigAction` invalide le tag `i18n-overrides` après une sauvegarde. Le formateur
+des valeurs compilées (tableaux Lingui → ICU) vit uniquement dans
+`packages/i18n/src/compiled.ts` ; l'admin et son test l'importent via `@qoe/i18n/compiled`.
+
+**Preuve navigateur (2026-12-09).** Surcharge `2pLjfi` enregistrée depuis
+`/admin/translations`, puis `lvh.me:15402/raphmeriot/thought/world_post_root_1` : le libellé
+du sondage affiche `13 VOTES-CLIENT-PLUS` après hydratation ; un **vote déclenché dans le
+navigateur** re-rend le composant client en `14 VOTES-CLIENT-PLUS` (sans surcharge, il
+redeviendrait « 14 votes »). Le reset depuis l'admin ramène « 14 votes ». Le HTML sans JS
+avant la sauvegarde affichait « 13 votes ». Superadmin GoTrue temporaire, vote et config
+supprimés après la preuve. Les cinq cibles ont été re-mesurées : brouillon juridique 24×24
+(icône 14), `Réinitialiser` 24×24 (14), les cinq contrôles du composeur 28×28 (14),
+`Supprimer ce livre` 24×24 (14), notes 24×24 (12), aucun débordement horizontal.
+
+**Porte.** `pnpm --filter @qoe/i18n typecheck` et tests 38/38 (couverture 95,2 % stmts /
+82,3 % branches), typecheck `@qoe/{core,admin,hi,tenants,studio}` verts, test catalogue admin
+4/4, `pnpm test:scripts` 154/154.
+
+Le même passage a mesuré un **500 transitoire** sur `/admin/legal` quand l'API Go dépasse son
+délai : `readOr` déclare la lecture illisible (avis `UnavailableNotice`, HTTP 200) et `goRequest`
+convertit l'abandon en erreur ordinaire au lieu de laisser filer la `DOMException` ; tests
+`read-result` (TimeoutError) et `hardening` (message de délai).
+
+**Preuve.** `pnpm --filter @qoe/core typecheck` et `pnpm --filter @qoe/admin typecheck` verts ;
+mesures recollées ci-dessus. Les fixtures (superadmin, livre, note) ont été supprimées après la
+mesure. Le parcours visuel `pnpm e2e:visual` n'a pas été rejoué.

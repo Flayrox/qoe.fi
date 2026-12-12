@@ -108,7 +108,7 @@ export function RetentionConsole({
           <div className="flex items-center gap-1.5">
             <span className="font-semibold text-foreground">{p.table}</span>
             {p.isProtected && (
-              <span className="inline-flex items-center gap-0.5 rounded border border-neural-blue/30 bg-neural-blue/10 px-1.5 py-0 text-[9px] font-semibold text-neural-blue">
+              <span className="inline-flex items-center gap-0.5 rounded border border-neural-blue/30 bg-neural-blue/10 px-1.5 py-0 type-size-micro font-semibold text-neural-blue">
                 <ShieldCheck className="h-2.5 w-2.5" /> Protégée
               </span>
             )}

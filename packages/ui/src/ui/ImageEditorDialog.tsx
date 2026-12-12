@@ -29,7 +29,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { t } from '@lingui/core/macro';
 import {
   Dialog,
@@ -420,7 +420,7 @@ export function ImageEditorDialog({
       <DialogContent className="max-sm:p-0 gap-0 overflow-hidden p-0 sm:max-w-3xl">
         <DialogHeader className="shrink-0 border-b border-border/50 px-4 py-3 pr-12 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
-            <DialogTitle className="truncate text-[15px]">{title ?? t`Éditer l’image`}</DialogTitle>
+            <DialogTitle className="truncate text-base">{title ?? t`Éditer l’image`}</DialogTitle>
             <span className="hidden shrink-0 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 font-mono type-size-micro text-muted-foreground sm:inline">
               {formatAspect(activePreset.aspect)} · {activePreset.width} × {activePreset.height}
             </span>
@@ -570,10 +570,10 @@ export function ImageEditorDialog({
             <div className="space-y-3.5">
               <section>
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-[9px] font-medium tracking-wider text-muted-foreground uppercase">
+                  <p className="type-size-micro font-medium tracking-wider text-muted-foreground uppercase">
                     {t`Format`}
                   </p>
-                  <span className="font-mono text-[9px] text-muted-foreground">
+                  <span className="font-mono type-size-micro text-muted-foreground">
                     {activePreset.width} × {activePreset.height}
                   </span>
                 </div>
@@ -617,10 +617,10 @@ export function ImageEditorDialog({
 
               <section>
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[9px] font-medium tracking-wider text-muted-foreground uppercase">
+                  <p className="type-size-micro font-medium tracking-wider text-muted-foreground uppercase">
                     {t`Aperçu final`}
                   </p>
-                  <span className="font-mono text-[9px] text-muted-foreground">WebP</span>
+                  <span className="font-mono type-size-micro text-muted-foreground">WebP</span>
                 </div>
                 <div className="mt-1.5 flex items-center gap-2.5">
                   <div className="relative size-[72px] shrink-0 overflow-hidden rounded-md border border-border/50 bg-muted/30">
@@ -648,11 +648,11 @@ export function ImageEditorDialog({
                       {fileName || t`Image source`}
                     </p>
                     {mediaSize && (
-                      <p className="truncate font-mono text-[9px] text-muted-foreground">
+                      <p className="truncate font-mono type-size-micro text-muted-foreground">
                         {t`Source`} {mediaSize.naturalWidth} × {mediaSize.naturalHeight}
                       </p>
                     )}
-                    <p className="mt-0.5 text-[9px] leading-relaxed text-muted-foreground">
+                    <p className="mt-0.5 type-size-micro leading-relaxed text-muted-foreground">
                       {activePreset.shape === 'circle'
                         ? t`Le fichier reste carré ; l’affichage applique le masque rond.`
                         : t`Fichier ré-encodé, sans métadonnées.`}
@@ -671,7 +671,7 @@ export function ImageEditorDialog({
         {error && (
           <p
             role="alert"
-            className="border-t border-destructive/20 bg-destructive/5 px-4 py-2.5 text-[11.5px] text-destructive-text sm:px-5"
+            className="border-t border-destructive/20 bg-destructive/5 px-4 py-2.5 type-size-xs text-destructive-text sm:px-5"
           >
             {error}
           </p>

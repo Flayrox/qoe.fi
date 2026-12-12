@@ -158,6 +158,7 @@ export function LinkEditorPanel({
                 <li key={hit.id}>
                   <Button
                     size="auto"
+                    spacing="xs"
                     variant="ghost"
                     block
                     onClick={() => {
@@ -165,9 +166,9 @@ export function LinkEditorPanel({
                       setInternalQuery('');
                       setInternalResults([]);
                     }}
-                    className="w-full items-start gap-1.5 rounded-md px-1.5 py-1 text-left type-size-xs text-foreground hover:bg-muted/60 justify-normal"
+                    className="w-full items-start rounded-md py-1 text-left type-size-xs text-foreground hover:bg-muted/60 justify-normal"
                   >
-                    <FileText className="mt-0.5 size-3! shrink-0 text-primary" aria-hidden />
+                    <FileText className="mt-0.5 size-3 shrink-0 text-primary" aria-hidden />
                     <span className="line-clamp-2">{hit.title}</span>
                   </Button>
                 </li>

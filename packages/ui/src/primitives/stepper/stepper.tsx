@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Icon } from '../../icons';
 
@@ -86,8 +86,8 @@ export function Stepper({
 
             <span
               className={cn(
-                'relative z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-control border',
-                'font-mono text-[10px] font-medium tabular-nums',
+                'relative z-raised mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-control border',
+                'font-mono type-size-micro font-medium tabular-nums',
                 MARKERS[status]
               )}
             >
@@ -101,7 +101,7 @@ export function Stepper({
             <div className="min-w-0">
               <p
                 className={cn(
-                  'text-[12px] leading-snug',
+                  'type-size-sm leading-snug',
                   status === 'upcoming' ? 'text-muted-foreground' : 'font-medium text-foreground'
                 )}
               >
@@ -109,7 +109,7 @@ export function Stepper({
                 {status === 'current' && <span className="sr-only"> (étape courante)</span>}
               </p>
               {step.description && (
-                <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                <p className="mt-0.5 type-size-xs leading-relaxed text-muted-foreground">
                   {step.description}
                 </p>
               )}

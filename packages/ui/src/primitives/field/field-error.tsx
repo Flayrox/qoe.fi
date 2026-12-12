@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 export interface FieldErrorProps {
   children?: ReactNode;

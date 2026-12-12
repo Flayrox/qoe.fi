@@ -2106,8 +2106,9 @@ export function Editor({
                   setShowRecoverModal(true);
                 }}
                 className="shrink-0 justify-normal inline-block"
+                iconSize="sm"
               >
-                <GitFork className="w-3.5! h-3.5!" />
+                <GitFork />
                 {initialSovereignCopyId
                   ? t`Ouvrir ma version personnelle`
                   : t`Récupérer ma version`}
@@ -2144,8 +2145,9 @@ export function Editor({
                   }
                 }}
                 className="shrink-0 justify-normal"
+                iconSize="xs"
               >
-                <Send className="w-3! h-3!" />
+                <Send />
                 {revisionPending ? t`Envoi...` : t`Proposer cette révision au média`}
               </Button>
             </div>
@@ -2206,9 +2208,9 @@ export function Editor({
                   className="text-muted-foreground justify-normal inline-block"
                 >
                   {aiDialog?.loading && aiDialog.task === 'title' ? (
-                    <Loader2 className="size-3! animate-spin" />
+                    <Loader2 className="size-3 animate-spin" />
                   ) : (
-                    <Sparkles className="size-3! text-primary" />
+                    <Sparkles className="size-3 text-primary" />
                   )}
                   {t`Proposer des titres`}
                 </Button>
@@ -2219,8 +2221,10 @@ export function Editor({
               <span className="text-muted-foreground/60 font-medium whitespace-nowrap shrink-0 select-none">
                 slug:
               </span>
+              {/* spacing="flush" : slug inline sans padding */}
               <Input
                 size="auto"
+                spacing="flush"
                 type="text"
                 value={slug}
                 onChange={(event) =>

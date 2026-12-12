@@ -9,6 +9,7 @@ package feed
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"sync"
 	"time"
@@ -102,6 +103,9 @@ func thoughtEligibility(viewerParam string, requirePublic, languageFilter bool) 
 	})
 }
 
+const homeFeedAnonCacheKey = "home:feed:anon:v1"
+const homeFeedAnonCacheTTL = 20 * time.Second
+
 // HomeFeed construit le bundle de la home lecteur (parité home/page.tsx).
 func (s *Service) HomeFeed(ctx context.Context, userID string) (HomeFeedResult, error) {
 	res := HomeFeedResult{
@@ -117,8 +121,21 @@ func (s *Service) HomeFeed(ctx context.Context, userID string) (HomeFeedResult, 
 		DiscoveryLanguages: []string{},
 	}
 	if userID == "" {
+		if s.rc != nil {
+			if raw, err := s.rc.Get(ctx, homeFeedAnonCacheKey).Bytes(); err == nil {
+				var cached HomeFeedResult
+				if json.Unmarshal(raw, &cached) == nil {
+					return cached, nil
+				}
+			}
+		}
 		// Anonyme : pas de Suivis ni de bibliothèque ; Explorer + Recommandé restent.
 		s.feedHomeGroups(ctx, res.FollowedUserIDs, &res.Discover, &res.Recommended)
+		if s.rc != nil && ctx.Err() == nil {
+			if raw, err := json.Marshal(res); err == nil {
+				_ = s.rc.Set(ctx, homeFeedAnonCacheKey, raw, homeFeedAnonCacheTTL).Err()
+			}
+		}
 		return res, nil
 	}
 

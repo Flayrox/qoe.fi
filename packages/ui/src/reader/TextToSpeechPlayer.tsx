@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 import { t } from '@lingui/core/macro';
 import { Volume2, Lock } from 'lucide-react';
 import { toast } from '@qoe/ui/toast';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { useTextToSpeech, TextToSpeechProvider } from './TextToSpeechContext';
 import { Button } from '../primitives/button/button';
 

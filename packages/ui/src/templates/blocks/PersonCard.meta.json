@@ -1,0 +1,6 @@
+{
+  "title": "Carte personne",
+  "summary": "Avatar, nom vérifié, handle, bio et actions d’abonnement.",
+  "category": "people",
+  "aliases": ["personne", "contributeur", "profil"]
+}

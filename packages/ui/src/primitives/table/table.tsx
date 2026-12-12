@@ -15,7 +15,7 @@ import {
   type TableProps as AriaTableProps,
 } from 'react-aria-components';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Avatar } from '../avatar/avatar';
 import { Checkbox, type CheckboxIndicator } from '../checkbox/checkbox';

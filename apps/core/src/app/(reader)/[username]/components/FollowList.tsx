@@ -236,11 +236,12 @@ export function FollowList({
               <Button
                 variant={actor.viewerFollows ? 'outline' : 'solid'}
                 size="auto"
+                spacing="lg"
+                iconSize="sm"
                 onClick={() => void handleFollow(actor)}
                 loading={busyId === actor.id}
                 className={cn(
-                  'gap-1.5',
-                  'shrink-0 rounded-lg px-4 py-1.5 text-xs font-semibold ',
+                  'shrink-0 rounded-lg py-1.5 text-xs font-semibold ',
                   actor.viewerFollows
                     ? 'border-border/60 bg-card text-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive-text'
                     : 'bg-foreground text-background hover:bg-foreground/90 leading-[16px] justify-normal inline-block '
@@ -250,7 +251,7 @@ export function FollowList({
                   t`Abonné`
                 ) : (
                   <span className="flex items-center gap-1">
-                    <UserPlus className="w-3.5! h-3.5!" />
+                    <UserPlus />
                     {t`Suivre`}
                   </span>
                 )}
@@ -263,12 +264,11 @@ export function FollowList({
       {hasMore && (
         <div className="flex justify-center pt-2">
           <Button
-            variant="ghost"
+            variant="link"
             tone="brand"
-            size="auto"
             onClick={() => void load(false)}
             loading={loading}
-            className="flex items-center gap-1.5 p-0 text-xs font-semibold text-brand hover:bg-transparent hover:underline leading-[16px] justify-normal"
+            className="items-center gap-1.5 text-xs font-semibold text-brand hover:underline leading-[16px]"
           >
             {t`Afficher plus`}
           </Button>

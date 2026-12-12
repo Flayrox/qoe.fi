@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 // =====================================================================
 // 🫙 EmptyState — l'écran vide dit quoi faire ensuite
@@ -59,9 +59,9 @@ export function EmptyState({
           {icon}
         </div>
       )}
-      <p className="text-[13.5px] font-medium text-foreground">{title}</p>
+      <p className="type-size-md font-medium text-foreground">{title}</p>
       {description && (
-        <p className="mt-1.5 max-w-sm text-[12px] leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 max-w-sm type-size-sm leading-relaxed text-muted-foreground">
           {description}
         </p>
       )}

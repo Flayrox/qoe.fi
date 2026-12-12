@@ -191,7 +191,7 @@ export function StepUpGate() {
       }}
     >
       <DialogContent
-        overlayClassName="z-[110]"
+        overlayClassName="z-critical"
         showCloseButton={false}
         data-testid="step-up-dialog"
       >

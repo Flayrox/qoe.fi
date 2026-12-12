@@ -11,7 +11,7 @@ import {
   type Ref,
 } from 'react';
 import { Loader2 } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import {
   CONTROL_SPACING,
@@ -20,8 +20,10 @@ import {
   ICON_SLOT,
   ICON_SLOT_SIZES,
   SIZE_CLASSES,
+  isSpacingStep,
   type IconSize,
   type Size,
+  type Spacing,
   type Tone,
   type Variant,
 } from '../contract';
@@ -88,8 +90,11 @@ export interface ButtonStyleOptions {
    */
   size?: Size | 'auto';
   /** Espacement seul d’une densité (padding + gouttière), sans hauteur ni
-   *  typographie — voir `ButtonProps.spacing` pour la règle complète. */
-  spacing?: Size;
+   *  typographie, ou une raison de ne rien poser (`flush`/`inset`/`free`) —
+   *  voir `ButtonProps.spacing` pour la règle complète. */
+  spacing?: Spacing;
+  /** Ignoré par `link` et `auto` : sans hauteur contractuelle, il n'y a pas
+   *  de carré à poser. */
   shape?: 'default' | 'icon';
   block?: boolean;
   iconSize?: IconSize;
@@ -139,7 +144,7 @@ export function buttonClasses({
     return cn(
       'inline-flex select-none items-center justify-center',
       'rounded-control transition-colors duration-150',
-      spacing && CONTROL_SPACING[spacing],
+      spacing && isSpacingStep(spacing) && CONTROL_SPACING[spacing],
       SURFACES[variant][tone],
       FOCUS_RING,
       DISABLED,
@@ -155,7 +160,7 @@ export function buttonClasses({
     'rounded-control font-medium transition-colors duration-150',
     SIZE_CLASSES[size],
     // Après la densité : à valeurs différentes, tailwind-merge garde celle-ci.
-    spacing && CONTROL_SPACING[spacing],
+    spacing && isSpacingStep(spacing) && CONTROL_SPACING[spacing],
     shape === 'icon' && 'aspect-square px-0',
     SURFACES[variant][tone],
     FOCUS_RING,
@@ -179,14 +184,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /**
    * Espacement seul d'une densité (padding + gouttière), sans hauteur ni
    * typographie. Pour un contrôle `auto` qui garde son propre gabarit mais
-   * doit suivre le rythme du contrat.
+   * doit suivre le rythme du contrat. `none` déclare un espacement nul par
+   * construction (rangée pleine largeur, cible superposée) : l'absence de
+   * padding est alors une décision du contrat, pas un oubli au point d'appel.
    */
-  spacing?: Size;
+  spacing?: Spacing;
   /**
    * `icon` donne un bouton carré (même largeur que hauteur), sans padding
    * horizontal — le cas de la croix de fermeture ou de l'action de barre.
    * Le libellé reste obligatoire côté accessibilité (`aria-label`).
-   * Ignoré par `link` (une action texte n'est pas un carré).
+   * Ignoré par `link` (une action texte n'est pas un carré) et par `auto`
+   * (aucune hauteur de contrôle à rendre carrée).
    */
   shape?: 'default' | 'icon';
   /**
@@ -331,7 +339,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     return cloneElement(child, {
       ...(props as Record<string, unknown>),
       ...(child.type === 'button' ? { disabled: blocked, type: childProps.type ?? type } : {}),
-      ref: mergeRefs<HTMLElement>(childProps.ref, ref as unknown as Ref<HTMLElement>),
+      // `asChild` rend un élément arbitraire (lien, `<a>` stylé) : le ref du
+      // bouton est un `Ref<HTMLButtonElement>`, que React accepte ici comme un
+      // ref d'élément. Un seul cast, pas de double saut par `unknown`.
+      ref: mergeRefs<HTMLElement>(childProps.ref, ref as Ref<HTMLElement>),
       className: cn(classes, childProps.className),
       style: childProps.style || style ? { ...childProps.style, ...style } : undefined,
       onClick: mergedOnClick,

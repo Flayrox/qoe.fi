@@ -21,7 +21,7 @@ import {
   type TimeValue,
 } from 'react-aria-components';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { buttonClasses } from '../button/button';
 import { Calendar, RangeCalendar } from './calendar';

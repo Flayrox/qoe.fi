@@ -146,7 +146,7 @@ export function ComposerToolbar({
           />
           <PopoverContent
             align="start"
-            className="w-56 p-1.5 space-y-0.5 bg-popover border border-border rounded-xl shadow-xl z-[150]"
+            className="w-56 p-1.5 space-y-0.5 bg-popover border border-border rounded-xl shadow-xl z-critical"
           >
             <div className="px-2 py-1 type-size-micro font-bold text-muted-foreground uppercase tracking-wider">
               {t`Qui peut répondre ?`}
@@ -248,7 +248,7 @@ export function ComposerToolbar({
           />
           <PopoverContent
             align="start"
-            className="w-44 p-1.5 space-y-0.5 bg-popover border border-border rounded-xl shadow-xl z-[150]"
+            className="w-44 p-1.5 space-y-0.5 bg-popover border border-border rounded-xl shadow-xl z-critical"
           >
             <Button
               size="auto"
@@ -295,8 +295,10 @@ export function ComposerToolbar({
             title={t`Ajouter des images`}
           >
             <Image className="w-4 h-4" />
+            {/* spacing="flush" : champ fichier masqué, aucune surface */}
             <Input
               size="auto"
+              spacing="flush"
               type="file"
               accept="image/*"
               className="hidden"
@@ -308,13 +310,13 @@ export function ComposerToolbar({
 
           <Tooltip content={t`Ajouter un sondage`}>
             <Button
-              size="auto"
+              size="md"
               variant="ghost"
+              shape="icon"
               iconSize="md"
               onClick={onTogglePollEditor}
               className={cn(
-                'gap-1.5',
-                'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 hover:bg-transparent',
+                'rounded-xl border transition-all cursor-pointer active:scale-95 hover:bg-transparent',
                 showPollEditor
                   ? 'bg-primary/15 border-primary text-primary font-bold'
                   : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -338,12 +340,12 @@ export function ComposerToolbar({
             <PopoverTrigger
               render={
                 <Button
-                  size="auto"
+                  size="md"
                   variant="ghost"
+                  shape="icon"
                   iconSize="md"
                   className={cn(
-                    'gap-1.5',
-                    'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 hover:bg-transparent',
+                    'rounded-xl border transition-all cursor-pointer active:scale-95 hover:bg-transparent',
                     isScheduled
                       ? 'bg-primary/15 border-primary text-primary font-bold'
                       : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -356,10 +358,10 @@ export function ComposerToolbar({
             />
             <PopoverContent
               align="start"
-              className="w-auto p-3.5 flex flex-col gap-3.5 bg-popover border border-border rounded-xl shadow-xl z-[150]"
+              className="w-auto p-3.5 flex flex-col gap-3.5 bg-popover border border-border rounded-xl shadow-xl z-critical"
             >
               <div className="space-y-1">
-                <span className="text-[9px] uppercase tracking-wider text-muted-foreground block font-bold">
+                <span className="type-size-micro uppercase tracking-wider text-muted-foreground block font-bold">
                   {t`Date de publication`}
                 </span>
                 <Calendar
@@ -390,7 +392,7 @@ export function ComposerToolbar({
                 />
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-border/50 text-xs gap-4">
-                <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">
+                <span className="type-size-micro uppercase tracking-wider text-muted-foreground font-bold">
                   {t`Heure`}
                 </span>
                 <div className="flex items-center gap-1">
@@ -444,12 +446,12 @@ export function ComposerToolbar({
             <PopoverTrigger
               render={
                 <Button
-                  size="auto"
+                  size="md"
                   variant="ghost"
+                  shape="icon"
                   iconSize="md"
                   className={cn(
-                    'gap-1.5',
-                    'p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center text-xs active:scale-95 hover:bg-transparent',
+                    'rounded-xl border transition-all cursor-pointer active:scale-95 hover:bg-transparent',
                     isTriggerWarning
                       ? 'bg-highlight/10 border-highlight text-highlight font-bold'
                       : 'border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -462,12 +464,14 @@ export function ComposerToolbar({
             />
             <PopoverContent
               align="start"
-              className="w-60 p-3.5 space-y-3 bg-popover border border-border rounded-xl shadow-xl z-[150] text-xs"
+              className="w-60 p-3.5 space-y-3 bg-popover border border-border rounded-xl shadow-xl z-critical text-xs"
             >
               <label className="flex items-center justify-between cursor-pointer text-xs text-foreground font-medium">
                 <span>{t`Masquer le contenu`}</span>
+                {/* spacing="flush" : case native, fond et bord portés par l'accent */}
                 <Input
                   size="auto"
+                  spacing="flush"
                   type="checkbox"
                   checked={isTriggerWarning}
                   onChange={(e) => onIsTriggerWarningChange(e.target.checked)}
@@ -520,7 +524,7 @@ export function ComposerToolbar({
                     isOverLimit
                       ? 'stroke-destructive'
                       : charsRemaining <= 30
-                        ? 'stroke-amber-500'
+                        ? 'stroke-highlight'
                         : 'stroke-primary'
                   )}
                   strokeWidth="2"
@@ -536,12 +540,13 @@ export function ComposerToolbar({
           )}
 
           <Button
-            size="auto"
+            size="md"
             variant="ghost"
+            shape="icon"
             iconSize="md"
             onClick={onAddThreadNode}
             disabled={isSubmitting}
-            className="gap-1.5 p-2 rounded-xl border border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all cursor-pointer flex items-center justify-center active:scale-95 shrink-0"
+            className="rounded-xl border border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all cursor-pointer active:scale-95 shrink-0"
             title={t`Ajouter une autre pensée à ce fil de discussion`}
           >
             <Plus className="text-primary" />
@@ -562,7 +567,7 @@ export function ComposerToolbar({
             />
             <PopoverContent
               align="end"
-              className="w-56 p-1.5 space-y-0.5 bg-popover border border-border rounded-xl shadow-xl z-[150]"
+              className="w-56 p-1.5 space-y-0.5 bg-popover border border-border rounded-xl shadow-xl z-critical"
             >
               <Button
                 size="auto"
@@ -597,7 +602,8 @@ export function ComposerToolbar({
             type="submit"
             variant="ghost"
             disabled={!isPublishable || isSubmitting || isOverLimit}
-            className="bg-primary text-primary-foreground hover:opacity-95 hover:bg-primary disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground transition-all duration-150 px-4 py-2 rounded-xl type-size-sm font-bold flex items-center gap-1.5 cursor-pointer outline-none shadow-sm shrink-0 active:scale-[0.98]"
+            spacing="lg"
+            className="bg-primary text-primary-foreground hover:opacity-95 hover:bg-primary disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground transition-all duration-150 py-2 rounded-xl type-size-sm font-bold flex items-center cursor-pointer outline-none shadow-sm shrink-0 active:scale-[0.98]"
           >
             {isSubmitting ? (
               <>
@@ -606,7 +612,7 @@ export function ComposerToolbar({
             ) : (
               <>
                 {isReply ? t`Répondre` : threadNodesCount > 1 ? t`Tout publier` : t`Publier`}{' '}
-                <Send className="size-3!" />
+                <Send className="size-3" />
               </>
             )}
           </Button>

@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { t } from '@lingui/core/macro';
 import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { Logo } from '../Logo';
 import {
   hasReadingLanguage,
@@ -358,7 +358,7 @@ export function OnboardingFlow({
                               className={cn(
                                 'w-4 h-4 rounded-full flex items-center justify-center transition-colors shrink-0',
                                 isSelected
-                                  ? 'bg-[#EE4B2B] text-white'
+                                  ? 'bg-[#EE4B2B] text-on-media'
                                   : 'border border-border bg-card'
                               )}
                             >

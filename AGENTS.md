@@ -67,16 +67,20 @@ d'environnement. Règle appliquée à chaque lot (axe 8 de la checklist).
 - **PostgreSQL de test local (sans Docker)** : `pnpm db:local:start` provisionne un cluster éphémère pgvector sur `127.0.0.1:55432`, avec `stop`/`status`/`reset`. Les tests Go l'utilisent par défaut ; s'il est absent, ils échouent avec `pnpm db:local:start`, jamais en skip. Détails : `docs/DEVELOPMENT.md`.
 - `pnpm dev:vps` démarre la stack locale (Next.js + API Go via launchd + Caddy) branchée sur cette base distante (`DATABASE_URL` → `116.203.158.47:15409`).
 - Domaines locaux : `qoe.test` (core), `studio.qoe.test`, `admin.qoe.test`, API sur `api.qoe.test:15407`. `/etc/hosts` ne porte que les `*.qoe.test` **listés** et macOS n'y connaît pas de joker : un `jean.qoe.test` non déclaré ne résout pas, alors que Caddy (`http://*.qoe.test`) et l'app tenants le servent parfaitement.
-- **Sous-domaine de tenant arbitraire sur `qoe.test`** : `scripts/dev-up.sh` (bloc 4d) démarre le résolveur de dev via `scripts/dev-dns-up.sh`, **idempotent** — un résolveur déjà actif est détecté par une vraie requête DNS (jamais par un port ouvert), et une panne est affichée avec la queue du log, pas avalée. `pnpm dev:dns` le lance seul, `node scripts/dev-dns.mjs --check` dit s'il répond. Zéro dépendance : `A → 127.0.0.1` pour `qoe.test` et `*.qoe.test`, NODATA en AAAA, NXDOMAIN hors zone.
+- **Sous-domaine de tenant arbitraire sur `qoe.test`** : `scripts/dev-proxy.sh` démarre Caddy (**non bloquant** : port 80 pris ou binaire absent = simple avertissement) puis le résolveur via `scripts/dev-dns-up.sh`, **idempotent** — un résolveur déjà actif est détecté par une vraie requête DNS (jamais par un port ouvert), et une panne est affichée avec la queue du log, pas avalée. `pnpm dev:dns` le lance seul, `node scripts/dev-dns.mjs --check` dit s'il répond. Zéro dépendance : `A → 127.0.0.1` pour `qoe.test` et `*.qoe.test`, NODATA en AAAA, NXDOMAIN hors zone.
   macOS ne le consulte qu'après **une seule commande sudo** :
   `printf 'nameserver 127.0.0.1\nport 15353\n' | sudo tee /etc/resolver/test`
   (53 exige des privilèges, 5353 est le mDNS de macOS). `pnpm e2e:preflight` diagnostique les **deux moitiés** (résolveur qui répond + `/etc/resolver/test` présent) et rappelle cette commande en avertissement non bloquant ; sans elles, seul `lvh.me` (DNS public à joker) porte les sous-domaines arbitraires. Ce geste `sudo` reste à la charge de l'utilisateur : rien dans le dépôt n'écrit dans `/etc`.
+- **Caddy + DNS : un seul chemin** (`scripts/dev-proxy.sh`), appelé par `pnpm dev` (non bloquant : `|| true`),
+  `scripts/dev-vps.sh` et `scripts/dev-up.sh`. `scripts/lib/dev-proxy.test.mjs` échoue si un point d'entrée
+  cesse d'y passer ou réimplémente Caddy — c'est ce qui garantit que la promesse `*.qoe.test` ne dépend
+  plus du seul flux qui exige Docker.
 - **Vérifier le flux de dev entier sans Docker ni Supabase local** : `QOE_SKIP_CLEAN=1 QOE_SKIP_APPS=1`
   (options du script, sans effet en usage normal) + deux doublures `docker`/`supabase` sur `PATH`. Les
   doublures ne simulent **rien du DNS** : le résolveur tourne pour de vrai, `dev-up.sh` est invoqué
   tel quel, et `QOE_SKIP_APPS=1` propage le code de sortie du DNS — une panne réelle du résolveur
   fait donc sortir le script en **1** avec la queue du log à l'écran. Mesuré le 2026-12-08 : départ
-  sans résolveur → `dev-dns-up.sh` appelé une seule fois (trace `bash -x`), résolveur démarré,
+  sans résolveur → `dev-proxy.sh` puis `dev-dns-up.sh` appelés une seule fois (trace `bash -x`), résolveur démarré,
   `tenant-arbitraire-42.qoe.test → 127.0.0.1` juste après, second lancement « déjà actif » sans
   doublon (1 → 1 processus), panne par port occupé → `⚠` + exit 1.
 - Caddy de dev a un **repli 404 explicite** : un hôte non apparié (ex. `a.b.qoe.test`, `www.<tenant>.qoe.test`) renvoyait `200 OK` avec un corps vide — une sonde de santé lisait un succès et le navigateur une page blanche (mesuré le 2026-12-08).
@@ -110,11 +114,11 @@ d'environnement. Règle appliquée à chaque lot (axe 8 de la checklist).
 ## Commandes utiles
 
 ```bash
-pnpm dev                 # copie .env + compile i18n + turbo dev
+pnpm dev                 # .env + i18n + API + proxy (Caddy, DNS) + turbo dev
 pnpm typecheck           # tsc sur tout le workspace
 pnpm lint
 pnpm test                # vitest
-pnpm test:api            # Go + Postgres partagé (docker)
+pnpm test:api            # Go + PostgreSQL réel (cluster local :55432, docker en CI)
 pnpm e2e                 # Playwright
 pnpm db:migrate          # goose up (apps/api)
 pnpm ui:audit             # ratchet de dette UI

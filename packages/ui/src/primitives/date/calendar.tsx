@@ -18,7 +18,7 @@ import {
   type RangeCalendarProps,
 } from 'react-aria-components';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { buttonClasses } from '../button/button';
 

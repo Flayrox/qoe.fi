@@ -21,6 +21,7 @@ import { Select } from '@qoe/ui/select';
 import { Button } from '@qoe/ui/button';
 import { Input, Textarea } from '@qoe/ui/input';
 import { CheckboxInput } from '@qoe/ui/checkbox';
+import { IconButton } from '@qoe/ui/icon-button';
 
 // Default presets for fallback and reset buttons
 const PRESETS = {
@@ -300,8 +301,9 @@ function ReaderSimulationBuilder({
           type="button"
           onClick={handleReset}
           className="inline-flex items-center type-size-xs text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          iconSize="xs"
         >
-          <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
+          <RefreshCw /> {t`Restaurer le modèle`}
         </Button>
       </div>
 
@@ -338,6 +340,7 @@ function ReaderSimulationBuilder({
               {item.type !== 'divider' ? (
                 <Textarea
                   size="auto"
+                  spacing="flush"
                   value={item.text || ''}
                   onChange={(e) => updateItemField(idx, 'text', e.target.value)}
                   placeholder={t`Saisissez le texte...`}
@@ -350,35 +353,35 @@ function ReaderSimulationBuilder({
 
               {/* Action buttons (arrows, delete) */}
               <div className="flex items-center gap-1.5 shrink-0">
-                <Button
-                  size="auto"
-                  variant="ghost"
-                  type="button"
+                <IconButton
+                  label={t`Monter`}
+                  size="xs"
+                  tooltip={false}
                   onClick={() => moveItem(idx, -1)}
                   disabled={idx === 0}
-                  className="gap-1.5 hover:bg-transparent p-1 rounded text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground justify-normal inline-block"
+                  className="hover:bg-transparent text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
                 >
-                  <ArrowUp className="w-3.5! h-3.5!" />
-                </Button>
-                <Button
-                  size="auto"
-                  variant="ghost"
-                  type="button"
+                  <ArrowUp />
+                </IconButton>
+                <IconButton
+                  label={t`Descendre`}
+                  size="xs"
+                  tooltip={false}
                   onClick={() => moveItem(idx, 1)}
                   disabled={idx === items.length - 1}
-                  className="gap-1.5 hover:bg-transparent p-1 rounded text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground justify-normal inline-block"
+                  className="hover:bg-transparent text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
                 >
-                  <ArrowDown className="w-3.5! h-3.5!" />
-                </Button>
-                <Button
-                  size="auto"
-                  variant="ghost"
-                  type="button"
+                  <ArrowDown />
+                </IconButton>
+                <IconButton
+                  label={t`Supprimer`}
+                  size="xs"
+                  tooltip={false}
                   onClick={() => deleteItem(idx)}
-                  className="gap-1.5 hover:bg-transparent p-1 rounded text-muted-foreground hover:text-destructive-text transition-colors justify-normal inline-block"
+                  className="hover:bg-transparent text-muted-foreground hover:text-destructive-text transition-colors"
                 >
-                  <Trash2 className="w-3.5! h-3.5!" />
-                </Button>
+                  <Trash2 />
+                </IconButton>
               </div>
             </div>
           ))
@@ -388,11 +391,13 @@ function ReaderSimulationBuilder({
       <Button
         variant="outline"
         size="auto"
+        spacing="free"
         type="button"
         onClick={addItem}
         className="w-full flex items-center justify-center gap-1.5 border border-dashed border-border hover:border-border text-muted-foreground hover:text-foreground text-xs font-semibold py-2.5 rounded-xl bg-card hover:bg-muted transition-colors shadow-sm leading-[16px] px-0"
+        iconSize="md"
       >
-        <Plus className="w-4! h-4!" /> {t`Ajouter un bloc de lecture`}
+        <Plus /> {t`Ajouter un bloc de lecture`}
       </Button>
     </div>
   );
@@ -510,8 +515,9 @@ function CreatorHubTabsBuilder({
           type="button"
           onClick={handleReset}
           className="inline-flex items-center type-size-xs text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          iconSize="xs"
         >
-          <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
+          <RefreshCw /> {t`Restaurer le modèle`}
         </Button>
       </div>
 
@@ -524,10 +530,11 @@ function CreatorHubTabsBuilder({
             </label>
             <Input
               size="auto"
+              spacing="sm"
               type="text"
               value={currentTab.tab || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'tab', e.target.value)}
-              className="w-full bg-card border border-border rounded-lg p-2.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
+              className="w-full bg-card border border-border rounded-lg py-2.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
             />
           </div>
 
@@ -537,10 +544,11 @@ function CreatorHubTabsBuilder({
             </label>
             <Input
               size="auto"
+              spacing="sm"
               type="text"
               value={currentTab.eyebrow || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'eyebrow', e.target.value)}
-              className="w-full bg-card border border-border rounded-lg p-2.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
+              className="w-full bg-card border border-border rounded-lg py-2.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
             />
           </div>
         </div>
@@ -551,10 +559,11 @@ function CreatorHubTabsBuilder({
           </label>
           <Input
             size="auto"
+            spacing="sm"
             type="text"
             value={currentTab.headline || ''}
             onChange={(e) => updateTabField(activeTabIdx, 'headline', e.target.value)}
-            className="w-full bg-card border border-border rounded-lg p-2.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
+            className="w-full bg-card border border-border rounded-lg py-2.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
           />
         </div>
 
@@ -564,9 +573,10 @@ function CreatorHubTabsBuilder({
           </label>
           <Textarea
             size="auto"
+            spacing="lg"
             value={currentTab.body || ''}
             onChange={(e) => updateTabField(activeTabIdx, 'body', e.target.value)}
-            className="w-full bg-card border border-border rounded-lg p-2.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
+            className="w-full bg-card border border-border rounded-lg text-sm font-medium text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
             rows={3}
           />
         </div>
@@ -588,26 +598,28 @@ function CreatorHubTabsBuilder({
                   onChange={(e) => updateFeature(activeTabIdx, featIdx, e.target.value)}
                   className="flex-1 bg-card border border-border rounded-lg py-1.5 text-xs font-medium text-foreground focus:ring-1 focus:ring-primary/40 focus:border-primary outline-none leading-[16px]"
                 />
-                <Button
-                  size="auto"
-                  variant="ghost"
-                  type="button"
+                <IconButton
+                  label={t`Supprimer`}
+                  size="xs"
+                  tooltip={false}
                   onClick={() => deleteFeature(activeTabIdx, featIdx)}
-                  className="gap-1.5 hover:bg-transparent p-1.5 rounded text-muted-foreground hover:text-destructive-text transition-colors justify-normal inline-block"
+                  className="hover:bg-transparent text-muted-foreground hover:text-destructive-text transition-colors"
                 >
-                  <Trash2 className="w-3.5! h-3.5!" />
-                </Button>
+                  <Trash2 />
+                </IconButton>
               </div>
             ))}
           </div>
           <Button
             variant="ghost"
             size="auto"
+            spacing="free"
             type="button"
             onClick={() => addFeature(activeTabIdx)}
             className="hover:bg-transparent inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors py-1.5 leading-[16px] justify-normal px-0"
+            iconSize="sm"
           >
-            <Plus className="w-3.5! h-3.5!" /> {t`Ajouter une fonctionnalité`}
+            <Plus /> {t`Ajouter une fonctionnalité`}
           </Button>
         </div>
 
@@ -619,10 +631,11 @@ function CreatorHubTabsBuilder({
             </label>
             <Input
               size="auto"
+              spacing="sm"
               type="text"
               value={currentTab.cta || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'cta', e.target.value)}
-              className="w-full bg-card border border-border rounded-lg p-2.5 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]"
+              className="w-full bg-card border border-border rounded-lg py-2.5 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]"
             />
           </div>
 
@@ -632,10 +645,11 @@ function CreatorHubTabsBuilder({
             </label>
             <Input
               size="auto"
+              spacing="sm"
               type="text"
               value={currentTab.ctaHref || ''}
               onChange={(e) => updateTabField(activeTabIdx, 'ctaHref', e.target.value)}
-              className="w-full bg-card border border-border rounded-lg p-2.5 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]"
+              className="w-full bg-card border border-border rounded-lg py-2.5 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[16px]"
             />
           </div>
         </div>
@@ -747,8 +761,9 @@ function FooterColumnsBuilder({
           type="button"
           onClick={handleReset}
           className="inline-flex items-center type-size-xs text-muted-foreground hover:text-foreground border border-border py-1 rounded-md bg-muted hover:bg-secondary transition-colors justify-normal"
+          iconSize="xs"
         >
-          <RefreshCw className="w-3! h-3!" /> {t`Restaurer le modèle`}
+          <RefreshCw /> {t`Restaurer le modèle`}
         </Button>
       </div>
 
@@ -762,21 +777,22 @@ function FooterColumnsBuilder({
             <div className="flex items-center justify-between border-b border-border pb-2">
               <Input
                 size="auto"
+                spacing="flush"
                 type="text"
                 value={col.title}
                 onChange={(e) => updateColumnTitle(colIdx, e.target.value)}
                 placeholder={t`Titre du groupe`}
                 className="bg-transparent border-none p-0 text-sm font-bold text-foreground focus:ring-0 outline-none w-3/4 leading-[20px]"
               />
-              <Button
-                size="auto"
-                variant="ghost"
-                type="button"
+              <IconButton
+                label={t`Supprimer`}
+                size="xs"
+                tooltip={false}
                 onClick={() => deleteColumn(colIdx)}
-                className="gap-1.5 hover:bg-transparent p-1 rounded text-muted-foreground hover:text-destructive-text opacity-0 group-hover/column:opacity-100 transition-opacity justify-normal inline-block"
+                className="hover:bg-transparent text-muted-foreground hover:text-destructive-text opacity-0 group-hover/column:opacity-100 transition-opacity"
               >
-                <Trash2 className="w-3.5! h-3.5!" />
-              </Button>
+                <Trash2 />
+              </IconButton>
             </div>
 
             {/* Links rows */}
@@ -801,7 +817,7 @@ function FooterColumnsBuilder({
                     <Button
                       variant="outline"
                       size="auto"
-                      spacing="sm"
+                      spacing="free"
                       type="button"
                       title={link.isExternal ? t`Lien externe` : t`Lien interne`}
                       onClick={() =>
@@ -812,25 +828,27 @@ function FooterColumnsBuilder({
                           ? 'bg-primary/10 border-primary/20 text-primary'
                           : 'bg-card border-border text-muted-foreground hover:text-muted-foreground'
                       } leading-[16px]`}
+                      iconSize="sm"
                     >
-                      <ExternalLink className="w-3.5! h-3.5!" />
+                      <ExternalLink />
                     </Button>
 
-                    <Button
-                      size="auto"
-                      variant="ghost"
-                      type="button"
+                    <IconButton
+                      label={t`Supprimer`}
+                      size="xs"
+                      tooltip={false}
                       onClick={() => deleteLinkFromCol(colIdx, linkIdx)}
-                      className="gap-1.5 hover:bg-transparent p-1.5 rounded text-muted-foreground hover:text-destructive-text transition-colors shrink-0 justify-normal inline-block"
+                      className="hover:bg-transparent text-muted-foreground hover:text-destructive-text transition-colors shrink-0"
                     >
-                      <Trash2 className="w-3.5! h-3.5!" />
-                    </Button>
+                      <Trash2 />
+                    </IconButton>
                   </div>
 
                   <div className="flex items-center gap-1.5 pl-2.5 text-muted-foreground">
                     <LinkIcon className="w-3.5 h-3.5 shrink-0" />
                     <Input
                       size="auto"
+                      spacing="flush"
                       type="text"
                       value={link.href}
                       onChange={(e) => updateLinkField(colIdx, linkIdx, 'href', e.target.value)}
@@ -845,11 +863,13 @@ function FooterColumnsBuilder({
             <Button
               variant="outline"
               size="auto"
+              spacing="free"
               type="button"
               onClick={() => addLinkToCol(colIdx)}
               className="w-full flex items-center justify-center gap-1 border border-dashed border-border hover:border-border type-size-xs font-semibold text-muted-foreground hover:text-muted-foreground py-1.5 rounded-lg bg-card/40 hover:bg-card transition-colors px-0"
+              iconSize="xs"
             >
-              <Plus className="w-3! h-3!" /> {t`Ajouter un lien`}
+              <Plus /> {t`Ajouter un lien`}
             </Button>
           </div>
         ))}
@@ -858,11 +878,13 @@ function FooterColumnsBuilder({
       <Button
         variant="outline"
         size="auto"
+        spacing="free"
         type="button"
         onClick={addColumn}
         className="w-full flex items-center justify-center gap-1.5 border border-dashed border-border hover:border-border text-muted-foreground hover:text-foreground text-xs font-semibold py-2.5 rounded-xl bg-card hover:bg-muted transition-colors shadow-sm leading-[16px] px-0"
+        iconSize="md"
       >
-        <Plus className="w-4! h-4!" /> {t`Ajouter un groupe de liens`}
+        <Plus /> {t`Ajouter un groupe de liens`}
       </Button>
     </div>
   );
@@ -928,14 +950,16 @@ function OnboardingInterestsBuilder({
             }
           }}
           placeholder={t`Ajouter un centre d'intérêt (ex: Technologie, Économie...)`}
-          className="flex-1 bg-card border border-border rounded-lg p-2 text-sm focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
+          spacing="sm"
+          className="flex-1 bg-card border border-border rounded-lg py-2 text-sm focus:ring-1 focus:ring-primary focus:border-primary outline-none leading-[20px]"
         />
         <Button
           variant="solid"
           size="auto"
           type="button"
           onClick={handleAdd}
-          className="gap-1.5 bg-foreground text-background hover:bg-secondary px-4 py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 leading-[20px] justify-normal inline-block"
+          spacing="lg"
+          className="bg-foreground text-background hover:bg-secondary py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 leading-[20px] justify-normal inline-block"
         >
           {t`Ajouter`}
         </Button>
@@ -960,8 +984,9 @@ function OnboardingInterestsBuilder({
                 type="button"
                 onClick={() => handleDelete(idx)}
                 className="hover:bg-transparent text-muted-foreground hover:text-destructive-text transition-colors justify-normal inline-block"
+                iconSize="sm"
               >
-                <Trash2 className="w-3.5! h-3.5!" />
+                <Trash2 />
               </Button>
             </div>
           ))}
@@ -1119,7 +1144,8 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                 setActiveTab(tab.key);
                 setSaveStatus('idle');
               }}
-              className={`gap-1.5 flex-shrink-0 text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-all relative ${
+              spacing="lg"
+              className={`flex-shrink-0 text-left py-2.5 rounded-lg text-sm font-medium transition-all relative ${
                 isActive
                   ? 'text-foreground bg-secondary/80'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
@@ -1219,6 +1245,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       </label>
                       <Textarea
                         size="auto"
+                        spacing="flush"
                         value={formValues['GLOBAL_BANNER_TEXT'] || ''}
                         onChange={(e) => updateValue('GLOBAL_BANNER_TEXT', e.target.value)}
                         placeholder={t`qoefi est en ligne ! Rejoignez-nous.`}
@@ -1233,6 +1260,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       </label>
                       <Input
                         size="auto"
+                        spacing="flush"
                         type="text"
                         value={formValues['GLOBAL_BANNER_LINK'] || ''}
                         onChange={(e) => updateValue('GLOBAL_BANNER_LINK', e.target.value)}
@@ -1252,6 +1280,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       </label>
                       <Input
                         size="auto"
+                        spacing="flush"
                         type="text"
                         value={formValues[`hero_editor_title_${activeLang}`] || ''}
                         onChange={(e) =>
@@ -1268,6 +1297,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       </label>
                       <Textarea
                         size="auto"
+                        spacing="flush"
                         value={formValues[`hero_editor_body_${activeLang}`] || ''}
                         onChange={(e) =>
                           updateValue(`hero_editor_body_${activeLang}`, e.target.value)
@@ -1298,6 +1328,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       </label>
                       <Input
                         size="auto"
+                        spacing="flush"
                         type="text"
                         value={formValues[`featured_title_${activeLang}`] || ''}
                         onChange={(e) =>
@@ -1314,6 +1345,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       </label>
                       <Input
                         size="auto"
+                        spacing="flush"
                         type="text"
                         value={formValues[`featured_tagline_${activeLang}`] || ''}
                         onChange={(e) =>
@@ -1336,7 +1368,8 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         value={formValues['featured_background_words'] || ''}
                         onChange={(e) => updateValue('featured_background_words', e.target.value)}
                         placeholder={t`Phénoménologie, Dialectique, Épistémologie, Herméneutique, Ontologie...`}
-                        className="w-full bg-card border border-border rounded-xl p-3 text-sm text-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]"
+                        spacing="md"
+                        className="w-full bg-card border border-border rounded-xl text-sm text-foreground focus:border-foreground focus:ring-0 transition-colors outline-none leading-[20px]"
                         rows={5}
                       />
                     </div>
@@ -1353,6 +1386,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         </label>
                         <Input
                           size="auto"
+                          spacing="flush"
                           type="text"
                           value={formValues[`creator_hub_title_${activeLang}`] || ''}
                           onChange={(e) =>
@@ -1369,6 +1403,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         </label>
                         <Input
                           size="auto"
+                          spacing="flush"
                           type="text"
                           value={formValues[`creator_hub_tagline_${activeLang}`] || ''}
                           onChange={(e) =>
@@ -1387,6 +1422,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         </label>
                         <Input
                           size="auto"
+                          spacing="flush"
                           type="text"
                           value={formValues[`creator_hub_conviction_${activeLang}`] || ''}
                           onChange={(e) =>
@@ -1403,6 +1439,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         </label>
                         <Input
                           size="auto"
+                          spacing="flush"
                           type="text"
                           value={formValues[`creator_hub_manifesto_${activeLang}`] || ''}
                           onChange={(e) =>
@@ -1420,6 +1457,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       </label>
                       <Textarea
                         size="auto"
+                        spacing="flush"
                         value={formValues[`creator_hub_conviction_sub_${activeLang}`] || ''}
                         onChange={(e) =>
                           updateValue(`creator_hub_conviction_sub_${activeLang}`, e.target.value)
@@ -1451,6 +1489,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         </label>
                         <Input
                           size="auto"
+                          spacing="flush"
                           type="text"
                           value={formValues[`cta_eyebrow_${activeLang}`] || ''}
                           onChange={(e) => updateValue(`cta_eyebrow_${activeLang}`, e.target.value)}
@@ -1465,6 +1504,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         </label>
                         <Input
                           size="auto"
+                          spacing="flush"
                           type="text"
                           value={formValues[`cta_headline_${activeLang}`] || ''}
                           onChange={(e) =>
@@ -1482,6 +1522,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       </label>
                       <Textarea
                         size="auto"
+                        spacing="flush"
                         value={formValues[`cta_subline_${activeLang}`] || ''}
                         onChange={(e) => updateValue(`cta_subline_${activeLang}`, e.target.value)}
                         placeholder={t`Pas de scroll toxique. Pas d'algorithme marchand...`}
@@ -1497,6 +1538,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         </label>
                         <Input
                           size="auto"
+                          spacing="flush"
                           type="text"
                           value={formValues[`cta_btn_primary_${activeLang}`] || ''}
                           onChange={(e) =>
@@ -1513,6 +1555,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                         </label>
                         <Input
                           size="auto"
+                          spacing="flush"
                           type="text"
                           value={formValues[`cta_btn_secondary_${activeLang}`] || ''}
                           onChange={(e) =>
@@ -1530,6 +1573,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       </label>
                       <Input
                         size="auto"
+                        spacing="flush"
                         type="text"
                         value={formValues[`cta_social_proof_${activeLang}`] || ''}
                         onChange={(e) =>
@@ -1551,6 +1595,7 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
                       </label>
                       <Textarea
                         size="auto"
+                        spacing="flush"
                         value={formValues['footer_copyright'] || ''}
                         onChange={(e) => updateValue('footer_copyright', e.target.value)}
                         placeholder={t`© 2024 QOEFI. Crafted for the curious minds in the European creator economy.`}
@@ -1606,19 +1651,21 @@ export function FrontendCMS({ initialConfigs }: FrontendCMSProps) {
               size="auto"
               type="submit"
               disabled={isSaving}
-              className={`inline-flex items-center gap-2 text-sm font-semibold px-5 py-2.5 rounded-xl text-background transition-all shadow-md ${
+              spacing="lg"
+              className={`inline-flex items-center text-sm font-semibold py-2.5 rounded-xl text-background transition-all shadow-md ${
                 isSaving
                   ? 'bg-border cursor-not-allowed shadow-none'
                   : 'bg-foreground hover:bg-secondary hover:shadow-lg'
               } leading-[20px] justify-normal`}
+              iconSize="md"
             >
               {isSaving ? (
                 <>
-                  <RefreshCw className="w-4! h-4! animate-spin" /> {t`Enregistrement...`}
+                  <RefreshCw className="animate-spin" /> {t`Enregistrement...`}
                 </>
               ) : (
                 <>
-                  <Save className="w-4! h-4!" /> {t`Enregistrer la section`}
+                  <Save /> {t`Enregistrer la section`}
                 </>
               )}
             </Button>

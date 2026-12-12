@@ -3,7 +3,7 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import {
   Checkbox as AriaCheckbox,
   Text,

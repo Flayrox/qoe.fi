@@ -201,13 +201,13 @@ export function SecurityCockpit({ overview, canDecide }: SecurityCockpitProps) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="type-size-md font-semibold text-foreground">Recalcul Trust à chaud</h2>
-            <p className="text-[11.5px] text-muted-foreground">
+            <p className="type-size-xs text-muted-foreground">
               Invalide le cache Redis, réévalue le score en direct et trace l’acte dans le journal
               d’audit.
             </p>
           </div>
           {auditStatus ? (
-            <span className="text-[11.5px] font-medium text-muted-foreground" role="status">
+            <span className="type-size-xs font-medium text-muted-foreground" role="status">
               {auditStatus}
             </span>
           ) : null}
@@ -235,7 +235,7 @@ export function SecurityCockpit({ overview, canDecide }: SecurityCockpitProps) {
         </form>
 
         {!canDecide ? (
-          <p className="text-[11.5px] text-muted-foreground">
+          <p className="type-size-xs text-muted-foreground">
             Lecture seule : la capacité admin.abuse.decide est requise pour recalculer un profil.
           </p>
         ) : null}

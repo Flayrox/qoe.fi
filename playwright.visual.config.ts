@@ -13,7 +13,14 @@ import { defineConfig, devices } from '@playwright/test';
 //    voit pas un padding qui glisse ; une capture, si.
 // =====================================================================
 
-const PORT = Number(process.env.PLAYWRIGHT_VISUAL_PORT) || 15406;
+// Même port que `pnpm --filter @qoe/studio dev` (15404) : Next 16 refuse un
+// second `next dev` pour le même dossier d'app (« Another next dev server is
+// already running »), donc en local la suite DOIT réutiliser le serveur du
+// stack — viser un port à part la faisait échouer à démarrer, ou pire,
+// réutiliser un inconnu qui répond 200 (mesuré le 2026-12-08 : une sonde
+// `OK` sur 15406 faisait expirer les 27 cas à 15 s). En CI, aucun serveur
+// n'existe : Playwright démarre le sien sur ce port.
+const PORT = Number(process.env.PLAYWRIGHT_VISUAL_PORT) || 15404;
 const BASE_URL = process.env.PLAYWRIGHT_VISUAL_BASE_URL || `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({

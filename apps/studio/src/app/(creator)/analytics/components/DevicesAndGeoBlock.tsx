@@ -61,7 +61,7 @@ export function DevicesAndGeoBlock({ devices, browsers, countries }: DevicesAndG
       {/* Tab Switcher Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h3 className="text-[17px] font-semibold tracking-tight text-foreground">
+          <h3 className="text-lg font-semibold tracking-tight text-foreground">
             {t`Appareils & Audience`}
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">

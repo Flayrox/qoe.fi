@@ -85,9 +85,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await initI18n();
   const staticTranslations = await getStaticTranslations();
   const staticData = await staticTranslations.loadTranslations();
+  const locale = await initI18n(undefined, staticData);
 
   const devtoolsActions = {
     getDevtoolsData,

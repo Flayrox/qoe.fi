@@ -15,23 +15,23 @@ export const DENSITY = {
   /** Colonne de navigation (desktop). */
   sidebar: 'md:w-[208px]',
   /** Une entrée de navigation : 28 px de haut. */
-  navItem: 'h-7 gap-2 rounded px-2 text-[12px] leading-4',
+  navItem: 'h-7 gap-2 rounded px-2 type-size-sm leading-4',
   navIcon: 'size-3.5 shrink-0',
-  navSection: 'px-1.5 pb-1 text-[10px] font-semibold uppercase tracking-widest',
+  navSection: 'px-1.5 pb-1 type-size-micro font-semibold uppercase tracking-widest',
   /** Barre supérieure : 40 px. */
   header: 'h-10',
   /** Zone de contenu : dense, pleine largeur. */
   content: 'px-4 py-3',
   /** Corps de texte de la console. */
-  body: 'text-[12.5px] leading-4',
+  body: 'type-size-sm leading-4',
   /** Panneau sobre : un rayon, pas un effet. */
   panel: 'rounded-md border border-border bg-card',
   /** Tableau : en-tête 24 px, ligne 28 px. */
-  tableHead: 'h-6 px-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground',
+  tableHead: 'h-6 px-2 type-size-micro font-medium uppercase tracking-wide text-muted-foreground',
   tableCell: 'px-2',
   row: 'h-7',
   /** Identifiant technique : chiffres alignés, sans chasse fixe. */
-  id: 'text-[11px] tabular-nums text-muted-foreground',
+  id: 'type-size-xs tabular-nums text-muted-foreground',
 } as const;
 
 // L'ancien `ACCENT` (hex `#EE4B2B` en dur) n'avait aucun importeur : l'accent

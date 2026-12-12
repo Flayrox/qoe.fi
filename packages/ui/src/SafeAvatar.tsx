@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { getAvatarTheme } from '@qoe/theme';
 import { UserSilhouette, MediaEmblem } from '@qoe/brand';
 import { canOptimizeImageSrc } from './image-utils';

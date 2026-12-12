@@ -4,7 +4,7 @@ import React, { useState, useEffect, createContext, useContext, useId, useRef } 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, animate, useMotionValue, AnimatePresence } from 'framer-motion';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { BRAND_LOGOS } from '@qoe/brand';
 import { ThemeToggle } from './ui/ThemeToggle';
 import { SafeAvatar } from './SafeAvatar';
@@ -259,7 +259,7 @@ export function SidebarItem({
         }}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'relative flex items-center gap-3 px-3 py-2 rounded-[10px] transition-colors duration-150 outline-none z-10',
+          'relative flex items-center gap-3 px-3 py-2 rounded-[10px] transition-colors duration-150 outline-none z-raised',
           active
             ? 'text-sidebar-foreground font-medium'
             : 'text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground',
@@ -285,7 +285,7 @@ export function SidebarItem({
         )}
         <span
           className={cn(
-            'truncate flex-1 text-[14px] tracking-[-0.1px] leading-[1.2] font-normal',
+            'truncate flex-1 type-size-lg tracking-[-0.1px] leading-[1.2] font-normal',
             active ? 'text-sidebar-primary font-medium' : ''
           )}
         >
@@ -497,7 +497,7 @@ function SidebarAppSwitch({
       </div>
 
       {brandName && (
-        <span className="min-w-0 truncate font-semibold text-[17px] tracking-tight leading-none text-sidebar-foreground">
+        <span className="min-w-0 truncate font-semibold text-lg tracking-tight leading-none text-sidebar-foreground">
           {brandName}
         </span>
       )}
@@ -642,7 +642,7 @@ export function Sidebar({
                   <Link href="/" className="flex items-center gap-2 outline-none group">
                     {logo}
                     {brandName && (
-                      <span className="font-semibold text-[17px] tracking-tight leading-none text-sidebar-foreground group-hover:opacity-85 transition-opacity ml-0.5">
+                      <span className="font-semibold text-lg tracking-tight leading-none text-sidebar-foreground group-hover:opacity-85 transition-opacity ml-0.5">
                         {brandName}
                       </span>
                     )}

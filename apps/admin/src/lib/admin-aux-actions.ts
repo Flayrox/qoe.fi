@@ -7,7 +7,7 @@
 // /v1/admin/deliveries/* (module Go `admin`, réservé superadmin).
 // =====================================================================
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { goFetch } from '@qoe/sdk/actions/utils/go-client';
 import { authzTrailers } from '@/lib/action-result';
 import { assertCapability } from '@/lib/admin-identity';
@@ -228,6 +228,11 @@ export async function setSystemConfigAction(input: {
         description: input.description?.trim(),
       },
     ]);
+    if (input.key.trim().toUpperCase() === 'TRANSLATIONS_OVERRIDE') {
+      // Le layout lit les surcharges via `unstable_cache` : sans invalidation,
+      // une sauvegarde ne serait visible qu'au bout du délai de revalidation.
+      updateTag('i18n-overrides');
+    }
     revalidatePath('/', 'layout');
     return { success: true as const };
   } catch (error: unknown) {

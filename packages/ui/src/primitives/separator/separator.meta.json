@@ -1,0 +1,9 @@
+{
+  "title": "Séparateur",
+  "category": "layout",
+  "status": "stable",
+  "summary": "Ligne de séparation entre deux blocs.",
+  "a11y": "Le séparateur décoratif est masqué aux lecteurs.",
+  "related": ["toolbar"],
+  "aliases": []
+}

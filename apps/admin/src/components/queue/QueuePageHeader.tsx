@@ -27,7 +27,7 @@ export function QueuePageHeader({
   return (
     <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
       <div className="min-w-0">
-        <h1 className="flex items-center gap-2 text-[17px] font-semibold tracking-tight text-foreground">
+        <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
           <span className="text-muted-foreground" aria-hidden>
             {icon}
           </span>

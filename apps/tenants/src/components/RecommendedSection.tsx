@@ -122,7 +122,7 @@ export function RecommendedSection({ authorName, recommendations }: RecommendedS
                   )}
 
                   {pub.description && (
-                    <p className="text-[11.5px] text-muted-foreground mt-1 line-clamp-2 leading-snug">
+                    <p className="type-size-xs text-muted-foreground mt-1 line-clamp-2 leading-snug">
                       {pub.description}
                     </p>
                   )}

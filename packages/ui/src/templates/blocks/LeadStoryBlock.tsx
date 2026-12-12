@@ -1,5 +1,5 @@
 // =====================================================================
-import { buildArticlePath, buildCategoryPath } from '@qoe/utils';
+import { buildArticlePath, buildCategoryPath } from '@qoe/config/article-url';
 // LeadStoryBlock.tsx — Article vedette
 // =====================================================================
 // Met en lumière l'article phare (le premier article ou sélectionné).

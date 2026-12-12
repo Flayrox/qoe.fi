@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Image, { type ImageProps } from 'next/image';
 import { ImageIcon } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { canOptimizeImageSrc, safeImageSrc } from './image-utils';
 
 export interface SafeImageProps extends Omit<ImageProps, 'onError'> {

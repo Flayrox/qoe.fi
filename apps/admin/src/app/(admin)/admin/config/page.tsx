@@ -190,6 +190,7 @@ export default async function AdminConfig() {
             <label className="text-xs font-medium text-muted-foreground">Key</label>
             <Input
               size="auto"
+              spacing="flush"
               type="text"
               name="key"
               placeholder="ALLOW_NEW_REGISTRATIONS"
@@ -202,6 +203,7 @@ export default async function AdminConfig() {
             <label className="text-xs font-medium text-muted-foreground">Value</label>
             <Input
               size="auto"
+              spacing="flush"
               type="text"
               name="value"
               placeholder="true"
@@ -214,6 +216,7 @@ export default async function AdminConfig() {
             <label className="text-xs font-medium text-muted-foreground">Description</label>
             <Input
               size="auto"
+              spacing="flush"
               type="text"
               name="description"
               placeholder="Context..."

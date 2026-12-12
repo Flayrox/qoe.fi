@@ -32,10 +32,11 @@ export function PollEditorPanel({
         </span>
         <Tooltip content={t`Retirer le sondage`}>
           <Button
-            size="auto"
+            size="xs"
             variant="ghost"
+            shape="icon"
             onClick={onClose}
-            className="gap-1.5 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
+            className="rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
             aria-label={t`Retirer le sondage`}
           >
             <X className="w-3.5 h-3.5" />
@@ -63,10 +64,11 @@ export function PollEditorPanel({
             {pollOptions.length > 2 && (
               <Tooltip content={t`Supprimer cette option`}>
                 <Button
-                  size="auto"
+                  size="sm"
                   variant="ghost"
+                  shape="icon"
                   onClick={() => onOptionsChange(pollOptions.filter((_, i) => i !== idx))}
-                  className="gap-1.5 p-1.5 text-muted-foreground hover:text-destructive-text transition-colors cursor-pointer hover:bg-transparent"
+                  className="text-muted-foreground hover:text-destructive-text transition-colors cursor-pointer hover:bg-transparent"
                   aria-label={t`Supprimer cette option`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -80,10 +82,9 @@ export function PollEditorPanel({
       <div className="flex items-center justify-between pt-1 text-xs">
         {pollOptions.length < 4 ? (
           <Button
-            size="auto"
-            variant="ghost"
+            variant="link"
             onClick={() => onOptionsChange([...pollOptions, ''])}
-            className="text-primary font-semibold hover:underline justify-start gap-1 type-size-xs cursor-pointer hover:bg-transparent p-0 rounded-none"
+            className="text-primary font-semibold hover:underline gap-1 type-size-xs cursor-pointer rounded-none"
           >
             {t`+ Ajouter une option`}
           </Button>

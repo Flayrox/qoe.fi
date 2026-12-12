@@ -107,19 +107,32 @@ async function goRequest(path: string, init: GoRequestInit = {}): Promise<Respon
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  return fetch(`${apiUrl}${path}`, {
-    method: init.method ?? 'GET',
-    headers,
-    body:
-      init.rawBody !== undefined
-        ? init.rawBody
-        : init.body !== undefined
-          ? JSON.stringify(init.body)
-          : undefined,
-    // Donnée personnelle : jamais de cache (ni Next, ni le runtime).
-    cache: 'no-store',
-    signal: AbortSignal.timeout(goTimeoutMs()),
-  });
+  const timeoutMs = goTimeoutMs();
+  try {
+    return await fetch(`${apiUrl}${path}`, {
+      method: init.method ?? 'GET',
+      headers,
+      body:
+        init.rawBody !== undefined
+          ? init.rawBody
+          : init.body !== undefined
+            ? JSON.stringify(init.body)
+            : undefined,
+      // Donnée personnelle : jamais de cache (ni Next, ni le runtime).
+      cache: 'no-store',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    // `AbortSignal.timeout` rejette une DOMException dont `message` est en
+    // lecture seule ; Next la laissait filer en unhandledRejection puis en
+    // 500 illisible (mesuré le 2026-12-09 sur /admin/legal, 11,5 s). Une
+    // erreur ordinaire porte le délai et le chemin, que les pages journalisent.
+    const name = (error as { name?: unknown } | null)?.name;
+    if (name === 'TimeoutError' || name === 'AbortError') {
+      throw new Error(`API Go : délai dépassé (${timeoutMs} ms) sur ${path}`);
+    }
+    throw error;
+  }
 }
 
 /**

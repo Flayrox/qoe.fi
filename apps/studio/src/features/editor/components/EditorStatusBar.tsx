@@ -169,8 +169,9 @@ export function EditorStatusBar({
             onMouseDown={(event) => event.preventDefault()}
             onClick={onFixAltMissing}
             className="items-center rounded-md border border-highlight/25 bg-highlight/10 py-1 font-semibold text-highlight hover:bg-highlight/15 justify-normal"
+            iconSize="xs"
           >
-            <ImageOff className="h-3! w-3! shrink-0" aria-hidden="true" />
+            <ImageOff className="shrink-0" aria-hidden="true" />
             {stats.altMissing} {stats.altMissing === 1 ? t`image sans alt` : t`images sans alt`}
           </Button>
         </Tooltip>
@@ -185,8 +186,9 @@ export function EditorStatusBar({
               onMouseDown={(event) => event.preventDefault()}
               onClick={onOpenPreflight}
               className="items-center rounded-md border-border/50 bg-background/60 py-1 font-semibold text-foreground hover:bg-muted/60 justify-normal"
+              iconSize="xs"
             >
-              <ShieldCheck className="h-3! w-3!" aria-hidden="true" />
+              <ShieldCheck aria-hidden="true" />
               {t`Prêt à publier`}
             </Button>
           </Tooltip>
@@ -196,11 +198,13 @@ export function EditorStatusBar({
             <Button
               variant="ghost"
               size="auto"
+              spacing="xs"
               onMouseDown={(event) => event.preventDefault()}
               onClick={onOpenShortcuts}
-              className="items-center gap-1 rounded-md px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground justify-normal"
+              className="items-center rounded-md py-0.5 type-size-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground justify-normal"
+              iconSize="xs"
             >
-              <Keyboard className="h-3! w-3!" aria-hidden="true" />
+              <Keyboard aria-hidden="true" />
               {t`Raccourcis`}
             </Button>
           </Tooltip>

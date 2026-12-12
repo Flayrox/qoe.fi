@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, type HTMLAttributes } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { SURFACE_BASE } from '../contract';
 

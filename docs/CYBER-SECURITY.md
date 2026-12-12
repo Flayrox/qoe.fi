@@ -585,27 +585,28 @@ plan ; une ligne de doc sans contrôle correspondant fait échouer les tests.
 <!-- verify-ci-controls:start -->
 
 ```text
-Contrôles exécutés (20) — généré par pnpm verify:ci:doc ; ne pas éditer à la main.
+Contrôles exécutés (21) — généré par pnpm verify:ci:doc ; ne pas éditer à la main.
   1. turbo — Turbo lint, typecheck, test (--summarize)
   2. test-scripts — script test:scripts
   3. ui-audit — script ui:audit
   4. ui-catalog — script ui:catalog --check
-  5. guard-secrets — script guard:secrets
-  6. govulncheck — binaire govulncheck ./... (indisponible toléré)
-  7. typecheck-root — script typecheck:root
-  8. arch-audit — script arch:audit
-  9. guard-seed-script — script guard:seed-script
- 10. guard-legal-consent — script guard:legal-consent
- 11. guard-dangerous-html — script guard:dangerous-html
- 12. guard-flags-parity — script guard:flags-parity
- 13. guard-article-links — script guard:article-links
- 14. guard-profile-links — script guard:profile-links
- 15. guard-media-origin — script guard:media-origin
- 16. guard-tsconfig — script guard:tsconfig
- 17. guard-i18n — script guard:i18n
- 18. guard-native-confirm — script guard:native-confirm
- 19. guard-order-total — script guard:order-total
- 20. guard-sqlc — script guard:sqlc
+  5. ui-pack — script ui:pack --check
+  6. guard-secrets — script guard:secrets
+  7. govulncheck — binaire govulncheck ./... (indisponible toléré)
+  8. typecheck-root — script typecheck:root
+  9. arch-audit — script arch:audit
+ 10. guard-seed-script — script guard:seed-script
+ 11. guard-legal-consent — script guard:legal-consent
+ 12. guard-dangerous-html — script guard:dangerous-html
+ 13. guard-flags-parity — script guard:flags-parity
+ 14. guard-article-links — script guard:article-links
+ 15. guard-profile-links — script guard:profile-links
+ 16. guard-media-origin — script guard:media-origin
+ 17. guard-tsconfig — script guard:tsconfig
+ 18. guard-i18n — script guard:i18n
+ 19. guard-native-confirm — script guard:native-confirm
+ 20. guard-order-total — script guard:order-total
+ 21. guard-sqlc — script guard:sqlc
 ```
 
 <!-- verify-ci-controls:end -->

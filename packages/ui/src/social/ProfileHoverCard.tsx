@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '../ui/hover-card';
 import { SafeAvatar } from '../SafeAvatar';
 import { SafeImage } from '../SafeImage';

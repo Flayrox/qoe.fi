@@ -1,0 +1,9 @@
+{
+  "title": "Onglets",
+  "category": "navigation",
+  "status": "stable",
+  "summary": "Contenus alternatifs sous une même zone.",
+  "a11y": "Les flèches changent d’onglet, le panneau suit.",
+  "related": ["accordion"],
+  "aliases": []
+}

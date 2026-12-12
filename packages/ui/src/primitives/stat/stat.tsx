@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Icon, type IconName } from '../../icons';
 
@@ -69,7 +69,7 @@ export function Stat({ label, value, delta, hint, icon, emphasis = false, classN
       <p
         className={cn(
           'font-mono leading-none tabular-nums text-foreground',
-          emphasis ? 'text-[22px]' : 'text-[17px]'
+          emphasis ? 'text-xl' : 'text-lg'
         )}
       >
         {value}
@@ -79,7 +79,7 @@ export function Stat({ label, value, delta, hint, icon, emphasis = false, classN
           {delta && (
             <span
               className={cn(
-                'inline-flex items-center gap-0.5 text-[11px] font-medium tabular-nums',
+                'inline-flex items-center gap-0.5 type-size-xs font-medium tabular-nums',
                 INTENT_CLASSES[delta.intent ?? 'neutral']
               )}
             >
@@ -93,9 +93,9 @@ export function Stat({ label, value, delta, hint, icon, emphasis = false, classN
             </span>
           )}
           {delta?.period && (
-            <span className="text-[10.5px] text-muted-foreground">{delta.period}</span>
+            <span className="type-size-micro text-muted-foreground">{delta.period}</span>
           )}
-          {hint && <span className="text-[10.5px] text-muted-foreground">{hint}</span>}
+          {hint && <span className="type-size-micro text-muted-foreground">{hint}</span>}
         </div>
       )}
     </div>

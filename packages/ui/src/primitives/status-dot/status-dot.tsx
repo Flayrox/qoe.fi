@@ -1,4 +1,4 @@
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 // =====================================================================
 // 🔴 StatusDot — l'état d'un objet, en un point
@@ -68,7 +68,7 @@ export function StatusDot({
         <span className={cn('relative inline-flex size-full rounded-full', DOTS[tone])} />
       </span>
       {label && (
-        <span className={cn('text-[11.5px] text-muted-foreground', labelHidden && 'sr-only')}>
+        <span className={cn('type-size-xs text-muted-foreground', labelHidden && 'sr-only')}>
           {label}
         </span>
       )}

@@ -1,0 +1,9 @@
+{
+  "title": "Tableau",
+  "category": "data",
+  "status": "stable",
+  "summary": "Données en colonnes, avec en-têtes et lignes.",
+  "a11y": "Les en-têtes portent leur portée de colonne.",
+  "related": ["pagination"],
+  "aliases": []
+}

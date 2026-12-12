@@ -9,7 +9,7 @@ import {
   OverlayArrow,
   type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { Button } from '../primitives/button/button';
 
 /**
@@ -120,7 +120,7 @@ export function TooltipContent({
       placement={placement}
       offset={sideOffset}
       className={cn(
-        'z-50 inline-flex w-fit max-w-xs items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background shadow-md transition duration-150',
+        'z-modal inline-flex w-fit max-w-xs items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background shadow-md transition duration-150',
         className
       )}
     >

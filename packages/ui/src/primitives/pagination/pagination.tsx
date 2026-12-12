@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Button } from '../button/button';
 import { IconButton } from '../icon-button/icon-button';
@@ -117,7 +117,7 @@ export function Pagination({
             aria-label={`Page ${token}`}
             aria-current={token === current ? 'page' : undefined}
             onClick={() => go(token)}
-            className="min-w-7 px-1.5 font-mono text-[11.5px] tabular-nums"
+            className="min-w-7 px-1.5 font-mono type-size-xs tabular-nums"
           >
             {token}
           </Button>
@@ -125,7 +125,7 @@ export function Pagination({
           <span
             key={token}
             aria-hidden
-            className="flex size-7 items-center justify-center font-mono text-[11px] text-muted-foreground/70"
+            className="flex size-7 items-center justify-center font-mono type-size-xs text-muted-foreground/70"
           >
             …
           </span>

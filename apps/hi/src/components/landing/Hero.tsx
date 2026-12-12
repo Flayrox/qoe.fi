@@ -19,7 +19,7 @@ import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { cn } from '@qoe/utils';
-import { URLS } from '@qoe/config';
+import { useAppUrls } from '@qoe/ui/app-urls';
 import { isFilledString, isRecord, parseJsonArray } from '@/lib/config-json';
 import { Button } from '@qoe/ui/button';
 
@@ -181,7 +181,7 @@ function ReaderScroll({ active, items }: { active: boolean; items: RItem[] }) {
           return (
             <p
               key={i}
-              className="text-[8px] text-[#EE4B2B] font-semibold tracking-widest uppercase mb-1.5"
+              className="type-size-micro text-[#EE4B2B] font-semibold tracking-widest uppercase mb-1.5"
             >
               {item.text}
             </p>
@@ -190,7 +190,7 @@ function ReaderScroll({ active, items }: { active: boolean; items: RItem[] }) {
           return (
             <p
               key={i}
-              className="text-[8.5px] font-bold text-muted-foreground mt-3 mb-1.5 tracking-wide uppercase"
+              className="type-size-micro font-bold text-muted-foreground mt-3 mb-1.5 tracking-wide uppercase"
             >
               {item.text}
             </p>
@@ -198,12 +198,14 @@ function ReaderScroll({ active, items }: { active: boolean; items: RItem[] }) {
         if (item.type === 'quote')
           return (
             <blockquote key={i} className="border-l-[1.5px] border-[#EE4B2B] pl-2.5 my-2.5">
-              <p className="text-[9px] text-muted-foreground italic leading-relaxed">{item.text}</p>
+              <p className="type-size-micro text-muted-foreground italic leading-relaxed">
+                {item.text}
+              </p>
             </blockquote>
           );
         if (item.type === 'divider') return <div key={i} className="border-t border-border my-4" />;
         return (
-          <p key={i} className="text-[9px] text-muted-foreground leading-relaxed mb-1.5">
+          <p key={i} className="type-size-micro text-muted-foreground leading-relaxed mb-1.5">
             {item.text}
           </p>
         );
@@ -252,10 +254,11 @@ function MacDot({
   pulsing?: boolean;
 }) {
   return (
+    // spacing="free" : pastille de 12 px, padding nul voulu.
     <Button
       size="auto"
+      spacing="free"
       variant="ghost"
-      shape="icon"
       title={label}
       onClick={onClick}
       className={cn(
@@ -379,6 +382,7 @@ function PlateauPreview({
 
   const isEngagedRef = useRef(false);
   const [isEngaged, setIsEngaged] = useState(false);
+  const urls = useAppUrls();
   // Mémorise quelle carte était active au moment précis où le scroll s'amorce
   const [scrollOrigin, setScrollOrigin] = useState<'writer' | 'reader'>('writer');
 
@@ -503,7 +507,7 @@ function PlateauPreview({
           />
 
           {/* Logo officiel sous le plateau */}
-          <div className="absolute inset-0 z-[5] pointer-events-none" aria-hidden>
+          <div className="absolute inset-0 z-raised pointer-events-none" aria-hidden>
             <BrandLogo className="w-full h-full" />
           </div>
 
@@ -526,7 +530,7 @@ function PlateauPreview({
                 <motion.span
                   animate={{ opacity: showChrome ? 1 : 0 }}
                   transition={{ duration: 0.2, delay: 0.05 }}
-                  className="ml-2 text-[9px] text-muted-foreground select-none"
+                  className="ml-2 type-size-micro text-muted-foreground select-none"
                 >
                   qoefi — Plateau
                 </motion.span>
@@ -534,8 +538,10 @@ function PlateauPreview({
             </motion.div>
 
             {/* Hidden ref element on red dot position for cursor targeting */}
+            {/* spacing="free" : repère invisible de 12 px, padding nul. */}
             <Button
               size="auto"
+              spacing="free"
               ref={redDotRef}
               variant="ghost"
               data-reddot
@@ -556,7 +562,7 @@ function PlateauPreview({
                     height: PLATE_INNER_H,
                   }}
                   className={cn(
-                    'absolute cursor-pointer flex flex-col justify-end p-8 z-10',
+                    'absolute cursor-pointer flex flex-col justify-end p-8 z-raised',
                     isEngaged && 'pointer-events-none'
                   )}
                 >
@@ -581,7 +587,7 @@ function PlateauPreview({
                     height: PLATE_INNER_H,
                   }}
                   className={cn(
-                    'absolute cursor-pointer flex flex-col justify-end p-6 z-10',
+                    'absolute cursor-pointer flex flex-col justify-end p-6 z-raised',
                     isEngaged && 'pointer-events-none'
                   )}
                 >
@@ -609,7 +615,7 @@ function PlateauPreview({
                     opacity: isEngaged ? writerScrollOpacity : active === 'writer' ? 1 : 0,
                   }}
                   className={cn(
-                    'bg-white overflow-hidden shadow-xl z-20',
+                    'bg-paper overflow-hidden shadow-xl z-sticky',
                     !isEngaged && 'transition-opacity duration-300 ease-out cursor-pointer',
                     isEngaged && 'pointer-events-none'
                   )}
@@ -630,7 +636,7 @@ function PlateauPreview({
                           {t`${typedBody.split(' ').filter(Boolean).length.toString()} mots`}
                         </span>
                         <Link
-                          href={URLS.STUDIO}
+                          href={urls.STUDIO}
                           className="inline-flex items-center gap-1 bg-[#EE4B2B] hover:bg-[#d63d20] text-on-media type-size-micro font-semibold px-3 py-1.5 rounded-md transition-colors"
                         >
                           {t`Publier`} <ArrowUpRight className="w-3 h-3" />
@@ -677,7 +683,7 @@ function PlateauPreview({
                     opacity: isEngaged ? readerScrollOpacity : active === 'reader' ? 1 : 0,
                   }}
                   className={cn(
-                    'bg-white overflow-hidden shadow-xl z-20',
+                    'bg-paper overflow-hidden shadow-xl z-sticky',
                     !isEngaged && 'transition-opacity duration-300 ease-out cursor-pointer',
                     isEngaged && 'pointer-events-none'
                   )}
@@ -687,11 +693,11 @@ function PlateauPreview({
                     className="w-full h-full flex flex-col"
                   >
                     <div className="px-5 pt-4 pb-3 border-b border-border shrink-0 flex items-center justify-between">
-                      <p className="text-[9px] text-[#EE4B2B] font-semibold tracking-widest uppercase">
+                      <p className="type-size-micro text-[#EE4B2B] font-semibold tracking-widest uppercase">
                         {t`qoefi — Lecture`}
                       </p>
                       <Link
-                        href={`${URLS.APP}/home`}
+                        href={`${urls.APP}/home`}
                         className="inline-flex items-center gap-1 type-size-micro text-muted-foreground hover:text-[#EE4B2B] font-medium transition-colors"
                       >
                         {t`Explorer le flux (/home)`} <ArrowUpRight className="w-3 h-3" />
@@ -717,7 +723,7 @@ function PlateauPreview({
                   <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
                     <span className="type-size-micro text-muted-foreground">{t`Brouillon`}</span>
                     <Link
-                      href={URLS.STUDIO}
+                      href={urls.STUDIO}
                       className="bg-[#EE4B2B] text-on-media type-size-micro font-semibold px-2.5 py-1 rounded-md"
                     >
                       {t`Publier`}
@@ -848,7 +854,7 @@ export const Hero = ({ config }: HeroProps) => {
           aria-label="qoefi — retour en haut"
           style={{ opacity: dockOpacity, x: '-50%' }}
           className={cn(
-            'fixed left-1/2 top-0 z-[100] flex items-center justify-center bg-transparent',
+            'fixed left-1/2 top-0 z-critical flex items-center justify-center bg-transparent',
             dockActive ? 'cursor-pointer' : 'pointer-events-none'
           )}
         >

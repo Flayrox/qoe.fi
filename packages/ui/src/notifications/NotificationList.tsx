@@ -11,7 +11,7 @@ import { CheckCheck, BellOff, Loader2, ChevronDown } from 'lucide-react';
 import { NotificationItem } from './NotificationItem';
 import { useRealtimeNotificationSync } from './useRealtimeNotificationSync';
 import { Button } from '../primitives/button/button';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { t } from '@lingui/core/macro';
 
 const TABS: Array<{ id: NotificationFilter; label: () => string }> = [

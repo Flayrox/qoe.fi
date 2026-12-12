@@ -400,8 +400,10 @@ function EbookReaderInner({
                   : t`Écoute réservée aux abonnés Plus`
               }
             >
+              {/* spacing="flush" : action d'icône de barre, sans fond */}
               <Button
                 size="auto"
+                spacing="flush"
                 variant="ghost"
                 onClick={listen}
                 className={cn(
@@ -416,12 +418,14 @@ function EbookReaderInner({
                     : t`Écoute réservée aux abonnés Plus`
                 }
               >
-                <Headphones className="w-4! h-4!" />
-                {!plus && <Lock className="w-2.5! h-2.5!" />}
+                <Headphones className="w-4 h-4" />
+                {!plus && <Lock className="w-2.5 h-2.5" />}
               </Button>
             </Tooltip>
+            {/* spacing="flush" : action d'icône de barre, sans fond */}
             <Button
               size="auto"
+              spacing="flush"
               variant="ghost"
               onClick={() => void takeOffline()}
               loading={busy}
@@ -439,12 +443,14 @@ function EbookReaderInner({
                     : t`Le hors-ligne est réservé aux abonnés Plus`
               }
             >
-              {!busy && <Download className="w-4! h-4!" />}
-              {!plus && <Lock className="w-2.5! h-2.5!" />}
+              {!busy && <Download className="w-4 h-4" />}
+              {!plus && <Lock className="w-2.5 h-2.5" />}
             </Button>
             <Tooltip content={t`Mes notes sur ce chapitre`}>
+              {/* spacing="flush" : action d'icône de barre, sans fond */}
               <Button
                 size="auto"
+                spacing="flush"
                 variant="ghost"
                 onClick={() => setNotesOpen((v) => !v)}
                 className={cn(
@@ -454,14 +460,16 @@ function EbookReaderInner({
                     : 'text-muted-foreground hover:text-foreground justify-normal '
                 )}
                 aria-label={t`Mes notes sur ce chapitre`}
+                iconSize="md"
               >
-                <StickyNote className="w-4! h-4!" />
+                <StickyNote />
                 {chapterNotes.length > 0 && (
                   <span className="type-size-micro font-semibold">{chapterNotes.length}</span>
                 )}
               </Button>
             </Tooltip>
             <Tooltip content={t`Rechercher dans ce livre`}>
+              {/* spacing="flush" : action d'icône de barre, sans fond */}
               <Button
                 size="auto"
                 variant="ghost"
@@ -469,10 +477,12 @@ function EbookReaderInner({
                   setSearchOpen((v) => !v);
                   setQuery('');
                 }}
+                spacing="flush"
                 className="gap-1.5 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
                 aria-label={t`Rechercher dans ce livre`}
+                iconSize="md"
               >
-                {searchOpen ? <X className="w-4! h-4!" /> : <Search className="w-4! h-4!" />}
+                {searchOpen ? <X /> : <Search />}
               </Button>
             </Tooltip>
           </div>
@@ -497,12 +507,14 @@ function EbookReaderInner({
                   </p>
                 ) : (
                   hits.map((hit, i) => (
+                    // spacing="free" : rangée à gouttière nulle
                     <Button
                       size="auto"
                       key={`${hit.chapterIndex}-${i}`}
                       variant="ghost"
                       block
                       onClick={() => setIndex(hit.chapterIndex)}
+                      spacing="free"
                       className={cn(
                         'w-full flex-col items-start justify-start gap-0 rounded-none px-3 py-2 text-left hover:bg-muted/40 ',
                         hit.chapterIndex === index && 'bg-muted/30 justify-normal '
@@ -561,8 +573,9 @@ function EbookReaderInner({
           onClick={() => setIndex((i) => clampChapter(i - 1, chapters.length))}
           disabled={index === 0}
           className="items-center rounded-xl border-border/50 bg-muted/60 py-1.5 text-xs font-semibold text-foreground hover:bg-muted leading-[16px] justify-normal"
+          iconSize="sm"
         >
-          <ChevronLeft className="w-3.5! h-3.5!" />
+          <ChevronLeft />
           <span>{t`Précédent`}</span>
         </Button>
 
@@ -587,9 +600,10 @@ function EbookReaderInner({
           onClick={() => setIndex((i) => clampChapter(i + 1, chapters.length))}
           disabled={index >= chapters.length - 1}
           className="items-center rounded-xl py-1.5 text-xs font-semibold leading-[16px] justify-normal"
+          iconSize="sm"
         >
           <span>{t`Suivant`}</span>
-          <ChevronRight className="w-3.5! h-3.5!" />
+          <ChevronRight />
         </Button>
       </div>
 
@@ -615,20 +629,22 @@ function EbookReaderInner({
                 setSelection(null);
               }}
               className="shrink-0 items-center rounded-xl py-1.5 type-size-xs font-semibold justify-normal"
+              iconSize="sm"
             >
-              <StickyNote className="w-3.5! h-3.5!" />
+              <StickyNote />
               <span>{t`Noter ce passage`}</span>
             </Button>
             <Button
-              size="auto"
+              size="xs"
               variant="ghost"
               shape="icon"
               onClick={() => setSelection(null)}
-              className="gap-1.5 shrink-0 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
+              className="shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
               title={t`Ignorer`}
               aria-label={t`Ignorer`}
+              iconSize="sm"
             >
-              <X className="w-3.5! h-3.5!" />
+              <X />
             </Button>
           </div>
         </div>

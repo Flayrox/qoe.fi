@@ -5,6 +5,7 @@ import { ChevronDown } from 'lucide-react';
 import { Button as AriaButton, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 
 import { buttonClasses } from '../button/button';
+import { Tooltip } from '../tooltip/tooltip';
 import { MENU_POPOVER_WIDTH, MENU_SIZES, type Size, type Tone, type Variant } from '../contract';
 
 export interface DropdownItem {
@@ -13,11 +14,27 @@ export interface DropdownItem {
   icon?: ReactNode;
   /** Raccourci affiché à droite (`E`, `⌘K`). Purement informatif. */
   shortcut?: string;
-  /** `danger` colore l'item et son survol, sans changer sa sémantique. */
-  tone?: 'default' | 'danger';
+  /** `danger`/`success` colorent l'item et son survol, sans changer sa sémantique. */
+  tone?: 'default' | 'danger' | 'success';
+  /** Classe de l'icône quand sa couleur porte un sens (ex. `text-primary`). Prioritaire sur le ton. */
+  iconClassName?: string;
   disabled?: boolean;
   onAction: () => void;
 }
+
+/**
+ * Les trois tons d'item ne diffèrent que par trois classes : une table les
+ * possède, au lieu de trois ternaires imbriqués qui peuvent en oublier un.
+ */
+const TONE_CLASSES = {
+  default: { item: 'text-foreground', icon: 'text-muted-foreground', focus: 'bg-secondary' },
+  danger: {
+    item: 'text-destructive-text',
+    icon: 'text-destructive-text',
+    focus: 'bg-destructive/10',
+  },
+  success: { item: 'text-success-text', icon: 'text-success-text', focus: 'bg-success/10' },
+} as const;
 
 export interface DropdownProps {
   /** Contenu du déclencheur (libellé, icône, avatar…). */
@@ -36,6 +53,8 @@ export interface DropdownProps {
   size?: Size;
   /** Icône de fin du déclencheur. `false` pour la retirer (ex. avatar). */
   chevron?: boolean;
+  /** Infobulle du déclencheur, quand son libellé est une icône muette. */
+  tooltip?: string;
   className?: string;
 }
 
@@ -59,26 +78,30 @@ export function Dropdown({
   tone = 'neutral',
   size = 'sm',
   chevron = true,
+  tooltip,
   className,
 }: DropdownProps) {
+  const trigger = (
+    <AriaButton
+      aria-label={ariaLabel}
+      className={buttonClasses({
+        variant,
+        tone,
+        size,
+        className: className,
+      })}
+    >
+      {label}
+      {chevron && <ChevronDown className="text-muted-foreground" strokeWidth={1.5} />}
+    </AriaButton>
+  );
   const handleAction = (key: Key) => {
     items.find((item) => item.id === key)?.onAction();
   };
 
   return (
     <MenuTrigger>
-      <AriaButton
-        aria-label={ariaLabel}
-        className={buttonClasses({
-          variant,
-          tone,
-          size,
-          className: className,
-        })}
-      >
-        {label}
-        {chevron && <ChevronDown className="text-muted-foreground" strokeWidth={1.5} />}
-      </AriaButton>
+      {tooltip ? <Tooltip content={tooltip}>{trigger}</Tooltip> : trigger}
 
       <Popover
         placement={align === 'end' ? 'bottom end' : 'bottom start'}
@@ -98,8 +121,8 @@ export function Dropdown({
                   'flex cursor-default items-center gap-2 rounded-control outline-hidden select-none',
                   'transition-colors',
                   isDisabled && 'pointer-events-none opacity-50',
-                  isFocused && (item.tone === 'danger' ? 'bg-destructive/10' : 'bg-secondary'),
-                  item.tone === 'danger' ? 'text-destructive-text' : 'text-foreground',
+                  isFocused && TONE_CLASSES[item.tone ?? 'default'].focus,
+                  TONE_CLASSES[item.tone ?? 'default'].item,
                 ]
                   .filter(Boolean)
                   .join(' ')
@@ -107,11 +130,10 @@ export function Dropdown({
             >
               {item.icon && (
                 <span
-                  className={
-                    item.tone === 'danger'
-                      ? 'flex size-4 shrink-0 items-center justify-center text-destructive-text [&_svg]:size-3.5'
-                      : 'flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5'
-                  }
+                  className={[
+                    'flex size-4 shrink-0 items-center justify-center [&_svg]:size-3.5',
+                    item.iconClassName ?? TONE_CLASSES[item.tone ?? 'default'].icon,
+                  ].join(' ')}
                 >
                   {item.icon}
                 </span>

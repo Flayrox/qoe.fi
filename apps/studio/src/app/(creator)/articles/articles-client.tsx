@@ -59,6 +59,7 @@ import {
 import { updateCreatorProfileAction } from '@qoe/sdk/actions/dashboard';
 import { toast } from '@qoe/ui/toast';
 import { Button } from '@qoe/ui/button';
+import { Pressable } from '@qoe/ui/pressable';
 import { Checkbox } from '@qoe/ui/checkbox';
 import { Dropdown } from '@qoe/ui/dropdown';
 import { Input, InputGroup, Textarea } from '@qoe/ui/input';
@@ -72,6 +73,7 @@ import {
   StudioSection,
 } from '@/components/studio-page';
 import { Select } from '@qoe/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@qoe/ui/ui/popover';
 import { t } from '@lingui/core/macro';
 
 import { ArticleInspectorDrawer } from '../analytics/components/ArticleInspectorModal';
@@ -1149,8 +1151,8 @@ export function ArticlesClient({
                     </Button>
                   </Tooltip>
 
-                  <details className="relative">
-                    <summary className="list-none flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-background border border-border/30 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer font-sans">
+                  <Popover>
+                    <PopoverTrigger className="flex items-center gap-1.5 rounded-lg border border-border/30 bg-background px-2.5 py-1.5 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground">
                       <SlidersHorizontal className="w-3.5 h-3.5" />
                       <span>{t`Filtres`}</span>
                       {[
@@ -1158,7 +1160,7 @@ export function ArticlesClient({
                         accessFilter !== 'all',
                         period !== '30d',
                       ].filter(Boolean).length > 0 && (
-                        <span className="min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[9px] font-bold flex items-center justify-center">
+                        <span className="min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground type-size-micro font-bold flex items-center justify-center">
                           {
                             [
                               selectedCategory !== 'all',
@@ -1168,8 +1170,12 @@ export function ArticlesClient({
                           }
                         </span>
                       )}
-                    </summary>
-                    <div className="absolute right-0 top-full mt-1 z-drawer w-64 rounded-xl border border-border/40 bg-card p-3 shadow-xl space-y-3">
+                    </PopoverTrigger>
+                    <PopoverContent
+                      aria-label={t`Filtres`}
+                      align="end"
+                      className="w-64 rounded-xl p-3 shadow-xl"
+                    >
                       <Select
                         label={t`Catégorie`}
                         hideLabel
@@ -1231,15 +1237,19 @@ export function ArticlesClient({
                           {t`Réinitialiser`}
                         </Button>
                       )}
-                    </div>
-                  </details>
+                    </PopoverContent>
+                  </Popover>
 
-                  <details className="relative">
-                    <summary className="list-none flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-background border border-border/30 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer font-sans">
+                  <Popover>
+                    <PopoverTrigger className="flex items-center gap-1.5 rounded-lg border border-border/30 bg-background px-2.5 py-1.5 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground">
                       <Rows3 className="w-3.5 h-3.5" />
                       <span>{t`Affichage`}</span>
-                    </summary>
-                    <div className="absolute right-0 top-full mt-1 z-drawer w-64 rounded-xl border border-border/40 bg-card p-3 shadow-xl space-y-3">
+                    </PopoverTrigger>
+                    <PopoverContent
+                      aria-label={t`Affichage`}
+                      align="end"
+                      className="w-64 rounded-xl p-3 shadow-xl"
+                    >
                       <div className="flex items-center justify-between">
                         <span className="type-size-xs font-semibold text-foreground">
                           {t`Densité`}
@@ -1327,8 +1337,8 @@ export function ArticlesClient({
                           </Button>
                         </div>
                       </div>
-                    </div>
-                  </details>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
             </div>
@@ -1971,7 +1981,7 @@ export function ArticlesClient({
 
                     {/* Zone de largage pour promouvoir en catégorie racine */}
                     {draggedCat?.parentId && (
-                      <div
+                      <Pressable
                         data-drop-zone="root"
                         onClick={() => handleDropOnRoot(draggedCat.id)}
                         className={cn(
@@ -1983,7 +1993,7 @@ export function ArticlesClient({
                       >
                         <ArrowUpRight className="h-3.5 w-3.5" />
                         {t`Déposer ici pour promouvoir en catégorie principale`}
-                      </div>
+                      </Pressable>
                     )}
 
                     {/* Bouton ou formulaire inline pour créer une catégorie principale */}

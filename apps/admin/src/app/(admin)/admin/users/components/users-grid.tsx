@@ -242,7 +242,7 @@ export function UsersGrid({ users }: { users: AdminUserRow[] }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="text-[15px] font-semibold tracking-tight">Comptes</h1>
+        <h1 className="text-base font-semibold tracking-tight">Comptes</h1>
         <p className="type-size-xs text-muted-foreground">
           {users.length} comptes · clic droit pour modérer
           {pending && ' · enregistrement…'}

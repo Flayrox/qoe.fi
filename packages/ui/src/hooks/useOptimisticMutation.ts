@@ -6,7 +6,7 @@
 
 import { useOptimistic, useTransition } from 'react';
 import { toast } from '@qoe/ui/toast';
-import type { ActionResult } from '@qoe/utils';
+import type { ActionResult } from '@qoe/utils/action';
 
 export interface UseOptimisticMutationOptions<TState, TArgs extends unknown[], TResult> {
   currentState: TState;

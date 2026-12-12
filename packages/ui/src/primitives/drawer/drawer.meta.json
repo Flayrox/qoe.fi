@@ -1,0 +1,9 @@
+{
+  "title": "Tiroir",
+  "category": "overlays",
+  "status": "stable",
+  "summary": "Panneau latéral qui glisse sur la page.",
+  "a11y": "Le tiroir est un dialogue nommé, pas un simple panneau.",
+  "related": ["dialog"],
+  "aliases": ["tiroir"]
+}

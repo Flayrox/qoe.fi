@@ -15,7 +15,7 @@ import {
   CheckCircle2,
   XCircle,
 } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { routes } from '@qoe/config/routes';
 import { t } from '@lingui/core/macro';
 import { SafeAvatar } from '../SafeAvatar';

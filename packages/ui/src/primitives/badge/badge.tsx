@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, type HTMLAttributes } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { type Tone } from '../contract';
 
@@ -46,7 +46,7 @@ const BADGE_SURFACES: Record<BadgeVariant, Record<Tone, string>> = {
 };
 
 const BADGE_SIZES: Record<BadgeSize, string> = {
-  xs: 'h-5 gap-1 px-1.5 text-[10.5px] leading-none [&_svg]:size-3',
+  xs: 'h-5 gap-1 px-1.5 type-size-micro leading-none [&_svg]:size-3',
   sm: 'h-control-xs gap-1.5 px-2 type-control-xs [&_svg]:size-3.5',
 };
 

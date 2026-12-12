@@ -176,8 +176,10 @@ export function SubscribeWithQoeFiClient({
       </p>
       {status === 'error' && <p className="mt-3 text-sm text-destructive-text">{message}</p>}
       <div className="mt-6 flex gap-3">
+        {/* spacing="free" : padding 24 px hors échelle (CTA de confirmation) */}
         <Button
           size="auto"
+          spacing="free"
           variant="solid"
           onClick={() => void confirm()}
           loading={status === 'loading'}
@@ -185,8 +187,10 @@ export function SubscribeWithQoeFiClient({
         >
           {status === 'loading' ? 'Confirmation…' : "Oui, m'abonner"}
         </Button>
+        {/* spacing="free" : padding 24 px hors échelle (CTA de confirmation) */}
         <Button
           size="auto"
+          spacing="free"
           variant="outline"
           onClick={cancel}
           disabled={status === 'loading'}

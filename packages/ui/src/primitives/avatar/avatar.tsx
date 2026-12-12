@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 // =====================================================================
 // 👤 Avatar — image de personne, avec repli lisible
@@ -144,7 +144,7 @@ export function AvatarGroup({ people, max = 4, size = 'md', className }: AvatarG
             src={person.src}
             size={size}
             ring
-            className="transition-transform duration-150 hover:z-10 hover:-translate-y-0.5"
+            className="transition-transform duration-150 hover:z-raised hover:-translate-y-0.5"
           />
         ))}
         {hidden.length > 0 && (

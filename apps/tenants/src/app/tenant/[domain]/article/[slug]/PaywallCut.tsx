@@ -287,10 +287,11 @@ export function PaywallOverlay({
             {/* Achat à l'unité */}
             <Button
               size="auto"
+              spacing="lg"
               variant="ghost"
               onClick={handleUnlock}
               loading={unlocking}
-              className={`gap-1.5 flex-col items-stretch justify-between rounded-xl p-4 text-left hover:bg-transparent ${
+              className={`flex-col items-stretch justify-between rounded-xl py-4 text-left hover:bg-transparent ${
                 isBrutalist
                   ? 'border-2 border-foreground hover:bg-muted'
                   : 'border border-border/70 bg-background hover:-translate-y-0.5 hover:border-[var(--tenant-accent)]/50 hover:shadow-md'
@@ -317,10 +318,10 @@ export function PaywallOverlay({
                   style={{ backgroundColor: accentColor || 'var(--tenant-accent)' }}
                 >
                   {unlocking ? (
-                    <Loader2 className="h-3.5! w-3.5! animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <>
-                      <Wallet className="h-3.5! w-3.5!" />
+                      <Wallet className="h-3.5 w-3.5" />
                       <span>{t`Débloquer`}</span>
                     </>
                   )}
@@ -331,10 +332,11 @@ export function PaywallOverlay({
             {/* Abonnement — Checkout Stripe réel (ou message honnête) */}
             <Button
               size="auto"
+              spacing="lg"
               variant="ghost"
               onClick={handleSubscribe}
               loading={subscribing}
-              className={`gap-1.5 flex-col items-stretch justify-between rounded-xl p-4 text-left hover:bg-transparent ${
+              className={`flex-col items-stretch justify-between rounded-xl py-4 text-left hover:bg-transparent ${
                 isBrutalist
                   ? 'border-2 border-foreground hover:bg-muted'
                   : 'border border-border/70 bg-background hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-md'
@@ -364,11 +366,11 @@ export function PaywallOverlay({
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1.5 text-xs font-semibold text-background transition-opacity group-hover:opacity-90">
                   {subscribing ? (
-                    <Loader2 className="h-3.5! w-3.5! animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <>
                       {t`S'abonner`}
-                      <ArrowRight className="h-3.5! w-3.5!" />
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </>
                   )}
                 </span>

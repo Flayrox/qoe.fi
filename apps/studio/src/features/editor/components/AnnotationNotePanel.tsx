@@ -74,12 +74,12 @@ export function AnnotationNotePanel({
             </div>
 
             <Button
-              size="auto"
+              size="xs"
               shape="icon"
               variant="ghost"
               onClick={onClose}
               aria-label={t`Fermer`}
-              className="px-0 gap-1 shrink-0 justify-normal inline-block"
+              className="shrink-0"
             >
               <X />
             </Button>
@@ -99,15 +99,16 @@ export function AnnotationNotePanel({
                 <Button
                   type="button"
                   size="auto"
+                  spacing="xs"
                   variant="ghost"
                   onClick={() => setQuoteExpanded((value) => !value)}
                   aria-expanded={quoteExpanded}
-                  className="min-h-6 gap-1 px-1 type-size-micro font-medium text-muted-foreground justify-normal py-0"
+                  className="min-h-6 type-size-micro font-medium text-muted-foreground justify-normal py-0"
                 >
                   {quoteExpanded ? (
-                    <ChevronUp className="size-3!" />
+                    <ChevronUp className="size-3" />
                   ) : (
-                    <ChevronDown className="size-3!" />
+                    <ChevronDown className="size-3" />
                   )}
                   {quoteExpanded ? t`Replier la citation` : t`Déplier la citation`}
                 </Button>
@@ -130,7 +131,8 @@ export function AnnotationNotePanel({
               }}
               placeholder={t`Ajoutez une note, précision ou source...`}
               aria-label={t`Note d'auteur`}
-              className="min-h-24 w-full resize-none rounded-xl border border-border/60 bg-background p-3 font-sans text-xs leading-relaxed text-foreground transition-all placeholder:text-muted-foreground/40 focus:border-highlight/60 focus:ring-1 focus:ring-highlight/30 focus:outline-none"
+              spacing="md"
+              className="min-h-24 w-full resize-none rounded-xl border border-border/60 bg-background font-sans text-xs leading-relaxed text-foreground transition-all placeholder:text-muted-foreground/40 focus:border-highlight/60 focus:ring-1 focus:ring-highlight/30 focus:outline-none"
             />
             <div className="mt-1.5 flex items-center justify-between gap-3 type-size-micro text-muted-foreground/70">
               <span>{t`${MOD} + Entrée pour enregistrer`}</span>

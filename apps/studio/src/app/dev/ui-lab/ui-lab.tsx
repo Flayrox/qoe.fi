@@ -665,7 +665,7 @@ export function UiLab({ catalog }: { catalog: Catalog }) {
               <Signal
                 value={`${catalog.signals.primitivesNeverImported} / ${catalog.signals.primitivesTotal}`}
                 label="primitives jamais importées"
-                detail="aucun fichier d’app ne les utilise"
+                detail="aucun fichier produit ne les charge (Lab exclu)"
               />
               <Signal
                 value={String(catalog.signals.rawButtons)}

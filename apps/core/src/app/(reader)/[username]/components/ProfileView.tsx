@@ -578,8 +578,7 @@ export function ProfileView({
             {/* Stats — cliquables */}
             <div className="flex items-center gap-6 pt-4 text-xs">
               <Button
-                variant="ghost"
-                size="auto"
+                variant="link"
                 onClick={() =>
                   handleTabChange(
                     rootThoughts.length > 0
@@ -589,7 +588,7 @@ export function ProfileView({
                         : 'thoughts'
                   )
                 }
-                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal"
+                className="group items-center gap-1.5 hover:underline"
               >
                 <span className="font-bold text-foreground">
                   {user.posts?.length || user._count?.posts || 0}
@@ -599,10 +598,9 @@ export function ProfileView({
                 </span>
               </Button>
               <Button
-                variant="ghost"
-                size="auto"
+                variant="link"
                 onClick={() => canViewContent && setFollowsModalTab('following')}
-                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal"
+                className="group items-center gap-1.5 hover:underline"
               >
                 <span className="font-bold text-foreground">
                   {user._count?.following || user._count?.follows || 0}
@@ -612,10 +610,9 @@ export function ProfileView({
                 </span>
               </Button>
               <Button
-                variant="ghost"
-                size="auto"
+                variant="link"
                 onClick={() => canViewContent && setFollowsModalTab('followers')}
-                className="group flex items-center gap-1.5 p-0 hover:bg-transparent hover:underline justify-normal"
+                className="group items-center gap-1.5 hover:underline"
               >
                 <span className="font-bold text-foreground">{followersCount}</span>
                 <span className="text-muted-foreground font-medium group-hover:text-foreground transition-colors">
@@ -844,8 +841,10 @@ export function ProfileView({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                   {mediaThoughts.map((post) =>
                     post.imageUrl ? (
+                      // spacing="free" : image pleine, cible superposée
                       <Button
                         size="auto"
+                        spacing="free"
                         key={post.id}
                         variant="ghost"
                         className="gap-1.5 group relative aspect-square overflow-hidden rounded-xl bg-muted p-0 hover:bg-muted justify-normal inline-block"

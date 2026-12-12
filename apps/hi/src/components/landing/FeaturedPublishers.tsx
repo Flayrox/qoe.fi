@@ -284,16 +284,16 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
             >
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2.5 mb-1.5">
-                  <span className="text-[9px] text-[#EE4B2B] font-bold tracking-widest uppercase">
+                  <span className="type-size-micro text-[#EE4B2B] font-bold tracking-widest uppercase">
                     {article.category?.name || t`Essai`}
                   </span>
                   {article.isPremium && (
-                    <span className="text-[8px] text-muted-foreground border border-border px-1.5 py-0.5 rounded">
+                    <span className="type-size-micro text-muted-foreground border border-border px-1.5 py-0.5 rounded">
                       {t`Premium`}
                     </span>
                   )}
                 </div>
-                <h3 className="text-[15px] font-semibold text-foreground leading-snug line-clamp-1 group-hover:text-[#EE4B2B] transition-colors duration-200">
+                <h3 className="text-base font-semibold text-foreground leading-snug line-clamp-1 group-hover:text-[#EE4B2B] transition-colors duration-200">
                   {article.title}
                 </h3>
                 <p className="type-size-micro text-muted-foreground mt-1">

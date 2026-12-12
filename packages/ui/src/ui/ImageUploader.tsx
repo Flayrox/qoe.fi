@@ -15,7 +15,7 @@
 
 import * as React from 'react';
 import { Loader2, RefreshCcw, Trash2, UploadCloud } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { t } from '@lingui/core/macro';
 import { Button } from '../primitives/button/button';
 import {

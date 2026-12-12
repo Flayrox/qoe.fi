@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import {
   Button as AriaButton,
   Label,

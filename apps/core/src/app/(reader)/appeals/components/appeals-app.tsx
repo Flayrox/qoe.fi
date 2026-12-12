@@ -127,7 +127,8 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
           loading={loading}
           disabled={message.trim().length < 1}
           onClick={() => void submitOpen()}
-          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-bold text-background leading-[16px] justify-normal"
+          spacing="lg"
+          className="items-center rounded-xl bg-foreground py-2 text-xs font-bold text-background leading-[16px] justify-normal"
         >
           {t`Déposer`}
         </Button>
@@ -169,10 +170,9 @@ export function AppealsApp({ userId, initialItems }: AppealsAppProps) {
                   </span>
                 </div>
                 <Button
-                  variant="ghost"
-                  size="auto"
+                  variant="link"
                   onClick={() => void openDetail(a.id)}
-                  className="gap-1.5 p-0 text-xs font-semibold underline underline-offset-2 hover:bg-transparent leading-[16px] justify-normal inline-block"
+                  className="gap-1.5 text-xs font-semibold underline underline-offset-2 leading-[16px]"
                 >
                   {expanded ? t`Refermer` : t`Voir le dossier`}
                 </Button>

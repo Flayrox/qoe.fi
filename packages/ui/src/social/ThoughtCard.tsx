@@ -3,7 +3,7 @@
 import React from 'react';
 import { ProfileHoverCard } from './ProfileHoverCard';
 import { resolvePublicHandle } from '../ui/UserIdentity';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { Pin, CornerDownRight, Repeat } from 'lucide-react';
 import { AuthorAvatar } from '../ui/AuthorAvatar';
 import { ThoughtHeader } from './ThoughtHeader';

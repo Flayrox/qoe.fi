@@ -1,0 +1,9 @@
+{
+  "title": "Marque d'annotation",
+  "category": "editorial",
+  "status": "beta",
+  "summary": "Souligne un passage et ouvre le commentaire qui s'y rattache.",
+  "a11y": "La marque est focusable et annonce le commentaire lié.",
+  "related": [],
+  "aliases": []
+}

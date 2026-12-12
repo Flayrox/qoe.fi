@@ -1,7 +1,7 @@
 'use client';
 
 import { Quote, ThumbsUp } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Button } from '../../primitives/button/button';
 import { ToggleButton } from '../../primitives/toggle/toggle-button';

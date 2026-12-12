@@ -32,6 +32,7 @@ import {
   measureShared,
   countUsages,
   linesOf,
+  unusedPrimitives,
 } from './lib/ui-scan.mjs';
 
 const OUT = join(ROOT, 'apps/studio/src/app/dev/ui-lab/catalog.json');
@@ -75,6 +76,11 @@ const APP_TO_FAMILY = {
 function familyOf(relPath, app) {
   if (app === 'primitives') return 'contract';
   if (app === 'ui') {
+    // `SOURCES` parcourt aussi `src/primitives` pour la famille `contract` :
+    // sans ce garde, chaque primitive du contrat était comptée une deuxième
+    // fois dans « composés » et le banc annonçait 468 composants pour 412
+    // fichiers (mesuré le 2026-12-08).
+    if (relPath.startsWith('packages/ui/src/primitives/')) return null;
     if (relPath.startsWith('packages/ui/src/ui/')) return 'primitives';
     if (relPath.startsWith('packages/ui/src/reader/')) return 'reading';
     if (relPath.startsWith('packages/ui/src/annotations/')) return 'reading';
@@ -91,7 +97,8 @@ for (const source of SOURCES) {
   for (const file of walk(join(ROOT, source.dir))) {
     const rel = relative(ROOT, file);
     const family = familyOf(rel, source.app);
-    if (!buckets.has(family)) continue;
+    // `null` = déjà compté par un autre parcours (primitives du contrat).
+    if (family === null || !buckets.has(family)) continue;
     const name = basename(file, extname(file));
     buckets.get(family).push({
       name,
@@ -113,12 +120,15 @@ const total = families.reduce((sum, family) => sum + family.items.length, 0);
 // ─── Signaux de duplication (mesurés, pas déclarés) ──────────────────
 // Les règles de comptage vivent dans `lib/ui-scan.mjs` : `ui-audit.mjs`
 // utilise exactement les mêmes, sinon les deux outils se contredisent.
-const primitives = families.find((family) => family.id === 'primitives')?.items ?? [];
+// Les deux couches comptent, et la règle vit dans `unusedPrimitives()` : la
+// recopier ici avait produit « 0 / 30 » dans le banc face aux 9 de `ui:audit`
+// (2026-12-08). Une seule implémentation, donc un seul chiffre.
+const unused = unusedPrimitives();
 const raw = measure(getAppSources());
 const shared = measureShared();
 const signals = {
-  primitivesNeverImported: primitives.filter((item) => item.usages === 0).length,
-  primitivesTotal: primitives.length,
+  primitivesNeverImported: unused.unused,
+  primitivesTotal: unused.total,
   rawButtons: raw.rawButtons,
   rawButtonFiles: raw.rawButtonFiles,
   sharedRawButtons: shared.sharedRawButtons,

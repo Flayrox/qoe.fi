@@ -59,7 +59,7 @@ export function ReturningAndHeatmapBlock({ insights }: ReturningAndHeatmapBlockP
               <Repeat className="h-4 w-4 stroke-[1.5]" />
             </div>
             <div>
-              <h3 className="text-[17px] font-semibold tracking-tight text-foreground">
+              <h3 className="text-lg font-semibold tracking-tight text-foreground">
                 {t`Nouveaux vs récurrents`}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -94,7 +94,7 @@ export function ReturningAndHeatmapBlock({ insights }: ReturningAndHeatmapBlockP
                 />
                 <div className="absolute inset-3 rounded-full bg-card flex flex-col items-center justify-center">
                   <span className="text-lg font-bold text-foreground leading-none">{newPct}%</span>
-                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground mt-1">
+                  <span className="type-size-micro uppercase tracking-wider text-muted-foreground mt-1">
                     {t`nouveaux`}
                   </span>
                 </div>
@@ -143,7 +143,7 @@ export function ReturningAndHeatmapBlock({ insights }: ReturningAndHeatmapBlockP
               <Clock className="h-4 w-4 stroke-[1.5]" />
             </div>
             <div>
-              <h3 className="text-[17px] font-semibold tracking-tight text-foreground">
+              <h3 className="text-lg font-semibold tracking-tight text-foreground">
                 {t`Heures de lecture`}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">

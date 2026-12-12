@@ -85,8 +85,19 @@ export function describeTarget(connectionString) {
 }
 
 async function listTables(client) {
+  // Un seul aller-retour : le compte exact de chaque table est calculé côté
+  // Postgres (`query_to_xml`), pas par une UNION d'une branche par table. Mesuré le
+  // 2026-12-09 : l'UNION, envoyée APRÈS le premier résultat sur la même
+  // connexion node-postgres, ne rendait jamais la main (backend `idle`, client
+  // bloqué) ; la requête unique tient en ~200 ms.
   const { rows } = await client.query(`
-    select c.relname as name, c.reltuples::bigint as estimate
+    select c.relname as name,
+           c.reltuples::bigint as estimate,
+           case when c.reltuples::bigint <= 500000
+                then (xpath('/row/c/text()', query_to_xml(
+                       format('select count(*) as c from public.%I', c.relname),
+                       false, true, '')))[1]::text::bigint
+                else null end as rows
       from pg_class c
       join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public'
@@ -94,21 +105,10 @@ async function listTables(client) {
        and c.relname not like '\\_%'
      order by c.relname
   `);
-  const counted = rows.filter((r) => Number(r.estimate) <= 500_000);
-  if (!counted.length)
-    return rows.map((r) => ({ name: r.name, rows: Number(r.estimate), exact: false }));
-
-  const union = counted
-    .map(
-      (r) =>
-        `select '${r.name.replace(/'/g, "''")}' as name, count(*)::bigint as rows from public."${r.name.replace(/"/g, '""')}"`
-    )
-    .join('\nunion all ');
-  const exact = new Map((await client.query(union)).rows.map((r) => [r.name, Number(r.rows)]));
   return rows.map((r) => ({
     name: r.name,
-    rows: exact.has(r.name) ? exact.get(r.name) : Number(r.estimate),
-    exact: exact.has(r.name),
+    rows: r.rows !== null ? Number(r.rows) : Number(r.estimate),
+    exact: r.rows !== null,
   }));
 }
 

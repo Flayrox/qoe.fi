@@ -1,0 +1,9 @@
+{
+  "title": "Carrousel",
+  "category": "media",
+  "status": "stable",
+  "summary": "Suite d'éléments qui défile horizontalement.",
+  "a11y": "Les commandes précédent et suivant sont nommées.",
+  "related": [],
+  "aliases": []
+}

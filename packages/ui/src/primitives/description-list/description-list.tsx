@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 // =====================================================================
 // 📋 DescriptionList — les paires « terme / valeur » d'un détail
@@ -27,10 +27,10 @@ export interface DescriptionItemProps {
 export function DescriptionItem({ term, children, hint, className }: DescriptionItemProps) {
   return (
     <div className={cn('min-w-0', className)}>
-      <dt className="text-[11px] font-medium text-muted-foreground">{term}</dt>
-      <dd className="mt-0.5 text-[12.5px] leading-snug text-foreground">
+      <dt className="type-size-xs font-medium text-muted-foreground">{term}</dt>
+      <dd className="mt-0.5 type-size-sm leading-snug text-foreground">
         {children}
-        {hint && <span className="mt-0.5 block text-[11px] text-muted-foreground">{hint}</span>}
+        {hint && <span className="mt-0.5 block type-size-xs text-muted-foreground">{hint}</span>}
       </dd>
     </div>
   );
@@ -87,11 +87,11 @@ export function DescriptionList({
               'grid grid-cols-[minmax(0,10rem)_1fr] items-baseline gap-3 py-1.5'
           )}
         >
-          <dt className="text-[11px] font-medium text-muted-foreground">{item.term}</dt>
-          <dd className="mt-0.5 min-w-0 text-[12.5px] leading-snug text-foreground">
+          <dt className="type-size-xs font-medium text-muted-foreground">{item.term}</dt>
+          <dd className="mt-0.5 min-w-0 type-size-sm leading-snug text-foreground">
             {item.value}
             {item.hint && (
-              <span className="mt-0.5 block text-[11px] text-muted-foreground">{item.hint}</span>
+              <span className="mt-0.5 block type-size-xs text-muted-foreground">{item.hint}</span>
             )}
           </dd>
         </div>

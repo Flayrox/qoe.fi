@@ -141,12 +141,12 @@ export function OfferCompare({ supportUrl }: { supportUrl: string }) {
               <p className="text-xs font-semibold flex items-center gap-1.5">
                 {row.label}
                 {row.level === 'pro' && (
-                  <span className="rounded-full bg-primary/10 px-1.5 py-px text-[9px] font-bold uppercase text-primary">
+                  <span className="rounded-full bg-primary/10 px-1.5 py-px type-size-micro font-bold uppercase text-primary">
                     {t`Pro`}
                   </span>
                 )}
                 {row.level === 'soon' && (
-                  <span className="rounded-full bg-muted px-1.5 py-px text-[9px] font-bold uppercase text-muted-foreground">
+                  <span className="rounded-full bg-muted px-1.5 py-px type-size-micro font-bold uppercase text-muted-foreground">
                     {t`Bientôt`}
                   </span>
                 )}

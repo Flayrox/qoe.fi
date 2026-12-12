@@ -1,0 +1,9 @@
+{
+  "title": "Badge",
+  "category": "identity",
+  "status": "stable",
+  "summary": "Étiquette courte d'état ou de catégorie.",
+  "a11y": "Le sens ne repose jamais sur la couleur seule.",
+  "related": ["status-dot"],
+  "aliases": []
+}

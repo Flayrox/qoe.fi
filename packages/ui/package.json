@@ -1,12 +1,28 @@
 {
   "name": "@qoe/ui",
   "version": "0.0.0",
-  "private": true,
+  "license": "MIT",
+  "files": [
+    "src",
+    "registry",
+    "LICENSE",
+    "!src/**/__tests__",
+    "!src/**/*.test.*",
+    "!src/**/*.spec.*"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./registry": "./registry/index.json",
+    "./cmdk": "./src/cmdk/index.ts",
     "./annotations": "./src/annotations/index.ts",
     "./annotations/*": "./src/annotations/*",
     "./mark-skin": "./src/annotations/mark-skin.ts",
@@ -68,7 +84,7 @@
     "./skeleton": "./src/primitives/skeleton/skeleton.tsx",
     "./status-dot": "./src/primitives/status-dot/status-dot.tsx",
     "./timeline": "./src/primitives/timeline/timeline.tsx",
-    "./toast": "./src/ui/toast.tsx",
+    "./toast": "./src/primitives/toast/toast.tsx",
     "./tokens": "./src/tokens.ts",
     "./SocialIcon": "./src/SocialIcon.tsx",
     "./TenantHeader": "./src/TenantHeader.tsx",
@@ -82,7 +98,8 @@
     "./security": "./src/security/index.ts",
     "./templates": "./src/templates/index.ts",
     "./templates/*": "./src/templates/*",
-    "./confirm-dialog": "./src/primitives/confirm-dialog/confirm-dialog.tsx"
+    "./confirm-dialog": "./src/primitives/confirm-dialog/confirm-dialog.tsx",
+    "./app-urls": "./src/providers/app-urls.tsx"
   },
   "scripts": {
     "lint": "eslint .",

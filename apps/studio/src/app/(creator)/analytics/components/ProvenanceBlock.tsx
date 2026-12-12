@@ -69,7 +69,7 @@ export function ProvenanceBlock({ provenance, period = '30d' }: ProvenanceBlockP
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Compass className="h-4 w-4 text-primary stroke-[1.5]" />
-          <h3 className="text-[17px] font-semibold tracking-tight">{t`Provenance des vues`}</h3>
+          <h3 className="text-lg font-semibold tracking-tight">{t`Provenance des vues`}</h3>
         </div>
         <span className="type-size-xs text-muted-foreground">{PERIOD_LABELS[period]()}</span>
       </div>

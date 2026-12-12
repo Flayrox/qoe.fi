@@ -3,7 +3,7 @@
 import { forwardRef, useState, type ButtonHTMLAttributes } from 'react';
 import { Bookmark } from 'lucide-react';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Button } from '../button/button';
 import type { Size, Tone, Variant } from '../contract';

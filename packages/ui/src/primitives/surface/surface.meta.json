@@ -1,0 +1,9 @@
+{
+  "title": "Surface",
+  "category": "layout",
+  "status": "beta",
+  "summary": "Fond de carte ou de panneau, avec élévation.",
+  "a11y": "La surface ne porte pas de rôle interactif.",
+  "related": ["card"],
+  "aliases": []
+}

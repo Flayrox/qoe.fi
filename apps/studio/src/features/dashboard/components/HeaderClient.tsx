@@ -35,8 +35,9 @@ export function HeaderClient() {
             onClick={() => window.dispatchEvent(new CustomEvent('toggle-mobile-sidebar'))}
             className="rounded-lg border-border/30 bg-muted/50 p-2 text-muted-foreground active:scale-95 hover:text-foreground md:hidden justify-normal"
             aria-label={t`Ouvrir la navigation`}
+            iconSize="md"
           >
-            <Menu className="w-4! h-4! shrink-0" strokeWidth={1.5} />
+            <Menu className="shrink-0" strokeWidth={1.5} />
           </Button>
 
           <Button
@@ -47,14 +48,11 @@ export function HeaderClient() {
             className="w-48 items-center justify-between rounded-lg border border-transparent bg-muted/50 py-1.5 font-sans text-xs text-muted-foreground/80 hover:bg-muted hover:text-foreground sm:w-72 md:w-80 leading-[16px]"
           >
             <div className="flex items-center gap-2.5">
-              <Search
-                className="w-3.5! h-3.5! shrink-0 text-muted-foreground/70"
-                strokeWidth={1.5}
-              />
+              <Search className="w-3.5 h-3.5 shrink-0 text-muted-foreground/70" strokeWidth={1.5} />
               <span className="type-size-md font-normal">{t`Rechercher...`}</span>
             </div>
             <div className="flex items-center gap-0.5 border border-border/30 bg-background/60 type-size-micro px-1.5 py-0.5 rounded font-medium text-muted-foreground select-none">
-              <Command className="w-2.5! h-2.5! shrink-0" strokeWidth={1.5} />
+              <Command className="w-2.5 h-2.5 shrink-0" strokeWidth={1.5} />
               <span>K</span>
             </div>
           </Button>
@@ -68,6 +66,8 @@ export function HeaderClient() {
             {[t`Writer`, t`Studio`, t`Advanced`].map((label) => (
               <Button
                 size="auto"
+                // spacing="flush" : onglets désactivés, sans padding
+                spacing="flush"
                 key={label}
                 variant="ghost"
                 disabled

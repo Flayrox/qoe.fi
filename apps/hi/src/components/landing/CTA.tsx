@@ -6,7 +6,7 @@ import { t } from '@lingui/core/macro';
 import { useI18n } from '@qoe/i18n';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
-import { URLS } from '@qoe/config';
+import { useAppUrls } from '@qoe/ui/app-urls';
 
 interface CTAProps {
   config: Record<string, string>;
@@ -14,6 +14,7 @@ interface CTAProps {
 
 export const CTA = ({ config }: CTAProps) => {
   const i18n = useI18n();
+  const urls = useAppUrls();
   const locale = i18n.getLanguage() || 'fr';
 
   const eyebrow =
@@ -92,14 +93,14 @@ export const CTA = ({ config }: CTAProps) => {
           className="flex flex-col sm:flex-row gap-3 justify-center items-center"
         >
           <Link
-            href={`${URLS.APP}/home`}
+            href={`${urls.APP}/home`}
             className="inline-flex items-center gap-2 bg-paper text-[#EE4B2B] font-semibold px-7 py-3.5 rounded-xl hover:bg-muted transition-colors shadow-lg text-sm"
           >
             {btnPrimary}
             <ArrowUpRight className="w-4 h-4" />
           </Link>
           <Link
-            href={`${URLS.APP}/home`}
+            href={`${urls.APP}/home`}
             className="inline-flex items-center gap-2 text-on-media/80 hover:text-on-media font-medium px-7 py-3.5 rounded-xl border border-on-media/20 hover:border-on-media/40 transition-all text-sm"
           >
             {btnSecondary}

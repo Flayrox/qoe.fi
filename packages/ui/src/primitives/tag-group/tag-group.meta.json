@@ -1,0 +1,9 @@
+{
+  "title": "Étiquettes",
+  "category": "inputs",
+  "status": "stable",
+  "summary": "Ensemble d'étiquettes sélectionnables.",
+  "a11y": "Chaque étiquette annonce sa sélection.",
+  "related": [],
+  "aliases": []
+}

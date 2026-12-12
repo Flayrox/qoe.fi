@@ -1,0 +1,9 @@
+{
+  "title": "Bouton bascule",
+  "category": "selection",
+  "status": "stable",
+  "summary": "Option activée ou désactivée, seule ou en groupe.",
+  "a11y": "L'état pressé est annoncé.",
+  "related": ["switch"],
+  "aliases": []
+}

@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { toast } from '@qoe/ui/toast';
 import { Select } from '@qoe/ui/select';
 import { LifeBuoy, ShieldCheck } from 'lucide-react';
 import { DossierThread } from '@/components/dossiers/DossierThread';
-import { URLS } from '@qoe/config';
+import { URLS, getMonorepoUrl } from '@qoe/config';
 import { Button } from '@qoe/ui/button';
 import { Input, Textarea } from '@qoe/ui/input';
 import { i18n, type MessageDescriptor } from '@lingui/core';
@@ -13,7 +13,7 @@ import { msg, t } from '@lingui/core/macro';
 
 // Centre d'aide public (vitrine) : réponses immédiates avant d'ouvrir un
 // dossier. URLS.LANDING = hi.qoe.fi (env-aware : dev/staging/prod).
-const helpCenterUrl = `${URLS.LANDING}/support`;
+const SSR_LANDING_URL = getMonorepoUrl('landing', '');
 import {
   openSupportTicketAction,
   addSupportMessageAction,
@@ -35,6 +35,10 @@ const STATUS_LABEL: Record<string, MessageDescriptor> = {
 };
 
 export function SupportApp({ initialItems }: SupportAppProps) {
+  const [helpCenterUrl, setHelpCenterUrl] = useState(`${SSR_LANDING_URL}/support`);
+  useEffect(() => {
+    setHelpCenterUrl(`${URLS.LANDING}/support`);
+  }, []);
   const [items, setItems] = useState<SupportTicketDTO[]>(initialItems ?? []);
   const [openId, setOpenId] = useState<string | null>(null);
   const [detail, setDetail] = useState<SupportTicketDTO | null>(null);
@@ -161,7 +165,8 @@ export function SupportApp({ initialItems }: SupportAppProps) {
           loading={loading}
           disabled={subject.trim().length < 5 || message.trim().length < 1}
           onClick={() => void submitOpen()}
-          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-bold text-background leading-[16px] justify-normal"
+          spacing="lg"
+          className="items-center rounded-xl bg-foreground py-2 text-xs font-bold text-background leading-[16px] justify-normal"
         >
           {t`Ouvrir`}
         </Button>
@@ -192,10 +197,9 @@ export function SupportApp({ initialItems }: SupportAppProps) {
                 </div>
                 <p className="text-sm font-semibold">{ticket.subject}</p>
                 <Button
-                  variant="ghost"
-                  size="auto"
+                  variant="link"
                   onClick={() => void openDetail(ticket.id)}
-                  className="gap-1.5 p-0 text-xs font-semibold underline underline-offset-2 hover:bg-transparent leading-[16px] justify-normal inline-block"
+                  className="gap-1.5 text-xs font-semibold underline underline-offset-2 leading-[16px]"
                 >
                   {expanded ? t`Refermer` : t`Voir le dossier`}
                 </Button>

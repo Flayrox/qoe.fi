@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { t } from '@lingui/core/macro';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { UserIdentity, resolvePublicHandle } from '../ui/UserIdentity';
 import { EntityActionMenu } from './EntityActionMenu';
 import { getThoughtUrl } from '@qoe/config';

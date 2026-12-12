@@ -127,6 +127,7 @@
   /* Surfaces média : valeurs constantes, indépendantes du thème. */
   --color-on-media: var(--on-media);
   --color-paper: var(--paper);
+  --color-paper-foreground: var(--paper-foreground);
   --color-scrim: var(--scrim);
 
   /* Couches : Tailwind v4 lit l'espace `--z-index-*` pour produire
@@ -140,6 +141,9 @@
   --z-index-overlay: var(--layer-overlay);
   --z-index-modal: var(--layer-modal);
   --z-index-toast: var(--layer-toast);
+  --z-index-consent: var(--layer-consent);
+  --z-index-critical: var(--layer-critical);
+  --z-index-top: var(--layer-top);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);

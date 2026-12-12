@@ -1,0 +1,6 @@
+{
+  "title": "Texte éditable",
+  "summary": "Texte in-situ : lecture pure, édition au clic, validation au blur.",
+  "category": "editing",
+  "aliases": ["editable", "texte"]
+}

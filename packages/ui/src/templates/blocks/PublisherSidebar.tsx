@@ -13,7 +13,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Check, Loader2 } from 'lucide-react';
-import { buildArticlePath, cn } from '@qoe/utils';
+import { buildArticlePath } from '@qoe/config/article-url';
+import { cn } from '@qoe/utils/cn';
 import { resolveAppUrl } from '@qoe/config';
 import { SafeAvatar } from '../../SafeAvatar';
 import { SubscribeForm } from '../../SubscribeForm';
@@ -193,7 +194,7 @@ export function PublisherSidebar({
                           {rec.name}
                         </a>
                         {rec.description && (
-                          <p className="mt-0.5 text-[11.5px] text-muted-foreground line-clamp-2 leading-snug">
+                          <p className="mt-0.5 type-size-xs text-muted-foreground line-clamp-2 leading-snug">
                             {rec.description}
                           </p>
                         )}

@@ -53,7 +53,7 @@ export function DraftsSheet({
 }: DraftsSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange} side="right">
-      <SheetContent className="w-full sm:max-w-md p-0 flex flex-col h-full bg-[var(--surface-0)] border-l border-[var(--border-default)] z-[60]">
+      <SheetContent className="w-full sm:max-w-md p-0 flex flex-col h-full bg-[var(--surface-0)] border-l border-[var(--border-default)] z-toast">
         <SheetHeader className="p-6 border-b border-[var(--border-subtle)]">
           <SheetTitle className="text-base font-bold text-[var(--text-primary)]">
             {t`Mes Brouillons`}
@@ -67,7 +67,7 @@ export function DraftsSheet({
           {rawLocalDraft && (
             <div className="border border-primary/25 bg-primary/5 rounded-[var(--radius-card)] p-4 space-y-2.5 flex flex-col justify-between mb-4">
               <div className="space-y-1.5">
-                <span className="text-[9px] uppercase tracking-wider text-primary font-bold block">
+                <span className="type-size-micro uppercase tracking-wider text-primary font-bold block">
                   {t`Brouillon de Fil Local (Multi-Post)`}
                 </span>
                 <p className="text-xs text-[var(--text-primary)] font-serif leading-relaxed line-clamp-3">
@@ -124,16 +124,16 @@ export function DraftsSheet({
                     </p>
 
                     <div className="flex flex-wrap gap-2 pt-1.5 items-center">
-                      <span className="text-[9px] uppercase tracking-wider text-[var(--text-tertiary)] font-semibold bg-[var(--surface-2)] px-2 py-0.5 rounded-[var(--radius-button)]">
+                      <span className="type-size-micro uppercase tracking-wider text-[var(--text-tertiary)] font-semibold bg-[var(--surface-2)] px-2 py-0.5 rounded-[var(--radius-button)]">
                         {draft.visibility === 'public' ? 'Public' : 'Followers'}
                       </span>
                       {draft.scheduledAt && (
-                        <span className="text-[9px] text-[var(--qoe-vermillion)] bg-[var(--qoe-vermillion-08)] px-2 py-0.5 rounded-[var(--radius-button)] font-medium">
+                        <span className="type-size-micro text-[var(--qoe-vermillion)] bg-[var(--qoe-vermillion-08)] px-2 py-0.5 rounded-[var(--radius-button)] font-medium">
                           {t`Planifié`}
                         </span>
                       )}
                       {draft.triggerWarning && (
-                        <span className="text-[9px] text-highlight bg-highlight/10 px-2 py-0.5 rounded-[var(--radius-button)] font-medium">
+                        <span className="type-size-micro text-highlight bg-highlight/10 px-2 py-0.5 rounded-[var(--radius-button)] font-medium">
                           Warning
                         </span>
                       )}
@@ -141,7 +141,7 @@ export function DraftsSheet({
                   </div>
 
                   <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 mt-1">
-                    <span className="text-[9px] text-[var(--text-tertiary)]">
+                    <span className="type-size-micro text-[var(--text-tertiary)]">
                       {t`Mis à jour`}{' '}
                       {new Date(
                         draft.updatedAt || draft.scheduledAt || new Date()
@@ -166,10 +166,11 @@ export function DraftsSheet({
 
                   <Tooltip content={t`Supprimer le brouillon`}>
                     <Button
-                      size="auto"
+                      size="sm"
                       variant="ghost"
+                      shape="icon"
                       onClick={() => onDeleteDraft(draft.id)}
-                      className="gap-1.5 absolute top-4 right-4 text-[var(--text-quaternary)] hover:text-[var(--qoe-vermillion)] transition-colors p-1.5 rounded-[var(--radius-button)] cursor-pointer hover:bg-transparent"
+                      className="absolute top-4 right-4 text-[var(--text-quaternary)] hover:text-[var(--qoe-vermillion)] transition-colors rounded-[var(--radius-button)] cursor-pointer hover:bg-transparent"
                       aria-label={t`Supprimer le brouillon`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />

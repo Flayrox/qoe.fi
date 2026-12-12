@@ -1,0 +1,9 @@
+{
+  "title": "Pagination",
+  "category": "navigation",
+  "status": "beta",
+  "summary": "Passage d'une page à l'autre.",
+  "a11y": "La page courante est annoncée.",
+  "related": ["table"],
+  "aliases": []
+}

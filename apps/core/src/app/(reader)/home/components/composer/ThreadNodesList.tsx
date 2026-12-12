@@ -88,8 +88,10 @@ export function ThreadNodesList({
             <div className="flex-1 min-w-0 pb-1">
               {isActive ? (
                 <div className="space-y-2">
+                  {/* spacing="flush" : zone de saisie à bord, sans padding */}
                   <Textarea
                     size="auto"
+                    spacing="flush"
                     ref={textareaRef}
                     role="combobox"
                     aria-autocomplete="list"
@@ -165,13 +167,15 @@ export function ThreadNodesList({
                 <div className="relative my-2">
                   <Tooltip content={t`Retirer la citation`}>
                     <Button
-                      size="auto"
+                      size="sm"
                       variant="ghost"
+                      shape="icon"
                       onClick={onClearQuotedThought}
-                      className="gap-1.5 absolute top-2 right-2 z-sticky p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer justify-normal inline-block"
+                      className="absolute top-2 right-2 z-sticky rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer"
                       aria-label={t`Retirer la citation`}
+                      iconSize="sm"
                     >
-                      <X className="w-3.5! h-3.5!" />
+                      <X />
                     </Button>
                   </Tooltip>
                   <QuotedThoughtCard post={quotedThought} />
@@ -182,13 +186,15 @@ export function ThreadNodesList({
                 <div className="relative my-2">
                   <Tooltip content={t`Retirer la citation`}>
                     <Button
-                      size="auto"
+                      size="sm"
                       variant="ghost"
+                      shape="icon"
                       onClick={onClearQuotedArticle}
-                      className="gap-1.5 absolute top-2 right-2 z-sticky p-1.5 rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer shadow-md justify-normal inline-block"
+                      className="absolute top-2 right-2 z-sticky rounded-full bg-foreground/80 text-background hover:bg-foreground transition-colors cursor-pointer shadow-md"
                       aria-label={t`Retirer la citation`}
+                      iconSize="sm"
                     >
-                      <X className="w-3.5! h-3.5!" />
+                      <X />
                     </Button>
                   </Tooltip>
                   <QuotedArticleCard
@@ -202,11 +208,12 @@ export function ThreadNodesList({
             {threadNodes.length > 1 && (
               <Tooltip content={t`Supprimer cette pensée du fil`}>
                 <Button
-                  size="auto"
+                  size="sm"
                   variant="ghost"
+                  shape="icon"
                   iconSize="md"
                   onClick={() => onRemoveNode(node.id)}
-                  className="gap-1.5 p-1.5 rounded-full text-muted-foreground/50 hover:text-destructive-text hover:bg-destructive/10 cursor-pointer shrink-0 self-start mt-0.5 transition-all outline-none justify-normal"
+                  className="rounded-full text-muted-foreground/50 hover:text-destructive-text hover:bg-destructive/10 cursor-pointer shrink-0 self-start mt-0.5 transition-all outline-none"
                   aria-label={t`Supprimer cette pensée du fil`}
                 >
                   <Trash2 />

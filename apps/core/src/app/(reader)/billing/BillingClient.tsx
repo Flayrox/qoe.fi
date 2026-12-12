@@ -85,10 +85,12 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
             variant="solid"
             tone="brand"
             size="auto"
+            spacing="lg"
             onClick={handleTopUp}
-            className="gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold shadow-xs leading-[16px] justify-normal"
+            className="rounded-xl py-2 text-xs font-semibold shadow-xs leading-[16px] justify-normal"
+            iconSize="sm"
           >
-            <Plus className="w-3.5! h-3.5!" />
+            <Plus />
             {t`Recharger le solde`}
           </Button>
         </div>
@@ -271,8 +273,9 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
                     spacing="md"
                     onClick={() => handleCancelSub(pubName)}
                     className="shrink-0 items-center rounded-lg border-border/60 py-1.5 type-size-xs font-semibold text-muted-foreground hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive-text justify-normal"
+                    iconSize="sm"
                   >
-                    <ShieldX className="w-3.5! h-3.5!" />
+                    <ShieldX />
                     {t`Gérer`}
                   </Button>
                 </div>

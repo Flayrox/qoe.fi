@@ -136,7 +136,7 @@ export function BlockWrapper<TProps extends object = object>({
         !visible ? 'opacity-40 grayscale' : ''
       } ${
         isSelected
-          ? 'ring-1 ring-[var(--tenant-accent,hsl(var(--primary)))] z-30'
+          ? 'ring-1 ring-[var(--tenant-accent,hsl(var(--primary)))] z-drawer'
           : 'hover:ring-1 hover:ring-[var(--tenant-accent,hsl(var(--primary)))]/40'
       }`}
     >

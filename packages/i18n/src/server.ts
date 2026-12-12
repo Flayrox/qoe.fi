@@ -9,17 +9,12 @@
 // modifient jamais le catalogue partagé.
 // =====================================================================
 
-import { setupI18n, type I18n } from '@lingui/core';
+import { setupI18n, type I18n, type Messages } from '@lingui/core';
+import { compileMessage as compileIcuMessage } from '@lingui/message-utils/compileMessage';
 import { unstable_cache } from 'next/cache';
 import { CATALOGS } from './catalogs';
 import { DEFAULT_LANGUAGE, type Language } from './locales';
-import {
-  flattenMessages,
-  setActiveLanguage,
-  translate,
-  type I18nParams,
-  type MessageMap,
-} from './core';
+import { flattenMessages, setActiveLanguage, translate, type I18nParams } from './core';
 
 /** Délai maximal accordé à l'API Go pour fournir les overrides. */
 export const OVERRIDES_TIMEOUT_MS = 2_500;
@@ -32,7 +27,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Catalogue statique d'une locale, avec repli sur la locale par défaut. */
-function catalogFor(lang: string): MessageMap {
+function catalogFor(lang: string): Messages {
   return CATALOGS[lang] ?? CATALOGS[DEFAULT_LANGUAGE];
 }
 
@@ -48,6 +43,9 @@ function getLocaleInstance(lang: string): I18n {
     return existing;
   }
   const instance = setupI18n({ locale: lang, messages: { [lang]: catalogFor(lang) } });
+  // Indispensable en production : Lingui n'auto-installe le compilateur ICU
+  // qu'en développement. Les surcharges DB sont des chaînes non compilées.
+  instance.setMessagesCompiler(compileIcuMessage);
   localeInstances.set(lang, instance);
   return instance;
 }
@@ -109,43 +107,51 @@ export function parseOverridesPayload(raw: string | undefined): Record<string, u
 // Next.js cache for translation overrides (cleared when Tag "i18n-overrides" is revalidated)
 // Chargés depuis le serveur Go (GET /v1/home/config — public, sans session) :
 // la clé SystemConfig "TRANSLATIONS_OVERRIDE" y est renvoyée telle quelle.
-export const getCachedOverrides = unstable_cache(
-  async (): Promise<Record<string, unknown>> => {
-    // Pendant `next build` (prerender), l'API Go n'est pas joignable depuis le
-    // contexte de build Docker (QOE_API_URL pointe vers le service `api` qui
-    // n'existe pas à ce moment) : on skip le fetch — les overrides se
-    // chargent normalement au runtime. Évite le bruit ENOTFOUND qui faisait
-    // échouer les gates naïves du script de déploiement.
-    if (process.env.NEXT_PHASE === 'phase-production-build') {
+async function loadOverridesFromApi(): Promise<Record<string, unknown>> {
+  // Pendant `next build` (prerender), l'API Go n'est pas joignable depuis le
+  // contexte de build Docker (QOE_API_URL pointe vers le service `api` qui
+  // n'existe pas à ce moment) : on skip le fetch — les overrides se
+  // chargent normalement au runtime. Évite le bruit ENOTFOUND qui faisait
+  // échouer les gates naïves du script de déploiement.
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    return {};
+  }
+  const apiUrl = process.env.QOE_API_URL;
+  if (!apiUrl) {
+    return {};
+  }
+  try {
+    // `AbortSignal.timeout` : une API qui ne répond pas ne doit pas retenir
+    // le rendu SSR indéfiniment.
+    const res = await fetch(`${apiUrl}/v1/home/config`, {
+      signal: AbortSignal.timeout(OVERRIDES_TIMEOUT_MS),
+    });
+    if (!res.ok) {
       return {};
     }
-    const apiUrl = process.env.QOE_API_URL;
-    if (!apiUrl) {
+    const config: unknown = await res.json();
+    if (!isRecord(config)) {
       return {};
     }
-    try {
-      // `AbortSignal.timeout` : une API qui ne répond pas ne doit pas retenir
-      // le rendu SSR indéfiniment.
-      const res = await fetch(`${apiUrl}/v1/home/config`, {
-        signal: AbortSignal.timeout(OVERRIDES_TIMEOUT_MS),
-      });
-      if (!res.ok) {
-        return {};
-      }
-      const config: unknown = await res.json();
-      if (!isRecord(config)) {
-        return {};
-      }
-      const raw = config['TRANSLATIONS_OVERRIDE'];
-      return parseOverridesPayload(typeof raw === 'string' ? raw : undefined);
-    } catch (e) {
-      console.error('Failed to load i18n overrides from Go API:', e);
-      return {};
-    }
-  },
-  ['i18n-overrides'],
-  { tags: ['i18n-overrides'] }
-);
+    const raw = config['TRANSLATIONS_OVERRIDE'];
+    return parseOverridesPayload(typeof raw === 'string' ? raw : undefined);
+  } catch (e) {
+    console.error('Failed to load i18n overrides from Go API:', e);
+    return {};
+  }
+}
+
+// En développement, on lit l'API à chaque requête : sinon une surcharge
+// enregistrée depuis l'admin (autre app Next, autre cache) resterait invisible
+// dans core/studio jusqu'à l'expiration. En production, le cache est borné :
+// `revalidateTag` ne traverse pas les processus des différentes apps.
+export const getCachedOverrides: () => Promise<Record<string, unknown>> =
+  process.env.NODE_ENV === 'production'
+    ? unstable_cache(loadOverridesFromApi, ['i18n-overrides'], {
+        tags: ['i18n-overrides'],
+        revalidate: 300,
+      })
+    : loadOverridesFromApi;
 
 /**
  * Traduit une clé côté serveur.
@@ -217,7 +223,7 @@ export async function getTranslate() {
 export async function getStaticTranslations(lang?: Language) {
   const activeLang = lang || (await getLanguage());
   const overrides = await getCachedOverrides();
-  const messages: MessageMap = { ...catalogFor(activeLang) };
+  const messages: Messages = { ...catalogFor(activeLang) };
   const localeOverrides = isRecord(overrides) ? overrides[activeLang] : undefined;
   if (isRecord(localeOverrides)) {
     // Aplatissement : un override imbriqué legacy doit atterrir sur la clé
@@ -236,8 +242,12 @@ export async function getStaticTranslations(lang?: Language) {
  * À appeler dans chaque Root Layout (serveur) avant de rendre les enfants.
  * ⚠️ `translateKey` n'emprunte PAS ce chemin : il ne touche jamais au singleton.
  */
-export async function initI18n(lang?: Language) {
+export async function initI18n(lang?: Language, messages?: Messages) {
   const activeLang = lang || (await getLanguage());
-  setActiveLanguage(activeLang, catalogFor(activeLang));
+  // `messages` = catalogue + surcharges (voir getStaticTranslations) : les
+  // macros des composants client rendus en SSR lisent le singleton avant
+  // hydratation. Sans cela, le SSR montrerait le défaut et l'hydratation
+  // écraserait la surcharge au premier rendu client.
+  setActiveLanguage(activeLang, messages ?? catalogFor(activeLang));
   return activeLang;
 }

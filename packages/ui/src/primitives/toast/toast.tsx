@@ -17,7 +17,7 @@ import {
   UNSTABLE_ToastRegion as ToastRegion,
 } from 'react-aria-components';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 // =====================================================================
 // 🔔 Toast — notification non bloquante, sur react-aria
@@ -94,7 +94,7 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
       queue={toastQueue}
       aria-label="Notifications"
       className={cn(
-        'pointer-events-none fixed z-[100] flex w-[min(92vw,380px)] flex-col-reverse gap-2.5',
+        'pointer-events-none fixed z-critical flex w-[min(92vw,380px)] flex-col-reverse gap-2.5',
         position === 'bottom-right' ? 'bottom-4 right-4' : 'top-4 right-4 flex-col'
       )}
     >
@@ -166,3 +166,67 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
     </ToastRegion>
   );
 }
+
+// =====================================================================
+// 🔔 toast.* — API d'appel
+// =====================================================================
+// 📖 Le rendu vit au-dessus (`Toaster`, `toastQueue`). Cette API garde le
+//    vocabulaire historique `toast.success('Fait', { description })` utilisé
+//    par les écrans et traduit les options vers la file react-aria.
+//
+// 🎯 Elle vit dans le primitif, donc `@qoe/ui/toast` sert un composant du
+//    pack : plus aucun export public ne pointe vers `src/ui/`.
+// =====================================================================
+
+export interface ToastOptions {
+  description?: string;
+  /** Millisecondes. Défaut : 8 s pour une erreur, 5 s sinon. */
+  duration?: number;
+  action?: ToastAction;
+}
+
+/** Délai par défaut : une erreur se lit, un succès se survole. */
+const DEFAULT_DURATION: Record<ToastVariant, number> = {
+  error: 8000,
+  warning: 6000,
+  info: 5000,
+  success: 5000,
+  message: 5000,
+};
+
+function push(variant: ToastVariant, title: string, options: ToastOptions = {}) {
+  const content: ToastContent = {
+    variant,
+    title,
+    description: options.description,
+    action: options.action,
+  };
+
+  return toastQueue.add(content, {
+    timeout: options.duration ?? DEFAULT_DURATION[variant],
+  });
+}
+
+/** Ferme une notification par identifiant, ou toutes si `id` est omis. */
+function dismiss(id?: string) {
+  if (id) toastQueue.close(id);
+  else toastQueue.clear();
+}
+
+/**
+ * API compatible sonner pour les appels existants :
+ *   toast.success('Fait') / toast.error(msg, { description }) / …
+ */
+export const toast = Object.assign(
+  (title: string, options?: ToastOptions) => push('message', title, options),
+  {
+    message: (title: string, options?: ToastOptions) => push('message', title, options),
+    success: (title: string, options?: ToastOptions) => push('success', title, options),
+    error: (title: string, options?: ToastOptions) => push('error', title, options),
+    info: (title: string, options?: ToastOptions) => push('info', title, options),
+    warning: (title: string, options?: ToastOptions) => push('warning', title, options),
+    dismiss,
+  }
+);
+
+export { dismiss as toastDismiss };

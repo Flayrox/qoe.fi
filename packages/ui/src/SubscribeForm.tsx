@@ -9,7 +9,7 @@ import {
 import { createClient } from '@qoe/supabase/client';
 import { getMainAppUrl } from '@qoe/config';
 import { Check, ChevronDown, Mail, Sparkles } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { Button } from './primitives/button/button';
 import { Input } from './primitives/input/input';
 import { RecommendationModal, type RecommendedPublisher } from './RecommendationModal';
@@ -375,7 +375,7 @@ export function SubscribeForm({
                 size === 'compact' ? 'h-10 px-3.5 text-xs' : 'h-13 px-5 text-base',
                 accentColor
                   ? 'bg-transparent text-on-media hover:bg-transparent hover:opacity-95'
-                  : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-black dark:hover:bg-white/90',
+                  : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-paper-foreground dark:hover:bg-paper/90',
                 isBrutalist && 'uppercase tracking-wider'
               )}
               style={accentColor ? { backgroundColor: accentColor } : undefined}
@@ -408,8 +408,8 @@ export function SubscribeForm({
               className={cn(
                 'shrink-0 w-11 h-auto px-0 rounded-none border-l cursor-pointer',
                 accentColor
-                  ? 'bg-transparent border-on-media/20 text-on-media hover:bg-black/10'
-                  : 'border-background/20 dark:border-scrim/20 bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-black dark:hover:bg-white/90'
+                  ? 'bg-transparent border-on-media/20 text-on-media hover:bg-scrim/10'
+                  : 'border-background/20 dark:border-scrim/20 bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-paper-foreground dark:hover:bg-paper/90'
               )}
               style={accentColor ? { backgroundColor: accentColor } : undefined}
               title={t`Plus d'options d'inscription`}
@@ -488,8 +488,8 @@ export function SubscribeForm({
                 ? 'border-2 border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] uppercase tracking-wider bg-background text-foreground hover:bg-muted'
                 : `${size === 'compact' ? 'rounded-lg' : 'rounded-xl'} ${
                     accentColor
-                      ? 'text-white shadow-xs hover:opacity-95'
-                      : 'bg-foreground text-background shadow-xs hover:bg-foreground/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
+                      ? 'text-on-media shadow-xs hover:opacity-95'
+                      : 'bg-foreground text-background shadow-xs hover:bg-foreground/90 dark:bg-paper dark:text-paper-foreground dark:hover:bg-paper/90'
                   }`
             }`}
             style={!isBrutalist && accentColor ? { backgroundColor: accentColor } : undefined}
@@ -540,7 +540,7 @@ export function SubscribeForm({
                       : 'h-13 px-7 text-base rounded-xl shadow-xs',
                   accentColor
                     ? 'bg-transparent text-on-media hover:bg-transparent hover:opacity-95'
-                    : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-black dark:hover:bg-white/90'
+                    : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-paper-foreground dark:hover:bg-paper/90'
                 )}
                 style={accentColor ? { backgroundColor: accentColor } : undefined}
               >
@@ -589,7 +589,7 @@ export function SubscribeForm({
                     : 'h-13 px-7 text-base rounded-xl shadow-xs',
                 accentColor
                   ? 'bg-transparent text-on-media hover:bg-transparent hover:opacity-95'
-                  : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-black dark:hover:bg-white/90'
+                  : 'bg-foreground text-background hover:bg-foreground/90 dark:bg-paper dark:text-paper-foreground dark:hover:bg-paper/90'
               )}
               style={accentColor ? { backgroundColor: accentColor } : undefined}
             >

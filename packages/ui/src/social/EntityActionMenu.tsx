@@ -35,7 +35,7 @@ import {
   type EntityActionId,
   type EntitySurface,
 } from '@qoe/sdk';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { resolvePublicHandle } from '../ui/UserIdentity';
 import { Button } from '../primitives/button/button';

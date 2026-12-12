@@ -6,7 +6,7 @@ import { MessageCircle, Link as LinkIcon, Share2 } from 'lucide-react';
 import { toast } from '@qoe/ui/toast';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { useFeatureAnnouncement } from '../ui/feature-interstitial';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { getThoughtUrl, getMainAppUrl } from '@qoe/config';
 import { Button } from '../primitives/button/button';
 

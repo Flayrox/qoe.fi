@@ -45,7 +45,7 @@ export function StaleServerActionBanner() {
   return (
     <div
       role="alert"
-      className="fixed bottom-4 left-1/2 z-[60] w-[min(92vw,28rem)] -translate-x-1/2 rounded-2xl border border-border bg-background p-4 shadow-xl"
+      className="fixed bottom-4 left-1/2 z-toast w-[min(92vw,28rem)] -translate-x-1/2 rounded-2xl border border-border bg-background p-4 shadow-xl"
     >
       <p className="text-sm font-semibold">{t`Une nouvelle version est disponible`}</p>
       <p className="mt-1 text-sm text-muted-foreground">

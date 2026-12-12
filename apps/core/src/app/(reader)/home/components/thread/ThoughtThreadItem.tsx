@@ -87,11 +87,10 @@ export function ThoughtThreadItem({ reply, depth = 0 }: ThoughtThreadItemProps) 
             <span>{t`Réponse masquée par l'auteur de la pensée`}</span>
           </span>
           <Button
-            variant="ghost"
+            variant="link"
             tone="brand"
-            size="auto"
             onClick={() => setShowHidden(true)}
-            className="gap-1.5 p-0 font-medium text-brand hover:bg-transparent hover:underline justify-normal inline-block"
+            className="gap-1.5 font-medium text-brand hover:underline"
           >
             {t`Afficher`}
           </Button>
@@ -139,13 +138,13 @@ export function ThoughtThreadItem({ reply, depth = 0 }: ThoughtThreadItemProps) 
           {!showAllChildren && remainingChildren > 0 && (
             <div className="pl-6 py-1">
               <Button
-                variant="ghost"
+                variant="link"
                 tone="brand"
-                size="auto"
                 onClick={() => setShowAllChildren(true)}
-                className="flex items-center gap-1.5 py-1 type-size-xs font-medium text-brand hover:bg-transparent hover:underline justify-normal px-0 "
+                className="items-center gap-1.5 py-1 type-size-xs font-medium text-brand hover:underline"
+                iconSize="xs"
               >
-                <CornerDownRight className="w-3! h-3!" />
+                <CornerDownRight />
                 <span>
                   {plural(remainingChildren, {
                     one: 'Afficher # autre sous-réponse',

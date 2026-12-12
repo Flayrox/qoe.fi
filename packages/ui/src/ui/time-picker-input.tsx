@@ -1,6 +1,6 @@
 import { Input } from './input';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import React from 'react';
 import {
   Period,

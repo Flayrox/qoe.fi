@@ -17,7 +17,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { t } from '@lingui/core/macro';
 import type { TemplatePublisherContext } from '../templates/schema';
 import { Button } from '../primitives/button/button';
@@ -141,7 +141,7 @@ function PlatformTick({
           ? 'shadow-2xs'
           : isActive
             ? 'bg-foreground'
-            : 'bg-black/20 dark:bg-paper/20 group-hover:bg-foreground/60',
+            : 'bg-scrim/20 dark:bg-paper/20 group-hover:bg-foreground/60',
         className
       )}
       style={{

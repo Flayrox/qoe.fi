@@ -89,7 +89,7 @@ export function NavbarBlock({
 
   const containerClasses = [
     'w-full border-b border-border transition-colors duration-200',
-    sticky ? 'sticky top-0 z-40' : 'relative z-20',
+    sticky ? 'sticky top-0 z-overlay' : 'relative z-sticky',
     enableBlur ? 'bg-background/80 backdrop-blur-md' : 'bg-background',
   ].join(' ');
 

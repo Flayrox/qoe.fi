@@ -4,6 +4,7 @@ import React from 'react';
 import { UserIdentityGroup } from '../ui/UserIdentityGroup';
 import { resolvePublicHandle, type UserIdentityData } from '../ui/UserIdentity';
 import { ProfileHoverCard } from './ProfileHoverCard';
+import { Button } from '../primitives/button/button';
 import { t } from '@lingui/core/macro';
 
 /** Un liker est un acteur : l'identité partagée, avec un id et un badge fermes. */
@@ -55,11 +56,31 @@ export function KnownLikers({
     );
   };
 
+  // La rangée n'est pas une action : elle contient des profils focusables.
+  // « et N autres » est le seul contrôle de la ligne, et il n'existe que si
+  // l'appelant fournit le rappel. Un `role="button"` autour des profils les
+  // aurait sortis du tab order pour faire passer un compteur.
+  const renderRemaining = (label: string) => (
+    <>
+      {' '}
+      {onOpenLikersList ? (
+        <Button
+          variant="link"
+          onClick={onOpenLikersList}
+          className="inline p-0 type-size-xs font-normal text-muted-foreground hover:text-foreground"
+        >
+          {label}
+        </Button>
+      ) : (
+        <span>{label}</span>
+      )}
+    </>
+  );
+
   if (variant === 'inline') {
     return (
       <div
-        onClick={onOpenLikersList}
-        className={`flex items-center gap-1.5 transition-all cursor-pointer select-none text-xs text-muted-foreground font-sans ${className}`}
+        className={`flex items-center gap-1.5 transition-all text-xs text-muted-foreground font-sans ${className}`}
       >
         <UserIdentityGroup
           users={likers}
@@ -84,12 +105,10 @@ export function KnownLikers({
             </>
           )}
 
-          {remainingCount > 0 && (
-            <span>
-              {' '}
-              {remainingCount > 1 ? t`et ${remainingCount} autres` : t`et ${remainingCount} autre`}
-            </span>
-          )}
+          {remainingCount > 0 &&
+            renderRemaining(
+              remainingCount > 1 ? t`et ${remainingCount} autres` : t`et ${remainingCount} autre`
+            )}
         </div>
       </div>
     );
@@ -97,8 +116,7 @@ export function KnownLikers({
 
   return (
     <div
-      onClick={onOpenLikersList}
-      className={`flex items-center gap-2.5 py-2 px-3 my-1.5 rounded-xl bg-card/60 hover:bg-muted/40 border border-border/30 transition-all cursor-pointer select-none text-xs text-muted-foreground font-sans ${className}`}
+      className={`flex items-center gap-2.5 py-2 px-3 my-1.5 rounded-xl bg-card/60 border border-border/30 transition-all text-xs text-muted-foreground font-sans ${className}`}
     >
       <UserIdentityGroup
         users={likers}
@@ -123,14 +141,12 @@ export function KnownLikers({
           </>
         )}
 
-        {remainingCount > 0 && (
-          <span>
-            {' '}
-            {remainingCount > 1
+        {remainingCount > 0 &&
+          renderRemaining(
+            remainingCount > 1
               ? t`et ${remainingCount} autres personnes que vous suivez`
-              : t`et ${remainingCount} autre personne que vous suivez`}
-          </span>
-        )}
+              : t`et ${remainingCount} autre personne que vous suivez`
+          )}
       </div>
     </div>
   );

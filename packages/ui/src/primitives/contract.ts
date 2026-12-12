@@ -41,6 +41,33 @@ export type Variant = 'solid' | 'soft' | 'outline' | 'ghost' | 'link';
 export type Size = 'xs' | 'sm' | 'md' | 'lg';
 
 /**
+ * Raisons de ne prendre aucun padding du contrat.
+ *
+ * Un contrôle `auto` qui n'a pas de pas de densité doit dire **pourquoi** :
+ *
+ * - `flush` : le contrôle est posé sur sa bordure ou son soulignement
+ *   (`p-0`, `border-b`, champ transparent dans une ligne de texte) ;
+ * - `inset` : le padding horizontal vient d'une classe asymétrique
+ *   (`pl-9`, `pl-11 pr-14`), qu'aucun pas de densité ne sait exprimer ;
+ * - `free` : forme libre — CTA sur mesure, carte, rangée pleine largeur,
+ *   cible à dimension imposée — dont les classes portent tout le gabarit.
+ *
+ * Ces trois valeurs n'émettent aucune classe. Elles existent pour que
+ * l'absence de padding soit une décision nommée, et non une prop omise
+ * (indistinguable d'un oubli, ce que le ratchet mesure). `ui:audit` compte
+ * chaque raison à part : une poussée de `free` ne se cache pas dans un total
+ * unique. Une raison ne vaut que pour `size="auto"` ; une densité garde son
+ * padding.
+ */
+export const SPACING_REASONS = ['flush', 'inset', 'free'] as const;
+export type SpacingReason = (typeof SPACING_REASONS)[number];
+export type Spacing = Size | SpacingReason;
+
+/** `true` quand `spacing` est un pas de densité, `false` pour une raison vide. */
+export const isSpacingStep = (spacing: Spacing): spacing is Size =>
+  !(SPACING_REASONS as readonly string[]).includes(spacing);
+
+/**
  * Hauteur + typographie + gouttière interne, par taille.
  * Les valeurs viennent des tokens : `h-control-md` = `--control-h-md`.
  */

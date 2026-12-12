@@ -1,0 +1,6 @@
+{
+  "title": "Flux d'articles",
+  "summary": "Catalogue d'articles en liste ou grille, avec densité et filtre de rubrique.",
+  "category": "stream",
+  "aliases": ["flux", "archives", "stream"]
+}

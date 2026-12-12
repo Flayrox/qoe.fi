@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Loader2, ArrowUpRight } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { getArticleUrl } from '@qoe/config';
 import { QuotedArticleCard, type QuotedArticleData } from './QuotedArticleCard';
 import { QuotedThoughtCard, type QuotedThoughtData } from './QuotedThoughtCard';

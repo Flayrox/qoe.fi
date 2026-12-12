@@ -184,7 +184,7 @@ export function ContentHealthClient({
                       count === 0 && 'opacity-45 whitespace-normal justify-normal inline-block'
                     )}
                   >
-                    <Icon className="size-3.5!" strokeWidth={1.5} />
+                    <Icon className="size-3.5" strokeWidth={1.5} />
                     {issue.label} ({count})
                   </Button>
                 );

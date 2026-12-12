@@ -11,7 +11,7 @@ import { TextToSpeechProvider } from './TextToSpeechContext';
 import { ReadingProgressBar } from './ReadingProgressBar';
 import { ReadingRuler } from './ReadingRuler';
 import { useBionicReading } from './useBionicReading';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 export interface ArticleReaderShellProps {
   children: React.ReactNode;

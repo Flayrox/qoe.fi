@@ -1,0 +1,5 @@
+{
+  "title": "Lecteur d'ebook",
+  "summary": "Lecture paginée d'un ebook, progression et préférences d'affichage.",
+  "aliases": ["ebook", "lecture", "reader"]
+}

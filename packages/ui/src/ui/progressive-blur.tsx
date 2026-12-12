@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 export interface ProgressiveBlurProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Direction of the blur gradient (default: 'top') */

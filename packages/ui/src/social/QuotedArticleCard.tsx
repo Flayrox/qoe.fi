@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { getArticleUrl } from '@qoe/config';
 import { ArrowUpRight } from 'lucide-react';
 import { t } from '@lingui/core/macro';

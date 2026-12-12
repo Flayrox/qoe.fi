@@ -2,7 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import { t } from '@lingui/core/macro';
 import { getLanguage } from '@qoe/i18n/server';
-import { URLS } from '@qoe/config';
+import { headers } from 'next/headers';
+import { URLS, getMonorepoUrl } from '@qoe/config';
 import { cn } from '@qoe/utils';
 import { isFilledString, isRecord, parseJsonArray } from '@/lib/config-json';
 
@@ -42,51 +43,62 @@ function isFooterSection(value: unknown): value is FooterSection {
 
 // Colonnes par défaut résolues au rendu : la langue vient du catalogue Lingui
 // (activé par le layout), plus d'un couple FR/EN recopié à la main.
-const getDefaultSections = (): FooterSection[] => [
-  {
-    title: t`Plateforme`,
-    links: [
-      { label: t`Espace Lecteur (/home)`, href: `${URLS.APP}/home` },
-      { label: t`Studio Créateur`, href: URLS.STUDIO },
-      { label: t`Centre d'aide & Support`, href: '/support' },
-      { label: t`Signaler un contenu / Recours`, href: '/support#contacter' },
-      { label: t`Documentation API`, href: URLS.DOCS, isExternal: true },
-    ],
-  },
-  {
-    title: t`Conditions & Vente`,
-    links: [
-      { label: t`Conditions d'utilisation`, href: '/legal/terms' },
-      { label: t`Conditions de vente (CGV)`, href: '/legal/sales' },
-      { label: t`Accord créateur`, href: '/legal/creators' },
-      { label: t`Utilisation acceptable`, href: '/legal/acceptable-use' },
-      { label: t`Accessibilité`, href: '/legal/accessibility' },
-    ],
-  },
-  {
-    title: t`Confidentialité & Légal`,
-    links: [
-      { label: t`Mentions légales`, href: '/legal/legal-notice' },
-      { label: t`Politique de confidentialité`, href: '/legal/privacy' },
-      { label: t`Conformité RGPD`, href: '/legal/dpa' },
-      { label: t`Politique des cookies`, href: '/legal/cookies' },
-      { label: t`Liste des sous-traitants`, href: '/legal/subprocessors' },
-      { label: t`Tous les documents`, href: '/legal' },
-    ],
-  },
-  {
-    title: t`Réseaux`,
-    links: [
-      { label: 'X (Twitter)', href: 'https://x.com/qoefi', isExternal: true },
-      { label: 'LinkedIn', href: 'https://www.linkedin.com/company/qoefi', isExternal: true },
-      { label: 'GitHub', href: 'https://github.com/qoefi', isExternal: true },
-    ],
-  },
-];
+const getDefaultSections = (host?: string): FooterSection[] => {
+  const appUrl = getMonorepoUrl('feed', host);
+  const studioUrl = getMonorepoUrl('studio', host);
+  return [
+    {
+      title: t`Plateforme`,
+      links: [
+        { label: t`Espace Lecteur (/home)`, href: `${appUrl}/home` },
+        { label: t`Studio Créateur`, href: studioUrl },
+        { label: t`Centre d'aide & Support`, href: '/support' },
+        { label: t`Signaler un contenu / Recours`, href: '/support#contacter' },
+        { label: t`Documentation API`, href: URLS.DOCS, isExternal: true },
+      ],
+    },
+    {
+      title: t`Conditions & Vente`,
+      links: [
+        { label: t`Conditions d'utilisation`, href: '/legal/terms' },
+        { label: t`Conditions de vente (CGV)`, href: '/legal/sales' },
+        { label: t`Accord créateur`, href: '/legal/creators' },
+        { label: t`Utilisation acceptable`, href: '/legal/acceptable-use' },
+        { label: t`Accessibilité`, href: '/legal/accessibility' },
+      ],
+    },
+    {
+      title: t`Confidentialité & Légal`,
+      links: [
+        { label: t`Mentions légales`, href: '/legal/legal-notice' },
+        { label: t`Politique de confidentialité`, href: '/legal/privacy' },
+        { label: t`Conformité RGPD`, href: '/legal/dpa' },
+        { label: t`Politique des cookies`, href: '/legal/cookies' },
+        { label: t`Liste des sous-traitants`, href: '/legal/subprocessors' },
+        { label: t`Tous les documents`, href: '/legal' },
+      ],
+    },
+    {
+      title: t`Réseaux`,
+      links: [
+        { label: 'X (Twitter)', href: 'https://x.com/qoefi', isExternal: true },
+        { label: 'LinkedIn', href: 'https://www.linkedin.com/company/qoefi', isExternal: true },
+        { label: 'GitHub', href: 'https://github.com/qoefi', isExternal: true },
+      ],
+    },
+  ];
+};
 
 export const Footer = async ({ config, locale }: FooterProps) => {
   // Resolve locale if not passed
   const resolvedLocale = locale || (await getLanguage());
+  let ssrHost: string | undefined;
+  try {
+    const reqHeaders = await headers();
+    ssrHost = reqHeaders.get('x-forwarded-host') || reqHeaders.get('host') || undefined;
+  } catch {
+    ssrHost = undefined;
+  }
 
   // Get copyright from config or use default
   const copyrightText =
@@ -96,7 +108,7 @@ export const Footer = async ({ config, locale }: FooterProps) => {
   // Get sections based on active language
   const customSectionsJson =
     config?.[`footer_sections_${resolvedLocale}`] || config?.['footer_sections'];
-  let footerSections = getDefaultSections();
+  let footerSections = getDefaultSections(ssrHost);
 
   if (customSectionsJson) {
     // Une section sans titre ou un lien sans intitulé n'a rien à faire à

@@ -158,8 +158,9 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
             onClick={onPick}
             loading={uploading}
             className="rounded-xl py-1.5 text-xs font-semibold shadow-2xs leading-[16px] justify-normal"
+            iconSize="sm"
           >
-            {!uploading && <Upload className="w-3.5! h-3.5!" />}
+            {!uploading && <Upload />}
             <span>{uploading ? t`Import en cours…` : t`Importer un EPUB`}</span>
           </Button>
         </div>
@@ -206,8 +207,9 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
             spacing="md"
             onClick={onPick}
             className="mt-2 rounded-xl border-border/50 bg-muted/60 py-1.5 text-xs font-semibold text-foreground hover:bg-muted leading-[16px] justify-normal"
+            iconSize="sm"
           >
-            <Upload className="w-3.5! h-3.5! text-primary" />
+            <Upload className="text-primary" />
             <span>{t`Importer un EPUB`}</span>
           </Button>
         </div>
@@ -280,13 +282,14 @@ export function EbooksClient({ initialEbooks, plus }: EbooksClientProps) {
                       <Button
                         variant="ghost"
                         shape="icon"
-                        size="auto"
+                        size="xs"
                         onClick={() => setConfirmId(book.id)}
-                        className="gap-1.5 p-0 text-muted-foreground hover:bg-transparent hover:text-destructive-text justify-normal inline-block"
+                        className="text-muted-foreground hover:bg-transparent hover:text-destructive-text"
                         title={t`Supprimer ce livre`}
                         aria-label={t`Supprimer ce livre`}
+                        iconSize="sm"
                       >
-                        <Trash2 className="w-3.5! h-3.5!" />
+                        <Trash2 />
                       </Button>
                     )}
                   </div>

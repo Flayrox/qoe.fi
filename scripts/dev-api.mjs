@@ -15,7 +15,7 @@
 // =====================================================================
 
 import { spawnSync } from 'node:child_process';
-import { readdirSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +27,8 @@ import {
   WORKER_BINARY,
   describeDevApiPlan,
   planApiRebuild,
+  plistNeedsSync,
+  renderLaunchdPlist,
 } from './lib/dev-api.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,6 +39,7 @@ const flags = new Set(process.argv.slice(2));
 const IF_STALE = flags.has('--if-stale');
 const CHECK_ONLY = flags.has('--check');
 const NO_RESTART = flags.has('--no-restart');
+const FORCE_RESTART = flags.has('--restart');
 
 const c = (code, text) => (process.stdout.isTTY ? `\u001b[${code}m${text}\u001b[0m` : text);
 const ok = (m) => console.log(c(32, `  ✔ ${m}`));
@@ -104,8 +107,99 @@ if (CHECK_ONLY) {
   process.exit(plan.action === 'build' ? 1 : 0);
 }
 
+const readOptional = (file) => {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Synchronise `~/Library/LaunchAgents/<label>.plist` avec la racine courante
+ * et recharge launchd si un binaire a été reconstruit ou si le dépôt a bougé.
+ */
+async function syncAndRestartLaunchd({ forceRestart }) {
+  if (NO_RESTART) {
+    if (forceRestart) ok('Binaires reconstruits (launchd non touché : --no-restart)');
+    return;
+  }
+  if (process.platform !== 'darwin') {
+    if (forceRestart) warn('launchd absent sur cette plateforme : relancez le service à la main.');
+    return;
+  }
+
+  const home = os.homedir();
+  const uid = process.getuid?.() ?? 0;
+  const agentsDir = path.join(home, 'Library', 'LaunchAgents');
+  const launchctl = (args) => spawnSync('launchctl', args, { encoding: 'utf8' });
+
+  let restarted = false;
+  for (const label of DEV_API_LABELS) {
+    const target = `gui/${uid}/${label}`;
+    const templatePath = path.join(ROOT, 'scripts/launchd', `${label}.plist`);
+    const installedPath = path.join(agentsDir, `${label}.plist`);
+    const expected = renderLaunchdPlist(readFileSync(templatePath, 'utf8'), { root: ROOT, home });
+    const current = readOptional(installedPath);
+    const needsSync = plistNeedsSync(current, expected);
+
+    if (needsSync) {
+      mkdirSync(agentsDir, { recursive: true });
+      writeFileSync(installedPath, expected, 'utf8');
+      if (launchctl(['print', target]).status === 0) {
+        launchctl(['bootout', target]);
+        for (let i = 0; i < 20 && launchctl(['print', target]).status === 0; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
+      let boot = launchctl(['bootstrap', `gui/${uid}`, installedPath]);
+      for (let i = 0; i < 5 && boot.status !== 0; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        boot = launchctl(['bootstrap', `gui/${uid}`, installedPath]);
+      }
+      if (boot.status !== 0) {
+        fail(`bootstrap ${label} a échoué : ${boot.stderr?.trim() ?? ''}`);
+      }
+      ok(`${label} synchronisé vers ${ROOT}`);
+    }
+    const notLoaded = !needsSync && launchctl(['print', target]).status !== 0;
+    if (notLoaded) {
+      const boot = launchctl(['bootstrap', `gui/${uid}`, installedPath]);
+      if (boot.status !== 0) {
+        fail(`bootstrap ${label} a échoué : ${boot.stderr?.trim() ?? ''}`);
+      }
+      ok(`${label} démarré`);
+    }
+
+    if (forceRestart || needsSync || notLoaded) {
+      const kicked = launchctl(['kickstart', '-k', target]);
+      if (kicked.status !== 0) fail(`kickstart ${label} a échoué : ${kicked.stderr?.trim() ?? ''}`);
+      ok(`${label} rechargé`);
+      restarted = true;
+    }
+  }
+
+  if (!restarted) return;
+
+  // Readiness HTTP réelle : le port s'ouvre avant que l'API ne serve.
+  for (let i = 0; i < 30; i++) {
+    const probe = spawnSync('curl', ['-sf', '--max-time', '2', API_HEALTH_URL], {
+      encoding: 'utf8',
+    });
+    if (probe.status === 0) {
+      ok(`API Go de dev prête (${API_HEALTH_URL})`);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  fail(`API Go de dev injoignable après recharge (${API_HEALTH_URL})`);
+}
+
 if (plan.action === 'skip') {
   ok(`API Go de dev : ${status}`);
+  if (plan.reason !== 'no-binary') {
+    await syncAndRestartLaunchd({ forceRestart: FORCE_RESTART });
+  }
   process.exit(0);
 }
 
@@ -130,37 +224,4 @@ const build = (pkg, out) => {
 build('./cmd/server', binaryPaths[API_BINARY]);
 build('./cmd/worker', binaryPaths[WORKER_BINARY]);
 
-if (NO_RESTART) {
-  ok('Binaires reconstruits (launchd non touché : --no-restart)');
-  process.exit(0);
-}
-
-if (process.platform !== 'darwin') {
-  warn('launchd absent sur cette plateforme : relancez le service à la main.');
-  process.exit(0);
-}
-
-const uid = process.getuid?.() ?? 0;
-const launchctl = (args) => spawnSync('launchctl', args, { encoding: 'utf8' });
-
-for (const label of DEV_API_LABELS) {
-  const target = `gui/${uid}/${label}`;
-  if (launchctl(['print', target]).status !== 0) {
-    const plist = path.join(ROOT, 'scripts/launchd', `${label}.plist`);
-    launchctl(['bootstrap', `gui/${uid}`, plist]);
-  }
-  const kicked = launchctl(['kickstart', '-k', target]);
-  if (kicked.status !== 0) fail(`kickstart ${label} a échoué : ${kicked.stderr?.trim() ?? ''}`);
-  ok(`${label} rechargé`);
-}
-
-// Readiness HTTP réelle : le port s'ouvre avant que l'API ne serve.
-for (let i = 0; i < 30; i++) {
-  const probe = spawnSync('curl', ['-sf', '--max-time', '2', API_HEALTH_URL], { encoding: 'utf8' });
-  if (probe.status === 0) {
-    ok(`API Go de dev prête (${API_HEALTH_URL})`);
-    process.exit(0);
-  }
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-}
-fail(`API Go de dev injoignable après recharge (${API_HEALTH_URL})`);
+await syncAndRestartLaunchd({ forceRestart: true });

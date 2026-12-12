@@ -89,7 +89,7 @@ export function AiSuggestionDialog({
                       {suggestion}
                     </span>
                     <ArrowRight
-                      className="mt-0.5 size-3.5! shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                      className="mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
                       aria-hidden
                     />
                   </Button>

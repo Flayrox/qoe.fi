@@ -43,7 +43,7 @@ export default async function AdminReportsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div>
-          <h1 className="text-[15px] font-semibold tracking-tight text-foreground">
+          <h1 className="text-base font-semibold tracking-tight text-foreground">
             File de modération
           </h1>
           <p className="type-size-sm text-muted-foreground">

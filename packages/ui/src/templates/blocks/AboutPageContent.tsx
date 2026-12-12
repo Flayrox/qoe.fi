@@ -15,7 +15,7 @@
 
 import React, { useState } from 'react';
 import { Link as LinkIcon, Check, Loader2, Mail, MessageSquare, Maximize2 } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { PeopleSection } from './PeopleSection';
 import { SafeImage } from '../../SafeImage';
 import { Button } from '../../primitives/button/button';
@@ -127,7 +127,7 @@ export function AboutPageContent({
       {/* ── 1. En-tête : Titre principal avec ancre copiable ── */}
       <header className="space-y-3 group/header relative">
         <div className="flex items-center gap-2.5">
-          <h1 className="text-2xl sm:text-3xl md:text-[34px] font-bold tracking-tight text-foreground leading-tight">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-foreground leading-tight">
             {config.title}
           </h1>
           <Button
@@ -159,11 +159,11 @@ export function AboutPageContent({
       {articleContent ? (
         <div
           data-testid="about-article-body"
-          className="prose prose-neutral dark:prose-invert max-w-none text-[15px] sm:text-base leading-relaxed space-y-4"
+          className="prose prose-neutral dark:prose-invert max-w-none text-base leading-relaxed space-y-4"
           dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(articleContent) }}
         />
       ) : (
-        <div className="prose prose-neutral dark:prose-invert max-w-none text-[15px] sm:text-base leading-relaxed space-y-4">
+        <div className="prose prose-neutral dark:prose-invert max-w-none text-base leading-relaxed space-y-4">
           {publisher.bio ? (
             <p className="whitespace-pre-line text-foreground/90">{publisher.bio}</p>
           ) : (

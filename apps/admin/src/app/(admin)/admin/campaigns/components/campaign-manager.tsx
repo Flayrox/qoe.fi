@@ -118,9 +118,11 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
           disabled={!canWrite}
           onClick={() => setShowNew((open) => !open)}
           data-testid="campaign-toggle-new"
-          className="items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold leading-[16px] justify-normal"
+          spacing="lg"
+          className="items-center rounded-xl py-2 text-xs font-bold leading-[16px] justify-normal"
+          iconSize="xs"
         >
-          <Plus className="w-3! h-3!" /> {showNew ? 'Fermer' : 'Nouvelle campagne'}
+          <Plus /> {showNew ? 'Fermer' : 'Nouvelle campagne'}
         </Button>
       </div>
 
@@ -217,9 +219,11 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
             loading={running}
             disabled={subject.trim() === '' || bodyHtml.trim() === ''}
             data-testid="campaign-create"
-            className="items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold leading-[16px] justify-normal"
+            spacing="lg"
+            className="items-center rounded-xl py-2 text-xs font-bold leading-[16px] justify-normal"
+            iconSize="xs"
           >
-            {!running && <Plus className="w-3! h-3!" />}
+            {!running && <Plus />}
             Créer le brouillon
           </Button>
         </section>

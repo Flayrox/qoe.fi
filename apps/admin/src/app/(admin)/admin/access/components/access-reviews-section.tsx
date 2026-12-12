@@ -93,8 +93,9 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
             disabled={loadingId === 'snapshot'}
             className="items-center rounded-xl py-2 text-xs font-bold leading-[16px] justify-normal"
             data-testid="access-snapshot-trigger"
+            iconSize="sm"
           >
-            <Camera className="w-3.5! h-3.5!" />
+            <Camera />
             Sceller l’instantané ({currentPeriod})
           </Button>
         )}
@@ -231,16 +232,12 @@ export function AccessReviewsSection({ data, canGrant }: AccessReviewsSectionPro
       {history.length > 0 && (
         <div className="space-y-3">
           <Button
-            variant="ghost"
-            size="auto"
+            variant="link"
             onClick={() => setShowHistory(!showHistory)}
-            className="items-center gap-2 p-0 text-xs font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground leading-[16px] justify-normal"
+            className="items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground leading-[16px]"
+            iconSize="sm"
           >
-            {showHistory ? (
-              <ChevronUp className="w-3.5! h-3.5!" />
-            ) : (
-              <ChevronDown className="w-3.5! h-3.5!" />
-            )}
+            {showHistory ? <ChevronUp /> : <ChevronDown />}
             <span>Historique des revues mensuelles scellées ({history.length})</span>
           </Button>
 

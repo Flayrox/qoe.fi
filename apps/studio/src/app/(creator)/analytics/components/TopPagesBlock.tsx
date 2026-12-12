@@ -20,7 +20,7 @@ export function TopPagesBlock({ topPages, articleTitlesMap, onSelectArticle }: T
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h3 className="text-[17px] font-semibold tracking-tight text-foreground">
+          <h3 className="text-lg font-semibold tracking-tight text-foreground">
             {t`Publishers & Pages lues`}
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">

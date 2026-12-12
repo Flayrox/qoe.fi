@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./core": "./src/core.ts",
     "./catalogs": "./src/catalogs.ts",
+    "./compiled": "./src/compiled.ts",
     "./locales": "./src/locales.ts",
     "./provider": "./src/provider.tsx",
     "./server": "./src/server.ts"
@@ -21,6 +22,7 @@
   },
   "dependencies": {
     "@lingui/core": "6.6.0",
+    "@lingui/message-utils": "6.6.0",
     "@lingui/react": "6.6.0",
     "babel-plugin-macros": "3.1.0"
   },

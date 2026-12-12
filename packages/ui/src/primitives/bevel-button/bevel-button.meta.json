@@ -1,0 +1,9 @@
+{
+  "title": "Bouton biseauté",
+  "category": "actions",
+  "status": "beta",
+  "summary": "Bouton à relief pour une action forte et rare.",
+  "a11y": "Même nom accessible que le bouton standard.",
+  "related": ["button"],
+  "aliases": []
+}

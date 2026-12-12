@@ -12,7 +12,7 @@ import {
   FloatingPortal,
 } from '@floating-ui/react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { t } from '@lingui/core/macro';
 import type { SelectionState, TextSelectionPopoverProps } from './types';
 
@@ -292,7 +292,7 @@ export function TextSelectionPopover({
         aria-orientation="horizontal"
         onKeyDown={handleKeyDown}
         className={cn(
-          'z-[60] pointer-events-auto select-none font-sans flex items-center justify-center',
+          'z-toast pointer-events-auto select-none font-sans flex items-center justify-center',
           className
         )}
         onMouseDown={(e) => {

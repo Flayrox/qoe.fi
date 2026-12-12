@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { EyeOff, BadgeCheck, Sparkles, Lock, User } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { t } from '@lingui/core/macro';
 import { ToggleButton, ToggleGroup } from '../primitives/toggle/toggle-button';
 import { Tooltip } from '../primitives/tooltip/tooltip';

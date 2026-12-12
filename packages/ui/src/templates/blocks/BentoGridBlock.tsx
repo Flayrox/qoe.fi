@@ -1,5 +1,5 @@
 // =====================================================================
-import { buildArticlePath, buildCategoryPath } from '@qoe/utils';
+import { buildArticlePath, buildCategoryPath } from '@qoe/config/article-url';
 // BentoGridBlock.tsx — Grille asymétrique
 // Supporte :
 // - Agencement 1 grande carte vedette + 2 ou 3 cartes satellites

@@ -157,15 +157,14 @@ describe('ArticlesClient — refus serveur', () => {
       />
     );
 
-    const summary = screen.getByLabelText("Plus d'actions");
-    fireEvent.click(summary);
-    // jsdom n'ouvre pas `<details>` au clic : on force l'état ouvert pour
-    // atteindre l'action de revue, seul point testé ici.
-    summary.closest('details')!.open = true;
-    // Le menu d'une ligne fermée reste dans le DOM mais hors arbre a11y.
-    fireEvent.click(
-      (await screen.findAllByRole('button', { name: 'Approuver et publier', hidden: true }))[0]
-    );
+    // Le menu est un vrai menu react-aria (`Dropdown`) : il s'ouvre au clic,
+    // sans forcer un `<details>` comme avant. L'item vit dans un portail.
+    fireEvent.click(screen.getByLabelText("Plus d'actions"));
+    const approve = await screen.findByRole('menuitem', { name: 'Approuver et publier' });
+    // Le ton vert est la sémantique du contrat, pas une classe locale.
+    expect(approve).toHaveClass('text-success-text');
+    fireEvent.click(approve);
+    // L'item ouvre la confirmation : c'est elle qu'on valide.
     fireEvent.click(
       (await screen.findAllByRole('button', { name: 'Approuver et publier' })).at(-1)!
     );

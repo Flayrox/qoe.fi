@@ -18,7 +18,7 @@
 
 import React from 'react';
 import { Clock, Info, Lock } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './tooltip';
 import {
   DEFAULT_FEATURE_LOCALE,
@@ -108,7 +108,7 @@ export function UpcomingBadge({
   );
 
   const classes = cn(
-    'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider',
+    'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full type-size-micro font-mono uppercase tracking-wider',
     'border border-border/80 bg-muted/40 text-muted-foreground select-none',
     canOpen &&
       'cursor-pointer transition-colors hover:text-foreground hover:border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/30',

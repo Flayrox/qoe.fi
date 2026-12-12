@@ -82,9 +82,11 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
           variant="solid"
           size="auto"
           onClick={() => setShowNew((v) => !v)}
-          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-bold text-background leading-[16px] justify-normal"
+          spacing="lg"
+          className="items-center rounded-xl bg-foreground py-2 text-xs font-bold text-background leading-[16px] justify-normal"
+          iconSize="xs"
         >
-          <Plus className="w-3! h-3!" />
+          <Plus />
           Octroyer un palier
         </Button>
         {showNew && (
@@ -152,7 +154,8 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
               loading={loadingId === 'new'}
               disabled={subjectId.trim().length < 1}
               onClick={() => void grant()}
-              className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-bold text-background leading-[16px] justify-normal"
+              spacing="lg"
+              className="items-center rounded-xl bg-foreground py-2 text-xs font-bold text-background leading-[16px] justify-normal"
             >
               Octroyer
             </Button>

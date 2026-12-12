@@ -160,7 +160,7 @@ export function MediaAssetPickerDialog({
                       variant="ghost"
                       block
                       onClick={() => choose(asset)}
-                      className="group w-full! overflow-hidden rounded-control border border-border/45 bg-muted/10 text-left hover:border-primary/45 hover:bg-muted/25 justify-normal inline-block"
+                      className="group overflow-hidden rounded-control border border-border/45 bg-muted/10 text-left hover:border-primary/45 hover:bg-muted/25 justify-normal inline-block"
                       aria-label={t`Utiliser l'image ${index + 1}`}
                     >
                       <span className="relative block aspect-[4/3] overflow-hidden bg-muted/30">

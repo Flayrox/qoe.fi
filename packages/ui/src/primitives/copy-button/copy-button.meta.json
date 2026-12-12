@@ -1,0 +1,9 @@
+{
+  "title": "Bouton copier",
+  "category": "actions",
+  "status": "stable",
+  "summary": "Copie une valeur et confirme le geste.",
+  "a11y": "Le succès est annoncé, pas seulement coloré.",
+  "related": ["button"],
+  "aliases": []
+}

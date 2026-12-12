@@ -42,6 +42,7 @@ export function ciPlan() {
     { name: 'test-scripts', script: 'test:scripts' },
     { name: 'ui-audit', script: 'ui:audit' },
     { name: 'ui-catalog', script: 'ui:catalog', args: ['--check'] },
+    { name: 'ui-pack', script: 'ui:pack', args: ['--check'] },
     { name: 'guard-secrets', script: 'guard:secrets' },
     { name: 'govulncheck', kind: 'govulncheck' },
     { name: 'typecheck-root', script: 'typecheck:root' },

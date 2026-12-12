@@ -7,7 +7,7 @@ import {
   Text,
   type SwitchProps as AriaSwitchProps,
 } from 'react-aria-components';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 export interface SwitchProps extends Omit<AriaSwitchProps, 'children' | 'className'> {
   label?: React.ReactNode;
@@ -84,7 +84,7 @@ export function Switch({
                 <Text
                   slot="description"
                   id={descriptionId}
-                  className="text-[11px] text-muted-foreground leading-relaxed mt-0.5"
+                  className="type-size-xs text-muted-foreground leading-relaxed mt-0.5"
                 >
                   {description}
                 </Text>

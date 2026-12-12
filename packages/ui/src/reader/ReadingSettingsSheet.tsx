@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { RotateCcw, Lock } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Button } from '../primitives/button/button';
 import { Switch } from '../primitives/switch/switch';
@@ -32,7 +32,7 @@ export interface ReadingSettingsSheetProps {
   allowPublicAnnotations?: boolean;
 }
 
-const SECTION_LABEL = 'text-[11px] font-medium text-muted-foreground';
+const SECTION_LABEL = 'type-size-xs font-medium text-muted-foreground';
 
 export function ReadingSettingsSheet({
   className = '',
@@ -62,7 +62,7 @@ export function ReadingSettingsSheet({
     ariaLabel: string;
     previewClass: string;
   }[] = [
-    { id: 'sm', label: 'A', ariaLabel: t`Petite taille`, previewClass: 'text-[11px]' },
+    { id: 'sm', label: 'A', ariaLabel: t`Petite taille`, previewClass: 'type-size-xs' },
     { id: 'base', label: 'A', ariaLabel: t`Taille standard`, previewClass: 'text-xs' },
     { id: 'lg', label: 'A', ariaLabel: t`Grande taille`, previewClass: 'text-sm font-medium' },
     {
@@ -90,7 +90,7 @@ export function ReadingSettingsSheet({
     { id: 'default', label: t`Défaut`, swatch: 'bg-background border-border/70' },
     { id: 'sepia', label: t`Sépia`, swatch: 'bg-[#FBF0D9] border-[#EAD8B8]' },
     { id: 'slate', label: t`Ardoise`, swatch: 'bg-[#1E2024] border-[#2A2E35]' },
-    { id: 'oled', label: t`Noir`, swatch: 'bg-black border-[#1C1C1C]' },
+    { id: 'oled', label: t`Noir`, swatch: 'bg-scrim border-[#1C1C1C]' },
     { id: 'warm', label: t`Nuit chaude`, swatch: 'bg-[#1A1410] border-[#2E2519]' },
     { id: 'paper', label: t`Papier`, swatch: 'bg-[#F7F3EA] border-[#E0D6BE]' },
   ];

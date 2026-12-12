@@ -8,7 +8,7 @@ import {
   type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 // =====================================================================
 // 💬 Tooltip — infobulle courte sur contrôle muet, sur react-aria
@@ -77,7 +77,7 @@ export function Tooltip({
         placement={placement}
         offset={offset}
         className={cn(
-          'z-50 max-w-xs select-none rounded-control bg-foreground px-2 py-1 type-control-xs font-medium text-background shadow-md',
+          'z-modal max-w-xs select-none rounded-control bg-foreground px-2 py-1 type-control-xs font-medium text-background shadow-md',
           'transition duration-150 ease-out data-[entering]:opacity-0 data-[exiting]:opacity-0',
           className
         )}

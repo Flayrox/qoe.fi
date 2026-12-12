@@ -48,7 +48,7 @@ export function OnboardingModal({
         aria-label={t`Bienvenue sur qoefi`}
         showCloseButton={false}
         height="tall"
-        overlayClassName="z-[999999]"
+        overlayClassName="z-top"
         className="w-full gap-0 overflow-y-auto p-0 sm:max-w-5xl sm:p-0"
       >
         {dismissible && (

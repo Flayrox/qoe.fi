@@ -1,0 +1,9 @@
+{
+  "title": "Liste de suggestions",
+  "category": "inputs",
+  "status": "beta",
+  "summary": "Champ texte avec suggestions filtrées.",
+  "a11y": "La liste est annoncée et le clavier parcourt les options.",
+  "related": ["select"],
+  "aliases": ["suggestions"]
+}

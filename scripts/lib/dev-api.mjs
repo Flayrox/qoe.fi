@@ -62,3 +62,16 @@ export function describeDevApiPlan({ action, reason } = {}) {
   const label = labels[reason] ?? String(reason);
   return action === 'build' ? `reconstruction (${label})` : `à jour (${label})`;
 }
+
+/**
+ * Remplit un modèle de plist launchd avec la racine courante du dépôt et
+ * le dossier personnel, sans aucun chemin absolu codé en dur.
+ */
+export function renderLaunchdPlist(template, { root, home }) {
+  return String(template).replaceAll('__QOEFI_ROOT__', root).replaceAll('__HOME__', home);
+}
+
+/** Indique si le plist installé diffère du plist attendu (ex. dépôt déplacé). */
+export function plistNeedsSync(installedContent, expectedContent) {
+  return (installedContent ?? '') !== expectedContent;
+}

@@ -10,7 +10,7 @@ import {
   type PopoverProps as AriaPopoverProps,
   type ButtonProps as AriaButtonProps,
 } from 'react-aria-components';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 interface PopoverContextValue {
   isOpen?: boolean;
@@ -111,7 +111,7 @@ export function PopoverContent({
       placement={placement}
       offset={sideOffset}
       className={cn(
-        'z-50 flex w-72 flex-col gap-2.5 rounded-lg border border-border/60 bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden',
+        'z-modal flex w-72 flex-col gap-2.5 rounded-lg border border-border/60 bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden',
         'transition duration-150 ease-out starting:opacity-0 starting:scale-95',
         className
       )}

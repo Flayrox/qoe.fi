@@ -1,0 +1,9 @@
+{
+  "title": "Champ texte",
+  "category": "inputs",
+  "status": "stable",
+  "summary": "Saisie d'une ligne ou d'un texte long.",
+  "a11y": "L'étiquette est visible ou porte un nom accessible.",
+  "related": ["field"],
+  "aliases": ["champ"]
+}

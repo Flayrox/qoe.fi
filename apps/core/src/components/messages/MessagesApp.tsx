@@ -305,8 +305,9 @@ export function MessagesApp() {
           spacing="lg"
           onClick={() => setComposing((v) => !v)}
           className="items-center rounded-xl py-2 text-xs font-semibold leading-[16px] justify-normal"
+          iconSize="sm"
         >
-          <PenLine className="w-3.5! h-3.5!" />
+          <PenLine />
           {t`Nouveau message`}
         </Button>
       </div>
@@ -350,8 +351,10 @@ export function MessagesApp() {
                 )}
                 {!searching &&
                   searchResults.map((u) => (
+                    // spacing="free" : gouttière 10 px et padding 8 px, aucun pas
                     <Button
                       size="auto"
+                      spacing="free"
                       key={u.id}
                       variant="ghost"
                       block
@@ -409,8 +412,10 @@ export function MessagesApp() {
             {conversations.map((c) => {
               const active = c.id === selectedId;
               return (
+                // spacing="free" : gouttière 12 px, aucun pas
                 <Button
                   size="auto"
+                  spacing="free"
                   key={c.id}
                   variant="ghost"
                   block
@@ -466,14 +471,15 @@ export function MessagesApp() {
             <>
               <header className="flex items-center gap-3 px-4 py-3 border-b border-border/60">
                 <Button
-                  size="auto"
+                  size="md"
                   variant="ghost"
                   shape="icon"
                   onClick={() => setSelectedId(null)}
-                  className="gap-1.5 -ml-1.5 rounded-lg p-1.5 hover:bg-muted/60 md:hidden justify-normal"
+                  className="-ml-1.5 rounded-lg hover:bg-muted/60 md:hidden"
                   aria-label={t`Retour`}
+                  iconSize="lg"
                 >
-                  <ArrowLeft className="w-5! h-5!" />
+                  <ArrowLeft />
                 </Button>
                 <Avatar conversation={selected} size={36} />
                 <div className="min-w-0">
@@ -512,7 +518,7 @@ export function MessagesApp() {
                       >
                         {m.content}
                         <div
-                          className={`mt-0.5 flex items-center justify-end gap-1 text-[9px] ${
+                          className={`mt-0.5 flex items-center justify-end gap-1 type-size-micro ${
                             isMine ? 'text-primary-foreground/70' : 'text-muted-foreground'
                           }`}
                         >
@@ -548,6 +554,7 @@ export function MessagesApp() {
                   placeholder={t`Écrire un message…`}
                   className="flex-1 resize-none rounded-xl border border-border/70 bg-background text-sm outline-none focus:border-primary/60 min-h-[42px] max-h-32 leading-[20px] justify-normal inline-block"
                 />
+                {/* spacing="free" : carré 40 px imposé, envoi avec icône */}
                 <Button
                   size="auto"
                   type="submit"
@@ -556,10 +563,12 @@ export function MessagesApp() {
                   shape="icon"
                   disabled={!draft.trim()}
                   loading={sending}
+                  spacing="free"
                   className="px-0 gap-1.5 h-10 w-10 shrink-0 rounded-full justify-normal inline-block"
                   aria-label={t`Envoyer`}
+                  iconSize="md"
                 >
-                  {!sending && <Send className="w-4! h-4!" />}
+                  {!sending && <Send />}
                 </Button>
               </form>
             </>

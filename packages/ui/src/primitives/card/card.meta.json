@@ -1,0 +1,9 @@
+{
+  "title": "Carte",
+  "category": "layout",
+  "status": "beta",
+  "summary": "Surface qui regroupe un contenu lié.",
+  "a11y": "La carte n'est pas cliquable en entier si elle contient un lien.",
+  "related": ["surface"],
+  "aliases": []
+}

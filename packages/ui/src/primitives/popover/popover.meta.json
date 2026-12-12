@@ -1,0 +1,9 @@
+{
+  "title": "Popover",
+  "category": "overlays",
+  "status": "stable",
+  "summary": "Panneau flottant ancré à un déclencheur.",
+  "a11y": "Il se ferme avec Échap et rend le focus.",
+  "related": [],
+  "aliases": []
+}

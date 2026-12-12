@@ -8,7 +8,7 @@ import { Checkbox } from '@qoe/ui/checkbox';
 import { Icon } from '@qoe/ui/icons';
 import { IconButton } from '@qoe/ui/icon-button';
 import { StatusDot } from '@qoe/ui/status-dot';
-import { Tooltip } from '@qoe/ui/tooltip';
+import { Dropdown, type DropdownItem } from '@qoe/ui/dropdown';
 import { toast } from '@qoe/ui/toast';
 import { bulkUpdateArticlesAction } from '@qoe/sdk/actions/articles';
 import { t } from '@lingui/core/macro';
@@ -28,11 +28,6 @@ function formatScheduleDate(value: string | Date | null | undefined): string | n
     hour: '2-digit',
     minute: '2-digit',
   });
-}
-
-/** Ferme le menu `<details>` ouvert par le clic sur une action. */
-function closeMenu(event: React.MouseEvent<HTMLElement>) {
-  (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');
 }
 
 export function ArticleListRow({
@@ -98,10 +93,95 @@ export function ArticleListRow({
     );
   };
 
-  const menuItemClass =
-    'w-full justify-start gap-2 rounded-lg px-2.5 py-2 text-xs font-normal text-foreground';
-
   const diffLabel = t`Comparer les versions (Diff)` as string;
+
+  // Le menu d'actions est un vrai menu react-aria (`Dropdown`) : flèches,
+  // Échap, clic extérieur et retour du focus viennent du moteur, pas d'un
+  // `<details>` qui ne savait faire aucun des quatre (mesuré le 2026-12-08).
+  const menuItems: DropdownItem[] = [
+    ...((article.hasUnpublishedChanges || article.status === 'SUBMITTED') && onOpenDiff
+      ? [
+          {
+            id: 'diff',
+            label: diffLabel,
+            icon: <Icon name="git-compare" />,
+            iconClassName: 'text-highlight',
+            onAction: () => onOpenDiff(article),
+          },
+        ]
+      : []),
+    {
+      id: 'transfer',
+      label: t`Transférer de publication…`,
+      icon: <Icon name="arrow-left-right" />,
+      iconClassName: 'text-primary',
+      onAction: () => onOpenSettings(article.id),
+    },
+    ...(canEditPersonalProfile
+      ? [
+          {
+            id: 'personal',
+            label: showOnPersonal
+              ? t`Masquer du profil personnel`
+              : t`Afficher sur le profil personnel`,
+            icon: <Icon name="user" />,
+            iconClassName: 'text-primary',
+            onAction: () => void handleTogglePersonalProfile(),
+          },
+        ]
+      : []),
+    {
+      id: 'about',
+      label: about ? t`Retirer de la page À propos` : t`Définir comme page À propos`,
+      icon: <Icon name="book-open" />,
+      onAction: () => onToggleAbout(article.id),
+    },
+    ...(canReview && article.status === 'SUBMITTED'
+      ? [
+          {
+            id: 'approve',
+            label: t`Approuver et publier`,
+            icon: <Icon name="circle-check" />,
+            tone: 'success' as const,
+            onAction: () => onReview(article, true),
+          },
+          {
+            id: 'reject',
+            label: t`Rejeter`,
+            icon: <Icon name="circle-x" />,
+            tone: 'danger' as const,
+            onAction: () => onReview(article, false),
+          },
+        ]
+      : []),
+    ...((article.publisher?.type === 'MEDIA' || article.originPublisher) &&
+    !article.isAuthorSovereignCopy
+      ? [
+          {
+            id: 'version',
+            label: article.sovereignCopyId
+              ? t`Ouvrir ma version personnelle`
+              : t`Dupliquer dans mon espace personnel`,
+            icon: <Icon name="git-fork" />,
+            iconClassName: 'text-primary',
+            onAction: () => {
+              if (article.sovereignCopyId) {
+                window.location.href = `/articles/${article.sovereignCopyId}`;
+              } else {
+                setRecoverModalOpen(true);
+              }
+            },
+          },
+        ]
+      : []),
+    {
+      id: 'delete',
+      label: t`Supprimer`,
+      icon: <Icon name="trash" />,
+      tone: 'danger' as const,
+      onAction: () => onDelete(article),
+    },
+  ];
 
   return (
     <div
@@ -339,145 +419,17 @@ export function ArticleListRow({
         <Icon name="pen-line" />
       </IconButton>
 
-      <details className="relative">
-        <Tooltip content={t`Plus d'actions`}>
-          <summary
-            aria-label={t`Plus d'actions`}
-            className="list-none cursor-pointer rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <Icon name="more-horizontal" />
-          </summary>
-        </Tooltip>
-        <div className="absolute right-0 top-full z-overlay mt-1 w-52 rounded-panel border border-border/40 bg-card p-1 shadow-xl">
-          {(article.hasUnpublishedChanges || article.status === 'SUBMITTED') && onOpenDiff && (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={(event) => {
-                event.stopPropagation();
-                closeMenu(event);
-                onOpenDiff(article);
-              }}
-              className={menuItemClass}
-            >
-              <Icon name="git-compare" size="sm" className="text-highlight" />
-              {diffLabel}
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={(event) => {
-              event.stopPropagation();
-              closeMenu(event);
-              onOpenSettings(article.id);
-            }}
-            className={menuItemClass}
-          >
-            <Icon name="arrow-left-right" size="sm" className="text-primary" />
-            <span>{t`Transférer de publication…`}</span>
-          </Button>
-          {canEditPersonalProfile && (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={(event) => {
-                event.stopPropagation();
-                closeMenu(event);
-                void handleTogglePersonalProfile();
-              }}
-              className={menuItemClass}
-            >
-              <Icon name="user" size="sm" className="text-primary" />
-              <span>
-                {showOnPersonal
-                  ? t`Masquer du profil personnel`
-                  : t`Afficher sur le profil personnel`}
-              </span>
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={(event) => {
-              event.stopPropagation();
-              closeMenu(event);
-              onToggleAbout(article.id);
-            }}
-            className={menuItemClass}
-          >
-            <Icon name="book-open" size="sm" />
-            {about ? t`Retirer de la page À propos` : t`Définir comme page À propos`}
-          </Button>
-          {canReview && article.status === 'SUBMITTED' && (
-            <>
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  closeMenu(event);
-                  onReview(article, true);
-                }}
-                className={cn(menuItemClass, 'text-success-text hover:bg-success/10')}
-              >
-                <Icon name="circle-check" size="sm" />
-                {t`Approuver et publier`}
-              </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  closeMenu(event);
-                  onReview(article, false);
-                }}
-                className={cn(menuItemClass, 'text-destructive-text hover:bg-destructive/10')}
-              >
-                <Icon name="circle-x" size="sm" />
-                {t`Rejeter`}
-              </Button>
-            </>
-          )}
-          {(article.publisher?.type === 'MEDIA' || article.originPublisher) &&
-            !article.isAuthorSovereignCopy && (
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  closeMenu(event);
-                  if (article.sovereignCopyId) {
-                    window.location.href = `/articles/${article.sovereignCopyId}`;
-                  } else {
-                    setRecoverModalOpen(true);
-                  }
-                }}
-                className={menuItemClass}
-              >
-                <Icon name="git-fork" size="sm" className="text-primary" />
-                <span>
-                  {article.sovereignCopyId
-                    ? t`Ouvrir ma version personnelle`
-                    : t`Dupliquer dans mon espace personnel`}
-                </span>
-              </Button>
-            )}
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={(event) => {
-              event.stopPropagation();
-              closeMenu(event);
-              onDelete(article);
-            }}
-            className={cn(menuItemClass, 'text-destructive-text hover:bg-destructive/10')}
-          >
-            <Icon name="trash" size="sm" />
-            {t`Supprimer`}
-          </Button>
-        </div>
-      </details>
+      <Dropdown
+        label={<Icon name="more-horizontal" />}
+        ariaLabel={t`Plus d'actions`}
+        items={menuItems}
+        align="end"
+        variant="ghost"
+        size="xs"
+        chevron={false}
+        tooltip={t`Plus d'actions`}
+        className="size-7 justify-center p-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100 hover:opacity-100 focus:opacity-100"
+      />
 
       <RecoverArticleModal
         open={recoverModalOpen}

@@ -1,0 +1,9 @@
+{
+  "title": "Dialogue",
+  "category": "overlays",
+  "status": "stable",
+  "summary": "Fenêtre modale qui capte le focus.",
+  "a11y": "Échap ferme, le focus revient à l'origine.",
+  "related": ["confirm-dialog", "drawer"],
+  "aliases": ["modale"]
+}

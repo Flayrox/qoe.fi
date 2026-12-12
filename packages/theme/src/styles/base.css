@@ -20,7 +20,12 @@
     -moz-osx-font-smoothing: grayscale;
   }
   html {
-    scroll-behavior: smooth;
+    /* Pas de `scroll-behavior: smooth` global : un saut d'ancre ou un
+     * `scrollTo` devient une animation, qui reste bloquée quand l'onglet est
+     * en arrière-plan (fréquent : ouverture d'un lien profond, aperçu, test).
+     * Un défilement instantané marche partout ; l'arrondi n'était qu'un
+     * décor. */
+    scroll-behavior: auto;
     scrollbar-gutter: stable;
   }
 

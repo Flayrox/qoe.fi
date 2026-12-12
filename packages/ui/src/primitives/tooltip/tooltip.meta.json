@@ -1,0 +1,9 @@
+{
+  "title": "Infobulle",
+  "category": "overlays",
+  "status": "stable",
+  "summary": "Précision courte au survol ou au focus.",
+  "a11y": "Elle ne contient pas d'action et se ferme avec Échap.",
+  "related": [],
+  "aliases": ["infobulle"]
+}

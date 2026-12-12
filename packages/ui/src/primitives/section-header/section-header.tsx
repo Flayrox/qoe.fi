@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 // =====================================================================
 // 📐 SectionHeader — le titre d'une section, avec ce qu'il faut autour
@@ -18,9 +18,9 @@ import { cn } from '@qoe/utils';
 export type SectionHeaderLevel = 'h1' | 'h2' | 'h3';
 
 const TITLE_CLASSES: Record<SectionHeaderLevel, string> = {
-  h1: 'text-[22px] leading-tight font-semibold tracking-tight',
-  h2: 'text-[17px] leading-tight font-semibold tracking-tight',
-  h3: 'text-[14px] leading-snug font-semibold',
+  h1: 'text-xl leading-tight font-semibold tracking-tight',
+  h2: 'text-lg leading-tight font-semibold tracking-tight',
+  h3: 'type-size-lg leading-snug font-semibold',
 };
 
 export interface SectionHeaderProps {
@@ -66,13 +66,13 @@ export function SectionHeader({
           {icon && <span className="text-muted-foreground [&_svg]:size-4">{icon}</span>}
           <Heading className={cn('text-foreground', TITLE_CLASSES[level])}>{title}</Heading>
           {meta && (
-            <span className="ml-0.5 shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+            <span className="ml-0.5 shrink-0 font-mono type-size-xs tabular-nums text-muted-foreground">
               {meta}
             </span>
           )}
         </div>
         {description && (
-          <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 max-w-2xl type-size-sm leading-relaxed text-muted-foreground">
             {description}
           </p>
         )}

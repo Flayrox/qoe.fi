@@ -143,8 +143,9 @@ export function CoverUploader({
               onClick={() => inputRef.current?.click()}
               disabled={isUploading}
               className="rounded-xl border border-border/40 bg-background/90 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
+              iconSize="sm"
             >
-              <ImageIcon className="w-3.5! h-3.5! text-primary" />
+              <ImageIcon className="text-primary" />
               <span>{t`Changer l'image`}</span>
             </Button>
             {onSelectImage ? (
@@ -156,8 +157,9 @@ export function CoverUploader({
                 onClick={() => setShowLibrary(true)}
                 disabled={isUploading}
                 className="rounded-xl border border-border/40 bg-background/90 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
+                iconSize="sm"
               >
-                <Images className="h-3.5! w-3.5! text-primary" />
+                <Images className="text-primary" />
                 <span>{t`Médiathèque`}</span>
               </Button>
             ) : null}
@@ -169,8 +171,9 @@ export function CoverUploader({
               spacing="lg"
               onClick={onRemove}
               className="rounded-xl border border-destructive/30 bg-background/90 py-1.5 shadow-lg backdrop-blur-md justify-normal inline-block"
+              iconSize="sm"
             >
-              <Trash2 className="w-3.5! h-3.5!" />
+              <Trash2 />
               <span>{t`Supprimer`}</span>
             </Button>
           </div>
@@ -191,11 +194,12 @@ export function CoverUploader({
                   ? 'border-primary bg-primary/10 text-primary ring-2 ring-primary/30'
                   : 'border-border/60 bg-muted/10 text-muted-foreground hover:border-primary/50 hover:bg-muted/30 hover:text-foreground justify-normal inline-block'
               )}
+              iconSize="sm"
             >
               {isUploading ? (
-                <Loader2 className="w-3.5! h-3.5! shrink-0 animate-spin text-primary" />
+                <Loader2 className="shrink-0 animate-spin text-primary" />
               ) : (
-                <ImageIcon className="w-3.5! h-3.5! shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
+                <ImageIcon className="shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
               )}
               <span className="min-w-0">
                 {isDragOver
@@ -250,7 +254,7 @@ export function CoverUploader({
             <CheckboxInput
               checked={coverDecorative}
               onChange={(event) => onCoverDecorativeChange(event.target.checked)}
-              className="mt-0.5 size-3.5! rounded border-border accent-primary"
+              className="mt-0.5 size-3.5 rounded border-border accent-primary"
             />
             <span>
               {t`Image purement décorative`}

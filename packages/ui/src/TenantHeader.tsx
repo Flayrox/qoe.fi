@@ -52,10 +52,10 @@ export function TenantHeader({
   const isMagazine = layoutStyle === 'magazine';
 
   const headerClasses = isBrutalist
-    ? 'border-b-4 border-foreground py-6 md:py-8 bg-background relative z-50'
+    ? 'border-b-4 border-foreground py-6 md:py-8 bg-background relative z-sticky'
     : isMagazine && !isArticlePage
-      ? 'border-b py-6 md:py-8 bg-card shadow-sm relative z-50'
-      : 'border-b py-4 md:py-6 bg-card/80 backdrop-blur-md sticky top-0 z-50 transition-colors';
+      ? 'border-b py-6 md:py-8 bg-card shadow-sm relative z-sticky'
+      : 'border-b py-4 md:py-6 bg-card/80 backdrop-blur-md sticky top-0 z-sticky transition-colors';
 
   const supportLink = stripeAccountId ? `/support` : supportUrl || null;
 

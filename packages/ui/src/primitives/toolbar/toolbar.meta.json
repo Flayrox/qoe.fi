@@ -1,0 +1,9 @@
+{
+  "title": "Barre d'outils",
+  "category": "layout",
+  "status": "beta",
+  "summary": "Regroupe des actions autour d’un contenu.",
+  "a11y": "Les flèches parcourent les actions du groupe.",
+  "related": ["separator"],
+  "aliases": []
+}

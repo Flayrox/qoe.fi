@@ -11,7 +11,7 @@ import {
   type TabsProps as AriaTabsProps,
 } from 'react-aria-components';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { DISABLED, FOCUS_RING, ICON_SLOT, SIZE_CLASSES, type Size } from '../contract';
 
@@ -214,7 +214,7 @@ export function Tab({
       {count !== undefined && !isIconOnly && (
         <span
           className={cn(
-            'font-mono text-[10.5px] tabular-nums transition-colors',
+            'font-mono type-size-micro tabular-nums transition-colors',
             'text-muted-foreground/70 group-data-[selected]/tab:text-muted-foreground'
           )}
         >
@@ -229,7 +229,7 @@ export function Tab({
         <span
           data-visual-hint
           aria-hidden
-          className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 hidden group-hover/tab:flex group-focus-visible/tab:flex whitespace-nowrap rounded-control bg-foreground px-2 py-1 type-control-xs font-medium text-background shadow-md transition duration-150"
+          className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-modal hidden group-hover/tab:flex group-focus-visible/tab:flex whitespace-nowrap rounded-control bg-foreground px-2 py-1 type-control-xs font-medium text-background shadow-md transition duration-150"
         >
           {labelText}
         </span>

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { t } from '@lingui/core/macro';
 import { CornerDownRight } from 'lucide-react';
 import { SafeImage } from '../SafeImage';
@@ -183,7 +183,7 @@ export function QuotedThoughtCard({
         <div
           className={cn(
             'leading-relaxed text-foreground/90',
-            nested ? 'text-[11.5px]' : 'text-xs',
+            nested ? 'type-size-xs' : 'text-xs',
             depth === 0 ? 'line-clamp-3' : depth === 1 ? 'line-clamp-2' : 'line-clamp-1'
           )}
         >

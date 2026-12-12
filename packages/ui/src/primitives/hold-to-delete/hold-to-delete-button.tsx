@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { DISABLED, FOCUS_RING, ICON_SLOT } from '../contract';
 

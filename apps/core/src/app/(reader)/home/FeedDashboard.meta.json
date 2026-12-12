@@ -1,0 +1,5 @@
+{
+  "title": "Fil d'accueil",
+  "summary": "Flux principal : onglets, tranches de contenu et liste virtualisée.",
+  "aliases": ["fil", "feed", "flux"]
+}

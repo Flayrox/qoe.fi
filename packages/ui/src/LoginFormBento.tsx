@@ -8,7 +8,7 @@ import { t } from '@lingui/core/macro';
 // Sous-chemin constants : évite la validation d'env (Zod) déclenchée par le barrel.
 import { URLS } from '@qoe/config/constants';
 import { getLegalDocumentUrl } from '@qoe/config/legal';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { buildSignupConsent, type ConsentDocument } from '@qoe/utils/legal-consent';
 import { BentoPlateau, BentoItem } from './ui/BentoPlateau';
 import { Logo } from './Logo';

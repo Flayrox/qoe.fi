@@ -74,7 +74,7 @@ export function TimeseriesChart({ data, period }: TimeseriesChartProps) {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <BarChart2 className="h-4 w-4 text-primary stroke-[1.5]" />
-            <h3 className="text-[17px] font-semibold tracking-tight text-foreground">
+            <h3 className="text-lg font-semibold tracking-tight text-foreground">
               {t`Évolution du trafic`}
             </h3>
           </div>

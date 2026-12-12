@@ -1,0 +1,9 @@
+{
+  "title": "Squelette",
+  "category": "feedback",
+  "status": "stable",
+  "summary": "Forme d'attente à la place du contenu.",
+  "a11y": "Il est masqué aux lecteurs ; le chargement est annoncé ailleurs.",
+  "related": ["spinner"],
+  "aliases": []
+}

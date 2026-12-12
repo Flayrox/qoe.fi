@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Repeat, Quote } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { t } from '@lingui/core/macro';
 import { Button } from '../primitives/button/button';

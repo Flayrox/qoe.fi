@@ -183,7 +183,7 @@ export function HeroBlock({
                 as="h1"
                 className={`text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight max-w-4xl transition-colors ${
                   style === 'cinematic-banner' && effectiveHeaderImageUrl
-                    ? 'text-white'
+                    ? 'text-on-media'
                     : 'text-foreground'
                 }`}
               />
@@ -209,7 +209,7 @@ export function HeroBlock({
                   as="p"
                   className={`mt-4 sm:mt-6 text-base sm:text-lg md:text-xl max-w-2xl font-normal leading-relaxed ${
                     style === 'cinematic-banner' && effectiveHeaderImageUrl
-                      ? 'text-white/80'
+                      ? 'text-on-media/80'
                       : 'text-muted-foreground'
                   }`}
                 />

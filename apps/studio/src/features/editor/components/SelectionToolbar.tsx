@@ -38,7 +38,7 @@ function BubbleButton({ active, onClick, label, children }: BubbleButtonProps) {
   return (
     <Tooltip content={label}>
       <Button
-        size="auto"
+        size="sm"
         variant="ghost"
         shape="icon"
         onClick={onClick}
@@ -46,8 +46,7 @@ function BubbleButton({ active, onClick, label, children }: BubbleButtonProps) {
         aria-label={label}
         aria-pressed={active ?? undefined}
         className={cn(
-          'px-0 gap-1.5',
-          'h-7 w-7 flex items-center justify-center rounded-md transition-colors cursor-pointer ',
+          'rounded-md transition-colors cursor-pointer ',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
           active
             ? 'bg-foreground text-background'

@@ -95,14 +95,15 @@ export function ComposerModal({
             </span>
 
             <Button
-              size="auto"
+              size="sm"
               variant="ghost"
               shape="icon"
               onClick={requestClose}
-              className="gap-1.5 rounded-xl p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground justify-normal inline-block"
+              className="rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
               aria-label={t`Fermer`}
+              iconSize="md"
             >
-              <X className="w-4! h-4!" />
+              <X />
             </Button>
           </div>
 

@@ -39,6 +39,16 @@ describe('readOr', () => {
     );
   });
 
+  it('traite un TimeoutError de fetch comme une lecture illisible', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(
+      readOr('les documents juridiques', async () => {
+        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      })
+    ).resolves.toEqual({ ok: false });
+  });
+
   it('laisse remonter un refus d’autorisation : un 403 n’est pas une panne', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const forbidden = Object.assign(new Error('forbidden'), { status: 403 });

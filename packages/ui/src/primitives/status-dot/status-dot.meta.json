@@ -1,0 +1,9 @@
+{
+  "title": "Pastille d'état",
+  "category": "feedback",
+  "status": "stable",
+  "summary": "Point coloré qui signale un état.",
+  "a11y": "L'état est écrit à côté, jamais la couleur seule.",
+  "related": ["badge"],
+  "aliases": []
+}

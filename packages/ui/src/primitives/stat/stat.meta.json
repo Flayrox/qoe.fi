@@ -1,0 +1,9 @@
+{
+  "title": "Statistique",
+  "category": "data",
+  "status": "stable",
+  "summary": "Valeur chiffrée avec libellé et variation.",
+  "a11y": "La variation est écrite, pas seulement fléchée.",
+  "related": [],
+  "aliases": []
+}

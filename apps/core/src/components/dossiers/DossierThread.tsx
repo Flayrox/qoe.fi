@@ -71,7 +71,6 @@ export function DossierThread({
             size="auto"
             spacing="md"
             variant="solid"
-            shape="icon"
             aria-label={t`Envoyer`}
             loading={sending}
             disabled={body.trim().length < 1}
@@ -81,8 +80,9 @@ export function DossierThread({
               })
             }
             className="rounded-xl bg-foreground py-2 text-xs font-bold text-background leading-[16px] justify-normal inline-block"
+            iconSize="xs"
           >
-            <Send className="w-3! h-3!" />
+            <Send />
           </Button>
         </div>
       ) : (

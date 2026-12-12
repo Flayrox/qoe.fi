@@ -185,7 +185,7 @@ describe('ArticleCard — mutations optimistes avec withShadowMutation', () => {
     expect(coverEl?.className).toContain('h-[152px]');
 
     const heading = container.querySelector('h2');
-    expect(heading?.className).toContain('text-[17px]');
+    expect(heading?.className).toContain('text-lg');
 
     expect(queryByText('Contenu du test')).toBeNull();
 

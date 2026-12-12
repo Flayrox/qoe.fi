@@ -2,7 +2,7 @@
 
 import { useUnreadNotificationCountQuery } from '@qoe/sdk';
 import { useRealtimeNotificationSync } from './useRealtimeNotificationSync';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 /**
  * 🔴 Pastille de notifications non lues (sidebar / cloche).

@@ -1,4 +1,4 @@
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import type { Tone } from '../contract';
 
@@ -60,7 +60,7 @@ export function Progress({
         <div className="flex items-baseline justify-between gap-3">
           {label && <span className="type-control-xs text-muted-foreground">{label}</span>}
           {showValue && !indeterminate && (
-            <span className="font-mono text-[10.5px] tabular-nums text-muted-foreground">
+            <span className="font-mono type-size-micro tabular-nums text-muted-foreground">
               {percent} %
             </span>
           )}

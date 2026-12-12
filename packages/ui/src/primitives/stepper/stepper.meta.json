@@ -1,0 +1,9 @@
+{
+  "title": "Étapes",
+  "category": "navigation",
+  "status": "beta",
+  "summary": "Progression dans un parcours en étapes.",
+  "a11y": "L'étape courante est annoncée.",
+  "related": [],
+  "aliases": []
+}

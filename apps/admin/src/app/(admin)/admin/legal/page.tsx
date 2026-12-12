@@ -6,16 +6,21 @@ import {
 } from '@/lib/admin-data';
 import { LegalCMS } from './LegalCMS';
 import { getAdminIdentity, requireCapability } from '@/lib/admin-identity';
+import { readData, readOr } from '@/lib/read-result';
+import { UnavailableNotice } from '@/components/shell/UnavailableNotice';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLegalPage() {
   requireCapability(await getAdminIdentity(), 'admin.legal.read');
+  // Une lecture en panne (délai Go, réseau) ne doit pas sortir en 500 : elle
+  // se déclare « illisible » et l'écran le dit, sans confondre avec « vide ».
   const [documents, acceptances, stats] = await Promise.all([
-    getAdminLegalDocuments(),
-    getAdminLegalAcceptances(undefined, 100),
-    getAdminLegalStats(),
+    readOr('les documents juridiques', getAdminLegalDocuments),
+    readOr('les acceptations juridiques', () => getAdminLegalAcceptances(undefined, 100)),
+    readOr('les statistiques juridiques', getAdminLegalStats),
   ]);
+  const readable = documents.ok && acceptances.ok && stats.ok;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
@@ -35,7 +40,13 @@ export default async function AdminLegalPage() {
         </p>
       </div>
 
-      <LegalCMS documents={documents} acceptances={acceptances} stats={stats} />
+      {readable ? null : <UnavailableNotice what="Le contenu juridique" />}
+
+      <LegalCMS
+        documents={readData(documents, [])}
+        acceptances={readData(acceptances, [])}
+        stats={readData(stats, [])}
+      />
     </div>
   );
 }

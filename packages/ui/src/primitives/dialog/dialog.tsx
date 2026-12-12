@@ -25,7 +25,7 @@ import {
   type ButtonProps as AriaButtonProps,
 } from 'react-aria-components';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Button, buttonClasses } from '../button/button';
 import { type Size, type Tone, type Variant } from '../contract';
@@ -209,7 +209,7 @@ export function DialogContent({
       onOpenChange={onOpenChange}
       isDismissable={resolvedDismissable}
       className={cn(
-        'fixed inset-0 z-50 flex items-center justify-center p-4',
+        'fixed inset-0 z-modal flex items-center justify-center p-4',
         'bg-foreground/25 backdrop-blur-xs transition duration-200 ease-out starting:opacity-0',
         overlayClassName
       )}

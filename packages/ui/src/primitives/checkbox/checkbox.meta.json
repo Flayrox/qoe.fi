@@ -1,0 +1,9 @@
+{
+  "title": "Case à cocher",
+  "category": "selection",
+  "status": "stable",
+  "summary": "Choix multiple, ou consentement unique.",
+  "a11y": "L'état indéterminé est annoncé.",
+  "related": ["radio-group"],
+  "aliases": ["case"]
+}

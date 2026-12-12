@@ -15,7 +15,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Mail, Check, Loader2 } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { routes } from '@qoe/config/routes';
 import { UserIdentity } from '../../ui/UserIdentity';
 import { SafeAvatar } from '../../SafeAvatar';
@@ -109,7 +109,7 @@ export function PersonCard({
             interactive={username ? 'link' : 'none'}
             href={username ? authorProfileHref : undefined}
             fallbackName={name}
-            nameClassName="text-sm sm:text-[15px] tracking-tight"
+            nameClassName="text-sm sm:text-base tracking-tight"
           />
 
           {role && (

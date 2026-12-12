@@ -164,6 +164,15 @@ describe('go-client — configuration lue à l’appel', () => {
     delete process.env.QOE_API_URL;
     await expect(goFetch('/v1/me')).rejects.toThrow('QOE_API_URL non configuré');
   });
+
+  it('convertit un timeout fetch en erreur ordinaire et lisible', async () => {
+    process.env.QOE_API_URL = 'http://localhost:8090';
+    mockFetch.mockRejectedValueOnce(
+      new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+    );
+
+    await expect(goFetch('/v1/me')).rejects.toThrow(/délai dépassé \(\d+ ms\) sur \/v1\/me/);
+  });
 });
 
 describe('isUnauthorizedError — pas de faux positif numérique', () => {

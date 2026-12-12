@@ -16,16 +16,19 @@
     "localPrimitives": 0,
     "importantOverrideFiles": 9,
     "copiedControlSpacing": 0,
-    "autoWithoutSpacing": 166,
-    "importantUtilities": 822,
-    "arbitraryTextSizes": 251,
-    "paletteClasses": 70,
-    "hardcodedZIndex": 63,
-    "clickableDivs": 11,
+    "autoWithoutSpacing": 0,
+    "spacingFlush": 35,
+    "spacingInset": 3,
+    "spacingFree": 21,
+    "importantUtilities": 529,
+    "arbitraryTextSizes": 133,
+    "paletteClasses": 2,
+    "hardcodedZIndex": 20,
+    "clickableDivs": 6,
     "manualScrollLock": 0,
-    "unusedPrimitives": 0,
+    "unusedPrimitives": 9,
     "baseUiImports": 0,
     "herouiImportsOutsideUi": 0
   },
-  "updatedAt": "2026-12-07T13:52:02.787Z"
+  "updatedAt": "2026-12-10T17:34:13.843Z"
 }

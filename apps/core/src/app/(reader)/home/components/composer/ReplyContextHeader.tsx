@@ -37,10 +37,11 @@ export function ReplyContextHeader({ replyToThought, onCancel }: ReplyContextHea
             </div>
             <Tooltip content={t`Annuler la réponse`}>
               <Button
-                size="auto"
+                size="xs"
                 variant="ghost"
+                shape="icon"
                 onClick={onCancel}
-                className="gap-1.5 p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                className="rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 aria-label={t`Annuler la réponse`}
               >
                 <X className="w-3.5 h-3.5" />

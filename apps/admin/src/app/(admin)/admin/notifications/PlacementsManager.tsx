@@ -170,9 +170,11 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
           tone="brand"
           size="auto"
           onClick={() => setIsCreating((v) => !v)}
-          className="items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-xs leading-[16px] justify-normal"
+          spacing="lg"
+          className="items-center rounded-xl py-2 text-xs font-bold shadow-xs leading-[16px] justify-normal"
+          iconSize="sm"
         >
-          <Plus className="w-3.5! h-3.5!" />
+          <Plus />
           {isCreating ? 'Fermer le formulaire' : 'Nouveau placement'}
         </Button>
       </div>
@@ -373,7 +375,8 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
               size="auto"
               onClick={handleCreate}
               loading={isPending}
-              className="gap-1.5 rounded-xl px-5 py-2 text-xs font-bold shadow-md leading-[16px] justify-normal inline-block"
+              spacing="lg"
+              className="rounded-xl py-2 text-xs font-bold shadow-md leading-[16px] justify-normal inline-block"
             >
               {isPending ? 'Déploiement...' : 'Déployer sur la plateforme'}
             </Button>
@@ -437,28 +440,30 @@ export function PlacementsManager({ initialPlacements }: PlacementsManagerProps)
                         ? 'bg-success/10 text-success-text border border-success/30 hover:bg-success/20'
                         : 'bg-muted text-muted-foreground hover:bg-muted/80'
                     } leading-[16px] justify-normal`}
+                    iconSize="xs"
                   >
                     {p.isActive ? (
                       <>
-                        <Eye className="w-3! h-3!" /> Actif
+                        <Eye /> Actif
                       </>
                     ) : (
                       <>
-                        <EyeOff className="w-3! h-3!" /> En pause
+                        <EyeOff /> En pause
                       </>
                     )}
                   </Button>
 
                   <Button
-                    size="auto"
+                    size="sm"
                     variant="ghost"
                     shape="icon"
                     onClick={() => handleDelete(p.id!)}
                     disabled={isPending}
-                    className="gap-1.5 rounded-lg p-1.5 text-muted-foreground/60 hover:bg-destructive/10 hover:text-destructive-text justify-normal inline-block"
+                    className="rounded-lg text-muted-foreground/60 hover:bg-destructive/10 hover:text-destructive-text"
                     aria-label="Supprimer"
+                    iconSize="md"
                   >
-                    <Trash2 className="w-4! h-4!" />
+                    <Trash2 />
                   </Button>
                 </div>
               </div>

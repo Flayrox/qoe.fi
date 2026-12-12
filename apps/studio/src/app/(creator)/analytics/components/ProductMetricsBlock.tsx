@@ -284,7 +284,7 @@ export function ProductMetricsBlock({ metrics, onSelectArticle }: ProductMetrics
                 <Trophy className="h-4 w-4 stroke-[1.5]" />
               </div>
               <div>
-                <h3 className="text-[17px] font-semibold tracking-tight text-foreground">
+                <h3 className="text-lg font-semibold tracking-tight text-foreground">
                   {t`Articles les plus engageants`}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">

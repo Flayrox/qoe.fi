@@ -105,7 +105,7 @@ export function AnalyticsNotice({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 left-1/2 z-[65] -translate-x-1/2 rounded-xl border border-border bg-card/95 px-4 py-2.5 text-xs font-medium shadow-lg backdrop-blur-md"
+          className="fixed bottom-4 left-1/2 z-consent -translate-x-1/2 rounded-xl border border-border bg-card/95 px-4 py-2.5 text-xs font-medium shadow-lg backdrop-blur-md"
         >
           <span className="inline-flex items-center gap-2">
             <Check className="h-3.5 w-3.5 text-success-text" />
@@ -118,7 +118,7 @@ export function AnalyticsNotice({
         <div
           role="region"
           aria-label={l(copy.title)}
-          className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-2xl rounded-2xl border border-border bg-card/95 p-4 shadow-[0_8px_30px_rgba(0,0,0,0.10)] backdrop-blur-md sm:inset-x-auto sm:left-4 sm:bottom-4"
+          className="fixed inset-x-3 bottom-3 z-toast mx-auto max-w-2xl rounded-2xl border border-border bg-card/95 p-4 shadow-[0_8px_30px_rgba(0,0,0,0.10)] backdrop-blur-md sm:inset-x-auto sm:left-4 sm:bottom-4"
         >
           <div className="flex items-start gap-3">
             <span className="mt-0.5 rounded-lg bg-primary/10 p-2 text-primary">

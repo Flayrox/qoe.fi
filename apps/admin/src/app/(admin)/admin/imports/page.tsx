@@ -25,7 +25,7 @@ export default async function AdminImportsPage() {
     <div className="w-full max-w-5xl mx-auto space-y-10">
       <div>
         <div className="flex items-center gap-3">
-          <h1 className="text-[17px] font-semibold tracking-tight text-foreground">
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">
             Imports d'abonnés
           </h1>
           {batches.length > 0 && (

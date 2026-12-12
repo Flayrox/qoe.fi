@@ -1,5 +1,5 @@
 import type { ElementType, ReactNode } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Icon } from '../../icons';
 
@@ -63,7 +63,7 @@ export function Breadcrumbs({
                 <Link
                   href={item.href}
                   className={cn(
-                    'inline-flex min-w-0 items-center gap-1 rounded-tag px-1 py-0.5 text-[12px] text-muted-foreground',
+                    'inline-flex min-w-0 items-center gap-1 rounded-tag px-1 py-0.5 type-size-sm text-muted-foreground',
                     'transition-colors hover:bg-muted/60 hover:text-foreground',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
                     truncate && 'truncate'
@@ -76,7 +76,7 @@ export function Breadcrumbs({
                 <span
                   aria-current={isLast ? 'page' : undefined}
                   className={cn(
-                    'inline-flex min-w-0 items-center gap-1 px-1 py-0.5 text-[12px]',
+                    'inline-flex min-w-0 items-center gap-1 px-1 py-0.5 type-size-sm',
                     isLast ? 'font-medium text-foreground' : 'text-muted-foreground',
                     truncate && 'truncate'
                   )}

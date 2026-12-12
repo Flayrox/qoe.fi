@@ -96,40 +96,14 @@ else
   warn "API Go de dev : reconstruction/recharge incomplète — voir la sortie ci-dessus"
 fi
 
-# ── 4c. Caddy (reverse-proxy sans port : http://qoe.test, http://start.qoe.test…) ─
-if command -v caddy >/dev/null 2>&1; then
-  echo "→ Caddy…"
-  if pgrep -x caddy >/dev/null 2>&1; then
-    caddy reload --config Caddyfile.dev 2>/dev/null && ok "Caddy rechargé (http://qoe.test, http://start.qoe.test…)" || warn "Caddy reload a échoué — relance manuelle : caddy run --config Caddyfile.dev"
-  else
-    # :80 nécessite sudo sur macOS — on tente sans, sinon on prévient
-    if caddy run --config Caddyfile.dev --adapter caddyfile >/tmp/caddy-qoefi.log 2>&1 & then
-      sleep 1
-      if pgrep -x caddy >/dev/null 2>&1; then
-        ok "Caddy prêt (http://qoe.test, http://start.qoe.test, http://*.qoe.test → 1540x)"
-      else
-        warn "Caddy n'a pas démarré (port 80 protégé ?) — lance : sudo caddy run --config Caddyfile.dev"
-        cat /tmp/caddy-qoefi.log 2>/dev/null | tail -5 | sed 's/^/   /'
-      fi
-    else
-      warn "Caddy KO — installe : brew install caddy — puis relance pnpm dev:qoefi"
-    fi
-  fi
-else
-  warn "Caddy non installé — http://lvh.me:1540x reste dispo, mais http://qoe.test nécessite : brew install caddy"
-fi
-
-# ── 4d. DNS de dev (joker *.qoe.test → 127.0.0.1) ─────────────────────────────
-# /etc/hosts n'a pas de joker : sans ce résolveur, un sous-domaine de tenant
-# arbitraire (`jean.qoe.test`) ne résout pas, alors que Caddy le sert. Le
-# script est idempotent (un résolveur déjà actif est détecté par une vraie
-# requête) et nomme la panne au lieu de l'avaler.
-echo "→ DNS de dev…"
+# ── 4c. Proxy local : Caddy (:80) + résolveur *.qoe.test (chemin unique) ─────
+# Un seul script porte la promesse « http://<tenant>.qoe.test répond »
+# (scripts/dev-proxy.sh, partagé avec `pnpm dev` et dev:vps) : Caddy y est
+# non bloquant, le résolveur y est systématique. Son code de sortie ne dit
+# qu'une chose : le DNS de dev est KO.
+echo "→ Proxy local (Caddy :80) + DNS de dev…"
 dns_status=0
-if bash scripts/dev-dns-up.sh; then
-  ok "DNS de dev prêt (*.qoe.test → 127.0.0.1)"
-else
-  warn "DNS de dev KO — les tenants arbitraires sur qoe.test ne résoudront pas (voir ci-dessus)"
+if ! bash scripts/dev-proxy.sh; then
   dns_status=1
 fi
 
@@ -140,7 +114,7 @@ if [ "${QOE_SKIP_APPS:-0}" = 1 ]; then
 fi
 
 echo "${C_BOLD}→ Lancement des apps (Ctrl+C pour tout couper)…${C_RESET}"
-echo "   http://qoe.test (ou http://lvh.me) → core:15402 | http://start.qoe.test → hi:15401 | http://studio.qoe.test → studio:15404"
+echo "   http://qoe.test (ou http://lvh.me) → core:15402 | http://hi.qoe.test → hi:15401 | http://studio.qoe.test → studio:15404"
 if node scripts/copy-env.js && pnpm intl:compile && pnpm exec turbo run dev --parallel; then
   apps_status=0
 else

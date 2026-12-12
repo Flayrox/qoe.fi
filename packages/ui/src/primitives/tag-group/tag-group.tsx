@@ -13,7 +13,7 @@ import {
   type TagGroupProps as AriaTagGroupProps,
 } from 'react-aria-components';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { DISABLED, FOCUS_RING, ICON_SLOT } from '../contract';
 
@@ -160,7 +160,7 @@ export function Tag({
         <>
           <span>{children}</span>
           {count !== undefined && (
-            <span className="font-mono text-[10.5px] tabular-nums opacity-70">{count}</span>
+            <span className="font-mono type-size-micro tabular-nums opacity-70">{count}</span>
           )}
           {allowsRemoving ? (
             <AriaButton

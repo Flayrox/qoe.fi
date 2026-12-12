@@ -1,0 +1,9 @@
+{
+  "title": "État vide",
+  "category": "feedback",
+  "status": "stable",
+  "summary": "Explique l'absence de contenu et propose une suite.",
+  "a11y": "Le message dit ce qui manque, pas seulement qu'il n'y a rien.",
+  "related": [],
+  "aliases": []
+}

@@ -140,6 +140,7 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
                   variant="ghost"
                   size="auto"
                   spacing="md"
+                  iconSize="xs"
                   onClick={() => setSelectedId(article.id)}
                   className={`flex w-full justify-between rounded-xl py-2 text-left transition-colors ${
                     active
@@ -149,7 +150,7 @@ export function CommunityClient({ articles }: { articles: CommunityArticle[] }) 
                 >
                   <span className="line-clamp-2">{article.title}</span>
                   <span className="inline-flex shrink-0 items-center gap-1 type-size-micro tabular-nums">
-                    <MessageSquare className="h-3! w-3!" />
+                    <MessageSquare />
                     {count}
                   </span>
                 </Button>

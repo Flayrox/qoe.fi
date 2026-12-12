@@ -44,7 +44,7 @@ export function MetricChips({
           </>
         );
         const classes = cn(
-          'inline-flex h-6 max-w-[240px] items-center gap-1.5 rounded border bg-background px-1.5 text-[11px]',
+          'inline-flex h-6 max-w-[240px] items-center gap-1.5 rounded border bg-background px-1.5 type-size-xs',
           TONE[item.tone ?? 'default'],
           item.href && 'hover:border-foreground/30 hover:text-foreground'
         );

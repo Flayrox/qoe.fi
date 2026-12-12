@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { Pressable } from '../primitives/pressable/pressable';
 import { CertifiedBadge } from './CertifiedBadge';
 import { SafeAvatar, type AvatarShape } from '../SafeAvatar';

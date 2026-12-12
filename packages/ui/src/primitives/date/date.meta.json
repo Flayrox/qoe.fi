@@ -1,0 +1,9 @@
+{
+  "title": "Date et heure",
+  "category": "inputs",
+  "status": "stable",
+  "summary": "Champs et calendriers pour une date, une heure ou une plage.",
+  "a11y": "Le calendrier se parcourt au clavier.",
+  "related": [],
+  "aliases": []
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Touche",
+  "category": "data",
+  "status": "stable",
+  "summary": "Touche du clavier affichée dans une aide.",
+  "a11y": "La touche est lue comme du texte.",
+  "related": [],
+  "aliases": []
+}

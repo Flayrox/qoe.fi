@@ -11,7 +11,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Info, AlertTriangle, AlertCircle, X, ArrowRight } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { IconButton } from '../primitives/icon-button/icon-button';
 import { Button } from '../primitives/button/button';
 
@@ -53,7 +53,7 @@ const TYPE_CONFIG: Record<
     badgeLabel: 'Nouveau',
     badgeClass: 'bg-[#2E1065] text-[#C4B5FD] border border-[#5B21B6]/50',
     btnClass:
-      'bg-[#2C1F52] hover:bg-[#3D2B70] text-white border border-[#4C368A] hover:border-[#6D4CBF]',
+      'bg-[#2C1F52] hover:bg-[#3D2B70] text-on-media border border-[#4C368A] hover:border-[#6D4CBF]',
   },
   info: {
     bgClass: 'bg-[#0B132B]',
@@ -65,7 +65,7 @@ const TYPE_CONFIG: Record<
     badgeLabel: 'Info',
     badgeClass: 'bg-[#0369A1]/30 text-[#7DD3FC] border border-[#0284C7]/40',
     btnClass:
-      'bg-[#1E293B] hover:bg-[#334155] text-white border border-[#475569] hover:border-[#64748B]',
+      'bg-[#1E293B] hover:bg-[#334155] text-on-media border border-[#475569] hover:border-[#64748B]',
   },
   warning: {
     bgClass: 'bg-[#201505]',
@@ -77,7 +77,7 @@ const TYPE_CONFIG: Record<
     badgeLabel: 'Alerte',
     badgeClass: 'bg-[#78350F]/40 text-[#FDE68A] border border-[#B45309]/50',
     btnClass:
-      'bg-[#451A03] hover:bg-[#78350F] text-white border border-[#92400E] hover:border-[#B45309]',
+      'bg-[#451A03] hover:bg-[#78350F] text-on-media border border-[#92400E] hover:border-[#B45309]',
   },
   critical: {
     bgClass: 'bg-[#240A0A]',
@@ -89,7 +89,7 @@ const TYPE_CONFIG: Record<
     badgeLabel: 'Urgent',
     badgeClass: 'bg-[#7F1D1D]/40 text-[#FECACA] border border-[#991B1B]/50',
     btnClass:
-      'bg-[#450A0A] hover:bg-[#7F1D1D] text-white border border-[#991B1B] hover:border-[#DC2626]',
+      'bg-[#450A0A] hover:bg-[#7F1D1D] text-on-media border border-[#991B1B] hover:border-[#DC2626]',
   },
 };
 

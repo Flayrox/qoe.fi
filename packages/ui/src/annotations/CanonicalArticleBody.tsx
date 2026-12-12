@@ -7,7 +7,7 @@
 // =====================================================================
 
 import React, { Fragment, ReactNode, useEffect, useRef } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import {
   AnnotationFilterMode,
   AnnotationItem,

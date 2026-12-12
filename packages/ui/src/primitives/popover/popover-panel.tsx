@@ -2,7 +2,7 @@
 
 import { useRef, type ReactNode } from 'react';
 import { Dialog as AriaDialog, Popover as AriaPopover } from 'react-aria-components';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 export interface PopoverPanelProps {
   /** Panneau ouvert. La fermeture remonte par `onClose` (Échap, clic extérieur). */
@@ -73,7 +73,7 @@ export function PopoverPanel({
         placement="bottom start"
         offset={8}
         className={cn(
-          'z-50 w-[380px] max-w-[calc(100vw-2rem)] rounded-2xl border border-border/80',
+          'z-modal w-[380px] max-w-[calc(100vw-2rem)] rounded-2xl border border-border/80',
           'bg-card/95 p-4 font-sans shadow-[0_20px_50px_rgba(0,0,0,0.18)] backdrop-blur-xl',
           'outline-hidden',
           className

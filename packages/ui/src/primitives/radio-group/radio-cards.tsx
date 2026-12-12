@@ -11,7 +11,7 @@ import {
   type RadioGroupRenderProps,
 } from 'react-aria-components';
 import { Check } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 // =====================================================================
 // 📻 RadioGroup & RadioCard — Sélection exclusive accessible
@@ -154,7 +154,7 @@ export function RadioCard({
               <div className="flex items-center justify-between gap-1.5">
                 <span
                   className={cn(
-                    'text-[13px]',
+                    'type-size-md',
                     isSelected ? 'font-semibold text-foreground' : 'font-medium text-foreground'
                   )}
                 >
@@ -165,7 +165,7 @@ export function RadioCard({
                 )}
               </div>
               {description && (
-                <span className="text-[11.5px] leading-relaxed text-muted-foreground">
+                <span className="type-size-xs leading-relaxed text-muted-foreground">
                   {description}
                 </span>
               )}
@@ -218,7 +218,7 @@ export function Radio({ description, className, children, ...props }: RadioProps
                 </span>
               )}
               {description && (
-                <span className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
+                <span className="type-size-xs text-muted-foreground leading-relaxed mt-0.5">
                   {description}
                 </span>
               )}

@@ -21,6 +21,11 @@ import { expect, test, type Page } from '@playwright/test';
  */
 async function prepare(page: Page) {
   await page.goto('/dev/ui-lab', { waitUntil: 'networkidle' });
+  // 🚨 N'importe quel serveur sur le port répond 200 : sans ce garde, une
+  //    sonde étrangère passait le readiness de Playwright et les 27 cas
+  //    expiraient à 15 s chacun au lieu de dire ce qui clochait (mesuré le
+  //    2026-12-08). Le titre est le contrat de la page, pas un détail de rendu.
+  await expect(page).toHaveTitle(/UI Lab/);
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({
     content: `

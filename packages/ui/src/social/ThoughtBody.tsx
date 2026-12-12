@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { TextParser } from '../ui/TextParser';
 import { SafeImage } from '../SafeImage';
 import { Button } from '../primitives/button/button';
+import { t } from '@lingui/core/macro';
 
 export interface ThoughtBodyProps {
   content?: string | null;
@@ -158,15 +159,21 @@ function ImageGrid({
         {items.map((item, idx) => (
           <div
             key={item.url + idx}
-            onClick={(e) => {
-              if (onOpenMedia) {
-                e.preventDefault();
-                e.stopPropagation();
-                onOpenMedia(item.url);
-              }
-            }}
             className="relative overflow-hidden bg-card border border-border/40 shadow-2xs rounded-xl group/img aspect-video"
           >
+            {onOpenMedia && (
+              <Button
+                type="button"
+                variant="link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onOpenMedia(item.url);
+                }}
+                className="absolute inset-0 z-raised rounded-xl p-0"
+                aria-label={item.altText || t`Ouvrir l'image`}
+              />
+            )}
             <SafeImage
               src={item.url}
               alt={item.altText || ''}

@@ -1,0 +1,9 @@
+{
+  "title": "Erreur de champ",
+  "category": "inputs",
+  "status": "stable",
+  "summary": "Message d’erreur rattaché au contrôle qui le porte.",
+  "a11y": "Le message est relié au contrôle par aria-describedby.",
+  "related": ["input"],
+  "aliases": []
+}

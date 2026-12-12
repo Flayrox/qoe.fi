@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@qoe/ui/button';
+import { Dropdown } from '@qoe/ui/dropdown';
 import {
   Drawer,
   DrawerBody,
@@ -424,49 +425,33 @@ export function WorkTable({
             >
               Libérer
             </Button>
-            <details className="relative">
-              <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
-                Priorité ▾
-              </summary>
-              <div className="absolute left-0 z-drawer mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 type-size-xs shadow-lg">
-                {PRIORITY_RANK.map((p) => (
-                  <Button
-                    key={p}
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    onClick={() => bulkPriority(rows, p)}
-                    className="h-6 justify-start px-2 font-normal text-foreground"
-                  >
-                    {PRIORITY_LABELS[p]}
-                  </Button>
-                ))}
-              </div>
-            </details>
-            <details className="relative">
-              <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
-                Échéance ▾
-              </summary>
-              <div className="absolute left-0 z-drawer mt-1 flex flex-col gap-0.5 rounded-md border border-border bg-popover p-1 type-size-xs shadow-lg">
-                {[
-                  { label: '+24 heures', hours: 24 },
-                  { label: '+48 heures', hours: 48 },
-                  { label: '+7 jours', hours: 168 },
-                  { label: 'Effacer', hours: null },
-                ].map((item) => (
-                  <Button
-                    key={item.label}
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    onClick={() => bulkDueAt(rows, item.hours)}
-                    className="h-6 justify-start px-2 font-normal text-foreground"
-                  >
-                    {item.label}
-                  </Button>
-                ))}
-              </div>
-            </details>
+            <Dropdown
+              label="Priorité"
+              ariaLabel="Priorité"
+              size="xs"
+              variant="ghost"
+              align="start"
+              className="h-6 px-1.5 type-size-xs text-muted-foreground"
+              items={PRIORITY_RANK.map((p) => ({
+                id: p,
+                label: PRIORITY_LABELS[p],
+                onAction: () => bulkPriority(rows, p),
+              }))}
+            />
+            <Dropdown
+              label="Échéance"
+              ariaLabel="Échéance"
+              size="xs"
+              variant="ghost"
+              align="start"
+              className="h-6 px-1.5 type-size-xs text-muted-foreground"
+              items={[
+                { id: '24h', label: '+24 heures', onAction: () => bulkDueAt(rows, 24) },
+                { id: '48h', label: '+48 heures', onAction: () => bulkDueAt(rows, 48) },
+                { id: '7d', label: '+7 jours', onAction: () => bulkDueAt(rows, 168) },
+                { id: 'clear', label: 'Effacer', onAction: () => bulkDueAt(rows, null) },
+              ]}
+            />
           </>
         )}
         rowMenu={(row) => [

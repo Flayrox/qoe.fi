@@ -17,7 +17,7 @@ import {
   type ButtonProps as AriaButtonProps,
 } from 'react-aria-components';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { ChevronRightIcon, CheckIcon } from 'lucide-react';
 
 export interface DropdownMenuProps {
@@ -115,7 +115,7 @@ export function DropdownMenuContent({
       offset={sideOffset}
       crossOffset={alignOffset}
       className={cn(
-        'z-50 min-w-44 rounded-panel border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-hidden',
+        'z-modal min-w-44 rounded-panel border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-hidden',
         'transition duration-150 ease-out starting:scale-95 starting:opacity-0',
         className
       )}

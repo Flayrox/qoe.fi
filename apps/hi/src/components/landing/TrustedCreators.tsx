@@ -66,7 +66,7 @@ export const TrustedCreators = ({ config }: TrustedCreatorsProps) => {
         {/* Media Logos Marquee/List */}
         <div className="space-y-8">
           <div className="text-center">
-            <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60">
+            <span className="type-size-micro uppercase tracking-wider text-muted-foreground/60">
               {t`Inspiré et supporté par les rédactions libres`}
             </span>
           </div>
@@ -83,7 +83,7 @@ export const TrustedCreators = ({ config }: TrustedCreatorsProps) => {
                 <span className="text-xl font-bold tracking-tight text-foreground/80">
                   {media.name}
                 </span>
-                <span className="text-[9px] text-muted-foreground uppercase tracking-wider mt-1">
+                <span className="type-size-micro text-muted-foreground uppercase tracking-wider mt-1">
                   {media.desc}
                 </span>
               </motion.div>

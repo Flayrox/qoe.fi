@@ -1,0 +1,9 @@
+{
+  "title": "Dialogue de confirmation",
+  "category": "overlays",
+  "status": "stable",
+  "summary": "Demande une décision avant une action destructrice.",
+  "a11y": "Le focus revient au déclencheur après l'action.",
+  "related": ["dialog"],
+  "aliases": []
+}

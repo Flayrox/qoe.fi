@@ -31,7 +31,8 @@ import type {
 } from '../schema';
 import { BlockWrapper } from './BlockWrapper';
 import { NodeRenderer } from './NodeRenderer';
-import { buildArticlePath, buildCategoryPath, cn } from '@qoe/utils';
+import { buildArticlePath, buildCategoryPath } from '@qoe/config/article-url';
+import { cn } from '@qoe/utils/cn';
 import { PublisherSidebar } from './PublisherSidebar';
 import { ArticleCard } from './ArticleCard';
 import { findCategoryBySlug, filterArticlesByCategory } from '../navigation';

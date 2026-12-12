@@ -1,7 +1,8 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Button } from '@qoe/ui/button';
-import { URLS } from '@qoe/config';
+import { URLS, getMonorepoUrl } from '@qoe/config';
 import { t } from '@lingui/core/macro';
 
 /**
@@ -15,9 +16,15 @@ import { t } from '@lingui/core/macro';
  * studio de développement (ou toute instance auto-hébergée) vers `qoe.fi`.
  */
 export function AccountLink() {
+  const [consoleOrigin, setConsoleOrigin] = useState(() => getMonorepoUrl('feed', ''));
+
+  useEffect(() => {
+    setConsoleOrigin(URLS.CONSOLE);
+  }, []);
+
   return (
     <Button asChild variant="outline" size="sm">
-      <a href={`${URLS.CONSOLE}/settings`}>{t`Gérer mon compte`}</a>
+      <a href={`${consoleOrigin}/settings`}>{t`Gérer mon compte`}</a>
     </Button>
   );
 }

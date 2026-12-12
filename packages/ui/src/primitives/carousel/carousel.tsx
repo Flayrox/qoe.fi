@@ -8,7 +8,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Button } from '../button/button';
 import { Tooltip } from '../tooltip/tooltip';
@@ -105,7 +105,7 @@ export function Carousel({
       className={cn('group/carousel relative', className)}
       {...rest}
     >
-      <div className="pointer-events-none absolute inset-y-0 left-2 z-10 flex items-center">
+      <div className="pointer-events-none absolute inset-y-0 left-2 z-raised flex items-center">
         <Tooltip content={prevLabel} placement="top" isDisabled={!canScrollPrev}>
           <Button
             type="button"
@@ -137,7 +137,7 @@ export function Carousel({
         {children}
       </div>
 
-      <div className="pointer-events-none absolute inset-y-0 right-2 z-10 flex items-center">
+      <div className="pointer-events-none absolute inset-y-0 right-2 z-raised flex items-center">
         <Tooltip content={nextLabel} placement="top" isDisabled={!canScrollNext}>
           <Button
             type="button"

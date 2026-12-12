@@ -13,7 +13,7 @@ import {
   type DialogTriggerProps,
 } from 'react-aria-components';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { buttonClasses } from '../button/button';
 
@@ -159,7 +159,7 @@ export interface DrawerContentProps {
   className?: string;
   /**
    * Classes du voile (`Modal`), pas du panneau : sert à choisir la couche
-   * d'empilement quand deux surcouches se superposent (ex. `z-40` pour un
+   * d'empilement quand deux surcouches se superposent (ex. `z-overlay` pour un
    * panneau qui doit rester SOUS un drawer ouvert par-dessus).
    */
   overlayClassName?: string;
@@ -188,7 +188,7 @@ export function DrawerContent({
       onOpenChange={onOpenChange}
       isDismissable={isDismissable}
       className={cn(
-        'fixed inset-0 z-50 flex',
+        'fixed inset-0 z-modal flex',
         // Voile sombre : `background` est clair dans le thème clair et
         // laisserait l'arrière-plan lisible, donc rien ne signalerait que
         // la page est inerte.

@@ -192,7 +192,7 @@ export function RecoverArticle({
 
   return (
     <Dialog open={open} size="lg" onOpenChange={(next) => !next && onClose()}>
-      <DialogContent overlayClassName="z-[100] items-start pt-[6vh]" height="fixed">
+      <DialogContent overlayClassName="z-critical items-start pt-[6vh]" height="fixed">
         <DialogHeader className="border-b border-border/50 pb-4">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
@@ -336,7 +336,7 @@ export function RecoverArticle({
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="truncate">{s.title || articleTitle}</span>
-                            <Badge variant="outline" size="sm" className="text-[9px]">
+                            <Badge variant="outline" size="sm" className="type-size-micro">
                               {reasonLabel(s.reason)}
                             </Badge>
                           </div>

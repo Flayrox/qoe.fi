@@ -2,7 +2,7 @@
 
 import { useId, type ReactNode } from 'react';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import type { Tone } from '../contract';
 
@@ -112,14 +112,14 @@ export function AnnotationMark({
         <>
           {/* Le surligneur passe DERRIÈRE le texte : sans ce `z-10`, un
               fond opaque mangerait les jambages. */}
-          <span className="relative z-10">{children}</span>
+          <span className="relative z-raised">{children}</span>
           <svg
             aria-hidden
             viewBox="0 0 170 26"
             preserveAspectRatio="none"
             className={cn(
               stroke,
-              'absolute inset-x-[-4%] bottom-[-0.06em] -z-10 h-[1.1em] w-[108%]'
+              'absolute inset-x-[-4%] bottom-[-0.06em] -z-raised h-[1.1em] w-[108%]'
             )}
           >
             <path

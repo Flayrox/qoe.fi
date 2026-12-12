@@ -16,7 +16,7 @@
 
 import React, { useState, useEffect, useContext } from 'react';
 import { ChevronDown, ArrowLeft, Search, Share2, Check } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { ProgressiveBlur } from '../../../ui/progressive-blur';
 import {
   CRAFT_DRAWER_ID,
@@ -487,7 +487,7 @@ export function MinimalCraftShell({
             </nav>
           )}
 
-          {/* ── 2. FLOU PROGRESSIF DISCRET SOUS L'EN-TÊTE (z-20) ── */}
+          {/* ── 2. FLOU PROGRESSIF DISCRET SOUS L'EN-TÊTE (z-sticky) ── */}
           {showProgressiveBlur && (
             <ProgressiveBlur
               direction="top"

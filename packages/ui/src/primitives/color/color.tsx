@@ -3,7 +3,7 @@
 import { useId, type CSSProperties } from 'react';
 import { ChevronDown } from 'lucide-react';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import {
   Button as AriaButton,
   ColorArea as AriaColorArea,
@@ -70,7 +70,7 @@ export function ColorSwatch({ color, size = 'md', className }: ColorSwatchProps)
     <span
       aria-hidden
       className={cn(
-        'relative inline-block shrink-0 overflow-hidden rounded-element ring-1 ring-inset ring-black/10',
+        'relative inline-block shrink-0 overflow-hidden rounded-element ring-1 ring-inset ring-scrim/10',
         SWATCH_SIZES[size],
         className
       )}
@@ -213,7 +213,7 @@ export function ColorArea({
       onChange={(color) => color && onValueChange?.(color.toString('hex'))}
       className={cn(
         'relative aspect-square w-full touch-none select-none rounded-panel',
-        'ring-1 ring-inset ring-black/10',
+        'ring-1 ring-inset ring-scrim/10',
         disabled && 'opacity-50',
         className
       )}
@@ -221,8 +221,8 @@ export function ColorArea({
     >
       <ColorThumb
         className={cn(
-          'size-4 rounded-full border-[3px] border-white shadow',
-          'ring-1 ring-black/20 outline-hidden',
+          'size-4 rounded-full border-[3px] border-on-media shadow',
+          'ring-1 ring-scrim/20 outline-hidden',
           'data-[focus-visible]:ring-2 data-[focus-visible]:ring-ring data-[focus-visible]:ring-offset-2',
           'data-[dragging]:size-5 transition-[width,height] duration-150'
         )}
@@ -313,11 +313,11 @@ export function ColorPicker({
               ? { value: toHex(value) }
               : { defaultValue: toHex(defaultValue) })}
             onChange={(color) => color && onValueChange?.(color.toString('hex'))}
-            className="relative h-4 w-full touch-none select-none rounded-full ring-1 ring-inset ring-black/10"
+            className="relative h-4 w-full touch-none select-none rounded-full ring-1 ring-inset ring-scrim/10"
             style={({ defaultStyle }) => ({ background: defaultStyle.background }) as CSSProperties}
           >
             <ColorThumb
-              className="size-4 rounded-full border-[3px] border-white shadow ring-1 ring-black/20 outline-hidden"
+              className="size-4 rounded-full border-[3px] border-on-media shadow ring-1 ring-scrim/20 outline-hidden"
               style={({ defaultStyle }) => ({
                 backgroundColor: defaultStyle.backgroundColor,
                 left: defaultStyle.left,

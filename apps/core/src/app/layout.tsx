@@ -131,9 +131,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await initI18n();
   const staticTranslations = await getStaticTranslations();
   const staticData = await staticTranslations.loadTranslations().catch(() => ({}));
+  const locale = await initI18n(undefined, staticData);
 
   // Session Supabase (auth uniquement — plus aucun accès Prisma).
   const supabase = await createClient();

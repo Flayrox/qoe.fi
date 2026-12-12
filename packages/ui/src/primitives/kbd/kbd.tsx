@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 // =====================================================================
 // ⌨️ Kbd — la touche qu'on montre, pas celle qu'on devine
@@ -16,8 +16,8 @@ import { cn } from '@qoe/utils';
 export type KbdSize = 'xs' | 'sm';
 
 const SIZES: Record<KbdSize, string> = {
-  xs: 'h-4 min-w-4 px-1 text-[10px]',
-  sm: 'h-5 min-w-5 px-1.5 text-[10.5px]',
+  xs: 'h-4 min-w-4 px-1 type-size-micro',
+  sm: 'h-5 min-w-5 px-1.5 type-size-micro',
 };
 
 export interface KbdProps {
@@ -69,7 +69,7 @@ export function KbdGroup({ keys, separator = '+', size = 'sm', label, className 
       {keys.map((key, index) => (
         <span key={`${key}-${index}`} className="inline-flex items-center gap-1">
           {index > 0 && (
-            <span aria-hidden className="font-mono text-[10px] text-muted-foreground/70">
+            <span aria-hidden className="font-mono type-size-micro text-muted-foreground/70">
               {separator === 'puis' ? 'puis' : separator}
             </span>
           )}

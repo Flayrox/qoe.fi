@@ -1,0 +1,9 @@
+{
+  "title": "Choix unique",
+  "category": "selection",
+  "status": "stable",
+  "summary": "Une seule option parmi plusieurs, en cartes ou en lignes.",
+  "a11y": "Le groupe porte un nom et le message d’erreur.",
+  "related": ["checkbox"],
+  "aliases": ["choix-unique"]
+}

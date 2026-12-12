@@ -26,7 +26,7 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
       case 'sepia':
         return 'bg-[#f4ecd8] text-[#5b4636] border-[#d3c1a5]';
       case 'dyslexia':
-        return 'bg-white text-black font-sans leading-relaxed';
+        return 'bg-paper text-paper-foreground font-sans leading-relaxed';
       default:
         return 'bg-[#fcfbf9] text-foreground border-border/60';
     }
@@ -65,15 +65,17 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                   <Type className="w-3 h-3" /> {t`Taille du texte`}
                 </label>
                 <div className="flex gap-2">
+                  {/* spacing="free" : segments de largeur égale, px-0 voulu. */}
                   {['text-base', 'text-lg', 'text-xl'].map((size) => (
                     <Button
                       size="auto"
+                      spacing="free"
                       key={size}
                       onClick={() => setFontSize(size as FontSize)}
                       className={`gap-1.5 flex-1 rounded-xl border py-3 text-sm ${
                         fontSize === size
-                          ? 'bg-white text-black border-white'
-                          : 'bg-white/5 text-on-media/40 border-on-media/10 hover:border-white/20'
+                          ? 'bg-paper text-paper-foreground border-on-media'
+                          : 'bg-paper/5 text-on-media/40 border-on-media/10 hover:border-on-media/20'
                       } leading-[20px] justify-normal inline-block px-0 `}
                     >
                       {size === 'text-base' ? 'A' : size === 'text-lg' ? 'A+' : 'A++'}
@@ -87,13 +89,15 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                   <Eye className="w-3 h-3" /> {t`Mode d'affichage`}
                 </label>
                 <div className="grid grid-cols-1 gap-3">
+                  {/* spacing="free" : cartes de choix, gap 16 px hors échelle. */}
                   <Button
                     size="auto"
+                    spacing="free"
                     onClick={() => setReadingMode('classic')}
                     className={`items-center justify-start gap-4 rounded-xl border p-4 hover:bg-transparent ${
                       readingMode === 'classic'
-                        ? 'bg-white/10 border-white/40'
-                        : 'bg-white/5 border-on-media/10 hover:border-white/20'
+                        ? 'bg-paper/10 border-on-media/40'
+                        : 'bg-paper/5 border-on-media/10 hover:border-on-media/20'
                     } justify-normal `}
                   >
                     <div className="w-6 h-6 rounded-full bg-[#fcfbf9] border border-border" />
@@ -103,11 +107,12 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                   </Button>
                   <Button
                     size="auto"
+                    spacing="free"
                     onClick={() => setReadingMode('sepia')}
                     className={`items-center justify-start gap-4 rounded-xl border p-4 hover:bg-transparent ${
                       readingMode === 'sepia'
                         ? 'bg-[#f4ecd8]/10 border-[#d3c1a5]/40'
-                        : 'bg-white/5 border-on-media/10 hover:border-white/20'
+                        : 'bg-paper/5 border-on-media/10 hover:border-on-media/20'
                     } justify-normal `}
                   >
                     <div className="w-6 h-6 rounded-full bg-[#f4ecd8] border border-[#d3c1a5]" />
@@ -115,14 +120,16 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                   </Button>
                   <Button
                     size="auto"
+                    spacing="free"
                     onClick={() => setReadingMode('dyslexia')}
                     className={`items-center justify-start gap-4 rounded-xl border p-4 hover:bg-transparent ${
                       readingMode === 'dyslexia'
-                        ? 'bg-white/10 border-white/40'
-                        : 'bg-white/5 border-on-media/10 hover:border-white/20'
+                        ? 'bg-paper/10 border-on-media/40'
+                        : 'bg-paper/5 border-on-media/10 hover:border-on-media/20'
                     } justify-normal `}
+                    iconSize="xl"
                   >
-                    <Accessibility className="w-6! h-6! text-on-media" />
+                    <Accessibility className="text-on-media" />
                     <span className="text-on-media text-sm font-medium">{t`Dyslexia Friendly`}</span>
                   </Button>
                 </div>

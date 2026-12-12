@@ -160,7 +160,7 @@ export function SandboxConsole({ scenarios }: SandboxConsoleProps) {
                     {sc.entities.map((e) => (
                       <span
                         key={e}
-                        className="rounded-full border border-border px-2 py-0.5 text-[9px] tabular-nums text-muted-foreground"
+                        className="rounded-full border border-border px-2 py-0.5 type-size-micro tabular-nums text-muted-foreground"
                       >
                         {e}
                       </span>

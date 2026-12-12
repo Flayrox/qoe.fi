@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { describeDevApiPlan, planApiRebuild } from './dev-api.mjs';
+import {
+  describeDevApiPlan,
+  planApiRebuild,
+  plistNeedsSync,
+  renderLaunchdPlist,
+} from './dev-api.mjs';
 
 const HOUR = 3_600_000;
 
@@ -56,5 +61,28 @@ describe('planApiRebuild', () => {
     });
     assert.equal(plan.action, 'skip');
     assert.equal(plan.reason, 'no-binary');
+  });
+});
+
+describe('renderLaunchdPlist', () => {
+  it('substitue __QOEFI_ROOT__ et __HOME__ dynamiquement', () => {
+    const tpl =
+      '<string>cd __QOEFI_ROOT__/apps/api && exec __HOME__/.qoefi/bin/qoe-server</string>';
+    const rendered = renderLaunchdPlist(tpl, {
+      root: '/Users/test/Dev/qoefi',
+      home: '/Users/test',
+    });
+    assert.equal(
+      rendered,
+      '<string>cd /Users/test/Dev/qoefi/apps/api && exec /Users/test/.qoefi/bin/qoe-server</string>'
+    );
+  });
+
+  it('détecte un plist désynchronisé après déplacement du dépôt', () => {
+    const expected = '<string>cd /Users/test/Dev/qoefi/apps/api</string>';
+    const oldInstalled = '<string>cd /Users/test/Desktop/qoefi/apps/api</string>';
+    assert.equal(plistNeedsSync(oldInstalled, expected), true);
+    assert.equal(plistNeedsSync(null, expected), true);
+    assert.equal(plistNeedsSync(expected, expected), false);
   });
 });

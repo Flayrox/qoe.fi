@@ -91,6 +91,18 @@ const METRICS = {
     label: 'contrôles auto sans spacing (espacement hors contrat)',
     fix: 'utiliser spacing="xs|sm|md|lg", ou nommer l’exception hors échelle dans la checklist',
   },
+  spacingFlush: {
+    label: 'contrôles spacing="flush" (posés sur une bordure)',
+    fix: 'choisir un pas xs|sm|md|lg si le contrôle peut le porter ; `flush` reste réservé au padding nul voulu',
+  },
+  spacingInset: {
+    label: 'contrôles spacing="inset" (padding asymétrique hors contrat)',
+    fix: 'choisir un pas xs|sm|md|lg si l’inset n’est plus nécessaire ; `inset` se relit à chaque nouveau site',
+  },
+  spacingFree: {
+    label: 'contrôles spacing="free" (forme libre, classes hors contrat)',
+    fix: 'un pas du contrat doit suffire ; `free` est la famille à surveiller en premier',
+  },
   importantUtilities: {
     label: 'utilitaires !important (occurrences)',
     fix: 'retirer le `!` : sur un contrôle auto il est redondant, ailleurs il faut une densité ou une variante',
@@ -116,8 +128,11 @@ const METRICS = {
     fix: 'utiliser @qoe/ui/dialog|sheet : il gère focus, scroll et Échap',
   },
   unusedPrimitives: {
-    label: 'primitives jamais importées',
-    fix: 'soit on migre ses usages, soit on la supprime — jamais la laisser pourrir',
+    // Les deux couches du design system (`src/ui` hérité + `src/primitives`
+    // contrat) : ne compter que l'héritage laissait neuf primitives du
+    // contrat sans aucun usage produit, sous un plafond à 0 (2026-12-08).
+    label: 'primitives jamais importées (contrat + héritage)',
+    fix: 'soit on migre ses usages hors du lab, soit on la supprime — jamais la laisser pourrir',
   },
   baseUiImports: {
     label: 'fichiers important Base UI',

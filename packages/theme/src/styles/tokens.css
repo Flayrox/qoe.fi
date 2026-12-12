@@ -215,6 +215,10 @@
      `bg-white` ou `bg-black` (palette brute) sans changer un pixel. */
   --on-media: #ffffff;
   --paper: #ffffff;
+  /* Encre du papier : `--paper` reste blanc dans les deux thèmes, donc son
+     texte reste noir. Un `text-black` sur `bg-paper` n'était pas une couleur
+     de palette, c'était la moitié manquante du couple. */
+  --paper-foreground: #000000;
   --scrim: #000000;
 
   /* Shadow Vocabulary — jamais de shadow dure */
@@ -281,6 +285,14 @@
   --layer-overlay: 40;
   --layer-modal: 50;
   --layer-toast: 60;
+  /* Trois besoins réels au-dessus de `toast`, mesurés sur les littéraux qui
+     restaient : bandeaux de consentement (65–80, au-dessus d'une notification),
+     dialogues critiques et step-up (100–150, au-dessus de `modal`), et
+     l'accueil première visite (999999, au-dessus de tout). Une valeur nommée
+     par besoin, pas un pas de plus entre 60 et 100. */
+  --layer-consent: 70;
+  --layer-critical: 100;
+  --layer-top: 1000;
 
   /* Easings */
   --spring-snappy: cubic-bezier(0.16, 1, 0.3, 1);

@@ -33,7 +33,7 @@ export function MentionTypeahead({
   if (suggestions.length === 0) return null;
 
   return (
-    <div className="relative font-sans z-[100]">
+    <div className="relative font-sans z-critical">
       <div
         id={id}
         role="listbox"

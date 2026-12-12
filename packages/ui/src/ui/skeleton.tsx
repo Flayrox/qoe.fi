@@ -1,4 +1,4 @@
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
   return (

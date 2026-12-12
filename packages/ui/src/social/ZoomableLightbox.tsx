@@ -290,7 +290,7 @@ export function ZoomableLightbox({
                 className={`rounded-full border border-on-media/10 ${
                   showAlt
                     ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
-                    : 'bg-white/10 text-on-media hover:bg-paper/20 hover:text-white'
+                    : 'bg-paper/10 text-on-media hover:bg-paper/20 hover:text-on-media'
                 }`}
                 title={t`Afficher la description de l'image`}
               >
@@ -460,7 +460,7 @@ export function ZoomableLightbox({
                   setCurrentIndex(idx);
                 }}
                 className={`relative h-2 rounded-full p-0 before:absolute before:-inset-2 before:content-[''] ${
-                  idx === currentIndex ? 'w-7 bg-primary' : 'w-2 bg-paper/30 hover:bg-white/60'
+                  idx === currentIndex ? 'w-7 bg-primary' : 'w-2 bg-paper/30 hover:bg-paper/60'
                 }`}
                 title={t`Aller à l'image ${idx + 1}`}
               />

@@ -156,7 +156,7 @@ export function CmdKItem({
         </div>
       </div>
       {category && (
-        <span className="text-[9px] font-medium bg-muted/80 text-muted-foreground px-1.5 py-0.5 rounded shrink-0">
+        <span className="type-size-micro font-medium bg-muted/80 text-muted-foreground px-1.5 py-0.5 rounded shrink-0">
           {category}
         </span>
       )}

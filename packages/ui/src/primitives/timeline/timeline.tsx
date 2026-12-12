@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import type { StatusTone } from '../status-dot/status-dot';
 
@@ -79,7 +79,7 @@ export function Timeline({ entries, dense = false, className }: TimelineProps) {
 
             <div className="min-w-0 pt-0.5">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <p className="text-[12px] leading-snug font-medium text-foreground">
+                <p className="type-size-sm leading-snug font-medium text-foreground">
                   {entry.title}
                 </p>
                 {entry.time &&
@@ -89,18 +89,18 @@ export function Timeline({ entries, dense = false, className }: TimelineProps) {
                   (entry.dateTime ? (
                     <time
                       dateTime={entry.dateTime}
-                      className="font-mono text-[10px] tabular-nums text-muted-foreground"
+                      className="font-mono type-size-micro tabular-nums text-muted-foreground"
                     >
                       {entry.time}
                     </time>
                   ) : (
-                    <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                    <span className="font-mono type-size-micro tabular-nums text-muted-foreground">
                       {entry.time}
                     </span>
                   ))}
               </div>
               {entry.description && (
-                <div className="mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground">
+                <div className="mt-0.5 type-size-xs leading-relaxed text-muted-foreground">
                   {entry.description}
                 </div>
               )}

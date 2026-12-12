@@ -336,8 +336,9 @@ export function Editor({
               variant="outline"
               onClick={onBack}
               className="h-9 w-9 rounded-lg flex items-center justify-center border border-border bg-muted/50 hover:bg-secondary hover:text-foreground text-muted-foreground transition-colors cursor-pointer"
+              iconSize="md"
             >
-              <ArrowLeft className="h-4! w-4!" />
+              <ArrowLeft />
             </Button>
           )}
           <div>
@@ -373,15 +374,16 @@ export function Editor({
                 : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px] justify-normal py-0'
             )}
             title="Premium content will be hidden behind a paywall"
+            iconSize="sm"
           >
             {isPremium ? (
               <>
-                <Lock className="h-3.5! w-3.5!" />
+                <Lock />
                 Premium
               </>
             ) : (
               <>
-                <Unlock className="h-3.5! w-3.5!" />
+                <Unlock />
                 Free
               </>
             )}
@@ -401,15 +403,16 @@ export function Editor({
                 ? 'bg-success/10 border-success/80 text-success-text hover:bg-success/20'
                 : 'bg-muted text-muted-foreground hover:bg-secondary leading-[16px] justify-normal py-0'
             )}
+            iconSize="sm"
           >
             {published ? (
               <>
-                <Globe className="h-3.5! w-3.5!" />
+                <Globe />
                 Published
               </>
             ) : (
               <>
-                <Lock className="h-3.5! w-3.5!" />
+                <Lock />
                 Draft
               </>
             )}
@@ -418,24 +421,28 @@ export function Editor({
           {/* Send Email Newsletter */}
           <Button
             variant="outline"
-            size="sm"
+            size="auto"
             onClick={handlePublishAndEmail}
-            className="h-9! px-3 rounded-lg flex items-center gap-2 border border-neural-blue/50 bg-neural-blue/10 text-neural-blue hover:bg-neural-blue/20 font-sans text-xs! font-medium! transition-colors cursor-pointer leading-[16px]! whitespace-normal! justify-normal py-0"
+            spacing="lg"
+            className="h-9 rounded-lg flex items-center border border-neural-blue/50 bg-neural-blue/10 text-neural-blue hover:bg-neural-blue/20 font-sans text-xs font-medium transition-colors cursor-pointer leading-[16px] whitespace-normal justify-normal py-0"
             title="Publish and email to subscribers"
+            iconSize="sm"
           >
-            <Send className="h-3.5! w-3.5!" />
+            <Send />
             <span className="hidden sm:inline">Dispatch</span>
           </Button>
 
           {/* Save Button */}
           <Button
             variant="solid"
-            size="sm"
+            size="auto"
             onClick={handleManualSave}
             disabled={isSaving || isAutoSaving}
-            className="h-9! px-4 bg-foreground text-background font-sans text-xs! font-semibold! rounded-lg flex items-center gap-2 hover:bg-foreground/80 transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer leading-[16px]! whitespace-normal! justify-normal py-0"
+            spacing="lg"
+            className="h-9 bg-foreground text-background font-sans text-xs font-semibold rounded-lg flex items-center hover:bg-foreground/80 transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer leading-[16px] whitespace-normal justify-normal py-0"
+            iconSize="sm"
           >
-            <Save className="h-3.5! w-3.5!" />
+            <Save />
             <span className="hidden sm:inline">
               {isSaving || isAutoSaving ? 'Saving...' : 'Save Changes'}
             </span>
@@ -463,7 +470,8 @@ export function Editor({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="The sovereign manifestation of independent media..."
-              className="w-full bg-muted/30 border border-border rounded-lg p-3 text-lg font-bold font-sans text-foreground focus:outline-none focus:border-foreground placeholder:text-muted-foreground transition-colors leading-[28px]"
+              spacing="md"
+              className="w-full bg-muted/30 border border-border rounded-lg py-3 text-lg font-bold font-sans text-foreground focus:outline-none focus:border-foreground placeholder:text-muted-foreground transition-colors leading-[28px]"
             />
           </div>
 
@@ -477,7 +485,8 @@ export function Editor({
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_-]+/g, '-'))}
               placeholder="e.g. sovereign-manifesto"
-              className="w-full bg-muted/10 border border-border rounded-lg p-3 text-sm tabular-nums text-muted-foreground focus:outline-none focus:border-foreground focus:text-foreground transition-colors leading-[20px]"
+              spacing="md"
+              className="w-full bg-muted/10 border border-border rounded-lg py-3 text-sm tabular-nums text-muted-foreground focus:outline-none focus:border-foreground focus:text-foreground transition-colors leading-[20px]"
             />
           </div>
         </div>

@@ -16,7 +16,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Share2, Check, ArrowLeft } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { CRAFT_DRAWER_ID, SidebarToggleIcon } from '../../../ui/craft-sidebar-drawer';
 import { Button } from '../../../primitives/button/button';
 

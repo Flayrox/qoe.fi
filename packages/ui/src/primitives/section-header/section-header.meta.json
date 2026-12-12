@@ -1,0 +1,9 @@
+{
+  "title": "En-tête de section",
+  "category": "layout",
+  "status": "stable",
+  "summary": "Titre de section avec description et action.",
+  "a11y": "Le titre garde son niveau de hiérarchie.",
+  "related": [],
+  "aliases": []
+}

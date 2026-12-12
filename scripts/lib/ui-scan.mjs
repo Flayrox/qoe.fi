@@ -270,7 +270,17 @@ function reexportTarget(moduleFile) {
  * C'est la seule mesure honnête de « est-ce qu'on s'en sert » : elle se
  * calcule depuis le code, elle ne se déclare pas.
  */
+// Le catalogue demande les usages des 86 primitives, puis `unusedPrimitives()`
+// les redemande : sans ce mémo, le design system était analysé deux fois par
+// `ui:catalog` (mesuré le 2026-12-08). Un run lit un disque immobile, donc le
+// résultat d'un fichier ne peut pas changer entre deux appels.
+const usageCache = new Map();
+
 export function countUsages(moduleFile) {
+  const cacheKey = relative(ROOT, moduleFile);
+  const cached = usageCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+
   // Une façade de ré-export compte comme sa cible : deux chemins, un module.
   const rel = reexportTarget(moduleFile) ?? relative(ROOT, moduleFile);
   const names = exportedNames(moduleFile);
@@ -290,7 +300,7 @@ export function countUsages(moduleFile) {
     return false;
   };
 
-  return [...getAppSources(), ...getTemplateSources(), ...getInternalSources()]
+  const count = [...getAppSources(), ...getTemplateSources(), ...getInternalSources()]
     .filter((source) => source.path !== self)
     .filter((source) => {
       if (reexports(source.code).some((spec) => importsIt(source, spec))) return true;
@@ -304,6 +314,9 @@ export function countUsages(moduleFile) {
         return false;
       });
     }).length;
+
+  usageCache.set(cacheKey, count);
+  return count;
 }
 
 // ─── Mesures de dette ────────────────────────────────────────────────
@@ -499,13 +512,48 @@ function countAutoWithoutSpacing(sources) {
 }
 
 /**
+ * Contrôles qui déclarent une raison de ne pas prendre de padding.
+ *
+ * `flush` (posé sur une bordure), `inset` (padding asymétrique venu d'une
+ * classe) et `free` (forme libre) sont des décisions légitimes, mais chacune
+ * est aussi une sortie de secours facile : sans plafond, tout nouveau
+ * contrôle `auto` pourrait l'écrire et `autoWithoutSpacing` resterait à 0 sans
+ * qu'aucune densité ne soit décidée.
+ *
+ * Trois compteurs et non un : une poussée de `free` ne se cache plus dans un
+ * total unique, et la raison lue dans le code dit l'intention du site.
+ */
+const SPACING_REASON = /spacing=(?:"(flush|inset|free)"|\{\s*['"](flush|inset|free)['"]\s*\})/g;
+
+function countSpacingReasons(sources) {
+  const counts = { spacingFlush: 0, spacingInset: 0, spacingFree: 0 };
+  for (const source of sources) {
+    const re = new RegExp(SPACING_REASON.source, 'g');
+    let match;
+    while ((match = re.exec(source.code))) {
+      if (!tagAt(source.code, match.index)) continue;
+      const reason = match[1] ?? match[2];
+      counts[`spacing${reason[0].toUpperCase()}${reason.slice(1)}`]++;
+    }
+  }
+  return counts;
+}
+
+/**
  * Utilitaires `!important` (syntaxe suffixe de Tailwind v4). Sur un contrôle
  * `size="auto"`, `h-auto!`, `text-xs!`, `font-semibold!` ou
  * `whitespace-normal!` sont redondants : `buttonClasses('auto')` n'émet ni
  * hauteur, ni typographie, ni `nowrap`. Le `!` ne sert donc qu'à empêcher un
  * futur pas de densité de reprendre la main.
  */
-const IMPORTANT_UTILITY = /(?:^|[\s"'`])([a-zA-Z][a-zA-Z0-9:./%\[\]$-]*!)(?=[\s"'`])/g;
+// ⚠️ Un tiret est exigé dans le jeton. Sans lui, deux faux positifs étaient
+// comptés : l'assertion TypeScript `post.repost!` (un `.` n'est pas une classe)
+// et la prose `Basta!` dans une chaîne. Toutes les utilitaires réellement
+// surchargées ici portent un tiret (`h-3!`, `size-4!`, `whitespace-normal!`) ;
+// une classe sans tiret (`hidden!`) échapperait au compte, ce qui ne crée pas
+// de dette silencieuse — seulement une mesure plus basse.
+const IMPORTANT_UTILITY =
+  /(?:^|[\s"'`])([a-zA-Z][a-zA-Z0-9:./%\[\]$-]*-[a-zA-Z0-9:./%\[\]$-]*!)(?=[\s"'`])/g;
 const countImportantUtilities = (sources) =>
   sources.reduce((sum, s) => sum + (s.code.match(IMPORTANT_UTILITY)?.length ?? 0), 0);
 
@@ -576,6 +624,7 @@ export function measure(rawSources) {
     ),
     copiedControlSpacing: countCopiedControlSpacing(sources),
     autoWithoutSpacing: countAutoWithoutSpacing(debt),
+    ...countSpacingReasons(debt),
     importantUtilities: countImportantUtilities(debt),
     arbitraryTextSizes: countArbitraryTextSizes(debt),
     paletteClasses: countPaletteClasses(debt),
@@ -674,12 +723,25 @@ export function measureEngine() {
 }
 
 /**
- * Primitives réellement mortes : fichiers de `src/ui/` que **personne** ne
+ * Primitives réellement mortes : fichiers du design system que **personne** ne
  * charge — ni une app, ni un template, ni le paquet lui-même. Doit décroître
  * vague après vague, jamais croître.
+ *
+ * ⚠️ Les **deux** couches comptent : `src/ui/` (héritage) et
+ * `src/primitives/` (contrat). Ne mesurer que l'héritage affichait « 0 »
+ * alors que neuf primitives du contrat n'étaient montées par aucun écran
+ * (mesuré le 2026-12-08) — le ratchet félicitait un système que personne
+ * n'utilisait.
+ *
+ * Le UI Lab ne compte pas : il rend chaque primitive par construction, donc
+ * l'inclure rendrait le compteur toujours nul et le garde décoratif. Un
+ * usage compté ici est un usage produit.
  */
 export function unusedPrimitives() {
-  const files = walk(join(ROOT, 'packages/ui/src/ui'));
+  const files = [
+    ...walk(join(ROOT, 'packages/ui/src/ui')),
+    ...walk(join(ROOT, 'packages/ui/src/primitives')),
+  ];
   const unused = files.filter((file) => countUsages(file) === 0);
   return {
     total: files.length,

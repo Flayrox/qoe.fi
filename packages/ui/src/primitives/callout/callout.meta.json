@@ -1,0 +1,9 @@
+{
+  "title": "Encart",
+  "category": "feedback",
+  "status": "stable",
+  "summary": "Message encadré : information, avertissement ou erreur.",
+  "a11y": "Le ton de l'encart est doublé par un texte, pas seulement une couleur.",
+  "related": ["toast"],
+  "aliases": []
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Menu déroulant",
+  "category": "overlays",
+  "status": "stable",
+  "summary": "Menu d'actions attaché à un déclencheur.",
+  "a11y": "Les flèches parcourent les actions.",
+  "related": [],
+  "aliases": []
+}

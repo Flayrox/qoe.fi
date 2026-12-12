@@ -21,7 +21,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Heart, MessageSquare, Share2 } from 'lucide-react';
 import { t } from '@lingui/core/macro';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { resolvePublicHandle } from '../ui/UserIdentity';
 import { RepostPopover } from './RepostPopover';
 import { ShareMenu } from './ShareMenu';

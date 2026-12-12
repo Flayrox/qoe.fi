@@ -2,7 +2,7 @@
 
 import React from 'react';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { FOCUS_RING } from '../contract';
 
@@ -57,9 +57,10 @@ export function Pressable({
 
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      // Le rappel ne lit que `preventDefault`/`stopPropagation` : l'événement
-      // clavier lui suffit, et le type reste celui d'un clic pour les appelants.
-      onClick?.(event as unknown as React.MouseEvent<HTMLDivElement>);
+      // Un vrai clic plutôt qu'un événement clavier déguisé : le rappel reçoit
+      // le `MouseEvent` que son type annonce, et le parcours passe par le même
+      // chemin que la souris (un seul appel, aucun cast).
+      event.currentTarget.click();
     }
   };
 

@@ -197,8 +197,9 @@ export function SearchResultsView({
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
           } leading-[16px] justify-normal `}
+          iconSize="sm"
         >
-          <MessageSquare className="w-3.5! h-3.5!" />
+          <MessageSquare />
           <span>{t`Pensées (${thoughtCountLabel})`}</span>
         </Button>
         <Button
@@ -211,8 +212,9 @@ export function SearchResultsView({
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
           } leading-[16px] justify-normal `}
+          iconSize="sm"
         >
-          <UserIcon className="w-3.5! h-3.5!" />
+          <UserIcon />
           <span>{t`Profils (${users.length})`}</span>
         </Button>
         <Button
@@ -225,8 +227,9 @@ export function SearchResultsView({
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
           } leading-[16px] justify-normal `}
+          iconSize="sm"
         >
-          <FileText className="w-3.5! h-3.5!" />
+          <FileText />
           <span>{t`Articles (${articleCountLabel})`}</span>
         </Button>
         <Tooltip content={t`Classement par similarité de sens`}>
@@ -240,8 +243,9 @@ export function SearchResultsView({
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
             } leading-[16px] justify-normal `}
+            iconSize="sm"
           >
-            <Sparkles className="w-3.5! h-3.5!" />
+            <Sparkles />
             <span>
               {semanticItems.length > 0 ? t`Sémantique (${semanticItems.length})` : t`Sémantique`}
             </span>
@@ -372,13 +376,13 @@ export function SearchResultsView({
                 <Button
                   variant="outline"
                   size="auto"
+                  spacing="lg"
                   onClick={() => infiniteThoughts.fetchNextPage()}
                   loading={infiniteThoughts.isFetchingNextPage}
-                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
+                  className="mx-auto mt-2 items-center rounded-xl border-border/50 bg-card py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
+                  iconSize="sm"
                 >
-                  {!infiniteThoughts.isFetchingNextPage && (
-                    <ChevronDown className="w-3.5! h-3.5!" />
-                  )}
+                  {!infiniteThoughts.isFetchingNextPage && <ChevronDown />}
                   {t`Charger plus de pensées`}
                 </Button>
               )}
@@ -387,10 +391,12 @@ export function SearchResultsView({
                 <Button
                   variant="outline"
                   size="auto"
+                  spacing="lg"
                   onClick={() => setActiveTab('thoughts')}
-                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
+                  className="mx-auto mt-2 items-center rounded-xl border-border/50 bg-card py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
+                  iconSize="sm"
                 >
-                  <MessageSquare className="w-3.5! h-3.5!" />
+                  <MessageSquare />
                   {t`Parcourir toutes les pensées`}
                 </Button>
               )}
@@ -442,13 +448,13 @@ export function SearchResultsView({
                 <Button
                   variant="outline"
                   size="auto"
+                  spacing="lg"
                   onClick={() => infiniteArticles.fetchNextPage()}
                   loading={infiniteArticles.isFetchingNextPage}
-                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
+                  className="mx-auto mt-2 items-center rounded-xl border-border/50 bg-card py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
+                  iconSize="sm"
                 >
-                  {!infiniteArticles.isFetchingNextPage && (
-                    <ChevronDown className="w-3.5! h-3.5!" />
-                  )}
+                  {!infiniteArticles.isFetchingNextPage && <ChevronDown />}
                   {t`Charger plus d'articles`}
                 </Button>
               )}
@@ -457,10 +463,12 @@ export function SearchResultsView({
                 <Button
                   variant="outline"
                   size="auto"
+                  spacing="lg"
                   onClick={() => setActiveTab('articles')}
-                  className="mx-auto mt-2 items-center gap-1.5 rounded-xl border-border/50 bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
+                  className="mx-auto mt-2 items-center rounded-xl border-border/50 bg-card py-2 text-xs font-semibold text-foreground hover:bg-muted/40 leading-[16px] justify-normal "
+                  iconSize="sm"
                 >
-                  <FileText className="w-3.5! h-3.5!" />
+                  <FileText />
                   {t`Parcourir tous les articles`}
                 </Button>
               )}
@@ -477,8 +485,10 @@ export function SearchResultsView({
               </p>
               <div className="grid gap-2">
                 {semanticItems.map((item) => (
+                  // spacing="free" : carte p-4, gouttière nulle (space-y-1)
                   <Button
                     size="auto"
+                    spacing="free"
                     key={item.id}
                     variant="ghost"
                     block

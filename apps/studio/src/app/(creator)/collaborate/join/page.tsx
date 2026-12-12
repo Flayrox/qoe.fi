@@ -161,7 +161,8 @@ export default function CollaborateJoinPage() {
             variant="soft"
             block
             onClick={() => router.push('/articles')}
-            className="gap-1.5 rounded-xl bg-muted px-4 py-2.5 text-xs font-semibold text-foreground hover:bg-muted/80 leading-[16px] justify-normal inline-block"
+            spacing="lg"
+            className="rounded-xl bg-muted py-2.5 text-xs font-semibold text-foreground hover:bg-muted/80 leading-[16px] justify-normal inline-block"
           >
             {t`Retourner aux articles`}
           </Button>
@@ -253,17 +254,19 @@ export default function CollaborateJoinPage() {
               block
               onClick={handleJoin}
               loading={isPending}
-              className="items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold shadow-lg shadow-primary/20 active:scale-[0.99] leading-[20px]"
+              spacing="lg"
+              className="items-center justify-center rounded-2xl py-3.5 text-sm font-bold shadow-lg shadow-primary/20 active:scale-[0.99] leading-[20px]"
+              iconSize="md"
             >
               {isPending ? (
                 <>
-                  <Loader2 className="h-4! w-4! animate-spin" />
+                  <Loader2 className="animate-spin" />
                   <span>{t`Acceptation en cours…`}</span>
                 </>
               ) : (
                 <>
                   <span>{t`Accepter et ouvrir l’éditeur`}</span>
-                  <ArrowRight className="h-4! w-4! transition-transform group-hover:translate-x-0.5" />
+                  <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
                 </>
               )}
             </Button>

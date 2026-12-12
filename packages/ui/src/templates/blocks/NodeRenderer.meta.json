@@ -1,0 +1,6 @@
+{
+  "title": "Rendu des nœuds",
+  "summary": "Rendu récursif de l'AST de contenu, sans hook côté serveur.",
+  "category": "rendering",
+  "aliases": ["noeuds", "ast", "node"]
+}

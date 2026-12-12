@@ -1,0 +1,9 @@
+{
+  "title": "Zone pressable",
+  "category": "actions",
+  "status": "stable",
+  "summary": "Cible cliquable qui n'est pas un bouton visuel.",
+  "a11y": "Le rôle est explicite quand la zone déclenche une action.",
+  "related": ["button"],
+  "aliases": []
+}

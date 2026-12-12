@@ -1085,6 +1085,9 @@ importers:
       '@lingui/core':
         specifier: 6.6.0
         version: 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.17)(babel-plugin-macros@3.1.0)
+      '@lingui/message-utils':
+        specifier: 6.6.0
+        version: 6.6.0
       '@lingui/react':
         specifier: 6.6.0
         version: 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.17)(babel-plugin-macros@3.1.0)(react@19.2.3)

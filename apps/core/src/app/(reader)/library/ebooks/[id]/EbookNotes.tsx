@@ -159,12 +159,13 @@ export function EbookNotes({
               <Button
                 variant="ghost"
                 shape="icon"
-                size="auto"
+                size="xs"
                 onClick={() => setExcerpt('')}
-                className="gap-1.5 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
+                className="text-muted-foreground hover:bg-transparent hover:text-foreground"
                 aria-label={t`Retirer le passage`}
+                iconSize="xs"
               >
-                <X className="w-3! h-3!" />
+                <X />
               </Button>
             </Tooltip>
           </div>
@@ -184,13 +185,12 @@ export function EbookNotes({
         <div className="flex items-center justify-end gap-2">
           {(excerpt || text) && (
             <Button
-              variant="ghost"
-              size="auto"
+              variant="link"
               onClick={() => {
                 setExcerpt('');
                 setText('');
               }}
-              className="gap-1.5 p-0 type-size-xs font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
+              className="gap-1.5 type-size-xs font-semibold text-muted-foreground hover:text-foreground"
             >
               {t`Annuler`}
             </Button>
@@ -229,14 +229,14 @@ export function EbookNotes({
                     onChange={(e) => setEditText(e.target.value)}
                     rows={2}
                     autoFocus
-                    className="w-full text-xs px-2 py-1.5 rounded-lg bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px] justify-normal inline-block"
+                    spacing="sm"
+                    className="w-full text-xs rounded-lg bg-muted/50 border border-border/50 focus:outline-none focus:ring-1 focus:ring-primary/40 leading-[16px] justify-normal inline-block"
                   />
                   <div className="flex items-center justify-end gap-2">
                     <Button
-                      variant="ghost"
-                      size="auto"
+                      variant="link"
                       onClick={() => setEditingId(null)}
-                      className="gap-1.5 p-0 type-size-xs font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
+                      className="gap-1.5 type-size-xs font-semibold text-muted-foreground hover:text-foreground"
                     >
                       {t`Annuler`}
                     </Button>
@@ -275,28 +275,30 @@ export function EbookNotes({
                     <Button
                       variant="ghost"
                       shape="icon"
-                      size="auto"
+                      size="xs"
                       onClick={() => {
                         setEditingId(note.id);
                         setEditText(note.note);
                       }}
-                      className="gap-1.5 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground justify-normal inline-block"
+                      className="text-muted-foreground hover:bg-transparent hover:text-foreground"
                       aria-label={t`Modifier la note`}
+                      iconSize="xs"
                     >
-                      <Pencil className="w-3! h-3!" />
+                      <Pencil />
                     </Button>
                   </Tooltip>
                   <Tooltip content={t`Supprimer la note`}>
                     <Button
                       variant="ghost"
                       shape="icon"
-                      size="auto"
+                      size="xs"
                       onClick={() => void remove(note.id)}
                       loading={pendingId === note.id}
-                      className="gap-1.5 p-0 text-muted-foreground hover:bg-transparent hover:text-destructive-text justify-normal inline-block"
+                      className="text-muted-foreground hover:bg-transparent hover:text-destructive-text"
                       aria-label={t`Supprimer la note`}
+                      iconSize="xs"
                     >
-                      <Trash2 className="w-3! h-3!" />
+                      <Trash2 />
                     </Button>
                   </Tooltip>
                 </span>

@@ -10,7 +10,7 @@
 // =====================================================================
 
 import React from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { PersonCard } from './PersonCard';
 import type { TemplateTeamMember, TemplatePublisherContext } from '../schema';
 

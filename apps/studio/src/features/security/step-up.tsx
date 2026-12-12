@@ -191,7 +191,7 @@ export function StepUpGate() {
         if (!open && phase !== 'submitting') close(false);
       }}
     >
-      <DialogContent overlayClassName="z-[110]" showCloseButton={false}>
+      <DialogContent overlayClassName="z-critical" showCloseButton={false}>
         <DialogHeader className="pr-0">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">

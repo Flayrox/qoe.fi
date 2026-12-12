@@ -1,0 +1,9 @@
+{
+  "title": "Avatar",
+  "category": "identity",
+  "status": "stable",
+  "summary": "Photo ou initiales d'une personne, seule ou en groupe.",
+  "a11y": "Le nom de la personne porte le texte alternatif.",
+  "related": ["badge"],
+  "aliases": []
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Indicateur d'activité",
+  "category": "feedback",
+  "status": "stable",
+  "summary": "Rotation d'attente pour une action courte.",
+  "a11y": "Il porte un libellé pour les lecteurs.",
+  "related": ["skeleton"],
+  "aliases": []
+}

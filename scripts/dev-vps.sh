@@ -85,15 +85,11 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# 1. Caddy
-if pgrep -x caddy >/dev/null 2>&1; then
-  caddy reload --config Caddyfile.dev 2>/dev/null && ok "Caddy rechargé (*.qoe.test → 1540x)" || ok "Caddy déjà actif"
-else
-  if caddy start --config Caddyfile.dev >/dev/null 2>&1; then
-    ok "Caddy démarré (*.qoe.test → 1540x)"
-  else
-    warn "Caddy n'a pas pu démarrer — tu peux lancer manuellement : caddy start --config Caddyfile.dev"
-  fi
+# 1. Proxy local (Caddy :80) + résolveur *.qoe.test — chemin unique, partagé
+# avec `pnpm dev` et dev-up.sh (scripts/dev-proxy.sh) : Caddy non bloquant,
+# résolveur systématique.
+if ! bash scripts/dev-proxy.sh; then
+  warn "Résolveur *.qoe.test indisponible — les sous-domaines de tenant ne résoudront pas (pnpm e2e:preflight)"
 fi
 
 # 1b. Connexion VPS (Tunnel SSH ou Relais Supabase)
@@ -185,17 +181,8 @@ node scripts/copy-env.js >/dev/null
 pnpm intl:compile >/dev/null 2>&1 || true
 ok "Environnement & traductions prêts"
 
-# 2b. API Go & Worker (launchd)
-echo "→ Compilation de l'API Go & Worker…"
-mkdir -p "$HOME/.qoefi/bin"
-(cd apps/api && go build -o "$HOME/.qoefi/bin/qoe-server" ./cmd/server && go build -o "$HOME/.qoefi/bin/qoe-worker" ./cmd/worker)
-for label in com.qoefi.api-server com.qoefi.api-worker; do
-  if ! launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then
-    launchctl bootstrap "gui/$(id -u)" "scripts/launchd/$label.plist" 2>/dev/null || true
-  fi
-  launchctl kickstart -k "gui/$(id -u)/$label" 2>/dev/null || true
-done
-ok "API Go & Worker prêts (:15407)"
+# 2b. API Go & Worker (launchd — reconstruit si périmé, synchronise les plists et redémarre sur le .env à jour)
+node scripts/dev-api.mjs --if-stale --restart
 
 # 2c. Migrations : la base de dev doit être à jour AVANT le démarrage des apps.
 #     Une migration en retard casse l'API en 500 (00111 language_base → feed
@@ -211,6 +198,6 @@ fi
 
 # 3. Apps Next.js / dev
 echo "${C_BOLD}→ Lancement des applications Next.js (Ctrl+C pour arrêter)…${C_RESET}"
-echo "   http://qoe.test (core) | http://start.qoe.test (hi) | http://studio.qoe.test (studio) | http://admin.qoe.test (admin :15405)"
+echo "   http://qoe.test (core) | http://hi.qoe.test (hi) | http://studio.qoe.test (studio) | http://admin.qoe.test (admin :15405)"
 
 pnpm dev

@@ -1,0 +1,9 @@
+{
+  "title": "Progression",
+  "category": "feedback",
+  "status": "stable",
+  "summary": "Avancement d'une tâche, déterminé ou non.",
+  "a11y": "La valeur est annoncée quand elle est connue.",
+  "related": ["spinner"],
+  "aliases": []
+}

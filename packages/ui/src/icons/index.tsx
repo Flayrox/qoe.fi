@@ -2,7 +2,7 @@
 
 import { forwardRef } from 'react';
 import type { LucideProps } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { ICON_SIZES, ICON_STROKE, type IconSize } from '../primitives/contract';
 import { ICONS, type IconName } from './registry';

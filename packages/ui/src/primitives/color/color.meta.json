@@ -1,0 +1,9 @@
+{
+  "title": "Sélecteur de couleur",
+  "category": "inputs",
+  "status": "stable",
+  "summary": "Nuance, champ et pipette pour choisir une couleur.",
+  "a11y": "La valeur est annoncée en texte, pas seulement en teinte.",
+  "related": [],
+  "aliases": []
+}

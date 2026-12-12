@@ -30,7 +30,7 @@ export default async function AdminSupportPage() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-[15px] font-semibold tracking-tight text-foreground">Support</h1>
+            <h1 className="text-base font-semibold tracking-tight text-foreground">Support</h1>
             <span className="text-muted-foreground/60">·</span>
             <Link
               href="/admin/support/articles"

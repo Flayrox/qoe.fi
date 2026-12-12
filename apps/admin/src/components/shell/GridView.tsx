@@ -4,6 +4,7 @@ import * as React from 'react';
 import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
 import { Select } from '@qoe/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@qoe/ui/ui/popover';
 import { PromptDialog, type PromptRequest } from './prompt-dialog';
 import type { GridFacetDef, GridViewState, SavedView } from './grid-view';
 
@@ -109,11 +110,15 @@ export function GridViewToolbar<T>({
           <span className="type-size-xs tabular-nums text-muted-foreground">{count} lignes</span>
         )}
 
-        <details className="relative">
-          <summary className="cursor-pointer list-none rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <Popover>
+          <PopoverTrigger className="cursor-pointer rounded px-1.5 py-0.5 type-size-xs text-muted-foreground hover:bg-muted hover:text-foreground">
             Colonnes
-          </summary>
-          <div className="absolute right-0 z-drawer mt-1 w-52 rounded-md border border-border bg-popover p-1 type-size-sm shadow-lg">
+          </PopoverTrigger>
+          <PopoverContent
+            aria-label="Colonnes"
+            align="end"
+            className="w-52 rounded-md p-1 type-size-sm"
+          >
             {columns.map((column) => {
               const hidden = state.hidden.includes(column.id);
               return (
@@ -156,8 +161,8 @@ export function GridViewToolbar<T>({
                 </div>
               );
             })}
-          </div>
-        </details>
+          </PopoverContent>
+        </Popover>
 
         <Button
           type="button"

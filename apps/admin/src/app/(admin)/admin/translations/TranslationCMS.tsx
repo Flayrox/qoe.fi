@@ -454,12 +454,13 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
               ? 'bg-highlight text-highlight-foreground border-highlight'
               : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground'
           } justify-normal`}
+          iconSize="sm"
         >
-          <AlertCircle className="w-3.5! h-3.5!" />
+          <AlertCircle />
           Non traduites ({untranslatedKeys.length})
           {showUntranslatedOnly && (
             <X
-              className="w-3.5! h-3.5! ml-0.5"
+              className="ml-0.5"
               onClick={(e) => {
                 e.stopPropagation();
                 setShowUntranslatedOnly(false);
@@ -497,10 +498,9 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
             enregistrez.
           </span>
           <Button
-            variant="ghost"
-            size="auto"
+            variant="link"
             onClick={() => setShowUntranslatedOnly(true)}
-            className="gap-1 ml-auto p-0 type-size-micro font-bold underline underline-offset-2 hover:bg-transparent hover:opacity-80 justify-normal inline-block"
+            className="ml-auto gap-1 text-foreground hover:text-foreground type-size-micro font-bold underline underline-offset-2 hover:opacity-80"
           >
             Voir
           </Button>
@@ -552,7 +552,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                   <div className="col-span-3 min-w-0 pr-2">
                     <div className="flex flex-col gap-0.5">
                       {hasNamespace && (
-                        <span className="text-[9px] uppercase font-bold bg-muted text-muted-foreground rounded px-1 w-max">
+                        <span className="type-size-micro uppercase font-bold bg-muted text-muted-foreground rounded px-1 w-max">
                           {namespace}
                         </span>
                       )}
@@ -563,7 +563,7 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                         {restKey}
                       </span>
                       {isUntranslated && (
-                        <span className="inline-flex items-center gap-1 text-[9px] uppercase font-bold bg-highlight/15 text-highlight border border-highlight/30 rounded px-1.5 py-0.5 w-max">
+                        <span className="inline-flex items-center gap-1 type-size-micro uppercase font-bold bg-highlight/15 text-highlight border border-highlight/30 rounded px-1.5 py-0.5 w-max">
                           <AlertCircle className="w-2.5 h-2.5" />À traduire
                         </span>
                       )}
@@ -628,12 +628,13 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
                       <Button
                         variant="ghost"
                         shape="icon"
-                        size="auto"
+                        size="xs"
                         onClick={() => handleClearKey(key)}
                         title="Réinitialiser"
-                        className="gap-1 rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive-text justify-normal inline-block"
+                        className="rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive-text"
+                        iconSize="sm"
                       >
-                        <Trash2 className="w-3.5! h-3.5!" />
+                        <Trash2 />
                       </Button>
                     ) : (
                       <span className="w-1.5 h-1.5 rounded-full bg-border" />
@@ -660,9 +661,11 @@ export function TranslationCMS({ defaultFr, defaultEn, initialOverrides }: Trans
             variant="solid"
             tone="brand"
             onClick={() => setShowModal(true)}
-            className="items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold shadow-sm leading-[16px] justify-normal"
+            spacing="lg"
+            className="items-center rounded-xl py-2.5 text-xs font-bold shadow-sm leading-[16px] justify-normal"
+            iconSize="md"
           >
-            <Save className="w-4! h-4!" /> Enregistrer
+            <Save /> Enregistrer
           </Button>
         </div>
       )}

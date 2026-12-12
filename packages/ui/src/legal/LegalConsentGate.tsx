@@ -122,7 +122,7 @@ export function LegalConsentGate({ pending, locale, hrefBase = '/legal' }: Legal
       <DialogContent
         size="lg"
         showCloseButton={false}
-        overlayClassName="z-[70]"
+        overlayClassName="z-consent"
         className="max-h-[90vh] gap-0 overflow-hidden p-0 sm:p-0"
       >
         <div className="flex max-h-[90vh] flex-col">

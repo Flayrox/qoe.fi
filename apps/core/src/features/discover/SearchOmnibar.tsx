@@ -157,8 +157,10 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
       <form onSubmit={handleFormSubmit} role="search" className="relative flex items-center gap-2">
         <div className="relative flex flex-1 items-center">
           <SearchIcon className="pointer-events-none absolute left-4 h-4 w-4 text-muted-foreground" />
+          {/* spacing="inset" : inset gauche (icône) et droit (raccourci) */}
           <Input
             size="auto"
+            spacing="inset"
             ref={inputRef}
             type="text"
             value={draftQuery}
@@ -185,15 +187,16 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
           {draftQuery.length > 0 ? (
             <Tooltip content={t`Effacer`}>
               <Button
-                size="auto"
+                size="sm"
                 type="button"
                 variant="ghost"
                 shape="icon"
                 onClick={handleClear}
-                className="gap-1.5 absolute right-2.5 rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground justify-normal inline-block"
+                className="absolute right-2.5 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label={t`Effacer`}
+                iconSize="md"
               >
-                <X className="w-4! h-4!" />
+                <X />
               </Button>
             </Tooltip>
           ) : (
@@ -207,7 +210,8 @@ export function SearchOmnibar({ activeQuery, onSubmitQuery, onClear }: SearchOmn
           type="submit"
           variant="solid"
           size="auto"
-          className="gap-1.5 shrink-0 rounded-2xl px-4 py-3 text-xs font-semibold"
+          spacing="lg"
+          className="shrink-0 rounded-2xl py-3 text-xs font-semibold"
         >
           {t`Rechercher`}
         </Button>

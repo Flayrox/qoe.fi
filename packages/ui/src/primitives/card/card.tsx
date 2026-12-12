@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, type HTMLAttributes } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   /** `interactive` ajoute les états de survol/focus pour une carte cliquable. */

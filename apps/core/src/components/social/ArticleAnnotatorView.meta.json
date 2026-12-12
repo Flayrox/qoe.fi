@@ -1,0 +1,5 @@
+{
+  "title": "Vue d'annotation d'article",
+  "summary": "Surligner un passage, lire les annotations et ouvrir la note.",
+  "aliases": ["annotation", "surlignage", "highlight"]
+}

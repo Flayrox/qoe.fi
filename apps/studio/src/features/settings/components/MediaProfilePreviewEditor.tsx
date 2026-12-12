@@ -269,10 +269,10 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
               <Button
                 variant="soft"
                 tone="danger"
-                size="auto"
+                size="xs"
                 shape="icon"
                 onClick={() => setCurrent((prev) => ({ ...prev, headerImageUrl: null }))}
-                className="px-0 gap-1 bg-background/90 shadow-xs backdrop-blur-md justify-normal inline-block"
+                className="bg-background/90 shadow-xs backdrop-blur-md"
                 aria-label={t`Supprimer la bannière`}
                 title={t`Supprimer la bannière`}
               >
@@ -298,7 +298,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                 variant="ghost"
                 onClick={() => logoInputRef.current?.click()}
                 aria-label={current.logoUrl ? t`Changer le logo` : t`Ajouter un logo`}
-                className="relative flex h-24! w-24! cursor-pointer items-center justify-center overflow-hidden rounded-xl border-4 border-card bg-muted/60 p-0 shadow-lg transition-transform hover:scale-105 hover:bg-transparent sm:h-28 sm:w-28"
+                className="relative flex h-24 w-24 cursor-pointer items-center justify-center overflow-hidden rounded-xl border-4 border-card bg-muted/60 p-0 shadow-lg transition-transform hover:scale-105 hover:bg-transparent sm:h-28 sm:w-28"
                 style={{ backgroundColor: accentColor }}
               >
                 {current.logoUrl ? (
@@ -316,7 +316,7 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
 
                 {/* Overlay hover */}
                 <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-scrim/40 type-size-micro font-semibold text-on-media opacity-0 transition-opacity group-hover/logo:opacity-100">
-                  <Camera className="size-4!" aria-hidden />
+                  <Camera className="size-4" aria-hidden />
                   <span>{isUploadingLogo ? t`Upload...` : t`Modifier`}</span>
                 </span>
               </Button>
@@ -325,10 +325,10 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
                 <Button
                   variant="soft"
                   tone="danger"
-                  size="auto"
+                  size="xs"
                   shape="icon"
                   onClick={() => setCurrent((prev) => ({ ...prev, logoUrl: null }))}
-                  className="px-0 gap-1 absolute -top-1 -right-1 z-raised rounded-full border border-border/60 bg-background opacity-0 shadow-xs transition-opacity group-hover/logo:opacity-100 justify-normal inline-block"
+                  className="absolute -top-1 -right-1 z-raised rounded-full border border-border/60 bg-background opacity-0 shadow-xs transition-opacity group-hover/logo:opacity-100"
                   aria-label={t`Supprimer le logo`}
                   title={t`Supprimer le logo`}
                 >
@@ -351,8 +351,10 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
             {/* Titre / Nom du Média */}
             <div className="space-y-1">
               <div className="flex items-center gap-2 group/title">
+                {/* spacing="flush" : titre inline sans padding */}
                 <Input
                   size="auto"
+                  spacing="flush"
                   type="text"
                   value={current.name || ''}
                   onChange={(e) => setCurrent((prev) => ({ ...prev, name: e.target.value }))}
@@ -374,12 +376,13 @@ export function MediaProfilePreviewEditor({ current, setCurrent }: MediaProfileP
               </label>
               <Textarea
                 size="auto"
+                spacing="md"
                 value={current.heroText || ''}
                 onChange={(e) => setCurrent((prev) => ({ ...prev, heroText: e.target.value }))}
                 rows={2}
                 placeholder={t`Décrivez en quelques mots la mission, les valeurs et les thématiques couvertes par votre média...`}
                 aria-label={t`Ligne éditoriale du média`}
-                className="bg-muted/20 p-3 text-xs leading-relaxed hover:bg-muted/30 focus:bg-background sm:type-size-md"
+                className="bg-muted/20 text-xs leading-relaxed hover:bg-muted/30 focus:bg-background sm:type-size-md"
               />
             </div>
 

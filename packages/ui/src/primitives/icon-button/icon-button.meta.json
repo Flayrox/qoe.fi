@@ -1,0 +1,9 @@
+{
+  "title": "Bouton icône",
+  "category": "actions",
+  "status": "stable",
+  "summary": "Action compacte portée par une icône.",
+  "a11y": "Sans texte visible, aria-label est obligatoire.",
+  "related": ["button"],
+  "aliases": ["bouton-icone"]
+}

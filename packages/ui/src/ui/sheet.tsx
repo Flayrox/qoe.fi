@@ -11,7 +11,7 @@ import {
   DrawerTrigger,
   type DrawerSide,
 } from '../primitives/drawer/drawer';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 export interface SheetProps {
   open?: boolean;

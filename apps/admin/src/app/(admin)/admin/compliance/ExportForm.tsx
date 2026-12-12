@@ -160,13 +160,11 @@ export function ExportForm({ documents }: { documents: { slug: string; title?: s
           size="auto"
           loading={sending}
           data-testid="compliance-export-submit"
-          className="items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-semibold text-background leading-[16px] justify-normal"
+          spacing="lg"
+          className="items-center rounded-xl bg-foreground py-2 text-xs font-semibold text-background leading-[16px] justify-normal"
+          iconSize="sm"
         >
-          {sending ? (
-            <Loader2 className="h-3.5! w-3.5! animate-spin" />
-          ) : (
-            <Download className="h-3.5! w-3.5!" />
-          )}
+          {sending ? <Loader2 className="animate-spin" /> : <Download />}
           Produire et télécharger l’export signé
         </Button>
         <span className="ml-3 type-size-xs text-muted-foreground">

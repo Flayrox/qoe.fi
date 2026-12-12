@@ -212,7 +212,7 @@ export function CookieConsentBanner({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 left-1/2 z-[65] -translate-x-1/2 rounded-xl border border-border bg-card/95 px-4 py-2.5 text-xs font-medium shadow-lg backdrop-blur-md"
+          className="fixed bottom-4 left-1/2 z-consent -translate-x-1/2 rounded-xl border border-border bg-card/95 px-4 py-2.5 text-xs font-medium shadow-lg backdrop-blur-md"
         >
           <span className="inline-flex items-center gap-2">
             <Check className="h-3.5 w-3.5 text-success-text" />
@@ -229,7 +229,7 @@ export function CookieConsentBanner({
           role="dialog"
           aria-live="polite"
           aria-label={copy.dialogLabel}
-          className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-card/95 px-4 py-5 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] backdrop-blur-md"
+          className="fixed inset-x-0 bottom-0 z-toast border-t border-border bg-card/95 px-4 py-5 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] backdrop-blur-md"
         >
           <div className="mx-auto flex max-w-5xl flex-col gap-4">
             <div className="flex items-start gap-3">
@@ -368,7 +368,7 @@ export function CookiePreferencesCenter({
       <DialogContent
         size="xl"
         showCloseButton={false}
-        overlayClassName="z-[80]"
+        overlayClassName="z-consent"
         className="max-h-[92vh] gap-0 overflow-hidden p-0 sm:p-0"
       >
         <div className="flex max-h-[92vh] w-full flex-col">

@@ -89,13 +89,13 @@ function MockDashboard() {
           <span className="font-sans text-sm font-semibold tracking-tight text-foreground">
             qoefi
           </span>
-          <span className="text-[9px] uppercase tracking-wider bg-muted text-muted-foreground font-bold px-1.5 py-0.5 rounded">
+          <span className="type-size-micro uppercase tracking-wider bg-muted text-muted-foreground font-bold px-1.5 py-0.5 rounded">
             {t`Console`}
           </span>
         </div>
 
         <div className="flex flex-col gap-1">
-          <span className="text-[9px] uppercase font-bold tracking-wider text-muted-foreground mb-2 px-3">
+          <span className="type-size-micro uppercase font-bold tracking-wider text-muted-foreground mb-2 px-3">
             {t`Plateforme`}
           </span>
           <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-muted text-foreground text-xs font-semibold">
@@ -301,7 +301,7 @@ export function OnboardingWizard({
       <div className="relative z-sticky w-full max-w-[95%] xl:max-w-6xl mx-auto animate-in fade-in-0 duration-200">
         <BentoPlateau className="min-h-[580px] md:h-[640px]">
           {/* Left Side: Instant Setup */}
-          <BentoItem active={true} flexBasisActive="58%" innerClassName="bg-white text-foreground">
+          <BentoItem active={true} flexBasisActive="58%" innerClassName="bg-paper text-foreground">
             <div className="w-full h-full flex flex-col justify-between p-8 md:p-12 relative min-h-[500px]">
               {/* Top qoefi signature */}
               <div className="flex items-center justify-between shrink-0">
@@ -342,9 +342,10 @@ export function OnboardingWizard({
                           </label>
                           <Input
                             size="auto"
+                            spacing="lg"
                             type="text"
                             placeholder={t`Ton nom ou pseudo`}
-                            className="w-full bg-[#FAF9F6] border border-border rounded-lg p-4 text-foreground focus:outline-none focus:border-[#EE4B2B] focus:ring-1 focus:ring-[#EE4B2B] transition-all"
+                            className="w-full bg-[#FAF9F6] border border-border rounded-lg py-4 text-foreground focus:outline-none focus:border-[#EE4B2B] focus:ring-1 focus:ring-[#EE4B2B] transition-all"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                           />
@@ -408,10 +409,11 @@ export function OnboardingWizard({
 
                   <Button
                     size="auto"
+                    spacing="lg"
                     variant="solid"
                     onClick={handleLaunch}
                     disabled={!name.trim()}
-                    className="gap-1.5 items-center rounded-full bg-[#EE4B2B] px-6 py-3 text-xs font-bold uppercase tracking-wider text-on-media shadow-md shadow-red-500/10 hover:bg-[#d63d20] leading-[16px] justify-normal"
+                    className="items-center rounded-full bg-[#EE4B2B] py-3 text-xs font-bold uppercase tracking-wider text-on-media shadow-md shadow-destructive/10 hover:bg-[#d63d20] leading-[16px] justify-normal"
                   >
                     {t`Lancer mon espace`} <ArrowRight size={14} className="ml-1.5" />
                   </Button>
@@ -430,7 +432,7 @@ export function OnboardingWizard({
                 {/* Subtle top indicator */}
                 <div className="flex items-center gap-1.5 opacity-90 text-on-media/70 mb-4 px-2 pt-1 select-none">
                   <span className="w-1.5 h-1.5 rounded-full bg-paper/40 animate-pulse" />
-                  <span className="text-[9px] uppercase font-bold tracking-[0.15em]">
+                  <span className="type-size-micro uppercase font-bold tracking-[0.15em]">
                     {t`Aperçu en temps réel`}
                   </span>
                 </div>
@@ -452,13 +454,13 @@ export function OnboardingWizard({
                       <div className="flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-success" />
                         <span
-                          className={`text-[9px] font-bold uppercase tracking-wider ${previewStyle.font}`}
+                          className={`type-size-micro font-bold uppercase tracking-wider ${previewStyle.font}`}
                           style={{ color: previewStyle.accent }}
                         >
                           {name.trim() || t`Mon Espace`}
                         </span>
                       </div>
-                      <div className="flex gap-3.5 text-[8px] uppercase font-bold tracking-wider opacity-60">
+                      <div className="flex gap-3.5 type-size-micro uppercase font-bold tracking-wider opacity-60">
                         <span>{t`Accueil`}</span>
                         <span>{t`Articles`}</span>
                       </div>
@@ -467,7 +469,7 @@ export function OnboardingWizard({
                     {/* Preview Body */}
                     <div className={`p-6 flex-1 flex flex-col justify-center ${previewStyle.font}`}>
                       <p
-                        className="text-[7.5px] font-bold uppercase tracking-widest mb-1.5"
+                        className="type-size-micro font-bold uppercase tracking-widest mb-1.5"
                         style={{ color: previewStyle.accent }}
                       >
                         {slug}.qoe.fi
@@ -477,12 +479,12 @@ export function OnboardingWizard({
                       </h1>
                       <div className="flex items-center gap-3 mt-4">
                         <div
-                          className="px-4 py-1.5 rounded text-on-media font-bold text-[8.5px] uppercase tracking-wider shadow-sm transition-all"
+                          className="px-4 py-1.5 rounded text-on-media font-bold type-size-micro uppercase tracking-wider shadow-sm transition-all"
                           style={{ backgroundColor: previewStyle.accent }}
                         >
                           {t`S'abonner`}
                         </div>
-                        <div className="opacity-60 text-[8.5px] uppercase font-bold tracking-wider">
+                        <div className="opacity-60 type-size-micro uppercase font-bold tracking-wider">
                           {t`Lire la suite`}
                         </div>
                       </div>

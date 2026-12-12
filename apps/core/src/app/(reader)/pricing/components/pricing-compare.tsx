@@ -239,12 +239,12 @@ export function PricingCompare({ supportUrl }: { supportUrl: string }) {
                 {row.icon && <row.icon className="w-3.5 h-3.5 text-primary" />}
                 {row.label}
                 {row.level === 'plus' && (
-                  <span className="rounded-full bg-primary/10 px-1.5 py-px text-[9px] font-bold uppercase text-primary">
+                  <span className="rounded-full bg-primary/10 px-1.5 py-px type-size-micro font-bold uppercase text-primary">
                     {t`Plus`}
                   </span>
                 )}
                 {row.level === 'soon' && (
-                  <span className="rounded-full bg-muted px-1.5 py-px text-[9px] font-bold uppercase text-muted-foreground">
+                  <span className="rounded-full bg-muted px-1.5 py-px type-size-micro font-bold uppercase text-muted-foreground">
                     {t`Bientôt`}
                   </span>
                 )}

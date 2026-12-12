@@ -493,8 +493,9 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
             className={`hover:bg-transparent inline-flex items-center rounded-lg py-1.5 text-xs font-semibold transition-colors ${
               tab === 'documents' ? 'bg-muted text-foreground' : 'text-muted-foreground'
             } leading-[16px] justify-normal`}
+            iconSize="sm"
           >
-            <FileText className="h-3.5! w-3.5!" /> Documents
+            <FileText /> Documents
           </Button>
           <Button
             variant="ghost"
@@ -504,8 +505,9 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
             className={`hover:bg-transparent inline-flex items-center rounded-lg py-1.5 text-xs font-semibold transition-colors ${
               tab === 'consents' ? 'bg-muted text-foreground' : 'text-muted-foreground'
             } leading-[16px] justify-normal`}
+            iconSize="sm"
           >
-            <ShieldCheck className="h-3.5! w-3.5!" /> Consentements
+            <ShieldCheck /> Consentements
           </Button>
         </div>
 
@@ -517,8 +519,9 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
             onClick={seed}
             disabled={isPending}
             className="inline-flex items-center rounded-lg border border-border py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 leading-[16px] justify-normal"
+            iconSize="sm"
           >
-            <Sparkles className="h-3.5! w-3.5!" /> Installer les manquants
+            <Sparkles /> Installer les manquants
           </Button>
           <Button
             variant="outline"
@@ -528,7 +531,7 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
             disabled={isPending}
             className="inline-flex items-center rounded-lg border border-border py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 leading-[16px] justify-normal"
           >
-            <RefreshCw className={`h-3.5! w-3.5! ${isPending ? 'animate-spin' : ''}`} /> Actualiser
+            <RefreshCw className={isPending ? 'animate-spin' : undefined} /> Actualiser
           </Button>
         </div>
       </div>
@@ -555,8 +558,10 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
           <div className="space-y-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              {/* spacing="inset" : inset de l'icône (pl-9) */}
               <Input
                 size="auto"
+                spacing="inset"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Rechercher un document…"
@@ -574,7 +579,8 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                     variant="outline"
                     key={doc.id}
                     onClick={() => selectDocument(doc.id)}
-                    className={`gap-1.5 w-full rounded-lg border px-4 py-3 text-left transition-colors ${
+                    spacing="lg"
+                    className={`w-full rounded-lg border py-3 text-left transition-colors ${
                       isActive
                         ? 'border-primary/40 bg-primary/5'
                         : 'border-border bg-card hover:bg-muted/40'
@@ -589,7 +595,7 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                           title={`${placeholdersByDoc.get(doc.id)} jeton(s) à compléter dans le contenu`}
                           className="inline-flex shrink-0 items-center gap-1 rounded-full bg-highlight/10 px-2 py-0.5 type-size-micro font-semibold text-highlight ring-1 ring-highlight/40"
                         >
-                          <AlertTriangle className="h-3! w-3!" /> à compléter
+                          <AlertTriangle className="h-3 w-3" /> à compléter
                         </span>
                       )}
                       {doc.requiresAcceptance && (
@@ -611,19 +617,19 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                     </div>
                     <div className="mt-2 flex items-center gap-3 type-size-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
-                        <Globe className="h-3! w-3!" />
+                        <Globe className="h-3 w-3" />
                         {doc.publishedVersion ? `v${doc.publishedVersion}` : 'non publié'}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <History className="h-3! w-3!" /> {doc.versionsCount}
+                        <History className="h-3 w-3" /> {doc.versionsCount}
                       </span>
                       {doc.draftsCount > 0 && (
                         <span className="inline-flex items-center gap-1 text-foreground">
-                          <Clock className="h-3! w-3!" /> {doc.draftsCount} brouillon(s)
+                          <Clock className="h-3 w-3" /> {doc.draftsCount} brouillon(s)
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1">
-                        <CheckCircle2 className="h-3! w-3!" /> {docStats?.acceptances ?? 0}
+                        <CheckCircle2 className="h-3 w-3" /> {docStats?.acceptances ?? 0}
                       </span>
                     </div>
                   </Button>
@@ -644,8 +650,9 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
               spacing="md"
               onClick={() => setCreatingDoc(true)}
               className="inline-flex w-full items-center justify-center rounded-xl border border-dashed border-border py-2 text-xs font-semibold text-muted-foreground hover:bg-muted leading-[16px]"
+              iconSize="sm"
             >
-              <Plus className="h-3.5! w-3.5!" /> Nouveau document
+              <Plus /> Nouveau document
             </Button>
           </div>
 
@@ -715,8 +722,9 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                         setShowPreview(false);
                       }}
                       className="inline-flex items-center rounded-lg bg-foreground py-1.5 text-xs font-semibold text-background hover:opacity-90 leading-[16px] justify-normal"
+                      iconSize="sm"
                     >
-                      <Plus className="h-3.5! w-3.5!" /> Nouvelle version
+                      <Plus /> Nouvelle version
                     </Button>
                   </div>
 
@@ -778,8 +786,9 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                                 onClick={() => publish(version)}
                                 disabled={isPending}
                                 className="inline-flex items-center rounded-lg bg-success py-1 type-size-xs font-semibold text-success-foreground hover:opacity-90 disabled:opacity-50 justify-normal"
+                                iconSize="xs"
                               >
-                                <Rocket className="h-3! w-3!" /> Publier
+                                <Rocket /> Publier
                               </Button>
                               <Button
                                 variant="outline"
@@ -791,8 +800,9 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                                 aria-label="Demander la double validation"
                                 title="Demander la validation d’une seconde personne (obligatoire pour publier)"
                                 className="inline-flex items-center rounded-lg border border-border py-1 type-size-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 justify-normal"
+                                iconSize="xs"
                               >
-                                <Handshake className="h-3! w-3!" /> Valider à deux
+                                <Handshake /> Valider à deux
                               </Button>
                               <Button
                                 variant="outline"
@@ -811,18 +821,21 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                                     ? 'border-primary text-primary'
                                     : 'border-border text-foreground'
                                 } justify-normal inline-block`}
+                                iconSize="xs"
                               >
-                                <Clock className="h-3! w-3!" />
+                                <Clock />
                               </Button>
                               <Button
-                                size="auto"
+                                size="xs"
+                                shape="icon"
                                 variant="solid"
                                 tone="danger"
                                 onClick={() => removeDraft(version)}
-                                className="gap-1.5 rounded-lg border border-border p-1 text-destructive-text hover:bg-destructive/5 justify-normal inline-block"
+                                className="rounded-lg border border-border text-destructive-text hover:bg-destructive/5"
                                 aria-label="Supprimer le brouillon"
+                                iconSize="sm"
                               >
-                                <Trash2 className="h-3.5! w-3.5!" />
+                                <Trash2 />
                               </Button>
                             </>
                           )}
@@ -834,8 +847,9 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
                               onClick={() => archive(version)}
                               disabled={isPending}
                               className="inline-flex items-center rounded-lg border border-border py-1 type-size-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 justify-normal"
+                              iconSize="xs"
                             >
-                              <Archive className="h-3! w-3!" /> Archiver
+                              <Archive /> Archiver
                             </Button>
                           )}
                           {version.status === 'ARCHIVED' && (
@@ -1038,8 +1052,9 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
             spacing="sm"
             onClick={onDelete}
             className="inline-flex items-center rounded-lg border border-border py-1.5 type-size-xs font-semibold text-destructive-text hover:bg-destructive/5 justify-normal"
+            iconSize="xs"
           >
-            <Trash2 className="h-3! w-3!" /> Supprimer
+            <Trash2 /> Supprimer
           </Button>
         </div>
       </div>
@@ -1099,7 +1114,7 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
           <CheckboxInput
             checked={requiresAcceptance}
             onChange={(e) => setRequiresAcceptance(e.target.checked)}
-            className="mt-0.5 h-4! w-4!"
+            className="mt-0.5 h-4 w-4"
           />
           <span className="text-xs text-foreground">
             <span className="font-semibold">Consentement obligatoire</span>
@@ -1113,7 +1128,7 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
           <CheckboxInput
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
-            className="mt-0.5 h-4! w-4!"
+            className="mt-0.5 h-4 w-4"
           />
           <span className="text-xs text-foreground">
             <span className="font-semibold">Publié sur les sites</span>
@@ -1141,8 +1156,9 @@ function DocumentMeta({ document, pending, onSave, onDelete }: DocumentMetaProps
           }
           disabled={pending}
           className="inline-flex items-center rounded-xl bg-foreground py-2 text-xs font-semibold text-background hover:opacity-90 disabled:opacity-50 leading-[16px] justify-normal"
+          iconSize="sm"
         >
-          <Save className="h-3.5! w-3.5!" /> Enregistrer
+          <Save /> Enregistrer
         </Button>
       </div>
     </div>

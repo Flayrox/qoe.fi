@@ -1,0 +1,9 @@
+{
+  "title": "Fil d'Ariane",
+  "category": "navigation",
+  "status": "stable",
+  "summary": "Chemin hiérarchique qui mène à la page courante.",
+  "a11y": "La page courante porte aria-current.",
+  "related": [],
+  "aliases": []
+}

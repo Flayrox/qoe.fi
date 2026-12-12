@@ -1,0 +1,6 @@
+{
+  "title": "Enveloppe de bloc",
+  "summary": "Rendu direct en lecture, sélection et actions en édition.",
+  "category": "composition",
+  "aliases": ["wrapper", "enveloppe"]
+}

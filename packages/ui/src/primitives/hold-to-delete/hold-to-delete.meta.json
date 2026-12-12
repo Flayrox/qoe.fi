@@ -1,0 +1,9 @@
+{
+  "title": "Suppression maintenue",
+  "category": "actions",
+  "status": "stable",
+  "summary": "Supprimer exige de maintenir le bouton.",
+  "a11y": "Le maintien est annoncé avant la suppression.",
+  "related": ["button"],
+  "aliases": []
+}

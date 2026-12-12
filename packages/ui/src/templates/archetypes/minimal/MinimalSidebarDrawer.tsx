@@ -15,9 +15,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { X, ArrowUpRight, Folder } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import type { TemplatePublisherContext } from '../../schema';
 import { SocialIcon } from '../../../SocialIcon';
+import { Pressable } from '../../../primitives/pressable/pressable';
 import { SafeImage } from '../../../SafeImage';
 import { IconButton } from '../../../primitives/icon-button/icon-button';
 
@@ -205,7 +206,7 @@ export function MinimalSidebarDrawer({
 
                 return (
                   <React.Fragment key={item.id}>
-                    <div
+                    <Pressable
                       onMouseEnter={() => setHoveredId(item.id)}
                       onMouseLeave={() => setHoveredId(null)}
                       onClick={() => {
@@ -240,7 +241,7 @@ export function MinimalSidebarDrawer({
                         {item.number && <span className="opacity-60 mr-1.5">{item.number}</span>}
                         {item.label}
                       </span>
-                    </div>
+                    </Pressable>
 
                     {/* Tirets intercalaires fins */}
                     {idx < items.length - 1 && (

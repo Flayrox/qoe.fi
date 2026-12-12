@@ -42,7 +42,7 @@ export default async function AdminApiRequestsPage() {
   return (
     <div className="w-full max-w-6xl mx-auto space-y-10">
       <div>
-        <h1 className="text-[17px] font-semibold tracking-tight text-foreground">
+        <h1 className="text-lg font-semibold tracking-tight text-foreground">
           Demandes d'accès API
         </h1>
         <p className="mt-1 max-w-3xl type-size-sm leading-5 text-muted-foreground">

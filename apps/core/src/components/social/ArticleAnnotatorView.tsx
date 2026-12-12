@@ -658,7 +658,7 @@ function ArticleAnnotatorViewInner({
 
   if (article.isLoading || !article.content) {
     return (
-      <div className="relative w-full space-y-6 max-w-4xl mx-auto font-sans pb-12 bg-paper dark:bg-scrim text-black dark:text-on-media">
+      <div className="relative w-full space-y-6 max-w-4xl mx-auto font-sans pb-12 bg-paper dark:bg-scrim text-paper-foreground dark:text-on-media">
         <div className="space-y-3 border-b border-border/30 pb-5">
           <Skeleton shape="block" className="h-10 rounded-xl w-3/4" />
           <Skeleton shape="block" className="h-4 rounded-lg w-1/3" />
@@ -671,7 +671,7 @@ function ArticleAnnotatorViewInner({
   return (
     <div
       className={cn(
-        'relative w-full space-y-6 max-w-4xl mx-auto font-sans pb-16 transition-colors duration-200 bg-paper dark:bg-scrim text-black dark:text-white'
+        'relative w-full space-y-6 max-w-4xl mx-auto font-sans pb-16 transition-colors duration-200 bg-paper dark:bg-scrim text-paper-foreground dark:text-on-media'
       )}
     >
       <ReadingRuler />
@@ -744,7 +744,7 @@ function ArticleAnnotatorViewInner({
                 interactive="preview"
                 onOpenProfile={onOpenProfile}
                 fallbackName={isMedia ? t`Média` : t`Auteur`}
-                nameClassName="text-[15px]"
+                nameClassName="text-base"
               />
 
               {isMedia && (
@@ -991,7 +991,7 @@ function ArticleAnnotatorViewInner({
               href={getArticleUrl(article, { preferTenant: true, absolute: true })}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-highlight text-black font-bold text-xs sm:text-sm hover:bg-highlight/90 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-highlight text-paper-foreground font-bold text-xs sm:text-sm hover:bg-highlight/90 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
             >
               <Lock className="w-4 h-4" />
               {t`S'abonner pour débloquer`}

@@ -2,7 +2,7 @@
 
 import { forwardRef, type ButtonHTMLAttributes } from 'react';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { DISABLED, FOCUS_RING, ICON_SLOT, SIZE_CLASSES, type Size, type Tone } from '../contract';
 

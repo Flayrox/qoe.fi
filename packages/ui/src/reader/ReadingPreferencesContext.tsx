@@ -252,19 +252,19 @@ export function getReaderTypographyClasses(
   // 2. Font Size
   switch (prefs.fontSize) {
     case 'sm':
-      classes.push('text-[14px]');
+      classes.push('type-size-lg');
       break;
     case 'base':
-      classes.push('text-[16px]');
+      classes.push('text-base');
       break;
     case 'lg':
-      classes.push('text-[18px]');
+      classes.push('text-lg');
       break;
     case 'xl':
-      classes.push('text-[20px]');
+      classes.push('text-xl');
       break;
     case '2xl':
-      classes.push('text-[23px]');
+      classes.push('text-2xl');
       break;
   }
 

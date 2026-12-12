@@ -23,7 +23,7 @@ import React, { type ReactNode } from 'react';
 import Link from 'next/link';
 import { Building2 } from 'lucide-react';
 import { t } from '@lingui/core/macro';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { SafeAvatar } from '../SafeAvatar';
 import { ProfileHoverCard } from '../social/ProfileHoverCard';
 import { CertifiedBadge } from './CertifiedBadge';
@@ -110,18 +110,18 @@ const SIZES: Record<
   xs: {
     avatar: 20,
     badge: 10,
-    name: 'text-[12px]',
-    handle: 'text-[11px]',
+    name: 'type-size-sm',
+    handle: 'type-size-xs',
     gap: 'gap-1.5',
-    tag: 'text-[9.5px] px-1 py-px',
+    tag: 'type-size-micro px-1 py-px',
   },
   sm: {
     avatar: 28,
     badge: 12,
-    name: 'text-[13px]',
-    handle: 'text-[11.5px]',
+    name: 'type-size-md',
+    handle: 'type-size-xs',
     gap: 'gap-2',
-    tag: 'text-[10px] px-1 py-px',
+    tag: 'type-size-micro px-1 py-px',
   },
   md: {
     avatar: 36,
@@ -129,15 +129,15 @@ const SIZES: Record<
     name: 'text-sm',
     handle: 'text-xs',
     gap: 'gap-2',
-    tag: 'text-[10.5px] px-1.5 py-0.5',
+    tag: 'type-size-micro px-1.5 py-0.5',
   },
   lg: {
     avatar: 48,
     badge: 16,
     name: 'text-base',
-    handle: 'text-[13px]',
+    handle: 'type-size-md',
     gap: 'gap-2.5',
-    tag: 'text-[11px] px-1.5 py-0.5',
+    tag: 'type-size-xs px-1.5 py-0.5',
   },
 };
 

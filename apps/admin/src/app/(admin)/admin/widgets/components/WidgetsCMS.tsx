@@ -231,20 +231,23 @@ export function WidgetsCMS({
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
 
+          // spacing="flush" : onglet souligné, sans padding horizontal
           return (
             <Button
               variant="ghost"
               size="auto"
               key={tab.id}
               onClick={() => setActiveTab(tab.id as 'featured' | 'trends' | 'promos')}
+              spacing="flush"
               className={cn(
                 'hover:bg-transparent relative pb-3 flex items-center gap-2 text-sm font-semibold transition-colors outline-none cursor-pointer ',
                 isActive
                   ? 'text-primary'
                   : 'text-muted-foreground hover:text-foreground leading-[20px] justify-normal px-0 '
               )}
+              iconSize="md"
             >
-              <Icon className="w-4! h-4!" />
+              <Icon />
               {tab.label}
 
               {isActive && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />}
@@ -417,13 +420,14 @@ export function WidgetsCMS({
                         <TableCell className="text-right align-middle">
                           <Button
                             variant="ghost"
-                            size="auto"
+                            size="xs"
                             shape="icon"
                             onClick={() => handleDeleteTrend(t.id)}
                             aria-label="Supprimer"
-                            className="px-0 gap-1 hover:text-destructive-text justify-normal inline-block"
+                            className="hover:text-destructive-text"
+                            iconSize="md"
                           >
-                            <Trash2 className="w-4! h-4!" />
+                            <Trash2 />
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -554,7 +558,7 @@ export function WidgetsCMS({
                       >
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                            <span className="type-size-micro font-bold uppercase tracking-wider text-muted-foreground">
                               Ad Widget
                             </span>
 
@@ -570,13 +574,14 @@ export function WidgetsCMS({
                               {/* Delete button */}
                               <Button
                                 variant="ghost"
-                                size="auto"
+                                size="xs"
                                 shape="icon"
                                 onClick={() => handleDeletePromo(p.id)}
                                 aria-label="Supprimer"
-                                className="px-0 gap-1 hover:text-destructive-text justify-normal inline-block"
+                                className="hover:text-destructive-text"
+                                iconSize="md"
                               >
-                                <Trash2 className="w-4! h-4!" />
+                                <Trash2 />
                               </Button>
                             </div>
                           </div>

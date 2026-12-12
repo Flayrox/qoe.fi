@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Icon, type IconName } from '../../icons';
 
@@ -85,10 +85,10 @@ export function Callout({
         </span>
       )}
       <div className="min-w-0 flex-1">
-        {title && <p className="text-[12.5px] leading-snug font-medium text-foreground">{title}</p>}
+        {title && <p className="type-size-sm leading-snug font-medium text-foreground">{title}</p>}
         {children && (
           <div
-            className={cn('text-[12px] leading-relaxed text-muted-foreground', title && 'mt-0.5')}
+            className={cn('type-size-sm leading-relaxed text-muted-foreground', title && 'mt-0.5')}
           >
             {children}
           </div>

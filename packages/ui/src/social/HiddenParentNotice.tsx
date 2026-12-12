@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { EyeOff } from 'lucide-react';
 import { t } from '@lingui/core/macro';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { Button } from '../primitives/button/button';
 
 export interface HiddenParentNoticeProps {

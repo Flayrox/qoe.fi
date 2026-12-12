@@ -13,7 +13,7 @@
 // =====================================================================
 
 import React from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { t } from '@lingui/core/macro';
 import { SafeAvatar } from '../SafeAvatar';
 import { ProfileHoverCard } from '../social/ProfileHoverCard';

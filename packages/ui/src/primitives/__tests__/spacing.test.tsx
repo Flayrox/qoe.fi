@@ -87,6 +87,16 @@ describe('spacing — la prop', () => {
     expect(classes).not.toContain('gap-1.5');
   });
 
+  it('une raison vide ne pose rien : l’absence de padding est une décision, pas un oubli', () => {
+    for (const spacing of ['flush', 'inset', 'free'] as const) {
+      const classes = buttonClasses({ size: 'auto', spacing });
+
+      expect(classes).not.toContain('px-');
+      expect(classes).not.toContain('gap-');
+      expect(classes).not.toContain('h-control');
+    }
+  });
+
   it('rend un champ et une zone de texte avec l’espacement demandé', () => {
     const { rerender } = render(<Input placeholder="Nom" size="auto" spacing="md" />);
     const input = screen.getByPlaceholderText('Nom');

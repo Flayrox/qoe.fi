@@ -8,9 +8,17 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from 'react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
-import { DISABLED, FIELD_SIZES, FIELD_SPACING, TEXTAREA_SPACING, type Size } from '../contract';
+import {
+  DISABLED,
+  FIELD_SIZES,
+  FIELD_SPACING,
+  TEXTAREA_SPACING,
+  isSpacingStep,
+  type Size,
+  type Spacing,
+} from '../contract';
 
 /**
  * Le `size` natif d'un `<input>` est un nombre de caractères — on le retire
@@ -24,8 +32,10 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   /**
    * Espacement seul d'une densité (padding horizontal), sans hauteur ni
    * typographie : le champ garde son gabarit et suit le rythme du contrat.
+   * Une raison (`flush`/`inset`/`free`) déclare un champ sans padding du
+   * contrat par construction — voir `Spacing`.
    */
-  spacing?: Size;
+  spacing?: Spacing;
   /** Pose `aria-invalid` et l'anneau destructif : un seul booléen, pas trois classes. */
   invalid?: boolean;
 }
@@ -62,7 +72,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         'focus-visible:outline-none',
         'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
         size !== 'auto' && FIELD_SIZES[size],
-        spacing && FIELD_SPACING[spacing],
+        spacing && isSpacingStep(spacing) && FIELD_SPACING[spacing],
         DISABLED,
         className
       )}
@@ -92,8 +102,12 @@ export const TEXTAREA_SIZES: Record<Size, string> = {
 export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> {
   /** `auto` : ni hauteur, ni padding, ni typographie (zone libre). */
   size?: Size | 'auto';
-  /** Espacement seul d'une densité (padding horizontal et vertical). */
-  spacing?: Size;
+  /**
+   * Espacement seul d'une densité (padding horizontal et vertical).
+   * Une raison (`flush`/`inset`/`free`) déclare une zone sans padding du
+   * contrat par construction.
+   */
+  spacing?: Spacing;
   invalid?: boolean;
 }
 
@@ -120,7 +134,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         'focus-visible:outline-none',
         'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
         size !== 'auto' && TEXTAREA_SIZES[size],
-        spacing && TEXTAREA_SPACING[spacing],
+        spacing && isSpacingStep(spacing) && TEXTAREA_SPACING[spacing],
         DISABLED,
         className
       )}

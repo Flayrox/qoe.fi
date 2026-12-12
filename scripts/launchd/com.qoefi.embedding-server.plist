@@ -9,7 +9,7 @@
 	<array>
 		<string>/opt/homebrew/bin/llama-server</string>
 		<string>-m</string>
-		<string>/Users/ephe/.qoefi/models/jina-embeddings-v3-Q8_0.gguf</string>
+		<string>__HOME__/.qoefi/models/jina-embeddings-v3-Q8_0.gguf</string>
 		<string>--embedding</string>
 		<string>--pooling</string>
 		<string>mean</string>
@@ -28,9 +28,9 @@
 	</array>
 
 	<key>RunAtLoad</key>
-	<true/>
+	<false/>
 	<key>KeepAlive</key>
-	<true/>
+	<false/>
 
 	<key>StandardOutPath</key>
 	<string>/tmp/qoefi-embedding-server.log</string>

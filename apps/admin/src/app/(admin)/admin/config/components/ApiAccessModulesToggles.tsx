@@ -103,8 +103,9 @@ export function ApiAccessModulesToggles({ initialModules }: { initialModules: Ap
                         );
                         setMessage(null);
                       }}
+                      spacing="lg"
                       className={cn(
-                        'flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition-colors cursor-pointer ',
+                        'flex flex-col items-start rounded-xl border py-4 text-left transition-colors cursor-pointer ',
                         enabled
                           ? 'border-primary/40 bg-primary/5'
                           : 'border-border bg-transparent opacity-60 hover:opacity-100 justify-normal '

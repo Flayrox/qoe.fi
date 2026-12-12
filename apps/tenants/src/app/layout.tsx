@@ -78,16 +78,19 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await initI18n();
   const staticTranslations = await getStaticTranslations();
   const currentUser = await getCurrentUser().catch(() => null);
   // staticData peut être vide en dev
-  let staticData: Record<string, unknown> = {};
+  let staticData: Awaited<ReturnType<typeof staticTranslations.loadTranslations>> = {};
   try {
     staticData = (await staticTranslations.loadTranslations()) ?? {};
   } catch {
     staticData = {};
   }
+  const locale = await initI18n(
+    undefined,
+    Object.keys(staticData).length > 0 ? staticData : undefined
+  );
 
   const devtoolsActions = {
     getDevtoolsData,

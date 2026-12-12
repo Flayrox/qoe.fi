@@ -8,11 +8,13 @@
 // Si la clé existe dans le catalogue chargé, Lingui la traduit.
 // Sinon, le message par défaut est compilé par Lingui (ICU complet).
 
-import { i18n as linguiI18n, type I18n, type MessageDescriptor } from '@lingui/core';
+import { i18n as linguiI18n, type I18n, type MessageDescriptor, type Messages } from '@lingui/core';
+import { compileMessage } from '@lingui/message-utils/compileMessage';
 import frMessages from '../../../messages/fr.js';
 
 export type I18nValue = string | number;
 export type I18nParams = Record<string, I18nValue>;
+/** Carte plate de messages non compilés (ICU), ex. sortie de `flattenMessages`. */
 export type MessageMap = Record<string, string>;
 
 export const DEFAULT_I18N_LOCALE = 'fr';
@@ -23,6 +25,11 @@ export const DEFAULT_I18N_LOCALE = 'fr';
 // before any layout calls initI18n().
 // Charge TOUJOURS FR au chargement (pas seulement si locale vide) pour couvrir
 // les ordres d'évaluation variables de modules (Turbopack/pnpm isolated).
+// Le compilateur ICU est posé explicitement : Lingui ne l'active par défaut
+// qu'en développement. En production, les surcharges DB (et les messages par
+// défaut des macros) sont des chaînes non compilées : sans ce compilateur,
+// Lingui afficherait les accolades littéralement.
+linguiI18n.setMessagesCompiler(compileMessage);
 linguiI18n.load({ fr: frMessages.messages });
 linguiI18n.activate(DEFAULT_I18N_LOCALE);
 
@@ -43,7 +50,7 @@ export function getI18n(): I18n {
 /**
  * Instance i18n partagée (initialisée par le provider ou les helpers serveur).
  */
-export function setActiveLanguage(lang: string, messages: MessageMap) {
+export function setActiveLanguage(lang: string, messages: Messages) {
   const i18n = getI18n();
   i18n.load({ [lang]: messages });
   i18n.activate(lang);

@@ -11,7 +11,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Pipette, RotateCcw, Check } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { parseHexColor, normalizeHexColor } from '@qoe/theme';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
 import { Button } from '../primitives/button/button';
@@ -550,7 +550,7 @@ export function ColorPicker({
                             preset.hex.toLowerCase() === '#ffffff' ||
                               preset.hex.toLowerCase() === '#faf8f5'
                               ? 'text-foreground'
-                              : 'text-white'
+                              : 'text-on-media'
                           )}
                         />
                       )}

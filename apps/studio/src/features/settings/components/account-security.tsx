@@ -6,7 +6,7 @@ import { Button } from '@qoe/ui/button';
 import { Checkbox } from '@qoe/ui/checkbox';
 import { Input } from '@qoe/ui/input';
 import { toast } from '@qoe/ui/toast';
-import { URLS } from '@qoe/config';
+import { URLS, getMonorepoUrl } from '@qoe/config';
 import {
   changeAccountSecurityEmailAction,
   changeAccountSecurityPasswordAction,
@@ -32,6 +32,10 @@ export interface AccountSecurityProfile {
 }
 
 export function AccountSecurity({ profile }: { profile: AccountSecurityProfile }) {
+  const [consoleOrigin, setConsoleOrigin] = useState(() => getMonorepoUrl('feed', ''));
+  useEffect(() => {
+    setConsoleOrigin(URLS.CONSOLE);
+  }, []);
   const [deletionConfirmation, setDeletionConfirmation] = useState('');
   const [busy, setBusy] = useState(false);
   const [identity, setIdentity] = useState(profile);
@@ -124,7 +128,7 @@ export function AccountSecurity({ profile }: { profile: AccountSecurityProfile }
           </p>
         </div>
         <Button asChild variant="ghost" tone="brand" size="sm" className="-ml-2 w-fit">
-          <a href={URLS.CONSOLE}>
+          <a href={consoleOrigin}>
             {t`Modifier mon profil public`} <ExternalLink className="size-4" aria-hidden />
           </a>
         </Button>

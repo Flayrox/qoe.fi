@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { t } from '@lingui/core/macro';
 
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Icon } from '../../icons';
 import { toast } from '../../ui/toast';

@@ -47,7 +47,7 @@ describe('ReadingPreferencesContext', () => {
     });
 
     expect(classes).toContain('font-dyslexic');
-    expect(classes).toContain('text-[20px]');
+    expect(classes).toContain('text-xl');
     expect(classes).toContain('leading-loose');
     expect(classes).toContain('max-w-[580px]');
 

@@ -1,4 +1,4 @@
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 
 import { Icon } from '../../icons';
 import type { IconSize } from '../contract';

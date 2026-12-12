@@ -901,7 +901,7 @@ export function DevtoolsPanel({ actions }: { actions: DevtoolsActions }) {
                               style={{ width: `${seedJob.progress}%` }}
                             />
                           </div>
-                          <div className="pt-1 text-[10px] text-muted-foreground">
+                          <div className="pt-1 type-size-micro text-muted-foreground">
                             {Math.min(seedJob.progress, 99)}% — le seed complet prend ~1-2 min
                           </div>
                         </div>
@@ -1281,7 +1281,7 @@ export function DevtoolsPanel({ actions }: { actions: DevtoolsActions }) {
                           <div key={k} className="apple-stat-card !gap-0">
                             <div className="flex items-center gap-1">
                               <span className={`h-2 w-2 rounded-full ${tierMeta[k].dot}`} />
-                              <span className="text-[10px] text-muted-foreground">{label}</span>
+                              <span className="type-size-micro text-muted-foreground">{label}</span>
                             </div>
                             <span className="apple-stat-num">{n}</span>
                           </div>
@@ -1300,7 +1300,7 @@ export function DevtoolsPanel({ actions }: { actions: DevtoolsActions }) {
                       </div>
                       <div className="max-h-[52vh] overflow-auto">
                         <table className="w-full text-xs">
-                          <thead className="sticky top-0 z-10 bg-muted/80 backdrop-blur">
+                          <thead className="sticky top-0 z-raised bg-muted/80 backdrop-blur">
                             <tr className="border-b border-border text-muted-foreground">
                               <th className="px-3 py-1.5 text-left font-medium">Compte</th>
                               {(

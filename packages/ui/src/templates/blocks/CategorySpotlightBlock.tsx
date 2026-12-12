@@ -1,5 +1,5 @@
 // CategorySpotlightBlock.tsx — Encadré rubrique
-import { buildArticlePath, buildCategoryPath } from '@qoe/utils';
+import { buildArticlePath, buildCategoryPath } from '@qoe/config/article-url';
 
 import React from 'react';
 import Link from 'next/link';

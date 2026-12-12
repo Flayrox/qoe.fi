@@ -1,0 +1,9 @@
+{
+  "title": "Accordéon",
+  "category": "data",
+  "status": "beta",
+  "summary": "Sections repliables, une ou plusieurs ouvertes à la fois.",
+  "a11y": "Chaque en-tête est un bouton qui annonce son état ouvert ou fermé.",
+  "related": [],
+  "aliases": []
+}

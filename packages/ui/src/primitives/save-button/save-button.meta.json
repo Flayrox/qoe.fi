@@ -1,0 +1,9 @@
+{
+  "title": "Bouton enregistrer",
+  "category": "actions",
+  "status": "stable",
+  "summary": "Enregistre et montre l'état d'enregistrement.",
+  "a11y": "L'état est annoncé : en cours, enregistré, échec.",
+  "related": ["button"],
+  "aliases": []
+}

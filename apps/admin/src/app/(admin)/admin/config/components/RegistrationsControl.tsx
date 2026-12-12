@@ -201,9 +201,11 @@ export function RegistrationsControl({
             tone="brand"
             disabled={isPending || !email.trim()}
             onClick={handleAdd}
-            className="items-center justify-center gap-2 rounded-lg bg-[var(--qoe-vermillion)] px-5 py-2 text-sm font-bold text-primary-foreground hover:bg-[var(--qoe-vermillion)]/90 leading-[20px]"
+            spacing="lg"
+            className="items-center justify-center rounded-lg bg-[var(--qoe-vermillion)] py-2 text-sm font-bold text-primary-foreground hover:bg-[var(--qoe-vermillion)]/90 leading-[20px]"
+            iconSize="md"
           >
-            <UserPlus className="w-4! h-4!" />
+            <UserPlus />
             Inviter
           </Button>
         </div>
@@ -228,15 +230,16 @@ export function RegistrationsControl({
                   </p>
                 </div>
                 <Button
-                  size="auto"
+                  size="sm"
                   variant="ghost"
                   shape="icon"
                   onClick={() => handleDelete(e.email)}
-                  className="gap-1.5 p-1.5 text-muted-foreground hover:bg-transparent hover:text-destructive-text justify-normal inline-block"
+                  className="text-muted-foreground hover:bg-transparent hover:text-destructive-text"
                   title="Retirer l'invitation"
                   aria-label="Retirer l'invitation"
+                  iconSize="md"
                 >
-                  <Trash2 className="w-4! h-4!" />
+                  <Trash2 />
                 </Button>
               </li>
             ))}

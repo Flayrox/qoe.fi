@@ -1,0 +1,9 @@
+{
+  "title": "Liste de définitions",
+  "category": "data",
+  "status": "stable",
+  "summary": "Paires terme et valeur pour une fiche descriptive.",
+  "a11y": "La liste utilise un balisage de définitions.",
+  "related": [],
+  "aliases": []
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Interrupteur",
+  "category": "selection",
+  "status": "stable",
+  "summary": "Activation immédiate d'un réglage.",
+  "a11y": "L'état est annoncé et le libellé reste cliquable.",
+  "related": ["checkbox"],
+  "aliases": ["interrupteur"]
+}

@@ -94,9 +94,9 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
           <div className="w-full md:w-64 border-r border-border/40 bg-muted/20 flex flex-col">
             {/* Header window controls */}
             <div className="px-6 py-4 border-b border-border/40 flex items-center gap-2">
-              <Circle className="w-3.5 h-3.5 fill-red-500/80 text-transparent" />
-              <Circle className="w-3.5 h-3.5 fill-yellow-500/80 text-transparent" />
-              <Circle className="w-3.5 h-3.5 fill-green-500/80 text-transparent" />
+              <Circle className="w-3.5 h-3.5 fill-destructive/80 text-transparent" />
+              <Circle className="w-3.5 h-3.5 fill-highlight/80 text-transparent" />
+              <Circle className="w-3.5 h-3.5 fill-success/80 text-transparent" />
               <span className="type-size-micro text-muted-foreground uppercase tracking-wider ml-4">
                 {t`IDE FORMATS`}
               </span>
@@ -107,9 +107,12 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
               {formats.map((f) => {
                 const Icon = f.icon;
                 return (
+                  // spacing="free" : rangée de liste, gap 12 px hors échelle.
                   <Button
                     size="auto"
+                    spacing="free"
                     key={f.id}
+                    iconSize="md"
                     variant="ghost"
                     block
                     onClick={() => setActiveFormat(f.id)}
@@ -119,7 +122,7 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
                         : 'text-muted-foreground hover:text-foreground'
                     } leading-[16px] justify-normal `}
                   >
-                    <Icon className={`w-4! h-4! ${f.color}`} />
+                    <Icon className={f.color} />
                     <span>{f.label}</span>
                   </Button>
                 );
@@ -158,7 +161,7 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
                   className="w-full max-w-lg space-y-6"
                 >
                   <span
-                    className={`px-3 py-1 rounded-lg text-[9px] font-bold uppercase tracking-wider border ${current.color} ${current.bg}`}
+                    className={`px-3 py-1 rounded-lg type-size-micro font-bold uppercase tracking-wider border ${current.color} ${current.bg}`}
                   >
                     {current.content.badge}
                   </span>

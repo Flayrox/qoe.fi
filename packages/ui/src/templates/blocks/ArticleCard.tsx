@@ -21,7 +21,8 @@ import { SafeImage } from '../../SafeImage';
 import { getCoverPlaceholder } from '../placeholders';
 import { ArticleEngagementBar } from './ArticleEngagementBar';
 import type { TemplateArticleItem } from '../schema';
-import { buildArticlePath, cn } from '@qoe/utils';
+import { buildArticlePath } from '@qoe/config/article-url';
+import { cn } from '@qoe/utils/cn';
 import { formatDate } from '@qoe/formatters';
 
 export type ArticleCardVariant = 'hero-center' | 'secondary' | 'row';

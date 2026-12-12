@@ -12,7 +12,7 @@
 
 import React, { useState, useCallback, useRef, useEffect, useContext } from 'react';
 import { Heart, MessageSquare, Repeat, Share2, Check, Link2, Mail, Quote } from 'lucide-react';
-import { cn } from '@qoe/utils';
+import { cn } from '@qoe/utils/cn';
 import { toggleLikePostAction, toggleRepostPostAction } from '@qoe/sdk/actions/feed';
 import { updateArticleShadow, withShadowMutation } from '@qoe/sdk';
 import { t } from '@lingui/core/macro';
