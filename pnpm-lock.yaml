@@ -50,7 +50,7 @@ importers:
         version: 6.6.0
       '@lingui/swc-plugin':
         specifier: ^6.7.1
-        version: 6.7.1(@lingui/core@6.6.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0))
+        version: 6.7.1(@lingui/core@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0))
       '@playwright/test':
         specifier: ^1.65.1
         version: 1.65.1
@@ -143,7 +143,7 @@ importers:
         version: link:../../packages/utils
       '@sentry/nextjs':
         specifier: 10.75.2
-        version: 10.75.2(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.13(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)(supports-color@8.1.1)(webpack@5.109.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.26))
+        version: 10.75.2(@opentelemetry/core@2.12.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.10.0))(next@16.5.0(@babel/core@7.29.13(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)(supports-color@8.1.1)(webpack@5.109.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.26))
       '@supabase/ssr':
         specifier: ^0.10.3
         version: 0.10.3(@supabase/supabase-js@2.112.3(@opentelemetry/api@1.10.0))
@@ -474,7 +474,7 @@ importers:
         version: 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.17)(babel-plugin-macros@3.1.0)
       '@lingui/react':
         specifier: 6.6.0
-        version: 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.17)(babel-plugin-macros@3.1.0)(react@19.2.3)
+        version: 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0)(react@19.2.3)
       '@qoe/brand':
         specifier: workspace:*
         version: link:../../packages/brand
@@ -756,11 +756,11 @@ importers:
         specifier: ^1.16.0
         version: 1.31.0(react@19.2.3)
       mobx:
-        specifier: 6.15.4
-        version: 6.15.4
+        specifier: 7.1.8
+        version: 7.1.8
       mobx-react-lite:
         specifier: 4.1.1
-        version: 4.1.1(mobx@6.15.4)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.2(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)
+        version: 4.1.1(mobx@7.1.8)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.2(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)
       next:
         specifier: 16.5.0
         version: 16.5.0(@babel/core@7.29.13(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -5896,6 +5896,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   globals@14.0.0:
     resolution: {integrity: sha512-oahGvuMGQlPw/ivIYBjVSrWAfWLBeku5tpPE2fOPLi+WHffIWbuh2tCjhyQhTBPMf5E9jDEH4FOmTYgYwbKwtQ==}
@@ -6780,8 +6781,8 @@ packages:
       react-native:
         optional: true
 
-  mobx@6.15.4:
-    resolution: {integrity: sha512-do+2UsEKRVT70W/QqP2F2sju2x4p2xZo+5/azXqKjXgTk2jfmzsLjzwW0YI8CBEjy4ZUdU8EunXocXXwJdCrtw==}
+  mobx@7.1.8:
+    resolution: {integrity: sha512-jKBLu8+6ok7eNuN4mmUT29VsSUnAsK+vNPzXF8uJ1qmlaiUGTgHo2CFGfRoNUsDhq5ctKVZhV0R3S7elrEDZww==}
 
   module-details-from-path@1.0.4:
     resolution: {integrity: sha512-EGWKgxALGMgzvxYF1UyGTy0HXX/2vHLkw6+NvDKW2jypWbHpjQuj4UMcqQWXHERJhVGKikolT06G3bcKe4fi7w==}
@@ -10033,6 +10034,16 @@ snapshots:
       - '@babel/core'
       - '@babel/types'
 
+  '@lingui/core@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0)':
+    dependencies:
+      '@lingui/babel-plugin-lingui-macro': 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)
+      '@lingui/message-utils': 6.6.0
+    optionalDependencies:
+      babel-plugin-macros: 3.1.0
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@babel/types'
+
   '@lingui/core@6.6.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0)':
     dependencies:
       '@lingui/babel-plugin-lingui-macro': 6.6.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/types@7.29.8)
@@ -10057,6 +10068,18 @@ snapshots:
 
   '@lingui/react@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.17)(babel-plugin-macros@3.1.0)(react@19.2.3)':
     dependencies:
+      '@lingui/babel-plugin-lingui-macro': 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.17)
+      '@lingui/core': 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.17)(babel-plugin-macros@3.1.0)
+      react: 19.2.3
+      use-sync-external-store: 1.6.0(react@19.2.3)
+    optionalDependencies:
+      babel-plugin-macros: 3.1.0
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@babel/types'
+
+  '@lingui/react@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0)(react@19.2.3)':
+    dependencies:
       '@lingui/babel-plugin-lingui-macro': 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)
       '@lingui/core': 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.17)(babel-plugin-macros@3.1.0)
       react: 19.2.3
@@ -10067,10 +10090,10 @@ snapshots:
       - '@babel/core'
       - '@babel/types'
 
-  '@lingui/swc-plugin@6.7.1(@lingui/core@6.6.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0))':
+  '@lingui/swc-plugin@6.7.1(@lingui/core@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0))':
     dependencies:
       '@lingui/conf': 6.6.0
-      '@lingui/core': 6.6.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0)
+      '@lingui/core': 6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.8)(babel-plugin-macros@3.1.0)
 
   '@lingui/vite-plugin@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@lingui/babel-plugin-lingui-macro@6.6.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/types@7.29.17))(babel-plugin-macros@3.1.0)(esbuild@0.28.2)(rolldown@1.2.4)(supports-color@8.1.1)(vite@8.2.4(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))':
     dependencies:
@@ -10892,32 +10915,6 @@ snapshots:
       '@sentry/core': 10.75.2
       '@sentry/node': 10.75.2(@opentelemetry/core@2.12.0(@opentelemetry/api@1.10.0))(supports-color@8.1.1)
       '@sentry/opentelemetry': 10.75.2(@opentelemetry/api@1.10.0)(@opentelemetry/core@2.12.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.10.0))
-      '@sentry/react': 10.75.2(react@19.2.3)
-      '@sentry/server-utils': 10.75.2
-      '@sentry/vercel-edge': 10.75.2
-      '@sentry/webpack-plugin': 5.4.1(rollup@4.70.0)(supports-color@8.1.1)(webpack@5.109.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.26))
-      next: 16.5.0(@babel/core@7.29.13(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
-      rollup: 4.70.0
-      stacktrace-parser: 0.1.11
-    transitivePeerDependencies:
-      - '@opentelemetry/core'
-      - '@opentelemetry/exporter-trace-otlp-http'
-      - '@opentelemetry/sdk-trace-base'
-      - encoding
-      - react
-      - supports-color
-      - webpack
-
-  '@sentry/nextjs@10.75.2(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.13(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)(supports-color@8.1.1)(webpack@5.109.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.26))':
-    dependencies:
-      '@opentelemetry/api': 1.10.0
-      '@rollup/plugin-commonjs': 28.0.1(rollup@4.70.0)
-      '@sentry/browser-utils': 10.75.2
-      '@sentry/bundler-plugin-core': 5.3.0(supports-color@8.1.1)
-      '@sentry/conventions': 0.16.0
-      '@sentry/core': 10.75.2
-      '@sentry/node': 10.75.2(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)
-      '@sentry/opentelemetry': 10.75.2(@opentelemetry/api@1.10.0)(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))
       '@sentry/react': 10.75.2(react@19.2.3)
       '@sentry/server-utils': 10.75.2
       '@sentry/vercel-edge': 10.75.2
@@ -14501,16 +14498,16 @@ snapshots:
 
   mkdirp@1.0.4: {}
 
-  mobx-react-lite@4.1.1(mobx@6.15.4)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.2(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3):
+  mobx-react-lite@4.1.1(mobx@7.1.8)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.2(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3):
     dependencies:
-      mobx: 6.15.4
+      mobx: 7.1.8
       react: 19.2.3
       use-sync-external-store: 1.6.0(react@19.2.3)
     optionalDependencies:
       react-dom: 19.2.3(react@19.2.3)
       react-native: 0.86.2(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1)
 
-  mobx@6.15.4: {}
+  mobx@7.1.8: {}
 
   module-details-from-path@1.0.4: {}
 
