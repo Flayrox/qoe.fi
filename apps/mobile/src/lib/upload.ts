@@ -4,7 +4,7 @@
 // Miroir mobile de packages/supabase/storage.ts : upload direct vers le
 // bucket public `articles-media` via le client utilisateur (même contrat
 // que la route web /api/upload), puis réécriture de l'URL publique vers
-// le CDN (https://cdn.qoe.fi) quand la plateforme est configurée.
+// le CDN configurable (`EXPO_PUBLIC_MEDIA_CDN_URL`).
 // =====================================================================
 
 import { env } from './env';
@@ -13,7 +13,20 @@ import { supabase } from './supabase';
 // Parité packages/supabase/src/storage.ts : bucket unique des images publiques.
 const IMAGES_BUCKET = 'articles-media';
 
+/** Fallback historique (self-hosted Caddy → CDN qoe.fi). */
 export const IMAGES_CDN = 'https://cdn.qoe.fi';
+
+/**
+ * Origine publique des médias, lue à l'appel : changer de CDN (Bunny,
+ * Cloudflare, R2, imgproxy) se fait par variable d'environnement, sans
+ * toucher au code ni au chemin storage.
+ */
+export function resolveMediaCdnBase(
+  configured: string | undefined = process.env.EXPO_PUBLIC_MEDIA_CDN_URL
+): string {
+  const value = (configured ?? '').trim();
+  return (value || IMAGES_CDN).replace(/\/+$/, '');
+}
 
 /** 12 Mo — même limite que le web (media-engine MAX_UPLOAD_BYTES). */
 export const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
@@ -34,8 +47,10 @@ export interface PickedImage {
  */
 export function toPublicImageUrl(publicUrl: string): string {
   const base = (env.supabaseUrl || '').replace(/\/+$/, '');
-  if (base && publicUrl.startsWith(base)) {
-    return publicUrl.replace(base, IMAGES_CDN);
+  // Remplacement d'origine uniquement : une URL déjà servie par un CDN
+  // (actuel ou historique) ou un hôte étranger n'est jamais réécrite.
+  if (base && publicUrl.startsWith(`${base}/`)) {
+    return publicUrl.replace(base, resolveMediaCdnBase());
   }
   return publicUrl;
 }

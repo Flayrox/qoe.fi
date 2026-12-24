@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import {
   toPublicImageUrl,
+  resolveMediaCdnBase,
   extFromMime,
   sanitizePathSegment,
   uploadProfileImage,
@@ -39,6 +40,25 @@ describe('mobile upload & CDN utilities', () => {
     mocks.env.supabaseUrl = 'https://test-project.supabase.co';
   });
 
+  describe('resolveMediaCdnBase', () => {
+    const original = process.env.EXPO_PUBLIC_MEDIA_CDN_URL;
+
+    afterEach(() => {
+      if (original === undefined) delete process.env.EXPO_PUBLIC_MEDIA_CDN_URL;
+      else process.env.EXPO_PUBLIC_MEDIA_CDN_URL = original;
+    });
+
+    it('uses the historical CDN without variable', () => {
+      delete process.env.EXPO_PUBLIC_MEDIA_CDN_URL;
+      expect(resolveMediaCdnBase()).toBe(IMAGES_CDN);
+    });
+
+    it('honours EXPO_PUBLIC_MEDIA_CDN_URL and trims trailing slashes', () => {
+      process.env.EXPO_PUBLIC_MEDIA_CDN_URL = ' https://qoe.b-cdn.net// ';
+      expect(resolveMediaCdnBase()).toBe('https://qoe.b-cdn.net');
+    });
+  });
+
   describe('toPublicImageUrl', () => {
     it('rewrites supabase storage URL to CDN URL', () => {
       const input =
@@ -53,6 +73,24 @@ describe('mobile upload & CDN utilities', () => {
     it('returns original URL if not pointing to supabaseUrl', () => {
       const input = 'https://external-cdn.com/images/avatar.png';
       expect(toPublicImageUrl(input)).toBe(input);
+    });
+
+    it('is idempotent once the URL is already on the CDN', () => {
+      const input = `${IMAGES_CDN}/storage/v1/object/public/articles-media/avatars/u1/pic.jpg`;
+      expect(toPublicImageUrl(input)).toBe(input);
+    });
+
+    it('rewrites the origin only, never the storage path', () => {
+      process.env.EXPO_PUBLIC_MEDIA_CDN_URL = 'https://media.example.test/';
+      try {
+        const input =
+          'https://test-project.supabase.co/storage/v1/object/public/articles-media/avatars/u1/pic.jpg';
+        expect(toPublicImageUrl(input)).toBe(
+          'https://media.example.test/storage/v1/object/public/articles-media/avatars/u1/pic.jpg'
+        );
+      } finally {
+        delete process.env.EXPO_PUBLIC_MEDIA_CDN_URL;
+      }
     });
 
     it('returns original URL if supabaseUrl is empty', () => {
