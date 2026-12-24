@@ -417,7 +417,7 @@ pour ses 10 tests à base réelle (`PostgreSQL de test indisponible … rootless
 **5 défauts** F418–F422 corrigés avec rouge cité et contre-preuve, dettes R180–R183 ouvertes. `adminauthz` reste
 **non concluant** pour ses 10 tests à base réelle (`PostgreSQL de test indisponible … rootless Docker not found`),
 pas vert.
-**L26 — MOBILE MIS EN PAUSE (non clos), reporté à la toute fin de campagne** (règle ajoutée dans `AGENTS.md`,
+**L26 — MOBILE MIS EN PAUSE (non clos), reporté à la toute fin de campagne** — **reprise de la base mobile le 2026-12-24** : diagnostic, décision et reliquat dans `apps/mobile/MOBILE-PLAN.md`. (règle ajoutée dans `AGENTS.md`,
 « Ordre des lots »). Périmètre remesuré : 181 fichiers → 166 f. de production · 26 245 l. + 15 f. de tests ·
 2 196 l. ; **169 f. · 26 466 l.** après le helper F417. **L26a + L26b traités le 2026-11-21** : **70 f. lus
 intégralement (14 036 l.)**, **8 défauts** F409–F417, R175–R179 ouvertes ; **99 f. · 12 430 l. restent à lire** →

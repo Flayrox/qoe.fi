@@ -3,8 +3,8 @@
 # 🚀 Qoe.fi — Script de Démarrage Intelligent Tout-en-Un pour Mobile
 # ==============================================================================
 # Automatise à 100% :
-# 1. Vérification & démarrage du backend Go (port 8090)
-# 2. Configuration des tunnels ADB Reverse Android (8090 & 8081)
+# 1. Vérification de l'API Go via launchd (port 15407) et du tunnel Supabase
+# 2. Configuration des tunnels ADB Reverse Android (15407 & 8081)
 # 3. Lancement automatique du simulateur iOS (iPhone) et/ou émulateur Android (Pixel)
 # 4. Démarrage fluide du bundler Metro Expo avec cache propre
 # ==============================================================================
@@ -63,36 +63,27 @@ for arg in "$@"; do
   esac
 done
 
-# ─── 2. Vérification & Lancement de l'API Go ───
+# ─── 2. Vérification de l'API Go (binaire launchd sur 15407) ───
 echo -e "\n${BLUE}🔍 [1/4] Vérification de l'API Go Backend...${NC}"
 
+# Rebuild + reload launchd seulement si une source Go est plus récente.
+node "$ROOT_DIR/scripts/dev-api.mjs" --if-stale >/dev/null 2>&1 || true
+
 is_api_running() {
-  curl -s --connect-timeout 1 http://localhost:8090/healthz > /dev/null 2>&1
+  curl -s --connect-timeout 1 http://localhost:15407/healthz > /dev/null 2>&1
 }
 
 if is_api_running; then
-  echo -e "  ${GREEN}✓ API Go déjà active sur http://localhost:8090${NC}"
+  echo -e "  ${GREEN}✓ API Go active sur http://localhost:15407${NC}"
 else
-  echo -e "  ${YELLOW}⚡ Démarrage du serveur API Go sur le port 8090...${NC}"
-  (
-    cd "$API_DIR"
-    export PORT=8090
-    export API_PORT=8090
-    go run ./cmd/server > /tmp/qoe_api_go.log 2>&1 &
-  )
+  echo -e "  ${YELLOW}⚠ API Go injoignable sur http://localhost:15407 — lancez « pnpm dev:api »${NC}"
+fi
 
-  # Attente du démarrage de l'API (max 10s)
-  RETRIES=0
-  until is_api_running || [ $RETRIES -eq 20 ]; do
-    sleep 0.5
-    RETRIES=$((RETRIES + 1))
-  done
-
-  if is_api_running; then
-    echo -e "  ${GREEN}✓ API Go démarrée avec succès sur http://localhost:8090${NC}"
-  else
-    echo -e "  ${RED}⚠️ L'API Go a mis du temps à répondre. Logs disponibles dans /tmp/qoe_api_go.log${NC}"
-  fi
+# Le client mobile vise Supabase via le tunnel loopback 127.0.0.1:54321.
+if curl -s --connect-timeout 1 http://127.0.0.1:54321/auth/v1/health > /dev/null 2>&1; then
+  echo -e "  ${GREEN}✓ Supabase (tunnel local) actif sur http://127.0.0.1:54321${NC}"
+else
+  echo -e "  ${YELLOW}ℹ Supabase absent sur 127.0.0.1:54321 — lancez « pnpm dev:vps » (ou scripts/ensure-supabase-hetzner.sh ensure) pour ouvrir le tunnel avant connexion${NC}"
 fi
 
 # ─── 3. Configuration automatique d'Android (ADB Reverse) ───
@@ -102,9 +93,9 @@ if command -v adb >/dev/null 2>&1; then
   ADB_DEVICES=$(adb devices 2>/dev/null | grep -v "List of devices" | grep "device$" || true)
   if [ -n "$ADB_DEVICES" ]; then
     echo -e "  ${GREEN}✓ Appareil / Émulateur Android détecté !${NC}"
-    adb reverse tcp:8090 tcp:8090 >/dev/null 2>&1 || true
+    adb reverse tcp:15407 tcp:15407 >/dev/null 2>&1 || true
     adb reverse tcp:8081 tcp:8081 >/dev/null 2>&1 || true
-    echo -e "  ${GREEN}✓ Tunnels ADB configurés : tcp:8090 (API) & tcp:8081 (Metro)${NC}"
+    echo -e "  ${GREEN}✓ Tunnels ADB configurés : tcp:15407 (API) & tcp:8081 (Metro)${NC}"
   else
     echo -e "  ${YELLOW}ℹ Aucun appareil Android connecté (tunnels ignorés pour l'instant)${NC}"
   fi
@@ -133,7 +124,7 @@ fi
 if [ "$TARGET" = "android" ] || [ "$TARGET" = "all" ]; then
   if command -v adb >/dev/null 2>&1 && [ -n "$ADB_DEVICES" ]; then
     echo -e "  ${CYAN}🤖 Lancement de l'app sur Android...${NC}"
-    adb shell monkey -p com.anonymous.qoe.mobile -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+    adb shell monkey -p com.anonymous.qoemobile -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
   fi
 fi
 
