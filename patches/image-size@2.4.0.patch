@@ -1,0 +1,31 @@
+diff --git a/dist/cjs/types/view.js b/dist/cjs/types/view.js
+index b73c54481a003365c900c11f0fde498341a61a82..0f8bbff8a7f2ac2fbfb768623caa78c3fdea428d 100644
+--- a/dist/cjs/types/view.js
++++ b/dist/cjs/types/view.js
+@@ -4,6 +4,10 @@ exports.View = void 0;
+ const decoder = new TextDecoder();
+ class View extends DataView {
+     static from(input) {
++        // Compatibilité Metro 0.84 : l'API v1 acceptait un chemin de fichier.
++        if (typeof input === 'string') {
++            input = require('fs').readFileSync(input);
++        }
+         return new View(input.buffer, input.byteOffset, input.length);
+     }
+     bytes() {
+diff --git a/dist/esm/types/view.js b/dist/esm/types/view.js
+index 21f3ff9cdf26a459c2e41a9db35b44fd5c32a7ab..3f0c2a1917c6a6abb9b13f5b85f0061e21d495ba 100644
+--- a/dist/esm/types/view.js
++++ b/dist/esm/types/view.js
+@@ -1,6 +1,11 @@
++import { readFileSync } from 'node:fs';
+ const decoder = new TextDecoder();
+ export class View extends DataView {
+     static from(input) {
++        // Compatibilité Metro 0.84 : l'API v1 acceptait un chemin de fichier.
++        if (typeof input === 'string') {
++            input = readFileSync(input);
++        }
+         return new View(input.buffer, input.byteOffset, input.length);
+     }
+     bytes() {
