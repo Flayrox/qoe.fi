@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/qoefi/api/internal/antispam"
+	"github.com/qoefi/api/internal/emailverify"
 	"github.com/qoefi/api/internal/middleware"
 	"github.com/qoefi/api/internal/response"
 	"github.com/qoefi/api/internal/secguard"
@@ -21,6 +22,14 @@ type Handler struct {
 	// media borne les URLs d'images persistées : seules celles du pipeline
 	// média de la plateforme (modération + ré-encodage) passent.
 	media antispam.MediaPolicy
+	// emailVerifier exige une adresse confirmée avant la première publication.
+	emailVerifier emailverify.Verifier
+}
+
+// SetEmailVerifier branche le contrôle d'adresse e-mail confirmée (nil-safe).
+func (h *Handler) SetEmailVerifier(v emailverify.Verifier) *Handler {
+	h.emailVerifier = v
+	return h
 }
 
 func NewHandler(svc *Service) *Handler {
@@ -129,6 +138,10 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 
 	var in createThoughtInput
 	if !response.DecodeJSON(w, r, &in) {
+		return
+	}
+	// Brouillon autorisé ; toute publication demande une adresse confirmée.
+	if !in.IsDraft && !emailverify.Require(w, r, h.emailVerifier, userID) {
 		return
 	}
 	if !h.enforceThoughtWrite(w, r, userID, in.Content, func(tier trust.Tier) error {
@@ -444,6 +457,9 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 
 	var in createThoughtInput
 	if !response.DecodeJSON(w, r, &in) {
+		return
+	}
+	if !emailverify.Require(w, r, h.emailVerifier, userID) {
 		return
 	}
 	if !h.enforceThoughtWrite(w, r, userID, in.Content, func(tier trust.Tier) error {

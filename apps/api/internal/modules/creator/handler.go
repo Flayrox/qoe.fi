@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	db "github.com/qoefi/api/internal/database"
+	"github.com/qoefi/api/internal/emailverify"
 	"github.com/qoefi/api/internal/middleware"
 	"github.com/qoefi/api/internal/modules/mediaassets"
 	"github.com/qoefi/api/internal/secguard"
@@ -43,6 +44,14 @@ type Handler struct {
 	subWindow time.Duration
 	subMax    int
 	sec       *secguard.Guard
+	// emailVerifier exige une adresse confirmée avant toute publication.
+	emailVerifier emailverify.Verifier
+}
+
+// SetEmailVerifier branche le contrôle d'adresse e-mail confirmée (nil-safe).
+func (h *Handler) SetEmailVerifier(v emailverify.Verifier) *Handler {
+	h.emailVerifier = v
+	return h
 }
 
 // SetSecurityGuard branche le garde de sécurité temps réel (Trust + GCRA + churn).

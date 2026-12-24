@@ -26,6 +26,7 @@ import (
 	"github.com/qoefi/api/internal/config"
 	"github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/dbpool"
+	"github.com/qoefi/api/internal/emailverify"
 	"github.com/qoefi/api/internal/flags"
 	"github.com/qoefi/api/internal/logging"
 	authmw "github.com/qoefi/api/internal/middleware"
@@ -399,7 +400,9 @@ func newRouter(d RouterDeps) *chi.Mux {
 			})
 		})
 	}
-	articlesHandler := articles.NewHandler(articlesSvc).SetSecurityGuard(secGuard)
+	// Vérification d'adresse e-mail obligatoire avant toute publication.
+	emailVerifier := emailverify.New(d.SupabaseAuthURL, d.SupabaseServiceRoleKey)
+	articlesHandler := articles.NewHandler(articlesSvc).SetSecurityGuard(secGuard).SetEmailVerifier(emailVerifier)
 	r.With(auth.OptionalAuth).Group(func(pub chi.Router) {
 		articlesHandler.RegisterPublic(pub)
 	})
@@ -456,6 +459,7 @@ func newRouter(d RouterDeps) *chi.Mux {
 	postsSvc.SetModeration(modSvc)
 	postsHandler := posts.NewHandler(postsSvc).
 		SetSecurityGuard(secGuard).
+		SetEmailVerifier(emailVerifier).
 		// Images des pensées : uniquement CDN/stockage de la plateforme (donc
 		// passées par /api/upload : modération + ré-encodage).
 		SetMediaPolicy(antispam.NewMediaPolicy(d.MediaCDNBaseURL, d.SupabaseURL))
@@ -591,7 +595,8 @@ func newRouter(d RouterDeps) *chi.Mux {
 			articlesHandler.RegisterProtected(apiWrite, authmw.RequireAPIScope)
 
 			creatorHandler := creator.NewHandler(pool, umami.NewClient(d.UmamiAPIURL, d.UmamiAPIKey, d.UmamiUser, d.UmamiPass), d.DefaultUmamiSite).
-				SetSecurityGuard(secGuard)
+				SetSecurityGuard(secGuard).
+				SetEmailVerifier(emailVerifier)
 			creatorHandler.WithMediaUpload(mediaStore, mediaAssetsSvc).WithMediaCDNBase(d.MediaCDNBaseURL)
 			creatorHandler.RegisterProtected(apiWrite, authmw.RequireAPIScope)
 

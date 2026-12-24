@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/qoefi/api/internal/anchors"
 	"github.com/qoefi/api/internal/antispam"
+	"github.com/qoefi/api/internal/emailverify"
 	"github.com/qoefi/api/internal/middleware"
 	"github.com/qoefi/api/internal/modules/articles"
 	"github.com/qoefi/api/internal/queue"
@@ -118,6 +119,13 @@ func (h *Handler) apiArticleCreate(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		response.BadRequest(w, "JSON invalide")
 		return
+	}
+	// Brouillon autorisé ; publication ou programmation exigent une adresse
+	// e-mail confirmée.
+	if in.Published || (in.ScheduledAt != nil && strings.TrimSpace(*in.ScheduledAt) != "") {
+		if !emailverify.Require(w, r, h.emailVerifier, userID) {
+			return
+		}
 	}
 	if !articles.IsValidContentFormat(in.ContentFormat) {
 		response.BadRequest(w, "contentFormat invalide (html | markdown)")

@@ -240,6 +240,9 @@ export interface ModerationReportItem {
     username: string | null;
     logoUrl: string | null;
   };
+  /** Échéance de traitement (24 h) et état SLA dérivé. */
+  dueAt?: string;
+  slaState?: 'on_track' | 'due_soon' | 'breached' | 'closed';
 }
 
 /** 🛡️ File de modération : signalements (pending en premier) + badge pending. */
@@ -307,6 +310,9 @@ export interface AbuseAppealItem {
   decidedBy: string | null;
   decidedAt: string | null;
   createdAt: string;
+  /** Échéance de réponse (72 h) et état SLA dérivé. */
+  dueAt?: string;
+  slaState?: 'on_track' | 'due_soon' | 'breached' | 'closed';
   messages?: AbuseAppealMessage[];
 }
 

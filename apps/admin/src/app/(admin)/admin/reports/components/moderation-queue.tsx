@@ -243,6 +243,45 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
         ),
     },
     {
+      id: 'dueAt',
+      header: 'Échéance',
+      width: 120,
+      sort: { kind: 'number', value: (r) => new Date(r.dueAt ?? r.createdAt).getTime() },
+      cell: (r) => {
+        const due =
+          r.dueAt ?? new Date(new Date(r.createdAt).getTime() + 24 * 3600 * 1000).toISOString();
+        const state =
+          r.slaState ??
+          (r.status === 'pending' && new Date(due) < new Date() ? 'breached' : 'on_track');
+        const cls =
+          state === 'breached'
+            ? 'text-destructive-text font-semibold'
+            : state === 'due_soon'
+              ? 'text-highlight font-medium'
+              : 'text-muted-foreground';
+        return (
+          <span
+            title={
+              state === 'breached'
+                ? 'Échéance dépassée'
+                : `Échéance : ${new Date(due).toLocaleString('fr-FR')}`
+            }
+            className={`tabular-nums type-size-xs ${cls}`}
+          >
+            {r.status === 'pending'
+              ? formatDate(new Date(due), {
+                  day: '2-digit',
+                  month: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : '—'}
+            {state === 'breached' && r.status === 'pending' ? ' · retard' : ''}
+          </span>
+        );
+      },
+    },
+    {
       id: 'createdAt',
       header: 'Date',
       width: 110,

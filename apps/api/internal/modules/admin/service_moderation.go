@@ -3,11 +3,14 @@ package admin
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	db "github.com/qoefi/api/internal/database"
+	"github.com/qoefi/api/internal/moderation"
+	"github.com/qoefi/api/internal/notifications"
 )
 
 var errInvalidAction = errors.New("action de modération invalide")
@@ -34,6 +37,9 @@ type ReportItem struct {
 	TargetPreview *string        `json:"targetPreview"`
 	TargetCount   int64          `json:"targetCount"`
 	Reporter      ReportReporter `json:"reporter"`
+	// DueAt / SLAState : échéance de traitement (24 h) et état dérivé.
+	DueAt    string `json:"dueAt"`
+	SLAState string `json:"slaState"`
 }
 
 // ListReports renvoie la file de modération (pending en premier), filtrée par
@@ -63,6 +69,8 @@ func (s *Service) ListReports(ctx context.Context, userID, status string, limit,
 			v := r.TargetPreview
 			preview = &v
 		}
+		createdAt := r.CreatedAt.Time.UTC()
+		dueAt := createdAt.Add(moderation.ReportResponseSLA)
 		items = append(items, ReportItem{
 			ID:            r.ID,
 			TargetID:      r.TargetId,
@@ -71,7 +79,7 @@ func (s *Service) ListReports(ctx context.Context, userID, status string, limit,
 			Details:       textPtr(r.Details),
 			Status:        r.Status,
 			ActionTaken:   r.ActionTaken,
-			CreatedAt:     r.CreatedAt.Time.Format(time.RFC3339),
+			CreatedAt:     createdAt.Format(time.RFC3339),
 			TargetPreview: preview,
 			TargetCount:   r.TargetCount,
 			Reporter: ReportReporter{
@@ -80,6 +88,8 @@ func (s *Service) ListReports(ctx context.Context, userID, status string, limit,
 				Username: textPtr(r.ReporterUsername),
 				LogoURL:  textPtr(r.ReporterLogo),
 			},
+			DueAt:    dueAt.Format(time.RFC3339),
+			SLAState: moderation.SLAState(dueAt, r.Status == "pending", time.Now().UTC()),
 		})
 	}
 	return items, nil
@@ -191,6 +201,38 @@ func (s *Service) ResolveReport(ctx context.Context, userID, reportID, action, n
 		return nil, err
 	}
 
+	// Information des parties (DSA) : le signalant sait ce qui a été décidé,
+	// l'auteur d'un contenu masqué reçoit le motif et le lien de recours.
+	if reporterID := uuidText(report.ReporterId); reporterID != "" {
+		decision := "aucune infraction aux règles n'a été constatée"
+		switch actionTaken {
+		case "hide_post", "hide_article":
+			decision = "le contenu signalé a été masqué"
+		case "suspend_author":
+			decision = "le compte signalé a été suspendu"
+		}
+		_ = notifications.NotifyModeration(ctx, s.pool, notifications.ModerationNotice{
+			Kind:        notifications.ModerationKindReportResolved,
+			RecipientID: reporterID,
+			Title:       "Suite donnée à votre signalement",
+			Message:     "Votre signalement a été traité : " + decision + ".",
+			URL:         "/notifications",
+		})
+	}
+	if actionTaken == "hide_post" || actionTaken == "hide_article" {
+		if authorID, aerr := s.targetAuthor(ctx, report); aerr == nil && authorID != "" {
+			_ = notifications.NotifyModeration(ctx, s.pool, notifications.ModerationNotice{
+				Kind:        notifications.ModerationKindSanction,
+				RecipientID: authorID,
+				Title:       "Votre contenu a été masqué",
+				Message:     "Votre contenu a été masqué après signalement. Motif : " + report.Reason + ". Vous pouvez contester cette mesure depuis la page Recours (/appeals).",
+				URL:         "/appeals",
+			})
+		}
+	}
+
+	createdAt := report.CreatedAt.Time.UTC()
+	dueAt := createdAt.Add(moderation.ReportResponseSLA)
 	return &ReportItem{
 		ID:          report.ID,
 		TargetID:    report.TargetId,
@@ -199,8 +241,19 @@ func (s *Service) ResolveReport(ctx context.Context, userID, reportID, action, n
 		Details:     textPtr(report.Details),
 		Status:      status,
 		ActionTaken: actionTaken,
-		CreatedAt:   report.CreatedAt.Time.Format(time.RFC3339),
+		CreatedAt:   createdAt.Format(time.RFC3339),
+		DueAt:       dueAt.Format(time.RFC3339),
+		SLAState:    moderation.SLAState(dueAt, false, time.Now().UTC()),
 	}, nil
+}
+
+// uuidText convertit un UUID pgtype en chaîne canonique ("" si nul).
+func uuidText(u pgtype.UUID) string {
+	if !u.Valid {
+		return ""
+	}
+	b := u.Bytes
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
 // targetAuthor détermine l'auteur de la cible d'un signalement (ou l'id lui-

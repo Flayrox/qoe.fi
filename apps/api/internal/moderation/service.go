@@ -286,6 +286,17 @@ func (s *Service) callOpenAI(ctx context.Context, text string, mediaURLs []strin
 	return out, nil
 }
 
+// isCSAMFinding reconnaît un contenu pédocriminel présumé, que la catégorie
+// vienne du dépistage IA (sexual/minors) ou du fast-path déterministe.
+func isCSAMFinding(categories []string, sourceLabel string) bool {
+	for _, c := range categories {
+		if c == "sexual/minors" || c == "MODERATION_CSAM" {
+			return true
+		}
+	}
+	return strings.EqualFold(sourceLabel, "MODERATION_CSAM")
+}
+
 func (s *Service) recordSevereFinding(ctx context.Context, surface, userID, subjectID string, categories []string, sourceLabel string) {
 	if s.pool == nil {
 		return
@@ -300,16 +311,27 @@ func (s *Service) recordSevereFinding(ctx context.Context, surface, userID, subj
 			Retention:   abuse.CoordinatedSignalRetention,
 		})
 		if _, parseErr := uuid.Parse(userID); parseErr == nil {
+			csam := isCSAMFinding(categories, sourceLabel)
 			metaJSON, _ := json.Marshal(map[string]any{
 				"surface":    surface,
 				"subjectId":  subjectID,
 				"categories": categories,
 				"source":     sourceLabel,
+				"csam":       csam,
 			})
 			_, _ = s.pool.Exec(ctx, `
 				INSERT INTO "SecurityEvent" ("userId", "eventType", metadata)
 				VALUES ($1::uuid, 'moderation.flagged', $2)
 			`, userID, metaJSON)
+			// Événement dédié pour l'astreinte : circuit documenté dans
+			// docs/PROCEDURE-CSAM-URGENCE.md (qualification ≤ 1 h).
+			if csam {
+				_, _ = s.pool.Exec(ctx, `
+					INSERT INTO "SecurityEvent" ("userId", "eventType", metadata)
+					VALUES ($1::uuid, 'moderation.csam', $2)
+				`, userID, metaJSON)
+				log.Printf("[moderation] CSAM présumé détecté (surface=%s, subjectId=%s) — appliquer docs/PROCEDURE-CSAM-URGENCE.md", surface, subjectID)
+			}
 		}
 	}
 }

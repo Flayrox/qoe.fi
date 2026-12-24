@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/qoefi/api/internal/antispam"
+	"github.com/qoefi/api/internal/emailverify"
 	"github.com/qoefi/api/internal/middleware"
 	"github.com/qoefi/api/internal/modules/posts"
 	"github.com/qoefi/api/internal/response"
@@ -21,6 +22,23 @@ import (
 type Handler struct {
 	svc *Service
 	sec *secguard.Guard
+	// emailVerifier exige une adresse confirmée avant toute publication.
+	emailVerifier emailverify.Verifier
+}
+
+// SetEmailVerifier branche le contrôle d'adresse e-mail confirmée (nil-safe).
+func (h *Handler) SetEmailVerifier(v emailverify.Verifier) *Handler {
+	h.emailVerifier = v
+	return h
+}
+
+// publieArticle indique si la requête crée ou met à jour un contenu publié ou
+// programmé (donc soumis à vérification d'e-mail).
+func publieArticle(published bool, status string, scheduledAt any) bool {
+	return published ||
+		strings.EqualFold(status, "PUBLISHED") ||
+		strings.EqualFold(status, "SCHEDULED") ||
+		scheduledAt != nil
 }
 
 func NewHandler(svc *Service) *Handler {
@@ -294,6 +312,9 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	if !response.DecodeJSON(w, r, &in) {
 		return
 	}
+	if publieArticle(in.Published, in.Status, in.ScheduledAt) && !emailverify.Require(w, r, h.emailVerifier, userID) {
+		return
+	}
 	cleanTitle, err := antispam.SanitizeAndValidateText(in.Title, 1, 300, antispam.TextOptions{CheckXSS: true})
 	if err != nil || in.PublisherID == "" {
 		response.BadRequest(w, "publisherId et title valides requis")
@@ -532,6 +553,9 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	if !response.DecodeJSON(w, r, &in) {
 		return
 	}
+	if publieArticle(in.Published, in.Status, in.ScheduledAt) && !emailverify.Require(w, r, h.emailVerifier, userID) {
+		return
+	}
 	if !IsValidContentFormat(in.ContentFormat) {
 		response.BadRequest(w, "contentFormat invalide (markdown|html)")
 		return
@@ -628,6 +652,9 @@ func (h *Handler) events(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) publish(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserID(r.Context())
 	id := chi.URLParam(r, "id")
+	if !emailverify.Require(w, r, h.emailVerifier, userID) {
+		return
+	}
 	if err := h.svc.SetStatus(r.Context(), id, userID, "PUBLISHED", true, nil); err != nil {
 		response.BadRequest(w, err.Error())
 		return
@@ -1201,6 +1228,9 @@ func (h *Handler) createComment(w http.ResponseWriter, r *http.Request) {
 	articleID := chi.URLParam(r, "id")
 	var in createCommentInput
 	if !response.DecodeJSON(w, r, &in) {
+		return
+	}
+	if !emailverify.Require(w, r, h.emailVerifier, userID) {
 		return
 	}
 	cleanContent, err := antispam.SanitizeAndValidateText(in.Content, 1, 2000, antispam.TextOptions{AllowNewlines: true, CheckXSS: true})

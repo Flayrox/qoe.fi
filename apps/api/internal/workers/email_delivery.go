@@ -16,6 +16,7 @@ import (
 	"context"
 	"html"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -130,6 +131,7 @@ func buildNotificationEmail(ctx context.Context, pool *pgxpool.Pool, recipient, 
 		nType, senderName                                              string
 		thoughtID, articleID, articleSlug                              string
 		publisherID, publisherSlug, publicationType, mediaID, username string
+		metaTitle, metaMessage, metaURL                                string
 	)
 	err := pool.QueryRow(ctx, `
 		SELECT n.type::text,
@@ -141,7 +143,10 @@ func buildNotificationEmail(ctx context.Context, pool *pgxpool.Pool, recipient, 
 		       COALESCE(p.slug, ''),
 		       COALESCE(p.type::text, ''),
 		       COALESCE(md.id::text, ''),
-		       COALESCE(u.username, '')
+		       COALESCE(u.username, ''),
+		       COALESCE(n.metadata->>'title', ''),
+		       COALESCE(n.metadata->>'message', ''),
+		       COALESCE(n.metadata->>'url', '')
 		FROM "Notification" n
 		LEFT JOIN "User" u ON u.id = n."senderId"
 		LEFT JOIN "Article" a ON a.id = n."articleId"
@@ -150,6 +155,7 @@ func buildNotificationEmail(ctx context.Context, pool *pgxpool.Pool, recipient, 
 		WHERE n.id = $1`, notificationID).Scan(
 		&nType, &senderName, &thoughtID, &articleID, &articleSlug,
 		&publisherID, &publisherSlug, &publicationType, &mediaID, &username,
+		&metaTitle, &metaMessage, &metaURL,
 	)
 	if err != nil {
 		return EmailMessage{}, err
@@ -168,6 +174,32 @@ func buildNotificationEmail(ctx context.Context, pool *pgxpool.Pool, recipient, 
 		MediaID:        mediaID,
 		SenderUsername: username,
 	}))
+	// Avis de modération : titre, texte et lien propres portés par metadata.
+	if nType == "SYSTEM_ALERT" && metaTitle != "" {
+		subject = metaTitle + " — qoefi"
+		if strings.HasPrefix(metaURL, "/") {
+			link = deeplink.AbsoluteURL(metaURL)
+		}
+		heading := html.EscapeString(metaTitle)
+		body := html.EscapeString(metaMessage)
+		if body == "" {
+			body = "Vous avez un nouvel avis concernant votre compte."
+		}
+		content := `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:32px;color:#18181b;">
+  <h2 style="margin:0 0 12px;">` + heading + `</h2>
+  <p style="color:#3f3f46;font-size:14px;line-height:1.6;">` + body + `</p>
+  <p style="margin-top:20px;"><a href="` + html.EscapeString(link) + `" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;font-size:13px;font-weight:500;padding:10px 24px;border-radius:9999px;">Ouvrir qoefi</a></p>
+  <p style="margin-top:24px;font-size:12px;color:#a1a1aa;">Cet e-mail automatique vous est envoyé par qoefi pour la protection de votre compte.</p>
+</div>`
+		return EmailMessage{
+			From:        from,
+			To:          recipient,
+			Subject:     subject,
+			HTML:        content,
+			MessageType: "service.transactional",
+			PublisherID: publisherID,
+		}, nil
+	}
 	content := `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:32px;color:#18181b;">
   <h2 style="margin:0 0 12px;">` + senderName + ` ` + label + `</h2>
   <p style="color:#3f3f46;font-size:14px;line-height:1.6;">Vous avez une nouvelle notification sur <strong>qoefi</strong>.</p>

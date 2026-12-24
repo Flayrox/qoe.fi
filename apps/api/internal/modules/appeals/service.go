@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/qoefi/api/internal/abuse"
+	"github.com/qoefi/api/internal/notifications"
 	"github.com/qoefi/api/internal/trust"
 )
 
@@ -41,7 +42,22 @@ func (s *Service) SetTrustService(ts *trust.Service) { s.trustSvc = ts }
 // — vérifié dans abuse, pas ici : même en forgeant le corps, on ne conteste
 // que pour soi). L'ouverture NE LÈVE RIEN.
 func (s *Service) OpenAppeal(ctx context.Context, userID, subjectType, subjectID, message string) (abuse.Appeal, error) {
-	return abuse.OpenAppeal(ctx, s.pool, subjectType, subjectID, userID, message, time.Now())
+	a, err := abuse.OpenAppeal(ctx, s.pool, subjectType, subjectID, userID, message, time.Now())
+	if err != nil {
+		return abuse.Appeal{}, err
+	}
+	if s.pool != nil {
+		dueAt := time.Now().UTC().Add(abuse.AppealDecisionSLA)
+		_ = notifications.NotifyModeration(ctx, s.pool, notifications.ModerationNotice{
+			Kind:        notifications.ModerationKindAppealOpened,
+			RecipientID: userID,
+			Title:       "Recours enregistré",
+			Message:     "Votre recours a bien été enregistré. Nous vous répondrons sous 72 heures (échéance : " + dueAt.Format("02/01/2006 15:04 UTC") + "). Suivez le dossier sur la page Recours (/appeals).",
+			URL:         "/appeals",
+			DueAt:       &dueAt,
+		})
+	}
+	return a, nil
 }
 
 // ListAppeals renvoie les dossiers de l'utilisateur (les siens uniquement).

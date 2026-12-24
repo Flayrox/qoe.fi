@@ -210,6 +210,44 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
         ),
     },
     {
+      id: 'dueAt',
+      header: 'Échéance',
+      width: 120,
+      sort: { kind: 'number', value: (a) => new Date(a.dueAt ?? a.createdAt).getTime() },
+      cell: (a) => {
+        const due =
+          a.dueAt ?? new Date(new Date(a.createdAt).getTime() + 72 * 3600 * 1000).toISOString();
+        const open = a.status !== 'decided';
+        const state = a.slaState ?? (open && new Date(due) < new Date() ? 'breached' : 'on_track');
+        const cls =
+          state === 'breached'
+            ? 'text-destructive-text font-semibold'
+            : state === 'due_soon'
+              ? 'text-highlight font-medium'
+              : 'text-muted-foreground';
+        return (
+          <span
+            title={
+              state === 'breached'
+                ? 'Échéance dépassée'
+                : `Échéance : ${new Date(due).toLocaleString('fr-FR')}`
+            }
+            className={`tabular-nums type-size-xs ${cls}`}
+          >
+            {open
+              ? formatDate(new Date(due), {
+                  day: '2-digit',
+                  month: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : '—'}
+            {state === 'breached' && open ? ' · retard' : ''}
+          </span>
+        );
+      },
+    },
+    {
       id: 'createdAt',
       header: 'Date',
       width: 110,

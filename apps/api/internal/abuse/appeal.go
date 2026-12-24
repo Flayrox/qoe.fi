@@ -45,6 +45,11 @@ const (
 	AppealOverturned = "overturned"
 )
 
+// AppealDecisionSLA : délai cible de réponse à un recours (72 h, plus strict
+// que les 15 jours ouvrés des textes légaux). Affiché à l'utilisateur et mesuré
+// par la file staff.
+const AppealDecisionSLA = 72 * time.Hour
+
 // Statuts (vocabulaire fermé, CHECK en base).
 const (
 	AppealOpen        = "open"
@@ -95,7 +100,10 @@ type Appeal struct {
 	DecidedBy   *string         `json:"decidedBy"`
 	DecidedAt   *string         `json:"decidedAt"`
 	CreatedAt   string          `json:"createdAt"`
-	Messages    []AppealMessage `json:"messages,omitempty"`
+	// DueAt / SLAState : échéance (72 h après dépôt) et état dérivé.
+	DueAt    string          `json:"dueAt,omitempty"`
+	SLAState string          `json:"slaState,omitempty"`
+	Messages []AppealMessage `json:"messages,omitempty"`
 }
 
 // AppealMessage est un message du dossier (utilisateur ou staff, auteur tracé).
@@ -187,8 +195,8 @@ func OpenAppeal(ctx context.Context, pool SignalDB, subjectType, subjectID, open
 	decisionID := contested.ID
 	var id string
 	err = pool.QueryRow(ctx, `
-		INSERT INTO "Appeal" ("id", "subjectType", "subjectId", "decisionId", "openedBy", "status", "createdAt", "updatedAt")
-		VALUES (gen_random_uuid()::text, $1, $2, $3, $4, 'open', $5, $5)
+		INSERT INTO "Appeal" ("id", "subjectType", "subjectId", "decisionId", "openedBy", "status", "dueAt", "createdAt", "updatedAt")
+		VALUES (gen_random_uuid()::text, $1, $2, $3, $4, 'open', $5 + interval '72 hours', $5, $5)
 		RETURNING "id"`, subjectType, subjectID, decisionID, openedBy, now).Scan(&id)
 	if err != nil {
 		// Index unique partiel violé = recours déjà ouvert (anti-saturation).
@@ -232,6 +240,7 @@ func GetAppeal(ctx context.Context, pool SignalDB, id string) (Appeal, error) {
 		a.DecidedAt = &s
 	}
 	a.CreatedAt = createdAt.UTC().Format(time.RFC3339)
+	fillAppealSLA(&a, createdAt)
 	rows, err := pool.Query(ctx,
 		`SELECT "id", "authorId", "body", "createdAt" FROM "AppealMessage"
 		 WHERE "appealId" = $1 ORDER BY "createdAt", "id"`, id)
@@ -337,6 +346,7 @@ func ListUserAppeals(ctx context.Context, pool SignalDB, userID string, limit, o
 			a.DecidedAt = &s
 		}
 		a.CreatedAt = createdAt.UTC().Format(time.RFC3339)
+		fillAppealSLA(&a, createdAt)
 		total = n
 		items = append(items, a)
 	}
@@ -393,10 +403,30 @@ func ListAllAppeals(ctx context.Context, pool SignalDB, status string, limit, of
 			a.DecidedAt = &s
 		}
 		a.CreatedAt = createdAt.UTC().Format(time.RFC3339)
+		fillAppealSLA(&a, createdAt)
 		total = n
 		items = append(items, a)
 	}
 	return items, total, rows.Err()
+}
+
+// fillAppealSLA pose l'échéance (72 h après dépôt) et son état dérivé.
+func fillAppealSLA(a *Appeal, createdAt time.Time) {
+	due := createdAt.UTC().Add(AppealDecisionSLA)
+	a.DueAt = due.Format(time.RFC3339)
+	if a.Status == AppealDecided {
+		a.SLAState = "closed"
+		return
+	}
+	now := time.Now().UTC()
+	switch {
+	case due.Before(now):
+		a.SLAState = "breached"
+	case due.Before(now.Add(24 * time.Hour)):
+		a.SLAState = "due_soon"
+	default:
+		a.SLAState = "on_track"
+	}
 }
 
 // DecideAppeal tranche un recours (staff) :

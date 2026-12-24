@@ -1091,7 +1091,7 @@ func (s *Service) Report(ctx context.Context, userID, targetID, targetType, reas
 	if details != "" {
 		detailsVal = pgtype.Text{String: details, Valid: true}
 	}
-	_, err = s.q.CreateModerationReport(ctx, db.CreateModerationReportParams{
+	reportID, err := s.q.CreateModerationReport(ctx, db.CreateModerationReportParams{
 		ReporterId: toUUID(userID),
 		TargetId:   targetID,
 		TargetType: targetType,
@@ -1100,6 +1100,20 @@ func (s *Service) Report(ctx context.Context, userID, targetID, targetType, reas
 	})
 	if err != nil {
 		return err
+	}
+	// Échéance opposable (24 h) posée dès la création : la file staff et
+	// l'utilisateur affichent le même délai. Notification best-effort.
+	reportDueAt := time.Now().UTC().Add(moderation.ReportResponseSLA)
+	if s.pool != nil {
+		_, _ = s.pool.Exec(ctx, `UPDATE "ModerationReport" SET "dueAt" = $2, "updatedAt" = $2 WHERE id = $1`, reportID, reportDueAt)
+		_ = notifications.NotifyModeration(ctx, s.pool, notifications.ModerationNotice{
+			Kind:        notifications.ModerationKindReportReceived,
+			RecipientID: userID,
+			Title:       "Signalement reçu",
+			Message:     "Votre signalement a bien été enregistré. Nous vous informerons de la suite sous 24 heures (échéance : " + reportDueAt.Format("02/01/2006 15:04 UTC") + ").",
+			URL:         "/notifications",
+			DueAt:       &reportDueAt,
+		})
 	}
 	// Observation anti-abus (fiche 06 §8-§10, mode observation fiche §11) :
 	// chaque signalement est un fait de confiance basse (une alerte n'est

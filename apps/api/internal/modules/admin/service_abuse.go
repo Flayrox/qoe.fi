@@ -19,6 +19,7 @@ import (
 	"github.com/qoefi/api/internal/abuse"
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/flags"
+	"github.com/qoefi/api/internal/notifications"
 	"github.com/qoefi/api/internal/queue"
 	"github.com/qoefi/api/internal/subscriptions"
 	"github.com/qoefi/api/internal/support"
@@ -133,6 +134,26 @@ func (s *Service) DecideAbuseAppeal(ctx context.Context, userID, id, status, out
 	}
 	if a.SubjectType == "user" && a.SubjectID != "" {
 		s.invalidateTrust(ctx, a.SubjectID)
+	}
+	// L'utilisateur est prévenu de la décision et de la réponse éventuelle.
+	if a.Status == abuse.AppealDecided && a.OpenedBy != "" {
+		title := "Votre recours a été tranché"
+		decision := "La mesure contestée est confirmée."
+		if a.Outcome != nil && *a.Outcome == abuse.AppealOverturned {
+			decision = "La mesure contestée est levée."
+		}
+		msg := decision
+		if r := strings.TrimSpace(reply); r != "" {
+			msg += " Réponse de l'équipe : " + r
+		}
+		msg += " Consultez le dossier sur la page Recours (/appeals)."
+		_ = notifications.NotifyModeration(ctx, s.pool, notifications.ModerationNotice{
+			Kind:        notifications.ModerationKindAppealDecided,
+			RecipientID: a.OpenedBy,
+			Title:       title,
+			Message:     msg,
+			URL:         "/appeals",
+		})
 	}
 	return a, nil
 }

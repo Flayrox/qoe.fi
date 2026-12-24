@@ -16,6 +16,7 @@ import (
 	"github.com/qoefi/api/internal/adminauthz"
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/flags"
+	"github.com/qoefi/api/internal/notifications"
 	"github.com/qoefi/api/internal/trust"
 )
 
@@ -376,6 +377,41 @@ func (s *Service) UpdateModeration(ctx context.Context, userID, targetID string,
 		"isSuspended": isSuspended, "suspendReason": suspendReason.String,
 		"shadowbanReason": shadowbanReason.String, "shadowbanUntil": shadowbanUntil.Time,
 	})
+
+	// Notification de sanction : motif, durée et lien de recours. Un compte
+	// déjà sanctionné n'est pas re-notifié à chaque modification annexe.
+	if s.pool != nil {
+		if isSuspended && !cur.IsSuspended {
+			reason := strings.TrimSpace(suspendReason.String)
+			if reason == "" {
+				reason = "non précisé"
+			}
+			_ = notifications.NotifyModeration(ctx, s.pool, notifications.ModerationNotice{
+				Kind:        notifications.ModerationKindSanction,
+				RecipientID: targetID,
+				Title:       "Votre compte a été suspendu",
+				Message:     "Votre compte est suspendu. Motif : " + reason + ". Durée : jusqu'à nouvel examen. Vous pouvez contester cette mesure depuis la page Recours (/appeals).",
+				URL:         "/appeals",
+			})
+		}
+		if isShadowbanned && !cur.IsShadowbanned {
+			reason := strings.TrimSpace(shadowbanReason.String)
+			if reason == "" {
+				reason = "non précisé"
+			}
+			duration := "non précisée"
+			if shadowbanUntil.Valid {
+				duration = "jusqu'au " + shadowbanUntil.Time.UTC().Format("02/01/2006 15:04 UTC")
+			}
+			_ = notifications.NotifyModeration(ctx, s.pool, notifications.ModerationNotice{
+				Kind:        notifications.ModerationKindSanction,
+				RecipientID: targetID,
+				Title:       "Votre compte est limité",
+				Message:     "La diffusion de votre compte est limitée. Motif : " + reason + ". Durée : " + duration + ". Vous pouvez contester cette mesure depuis la page Recours (/appeals).",
+				URL:         "/appeals",
+			})
+		}
+	}
 
 	return &AdminUser{
 		ID:             res.ID,
