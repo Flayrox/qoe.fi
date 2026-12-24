@@ -39,9 +39,10 @@ function argbToRgba(argb: number): string {
 const FONT_SIZE = 17;
 const LINE_HEIGHT = 26;
 
-function spanStyle(s: PaintSpan, linkColor: string): object {
+function spanStyle(s: PaintSpan, linkColor: string, fontSize: number, lineHeight: number): object {
   return [
     styles.run,
+    { fontSize, lineHeight },
     s.bold && styles.bold,
     s.italic && styles.italic,
     s.underline && styles.underline,
@@ -53,6 +54,7 @@ function spanStyle(s: PaintSpan, linkColor: string): object {
 
 export function NativeArticleBodyIOS({
   document,
+  fontScale = 1,
   highlights = [],
   selection,
   onSelect,
@@ -62,6 +64,8 @@ export function NativeArticleBodyIOS({
   const theme = useTheme();
   const { width: screenWidth } = useWindowDimensions();
   const contentWidth = Math.max(0, screenWidth - 32);
+  const fontSize = Math.round(FONT_SIZE * fontScale * 10) / 10;
+  const lineHeight = Math.round(LINE_HEIGHT * fontScale);
   const linesRef = useRef<
     { x: number; y: number; width: number; height: number; start: number; end: number }[]
   >([]);
@@ -127,17 +131,17 @@ export function NativeArticleBodyIOS({
       if (yCenter === 0) {
         if (lines.length > 0) {
           const totalChars = lines[lines.length - 1]?.end || 1;
-          const totalHeight = lines.length * LINE_HEIGHT;
-          yCenter = Math.min((caret / totalChars) * totalHeight, totalHeight - LINE_HEIGHT / 2);
+          const totalHeight = lines.length * lineHeight;
+          yCenter = Math.min((caret / totalChars) * totalHeight, totalHeight - lineHeight / 2);
         } else {
           // Estimation de secours avant onTextLayout : ~45 caractères par ligne
           const approxCharsPerLine = Math.max(20, Math.floor(contentWidth / 9));
-          yCenter = Math.floor(caret / approxCharsPerLine) * LINE_HEIGHT + LINE_HEIGHT / 2;
+          yCenter = Math.floor(caret / approxCharsPerLine) * lineHeight + lineHeight / 2;
         }
       }
       return { hl: range.hl, point: { x: xCenter, y: yCenter } };
     },
-    [highlightRanges, contentWidth]
+    [highlightRanges, contentWidth, lineHeight]
   );
 
   const handleTextLayout = useCallback(
@@ -152,15 +156,15 @@ export function NativeArticleBodyIOS({
         return {
           x: typeof l === 'object' && l && typeof l.x === 'number' ? l.x : 0,
           width: typeof l === 'object' && l && typeof l.width === 'number' ? l.width : contentWidth,
-          y: typeof l === 'object' && l && typeof l.y === 'number' ? l.y : idx * LINE_HEIGHT,
+          y: typeof l === 'object' && l && typeof l.y === 'number' ? l.y : idx * lineHeight,
           height:
-            typeof l === 'object' && l && typeof l.height === 'number' ? l.height : LINE_HEIGHT,
+            typeof l === 'object' && l && typeof l.height === 'number' ? l.height : lineHeight,
           start,
           end,
         };
       });
     },
-    [contentWidth]
+    [contentWidth, lineHeight]
   );
 
   // 4. Gestion de la sélection native iOS
@@ -202,13 +206,13 @@ export function NativeArticleBodyIOS({
       if (yCenter === 0) {
         if (lines.length > 0) {
           const totalChars = lines[lines.length - 1]?.end || 1;
-          const totalHeight = lines.length * LINE_HEIGHT;
-          yCenter = Math.min((start / totalChars) * totalHeight, totalHeight - LINE_HEIGHT / 2);
+          const totalHeight = lines.length * lineHeight;
+          yCenter = Math.min((start / totalChars) * totalHeight, totalHeight - lineHeight / 2);
         } else {
           // Estimation de secours avant onTextLayout : ~45 caractères par ligne
           const approxCharsPerLine = Math.max(20, Math.floor(contentWidth / 9));
           const approxLine = Math.floor(start / approxCharsPerLine);
-          yCenter = approxLine * LINE_HEIGHT + LINE_HEIGHT / 2;
+          yCenter = approxLine * lineHeight + lineHeight / 2;
         }
       }
 
@@ -223,7 +227,7 @@ export function NativeArticleBodyIOS({
         canonicalEnd: info.canonicalEnd,
       });
     },
-    [contentWidth, model, onSelect, onHighlightPress, hitTestHighlight]
+    [contentWidth, model, onSelect, onHighlightPress, hitTestHighlight, lineHeight]
   );
 
   return (
@@ -238,13 +242,15 @@ export function NativeArticleBodyIOS({
           styles.article,
           {
             color: theme.text,
+            fontSize,
+            lineHeight,
             width: contentWidth,
             maxWidth: contentWidth,
           },
         ]}
       >
         {spans.map((s, i) => (
-          <UITextView key={i} style={spanStyle(s, theme.primary)}>
+          <UITextView key={i} style={spanStyle(s, theme.primary, fontSize, lineHeight)}>
             {text.slice(s.start, s.end)}
           </UITextView>
         ))}

@@ -40,6 +40,8 @@ class NativeArticleErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoun
 export interface ArticleBodyProps {
   html: string;
   document?: CanonicalDocument;
+  /** Échelle de lecture (préférence fontScale, 1 = standard). */
+  fontScale?: number;
   highlights?: (HighlightLike | null | undefined)[];
   selection: SelectionInfo | null;
   onSelect: (info: SelectionInfo | null) => void;
@@ -59,6 +61,7 @@ export function ArticleBody(props: ArticleBodyProps) {
   const {
     html,
     document,
+    fontScale = 1,
     highlights,
     selection,
     onSelect,
@@ -71,6 +74,7 @@ export function ArticleBody(props: ArticleBodyProps) {
   const fallback = (
     <ArticleHtml
       html={html}
+      fontScale={fontScale}
       highlights={highlights ?? []}
       document={document}
       selection={selection}
@@ -88,6 +92,7 @@ export function ArticleBody(props: ArticleBodyProps) {
       <NativeArticleErrorBoundary fallback={fallback}>
         <NativeArticleBody
           document={document}
+          fontScale={fontScale}
           highlights={highlights}
           selection={selection}
           onSelect={onSelect}

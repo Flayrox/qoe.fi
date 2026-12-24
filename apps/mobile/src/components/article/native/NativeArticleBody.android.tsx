@@ -35,6 +35,7 @@ const LINE_HEIGHT = 26;
 
 export function NativeArticleBodyAndroid({
   document,
+  fontScale = 1,
   highlights = [],
   selection,
   onSelect,
@@ -152,8 +153,8 @@ export function NativeArticleBodyAndroid({
         textColor={textColor}
         linkColor={linkColor}
         selectionColor={selectionColor}
-        fontSize={FONT_SIZE}
-        lineHeight={LINE_HEIGHT}
+        fontSize={FONT_SIZE * fontScale}
+        lineHeight={LINE_HEIGHT * fontScale}
         measureWidth={measureWidth}
         onSelectionChange={handleSelectionChange}
         onContentHeight={handleContentHeight}

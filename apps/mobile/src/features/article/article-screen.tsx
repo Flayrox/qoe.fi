@@ -23,7 +23,9 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
+import { useUserSettings } from '@/hooks/use-user-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { normalizeFontScale } from '@/lib/typography';
 import { apiClient } from '@/lib/api';
 import { flushPendingHighlights, usePendingHighlightCreates } from '@/lib/highlight-queue';
 import { toLocalHighlight } from '@/lib/highlight-queue-core';
@@ -56,6 +58,8 @@ export function ArticleScreen({
 }) {
   const theme = useTheme();
   const { session } = useAuth();
+  const { data: userSettings } = useUserSettings();
+  const fontScale = normalizeFontScale(userSettings?.fontScale);
   const myId = session?.user?.id;
   const scrollY = useSharedValue(0);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -346,6 +350,7 @@ export function ArticleScreen({
               <View style={styles.articleWrap}>
                 <ArticleBody
                   html={data.content}
+                  fontScale={fontScale}
                   highlights={mergedHighlights}
                   document={canonicalDocument ?? undefined}
                   selection={selection}

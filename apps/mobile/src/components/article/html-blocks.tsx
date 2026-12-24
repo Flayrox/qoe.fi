@@ -14,6 +14,7 @@ import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { playHaptic } from '@/lib/haptics';
+import { scaleFontSize } from '@/lib/typography';
 import type { CanonicalDocument } from '@qoe/sdk/mobile';
 
 import {
@@ -66,25 +67,51 @@ interface KindStyles {
   textType?: ThemedTextProps['type'];
 }
 
-function kindStylesFor(block: Block, theme: { textSecondary: string }): KindStyles {
+function kindStylesFor(
+  block: Block,
+  theme: { textSecondary: string },
+  fontScale: number
+): KindStyles {
+  const fs = (n: number) => scaleFontSize(n, fontScale);
   switch (block.type) {
     case 'h1':
-      return { wrap: { marginTop: Spacing.two }, tokenExtra: styles.h1 };
+      return {
+        wrap: { marginTop: Spacing.two },
+        tokenExtra: { fontSize: fs(26), lineHeight: fs(32), fontWeight: '700' },
+      };
     case 'h2':
-      return { wrap: { marginTop: Spacing.two }, tokenExtra: styles.h2 };
+      return {
+        wrap: { marginTop: Spacing.two },
+        tokenExtra: { fontSize: fs(22), lineHeight: fs(28), fontWeight: '700' },
+      };
     case 'h3':
-      return { wrap: { marginTop: Spacing.two }, tokenExtra: styles.h3 };
+      return {
+        wrap: { marginTop: Spacing.two },
+        tokenExtra: { fontSize: fs(19), lineHeight: fs(25), fontWeight: '700' },
+      };
     case 'h4':
-      return { wrap: { marginTop: Spacing.two }, tokenExtra: styles.h4 };
+      return {
+        wrap: { marginTop: Spacing.two },
+        tokenExtra: { fontSize: fs(17), lineHeight: fs(23), fontWeight: '700' },
+      };
     case 'blockquote':
       return {
         wrap: styles.quote,
-        tokenExtra: { ...styles.quoteText, color: theme.textSecondary },
+        tokenExtra: {
+          fontSize: fs(16),
+          lineHeight: fs(24),
+          fontStyle: 'italic',
+          color: theme.textSecondary,
+        },
       };
     case 'code':
-      return { wrap: styles.codeBlock, tokenExtra: styles.codeText, textType: 'code' };
+      return {
+        wrap: styles.codeBlock,
+        tokenExtra: { ...styles.codeText, lineHeight: fs(18) },
+        textType: 'code',
+      };
     default:
-      return { tokenExtra: styles.paragraph };
+      return { tokenExtra: { fontSize: fs(16), lineHeight: fs(24) } };
   }
 }
 
@@ -94,6 +121,8 @@ function blockIsList(block: Block): block is { type: 'ul' | 'ol'; items: string[
 
 export interface ArticleHtmlProps {
   html: string;
+  /** Échelle de lecture (préférence fontScale, 1 = standard). */
+  fontScale?: number;
   /**
    * Surlignages (publics + les miens) à rendre inline dans le texte —
    * mêmes entrées que GET /v1/articles/{id}/highlights.
@@ -126,6 +155,7 @@ export interface ArticleHtmlProps {
 
 export function ArticleHtml({
   html,
+  fontScale = 1,
   highlights = [],
   document,
   selection = null,
@@ -376,7 +406,7 @@ export function ArticleHtml({
         ) : null;
       }
       const list = blockIsList(block);
-      const kind = kindStylesFor(block, theme);
+      const kind = kindStylesFor(block, theme, fontScale);
       return (
         <View
           key={b}
@@ -393,7 +423,16 @@ export function ArticleHtml({
                   style={styles.listItem}
                   onLayout={setRow(segment.flowId)}
                 >
-                  <ThemedText style={[styles.bullet, { color: theme.textSecondary }]}>
+                  <ThemedText
+                    style={[
+                      styles.bullet,
+                      {
+                        color: theme.textSecondary,
+                        fontSize: scaleFontSize(16, fontScale),
+                        lineHeight: scaleFontSize(24, fontScale),
+                      },
+                    ]}
+                  >
                     {block.type === 'ol' ? `${segment.itemIdx + 1}.` : '•'}
                   </ThemedText>
                   <TokenFlow
@@ -425,7 +464,7 @@ export function ArticleHtml({
         </View>
       );
     });
-  }, [blocks, index, highlightedTokens, hcColor, spotlightTokens, scColor, theme]);
+  }, [blocks, index, highlightedTokens, hcColor, spotlightTokens, scColor, theme, fontScale]);
 
   // Overlay de sélection — BANDES CONTINUES par ligne (comme la sélection
   // native : un seul bloc entre les deux bornes, pas des « pastilles » mot

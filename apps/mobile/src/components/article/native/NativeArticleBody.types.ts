@@ -4,6 +4,8 @@ import type { HighlightLike, SelectionInfo } from '../html-blocks-core';
 export interface NativeArticleBodyProps {
   /** Document canonique (source de vérité unique du texte et des ancres). */
   document: CanonicalDocument;
+  /** Échelle de lecture (préférence fontScale, 1 = standard). */
+  fontScale?: number;
   /** Surlignages de l'article (publics, privés, officiels). */
   highlights?: (HighlightLike | null | undefined)[];
   /** Sélection courante affichée. */
