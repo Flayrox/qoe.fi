@@ -10,6 +10,7 @@
     "./env": "./src/env.ts",
     "./constants": "./src/constants.ts",
     "./features": "./src/features.ts",
+    "./surfaces": "./src/surfaces.ts",
     "./routes": "./src/routes.ts",
     "./article-url": "./src/article-url.ts",
     "./canonical-origin": "./src/canonical-origin.ts",

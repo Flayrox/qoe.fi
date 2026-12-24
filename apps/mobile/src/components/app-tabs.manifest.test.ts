@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getMobileSurfaces } from '@qoe/config';
+import { getMobileSurfaces } from '@qoe/config/surfaces';
 
 // 🔒 Ces listes sont figées : elles prouvent que les onglets consommés par
 // `app-tabs.tsx` / `app-tabs.web.tsx` viennent du manifeste partagé et qu'une

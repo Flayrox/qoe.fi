@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { getMobileSurfaces, requireRouteName } from '@qoe/config';
+import { getMobileSurfaces, requireRouteName } from '@qoe/config/surfaces';
 import { LiquidTabBar } from '@/components/liquid-tab-bar';
 import { useDrawer } from '@/components/drawer/drawer-context';
 

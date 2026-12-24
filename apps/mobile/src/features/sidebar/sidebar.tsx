@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getMobileNavEntries } from '@/features/sidebar/mobile-nav';
 import { routes } from '@qoe/config/routes';
-import type { SurfaceDescriptor } from '@qoe/config';
+import type { SurfaceDescriptor } from '@qoe/config/surfaces';
 import { useDrawer } from '@/components/drawer/drawer-context';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/thought/avatar';

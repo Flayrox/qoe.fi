@@ -1,4 +1,4 @@
-import { getSidebarSurfaces, type SurfaceDescriptor } from '@qoe/config';
+import { getSidebarSurfaces, type SurfaceDescriptor } from '@qoe/config/surfaces';
 
 export interface MobileNavEntry {
   surface: SurfaceDescriptor;

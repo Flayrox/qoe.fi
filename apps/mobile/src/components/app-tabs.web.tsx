@@ -15,7 +15,7 @@ import {
   TabListProps,
 } from 'expo-router/ui';
 import type { Href } from 'expo-router';
-import { getMobileSurfaces, requireRouteName } from '@qoe/config';
+import { getMobileSurfaces, requireRouteName } from '@qoe/config/surfaces';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
 
