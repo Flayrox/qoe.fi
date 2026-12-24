@@ -178,6 +178,7 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 	email, err := h.svc.UserEmail(r.Context(), userID)
 	if err == nil {
 		params.CustomerEmail = email
+		params.SubscriberEmail = email
 	}
 
 	switch params.Plan {

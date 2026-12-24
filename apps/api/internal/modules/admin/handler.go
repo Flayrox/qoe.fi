@@ -215,6 +215,7 @@ func (h *Handler) routeTable() []adminRoute {
 		{http.MethodPatch, "/v1/admin/publishers/{id}", adminauthz.SubscriptionsWrite, h.setPublisherEmailPro},
 		// Abonnements manuels : octroyer (daté, programmé), révoquer, historique.
 		{http.MethodGet, "/v1/admin/subscriptions/grants", adminauthz.SubscriptionsRead, h.subscriptionGrants},
+		{http.MethodGet, "/v1/admin/payments/overview", adminauthz.SubscriptionsRead, h.paymentsOverview},
 		{http.MethodPost, "/v1/admin/subscriptions/grants", adminauthz.SubscriptionsWrite, h.grantSubscription},
 		{http.MethodPost, "/v1/admin/subscriptions/grants/{id}/revoke", adminauthz.SubscriptionsWrite, h.revokeSubscriptionGrant},
 

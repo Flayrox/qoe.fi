@@ -465,6 +465,64 @@ export async function getAdminSubscriptionGrants(): Promise<
   });
 }
 
+/** 💳 État des paiements Stripe (config, formules, abonnements, droits Stripe). */
+export interface PaymentTierItem {
+  id: string;
+  name: string;
+  publisherId: string;
+  publisherName: string;
+  monthlyPriceCents: number;
+  yearlyPriceCents: number | null;
+  stripePriceIdMonthly: string;
+  stripePriceIdYearly: string;
+}
+
+export interface PaidSubscriptionItem {
+  id: string;
+  email: string;
+  publisherId: string;
+  publisherName: string;
+  status: string;
+  isActive: boolean;
+  isPremium: boolean;
+  ltvCents: number;
+  stripeCustomerId: string;
+  stripeSubscriptionId: string;
+  tierId: string;
+}
+
+export interface StripeGrantItem {
+  id: string;
+  subjectType: 'user' | 'publisher';
+  subjectId: string;
+  plan: 'pro' | 'plus';
+  startsAt: string;
+  endsAt: string | null;
+  note: string;
+  effective: boolean;
+}
+
+export interface PaymentsOverviewData {
+  stripeConfigured: boolean;
+  plusPriceConfigured: boolean;
+  tiers: PaymentTierItem[];
+  subscriptions: PaidSubscriptionItem[];
+  grants: StripeGrantItem[];
+}
+
+export async function getAdminPaymentsOverview(): Promise<Read<PaymentsOverviewData>> {
+  return readOr('l’état des paiements Stripe', async () => {
+    const res = await goFetch<Partial<PaymentsOverviewData>>('/v1/admin/payments/overview');
+    return {
+      stripeConfigured: res.stripeConfigured === true,
+      plusPriceConfigured: res.plusPriceConfigured === true,
+      tiers: Array.isArray(res.tiers) ? res.tiers : [],
+      subscriptions: Array.isArray(res.subscriptions) ? res.subscriptions : [],
+      grants: Array.isArray(res.grants) ? res.grants : [],
+    };
+  });
+}
+
 /** 📊 Métriques de santé anti-abus (fiche 06 §11). */
 export interface AbuseMetrics {
   since: string;

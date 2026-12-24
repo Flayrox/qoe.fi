@@ -10,16 +10,18 @@
 
 import React from 'react';
 import { Crown } from 'lucide-react';
-import { getAdminSubscriptionGrants } from '@/lib/admin-data';
+import { getAdminPaymentsOverview, getAdminSubscriptionGrants } from '@/lib/admin-data';
 import { QueuePageHeader } from '@/components/queue/QueuePageHeader';
 import { GrantsManager } from './components/grants-manager';
 import { SubscribersSignedExportPanel } from './components/SubscribersSignedExportPanel';
+import { StripePaymentsPanel } from './components/stripe-payments-panel';
 import { getAdminIdentity, requireCapability } from '@/lib/admin-identity';
 import { UnavailableNotice } from '@/components/shell/UnavailableNotice';
 
 export default async function AdminSubscriptionsPage() {
   requireCapability(await getAdminIdentity(), 'admin.subscriptions.read');
   const grants = await getAdminSubscriptionGrants();
+  const payments = await getAdminPaymentsOverview();
   // Une lecture échouée n'est pas « aucun octroi » : l'écran le dit au lieu
   // d'affirmer qu'aucun droit n'a jamais été accordé.
   const items = grants.ok ? grants.data.items : [];
@@ -41,6 +43,8 @@ export default async function AdminSubscriptionsPage() {
       />
 
       {grants.ok ? null : <UnavailableNotice what="Les octrois d'abonnement" />}
+
+      <StripePaymentsPanel overview={payments.ok ? payments.data : null} />
 
       <GrantsManager initialItems={items} />
 

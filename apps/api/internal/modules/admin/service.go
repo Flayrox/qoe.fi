@@ -46,6 +46,11 @@ type Service struct {
 	access adminauthz.Lookup
 
 	trustSvc *trust.Service
+
+	// stripeConfigured / plusPriceConfigured : présence des variables Stripe au
+	// démarrage (booléens seulement, jamais la clé) pour l'écran paiements.
+	stripeConfigured    bool
+	plusPriceConfigured bool
 }
 
 // SetAsynqClient branche le client asynq (enfilement des tranches de

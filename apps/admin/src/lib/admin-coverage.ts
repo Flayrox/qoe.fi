@@ -89,6 +89,7 @@ export const ADMIN_ROUTE_COVERAGE: Record<string, AdminRouteCoverage> = {
   'GET /v1/admin/support/articles/{id}': via('/admin/support/articles'),
   'PATCH /v1/admin/support/articles/{id}': via('/admin/support/articles'),
   'GET /v1/admin/subscriptions/grants': via('/admin/subscriptions'),
+  'GET /v1/admin/payments/overview': via('/admin/subscriptions'),
   'POST /v1/admin/subscriptions/grants': via('/admin/subscriptions'),
   'POST /v1/admin/subscriptions/grants/{id}/revoke': via('/admin/subscriptions'),
   'POST /v1/admin/subscribers/signed-export': via('/admin/subscriptions'),

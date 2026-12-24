@@ -83,6 +83,20 @@ func (h *Handler) subscriptionGrants(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, map[string]any{"items": items, "total": total})
 }
 
+// GET /v1/admin/payments/overview — état Stripe (config, formules, abonnements).
+func (h *Handler) paymentsOverview(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.requireAuthenticated(w, r)
+	if !ok {
+		return
+	}
+	overview, err := h.svc.PaymentsOverview(r.Context(), userID)
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, overview)
+}
+
 // POST /v1/admin/subscriptions/grants — octroyer un palier.
 func (h *Handler) grantSubscription(w http.ResponseWriter, r *http.Request) {
 	userID, ok := h.requireAuthenticated(w, r)

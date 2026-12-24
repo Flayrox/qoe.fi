@@ -78,6 +78,22 @@ Configuration attendue : `STRIPE_SECRET_KEY`, `STRIPE_PLUS_PRICE_ID`,
 `BILLING_RETURN_BASE_URL` (défaut `NEXT_PUBLIC_APP_URL`). Sans clé, les routes
 répondent 503 explicite.
 
+### 2026-12-24 — mode test Stripe : parcours complété
+
+- Variables locales de test (`.env` ignorés) : clé restreinte de test, clé
+  publique, `STRIPE_PLUS_PRICE_ID` (produit « Qoefi Plus (test) », 3,99 €/mois)
+  et `STRIPE_WEBHOOK_SECRET` local pour signer les webhooks en dev.
+- `Customer.subscription.deleted` coupe désormais l'octroi `SubscriptionGrant`
+  (Plus) et retrouve l'abonné créateur par `stripeSubscriptionId` même sans
+  metadata ; `customer.subscription.updated` inactif coupe aussi le droit Plus.
+- Checkout : `subscriberEmail` dupliqué sur la session et l'abonnement ;
+  factures : metadata lue dans `subscription_details.metadata` (repli par id
+  d'abonnement pour l'abonné, le crédit et l'impayé).
+- Console : section « Paiements Stripe » dans `/admin/subscriptions`
+  (`GET /v1/admin/payments/overview`, capacité `admin.subscriptions.read`) :
+  état de configuration (booléens, jamais la clé), formules, abonnements payés
+  et droits Stripe.
+
 Vérifications : `go build ./...`, `go test ./internal/modules/billing
 ./internal/config`, `pnpm --filter {sdk,studio,core,tenants,config} typecheck`.
 

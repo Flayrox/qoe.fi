@@ -33,8 +33,9 @@ func TestCreateCheckoutSession_FormEtMetadata(t *testing.T) {
 	c := NewStripeClient("sk_test_123", srv.URL)
 	url, err := c.CreateCheckoutSession(context.Background(), CheckoutParams{
 		PriceID:       "price_42",
-		CustomerEmail: "lecteur@test.dev",
-		UserID:        "user-1",
+		CustomerEmail:   "lecteur@test.dev",
+		SubscriberEmail: "lecteur@test.dev",
+		UserID:          "user-1",
 		CreatorID:     "pub-1",
 		Plan:          "publication",
 		TierID:        "tier-1",
@@ -60,6 +61,8 @@ func TestCreateCheckoutSession_FormEtMetadata(t *testing.T) {
 		"line_items%5B0%5D%5Bprice%5D=price_42",
 		"metadata%5Bplan%5D=publication",
 		"subscription_data%5Bmetadata%5D%5BtierId%5D=tier-1",
+		"metadata%5BsubscriberEmail%5D=lecteur%40test.dev",
+		"subscription_data%5Bmetadata%5D%5BsubscriberEmail%5D=lecteur%40test.dev",
 		"subscription_data%5Btransfer_data%5D%5Bdestination%5D=acct_1",
 		"subscription_data%5Bapplication_fee_percent%5D=10",
 		"customer_email=lecteur%40test.dev",

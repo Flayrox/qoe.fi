@@ -82,7 +82,12 @@ type CheckoutParams struct {
 	// CustomerEmail pré-remplit le formulaire Stripe (le client est créé
 	// côté Stripe : aucune donnée bancaire ne transite par qoe.fi).
 	CustomerEmail string
-	UserID        string
+	// SubscriberEmail est l'email du lecteur abonné, dupliqué dans les metadata
+	// de la session ET de l'abonnement : les événements customer.subscription.*
+	// et invoice.* perdent customer_email, et sans lui l'abonnement créateur
+	// n'était jamais désactivé à l'annulation.
+	SubscriberEmail string
+	UserID          string
 	CreatorID     string
 	Plan          string
 	TierID        string
@@ -120,10 +125,11 @@ func (c *StripeClient) CreateCheckoutSession(ctx context.Context, p CheckoutPara
 	// .completed) et sur l'abonnement (customer.subscription.*), sinon les
 	// événements ultérieurs perdent le lien vers la publication.
 	meta := map[string]string{
-		"userId":    p.UserID,
-		"creatorId": p.CreatorID,
-		"plan":      p.Plan,
-		"tierId":    p.TierID,
+		"userId":          p.UserID,
+		"creatorId":       p.CreatorID,
+		"plan":            p.Plan,
+		"tierId":          p.TierID,
+		"subscriberEmail": p.SubscriberEmail,
 	}
 	for k, v := range meta {
 		if v == "" {

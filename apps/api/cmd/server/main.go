@@ -644,6 +644,7 @@ func newRouter(d RouterDeps) *chi.Mux {
 		adminSvc.SetFlags(flagsSvc)
 		adminSvc.SetTrustService(trustSvc)
 		adminSvc.SetFeatureUnsubscribeSecret(d.JWTSecret)
+		adminSvc.SetBillingStatus(strings.TrimSpace(d.StripeSecretKey) != "", strings.TrimSpace(d.StripePlusPriceID) != "")
 		// Tranches des campagnes staff : sans client, StartCampaign laisse la
 		// campagne en `sending` sans avancer (reprise manuelle).
 		adminSvc.SetAsynqClient(asynqClient)

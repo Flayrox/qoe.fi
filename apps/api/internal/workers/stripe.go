@@ -217,12 +217,63 @@ func stripeObject(data map[string]any) map[string]any {
 	return data
 }
 
+// eventMetadata lit les metadata d'un objet Stripe : à la racine (session,
+// abonnement), ou dans `subscription_details.metadata` / `parent.subscription_
+// details.metadata` pour les factures (Stripe y recopie les metadata de
+// l'abonnement). Sans ce repli, invoice.payment_succeeded était ignoré.
+func eventMetadata(obj map[string]any) map[string]any {
+	if m, ok := obj["metadata"].(map[string]any); ok && len(m) > 0 {
+		return m
+	}
+	if details, ok := obj["subscription_details"].(map[string]any); ok {
+		if m, ok := details["metadata"].(map[string]any); ok && len(m) > 0 {
+			return m
+		}
+	}
+	if parent, ok := obj["parent"].(map[string]any); ok {
+		if details, ok := parent["subscription_details"].(map[string]any); ok {
+			if m, ok := details["metadata"].(map[string]any); ok && len(m) > 0 {
+				return m
+			}
+		}
+	}
+	return map[string]any{}
+}
+
+// endStripeGrants met fin immédiatement aux octrois Stripe désignés (même
+// clé fonctionnelle que l'octroi : note `stripe:<subscriptionId>`), sans
+// supprimer l'historique. Sans subscriptionId, on cible les octrois Plus
+// Stripe effectifs du lecteur.
+func (s *StripeWorker) endStripeGrants(ctx context.Context, userID, subscriptionID string) error {
+	// Instant UTC calculé côté Go : une session Postgres en heure locale
+	// écrirait une fin une heure dans le futur (le droit survivrait à
+	// l'annulation).
+	now := time.Now().UTC()
+	if subscriptionID != "" {
+		_, err := s.pool.Exec(ctx, `
+			UPDATE "SubscriptionGrant"
+			SET "endsAt" = GREATEST($2::timestamp, "startsAt" + interval '1 millisecond')
+			WHERE "grantedBy" = 'stripe' AND "note" = $1
+			  AND ("endsAt" IS NULL OR "endsAt" > $2::timestamp)`, "stripe:"+subscriptionID, now)
+		return err
+	}
+	if userID == "" {
+		return nil
+	}
+	_, err := s.pool.Exec(ctx, `
+		UPDATE "SubscriptionGrant"
+		SET "endsAt" = GREATEST($2::timestamp, "startsAt" + interval '1 millisecond')
+		WHERE "grantedBy" = 'stripe' AND "subjectType" = 'user' AND "subjectId" = $1
+		  AND "plan" = 'plus' AND ("endsAt" IS NULL OR "endsAt" > $2::timestamp)`, userID, now)
+	return err
+}
+
 // handleCheckoutCompleted active le droit acheté : abonnement à une
 // publication (Subscriber premium + ids Stripe) ou bundle lecteur Plus
 // (octroi `subscriptions`, source unique des droits).
 func (s *StripeWorker) handleCheckoutCompleted(ctx context.Context, data map[string]any) error {
 	obj := stripeObject(data)
-	metadata, _ := obj["metadata"].(map[string]any)
+	metadata := eventMetadata(obj)
 	plan := stringVal(metadata["plan"])
 	customerID := stringVal(obj["customer"])
 	subscriptionID := stringVal(obj["subscription"])
@@ -254,6 +305,11 @@ func (s *StripeWorker) handleCheckoutCompleted(ctx context.Context, data map[str
 		email := stringVal(obj["customer_email"])
 		if email == "" {
 			email = stringVal(metadata["subscriberEmail"])
+		}
+		if email == "" {
+			if details, ok := obj["customer_details"].(map[string]any); ok {
+				email = stringVal(details["email"])
+			}
 		}
 		if creatorRef == "" || email == "" {
 			return nil
@@ -289,7 +345,7 @@ func (s *StripeWorker) handleCheckoutCompleted(ctx context.Context, data map[str
 // les événements de cycle de vie n'ont pas toujours le contexte de la session.
 func (s *StripeWorker) handleSubscriptionUpdated(ctx context.Context, data map[string]any) error {
 	obj := stripeObject(data)
-	metadata, _ := obj["metadata"].(map[string]any)
+	metadata := eventMetadata(obj)
 	// Les renouvellements rafraîchissent aussi le lien client (metadata portée
 	// par l'abonnement depuis Checkout).
 	s.rememberCustomer(ctx, metadata, stringVal(obj["customer"]))
@@ -303,9 +359,11 @@ func (s *StripeWorker) handleSubscriptionUpdated(ctx context.Context, data map[s
 
 	// Bundle Plus : chaque renouvellement (ou changement de période) étend le
 	// droit jusqu'à `current_period_end`. Sans ça, Plus expirait au bout d'un
-	// mois malgré le paiement.
-	if active && stringVal(metadata["plan"]) == "plus" {
-		if userID := stringVal(metadata["userId"]); userID != "" {
+	// mois malgré le paiement. Un abonnement devenu inactif (impayé, annulé,
+	// en pause) coupe immédiatement le droit.
+	if stringVal(metadata["plan"]) == "plus" {
+		userID := stringVal(metadata["userId"])
+		if active && userID != "" {
 			now := time.Now().UTC()
 			endsAt := periodEnd(obj, now)
 			note := "stripe"
@@ -314,6 +372,10 @@ func (s *StripeWorker) handleSubscriptionUpdated(ctx context.Context, data map[s
 			}
 			if _, err := subscriptions.ExtendPlanGrant(ctx, s.pool, subscriptions.SubjectUser, userID,
 				subscriptions.PlanPlus, endsAt, "stripe", note, now); err != nil {
+				return err
+			}
+		} else if !active {
+			if err := s.endStripeGrants(ctx, userID, subscriptionID); err != nil {
 				return err
 			}
 		}
@@ -328,22 +390,56 @@ func (s *StripeWorker) handleSubscriptionUpdated(ctx context.Context, data map[s
 	return err
 }
 
+// subscriberForSubscription retrouve le lecteur abonné par l'id d'abonnement
+// Stripe : les factures n'ont pas toujours l'email ni les metadata à leur
+// racine, et l'id d'abonnement est la clé stable posée au Checkout.
+func (s *StripeWorker) subscriberForSubscription(ctx context.Context, subscriptionID string) (publisherID, email string, ok bool, err error) {
+	if subscriptionID == "" {
+		return "", "", false, nil
+	}
+	err = s.pool.QueryRow(ctx, `
+		SELECT "publisherId", email FROM "Subscriber"
+		WHERE "stripeSubscriptionId" = $1
+		ORDER BY "updatedAt" DESC LIMIT 1`, subscriptionID).Scan(&publisherID, &email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", false, nil
+	}
+	if err != nil {
+		return "", "", false, err
+	}
+	return publisherID, email, true, nil
+}
+
 func (s *StripeWorker) handlePaymentSucceeded(ctx context.Context, data map[string]any) error {
 	data = stripeObject(data)
-	metadata, _ := data["metadata"].(map[string]any)
+	metadata := eventMetadata(data)
 	creatorRef, _ := metadata["creatorId"].(string)
 	email := stringVal(data["customer_email"])
 	if email == "" {
 		email, _ = metadata["subscriberEmail"].(string)
 	}
-	if creatorRef == "" || email == "" {
-		log.Printf("[stripe] payment_succeeded sans metadata: %v", metadata)
-		return nil
-	}
+	subscriptionID := stringVal(data["subscription"])
 
-	publisherID, ok, err := s.publisherIDForActiveEvent(ctx, creatorRef, "invoice.payment_succeeded")
-	if err != nil || !ok {
-		return err
+	var publisherID string
+	if creatorRef != "" && email != "" {
+		resolved, found, err := s.publisherIDForActiveEvent(ctx, creatorRef, "invoice.payment_succeeded")
+		if err != nil {
+			return err
+		}
+		if !found {
+			return nil
+		}
+		publisherID = resolved
+	} else {
+		foundPub, foundEmail, ok, err := s.subscriberForSubscription(ctx, subscriptionID)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			log.Printf("[stripe] payment_succeeded sans metadata: %v", metadata)
+			return nil
+		}
+		publisherID, email = foundPub, foundEmail
 	}
 
 	amountPaid := intVal(data["amount_paid"])
@@ -362,31 +458,61 @@ func (s *StripeWorker) handlePaymentSucceeded(ctx context.Context, data map[stri
 
 func (s *StripeWorker) handleSubscriptionDeleted(ctx context.Context, data map[string]any) error {
 	data = stripeObject(data)
-	metadata, _ := data["metadata"].(map[string]any)
+	metadata := eventMetadata(data)
+	subscriptionID := stringVal(data["id"])
 	creatorRef, _ := metadata["creatorId"].(string)
 	email, _ := metadata["subscriberEmail"].(string)
-	if creatorRef == "" || email == "" {
-		return nil
-	}
-	publisherID, ok, err := s.publisherIDForActiveEvent(ctx, creatorRef, "customer.subscription.deleted")
-	if err != nil || !ok {
+	plan := stringVal(metadata["plan"])
+
+	// Bundle Plus (et tout octroi Stripe) : la fin d'abonnement coupe le droit.
+	if err := s.endStripeGrants(ctx, stringVal(metadata["userId"]), subscriptionID); err != nil {
 		return err
 	}
-	return s.q.SetSubscriberPremiumStatus(ctx, db.SetSubscriberPremiumStatusParams{
-		PublisherId: publisherID, Email: email, IsActive: false, Status: db.SubscriptionStatusCANCELED,
-	})
+	if plan == "plus" && creatorRef == "" {
+		return nil
+	}
+
+	if creatorRef != "" && email != "" {
+		publisherID, ok, err := s.publisherIDForActiveEvent(ctx, creatorRef, "customer.subscription.deleted")
+		if err != nil || !ok {
+			return err
+		}
+		return s.q.SetSubscriberPremiumStatus(ctx, db.SetSubscriberPremiumStatusParams{
+			PublisherId: publisherID, Email: email, IsActive: false, Status: db.SubscriptionStatusCANCELED,
+		})
+	}
+	// Repli : metadata absente sur l'abonnement (anciens abonnements ou
+	// événements sans contexte de session) → l'id d'abonnement suffit.
+	if subscriptionID == "" {
+		return nil
+	}
+	_, err := s.pool.Exec(ctx, `
+		UPDATE "Subscriber"
+		SET "isPremium" = false, "isActive" = false,
+		    status = 'CANCELED'::"SubscriptionStatus", "updatedAt" = now()
+		WHERE "stripeSubscriptionId" = $1`, subscriptionID)
+	return err
 }
 
 func (s *StripeWorker) handlePaymentFailed(ctx context.Context, data map[string]any) error {
 	data = stripeObject(data)
-	metadata, _ := data["metadata"].(map[string]any)
+	metadata := eventMetadata(data)
 	creatorRef, _ := metadata["creatorId"].(string)
 	email := stringVal(data["customer_email"])
 	if email == "" {
 		email, _ = metadata["subscriberEmail"].(string)
 	}
+	subscriptionID := stringVal(data["subscription"])
 	if creatorRef == "" || email == "" {
-		return nil
+		if subscriptionID == "" {
+			return nil
+		}
+		_, err := s.pool.Exec(ctx, `
+			UPDATE "Subscriber"
+			SET "isPremium" = false, "isActive" = false,
+			    status = 'PAST_DUE'::"SubscriptionStatus", "updatedAt" = now()
+			WHERE "stripeSubscriptionId" = $1`, subscriptionID)
+		return err
 	}
 	publisherID, ok, err := s.publisherIDForActiveEvent(ctx, creatorRef, "invoice.payment_failed")
 	if err != nil || !ok {

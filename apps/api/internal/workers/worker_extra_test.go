@@ -232,6 +232,119 @@ func TestStripe_SubscriptionDeleted_SetsCanceled(t *testing.T) {
 	}
 }
 
+// L'annulation Stripe d'un abonnement créateur arrive sans subscriberEmail
+// (metadata posée par Checkout, mais l'ancien code ne la posait pas) : l'id
+// d'abonnement doit suffire à couper l'accès.
+func TestStripe_SubscriptionDeleted_ByIdSansMetadata(t *testing.T) {
+	pubID, _ := seedStripe(t)
+	worker := NewStripeWorker(poolTest, nil)
+
+	if _, err := poolTest.Exec(context.Background(),
+		`INSERT INTO "Subscriber" (id, email, "publisherId", status, "isActive", "isPremium", "stripeSubscriptionId", "updatedAt")
+		 VALUES (gen_random_uuid()::text, 'byid@test.dev', $1, 'ACTIVE', true, true, 'sub_deleted_1', now())`,
+		pubID,
+	); err != nil {
+		t.Fatalf("subscriber: %v", err)
+	}
+
+	if err := worker.HandleStripeEvent(context.Background(), stripeTask(t, "evt_del_byid", "customer.subscription.deleted", map[string]any{
+		"object": map[string]any{"id": "sub_deleted_1", "metadata": map[string]any{}},
+	})); err != nil {
+		t.Fatalf("HandleStripeEvent: %v", err)
+	}
+
+	var status string
+	var active, premium bool
+	if err := poolTest.QueryRow(context.Background(),
+		`SELECT status, "isActive", "isPremium" FROM "Subscriber" WHERE email = 'byid@test.dev'`,
+	).Scan(&status, &active, &premium); err != nil {
+		t.Fatalf("subscriber: %v", err)
+	}
+	if status != "CANCELED" || active || premium {
+		t.Fatalf("subscriber = %q/%v/%v, attendu CANCELED/false/false", status, active, premium)
+	}
+}
+
+// L'annulation d'un abonnement Plus doit couper le droit SubscriptionGrant
+// (sinon le lecteur garde Plus même après résiliation).
+func TestStripe_SubscriptionDeleted_RevokesPlusGrant(t *testing.T) {
+	requirePool(t)
+	fx, err := testutil.SeedWebhooks(context.Background(), poolTest)
+	if err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	worker := NewStripeWorker(poolTest, nil)
+	now := time.Now().UTC()
+	if _, err := subscriptions.EnsurePlanGrant(context.Background(), poolTest,
+		subscriptions.SubjectUser, fx.OwnerID, subscriptions.PlanPlus,
+		now, now.AddDate(0, 1, 0), "stripe", "stripe:sub_plus_1", now); err != nil {
+		t.Fatalf("octroi Plus: %v", err)
+	}
+
+	if err := worker.HandleStripeEvent(context.Background(), stripeTask(t, "evt_plus_cancel", "customer.subscription.deleted", map[string]any{
+		"object": map[string]any{
+			"id":       "sub_plus_1",
+			"metadata": map[string]any{"plan": "plus", "userId": fx.OwnerID},
+		},
+	})); err != nil {
+		t.Fatalf("HandleStripeEvent: %v", err)
+	}
+
+	// Vérifier l'octroi Stripe lui-même (le compte peut aussi porter un Pro
+	// laissé par un autre test partagé, qui donne Plus par héritage).
+	var stillActive bool
+	if err := poolTest.QueryRow(context.Background(),
+		`SELECT EXISTS(
+			SELECT 1 FROM "SubscriptionGrant"
+			WHERE "note" = 'stripe:sub_plus_1' AND "grantedBy" = 'stripe'
+			  AND ("endsAt" IS NULL OR "endsAt" > $1::timestamp)
+		)`, time.Now().UTC(),
+	).Scan(&stillActive); err != nil {
+		t.Fatalf("lecture octroi: %v", err)
+	}
+	if stillActive {
+		t.Fatal("octroi Plus encore effectif après customer.subscription.deleted")
+	}
+}
+
+// La facture Stripe porte les metadata dans `subscription_details.metadata` :
+// sans ce repli, le paiement n'était ni attribué ni crédité.
+func TestStripe_PaymentSucceeded_SubscriptionDetailsMetadata(t *testing.T) {
+	pubID, ownerID := seedStripe(t)
+	worker := NewStripeWorker(poolTest, nil)
+
+	// Le barème dépend du droit Pro (octroyé ou non par les tests partagés).
+	fee := 10
+	if subscriptions.HasPro(context.Background(), poolTest, pubID, time.Now().UTC()) {
+		fee = 5
+	}
+	want := 1000 - 1000*fee/100
+
+	if err := worker.HandleStripeEvent(context.Background(), stripeTask(t, "evt_invoice_meta", "invoice.payment_succeeded", map[string]any{
+		"object": map[string]any{
+			"subscription_details": map[string]any{
+				"metadata": map[string]any{
+					"creatorId":       pubID,
+					"subscriberEmail": "invoice@test.dev",
+				},
+			},
+			"amount_paid": float64(1000),
+		},
+	})); err != nil {
+		t.Fatalf("HandleStripeEvent: %v", err)
+	}
+
+	var balance int32
+	if err := poolTest.QueryRow(context.Background(),
+		`SELECT "walletBalanceCents" FROM "User" WHERE id = $1`, ownerID,
+	).Scan(&balance); err != nil {
+		t.Fatalf("wallet: %v", err)
+	}
+	if int(balance) != want {
+		t.Fatalf("wallet = %d, attendu %d (1000 - %d%%)", balance, want, fee)
+	}
+}
+
 func TestStripe_UnknownEvent_NoOp(t *testing.T) {
 	seedStripe(t)
 	worker := NewStripeWorker(poolTest, nil)
