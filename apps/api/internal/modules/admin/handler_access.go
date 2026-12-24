@@ -129,6 +129,43 @@ func (h *Handler) accessRoles(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, map[string]any{"items": items, "total": len(items)})
 }
 
+// GET /v1/admin/access/mfa — état de l'exigence MFA et inventaire des comptes
+// staff avec leur état MFA (facteurs vérifiés).
+func (h *Handler) accessMfaOverview(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.requireAuthenticated(w, r); !ok {
+		return
+	}
+	overview, err := h.svc.AccessMfaOverview(r.Context())
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, overview)
+}
+
+// PUT /v1/admin/access/mfa/enforcement — active ou désactive l'exigence de MFA
+// forte. Body : { enabled, reason? }. Chaque changement est audité.
+func (h *Handler) setAccessMfaEnforcement(w http.ResponseWriter, r *http.Request) {
+	staffID, ok := h.requireAuthenticated(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Enabled *bool  `json:"enabled"`
+		Reason  string `json:"reason"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Enabled == nil {
+		response.BadRequest(w, "JSON invalide : champ enabled booléen requis")
+		return
+	}
+	state, err := h.svc.SetMfaEnforcement(r.Context(), staffID, *in.Enabled, in.Reason)
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, state)
+}
+
 // GET /v1/admin/access/capabilities — vocabulaire des capacités semé en base.
 func (h *Handler) accessCapabilities(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.requireAuthenticated(w, r); !ok {

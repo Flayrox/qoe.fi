@@ -129,6 +129,8 @@ var stepUpRoutes = map[string]authz.Level{
 	"POST /v1/admin/access/grants":                           authz.Level2,
 	"POST /v1/admin/access/grants/{userID}/{roleKey}/revoke": authz.Level2,
 	"POST /v1/admin/access/reviews/snapshot":                 authz.Level2,
+	// Activer ou couper l'exigence de MFA forte est un acte lourd : preuve N2.
+	"PUT /v1/admin/access/mfa/enforcement": authz.Level2,
 }
 
 // routeTable est la déclaration unique des routes de la console. Chaque entrée
@@ -290,6 +292,9 @@ func (h *Handler) routeTable() []adminRoute {
 		{http.MethodGet, "/v1/admin/access/people/{userID}", adminauthz.AccessRead, h.accessPerson},
 		{http.MethodGet, "/v1/admin/access/roles", adminauthz.AccessRead, h.accessRoles},
 		{http.MethodGet, "/v1/admin/access/capabilities", adminauthz.AccessRead, h.accessCapabilities},
+		// MFA staff : inventaire (lecture) et exigence forte (bascule).
+		{http.MethodGet, "/v1/admin/access/mfa", adminauthz.AccessRead, h.accessMfaOverview},
+		{http.MethodPut, "/v1/admin/access/mfa/enforcement", adminauthz.AccessGrant, h.setAccessMfaEnforcement},
 		{http.MethodPost, "/v1/admin/access/grants", adminauthz.AccessGrant, h.grantAccess},
 		{http.MethodPost, "/v1/admin/access/grants/{userID}/{roleKey}/revoke", adminauthz.AccessGrant, h.revokeAccess},
 		// ── Revue périodique et cycle de vie des accès (plan, Phase 8) ───

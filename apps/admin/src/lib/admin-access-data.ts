@@ -123,6 +123,41 @@ export async function getAccessCapabilities(): Promise<Read<AccessCapabilityRow[
   );
 }
 
+/** Un compte staff avec son état MFA (facteurs forts vérifiés). */
+export interface AccessMfaStaff {
+  userId: string;
+  email: string;
+  name: string | null;
+  username: string | null;
+  roles: string[];
+  legacySuperadmin: boolean;
+  mfaEnabled: boolean;
+  mfaMethods: string[];
+}
+
+/** État de l'exigence MFA et inventaire des comptes staff. */
+export interface AccessMfaOverview {
+  enforced: boolean;
+  mfaInventoryAvailable: boolean;
+  staff: AccessMfaStaff[];
+}
+
+/** Inventaire MFA des comptes staff et état de l'exigence forte. */
+export async function getAccessMfaOverview(): Promise<Read<AccessMfaOverview>> {
+  return readOr('l’inventaire MFA', async () => {
+    const res = await goFetch<{
+      enforced?: boolean;
+      mfaInventoryAvailable?: boolean;
+      staff?: AccessMfaStaff[] | null;
+    }>('/v1/admin/access/mfa');
+    return {
+      enforced: Boolean(res?.enforced),
+      mfaInventoryAvailable: Boolean(res?.mfaInventoryAvailable),
+      staff: Array.isArray(res?.staff) ? res.staff : [],
+    };
+  });
+}
+
 /** Répartition des rôles dans la revue d'accès. */
 export interface AccessRoleCount {
   roleKey: string;

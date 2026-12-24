@@ -72,6 +72,9 @@ func (s *Service) SetFeatureFlag(ctx context.Context, staffID, key string, enabl
 		return FeatureFlagItem{}, err
 	}
 	s.logAudit(ctx, staffID, "platform.feature_flag", "platform", key, map[string]any{"enabled": enabled})
+	if s.flags != nil {
+		s.flags.Invalidate()
+	}
 	return item, nil
 }
 

@@ -331,6 +331,126 @@ func TestAccessRoles_MatrixComesFromDatabase(t *testing.T) {
 	}
 }
 
+// TestAccessMfa_OverviewAndToggle — l'inventaire MFA liste les comptes staff
+// (rôles actifs ou promotion historique) et la bascule de l'exigence écrit le
+// flag `authz-enforce` et une ligne d'audit à chaque changement réel.
+func TestAccessMfa_OverviewAndToggle(t *testing.T) {
+	ctx := context.Background()
+	seedAdmin(t, ctx)
+	t.Cleanup(func() {
+		if poolTest != nil {
+			_, _ = poolTest.Exec(context.Background(), `DELETE FROM feature_flags WHERE "key" = 'authz-enforce'`)
+		}
+	})
+	seedGrant(t, ctx, adminReaderID, adminauthz.RoleAnalyst, "")
+	svc := newTestService()
+
+	ov, err := svc.AccessMfaOverview(ctx)
+	if err != nil {
+		t.Fatalf("inventaire MFA: %v", err)
+	}
+	if ov.Staff == nil {
+		t.Fatal("contrat rompu : staff null")
+	}
+	byID := map[string]AccessMfaStaff{}
+	for _, person := range ov.Staff {
+		byID[person.UserID] = person
+	}
+	if _, ok := byID[adminAdminID]; !ok {
+		t.Fatalf("le superadmin historique absent de l'inventaire : %+v", ov.Staff)
+	}
+	if person, ok := byID[adminReaderID]; !ok || !contains(person.Roles, adminauthz.RoleAnalyst) {
+		t.Fatalf("l'analyste absent ou sans rôle : %+v", byID[adminReaderID])
+	}
+	if _, ok := byID[adminCreator]; ok {
+		t.Fatal("un compte sans rôle staff ne doit pas figurer dans l'inventaire")
+	}
+	for _, person := range ov.Staff {
+		if person.MfaMethods == nil {
+			t.Fatalf("contrat rompu : mfaMethods null pour %s", person.Email)
+		}
+	}
+
+	before := countAudit(t, ctx, "access.mfa_enforcement")
+	state, err := svc.SetMfaEnforcement(ctx, adminAdminID, true, "activation test")
+	if err != nil {
+		t.Fatalf("activation MFA: %v", err)
+	}
+	if !state.Enabled || state.Key != "authz-enforce" {
+		t.Fatalf("état = %+v", state)
+	}
+	var stored bool
+	if err := poolTest.QueryRow(ctx, `SELECT "is_enabled" FROM feature_flags WHERE "key" = 'authz-enforce'`).Scan(&stored); err != nil {
+		t.Fatalf("lecture flag: %v", err)
+	}
+	if !stored {
+		t.Fatal("flag authz-enforce non activé en base")
+	}
+	ov2, err := svc.AccessMfaOverview(ctx)
+	if err != nil || !ov2.Enforced {
+		t.Fatalf("overview après activation = %+v (err=%v)", ov2, err)
+	}
+	if got := countAudit(t, ctx, "access.mfa_enforcement"); got != before+1 {
+		t.Fatalf("lignes d'audit = %d, attendu %d", got, before+1)
+	}
+
+	// Même valeur : pas de changement, pas de nouvelle trace.
+	if _, err := svc.SetMfaEnforcement(ctx, adminAdminID, true, "doublon"); err != nil {
+		t.Fatalf("bascule idempotente: %v", err)
+	}
+	if got := countAudit(t, ctx, "access.mfa_enforcement"); got != before+1 {
+		t.Fatalf("audit après doublon = %d, attendu %d", got, before+1)
+	}
+
+	// Désactivation : second changement réel, seconde trace.
+	if _, err := svc.SetMfaEnforcement(ctx, adminAdminID, false, "retour observation"); err != nil {
+		t.Fatalf("désactivation MFA: %v", err)
+	}
+	if got := countAudit(t, ctx, "access.mfa_enforcement"); got != before+2 {
+		t.Fatalf("audit après désactivation = %d, attendu %d", got, before+2)
+	}
+}
+
+// TestAccessMfa_RoutesRequireCapability — l'inventaire est lisible par la
+// lecture d'accès, la bascule n'appartient qu'à qui peut distribuer les droits.
+func TestAccessMfa_RoutesRequireCapability(t *testing.T) {
+	ctx := context.Background()
+	seedAdmin(t, ctx)
+	t.Cleanup(func() {
+		if poolTest != nil {
+			_, _ = poolTest.Exec(context.Background(), `DELETE FROM feature_flags WHERE "key" = 'authz-enforce'`)
+		}
+	})
+
+	superadmin := &enforcingLookup{access: adminauthz.Access{
+		UserID: adminAdminID, Roles: []string{adminauthz.RoleSuperadmin},
+		Capabilities: adminauthz.AllCapabilities(),
+	}}
+	r := accessRouter(t, superadmin)
+
+	if w := do(r, http.MethodGet, "/v1/admin/access/mfa", adminAdminID, ""); w.Code != http.StatusOK {
+		t.Fatalf("inventaire MFA = %d %s", w.Code, w.Body.String())
+	}
+	if w := do(r, http.MethodPut, "/v1/admin/access/mfa/enforcement", adminAdminID, `{}`); w.Code != http.StatusBadRequest {
+		t.Fatalf("bascule sans enabled = %d, attendu 400 (%s)", w.Code, w.Body.String())
+	}
+	if w := do(r, http.MethodPut, "/v1/admin/access/mfa/enforcement", adminAdminID, `{"enabled":false}`); w.Code != http.StatusOK {
+		t.Fatalf("bascule MFA = %d %s", w.Code, w.Body.String())
+	}
+
+	analyst := &enforcingLookup{access: adminauthz.Access{
+		UserID: adminReaderID, Roles: []string{adminauthz.RoleAnalyst},
+		Capabilities: adminauthz.RoleSet(adminauthz.RoleAnalyst),
+	}}
+	rAnalyst := accessRouter(t, analyst)
+	if w := do(rAnalyst, http.MethodGet, "/v1/admin/access/mfa", adminReaderID, ""); w.Code != http.StatusOK {
+		t.Fatalf("inventaire MFA par un analyste = %d, attendu 200 (%s)", w.Code, w.Body.String())
+	}
+	if w := do(rAnalyst, http.MethodPut, "/v1/admin/access/mfa/enforcement", adminReaderID, `{"enabled":true}`); w.Code != http.StatusForbidden {
+		t.Fatalf("bascule MFA par un analyste = %d, attendu 403 (%s)", w.Code, w.Body.String())
+	}
+}
+
 // ─── Surface HTTP ───────────────────────────────────────────────────────
 
 // TestAccessRoutes_ReadThenGrant — superadmin : lecture 200 ; analyst (lecture

@@ -220,6 +220,9 @@ export const ADMIN_ROUTE_COVERAGE: Record<string, AdminRouteCoverage> = {
   'GET /v1/admin/access/people/{userID}': via('/admin/access'),
   'GET /v1/admin/access/roles': via('/admin/access/roles'),
   'GET /v1/admin/access/capabilities': via('/admin/access/roles'),
+  // MFA staff : inventaire et exigence de preuve forte.
+  'GET /v1/admin/access/mfa': via('/admin/access'),
+  'PUT /v1/admin/access/mfa/enforcement': via('/admin/access'),
   // Revue périodique et cycle de vie des accès staff (plan, Phase 8).
   'GET /v1/admin/access/reviews': via('/admin/access'),
   'GET /v1/admin/access/reviews/{period}': via('/admin/access'),

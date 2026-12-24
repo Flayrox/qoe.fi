@@ -177,6 +177,14 @@ func (s *Service) Public(ctx context.Context) map[string]bool {
 	return out
 }
 
+// Invalidate force la prochaine lecture à relire la table (bascule immédiate
+// après une écriture admin, sans attendre le TTL du cache).
+func (s *Service) Invalidate() {
+	s.mu.Lock()
+	s.at = time.Time{}
+	s.mu.Unlock()
+}
+
 // IsOn évalue un flag (défaut du registre si clé inconnue / DB down).
 func (s *Service) IsOn(ctx context.Context, key string) bool {
 	if _, known := defaults[key]; !known {

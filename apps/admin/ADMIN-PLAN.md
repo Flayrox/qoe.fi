@@ -275,3 +275,23 @@ le reste du plan.
 -->
 
 _(vide pour l'instant)_
+
+---
+
+## 10. MFA staff sur `/admin/access` (2026-12-24)
+
+- `GET /v1/admin/access/mfa` (`admin.access.read`) : état de l'exigence MFA
+  (`authz-enforce`) et inventaire des comptes staff (rôles actifs ou promotion
+  historique superadmin) avec leurs facteurs forts vérifiés
+  (`auth.mfa_factors`). Table auth absente ou illisible →
+  `mfaInventoryAvailable = false`, l'écran le dit au lieu d'annoncer « aucun MFA ».
+- `PUT /v1/admin/access/mfa/enforcement` (`admin.access.grant`, preuve N2) :
+  active ou désactive `authz-enforce` ; chaque changement réel écrit
+  `access.mfa_enforcement` dans le journal d'audit et invalide le cache des
+  flags. Doublon idempotent = aucune nouvelle trace.
+- UI : `components/access-mfa-section.tsx` dans `/admin/access` (état, bouton
+  avec confirmation et motif facultatif, tableau des comptes).
+- Aucune migration : réutilise `feature_flags` et `auth.mfa_factors`.
+- Preuves : tests Go `TestAccessMfa_*` + manifeste de couverture + routes ;
+  tests Vitest `access-mfa-section.test.tsx` ; `tsc`, `eslint --max-warnings=0`,
+  `ui:audit` verts.

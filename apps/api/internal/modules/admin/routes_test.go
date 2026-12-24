@@ -241,6 +241,8 @@ func TestSensitiveRoutesDeclareTheRightCapability(t *testing.T) {
 		{"GET", "/v1/admin/access/people/{userID}", adminauthz.AccessRead},
 		{"GET", "/v1/admin/access/roles", adminauthz.AccessRead},
 		{"GET", "/v1/admin/access/capabilities", adminauthz.AccessRead},
+		{"GET", "/v1/admin/access/mfa", adminauthz.AccessRead},
+		{"PUT", "/v1/admin/access/mfa/enforcement", adminauthz.AccessGrant},
 		{"POST", "/v1/admin/access/grants", adminauthz.AccessGrant},
 		{"POST", "/v1/admin/access/grants/{userID}/{roleKey}/revoke", adminauthz.AccessGrant},
 	}

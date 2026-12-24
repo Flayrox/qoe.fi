@@ -24,6 +24,7 @@ import {
   getAccessRoles,
   searchAccessPeople,
   getAccessReviews,
+  getAccessMfaOverview,
 } from '@/lib/admin-access-data';
 import { QueuePageHeader } from '@/components/queue/QueuePageHeader';
 import { UnavailableNotice } from '@/components/shell/UnavailableNotice';
@@ -31,6 +32,7 @@ import { readData } from '@/lib/read-result';
 import { AccessGrantForm } from './components/access-grant-form';
 import { AccessGrantsTable } from './components/access-grants-table';
 import { AccessReviewsSection } from './components/access-reviews-section';
+import { AccessMfaSection } from './components/access-mfa-section';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,13 +46,14 @@ export default async function AdminAccessPage({ searchParams }: AccessPageProps)
   requireCapability(identity, 'admin.access.read');
   const canGrant = hasCapability(identity, 'admin.access.grant');
 
-  const [grants, roles, people, reviews] = await Promise.all([
+  const [grants, roles, people, reviews, mfa] = await Promise.all([
     getAccessGrants(params.q ?? ''),
     getAccessRoles(),
     params.person
       ? searchAccessPeople(params.person)
       : Promise.resolve<Read<AccessPersonSummary[]>>({ ok: true, data: [] }),
     getAccessReviews(),
+    getAccessMfaOverview(),
   ]);
 
   const rows = readData(grants, []);
@@ -74,9 +77,14 @@ export default async function AdminAccessPage({ searchParams }: AccessPageProps)
         }
       />
 
-      {grants.ok && roles.ok && reviews.ok && people.ok ? null : (
+      {grants.ok && roles.ok && reviews.ok && people.ok && mfa.ok ? null : (
         <UnavailableNotice what="Les données d'accès staff" />
       )}
+
+      <AccessMfaSection
+        overview={readData(mfa, { enforced: false, mfaInventoryAvailable: false, staff: [] })}
+        canGrant={canGrant}
+      />
 
       <AccessGrantForm
         people={readData(people, [])}
