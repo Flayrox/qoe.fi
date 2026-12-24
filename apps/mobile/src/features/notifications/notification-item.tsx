@@ -90,10 +90,10 @@ export function NotificationItem({ notification }: { notification: AppNotificati
   const open = () => {
     if (notification.thoughtId) {
       router.push({ pathname: '/thought/[id]', params: { id: notification.thoughtId } });
-    } else if (notification.articleId) {
+    } else if (notification.article?.slug && notification.publisher?.id) {
       router.push({
         pathname: '/article/[slug]',
-        params: { slug: notification.article?.slug ?? notification.articleId },
+        params: { slug: notification.article.slug, publisherId: notification.publisher.id },
       });
     }
   };

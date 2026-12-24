@@ -6,7 +6,7 @@
 // =====================================================================
 
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,14 +25,24 @@ type Hit = {
   id?: string;
   title?: string;
   slug?: string;
+  publisherId?: string;
   subdomain?: string;
   publisherName?: string;
 };
 
 export function ExploreScreen() {
   const theme = useTheme();
-  const [input, setInput] = useState('');
-  const [debounced, setDebounced] = useState('');
+  const params = useLocalSearchParams<{ q?: string }>();
+  const initialQuery = typeof params.q === 'string' ? params.q : '';
+  const [input, setInput] = useState(initialQuery);
+  const [debounced, setDebounced] = useState(initialQuery);
+
+  // Lien de tag depuis une pensée : /explore?q=... préremplit la recherche.
+  useEffect(() => {
+    if (typeof params.q === 'string') {
+      setInput(params.q);
+    }
+  }, [params.q]);
 
   useEffect(() => {
     const id = setTimeout(() => setDebounced(input.trim()), 300);
@@ -108,12 +118,13 @@ export function ExploreScreen() {
             {hits.map((hit) => (
               <Pressable
                 key={hit.id ?? hit.slug ?? hit.title}
-                onPress={() =>
+                onPress={() => {
+                  if (!hit.slug || !hit.publisherId) return;
                   router.push({
                     pathname: '/article/[slug]',
-                    params: { slug: hit.slug ?? '', publisherId: hit.subdomain ?? '' },
-                  })
-                }
+                    params: { slug: hit.slug, publisherId: hit.publisherId },
+                  });
+                }}
                 style={({ pressed }) => [
                   styles.result,
                   { borderBottomColor: theme.border },

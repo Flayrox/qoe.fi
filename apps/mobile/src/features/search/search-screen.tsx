@@ -31,6 +31,7 @@ type Hit = {
   id?: string;
   title?: string;
   slug?: string;
+  publisherId?: string;
   subdomain?: string;
   publisherName?: string;
 };
@@ -204,8 +205,11 @@ export function SearchScreen() {
               <Pressable
                 key={h.id || i}
                 onPress={() => {
-                  if (h.slug) {
-                    router.push({ pathname: '/article/[slug]', params: { slug: h.slug } });
+                  if (h.slug && h.publisherId) {
+                    router.push({
+                      pathname: '/article/[slug]',
+                      params: { slug: h.slug, publisherId: h.publisherId },
+                    });
                   }
                 }}
                 style={({ pressed }) => [

@@ -844,6 +844,8 @@ export interface AppNotification {
   createdAt: string;
   thoughtId: string | null;
   articleId: string | null;
+  /** Publication liée à la cible (id requis par le lecteur d'article mobile). */
+  publisher?: { id: string; name: string | null; slug: string | null } | null;
   /** Lien serveur prêt à suivre (avec ?ws=<mediaId> si la cible est un média). */
   url?: string | null;
   thought: NotificationThoughtRef | null;
