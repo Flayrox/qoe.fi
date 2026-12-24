@@ -83,6 +83,60 @@ func (h *Handler) subscriptionGrants(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, map[string]any{"items": items, "total": total})
 }
 
+// GET /v1/admin/subscriptions/accounts — recherche de compte pour un octroi.
+func (h *Handler) subscriptionAccounts(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.requireAuthenticated(w, r)
+	if !ok {
+		return
+	}
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	items, err := h.svc.SearchAccounts(r.Context(), userID, r.URL.Query().Get("q"), limit)
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, map[string]any{"items": items})
+}
+
+// GET /v1/admin/payments/disputes — litiges Stripe et dossier de preuve.
+func (h *Handler) stripeDisputes(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.requireAuthenticated(w, r)
+	if !ok {
+		return
+	}
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	items, err := h.svc.ListStripeDisputes(r.Context(), userID, limit)
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, map[string]any{"items": items, "total": len(items)})
+}
+
+// POST /v1/admin/payments/disputes/{id}/resolve — marquer un litige réglé.
+func (h *Handler) resolveStripeDispute(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.requireAuthenticated(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Note string `json:"note"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&in)
+	}
+	item, err := h.svc.ResolveStripeDispute(r.Context(), userID, chi.URLParam(r, "id"), in.Note)
+	if err != nil {
+		if errors.Is(err, errDisputeNotFound) {
+			response.NotFound(w, "Litige introuvable.")
+			return
+		}
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, item)
+}
+
 // GET /v1/admin/payments/overview — état Stripe (config, formules, abonnements).
 func (h *Handler) paymentsOverview(w http.ResponseWriter, r *http.Request) {
 	userID, ok := h.requireAuthenticated(w, r)

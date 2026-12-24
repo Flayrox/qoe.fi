@@ -88,9 +88,9 @@ type CheckoutParams struct {
 	// n'était jamais désactivé à l'annulation.
 	SubscriberEmail string
 	UserID          string
-	CreatorID     string
-	Plan          string
-	TierID        string
+	CreatorID       string
+	Plan            string
+	TierID          string
 	// StripeAccount : compte Connect du créateur (destination des fonds).
 	StripeAccount string
 	// FeePercent : commission plateforme (10 % gratuit, 5 % Pro).
@@ -177,6 +177,31 @@ func (c *StripeClient) GetPrice(ctx context.Context, priceID string) (Price, err
 	var out Price
 	if err := c.get(ctx, "/v1/prices/"+url.PathEscape(priceID), &out); err != nil {
 		return Price{}, err
+	}
+	return out, nil
+}
+
+// Charge : sous-ensemble de l'objet Charge Stripe utile au rapprochement d'un
+// litige (client et metadata posés au Checkout).
+type Charge struct {
+	ID       string            `json:"id"`
+	Customer string            `json:"customer"`
+	Metadata map[string]string `json:"metadata"`
+}
+
+// GetCharge relit une charge Stripe (résolution du compte lors d'un litige
+// quand l'événement dispute ne porte ni metadata ni client).
+func (c *StripeClient) GetCharge(ctx context.Context, chargeID string) (Charge, error) {
+	if !c.Configured() {
+		return Charge{}, ErrNotConfigured
+	}
+	chargeID = strings.TrimSpace(chargeID)
+	if chargeID == "" {
+		return Charge{}, fmt.Errorf("stripe: charge manquante")
+	}
+	var out Charge
+	if err := c.get(ctx, "/v1/charges/"+url.PathEscape(chargeID), &out); err != nil {
+		return Charge{}, err
 	}
 	return out, nil
 }

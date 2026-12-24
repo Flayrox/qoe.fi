@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/qoefi/api/internal/abuse"
+	"github.com/qoefi/api/internal/adminauthz"
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/flags"
 	"github.com/qoefi/api/internal/notifications"
@@ -253,7 +254,9 @@ func (s *Service) ListSubscriptionGrants(ctx context.Context, userID, plan strin
 }
 
 // GrantSubscription octroie un palier (dates RFC3339 optionnelles : vide =
-// maintenant / sans fin).
+// maintenant / sans fin). Un octroi Plus manuel exige une date de fin et un
+// motif : c'est un droit « offert » identifiable (grantedBy = admin, jamais
+// 'stripe'), avec une échéance explicite, que les webhooks ne touchent pas.
 func (s *Service) GrantSubscription(ctx context.Context, userID, subjectType, subjectID, plan, startsAt, endsAt, note string) (subscriptions.Grant, error) {
 	if err := s.checkSuperadmin(ctx, userID); err != nil {
 		return subscriptions.Grant{}, err
@@ -275,15 +278,33 @@ func (s *Service) GrantSubscription(ctx context.Context, userID, subjectType, su
 		}
 		ends = &t
 	}
+	note = strings.TrimSpace(note)
+	if subjectType == subscriptions.SubjectUser && plan == subscriptions.PlanPlus {
+		if ends == nil {
+			return subscriptions.Grant{}, fmt.Errorf("%w : date de fin requise pour un octroi Plus manuel", subscriptions.ErrInvalidGrant)
+		}
+		if note == "" {
+			return subscriptions.Grant{}, fmt.Errorf("%w : motif requis pour un octroi Plus manuel", subscriptions.ErrInvalidGrant)
+		}
+	}
+	before, err := s.grantStateSnapshot(ctx, subjectType, subjectID, plan)
+	if err != nil {
+		return subscriptions.Grant{}, err
+	}
 	grant, err := subscriptions.GrantPlan(ctx, s.pool, subjectType, subjectID, plan, start, ends, userID, note, now)
 	if err != nil {
 		return subscriptions.Grant{}, err
 	}
-	// Octroyer un palier payant est un acte financier : il laisse une trace.
-	s.logAudit(ctx, userID, "subscription.grant", subjectType, subjectID, map[string]any{
-		"plan": plan, "startsAt": start.UTC().Format(time.RFC3339),
-		"endsAt": endsAt, "note": note, "grantId": grant.ID,
-	})
+	after, err := s.grantStateSnapshot(ctx, subjectType, subjectID, plan)
+	if err != nil {
+		return subscriptions.Grant{}, err
+	}
+	// Octroyer un palier payant est un acte financier : il laisse une trace
+	// avec l'ancien et le nouvel état, la capacité et le motif.
+	s.logSubscriptionAudit(ctx, userID, "subscription.grant", subjectType, subjectID,
+		string(adminauthz.SubscriptionsWrite), note,
+		map[string]any{"effectiveGrants": before, "grantId": grant.ID},
+		map[string]any{"effectiveGrants": after, "grant": grant})
 	return grant, nil
 }
 
@@ -292,13 +313,27 @@ func (s *Service) RevokeSubscriptionGrant(ctx context.Context, userID, id string
 	if err := s.checkSuperadmin(ctx, userID); err != nil {
 		return subscriptions.Grant{}, err
 	}
-	grant, err := subscriptions.RevokeGrant(ctx, s.pool, id, time.Now().Add(50*time.Millisecond))
+	now := time.Now()
+	prior, err := subscriptions.GetGrant(ctx, s.pool, id, now)
 	if err != nil {
 		return subscriptions.Grant{}, err
 	}
-	s.logAudit(ctx, userID, "subscription.revoke", grant.SubjectType, grant.SubjectID, map[string]any{
-		"plan": grant.Plan, "grantId": grant.ID,
-	})
+	before, err := s.grantStateSnapshot(ctx, prior.SubjectType, prior.SubjectID, prior.Plan)
+	if err != nil {
+		return subscriptions.Grant{}, err
+	}
+	grant, err := subscriptions.RevokeGrant(ctx, s.pool, id, now.Add(50*time.Millisecond))
+	if err != nil {
+		return subscriptions.Grant{}, err
+	}
+	after, err := s.grantStateSnapshot(ctx, grant.SubjectType, grant.SubjectID, grant.Plan)
+	if err != nil {
+		return subscriptions.Grant{}, err
+	}
+	s.logSubscriptionAudit(ctx, userID, "subscription.revoke", grant.SubjectType, grant.SubjectID,
+		string(adminauthz.SubscriptionsWrite), grant.Note,
+		map[string]any{"effectiveGrants": before, "grant": prior},
+		map[string]any{"effectiveGrants": after, "grant": grant})
 	return grant, nil
 }
 

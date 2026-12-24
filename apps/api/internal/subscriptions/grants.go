@@ -65,6 +65,17 @@ type Grant struct {
 	CreatedAt   string  `json:"createdAt"`
 	// Effective : droit actif à l'instant de lecture (pratique console).
 	Effective bool `json:"effective"`
+	// Source : « stripe » pour un octroi piloté par Stripe, « manual » sinon
+	// (identifie sans ambiguïté l'octroi manuel, que les webhooks ne touchent pas).
+	Source string `json:"source"`
+}
+
+// grantSource dérive la source depuis grantedBy (seul Stripe écrit 'stripe').
+func grantSource(grantedBy string) string {
+	if grantedBy == "stripe" {
+		return "stripe"
+	}
+	return "manual"
 }
 
 // isEffective centralise le calcul d'effectivité (même règle que
@@ -99,6 +110,7 @@ func scanGrant(row pgx.Row, now time.Time) (Grant, error) {
 	}
 	g.CreatedAt = createdAt.UTC().Format(time.RFC3339)
 	g.Effective = isEffective(startsAt, endsAt, now)
+	g.Source = grantSource(g.GrantedBy)
 	return g, nil
 }
 
@@ -232,6 +244,7 @@ func GrantPlan(ctx context.Context, pool DB, subjectType, subjectID, plan string
 	}
 	g.CreatedAt = created.UTC().Format(time.RFC3339)
 	g.Effective = isEffective(starts, ends, now)
+	g.Source = grantSource(g.GrantedBy)
 	return g, nil
 }
 
@@ -476,6 +489,7 @@ func ListRecentGrants(ctx context.Context, pool DB, plan string, effectiveOnly b
 		}
 		g.CreatedAt = createdAt.UTC().Format(time.RFC3339)
 		g.Effective = isEffective(startsAt, endsAt, now)
+		g.Source = grantSource(g.GrantedBy)
 		total = n
 		items = append(items, g)
 	}
@@ -499,5 +513,6 @@ func scanGrantRow(rows pgx.Rows, now time.Time) (Grant, error) {
 	}
 	g.CreatedAt = createdAt.UTC().Format(time.RFC3339)
 	g.Effective = isEffective(startsAt, endsAt, now)
+	g.Source = grantSource(g.GrantedBy)
 	return g, nil
 }

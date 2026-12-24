@@ -455,6 +455,7 @@ export interface SubscriptionGrantItem {
   note: string;
   createdAt: string;
   effective: boolean;
+  source?: 'manual' | 'stripe';
 }
 
 export async function getAdminSubscriptionGrants(): Promise<
@@ -468,6 +469,77 @@ export async function getAdminSubscriptionGrants(): Promise<
       '/v1/admin/subscriptions/grants?limit=50'
     );
     return { items: res.items ?? [], total: res.total ?? 0 };
+  });
+}
+
+export interface DisputeGrantProof {
+  id: string;
+  plan: 'pro' | 'plus';
+  startsAt: string;
+  endsAt: string | null;
+  grantedBy: string;
+  note: string;
+  effective: boolean;
+  source?: 'manual' | 'stripe';
+}
+
+export interface DisputeUsageProof {
+  readingSessions: number;
+  likes: number;
+  bookmarks: number;
+  highlights: number;
+  lastActivityAt: string | null;
+}
+
+export interface StripeDisputeProof {
+  accountEmail: string;
+  accountCreatedAt: string | null;
+  userId: string | null;
+  stripeCustomerId: string;
+  grants: DisputeGrantProof[];
+  subscriptions: {
+    publisherId: string;
+    status: string;
+    isActive: boolean;
+    ltvCents: number;
+  }[];
+  usage: DisputeUsageProof;
+  preparedAt: string;
+}
+
+export interface StripeDisputeItem {
+  id: string;
+  chargeId: string;
+  customerId: string;
+  userId: string | null;
+  email: string;
+  amountCents: number;
+  currency: string;
+  reason: string;
+  status: string;
+  openedAt: string;
+  evidenceDueBy: string | null;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  resolutionNote: string;
+  createdAt: string;
+  updatedAt: string;
+  proof: StripeDisputeProof | null;
+}
+
+/** ⚖️ Litiges Stripe (chargebacks) : suivi + dossier de preuve, jamais envoyé. */
+export async function getAdminStripeDisputes(): Promise<
+  Read<{
+    items: StripeDisputeItem[];
+    total: number;
+  }>
+> {
+  return readOr('les litiges Stripe', async () => {
+    const res = await goFetch<{ items?: StripeDisputeItem[] | null; total?: number }>(
+      '/v1/admin/payments/disputes?limit=100'
+    );
+    const items = Array.isArray(res.items) ? res.items : [];
+    return { items, total: typeof res.total === 'number' ? res.total : items.length };
   });
 }
 

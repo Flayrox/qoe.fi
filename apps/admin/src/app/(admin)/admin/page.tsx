@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AlertTriangle, ShieldCheck, Inbox } from 'lucide-react';
-import { getAdminWorkQueue } from '@/lib/admin-data';
+import { getAdminWorkQueue, getAdminStripeDisputes } from '@/lib/admin-data';
 import { getPlatformHealth, getPlatformSLO } from '@/lib/admin-infra-data';
 import { getAdminIdentity, requireCapability } from '@/lib/admin-identity';
 import { QueuePageHeader } from '@/components/queue/QueuePageHeader';
@@ -51,11 +51,13 @@ export default async function AdminDashboard() {
   const identity = await getAdminIdentity();
   requireCapability(identity, 'admin.dashboard.read');
 
-  const [queue, health, slo] = await Promise.all([
+  const [queue, health, slo, disputes] = await Promise.all([
     getAdminWorkQueue(),
     getPlatformHealth(),
     getPlatformSLO(),
+    getAdminStripeDisputes(),
   ]);
+  const openDisputes = disputes.ok ? disputes.data.items.filter((d) => !d.resolvedAt).length : 0;
   // File illisible : les tuiles de charge passent à « — » (jamais « 0 à traiter »).
   const work = queue.ok ? queue.data : { items: [], entries: [], assignedToMe: 0, breached: 0 };
 
@@ -91,6 +93,20 @@ export default async function AdminDashboard() {
           </Link>
         }
       />
+
+      {openDisputes > 0 && (
+        <Link
+          href="/admin/subscriptions#disputes"
+          data-testid="dashboard-disputes-alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 type-size-sm text-foreground hover:bg-destructive/15"
+        >
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <AlertTriangle className="size-4 text-destructive-text" aria-hidden />
+            {openDisputes} contestation{openDisputes > 1 ? 's' : ''} de paiement Stripe à traiter
+          </span>
+          <span className="type-size-xs font-medium text-primary">Ouvrir Abonnements</span>
+        </Link>
+      )}
 
       <DashboardAlerts report={slo} />
 

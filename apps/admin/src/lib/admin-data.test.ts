@@ -26,6 +26,7 @@ import { goFetch } from '@qoe/sdk/actions/utils/go-client';
 import {
   getAdminSupportArticles,
   getAdminPaymentsOverview,
+  getAdminStripeDisputes,
   getAdminSubscriptionGrants,
   getAdminReports,
   getAdminAuditLog,
@@ -146,6 +147,22 @@ describe('getAdminPaymentsOverview', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mockGoFetch.mockRejectedValue(new Error('go indisponible'));
     await expect(getAdminPaymentsOverview()).resolves.toEqual({ ok: false });
+  });
+});
+
+describe('getAdminStripeDisputes', () => {
+  it('garantit un tableau vide quand l’API renvoie null', async () => {
+    mockGoFetch.mockResolvedValue({ items: null, total: null });
+    await expect(getAdminStripeDisputes()).resolves.toEqual({
+      ok: true,
+      data: { items: [], total: 0 },
+    });
+  });
+
+  it('déclare la lecture illisible si l’API échoue', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockGoFetch.mockRejectedValue(new Error('go indisponible'));
+    await expect(getAdminStripeDisputes()).resolves.toEqual({ ok: false });
   });
 });
 

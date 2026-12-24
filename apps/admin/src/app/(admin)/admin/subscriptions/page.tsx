@@ -10,18 +10,28 @@
 
 import React from 'react';
 import { Crown } from 'lucide-react';
-import { getAdminPaymentsOverview, getAdminSubscriptionGrants } from '@/lib/admin-data';
+import {
+  getAdminPaymentsOverview,
+  getAdminStripeDisputes,
+  getAdminSubscriptionGrants,
+} from '@/lib/admin-data';
 import { QueuePageHeader } from '@/components/queue/QueuePageHeader';
 import { GrantsManager } from './components/grants-manager';
 import { SubscribersSignedExportPanel } from './components/SubscribersSignedExportPanel';
 import { StripePaymentsPanel } from './components/stripe-payments-panel';
+import { DisputesPanel } from './components/disputes-panel';
 import { getAdminIdentity, requireCapability } from '@/lib/admin-identity';
 import { UnavailableNotice } from '@/components/shell/UnavailableNotice';
 
 export default async function AdminSubscriptionsPage() {
-  requireCapability(await getAdminIdentity(), 'admin.subscriptions.read');
-  const grants = await getAdminSubscriptionGrants();
-  const payments = await getAdminPaymentsOverview();
+  const identity = await getAdminIdentity();
+  requireCapability(identity, 'admin.subscriptions.read');
+  const canWrite = (identity?.capabilities ?? []).includes('admin.subscriptions.write');
+  const [grants, payments, disputes] = await Promise.all([
+    getAdminSubscriptionGrants(),
+    getAdminPaymentsOverview(),
+    getAdminStripeDisputes(),
+  ]);
   // Une lecture échouée n'est pas « aucun octroi » : l'écran le dit au lieu
   // d'affirmer qu'aucun droit n'a jamais été accordé.
   const items = grants.ok ? grants.data.items : [];
@@ -43,6 +53,8 @@ export default async function AdminSubscriptionsPage() {
       />
 
       {grants.ok ? null : <UnavailableNotice what="Les octrois d'abonnement" />}
+
+      <DisputesPanel disputes={disputes.ok ? disputes.data.items : []} canWrite={canWrite} />
 
       <StripePaymentsPanel overview={payments.ok ? payments.data : null} />
 

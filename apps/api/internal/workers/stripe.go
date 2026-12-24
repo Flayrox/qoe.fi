@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	db "github.com/qoefi/api/internal/database"
+	"github.com/qoefi/api/internal/modules/billing"
 	"github.com/qoefi/api/internal/queue"
 	"github.com/qoefi/api/internal/subscriptions"
 	"github.com/redis/go-redis/v9"
@@ -22,14 +23,20 @@ import (
 
 // StripeWorker traite les événements Stripe (entitlements + wallet).
 type StripeWorker struct {
-	pool *pgxpool.Pool
-	q    *db.Queries
-	rc   *redis.Client
+	pool   *pgxpool.Pool
+	q      *db.Queries
+	rc     *redis.Client
+	stripe *billing.StripeClient
 }
 
 func NewStripeWorker(pool *pgxpool.Pool, rc *redis.Client) *StripeWorker {
 	return &StripeWorker{pool: pool, q: db.New(pool), rc: rc}
 }
+
+// SetStripeClient branche le client API Stripe (lecture d'une charge pour
+// retrouver le compte lors d'un litige sans metadata). Optionnel : sans lui,
+// le rapprochement se fait par metadata ou par User.stripeCustomerId.
+func (s *StripeWorker) SetStripeClient(c *billing.StripeClient) { s.stripe = c }
 
 // errPublisherNotFound distingue « référence inconnue » (rien à activer : la
 // tâche est consommée) d'une panne de base (à rejouer par asynq).
@@ -92,9 +99,149 @@ func (s *StripeWorker) processEvent(ctx context.Context, p queue.StripeEventPayl
 		return s.handleSubscriptionDeleted(ctx, p.Data)
 	case "invoice.payment_failed":
 		return s.handlePaymentFailed(ctx, p.Data)
+	case "charge.dispute.created", "charge.dispute.updated", "charge.dispute.closed":
+		return s.handleDispute(ctx, p.EventType, p.Data)
 	default:
 		return nil
 	}
+}
+
+// handleDispute enregistre un litige Stripe, coupe l'accès Plus Stripe du
+// compte concerné (les octrois manuels restent intacts) et rend le dossier
+// visible dans la console (alerte tableau de bord / abonnements).
+func (s *StripeWorker) handleDispute(ctx context.Context, eventType string, data map[string]any) error {
+	obj := stripeObject(data)
+	disputeID := stringVal(obj["id"])
+	if disputeID == "" {
+		return nil
+	}
+	metadata := eventMetadata(obj)
+	chargeID := stringVal(obj["charge"])
+	customerID := stringVal(obj["customer"])
+	status := strings.ToLower(stringVal(obj["status"]))
+	if status == "" {
+		if eventType == "charge.dispute.closed" {
+			status = "closed"
+		} else {
+			status = "open"
+		}
+	}
+	currency := strings.ToLower(stringVal(obj["currency"]))
+	if currency == "" {
+		currency = "eur"
+	}
+	reason := stringVal(obj["reason"])
+	amount := intVal(obj["amount"])
+	openedAt := time.Now().UTC()
+	if ts := intVal(obj["created"]); ts > 0 {
+		openedAt = time.Unix(int64(ts), 0).UTC()
+	}
+	var evidenceDue *time.Time
+	if details, ok := obj["evidence_details"].(map[string]any); ok {
+		if ts := intVal(details["due_by"]); ts > 0 {
+			due := time.Unix(int64(ts), 0).UTC()
+			evidenceDue = &due
+		}
+	}
+
+	userID, email, resolvedCustomer := s.resolveDisputeAccount(ctx, metadata, customerID, chargeID)
+	if resolvedCustomer != "" {
+		customerID = resolvedCustomer
+	}
+	if userID != "" {
+		if err := s.endStripeGrants(ctx, userID, ""); err != nil {
+			return fmt.Errorf("litige %s : coupure Plus: %w", disputeID, err)
+		}
+	}
+
+	var userArg any
+	if userID != "" {
+		userArg = userID
+	}
+	if _, err := s.pool.Exec(ctx, `
+		INSERT INTO "StripeDispute"
+		    ("id", "chargeId", "customerId", "userId", email, "amountCents", currency,
+		     reason, status, "openedAt", "evidenceDueBy", "updatedAt")
+		VALUES ($1, $2, $3, $4::uuid, $5, $6, $7, $8, $9, $10::timestamp, $11::timestamp, now())
+		ON CONFLICT ("id") DO UPDATE SET
+		    "chargeId" = COALESCE(NULLIF(EXCLUDED."chargeId", ''), "StripeDispute"."chargeId"),
+		    "customerId" = COALESCE(NULLIF(EXCLUDED."customerId", ''), "StripeDispute"."customerId"),
+		    "userId" = COALESCE(EXCLUDED."userId", "StripeDispute"."userId"),
+		    email = COALESCE(NULLIF(EXCLUDED.email, ''), "StripeDispute".email),
+		    "amountCents" = GREATEST(EXCLUDED."amountCents", "StripeDispute"."amountCents"),
+		    currency = EXCLUDED.currency,
+		    reason = COALESCE(NULLIF(EXCLUDED.reason, ''), "StripeDispute".reason),
+		    status = CASE WHEN EXCLUDED.status = '' THEN "StripeDispute".status ELSE EXCLUDED.status END,
+		    "openedAt" = LEAST(EXCLUDED."openedAt", "StripeDispute"."openedAt"),
+		    "evidenceDueBy" = COALESCE(EXCLUDED."evidenceDueBy", "StripeDispute"."evidenceDueBy"),
+		    "updatedAt" = now()`,
+		disputeID, chargeID, customerID, userArg, email, amount, currency,
+		reason, status, openedAt, evidenceDue); err != nil {
+		return fmt.Errorf("litige %s : enregistrement: %w", disputeID, err)
+	}
+	log.Printf("[stripe] litige %s (%s) : %d ct, %s, statut=%s, compte=%s",
+		disputeID, reason, amount, currency, status, userID)
+	return nil
+}
+
+// resolveDisputeAccount retrouve le lecteur concerné : metadata du litige,
+// client Stripe déjà lié, puis lecture de la charge si un client Stripe est
+// configuré. Rend (userID, email, customerID).
+func (s *StripeWorker) resolveDisputeAccount(ctx context.Context, metadata map[string]any, customerID, chargeID string) (string, string, string) {
+	if uid := stringVal(metadata["userId"]); uid != "" {
+		if email, cust, ok := s.userForID(ctx, uid); ok {
+			if customerID == "" {
+				customerID = cust
+			}
+			return uid, email, customerID
+		}
+	}
+	if customerID != "" {
+		var uid, email string
+		err := s.pool.QueryRow(ctx, `
+			SELECT id::text, email FROM "User"
+			WHERE "stripeCustomerId" = $1 LIMIT 1`, customerID).Scan(&uid, &email)
+		if err == nil {
+			return uid, email, customerID
+		}
+	}
+	if chargeID != "" && s.stripe != nil && s.stripe.Configured() {
+		charge, err := s.stripe.GetCharge(ctx, chargeID)
+		if err != nil {
+			log.Printf("[stripe] litige : lecture charge %s impossible: %v", chargeID, err)
+		} else {
+			if charge.Customer != "" {
+				customerID = charge.Customer
+			}
+			if uid := stringVal(charge.Metadata["userId"]); uid != "" {
+				if email, cust, ok := s.userForID(ctx, uid); ok {
+					if customerID == "" {
+						customerID = cust
+					}
+					return uid, email, customerID
+				}
+			}
+			if customerID != "" {
+				var uid, email string
+				if err := s.pool.QueryRow(ctx, `
+					SELECT id::text, email FROM "User"
+					WHERE "stripeCustomerId" = $1 LIMIT 1`, customerID).Scan(&uid, &email); err == nil {
+					return uid, email, customerID
+				}
+			}
+		}
+	}
+	return "", stringVal(metadata["subscriberEmail"]), customerID
+}
+
+func (s *StripeWorker) userForID(ctx context.Context, uid string) (email, customer string, ok bool) {
+	err := s.pool.QueryRow(ctx, `
+		SELECT email, COALESCE("stripeCustomerId", '') FROM "User" WHERE id = $1::uuid`, uid).
+		Scan(&email, &customer)
+	if err != nil {
+		return "", "", false
+	}
+	return email, customer, true
 }
 
 // resolvePublisherID mappe creatorRef (publication ou user) → publication.

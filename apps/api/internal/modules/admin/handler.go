@@ -86,6 +86,7 @@ var stepUpRoutes = map[string]authz.Level{
 	"POST /v1/admin/users/{userID}/revoke-sessions":    authz.Level2,
 	"POST /v1/admin/subscriptions/grants":              authz.Level2,
 	"POST /v1/admin/subscriptions/grants/{id}/revoke":  authz.Level2,
+	"POST /v1/admin/payments/disputes/{id}/resolve":    authz.Level2,
 	"PATCH /v1/admin/publishers/{id}":                  authz.Level2,
 	"PUT /v1/admin/config":                             authz.Level2,
 	"DELETE /v1/admin/config/{key}":                    authz.Level2,
@@ -215,7 +216,10 @@ func (h *Handler) routeTable() []adminRoute {
 		{http.MethodPatch, "/v1/admin/publishers/{id}", adminauthz.SubscriptionsWrite, h.setPublisherEmailPro},
 		// Abonnements manuels : octroyer (daté, programmé), révoquer, historique.
 		{http.MethodGet, "/v1/admin/subscriptions/grants", adminauthz.SubscriptionsRead, h.subscriptionGrants},
+		{http.MethodGet, "/v1/admin/subscriptions/accounts", adminauthz.SubscriptionsRead, h.subscriptionAccounts},
 		{http.MethodGet, "/v1/admin/payments/overview", adminauthz.SubscriptionsRead, h.paymentsOverview},
+		{http.MethodGet, "/v1/admin/payments/disputes", adminauthz.SubscriptionsRead, h.stripeDisputes},
+		{http.MethodPost, "/v1/admin/payments/disputes/{id}/resolve", adminauthz.SubscriptionsWrite, h.resolveStripeDispute},
 		{http.MethodPost, "/v1/admin/subscriptions/grants", adminauthz.SubscriptionsWrite, h.grantSubscription},
 		{http.MethodPost, "/v1/admin/subscriptions/grants/{id}/revoke", adminauthz.SubscriptionsWrite, h.revokeSubscriptionGrant},
 

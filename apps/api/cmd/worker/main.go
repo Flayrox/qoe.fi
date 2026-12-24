@@ -19,6 +19,7 @@ import (
 	"github.com/qoefi/api/internal/flags"
 	"github.com/qoefi/api/internal/logging"
 	"github.com/qoefi/api/internal/modules/admin"
+	"github.com/qoefi/api/internal/modules/billing"
 	"github.com/qoefi/api/internal/modules/imports"
 	"github.com/qoefi/api/internal/modules/legal"
 	"github.com/qoefi/api/internal/modules/mediaassets"
@@ -62,6 +63,7 @@ func main() {
 	confirmWorker := workers.NewConfirmEmailWorker(pool)
 	welcomeWorker := workers.NewWelcomeEmailWorker(pool)
 	stripeWorker := workers.NewStripeWorker(pool, cache.Client(cfg.RedisURL))
+	stripeWorker.SetStripeClient(billing.NewStripeClient(cfg.StripeSecretKey, ""))
 	searchWorker := workers.NewSearchWorker(pool)
 	searchWorker.Setup(ctx)
 	embeddingWorker := workers.NewEmbeddingWorker(pool)
