@@ -295,3 +295,15 @@ _(vide pour l'instant)_
 - Preuves : tests Go `TestAccessMfa_*` + manifeste de couverture + routes ;
   tests Vitest `access-mfa-section.test.tsx` ; `tsc`, `eslint --max-warnings=0`,
   `ui:audit` verts.
+
+## 11. Alertes visibles sur le tableau de bord (2026-12-24)
+
+- `GET /v1/admin/slo` (déjà branché sur `/admin/health`) est aussi lu par le
+  tableau de bord (`admin.dashboard.read`). `DashboardAlerts` réutilise les
+  alertes Go sans recopier les seuils : critique d'abord, message, action
+  recommandée, lien vers l'écran détaillé (`/admin/notifications` pour
+  l'outbox, `/admin/health` sinon).
+- Rapport absent → « Surveillance des alertes indisponible » (jamais un faux
+  « aucune alerte »). Rapport sain → ligne verte avec l'état des 4 surfaces.
+- Preuves : `DashboardAlerts.test.tsx` (4 tests), suite admin 205/205,
+  typecheck, ESLint, `ui:audit`, `next build` verts.

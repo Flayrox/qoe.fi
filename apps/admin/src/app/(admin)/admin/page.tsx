@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { AlertTriangle, ShieldCheck, Inbox } from 'lucide-react';
 import { getAdminWorkQueue } from '@/lib/admin-data';
-import { getPlatformHealth } from '@/lib/admin-infra-data';
+import { getPlatformHealth, getPlatformSLO } from '@/lib/admin-infra-data';
 import { getAdminIdentity, requireCapability } from '@/lib/admin-identity';
 import { QueuePageHeader } from '@/components/queue/QueuePageHeader';
 import { UnavailableNotice } from '@/components/shell/UnavailableNotice';
 import { WorkTable } from './components/WorkTable';
+import { DashboardAlerts } from './components/DashboardAlerts';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,11 @@ export default async function AdminDashboard() {
   const identity = await getAdminIdentity();
   requireCapability(identity, 'admin.dashboard.read');
 
-  const [queue, health] = await Promise.all([getAdminWorkQueue(), getPlatformHealth()]);
+  const [queue, health, slo] = await Promise.all([
+    getAdminWorkQueue(),
+    getPlatformHealth(),
+    getPlatformSLO(),
+  ]);
   // File illisible : les tuiles de charge passent à « — » (jamais « 0 à traiter »).
   const work = queue.ok ? queue.data : { items: [], entries: [], assignedToMe: 0, breached: 0 };
 
@@ -86,6 +91,8 @@ export default async function AdminDashboard() {
           </Link>
         }
       />
+
+      <DashboardAlerts report={slo} />
 
       <section
         className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3 xl:grid-cols-5"
