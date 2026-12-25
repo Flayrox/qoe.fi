@@ -172,7 +172,7 @@ func RecordSuppression(ctx context.Context, pool *pgxpool.Pool, email, scope str
 	}
 
 	switch reason {
-	case "unsubscribe", "hard_bounce", "complaint", "staff_exclusion", "import_exclusion", "manual":
+	case "unsubscribe", "hard_bounce", "soft_bounce", "complaint", "staff_exclusion", "import_exclusion", "manual":
 	default:
 		reason = "hard_bounce"
 	}
@@ -189,6 +189,7 @@ func RecordSuppression(ctx context.Context, pool *pgxpool.Pool, email, scope str
 				SELECT 1 FROM "EmailSuppression"
 				WHERE lower(email) = $2 AND scope = 'global' AND reason = $3
 			)
+			ON CONFLICT DO NOTHING
 		`, id, cleanEmail, reason, source)
 		return err
 	}
@@ -196,10 +197,11 @@ func RecordSuppression(ctx context.Context, pool *pgxpool.Pool, email, scope str
 	_, err := pool.Exec(ctx, `
 		INSERT INTO "EmailSuppression" (id, email, scope, "publisherId", reason, source)
 		SELECT $1, $2, 'publisher', $3, $4, $5
-		WHERE NOT EXISTS (
-			SELECT 1 FROM "EmailSuppression"
-			WHERE lower(email) = $2 AND scope = 'publisher' AND "publisherId" = $3 AND reason = $4
-		)
+					WHERE NOT EXISTS (
+				SELECT 1 FROM "EmailSuppression"
+				WHERE lower(email) = $2 AND scope = 'publisher' AND "publisherId" = $3 AND reason = $4
+			)
+			ON CONFLICT DO NOTHING
 	`, id, cleanEmail, *publisherID, reason, source)
 	return err
 }

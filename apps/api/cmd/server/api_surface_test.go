@@ -213,6 +213,7 @@ var apiSurfaceInfraAuth = map[string]string{
 	"POST /internal/events/article-published":  "secret interne (`x-qoe-internal-secret`)",
 	"POST /internal/events/subscriber-created": "secret interne (`x-qoe-internal-secret`)",
 	"POST /internal/events/mail-events":        "secret interne (`x-qoe-internal-secret`)",
+	"POST /internal/events/resend-webhook":     "signature Svix (webhook Resend)",
 	"POST /v1/webhooks/stripe":                 "signature Stripe",
 	"POST /v1/webhooks/supabase":               "signature Supabase",
 }

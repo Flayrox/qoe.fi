@@ -158,20 +158,26 @@ func main() {
 	emailProvider := comms.WrapTransport(pool, workers.NewEmailProvider(workers.EmailProviderConfig{
 		Provider: cfg.EmailProvider,
 		SMTP: workers.SMTPConfig{
-			Host:   cfg.SMTPHost,
-			Port:   cfg.SMTPPort,
-			User:   cfg.SMTPUser,
-			Pass:   cfg.SMTPPass,
-			From:   cfg.EmailFrom,
-			Secure: cfg.SMTPSecure,
+			Host:       cfg.SMTPHost,
+			Port:       cfg.SMTPPort,
+			User:       cfg.SMTPUser,
+			Pass:       cfg.SMTPPass,
+			From:       cfg.EmailFrom,
+			Secure:     cfg.SMTPSecure,
+			ReplyTo:    cfg.EmailReplyTo,
+			BounceFrom: cfg.EmailBounceFrom,
 		},
 		ResendAPIKey: cfg.ResendAPIKey,
+		ReplyTo:      cfg.EmailReplyTo,
 	}), cfg.EmailFrom)
-	newsletterWorker.SetEmailProvider(emailProvider, cfg.EmailFrom)
+	// Envois de masse (newsletters, releases, imports, campagnes) : adresse
+	// d'expéditeur dédiée (EMAIL_BULK_FROM) pour séparer la réputation de
+	// l'envoi transactionnel.
+	newsletterWorker.SetEmailProvider(emailProvider, cfg.EmailBulkFrom)
 	confirmWorker.SetEmailProvider(emailProvider, cfg.EmailFrom)
 	welcomeWorker.SetEmailProvider(emailProvider, cfg.EmailFrom)
-	importSendWorker.SetEmailProvider(emailProvider, cfg.EmailFrom)
-	staffCampaignWorker.SetEmailProvider(emailProvider, cfg.EmailFrom)
+	importSendWorker.SetEmailProvider(emailProvider, cfg.EmailBulkFrom)
+	staffCampaignWorker.SetEmailProvider(emailProvider, cfg.EmailBulkFrom)
 	securityAlertWorker.SetEmailProvider(emailProvider, cfg.EmailFrom)
 	if emailProvider != nil {
 		go workers.RunEmailDeliveryLoop(ctx, pool, emailProvider, cfg.EmailFrom, 30*time.Second, 50)

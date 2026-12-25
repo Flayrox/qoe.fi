@@ -11635,3 +11635,44 @@ convertit l'abandon en erreur ordinaire au lieu de laisser filer la `DOMExceptio
 **Preuve.** `pnpm --filter @qoe/core typecheck` et `pnpm --filter @qoe/admin typecheck` verts ;
 mesures recollées ci-dessus. Les fixtures (superadmin, livre, note) ont été supprimées après la
 mesure. Le parcours visuel `pnpm e2e:visual` n'a pas été rejoué.
+
+## Lot délivrabilité e-mail (2026-12-24)
+
+**Périmètre.** Audit complet de l'envoi d'e-mails (SMTP/Resend, drain
+`NotificationDelivery`, newsletters/releases, double opt-in, avis légaux,
+webhooks de retours) et durcissement de la délivrabilité. Procédure DNS et
+fournisseur prête à copier : `docs/EMAIL-DELIVERABILITY.md`.
+
+**Ajouts.**
+
+- Migration `00113_email_deliverability.sql` : raison `soft_bounce` dans
+  `EmailSuppression`, table `EmailDeliverabilityEvent` (déduplication par
+  identifiant fournisseur).
+- Webhook Resend `POST /internal/events/resend-webhook` (signature Svix,
+  tolérance 5 min) : rebonds durs/transitoires, livraisons différées,
+  plaintes, livraisons ; `mail-events` traite aussi `soft_bounce` et
+  `delivered`.
+- Suppression globale immédiate sur rebond dur/plainte ; au 5e rebond mou sur
+  14 jours sans livraison ; désinscription manuelle enregistrée dans
+  `EmailSuppression` (scope publisher) ; filtre de suppression ajouté aux trois
+  insertions de livraisons de release d'articles.
+- `comms.HTMLToText` + version texte automatique SMTP/Resend ; texte explicite
+  pour newsletters, releases, avis légaux et rappels ; `List-Id` sur
+  newsletters/releases ; lien de désabonnement RFC 8058 dès l'e-mail de
+  bienvenue.
+- Expéditeur de masse dédié (`EMAIL_BULK_FROM`), `Reply-To` par défaut
+  (`EMAIL_REPLY_TO`, défaut `support@qoe.fi`), enveloppe SMTP optionnelle
+  (`EMAIL_BOUNCE_FROM`), `Message-ID` aligné sur le domaine expéditeur,
+  `Auto-Submitted: auto-generated`, en-têtes Resend assainis + `Precedence:
+  bulk`, corps d'erreur Resend dans les erreurs.
+- Tests ajoutés : `comms/text_test.go`,
+  `comms/deliverability_test.go`,
+  `modules/events/resend_webhook_test.go`,
+  `workers/email_provider_deliverability_test.go`, assertions dans
+  `welcome_email_test.go`, `articles/email_test.go`,
+  `newsletters/service_test.go`, allowlists `cmd/server`.
+- Surface d'API régénérée (`docs/openapi/API-SURFACE.md`).
+
+**Limites.** Pas de suivi d'ouverture/clic (politique `tracking=none`) donc pas
+de sunset automatique des inactifs ; DNS réels et VPS non touchés (procédure
+fournie).

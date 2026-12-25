@@ -27,6 +27,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/qoefi/api/internal/comms"
 	db "github.com/qoefi/api/internal/database"
 )
 
@@ -180,6 +181,7 @@ func buildLegalNoticeEmail(ctx context.Context, q *db.Queries, item db.ClaimLega
 		To:          item.Email,
 		Subject:     fmt.Sprintf("%s : nouvelle version (%s) — qoefi", notice.Title, subjectVersion),
 		HTML:        htmlBody,
+		Text:        comms.HTMLToText(htmlBody),
 		MessageType: "legal.version_notice",
 	}
 	return msg, nil

@@ -18,9 +18,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/mail"
+	"os"
 	"strings"
 	"time"
 
@@ -48,6 +50,12 @@ type SMTPConfig struct {
 	Pass   string
 	From   string
 	Secure bool // true = TLS implicite (port 465) ; false = STARTTLS si dispo (587/25)
+	// ReplyTo est l'adresse de réponse par défaut quand le message n'en fixe
+	// pas (ex. support@qoe.fi).
+	ReplyTo string
+	// BounceFrom est l'adresse d'enveloppe (Return-Path / MAIL FROM) dédiée
+	// aux retours, ex. bounce@send.qoe.fi. Vide = adresse du From.
+	BounceFrom string
 }
 
 type SMTPProvider struct {
@@ -149,27 +157,34 @@ func smtpAddr(cfg SMTPConfig) string {
 func resolveSenderAddresses(cfg SMTPConfig, rawFrom string) (headerFrom, envelopeFrom string) {
 	from := strings.TrimSpace(rawFrom)
 	envelopeFrom = cleanEnvelopeAddress(from)
-	if envelopeFrom != "" {
-		return from, envelopeFrom
-	}
-	envelopeFrom = cleanEnvelopeAddress(cfg.From)
+	headerFrom = from
 	if envelopeFrom == "" {
-		envelopeFrom = cleanEnvelopeAddress(cfg.User)
-	}
-	if envelopeFrom == "" {
-		envelopeFrom = "noreply@qoe.fi"
-	}
+		envelopeFrom = cleanEnvelopeAddress(cfg.From)
+		if envelopeFrom == "" {
+			envelopeFrom = cleanEnvelopeAddress(cfg.User)
+		}
+		if envelopeFrom == "" {
+			envelopeFrom = "noreply@qoe.fi"
+		}
 
-	// Si msg.From était incomplet (ex: "Nom <>" ou juste "Nom"),
-	// on reformate From avec l'adresse d'enveloppe résolue pour l'en-tête RFC 5322.
-	display := SanitizeHeaderValue(from)
-	if start := strings.LastIndex(display, "<"); start != -1 {
-		display = strings.TrimSpace(display[:start])
+		// Si msg.From était incomplet (ex: "Nom <>" ou juste "Nom"),
+		// on reformate From avec l'adresse d'enveloppe résolue pour l'en-tête RFC 5322.
+		display := SanitizeHeaderValue(from)
+		if start := strings.LastIndex(display, "<"); start != -1 {
+			display = strings.TrimSpace(display[:start])
+		}
+		if display != "" {
+			headerFrom = fmt.Sprintf("%s <%s>", display, envelopeFrom)
+		} else {
+			headerFrom = envelopeFrom
+		}
 	}
-	if display != "" {
-		return fmt.Sprintf("%s <%s>", display, envelopeFrom), envelopeFrom
+	// Adresse de retour (Return-Path) dédiée aux rebonds : le From affiché
+	// garde le nom du média, l'enveloppe porte le sous-domaine d'envoi.
+	if bounce := cleanEnvelopeAddress(cfg.BounceFrom); bounce != "" {
+		envelopeFrom = bounce
 	}
-	return envelopeFrom, envelopeFrom
+	return headerFrom, envelopeFrom
 }
 
 func cleanEnvelopeAddress(addr string) string {
@@ -233,9 +248,12 @@ func buildGoMailMessage(cfg SMTPConfig, msg EmailMessage) (*gomail.Msg, error) {
 	m := gomail.NewMsg(gomail.WithNoDefaultUserAgent())
 	m.SetCharset(gomail.CharsetUTF8)
 	m.SetEncoding(gomail.EncodingQP)
-	m.SetMessageIDWithValue(fmt.Sprintf("%s@qoe.fi", messageID()))
+	m.SetMessageIDWithValue(fmt.Sprintf("%s@%s", messageID(), senderDomain(headerFrom)))
 	m.SetDate()
 	m.SetGenHeader("X-Mailer", "qoe-worker")
+	// Message automatique (RFC 3834) : évite les réponses de vacances et
+	// signale aux filtres qu'aucune interaction humaine n'est attendue.
+	m.SetGenHeader("Auto-Submitted", "auto-generated")
 
 	if err := m.From(SanitizeHeaderValue(headerFrom)); err != nil {
 		return nil, fmt.Errorf("smtp: expéditeur invalide (%q): %w", headerFrom, err)
@@ -249,9 +267,13 @@ func buildGoMailMessage(cfg SMTPConfig, msg EmailMessage) (*gomail.Msg, error) {
 
 	m.Subject(SanitizeHeaderValue(msg.Subject))
 
-	if strings.TrimSpace(msg.ReplyTo) != "" {
-		if err := m.ReplyTo(SanitizeHeaderValue(msg.ReplyTo)); err != nil {
-			return nil, fmt.Errorf("smtp: reply-to invalide (%q): %w", msg.ReplyTo, err)
+	replyTo := strings.TrimSpace(msg.ReplyTo)
+	if replyTo == "" && cleanEnvelopeAddress(cfg.ReplyTo) != "" {
+		replyTo = strings.TrimSpace(cfg.ReplyTo)
+	}
+	if replyTo != "" {
+		if err := m.ReplyTo(SanitizeHeaderValue(replyTo)); err != nil {
+			return nil, fmt.Errorf("smtp: reply-to invalide (%q): %w", replyTo, err)
 		}
 	}
 	if strings.TrimSpace(msg.ListID) != "" {
@@ -270,10 +292,15 @@ func buildGoMailMessage(cfg SMTPConfig, msg EmailMessage) (*gomail.Msg, error) {
 	}
 	if msg.IsBulk {
 		m.SetBulk()
-		m.SetGenHeader("Auto-Submitted", "auto-generated")
 	}
 
-	textBody := strings.ReplaceAll(msg.Text, "\r\n", "\n")
+	rawText := msg.Text
+	if strings.TrimSpace(rawText) == "" && strings.TrimSpace(msg.HTML) != "" {
+		// Version texte dérivée du HTML : aucun email HTML nu ne part sans
+		// alternative lisible (délivrabilité + accessibilité).
+		rawText = comms.HTMLToText(msg.HTML)
+	}
+	textBody := strings.ReplaceAll(rawText, "\r\n", "\n")
 	htmlBody := strings.ReplaceAll(msg.HTML, "\r\n", "\n")
 	switch {
 	case strings.TrimSpace(textBody) != "" && strings.TrimSpace(htmlBody) != "":
@@ -304,6 +331,19 @@ func renderSMTPMessage(from string, msg EmailMessage) (string, error) {
 	return buf.String(), nil
 }
 
+// senderDomain extrait le domaine de l'adresse expéditrice pour aligner
+// l'en-tête Message-ID sur le domaine d'envoi (repli qoe.fi).
+func senderDomain(from string) string {
+	addr := cleanEnvelopeAddress(from)
+	if at := strings.LastIndex(addr, "@"); at != -1 && at < len(addr)-1 {
+		domain := strings.ToLower(strings.TrimSpace(addr[at+1:]))
+		if strings.Contains(domain, ".") && !strings.ContainsAny(domain, " \t\r\n<>") {
+			return domain
+		}
+	}
+	return "qoe.fi"
+}
+
 // messageID génère un identifiant unique pour l'en-tête Message-ID.
 func messageID() string {
 	b := make([]byte, 12)
@@ -316,43 +356,71 @@ func messageID() string {
 // ─────────────────────────────────────────────────────────────────────
 
 type ResendProvider struct {
-	apiKey string
-	apiURL string
+	apiKey  string
+	apiURL  string
+	replyTo string
 }
 
 func NewResendProvider(apiKey string) *ResendProvider {
 	return &ResendProvider{apiKey: apiKey, apiURL: "https://api.resend.com/emails"}
 }
 
+// WithReplyTo fixe l'adresse de réponse par défaut (quand le message n'en
+// porte pas).
+func (p *ResendProvider) WithReplyTo(replyTo string) *ResendProvider {
+	p.replyTo = strings.TrimSpace(replyTo)
+	return p
+}
+
 func (p *ResendProvider) Name() string { return "resend" }
 
 func (p *ResendProvider) Send(ctx context.Context, msg EmailMessage) error {
+	from := SanitizeHeaderValue(msg.From)
+	to := SanitizeHeaderValue(msg.To)
+	if from == "" || to == "" {
+		return fmt.Errorf("resend: expéditeur ou destinataire vide")
+	}
+	textBody := msg.Text
+	if strings.TrimSpace(textBody) == "" && strings.TrimSpace(msg.HTML) != "" {
+		textBody = comms.HTMLToText(msg.HTML)
+	}
 	payloadMap := map[string]any{
-		"from":    msg.From,
-		"to":      []string{msg.To},
-		"subject": msg.Subject,
+		"from":    from,
+		"to":      []string{to},
+		"subject": SanitizeHeaderValue(msg.Subject),
 		"html":    msg.HTML,
 	}
-	if strings.TrimSpace(msg.Text) != "" {
-		payloadMap["text"] = msg.Text
+	if strings.TrimSpace(textBody) != "" {
+		payloadMap["text"] = textBody
 	}
-	if strings.TrimSpace(msg.ReplyTo) != "" {
-		payloadMap["reply_to"] = msg.ReplyTo
+	replyTo := strings.TrimSpace(msg.ReplyTo)
+	if replyTo == "" {
+		replyTo = p.replyTo
+	}
+	if replyTo != "" && cleanEnvelopeAddress(replyTo) != "" {
+		payloadMap["reply_to"] = SanitizeHeaderValue(replyTo)
 	}
 	customHeaders := map[string]string{}
-	if msg.ListID != "" {
-		customHeaders["List-Id"] = msg.ListID
+	if v := SanitizeHeaderValue(msg.ListID); v != "" {
+		customHeaders["List-Id"] = v
 	}
-	if msg.RefID != "" {
-		customHeaders["X-Entity-Ref-ID"] = msg.RefID
+	if v := SanitizeHeaderValue(msg.RefID); v != "" {
+		customHeaders["X-Entity-Ref-ID"] = v
 	}
-	if msg.MessageType != "" {
-		customHeaders["X-Qoefi-Message-Type"] = msg.MessageType
+	if v := SanitizeHeaderValue(msg.MessageType); v != "" {
+		customHeaders["X-Qoefi-Message-Type"] = v
 	}
-	if msg.ListUnsubscribe != "" {
-		customHeaders["List-Unsubscribe"] = fmt.Sprintf("<%s>", msg.ListUnsubscribe)
+	if v := SanitizeHeaderValue(msg.ListUnsubscribe); v != "" {
+		if !strings.HasPrefix(v, "<") {
+			v = "<" + v + ">"
+		}
+		customHeaders["List-Unsubscribe"] = v
 		customHeaders["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 	}
+	if msg.IsBulk {
+		customHeaders["Precedence"] = "bulk"
+	}
+	customHeaders["Auto-Submitted"] = "auto-generated"
 	if len(customHeaders) > 0 {
 		payloadMap["headers"] = customHeaders
 	}
@@ -373,6 +441,11 @@ func (p *ResendProvider) Send(ctx context.Context, msg EmailMessage) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		detail := strings.TrimSpace(string(body))
+		if detail != "" {
+			return fmt.Errorf("resend: statut %d: %s", resp.StatusCode, detail)
+		}
 		return fmt.Errorf("resend: statut %d", resp.StatusCode)
 	}
 	return nil
@@ -388,19 +461,39 @@ type EmailProviderConfig struct {
 	SMTP     SMTPConfig
 	// ResendAPIKey pour le fournisseur resend.
 	ResendAPIKey string
+	// ReplyTo est l'adresse de réponse par défaut (repli EMAIL_REPLY_TO,
+	// puis support@qoe.fi).
+	ReplyTo string
 }
+
+// DefaultReplyTo est l'adresse de réponse utilisée quand rien n'est configuré.
+const DefaultReplyTo = "support@qoe.fi"
 
 // NewEmailProvider construit le fournisseur configuré (nil si aucun n'est
 // prêt — le drain est alors désactivé proprement).
 func NewEmailProvider(cfg EmailProviderConfig) EmailProvider {
+	replyTo := strings.TrimSpace(cfg.ReplyTo)
+	if replyTo == "" {
+		replyTo = strings.TrimSpace(os.Getenv("EMAIL_REPLY_TO"))
+	}
+	if replyTo == "" {
+		replyTo = DefaultReplyTo
+	}
+	smtpCfg := cfg.SMTP
+	if strings.TrimSpace(smtpCfg.ReplyTo) == "" {
+		smtpCfg.ReplyTo = replyTo
+	}
+	if strings.TrimSpace(smtpCfg.BounceFrom) == "" {
+		smtpCfg.BounceFrom = strings.TrimSpace(os.Getenv("EMAIL_BOUNCE_FROM"))
+	}
 	switch strings.ToLower(strings.TrimSpace(cfg.Provider)) {
 	case "resend":
 		if cfg.ResendAPIKey != "" {
-			return NewResendProvider(cfg.ResendAPIKey)
+			return NewResendProvider(cfg.ResendAPIKey).WithReplyTo(replyTo)
 		}
 	case "smtp", "":
-		if cfg.SMTP.Host != "" {
-			return NewSMTPProvider(cfg.SMTP)
+		if smtpCfg.Host != "" {
+			return NewSMTPProvider(smtpCfg)
 		}
 	}
 	return nil

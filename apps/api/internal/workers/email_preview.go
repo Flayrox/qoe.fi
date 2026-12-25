@@ -19,10 +19,11 @@ package workers
 import (
 	"fmt"
 
-	"github.com/qoefi/api/internal/publicurl"
 	"html"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/qoefi/api/internal/modules/articles"
+	"github.com/qoefi/api/internal/publicurl"
 )
 
 // PublicationPublicURL calcule l'URL racine publique d'une publication
@@ -91,6 +92,7 @@ type subscriberEmailContent struct {
 	body       []string
 	ctaLabel   string
 	ctaURL     string
+	unsubURL   string
 	consent    string
 	footerNote string
 }
@@ -132,6 +134,10 @@ func buildContent(spec SubscriberEmailSpec, prefs EmailPrefs) subscriberEmailCon
 		c.body = []string{WelcomeBody(prefs, locale, pubName)}
 		c.ctaLabel = T(locale, "Découvrir "+pubName, "Discover "+pubName)
 		c.ctaURL = spec.PubURL
+		// Le bienvenue suit immédiatement la confirmation : il porte déjà le
+		// lien de désabonnement signé (le lecteur qui change d'avis n'a pas
+		// à chercher un email précédent).
+		c.unsubURL = articles.BuildUnsubURL(spec.PubID, spec.Email)
 		c.consent = T(locale,
 			"Vous recevez cet email car vous venez de confirmer votre abonnement.",
 			"You're receiving this email because you just confirmed your subscription.")
@@ -177,6 +183,7 @@ func renderContent(m *subscriberMailer, email string, c subscriberEmailContent) 
 		LogoURL:     c.logo,
 		PubName:     c.pubName,
 		PubURL:      c.pubURL,
+		UnsubURL:    c.unsubURL,
 		UnsubLabel:  T(c.locale, "Se désabonner", "Unsubscribe"),
 		ConsentLine: c.consent,
 		FooterNote:  c.footerNote,
@@ -193,16 +200,17 @@ func renderContent(m *subscriberMailer, email string, c subscriberEmailContent) 
 
 	refID := "sub-" + shortHash(email+"|"+c.title+"|"+c.ctaURL)
 	return EmailMessage{
-		From:        from,
-		To:          email,
-		Subject:     c.title,
-		HTML:        htmlPart,
-		Text:        textPart,
-		ReplyTo:     c.replyTo,
-		ListID:      listIDFor(fromName),
-		RefID:       refID,
-		MessageType: c.msgType,
-		PublisherID: c.pubID,
+		From:            from,
+		To:              email,
+		Subject:         c.title,
+		HTML:            htmlPart,
+		Text:            textPart,
+		ReplyTo:         c.replyTo,
+		ListID:          listIDFor(fromName),
+		ListUnsubscribe: c.unsubURL,
+		RefID:           refID,
+		MessageType:     c.msgType,
+		PublisherID:     c.pubID,
 	}
 }
 

@@ -70,6 +70,7 @@ func runWelcome(t *testing.T, ctx context.Context, fake *fakeProvider, email, pu
 }
 
 func TestWelcomeEmailWorker_SendsLocalizedFrench(t *testing.T) {
+	t.Setenv("NEWSLETTER_UNSUB_SECRET", "secret-de-test-welcome-32-caracteres")
 	ctx := context.Background()
 	pubID, email := seedWelcomeFixture(t, ctx, "marie@test.dev", "fr", "")
 
@@ -101,6 +102,13 @@ func TestWelcomeEmailWorker_SendsLocalizedFrench(t *testing.T) {
 	}
 	if msg.RefID == "" {
 		t.Error("X-Entity-Ref-ID absent (anti-threading)")
+	}
+	// Désabonnement un clic dès le premier message (en-tête RFC 8058 + lien visible).
+	if !strings.Contains(msg.ListUnsubscribe, "/v1/newsletters/unsubscribe") {
+		t.Errorf("ListUnsubscribe = %q", msg.ListUnsubscribe)
+	}
+	if !strings.Contains(msg.HTML, "Se désabonner") || !strings.Contains(msg.Text, "Se désabonner") {
+		t.Error("lien de désabonnement absent du HTML ou du texte de bienvenue")
 	}
 }
 

@@ -13,15 +13,18 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/qoefi/api/internal/comms"
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/publicurl"
 )
 
 // RenderedArticleEmail contient les métadonnées et le corps HTML rendu d'un email de parution.
 type RenderedArticleEmail struct {
-	FromName        string
-	Subject         string
-	HTML            string
+	FromName string
+	Subject  string
+	HTML     string
+	// Text est l'alternative texte brut (multipart/alternative).
+	Text            string
 	ListUnsubscribe string
 	PreviewText     string
 }
@@ -252,6 +255,10 @@ func BuildArticleReleaseEmail(info db.GetArticleReleaseInfoRow, link, email stri
 	}
 
 	body := fmt.Sprintf(`<h1 style="margin:0 0 20px;font-size:26px;line-height:1.25;color:#09090b;font-weight:700;">%s</h1>`, html.EscapeString(info.Title))
+	gatedTitle := "Cet article est réservé aux abonnés payants"
+	if releaseVisibility(info) == VisMembersOnly {
+		gatedTitle = "Cet article est réservé aux membres"
+	}
 
 	if !gated {
 		// Article libre : distribution intégrale du contenu façon Substack
@@ -265,10 +272,6 @@ func BuildArticleReleaseEmail(info db.GetArticleReleaseInfoRow, link, email stri
 		// verrouillé n'est exposé par email (jamais de repli « 2 paragraphes »).
 		if teaser != "" {
 			body += fmt.Sprintf(`<div style="color:#27272a;line-height:1.75;font-size:16px;">%s</div>`, teaser)
-		}
-		gatedTitle := "Cet article est réservé aux abonnés payants"
-		if releaseVisibility(info) == VisMembersOnly {
-			gatedTitle = "Cet article est réservé aux membres"
 		}
 		body += fmt.Sprintf(`
 <div style="margin:28px 0;padding:24px;background:#f8f9fa;border-radius:12px;text-align:center;border:1px solid #e4e4e7;">
@@ -293,12 +296,37 @@ func BuildArticleReleaseEmail(info db.GetArticleReleaseInfoRow, link, email stri
 		}
 	}
 
-	html := RenderEmailLayout(pubName, "", pubURL, preview, subject, body, unsub, link)
+	htmlPart := RenderEmailLayout(pubName, "", pubURL, preview, subject, body, unsub, link)
+
+	// Version texte : même contenu que le HTML (jamais le paywall en clair),
+	// lisible sans images et appréciée des filtres anti-spam.
+	var textBody strings.Builder
+	textBody.WriteString(info.Title)
+	textBody.WriteString("\n\n")
+	if !gated {
+		if plain := comms.HTMLToText(info.Content); plain != "" {
+			textBody.WriteString(plain)
+			textBody.WriteString("\n\n")
+		}
+	} else {
+		if plain := comms.HTMLToText(teaser); plain != "" {
+			textBody.WriteString(plain)
+			textBody.WriteString("\n\n")
+		}
+		textBody.WriteString(gatedTitle)
+		textBody.WriteString("\n\n")
+	}
+	textBody.WriteString("Lire l'article sur " + pubName + " : " + link + "\n\n")
+	if unsub != "" {
+		textBody.WriteString("Se désabonner : " + unsub + "\n\n")
+	}
+	textBody.WriteString("Envoyé par " + pubName + " via qoefi.")
 
 	return RenderedArticleEmail{
 		FromName:        pubName,
 		Subject:         subject,
-		HTML:            html,
+		HTML:            htmlPart,
+		Text:            textBody.String(),
 		ListUnsubscribe: unsub,
 		PreviewText:     preview,
 	}

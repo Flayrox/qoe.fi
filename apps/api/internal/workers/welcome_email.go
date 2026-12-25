@@ -13,9 +13,9 @@ package workers
 // Idempotent par nature : le déclencheur n'enfile la tâche qu'après une
 // confirmation effective (UPDATE ... RETURNING).
 //
-// Pas de lien de désabonnement ici (email transactionnel de relation, le
-// lecteur vient de confirmer — la mention de consentement reste visible),
-// mais la coquille reste multipart et localisée.
+// Le lien de désabonnement signé (RFC 8058) est inclus dans la coquille et
+// dans l'en-tête List-Unsubscribe dès ce premier message : un lecteur qui
+// change d'avis peut se retirer en un clic sans chercher un email précédent.
 
 import (
 	"context"

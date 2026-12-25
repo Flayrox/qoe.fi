@@ -40,6 +40,9 @@ type Config struct {
 	// BillingReturnBaseURL est l'origine de retour après paiement (Stripe
 	// exige une URL absolue ; on ne la prend JAMAIS du client).
 	BillingReturnBaseURL string
+	// BillingStudioBaseURL est l'origine du studio (retour onboarding Connect
+	// vers /monetization). Défaut : NEXT_PUBLIC_CONSOLE_URL puis origine de retour.
+	BillingStudioBaseURL string
 	// UmamiAPIURL / UmamiAPIKey pour le proxy /v1/analytics/stats (créateur).
 	UmamiAPIURL string
 	UmamiAPIKey string
@@ -74,6 +77,18 @@ type Config struct {
 	NotificationDeliveryEnabled bool
 	EmailProvider               string
 	EmailFrom                   string
+	// EmailBulkFrom est l'adresse d'expéditeur des envois de masse
+	// (newsletters, releases d'articles, campagnes). Repli : EMAIL_FROM.
+	// Ex. « news@send.qoe.fi » pour séparer la réputation de l'envoi de masse.
+	EmailBulkFrom string
+	// EmailReplyTo est l'adresse de réponse par défaut (défaut support@qoe.fi).
+	EmailReplyTo string
+	// EmailBounceFrom est l'adresse d'enveloppe (Return-Path) optionnelle
+	// pour le SMTP (ex. bounce@send.qoe.fi). Vide = adresse du From.
+	EmailBounceFrom string
+	// ResendWebhookSecret vérifie la signature Svix du webhook Resend
+	// (whsec_...). Vide = webhook désactivé (503).
+	ResendWebhookSecret string
 	// LegalPortalBaseURL : racine publique utilisée dans les emails d'avis
 	// légal (le portail de re-consentement du domaine principal).
 	LegalPortalBaseURL string
@@ -123,6 +138,7 @@ func Load() *Config {
 	// Origine applicative du process : décide si une origine Supabase distante
 	// est légitime (production) ou doit être repliée sur le stack local.
 	appOrigin := AppOrigin()
+	emailFrom := envOr("EMAIL_FROM", "noreply@qoe.fi")
 	return &Config{
 		// Port dédié à l'API Go (API_PORT), indépendant du PORT des apps web.
 		// Évite la collision avec le Next.js web (3000) et avec « Soneph » (8080).
@@ -142,6 +158,7 @@ func Load() *Config {
 		StripeSecretKey:        envOr("STRIPE_SECRET_KEY", ""),
 		StripePlusPriceID:      envOr("STRIPE_PLUS_PRICE_ID", ""),
 		BillingReturnBaseURL:   envOr("BILLING_RETURN_BASE_URL", envOr("NEXT_PUBLIC_APP_URL", "http://localhost:3000")),
+		BillingStudioBaseURL:   envOr("BILLING_STUDIO_BASE_URL", envOr("NEXT_PUBLIC_CONSOLE_URL", envOr("BILLING_RETURN_BASE_URL", envOr("NEXT_PUBLIC_APP_URL", "http://localhost:3000")))),
 		UmamiAPIURL:            envOr("UMAMI_API_URL", "https://api.umami.is/v1"),
 		UmamiAPIKey:            envOr("UMAMI_API_KEY", ""),
 		UmamiUser:              envOr("UMAMI_USERNAME", ""),
@@ -161,7 +178,11 @@ func Load() *Config {
 		// ── Boîte d'envoi email (drain des notifications) ────────────────
 		NotificationDeliveryEnabled:   boolEnv("NOTIFICATION_DELIVERY_ENABLED"),
 		EmailProvider:                 envOr("EMAIL_PROVIDER", ""),
-		EmailFrom:                     envOr("EMAIL_FROM", "noreply@qoe.fi"),
+		EmailFrom:                     emailFrom,
+		EmailBulkFrom:                 envOr("EMAIL_BULK_FROM", emailFrom),
+		EmailReplyTo:                  envOr("EMAIL_REPLY_TO", "support@qoe.fi"),
+		EmailBounceFrom:               envOr("EMAIL_BOUNCE_FROM", ""),
+		ResendWebhookSecret:           envOr("RESEND_WEBHOOK_SECRET", ""),
 		LegalPortalBaseURL:            envOr("LEGAL_PORTAL_BASE_URL", "https://qoe.fi"),
 		LegalAdminBaseURL:             envOr("LEGAL_ADMIN_BASE_URL", "https://admin.qoe.fi"),
 		LegalLifecycleIntervalMinutes: envPositiveInt("LEGAL_LIFECYCLE_INTERVAL_MINUTES", 15),

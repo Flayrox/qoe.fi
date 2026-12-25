@@ -16,6 +16,7 @@ import (
 
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/qoefi/api/internal/abuse"
 	"github.com/qoefi/api/internal/antispam"
@@ -512,10 +513,45 @@ func (s *Service) Unsubscribe(ctx context.Context, publisherID, email string) er
 		return &antispam.RejectionError{HTTPStatus: 400, Code: antispam.CodeContentTooLarge,
 			Message: "Paramètres de désabonnement invalides."}
 	}
-	return s.q.UnsubscribeNewsletterSubscriber(ctx, db.UnsubscribeNewsletterSubscriberParams{
+	if err := s.q.UnsubscribeNewsletterSubscriber(ctx, db.UnsubscribeNewsletterSubscriberParams{
 		PublisherId: publisherID,
 		Email:       email,
+	}); err != nil {
+		return err
+	}
+	// Opposition durable : le désabonnement n'est pas qu'un booléen sur
+	// Subscriber — il entre dans EmailSuppression (scope publisher) pour que
+	// les prochains envois (newsletters, releases, imports) ne matérialisent
+	// plus cette adresse, même si elle se réinscrit ou est réimportée.
+	s.recordUnsubscribeSuppression(ctx, publisherID, email)
+	return nil
+}
+
+// recordUnsubscribeSuppression inscrit la désinscription dans EmailSuppression
+// (scope publisher). Best-effort : le désabonnement Subscriber est déjà acté.
+func (s *Service) recordUnsubscribeSuppression(ctx context.Context, publisherID, email string) {
+	execer, ok := s.pool.(interface {
+		Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 	})
+	if !ok || execer == nil {
+		return
+	}
+	var raw [12]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return
+	}
+	id := "supp_" + hex.EncodeToString(raw[:])
+	if _, err := execer.Exec(ctx, `
+		INSERT INTO "EmailSuppression" (id, email, scope, "publisherId", reason, source)
+		SELECT $1, LOWER(TRIM($2)), 'publisher', $3, 'unsubscribe', 'newsletter_unsubscribe'
+		WHERE NOT EXISTS (
+			SELECT 1 FROM "EmailSuppression"
+			WHERE LOWER(email) = LOWER(TRIM($2)) AND scope = 'publisher' AND "publisherId" = $3
+		)
+		ON CONFLICT DO NOTHING
+	`, id, email, publisherID); err != nil {
+		log.Printf("[newsletters] suppression désinscription (%s / %s): %v", publisherID, email, err)
+	}
 }
 
 // NewConfirmationToken tire un jeton opaque de confirmation (256 bits, hex).

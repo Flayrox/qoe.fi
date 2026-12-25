@@ -2613,7 +2613,7 @@ CREATE TABLE "EmailSuppression" (
     CONSTRAINT "EmailSuppression_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "EmailSuppression_scope_check" CHECK ("scope" IN ('global', 'publisher')),
     CONSTRAINT "EmailSuppression_reason_check" CHECK ("reason" IN (
-        'unsubscribe', 'hard_bounce', 'complaint', 'staff_exclusion',
+        'unsubscribe', 'hard_bounce', 'soft_bounce', 'complaint', 'staff_exclusion',
         'import_exclusion', 'manual'
     )),
     CONSTRAINT "EmailSuppression_scope_publisher_check" CHECK (
@@ -2629,6 +2629,32 @@ CREATE UNIQUE INDEX "EmailSuppression_global_key"
 -- CreateIndex
 CREATE UNIQUE INDEX "EmailSuppression_publisher_key"
     ON "EmailSuppression"(email, "publisherId") WHERE "scope" = 'publisher';
+
+-- CreateTable
+CREATE TABLE "EmailDeliverabilityEvent" (
+    "id"              TEXT NOT NULL,
+    "email"           TEXT NOT NULL,
+    "eventType"       TEXT NOT NULL,
+    "provider"        TEXT NOT NULL DEFAULT '',
+    "providerEventId" TEXT NOT NULL DEFAULT '',
+    "diagnostic"      TEXT NOT NULL DEFAULT '',
+    "occurredAt"      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "createdAt"       TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "EmailDeliverabilityEvent_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "EmailDeliverabilityEvent_eventType_check" CHECK ("eventType" IN (
+        'soft_bounce', 'delivered', 'hard_bounce', 'complaint'
+    ))
+);
+
+-- CreateIndex
+CREATE INDEX "EmailDeliverabilityEvent_email_occurredAt_idx"
+    ON "EmailDeliverabilityEvent"(LOWER(email), "occurredAt" DESC);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "EmailDeliverabilityEvent_provider_event_key"
+    ON "EmailDeliverabilityEvent"("provider", "providerEventId")
+    WHERE "providerEventId" <> '';
 
 -- CreateTable
 CREATE TABLE "SubscriberImportReconfirmWave" (

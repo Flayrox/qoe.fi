@@ -119,6 +119,15 @@ WHERE s."publisherId" = $2
   AND s."isActive" = true
   AND s."receiveArticles" = true
   AND s."confirmedAt" IS NOT NULL  -- double opt-in : jamais de bulk vers un email non confirmé
+  -- Opposition durable : une adresse supprimée (globale ou pour cette
+  -- publication) n'est jamais matérialisée, même si sa ligne Subscriber est
+  -- restée active.
+  AND NOT EXISTS (
+      SELECT 1 FROM "EmailSuppression" x
+      WHERE LOWER(x.email) = LOWER(s.email)
+        AND (x."scope" = 'global'
+             OR (x."scope" = 'publisher' AND x."publisherId" = s."publisherId"))
+  )
 ON CONFLICT ("articleId", email, "deliveryType") DO NOTHING;
 
 -- name: InsertArticleReleaseMajorUpdateDeliveries :exec
@@ -129,6 +138,12 @@ WHERE s."publisherId" = $2
   AND s."isActive" = true
   AND s."receiveArticles" = true
   AND s."confirmedAt" IS NOT NULL
+  AND NOT EXISTS (
+      SELECT 1 FROM "EmailSuppression" x
+      WHERE LOWER(x.email) = LOWER(s.email)
+        AND (x."scope" = 'global'
+             OR (x."scope" = 'publisher' AND x."publisherId" = s."publisherId"))
+  )
 ON CONFLICT ("articleId", email, "deliveryType") DO NOTHING;
 
 -- name: InsertArticleReleaseCatchUpDeliveries :exec
@@ -142,6 +157,12 @@ WHERE s."publisherId" = $2
   AND s."confirmedAt" IS NOT NULL
   AND a."emailSentAt" IS NOT NULL
   AND s."confirmedAt" > a."emailSentAt"
+  AND NOT EXISTS (
+      SELECT 1 FROM "EmailSuppression" x
+      WHERE LOWER(x.email) = LOWER(s.email)
+        AND (x."scope" = 'global'
+             OR (x."scope" = 'publisher' AND x."publisherId" = s."publisherId"))
+  )
 ON CONFLICT ("articleId", email, "deliveryType") DO NOTHING;
 
 -- name: TryLockArticleForEmailRelease :one

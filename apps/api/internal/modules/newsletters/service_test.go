@@ -46,7 +46,7 @@ func seedNewsletterEnv(t *testing.T, ctx context.Context) {
 	// pour prouver l'envoi Pro. Sans ce TRUNCATE, l'octroi survit à la fin du
 	// test et la garde PRO ne s'applique plus au run suivant (le test ne passait
 	// qu'une fois par base — visible en mode base partagée, `-p 1`).
-	if _, err := poolTest.Exec(ctx, `TRUNCATE "NewsletterIssue", "NewsletterDelivery", "Subscriber", "SubscriptionGrant", "User", "Publisher" CASCADE`); err != nil {
+	if _, err := poolTest.Exec(ctx, `TRUNCATE "NewsletterIssue", "NewsletterDelivery", "Subscriber", "SubscriptionGrant", "User", "Publisher", "EmailSuppression" CASCADE`); err != nil {
 		t.Fatalf("truncate: %v", err)
 	}
 	if _, err := poolTest.Exec(ctx, `INSERT INTO "Publisher" (id, type, name, slug, "createdAt", "updatedAt") VALUES ($1, 'PERSONAL', 'Pub Test', 'pub-test', now(), now())`, pubID); err != nil {
@@ -161,6 +161,7 @@ func TestNewsletterUnsubscribe(t *testing.T) {
 	ctx := context.Background()
 	seedNewsletterEnv(t, ctx)
 	svc := newTestService()
+	svc.SetPool(poolTest)
 
 	// L'abonné reçoit les articles (receiveArticles=true)…
 	var before bool
@@ -177,6 +178,19 @@ func TestNewsletterUnsubscribe(t *testing.T) {
 	_ = poolTest.QueryRow(ctx, `SELECT "receiveArticles" FROM "Subscriber" WHERE id='sub_1'`).Scan(&after)
 	if after {
 		t.Fatal("sub_1 ne devrait plus recevoir les articles")
+	}
+
+	// Opposition durable : la désinscription entre dans EmailSuppression
+	// (scope publisher) pour bloquer les envois suivants.
+	var reason string
+	if err := poolTest.QueryRow(ctx, `
+		SELECT reason FROM "EmailSuppression"
+		WHERE LOWER(email) = LOWER($1) AND scope = 'publisher' AND "publisherId" = $2`,
+		"reader@test.dev", pubID).Scan(&reason); err != nil {
+		t.Fatalf("ligne EmailSuppression absente après désinscription: %v", err)
+	}
+	if reason != "unsubscribe" {
+		t.Errorf("raison suppression = %q, attendu unsubscribe", reason)
 	}
 
 	// Champs vides → erreur explicite.

@@ -34,6 +34,7 @@ var publicRouteAllowlist = map[string]string{
 	"POST /internal/events/article-published":  "Événement interne asynq (InternalSecret)",
 	"POST /internal/events/subscriber-created": "Événement interne asynq (InternalSecret)",
 	"POST /internal/events/mail-events":        "Webhook retours mail Stalwart (InternalSecret)",
+	"POST /internal/events/resend-webhook":     "Webhook délivrabilité Resend (signature Svix)",
 	"POST /v1/webhooks/stripe":                 "Webhook Stripe (signature HMAC Stripe)",
 	"POST /v1/webhooks/supabase":               "Webhook Supabase (signature / secret Supabase)",
 

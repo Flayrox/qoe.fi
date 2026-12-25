@@ -65,6 +65,12 @@ func TestBuildArticleReleaseEmail_Free(t *testing.T) {
 	if !strings.Contains(res.HTML, "Se désabonner") {
 		t.Fatal("Lien de désabonnement absent")
 	}
+	if !strings.Contains(res.Text, "Bonjour tout le monde") {
+		t.Fatalf("version texte sans le contenu de l'article : %q", res.Text)
+	}
+	if !strings.Contains(res.Text, link) || !strings.Contains(res.Text, "Se désabonner") {
+		t.Errorf("version texte sans lien ou désabonnement : %q", res.Text)
+	}
 }
 
 func TestBuildArticleReleaseEmail_PremiumZeroLeak(t *testing.T) {
@@ -94,5 +100,11 @@ func TestBuildArticleReleaseEmail_PremiumZeroLeak(t *testing.T) {
 	}
 	if !strings.Contains(res.HTML, "Lire l'article") {
 		t.Fatal("CTA Lire l'article absent")
+	}
+	if strings.Contains(res.Text, "SECRET PAYANT CONFIDENTIEL") {
+		t.Fatal("Fuite de contenu payant détectée dans la version texte !")
+	}
+	if !strings.Contains(res.Text, "Teaser public.") || !strings.Contains(res.Text, "réservé aux abonnés") {
+		t.Errorf("version texte du paywall incomplète : %q", res.Text)
 	}
 }

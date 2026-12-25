@@ -199,13 +199,14 @@ func TestBuildSMTPMessage_ContentTypeInHeaders(t *testing.T) {
 			wantPref: "multipart/alternative;",
 		},
 		{
+			// Le HTML seul reçoit une alternative texte dérivée (multipart).
 			name: "html seul sans texte",
 			msg: EmailMessage{
 				To:      "reader@example.com",
 				Subject: "Test HTML",
 				HTML:    "<p>Bonjour</p>",
 			},
-			wantPref: "text/html;",
+			wantPref: "multipart/alternative;",
 		},
 	}
 

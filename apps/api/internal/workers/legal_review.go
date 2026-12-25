@@ -30,6 +30,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/qoefi/api/internal/comms"
 	db "github.com/qoefi/api/internal/database"
 )
 
@@ -218,6 +219,7 @@ func buildLegalReviewReminderEmail(ctx context.Context, q *db.Queries, item db.C
 		To:          item.Email,
 		Subject:     fmt.Sprintf("[qoefi] %s — %s", headline, rawTitle),
 		HTML:        body,
+		Text:        comms.HTMLToText(body),
 		MessageType: "legal.version_notice",
 	}, nil
 }

@@ -58,3 +58,16 @@ préalable. `pnpm mail:dev` reste disponible pour le développement manuel.
 La CI fournit `TEST_DATABASE_URL` vers son propre PostgreSQL pgvector. Le
 script local n'est pas requis en CI, mais le harnais applique le même contrat :
 base `*_test`, migrations goose, sessions UTC, aucun skip implicite.
+
+## E-mails et délivrabilité
+
+Le puits SMTP local reste `pnpm mail:dev` (port 1025) :
+
+```bash
+EMAIL_PROVIDER=smtp SMTP_HOST=127.0.0.1 SMTP_PORT=1025 pnpm dev
+```
+
+Variables de délivrabilité (`EMAIL_BULK_FROM`, `EMAIL_REPLY_TO`,
+`EMAIL_BOUNCE_FROM`, `RESEND_WEBHOOK_SECRET`), enregistrements DNS SPF/DKIM/DMARC,
+webhook Resend signé Svix, préchauffage et procédure de vérification : voir
+[`docs/EMAIL-DELIVERABILITY.md`](EMAIL-DELIVERABILITY.md).

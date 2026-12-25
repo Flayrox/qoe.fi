@@ -860,6 +860,17 @@ type EbookNote struct {
 	UpdatedAt    pgtype.Timestamp `json:"updatedAt"`
 }
 
+type EmailDeliverabilityEvent struct {
+	ID              string           `json:"id"`
+	Email           string           `json:"email"`
+	EventType       string           `json:"eventType"`
+	Provider        string           `json:"provider"`
+	ProviderEventId string           `json:"providerEventId"`
+	Diagnostic      string           `json:"diagnostic"`
+	OccurredAt      pgtype.Timestamp `json:"occurredAt"`
+	CreatedAt       pgtype.Timestamp `json:"createdAt"`
+}
+
 type EmailSuppression struct {
 	ID          string           `json:"id"`
 	Email       string           `json:"email"`
