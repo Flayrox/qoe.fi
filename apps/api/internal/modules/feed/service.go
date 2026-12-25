@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/qoefi/api/internal/abuse"
 	"github.com/qoefi/api/internal/cache"
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/identity"
@@ -877,6 +878,139 @@ func (s *Service) RecentArticles(ctx context.Context, limit, offset int) (Articl
 	}
 	if hasMore {
 		result.NextCursor = strconv.Itoa(offset + len(rows))
+	}
+	return result, nil
+}
+
+// FollowingArticles retourne les articles publiés récents des publications et
+// auteurs suivis par le viewer connecté, paginés (offset). Les filtres de
+// sûreté (blocage symétrique, sourdine, mots masqués, suspension/shadowban) et
+// la troncature paywall zéro-fuite s'appliquent comme sur la home lecteur.
+func (s *Service) FollowingArticles(ctx context.Context, viewerID string, limit, offset int) (ArticleFeedResult, error) {
+	empty := ArticleFeedResult{Items: []FeedArticle{}, NextCursor: "", HasMore: false}
+	if viewerID == "" {
+		return empty, nil
+	}
+	uid := toUUID(viewerID)
+	if !uid.Valid {
+		return empty, nil
+	}
+	if s.pool == nil {
+		return ArticleFeedResult{}, fmt.Errorf("feed: base indisponible")
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	fetch := limit + 1
+
+	query := `
+		SELECT a.id,
+		       a.title,
+		       a.slug,
+		       a.content,
+		       a."imageUrl"     AS article_image,
+		       a."isPremium",
+		       a.visibility::text,
+		       a."readingTime",
+		       a."createdAt",
+		       a."publisherId",
+		       u.id::text       AS author_id,
+		       u.name           AS author_name,
+		       u.username       AS author_username,
+		       u."logoUrl"      AS author_logo,
+		       u."isCertified"  AS author_certified,
+		       p.name           AS publisher_name,
+		       p.slug           AS publisher_slug,
+		       p.subdomain      AS publisher_subdomain,
+		       p."logoUrl"      AS publisher_logo,
+		       p.type::text     AS publisher_type,
+		       c.id             AS category_id,
+		       c.name           AS category_name,
+		       c.slug           AS category_slug
+		FROM "Article" a
+		JOIN "User" u ON u.id = a."authorId"
+		JOIN "Publisher" p ON p.id = a."publisherId"
+		LEFT JOIN "Category" c ON c.id = a."categoryId"
+		WHERE a.published = true
+		  AND u."isShadowbanned" = false
+		  AND u."isSuspended" = false
+		  AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())
+		  AND EXISTS (
+		    SELECT 1 FROM "Follows" f
+		    WHERE f."readerId" = $1
+		      AND (
+		        f."publisherId" = a."publisherId"
+		        OR (f."publisherId" = u."publisherId" AND a."showOnPersonalProfile" = true)
+		      )
+		  )
+		` + abuse.FollowingExclusionArticle("u", "a") + articleEligibility("$1", false, false) + `
+		ORDER BY a."createdAt" DESC, a.id DESC
+		LIMIT $2 OFFSET $3`
+
+	rows, err := s.pool.Query(ctx, query, uid, fetch, offset)
+	if err != nil {
+		return ArticleFeedResult{}, err
+	}
+	defer rows.Close()
+
+	collected := make([]publishedArticleRow, 0, fetch)
+	for rows.Next() {
+		var r publishedArticleRow
+		var vis, pubType string
+		if err := rows.Scan(
+			&r.ID,
+			&r.Title,
+			&r.Slug,
+			&r.Content,
+			&r.Image,
+			&r.IsPremium,
+			&vis,
+			&r.ReadingTime,
+			&r.CreatedAt,
+			&r.PublisherID,
+			&r.AuthorID,
+			&r.AuthorName,
+			&r.AuthorUsername,
+			&r.AuthorLogo,
+			&r.AuthorCertified,
+			&r.PublisherName,
+			&r.PublisherSlug,
+			&r.PublisherSubdomain,
+			&r.PublisherLogo,
+			&pubType,
+			&r.CategoryID,
+			&r.CategoryName,
+			&r.CategorySlug,
+		); err != nil {
+			return ArticleFeedResult{}, err
+		}
+		r.Visibility = db.ContentVisibility(vis)
+		r.PublisherType = db.PublisherType(pubType)
+		collected = append(collected, r)
+	}
+	if err := rows.Err(); err != nil {
+		return ArticleFeedResult{}, err
+	}
+
+	hasMore := len(collected) > limit
+	if hasMore {
+		collected = collected[:limit]
+	}
+
+	items := make([]FeedArticle, 0, len(collected))
+	for i := range collected {
+		items = append(items, buildFeedArticle(&collected[i]))
+	}
+
+	result := ArticleFeedResult{
+		Items:   items,
+		HasMore: hasMore,
+	}
+	if hasMore {
+		result.NextCursor = strconv.Itoa(offset + len(collected))
 	}
 	return result, nil
 }

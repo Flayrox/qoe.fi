@@ -25,7 +25,7 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
+      "predictiveBackGestureEnabled": true,
       "package": "com.anonymous.qoemobile",
       "allowBackup": false,
       "blockedPermissions": [
@@ -52,6 +52,18 @@
       "expo-notifications",
       "expo-sharing",
       "expo-updates",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "@expo-google-fonts/newsreader/400Regular/Newsreader_400Regular.ttf",
+            "@expo-google-fonts/newsreader/400Regular_Italic/Newsreader_400Regular_Italic.ttf",
+            "@expo-google-fonts/newsreader/500Medium/Newsreader_500Medium.ttf",
+            "@expo-google-fonts/newsreader/600SemiBold/Newsreader_600SemiBold.ttf",
+            "@expo-google-fonts/newsreader/700Bold/Newsreader_700Bold.ttf"
+          ]
+        }
+      ],
       [
         "expo-image-picker",
         {

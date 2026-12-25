@@ -1681,3 +1681,551 @@ export interface StudioAppeal {
   slaState?: string;
   messages?: StudioAppealMessage[];
 }
+
+// ─────────────────────────────────────────────────────────────────────
+// Analytics créateur détaillés (GET /v1/analytics/*)
+// ─────────────────────────────────────────────────────────────────────
+
+export type AnalyticsPeriod = '24h' | '7d' | '30d' | '90d' | 'all';
+
+export interface AnalyticsProvenanceBucket {
+  key: string;
+  count: number;
+}
+
+export interface AnalyticsProvenanceBreakdown {
+  bySource: AnalyticsProvenanceBucket[];
+  byHostname: AnalyticsProvenanceBucket[];
+  byReferrer: AnalyticsProvenanceBucket[];
+}
+
+export interface AnalyticsDailySeriesPoint {
+  day: string;
+  count: number;
+}
+
+export interface ArticleReadingStats {
+  articleId: string;
+  totalViews: number;
+  timeseries: AnalyticsDailySeriesPoint[];
+  byHostname: AnalyticsProvenanceBucket[];
+  bySource: AnalyticsProvenanceBucket[];
+  likes: number;
+  bookmarks: number;
+  comments: number;
+  highlights: number;
+  highlightsPublic: number;
+  highlightsPrivate: number;
+  annotations: number;
+  reposts: number;
+  totalInteractions: number;
+  completionRate: number;
+}
+
+export interface CreatorReadingStats {
+  articleIds: string[];
+  perArticle: Record<string, number>;
+  totalViews: number;
+  avgDwellSeconds: number;
+  dailySeries: AnalyticsDailySeriesPoint[];
+  provenance: AnalyticsProvenanceBreakdown;
+}
+
+export interface AnalyticsTopContentItem {
+  id: string;
+  title: string;
+  type: string;
+  publishedAt: string;
+  viewsCount: number;
+  likesCount: number;
+  repostsCount: number;
+}
+
+export interface AnalyticsAudienceSummary {
+  total: number;
+  active: number;
+  premium: number;
+}
+
+export interface AnalyticsFinancialMetrics {
+  mrrCents: number;
+  arrCents: number;
+  grossVolumeCents: number;
+  activeSubscribersCount: number;
+  freeSubscribersCount: number;
+  conversionRatePercent: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Billing lecteur & abonnements newsletters (/v1/me/billing, /v1/me/subscriptions)
+// ─────────────────────────────────────────────────────────────────────
+
+export interface ReaderWalletTransaction {
+  id: string;
+  type: string;
+  amountCents: number;
+  createdAt: string;
+}
+
+export interface ReaderBillingPublisher {
+  name: string | null;
+  logoUrl: string | null;
+  slug: string;
+}
+
+export interface ReaderBillingSubscription {
+  id: string;
+  publisher: ReaderBillingPublisher | null;
+}
+
+export interface ReaderBillingData {
+  walletBalanceCents: number;
+  walletTransactions: ReaderWalletTransaction[];
+  subscriptions: ReaderBillingSubscription[];
+}
+
+export interface ReaderSubscriptionPublisher {
+  id: string;
+  name: string;
+  slug: string;
+  subdomain: string | null;
+  logoUrl: string | null;
+  type: string;
+}
+
+export interface ReaderSubscription {
+  id: string;
+  publisherId: string;
+  email: string;
+  receiveArticles: boolean;
+  isActive: boolean;
+  isPremium: boolean;
+  status: string;
+  createdAt: string;
+  publisher: ReaderSubscriptionPublisher;
+}
+
+export interface ReaderSubscriptionStatus {
+  subscribed: boolean;
+  receiveArticles: boolean;
+  isActive: boolean;
+  subscriptionId?: string | null;
+}
+
+export interface UpdateReaderSubscriptionInput {
+  receiveArticles?: boolean;
+  isActive?: boolean;
+}
+
+export interface UpdateReaderSubscriptionResult {
+  success: boolean;
+  receiveArticles: boolean;
+  isActive: boolean;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Support (/v1/support/*)
+// ─────────────────────────────────────────────────────────────────────
+
+export interface SupportTicketMessage {
+  id: string;
+  authorId: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface SupportTicket {
+  id: string;
+  kind: string;
+  subject: string;
+  openedBy: string;
+  status: string;
+  assignee: string | null;
+  relatedType: string;
+  relatedId: string;
+  staffNote: string;
+  closedBy: string | null;
+  closedAt: string | null;
+  createdAt: string;
+  messages?: SupportTicketMessage[];
+}
+
+export interface OpenSupportTicketInput {
+  kind: string;
+  subject: string;
+  message: string;
+  relatedType?: string;
+  relatedId?: string;
+}
+
+export interface SupportArticle {
+  id: string;
+  slug: string;
+  titleFr: string;
+  titleEn: string;
+  bodyFr: string;
+  bodyEn: string;
+  position: number;
+  published: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Collaborations (/v1/collaborations/*)
+// ─────────────────────────────────────────────────────────────────────
+
+export interface CollaborationUser {
+  id: string;
+  name: string | null;
+  username: string | null;
+  logoUrl?: string | null;
+  isCertified?: boolean;
+}
+
+export interface CollaborationArticle {
+  id: string;
+  title: string;
+  slug: string;
+}
+
+export interface CollaborationRequest {
+  id: string;
+  articleId: string;
+  status: string;
+  requestedRole: string;
+  requestedOrder: number;
+  showOnPublicProfile: boolean;
+  createdAt: string;
+  article: CollaborationArticle;
+  inviter?: CollaborationUser | null;
+  invitee?: CollaborationUser | null;
+}
+
+export interface CollaborationListResponse {
+  received: CollaborationRequest[];
+  sent: CollaborationRequest[];
+}
+
+export interface CollaborationLinkPreview {
+  articleId: string;
+  title: string;
+  slug: string;
+  author: CollaborationUser;
+  role: string;
+  expiresAt?: string | null;
+  maxUses: number;
+  usedCount: number;
+  isValid: boolean;
+  statusText: string;
+}
+
+export interface JoinCollaborationResult {
+  success: boolean;
+  articleId: string;
+  role: string;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Outils Studio Vague 5 : livres, traduction, clés API, webhooks, OAuth,
+// import d'abonnés, notes d'ebooks, onboarding lecteur
+// ─────────────────────────────────────────────────────────────────────
+
+export interface CompileBookInput {
+  title: string;
+  author?: string;
+  articleIds: string[];
+}
+
+export interface CompiledBookResult {
+  data: ArrayBuffer;
+  contentType: string;
+  filename: string;
+}
+
+export interface TranslateTextInput {
+  text: string;
+  target: string;
+}
+
+export interface TranslateTextResult {
+  text: string;
+  target: string;
+}
+
+export interface PersonalApiKey {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  scopes: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface StudioWebhookDelivery {
+  id: string;
+  status: string;
+  httpStatus: number | null;
+  event: string;
+  createdAt: string;
+  responseBody?: string | null;
+  attempts?: number;
+}
+
+export interface StudioWebhook {
+  id: string;
+  name: string;
+  url: string;
+  events: string[];
+  active: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  deliveries: StudioWebhookDelivery[];
+  lastDelivery: StudioWebhookDelivery | null;
+}
+
+export interface CreateWebhookInput {
+  publisherId: string;
+  name: string;
+  url: string;
+  events: string[];
+}
+
+export interface WebhookTestResult {
+  success: boolean;
+  status: number;
+  response: string;
+}
+
+export interface StudioOAuthClient {
+  id: string;
+  clientId: string;
+  name: string;
+  description: string;
+  logoUrl: string;
+  homepageUrl: string;
+  redirectUris: string[];
+  scopes: string[];
+  clientType: 'CONFIDENTIAL' | 'PUBLIC' | string;
+  status: string;
+  publisherId?: string;
+  hasSecret: boolean;
+  createdAt: string;
+}
+
+export interface CreateOAuthClientInput {
+  name: string;
+  description?: string;
+  logoUrl?: string;
+  homepageUrl?: string;
+  redirectUris: string[];
+  scopes?: string[];
+  clientType?: 'CONFIDENTIAL' | 'PUBLIC';
+  publisherId?: string;
+}
+
+export interface CreateOAuthClientResult {
+  clientId: string;
+  clientSecret?: string;
+}
+
+export interface SubscriberImportDeclarations {
+  noPurchased: boolean;
+  noScraped: boolean;
+  noUnsubscribed: boolean;
+  suppressionListIdentified: boolean;
+  consentPurpose: string;
+}
+
+export interface SubscriberImportInput {
+  source: string;
+  sourceDetail?: string;
+  collectionPeriod?: string;
+  optInMethod?: string;
+  lastSendAt?: string | null;
+  declarations: SubscriberImportDeclarations;
+  proofRefs?: string[];
+  content: string;
+}
+
+export interface SubscriberImportStats {
+  received: number;
+  valid: number;
+  invalid: number;
+  duplicates: number;
+  suppressed: number;
+  alreadySubscribed: number;
+  pendingConfirmation: number;
+  excluded: number;
+  truncated: boolean;
+}
+
+export interface SubscriberImportBatch {
+  id: string;
+  publisherId: string;
+  status: string;
+  source: string;
+  sourceDetail?: string;
+  fileVersion: number;
+  fileFingerprint?: string;
+  rowCount: number;
+  stats: SubscriberImportStats;
+  decision?: string;
+  publicReason?: string;
+  submittedAt?: string;
+  reviewDueAt?: string;
+  suspendedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SubscriberImportRow {
+  email: string;
+  status: string;
+  reason?: string;
+}
+
+export interface SubscriberImportDecision {
+  id: string;
+  decision: string;
+  actorKind: string;
+  internalReason?: string;
+  publicReason?: string;
+  limits?: Record<string, unknown>;
+  fileVersion: number;
+  expiresAt?: string;
+  createdAt: string;
+}
+
+export interface SubscriberImportEvent {
+  type: string;
+  actorKind: string;
+  detail?: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface SubscriberImportSignals {
+  previousBatches: number;
+  previousRejected: number;
+  previousSuspended: number;
+  sameFileFingerprint: boolean;
+  crossBatchDuplicates: number;
+  publisherName: string;
+  publisherType: string;
+  requesterUsername: string;
+  requesterEmail: string;
+  requesterPhoneVerified: boolean;
+}
+
+export interface SubscriberImportReconfirmWave {
+  id: string;
+  batchId: string;
+  status: string;
+  waveSize: number;
+  sentCount: number;
+  confirmedCount: number;
+  expiredCount: number;
+  skippedCount: number;
+  expiresAt?: string;
+  completedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SubscriberImportSendWave {
+  id: string;
+  batchId: string;
+  status: string;
+  budgetCap: number;
+  budgetConsumed: number;
+  sentCount: number;
+  skippedCount: number;
+  failedCount: number;
+  hardBounceCount: number;
+  complaintCount: number;
+  unsubscribeCount: number;
+  completedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SubscriberImportReview {
+  batch: SubscriberImportBatch;
+  declarations: Record<string, unknown>;
+  proofRefs: string[];
+  sourceDetail?: string;
+  optInMethod?: string;
+  stats: SubscriberImportStats;
+  rows: SubscriberImportRow[];
+  rowCounts: Record<string, number>;
+  decisions: SubscriberImportDecision[];
+  events: SubscriberImportEvent[];
+  signals: SubscriberImportSignals;
+  reconfirmWaves: SubscriberImportReconfirmWave[];
+  sendWaves: SubscriberImportSendWave[];
+}
+
+export interface StudioEbookNote {
+  id: string;
+  chapterIndex: number;
+  chapterTitle: string;
+  excerpt: string;
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StudioEbookNoteRef extends StudioEbookNote {
+  ebookId: string;
+  ebookTitle: string;
+  ebookAuthor: string;
+}
+
+export interface AddEbookNoteInput {
+  chapter: number;
+  chapterTitle: string;
+  excerpt: string;
+  note: string;
+}
+
+export interface OnboardingSubtopic {
+  id: string;
+  name: string;
+  slug: string;
+  tags?: string[];
+}
+
+export interface OnboardingCategory {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string;
+  subtopics: OnboardingSubtopic[];
+}
+
+export interface OnboardingCreator {
+  id: string;
+  name: string | null;
+  slug: string | null;
+  subdomain: string | null;
+  logoUrl: string | null;
+  heroText: string | null;
+  isCertified: boolean;
+}
+
+export interface OnboardingData {
+  categories: OnboardingCategory[];
+  suggestedCreators: OnboardingCreator[];
+}
+
+export interface OnboardingCompleteInput {
+  interests?: string[];
+  subtopics?: string[];
+  onboardingText?: string;
+  mutedWords?: string[];
+  creatorsToFollow?: string[];
+  gender?: string;
+  ageRange?: string;
+  pronouns?: string;
+  readingLanguages?: string[];
+}

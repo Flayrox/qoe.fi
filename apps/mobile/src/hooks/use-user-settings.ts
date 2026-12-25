@@ -12,6 +12,7 @@
 // =====================================================================
 
 import { useQuery } from '@tanstack/react-query';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { apiClient } from '@/lib/api';
 
@@ -30,10 +31,14 @@ export function useUserSettings(options: { enabled?: boolean } = {}) {
   });
 }
 
-/** Préférence « Réduire les animations » (défaut : false). */
+/**
+ * Préférence « Réduire les animations » unifiée : combine le réglage système
+ * OS (`useReducedMotion()` de Reanimated) ET la préférence serveur du compte.
+ */
 export function useReduceMotion(): boolean {
+  const osReduceMotion = useReducedMotion();
   const { data } = useUserSettings();
-  return data?.reduceMotion ?? false;
+  return osReduceMotion || Boolean(data?.reduceMotion);
 }
 
 /** Préférence « Contraste renforcé » (défaut : false). */

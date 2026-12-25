@@ -10,10 +10,33 @@
 // =====================================================================
 
 import type {
+  AddEbookNoteInput,
+  AnalyticsAudienceSummary,
+  AnalyticsFinancialMetrics,
+  AnalyticsPeriod,
+  AnalyticsProvenanceBreakdown,
+  AnalyticsTopContentItem,
   AnnotationComment,
+  ArticleReadingStats,
+  CollaborationLinkPreview,
+  CollaborationListResponse,
+  CompileBookInput,
+  CompiledBookResult,
   Conversation,
+  CreateOAuthClientInput,
+  CreateOAuthClientResult,
+  CreateWebhookInput,
+  CreatorReadingStats,
   DirectMessage,
+  JoinCollaborationResult,
   MessagePage,
+  OnboardingCompleteInput,
+  OnboardingData,
+  OpenSupportTicketInput,
+  PersonalApiKey,
+  ReaderBillingData,
+  ReaderSubscription,
+  ReaderSubscriptionStatus,
   AccountSessionData,
   ArticleCommentItem,
   ArticleData,
@@ -55,6 +78,8 @@ import type {
   StudioCreatorEarnings,
   StudioDashboardData,
   StudioEbookDetail,
+  StudioEbookNote,
+  StudioEbookNoteRef,
   StudioEbookSummary,
   StudioMediaAsset,
   StudioMediaApiKey,
@@ -65,6 +90,7 @@ import type {
   StudioMediaJoinResult,
   StudioMediaLinkPreview,
   StudioMediaSettingsInput,
+  StudioOAuthClient,
   StudioPendingMediaInvite,
   StudioMediaWorkspace,
   StudioNewsletterIssue,
@@ -72,12 +98,24 @@ import type {
   StudioPublisherSettings,
   StudioSearchCategory,
   StudioSubscriber,
+  StudioWebhook,
+  StudioWebhookDelivery,
+  SubscriberImportBatch,
+  SubscriberImportInput,
+  SubscriberImportReview,
+  SupportArticle,
+  SupportTicket,
   SimilarArticlesResult,
   SocialControlUser,
   Thought,
   ThreadData,
+  TranslateTextInput,
+  TranslateTextResult,
+  UpdateReaderSubscriptionInput,
+  UpdateReaderSubscriptionResult,
   UserSettingsData,
   UserSettingsPatch,
+  WebhookTestResult,
 } from './types';
 import type { SearchThoughtHit, SearchUserHit } from './actions/search';
 import type { DiscoverShelf } from './actions/discover';
@@ -326,13 +364,15 @@ export class QoeApiClient {
 
   /**
    * GET /v1/feed/articles — articles publiés récents (feed mobile, écran
-   * principal). Paginé par offset. ⚠️ Renvoie des `FeedArticle` (miroir
-   * ArticleCard web), PAS des FeedSlice.
+   * principal). Paginé par offset. Passer `following: true` pour ne recevoir
+   * que les articles des publications et auteurs suivis par le viewer connecté.
+   * ⚠️ Renvoie des `FeedArticle` (miroir ArticleCard web), PAS des FeedSlice.
    */
-  public async getFeedArticles(params?: { cursor?: string; limit?: number }) {
+  public async getFeedArticles(params?: { cursor?: string; limit?: number; following?: boolean }) {
     const query = new URLSearchParams();
     if (params?.cursor) query.set('cursor', params.cursor);
     if (params?.limit) query.set('limit', params.limit.toString());
+    if (params?.following) query.set('following', '1');
     const queryString = query.toString() ? `?${query.toString()}` : '';
     return this.request<ArticleFeedResult>(`/v1/feed/articles${queryString}`);
   }
@@ -904,6 +944,20 @@ export class QoeApiClient {
     const queryString = query.toString() ? `?${query.toString()}` : '';
     return this.request<FeedResult>(
       `/v1/users/${encodeURIComponent(username)}/posts${queryString}`
+    );
+  }
+
+  /**
+   * GET /v1/users/{username}/replies — réponses publiques d'un utilisateur
+   * (onglet « Réponses » du profil), paginées par curseur opaque.
+   */
+  public async getUserReplies(username: string, params?: { cursor?: string; limit?: number }) {
+    const query = new URLSearchParams();
+    if (params?.cursor) query.set('cursor', params.cursor);
+    if (params?.limit) query.set('limit', params.limit.toString());
+    const queryString = query.toString() ? `?${query.toString()}` : '';
+    return this.request<FeedResult>(
+      `/v1/users/${encodeURIComponent(username)}/replies${queryString}`
     );
   }
 
@@ -1972,6 +2026,453 @@ export class QoeApiClient {
         error: err instanceof Error ? err.message : 'Upload impossible',
       };
     }
+  }
+
+  // ─── Analytics créateur détaillés ─────────────────────────────
+  /** GET /v1/analytics/creator — statistiques agrégées de lecture créateur. */
+  public async getCreatorAnalytics(
+    publisherId: string,
+    params?: { period?: AnalyticsPeriod; startAt?: number }
+  ) {
+    const query = new URLSearchParams({ publisherId });
+    if (params?.period) query.set('period', params.period);
+    if (params?.startAt !== undefined) query.set('startAt', params.startAt.toString());
+    return this.request<CreatorReadingStats>(`/v1/analytics/creator?${query.toString()}`);
+  }
+
+  /** GET /v1/analytics/reading-sessions — statistiques détaillées d'un article. */
+  public async getArticleReadingSessions(
+    articleId: string,
+    params?: { period?: AnalyticsPeriod; startAt?: number }
+  ) {
+    const query = new URLSearchParams({ articleId });
+    if (params?.period) query.set('period', params.period);
+    if (params?.startAt !== undefined) query.set('startAt', params.startAt.toString());
+    return this.request<ArticleReadingStats>(`/v1/analytics/reading-sessions?${query.toString()}`);
+  }
+
+  /** GET /v1/analytics/top-content — contenus les plus performants d'une publication. */
+  public async getAnalyticsTopContent(publisherId: string, params?: { limit?: number }) {
+    const query = new URLSearchParams({ publisherId });
+    if (params?.limit !== undefined) query.set('limit', params.limit.toString());
+    return this.request<AnalyticsTopContentItem[]>(`/v1/analytics/top-content?${query.toString()}`);
+  }
+
+  /** GET /v1/analytics/audience — synthèse d'audience (total, actifs, premium). */
+  public async getAnalyticsAudience(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<AnalyticsAudienceSummary>(`/v1/analytics/audience?${query.toString()}`);
+  }
+
+  /** GET /v1/analytics/provenance — répartition des sources, domaines et référents. */
+  public async getAnalyticsProvenance(
+    publisherId: string,
+    params?: { period?: AnalyticsPeriod; startAt?: number }
+  ) {
+    const query = new URLSearchParams({ publisherId });
+    if (params?.period) query.set('period', params.period);
+    if (params?.startAt !== undefined) query.set('startAt', params.startAt.toString());
+    return this.request<AnalyticsProvenanceBreakdown>(
+      `/v1/analytics/provenance?${query.toString()}`
+    );
+  }
+
+  /** GET /v1/analytics/financial — MRR, ARR, volume brut et taux de conversion. */
+  public async getAnalyticsFinancial(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<AnalyticsFinancialMetrics>(`/v1/analytics/financial?${query.toString()}`);
+  }
+
+  // ─── Billing & abonnements lecteur ────────────────────────────
+  /** GET /v1/me/billing — portefeuille, transactions et abonnements premium actifs. */
+  public async getMyBilling() {
+    return this.request<ReaderBillingData>('/v1/me/billing');
+  }
+
+  /** POST /v1/me/wallet/unlock — débloque un article via le portefeuille lecteur. */
+  public async unlockArticleWithWallet(creatorId: string) {
+    return this.request<{ success: boolean }>('/v1/me/wallet/unlock', {
+      method: 'POST',
+      body: JSON.stringify({ creatorId }),
+    });
+  }
+
+  /** GET /v1/me/subscriptions — abonnements newsletters du lecteur connecté. */
+  public async getMySubscriptions() {
+    return this.request<{ subscriptions: ReaderSubscription[] }>('/v1/me/subscriptions');
+  }
+
+  /** GET /v1/me/subscriptions/status — état d'abonnement pour une publication. */
+  public async getMySubscriptionStatus(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<ReaderSubscriptionStatus>(
+      `/v1/me/subscriptions/status?${query.toString()}`
+    );
+  }
+
+  /** POST /v1/me/subscriptions — abonne le compte connecté à une publication. */
+  public async subscribeMyAccount(email: string, publisherId: string) {
+    return this.request<{ success: boolean; active: boolean }>('/v1/me/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify({ email, publisherId }),
+    });
+  }
+
+  /** PATCH /v1/me/subscriptions/{id} — met à jour receiveArticles / isActive. */
+  public async updateMySubscription(subscriptionId: string, input: UpdateReaderSubscriptionInput) {
+    return this.request<UpdateReaderSubscriptionResult>(
+      `/v1/me/subscriptions/${encodeURIComponent(subscriptionId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          ...(input.receiveArticles !== undefined
+            ? { receiveArticles: input.receiveArticles }
+            : {}),
+          ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+        }),
+      }
+    );
+  }
+
+  /** DELETE /v1/me/subscriptions/{id} — désabonne le lecteur de la newsletter. */
+  public async deleteMySubscription(subscriptionId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/me/subscriptions/${encodeURIComponent(subscriptionId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  // ─── Support ──────────────────────────────────────────────────
+  /** GET /v1/support/tickets — mes dossiers de support paginés. */
+  public async getSupportTickets(params?: { limit?: number; offset?: number }) {
+    const query = new URLSearchParams();
+    if (params?.limit !== undefined) query.set('limit', params.limit.toString());
+    if (params?.offset !== undefined) query.set('offset', params.offset.toString());
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ items: SupportTicket[]; total: number }>(`/v1/support/tickets${qs}`);
+  }
+
+  /** POST /v1/support/tickets — ouvre un nouveau dossier de support. */
+  public async openSupportTicket(input: OpenSupportTicketInput) {
+    return this.request<SupportTicket>('/v1/support/tickets', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** GET /v1/support/tickets/{id} — détail d'un dossier avec ses messages. */
+  public async getSupportTicket(ticketId: string) {
+    return this.request<SupportTicket>(`/v1/support/tickets/${encodeURIComponent(ticketId)}`);
+  }
+
+  /** POST /v1/support/tickets/{id}/messages — ajoute un message à son dossier. */
+  public async addSupportTicketMessage(ticketId: string, body: string) {
+    return this.request<SupportTicket>(
+      `/v1/support/tickets/${encodeURIComponent(ticketId)}/messages`,
+      { method: 'POST', body: JSON.stringify({ body }) }
+    );
+  }
+
+  /** GET /v1/support/articles — articles publiés du centre d'aide. */
+  public async getSupportArticles() {
+    return this.request<{ items: SupportArticle[] }>('/v1/support/articles');
+  }
+
+  // ─── Collaborations ───────────────────────────────────────────
+  /** GET /v1/collaborations/ — demandes de collaboration reçues et envoyées. */
+  public async getCollaborations() {
+    return this.request<CollaborationListResponse>('/v1/collaborations/');
+  }
+
+  /** POST /v1/collaborations/{requestId}/respond — accepter ou refuser une demande. */
+  public async respondCollaboration(
+    requestId: string,
+    input: { accept: boolean; showOnPublicProfile?: boolean }
+  ) {
+    return this.request<{ success: boolean }>(
+      `/v1/collaborations/${encodeURIComponent(requestId)}/respond`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          accept: input.accept,
+          showOnPublicProfile: Boolean(input.showOnPublicProfile),
+        }),
+      }
+    );
+  }
+
+  /** GET /v1/collaborations/links/{token} — aperçu d'un lien d'invitation d'article. */
+  public async getCollaborationLinkPreview(token: string) {
+    return this.request<CollaborationLinkPreview>(
+      `/v1/collaborations/links/${encodeURIComponent(token)}`
+    );
+  }
+
+  /** POST /v1/collaborations/links/{token}/join — rejoindre un article via un lien. */
+  public async joinCollaborationLink(token: string) {
+    return this.request<JoinCollaborationResult>(
+      `/v1/collaborations/links/${encodeURIComponent(token)}/join`,
+      { method: 'POST', body: '{}' }
+    );
+  }
+
+  // ─── Outils Studio Vague 5 & Onboarding ───────────────────────
+  /** GET /v1/articles/health — diagnostic éditorial et SEO des articles. */
+  public async getArticlesHealth(publisherId: string, workspaceType?: 'PERSONAL' | 'MEDIA') {
+    const query = new URLSearchParams({ publisherId });
+    if (workspaceType) query.set('workspaceType', workspaceType);
+    return this.request<StudioArticle[]>(`/v1/articles/health?${query.toString()}`);
+  }
+
+  /**
+   * POST /v1/creator/books/compile — compile jusqu'à 80 articles en un fichier
+   * EPUB (`application/epub+zip`).
+   */
+  public async compileBook(input: CompileBookInput): Promise<ApiResult<CompiledBookResult>> {
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'application/epub+zip, application/json',
+      };
+      if (this.getAuthToken) {
+        const token = await this.getAuthToken();
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+      }
+      const response = await fetch(`${this.baseUrl}/v1/creator/books/compile`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(input),
+        signal: AbortSignal.timeout(Math.max(this.timeoutMs, 60_000)),
+      });
+      if (!response.ok) {
+        const json = await response.json().catch(() => ({}));
+        const code = typeof json.code === 'string' && json.code.length > 0 ? json.code : undefined;
+        const retryAfterSeconds = parseRetryAfterSeconds(response.headers);
+        const requestId = parseRequestId(response.headers);
+        return {
+          ok: false,
+          error: json.error || json.message || `HTTP ${response.status}: ${response.statusText}`,
+          status: response.status,
+          ...(code ? { code } : {}),
+          ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
+          ...(requestId ? { requestId } : {}),
+        };
+      }
+      const disposition =
+        response.headers?.get?.('Content-Disposition') ??
+        response.headers?.get?.('content-disposition') ??
+        '';
+      const match = /filename="?([^";]+)"?/i.exec(disposition);
+      const filename = match?.[1]?.trim() || 'livre.epub';
+      const contentType =
+        response.headers?.get?.('Content-Type') ??
+        response.headers?.get?.('content-type') ??
+        'application/epub+zip';
+      const data = await response.arrayBuffer();
+      return { ok: true, data: { data, contentType, filename } };
+    } catch (err: unknown) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Compilation impossible',
+      };
+    }
+  }
+
+  /** POST /v1/ai/translate — traduit un texte créateur (12 000 caractères max). */
+  public async translateText(input: TranslateTextInput) {
+    return this.request<TranslateTextResult>('/v1/ai/translate', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** GET /v1/settings/api-keys — liste les clés API personnelles du compte. */
+  public async listApiKeys() {
+    return this.request<{ keys: PersonalApiKey[] }>('/v1/settings/api-keys');
+  }
+
+  /** POST /v1/settings/api-keys — génère une clé API personnelle. */
+  public async createApiKey(input: { name: string; scopes?: string[] }) {
+    return this.request<{ apiKey: string }>('/v1/settings/api-keys', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** POST /v1/settings/api-keys/{id}/rotate — régénère le secret d'une clé API. */
+  public async rotateApiKey(keyId: string) {
+    return this.request<{ apiKey: string }>(
+      `/v1/settings/api-keys/${encodeURIComponent(keyId)}/rotate`,
+      { method: 'POST', body: '{}' }
+    );
+  }
+
+  /** DELETE /v1/settings/api-keys/{id} — révoque une clé API personnelle. */
+  public async revokeApiKey(keyId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/settings/api-keys/${encodeURIComponent(keyId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  /** GET /v1/webhooks?publisherId= — liste les webhooks d'une publication. */
+  public async listWebhooks(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<StudioWebhook[]>(`/v1/webhooks?${query.toString()}`);
+  }
+
+  /** POST /v1/webhooks — crée un webhook (secret retourné une seule fois). */
+  public async createWebhook(input: CreateWebhookInput) {
+    return this.request<{ webhook: StudioWebhook; secret: string }>('/v1/webhooks', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** DELETE /v1/webhooks/{id}?publisherId= — supprime un webhook. */
+  public async deleteWebhook(webhookId: string, publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<{ success: boolean }>(
+      `/v1/webhooks/${encodeURIComponent(webhookId)}?${query.toString()}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  /** POST /v1/webhooks/{id}/toggle?publisherId= — active/désactive un webhook. */
+  public async toggleWebhook(webhookId: string, publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<{ success: boolean; active: boolean }>(
+      `/v1/webhooks/${encodeURIComponent(webhookId)}/toggle?${query.toString()}`,
+      { method: 'POST', body: '{}' }
+    );
+  }
+
+  /** POST /v1/webhooks/{id}/test?publisherId= — envoie un événement de test. */
+  public async testWebhook(webhookId: string, publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<WebhookTestResult>(
+      `/v1/webhooks/${encodeURIComponent(webhookId)}/test?${query.toString()}`,
+      { method: 'POST', body: '{}' }
+    );
+  }
+
+  /** GET /v1/webhooks/{id}/deliveries?publisherId= — logs de livraison détaillés. */
+  public async listWebhookDeliveries(
+    webhookId: string,
+    publisherId: string,
+    params?: { limit?: number }
+  ) {
+    const query = new URLSearchParams({ publisherId });
+    if (params?.limit !== undefined) query.set('limit', params.limit.toString());
+    return this.request<StudioWebhookDelivery[]>(
+      `/v1/webhooks/${encodeURIComponent(webhookId)}/deliveries?${query.toString()}`
+    );
+  }
+
+  /** GET /v1/oauth/clients — applications OAuth du compte (ou d'un média). */
+  public async listOAuthClients(publisherId?: string) {
+    const qs = publisherId ? `?publisherId=${encodeURIComponent(publisherId)}` : '';
+    return this.request<{ clients: StudioOAuthClient[] }>(`/v1/oauth/clients${qs}`);
+  }
+
+  /** POST /v1/oauth/clients — crée une application OAuth. */
+  public async createOAuthClient(input: CreateOAuthClientInput) {
+    return this.request<CreateOAuthClientResult>('/v1/oauth/clients', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** POST /v1/oauth/clients/{id}/rotate-secret — régénère le secret client OAuth. */
+  public async rotateOAuthClientSecret(clientId: string) {
+    return this.request<{ clientSecret: string }>(
+      `/v1/oauth/clients/${encodeURIComponent(clientId)}/rotate-secret`,
+      { method: 'POST', body: '{}' }
+    );
+  }
+
+  /** DELETE /v1/oauth/clients/{id} — révoque une application OAuth. */
+  public async revokeOAuthClient(clientId: string) {
+    return this.request<{ success: boolean }>(`/v1/oauth/clients/${encodeURIComponent(clientId)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  /** POST /v1/import/publishers/{publisherId}/subscribers — soumet un CSV en quarantaine. */
+  public async submitSubscriberImport(publisherId: string, input: SubscriberImportInput) {
+    return this.request<SubscriberImportBatch>(
+      `/v1/import/publishers/${encodeURIComponent(publisherId)}/subscribers`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ ...input, publisherId }),
+      }
+    );
+  }
+
+  /** GET /v1/import/subscribers — liste mes lots d'import d'abonnés. */
+  public async listSubscriberImports() {
+    return this.request<{ batches: SubscriberImportBatch[] }>('/v1/import/subscribers');
+  }
+
+  /** GET /v1/import/subscribers/{id} — détail d'un lot d'import d'abonnés. */
+  public async getSubscriberImport(batchId: string) {
+    return this.request<SubscriberImportReview>(
+      `/v1/import/subscribers/${encodeURIComponent(batchId)}`
+    );
+  }
+
+  /** GET /v1/me/ebook-notes — toutes mes notes d'ebooks, filtrables par `q`. */
+  public async listAllEbookNotes(params?: { q?: string }) {
+    const query = new URLSearchParams();
+    if (params?.q && params.q.trim()) query.set('q', params.q.trim());
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ items: StudioEbookNoteRef[]; total: number; truncated: boolean }>(
+      `/v1/me/ebook-notes${qs}`
+    );
+  }
+
+  /** GET /v1/me/ebooks/{id}/notes — mes notes sur un livre précis. */
+  public async listEbookNotes(ebookId: string) {
+    return this.request<{ items: StudioEbookNote[] }>(
+      `/v1/me/ebooks/${encodeURIComponent(ebookId)}/notes`
+    );
+  }
+
+  /** POST /v1/me/ebooks/{id}/notes — ajoute une note de lecture à un livre. */
+  public async addEbookNote(ebookId: string, input: AddEbookNoteInput) {
+    return this.request<StudioEbookNote>(`/v1/me/ebooks/${encodeURIComponent(ebookId)}/notes`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** PATCH /v1/me/ebooks/{id}/notes/{noteId} — met à jour le texte d'une note. */
+  public async updateEbookNote(ebookId: string, noteId: string, note: string) {
+    return this.request<StudioEbookNote>(
+      `/v1/me/ebooks/${encodeURIComponent(ebookId)}/notes/${encodeURIComponent(noteId)}`,
+      { method: 'PATCH', body: JSON.stringify({ note }) }
+    );
+  }
+
+  /** DELETE /v1/me/ebooks/{id}/notes/{noteId} — supprime une note de livre. */
+  public async deleteEbookNote(ebookId: string, noteId: string) {
+    return this.request<{ deleted: boolean }>(
+      `/v1/me/ebooks/${encodeURIComponent(ebookId)}/notes/${encodeURIComponent(noteId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  /** GET /v1/home/onboarding — catégories et créateurs suggérés pour l'onboarding. */
+  public async getOnboardingData() {
+    return this.request<OnboardingData>('/v1/home/onboarding');
+  }
+
+  /** POST /v1/me/onboarding-complete — finalise l'onboarding du lecteur. */
+  public async completeOnboarding(input: OnboardingCompleteInput) {
+    return this.request<{ success: boolean }>('/v1/me/onboarding-complete', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
   }
 }
 

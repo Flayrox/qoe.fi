@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/qoefi/api/internal/eligibility"
@@ -247,8 +248,23 @@ func (h *Handler) trending(w http.ResponseWriter, r *http.Request) {
 }
 
 // articles — articles publiés récents du feed mobile (GET /v1/feed/articles).
+// `?following=1` ou `?following=true` restreint la liste aux publications et
+// auteurs suivis par le viewer authentifié (vide si anonyme ou sans suivi).
 func (h *Handler) articles(w http.ResponseWriter, r *http.Request) {
 	limit, offset := parseLimitCursor(r)
+
+	followingParam := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("following")))
+	if followingParam == "1" || followingParam == "true" {
+		userID, _ := middleware.UserID(r.Context())
+		items, err := h.svc.FollowingArticles(r.Context(), userID, limit, offset)
+		if err != nil {
+			log.Printf("[feed] articles(following): %v", err)
+			response.Internal(w)
+			return
+		}
+		response.OK(w, items)
+		return
+	}
 
 	items, err := h.svc.RecentArticles(r.Context(), limit, offset)
 	if err != nil {

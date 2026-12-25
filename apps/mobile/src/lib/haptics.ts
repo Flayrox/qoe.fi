@@ -1,38 +1,105 @@
 // =====================================================================
-// 📳 haptics.ts — Retour haptique cross-platform (port de #/lib/haptics)
+// 📳 haptics.ts — Retour haptique cross-platform (iOS + Android hardware)
 // =====================================================================
-// expo-haptics (déjà une dépendance du projet) sur iOS : impacts légers /
-// moyens / forts + notification de succès. Android : `Vibration` de RN
-// (pas d'API fine sans lib native). No-op silencieux si indisponible.
+// Source unique pour 100 % des retours tactiles de l'application mobile.
+// - iOS     : UISelectionFeedbackGenerator / UIImpactFeedbackGenerator /
+//             UINotificationFeedbackGenerator via `expo-haptics`.
+// - Android : moteurs haptiques matériels via
+//             `Haptics.performAndroidHapticsAsync(AndroidHaptics.*)`
+//             (zéro `Vibration.vibrate`, aucune permission VIBRATE requise).
+// - Web     : no-op silencieux.
 // =====================================================================
 
 import * as Haptics from 'expo-haptics';
-import { Platform, Vibration } from 'react-native';
+import { Platform } from 'react-native';
 
-export type HapticKind = 'Light' | 'Medium' | 'Heavy' | 'Success';
+export type HapticKind =
+  | 'Selection'
+  | 'Light'
+  | 'Medium'
+  | 'Rigid'
+  | 'Heavy'
+  | 'Success'
+  | 'Warning'
+  | 'Error'
+  | 'ToggleOn'
+  | 'ToggleOff';
 
-/** Joue un haptic si disponible. No-op silencieux sinon. */
+export const HAPTIC_KINDS: readonly HapticKind[] = [
+  'Selection',
+  'Light',
+  'Medium',
+  'Rigid',
+  'Heavy',
+  'Success',
+  'Warning',
+  'Error',
+  'ToggleOn',
+  'ToggleOff',
+] as const;
+
+const ANDROID_HAPTICS_MAP: Record<HapticKind, Haptics.AndroidHaptics> = {
+  Selection: Haptics.AndroidHaptics.Segment_Tick,
+  Light: Haptics.AndroidHaptics.Virtual_Key,
+  Medium: Haptics.AndroidHaptics.Context_Click,
+  Rigid: Haptics.AndroidHaptics.Long_Press,
+  Heavy: Haptics.AndroidHaptics.Long_Press,
+  Success: Haptics.AndroidHaptics.Confirm,
+  Warning: Haptics.AndroidHaptics.Reject,
+  Error: Haptics.AndroidHaptics.Reject,
+  ToggleOn: Haptics.AndroidHaptics.Toggle_On,
+  ToggleOff: Haptics.AndroidHaptics.Toggle_Off,
+};
+
+function swallow(promise: Promise<void> | undefined): void {
+  if (promise && typeof promise.catch === 'function') {
+    void promise.catch(() => {
+      // Simulateur ou appareil sans moteur haptique : no-op silencieux.
+    });
+  }
+}
+
+/** Joue un retour haptique matériel si disponible. No-op silencieux sinon. */
 export function playHaptic(kind: HapticKind = 'Light'): void {
   if (Platform.OS === 'ios') {
     switch (kind) {
+      case 'Selection':
+        swallow(Haptics.selectionAsync());
+        break;
       case 'Light':
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        swallow(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
         break;
       case 'Medium':
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        swallow(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
+        break;
+      case 'Rigid':
+        swallow(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid));
         break;
       case 'Heavy':
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+        swallow(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy));
         break;
       case 'Success':
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        swallow(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+        break;
+      case 'Warning':
+        swallow(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
+        break;
+      case 'Error':
+        swallow(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
+        break;
+      case 'ToggleOn':
+        swallow(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
+        break;
+      case 'ToggleOff':
+        swallow(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft));
         break;
     }
     return;
   }
+
   if (Platform.OS === 'android') {
-    const ms = kind === 'Light' ? 12 : kind === 'Medium' ? 20 : 30;
-    Vibration.vibrate(ms);
+    const effect = ANDROID_HAPTICS_MAP[kind] ?? Haptics.AndroidHaptics.Virtual_Key;
+    swallow(Haptics.performAndroidHapticsAsync(effect));
   }
-  // Web : rien (pas d'API vibrate fiable hors natif).
+  // Web et autres plateformes : no-op silencieux.
 }

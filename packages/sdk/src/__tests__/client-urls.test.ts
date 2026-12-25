@@ -558,4 +558,221 @@ describe('QoeApiClient — contrat d’URL des méthodes', () => {
       'POST'
     );
   });
+
+  it('parité mobile : following articles, user replies, analytics, billing, support, collaborations, outils Studio V5', async () => {
+    await expectCall(
+      () => client.getFeedArticles({ cursor: '10', limit: 15, following: true }),
+      '/v1/feed/articles?cursor=10&limit=15&following=1'
+    );
+    await expectCall(
+      () => client.getUserReplies('alice', { cursor: 'cur1', limit: 20 }),
+      '/v1/users/alice/replies?cursor=cur1&limit=20'
+    );
+
+    // Analytics créateur détaillés
+    await expectCall(
+      () => client.getCreatorAnalytics('p1', { period: '30d' }),
+      '/v1/analytics/creator?publisherId=p1&period=30d'
+    );
+    await expectCall(
+      () => client.getArticleReadingSessions('a1', { period: '7d' }),
+      '/v1/analytics/reading-sessions?articleId=a1&period=7d'
+    );
+    await expectCall(
+      () => client.getAnalyticsTopContent('p1', { limit: 10 }),
+      '/v1/analytics/top-content?publisherId=p1&limit=10'
+    );
+    await expectCall(
+      () => client.getAnalyticsAudience('p1'),
+      '/v1/analytics/audience?publisherId=p1'
+    );
+    await expectCall(
+      () => client.getAnalyticsProvenance('p1', { period: '90d' }),
+      '/v1/analytics/provenance?publisherId=p1&period=90d'
+    );
+    await expectCall(
+      () => client.getAnalyticsFinancial('p1'),
+      '/v1/analytics/financial?publisherId=p1'
+    );
+
+    // Billing & abonnements lecteur
+    await expectCall(() => client.getMyBilling(), '/v1/me/billing');
+    await expectCall(() => client.unlockArticleWithWallet('pub1'), '/v1/me/wallet/unlock', 'POST');
+    await expectCall(() => client.getMySubscriptions(), '/v1/me/subscriptions');
+    await expectCall(
+      () => client.getMySubscriptionStatus('pub1'),
+      '/v1/me/subscriptions/status?publisherId=pub1'
+    );
+    await expectCall(
+      () => client.subscribeMyAccount('lecteur@qoe.fi', 'pub1'),
+      '/v1/me/subscriptions',
+      'POST'
+    );
+    await expectCall(
+      () => client.updateMySubscription('sub1', { receiveArticles: false }),
+      '/v1/me/subscriptions/sub1',
+      'PATCH'
+    );
+    await expectCall(
+      () => client.deleteMySubscription('sub1'),
+      '/v1/me/subscriptions/sub1',
+      'DELETE'
+    );
+
+    // Support
+    await expectCall(
+      () => client.getSupportTickets({ limit: 20, offset: 0 }),
+      '/v1/support/tickets?limit=20&offset=0'
+    );
+    await expectCall(
+      () =>
+        client.openSupportTicket({
+          kind: 'other',
+          subject: 'Besoin aide',
+          message: 'Bonjour support',
+        }),
+      '/v1/support/tickets',
+      'POST'
+    );
+    await expectCall(() => client.getSupportTicket('tk1'), '/v1/support/tickets/tk1');
+    await expectCall(
+      () => client.addSupportTicketMessage('tk1', 'Complément'),
+      '/v1/support/tickets/tk1/messages',
+      'POST'
+    );
+    await expectCall(() => client.getSupportArticles(), '/v1/support/articles');
+
+    // Collaborations
+    await expectCall(() => client.getCollaborations(), '/v1/collaborations/');
+    await expectCall(
+      () => client.respondCollaboration('req1', { accept: true, showOnPublicProfile: true }),
+      '/v1/collaborations/req1/respond',
+      'POST'
+    );
+    await expectCall(
+      () => client.getCollaborationLinkPreview('tok123'),
+      '/v1/collaborations/links/tok123'
+    );
+    await expectCall(
+      () => client.joinCollaborationLink('tok123'),
+      '/v1/collaborations/links/tok123/join',
+      'POST'
+    );
+
+    // Outils Studio Vague 5 & Onboarding
+    await expectCall(
+      () => client.getArticlesHealth('p1', 'PERSONAL'),
+      '/v1/articles/health?publisherId=p1&workspaceType=PERSONAL'
+    );
+    await expectCall(
+      () => client.translateText({ text: 'Bonjour le monde', target: 'en' }),
+      '/v1/ai/translate',
+      'POST'
+    );
+    await expectCall(() => client.listApiKeys(), '/v1/settings/api-keys');
+    await expectCall(
+      () => client.createApiKey({ name: 'CLI', scopes: ['READ'] }),
+      '/v1/settings/api-keys',
+      'POST'
+    );
+    await expectCall(() => client.rotateApiKey('k1'), '/v1/settings/api-keys/k1/rotate', 'POST');
+    await expectCall(() => client.revokeApiKey('k1'), '/v1/settings/api-keys/k1', 'DELETE');
+    await expectCall(() => client.listWebhooks('p1'), '/v1/webhooks?publisherId=p1');
+    await expectCall(
+      () =>
+        client.createWebhook({
+          publisherId: 'p1',
+          name: 'Deploy',
+          url: 'https://example.com/hook',
+          events: ['article.published'],
+        }),
+      '/v1/webhooks',
+      'POST'
+    );
+    await expectCall(
+      () => client.deleteWebhook('wh1', 'p1'),
+      '/v1/webhooks/wh1?publisherId=p1',
+      'DELETE'
+    );
+    await expectCall(
+      () => client.toggleWebhook('wh1', 'p1'),
+      '/v1/webhooks/wh1/toggle?publisherId=p1',
+      'POST'
+    );
+    await expectCall(
+      () => client.testWebhook('wh1', 'p1'),
+      '/v1/webhooks/wh1/test?publisherId=p1',
+      'POST'
+    );
+    await expectCall(
+      () => client.listWebhookDeliveries('wh1', 'p1', { limit: 25 }),
+      '/v1/webhooks/wh1/deliveries?publisherId=p1&limit=25'
+    );
+    await expectCall(() => client.listOAuthClients('p1'), '/v1/oauth/clients?publisherId=p1');
+    await expectCall(
+      () =>
+        client.createOAuthClient({
+          name: 'Mon App',
+          redirectUris: ['https://app.example.com/cb'],
+        }),
+      '/v1/oauth/clients',
+      'POST'
+    );
+    await expectCall(
+      () => client.rotateOAuthClientSecret('c1'),
+      '/v1/oauth/clients/c1/rotate-secret',
+      'POST'
+    );
+    await expectCall(() => client.revokeOAuthClient('c1'), '/v1/oauth/clients/c1', 'DELETE');
+    await expectCall(
+      () =>
+        client.submitSubscriberImport('p1', {
+          source: 'substack',
+          declarations: {
+            noPurchased: true,
+            noScraped: true,
+            noUnsubscribed: true,
+            suppressionListIdentified: true,
+            consentPurpose: 'Newsletter',
+          },
+          content: 'email\nalice@example.com\n',
+        }),
+      '/v1/import/publishers/p1/subscribers',
+      'POST'
+    );
+    await expectCall(() => client.listSubscriberImports(), '/v1/import/subscribers');
+    await expectCall(() => client.getSubscriberImport('b1'), '/v1/import/subscribers/b1');
+    await expectCall(
+      () => client.listAllEbookNotes({ q: 'stoïcisme' }),
+      '/v1/me/ebook-notes?q=sto%C3%AFcisme'
+    );
+    await expectCall(() => client.listEbookNotes('eb1'), '/v1/me/ebooks/eb1/notes');
+    await expectCall(
+      () =>
+        client.addEbookNote('eb1', {
+          chapter: 1,
+          chapterTitle: 'Chapitre 1',
+          excerpt: 'Citation',
+          note: 'Ma note',
+        }),
+      '/v1/me/ebooks/eb1/notes',
+      'POST'
+    );
+    await expectCall(
+      () => client.updateEbookNote('eb1', 'n1', 'Note mise à jour'),
+      '/v1/me/ebooks/eb1/notes/n1',
+      'PATCH'
+    );
+    await expectCall(
+      () => client.deleteEbookNote('eb1', 'n1'),
+      '/v1/me/ebooks/eb1/notes/n1',
+      'DELETE'
+    );
+    await expectCall(() => client.getOnboardingData(), '/v1/home/onboarding');
+    await expectCall(
+      () => client.completeOnboarding({ interests: ['tech'], readingLanguages: ['fr'] }),
+      '/v1/me/onboarding-complete',
+      'POST'
+    );
+  });
 });
