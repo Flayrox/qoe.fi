@@ -61,6 +61,41 @@ func TestBuildProfileFields(t *testing.T) {
 	})
 }
 
+func TestNormalizeCustomDomain(t *testing.T) {
+	t.Run("domaines légitimes normalisés", func(t *testing.T) {
+		for _, tc := range []struct{ in, want string }{
+			{"blog.example.com", "blog.example.com"},
+			{"  Blog.Example.COM. ", "blog.example.com"},
+		} {
+			got, err := normalizeCustomDomain(tc.in)
+			if err != nil {
+				t.Fatalf("domaine légitime %q refusé: %v", tc.in, err)
+			}
+			if got != tc.want {
+				t.Fatalf("normalizeCustomDomain(%q) = %q, attendu %q", tc.in, got, tc.want)
+			}
+		}
+	})
+
+	t.Run("vide = retrait du domaine", func(t *testing.T) {
+		got, err := normalizeCustomDomain("   ")
+		if err != nil || got != "" {
+			t.Fatalf("attendu vide sans erreur, obtenu %q / %v", got, err)
+		}
+	})
+
+	t.Run("domaines réservés et entrées invalides refusés", func(t *testing.T) {
+		for _, host := range []string{
+			"qoe.fi", "api.qoe.fi", "evil.qoe.fi", "qoe.test", "localhost",
+			"127.0.0.1", "printer.local", "metadata.internal", "pas un domaine",
+		} {
+			if got, err := normalizeCustomDomain(host); err == nil {
+				t.Fatalf("domaine invalide accepté: %q -> %q", host, got)
+			}
+		}
+	})
+}
+
 func TestNormalizeSubdomainInput(t *testing.T) {
 	cases := []struct {
 		name    string
