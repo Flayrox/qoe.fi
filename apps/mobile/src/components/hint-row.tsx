@@ -6,8 +6,7 @@
 import type { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+import { NativeText, useNativeTheme } from '@/components/ui';
 
 import { Spacing } from '@/constants/theme';
 
@@ -17,14 +16,17 @@ type HintRowProps = {
 };
 
 export function HintRow({ title = 'Try editing', hint = 'app/index.tsx' }: HintRowProps) {
+  const { palette } = useNativeTheme();
   return (
     // Ligne pleine largeur : titre à gauche, extrait de code à droite.
     <View style={styles.stepRow}>
-      <ThemedText type="small">{title}</ThemedText>
+      <NativeText variant="footnote">{title}</NativeText>
       {/* Pastille « code » : fond backgroundSelected, radius 8, padding 2/8. */}
-      <ThemedView type="backgroundSelected" style={styles.codeSnippet}>
-        <ThemedText themeColor="textSecondary">{hint}</ThemedText>
-      </ThemedView>
+      <View style={[styles.codeSnippet, { backgroundColor: palette.backgroundSelected }]}>
+        <NativeText variant="body" tone="secondary">
+          {hint}
+        </NativeText>
+      </View>
     </View>
   );
 }

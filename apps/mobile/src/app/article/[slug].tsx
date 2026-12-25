@@ -1,11 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { NativeText, useNativeTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { ArticleScreen } from '@/features/article/article-screen';
-import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/lib/i18n';
 import { parseSpotlightParams } from '@qoe/sdk/spotlight';
 
@@ -37,16 +35,16 @@ export default function ArticleRoute() {
 }
 
 function ArticleMissingPublisher({ onBack }: { onBack: () => void }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   return (
-    <ThemedView style={styles.center}>
-      <ThemedText type="small">{t('article.missing_pub', 'Article indisponible')}</ThemedText>
+    <View style={[styles.center, { backgroundColor: palette.background }]}>
+      <NativeText variant="footnote">{t('article.missing_pub', 'Article indisponible')}</NativeText>
       <Pressable onPress={onBack}>
-        <ThemedText type="small" style={{ color: theme.primary }}>
+        <NativeText variant="footnote" color={palette.primary}>
           {t('common.back', 'Retour')}
-        </ThemedText>
+        </NativeText>
       </Pressable>
-    </ThemedView>
+    </View>
   );
 }
 

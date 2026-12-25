@@ -667,7 +667,7 @@ function SettingsContent({ publisherId }: { publisherId: string }) {
           )}
           value={form.accentColor}
           onChangeText={(value) => update('accentColor', value)}
-          placeholder="#208AEF"
+          placeholder={ACCENT_SWATCHES[0].hex}
           autoCapitalize="characters"
           autoCorrect={false}
           editable={!saving}

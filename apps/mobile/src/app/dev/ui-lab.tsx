@@ -31,7 +31,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { Lightbox } from '@/components/lightbox/lightbox';
 import {
-  Avatar,
   Badge,
   CertifiedBadge,
   EmptyState,
@@ -1382,14 +1381,14 @@ function LabBody({
           ))}
         </Row>
 
-        <NativeText variant="footnoteStrong">Badges spécialisés mobile & Avatar hérité</NativeText>
+        <NativeText variant="footnoteStrong">Badges spécialisés mobile</NativeText>
         <Row>
           <Badge label="Marque" tone="brand" />
           <UnreadDot />
           <NativeUnreadDot />
           <CertifiedBadge size={18} />
           <MediaBadge />
-          <Avatar user={DEMO_USERS[0]} size="md" showCertified />
+          <NativeAvatar user={DEMO_USERS[0]} size="md" showCertified />
         </Row>
 
         <NativeText variant="footnoteStrong">Chargement</NativeText>

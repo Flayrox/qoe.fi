@@ -167,3 +167,102 @@ describe('labo UI — catalogue complet', () => {
     expect(guide).toContain('DynamicMorphingHeader');
   });
 });
+
+function stripComments(source: string): string {
+  return source.replace(
+    /('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$/gm,
+    (match, str?: string) => (str !== undefined ? str : '')
+  );
+}
+
+function isTestFile(file: string): boolean {
+  return (
+    file.includes('__tests__') ||
+    file.endsWith('.test.ts') ||
+    file.endsWith('.test.tsx') ||
+    file.endsWith('.spec.ts') ||
+    file.endsWith('.spec.tsx')
+  );
+}
+
+// Allowlist stricte des couleurs hex brutes (presets du sélecteur de couleur publication).
+const ALLOWED_HEX_BY_FILE: Record<string, ReadonlySet<string>> = {
+  'features/studio/studio-settings-screen.tsx': new Set([
+    '#EE4B2B',
+    '#10B981',
+    '#3B82F6',
+    '#D946EF',
+    '#F59E0B',
+    '#3F3F46',
+  ]),
+};
+
+describe('gardes CI mobile v2 — zéro couche legacy ni constante codée en dur', () => {
+  const sourceFiles = walk(
+    MOBILE_SRC,
+    (f) => (f.endsWith('.ts') || f.endsWith('.tsx')) && !isTestFile(f)
+  );
+
+  it('Garde 1 : 0 import expo-symbols / SymbolView', () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles) {
+      const code = stripComments(read(file));
+      if (/\bexpo-symbols\b|\bSymbolView\b/.test(code)) {
+        offenders.push(relative(MOBILE_SRC, file));
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('Garde 2 : 0 import @expo/vector-icons', () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles) {
+      const code = stripComments(read(file));
+      if (/@expo\/vector-icons/.test(code)) {
+        offenders.push(relative(MOBILE_SRC, file));
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('Garde 3 : 0 import ThemedText / ThemedView / hooks/use-theme / components/thought/avatar / react-native-liquid-glassmorphism', () => {
+    const forbidden =
+      /\bThemedText\b|\bThemedView\b|hooks\/use-theme|components\/thought\/avatar|\breact-native-liquid-glassmorphism\b|\bAdaptiveGlassView\b|progressive-blur-vignette/;
+    const offenders: string[] = [];
+    for (const file of sourceFiles) {
+      const code = stripComments(read(file));
+      const match = code.match(forbidden);
+      if (match) {
+        offenders.push(`${relative(MOBILE_SRC, file)}: ${match[0]}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("Garde 4 : 0 'fr-FR' codé en dur", () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles) {
+      const code = stripComments(read(file));
+      if (/['"]fr-FR['"]/.test(code)) {
+        offenders.push(relative(MOBILE_SRC, file));
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('Garde 5 : 0 couleur hex brute hors presets documentés du picker couleur publication', () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles) {
+      const rel = relative(MOBILE_SRC, file);
+      const allowed = ALLOWED_HEX_BY_FILE[rel];
+      const code = stripComments(read(file));
+      const matches = code.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
+      for (const hex of matches) {
+        if (!allowed?.has(hex.toUpperCase())) {
+          offenders.push(`${rel}: ${hex}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});

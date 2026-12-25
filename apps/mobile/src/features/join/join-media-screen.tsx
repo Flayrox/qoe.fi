@@ -198,7 +198,7 @@ export function JoinMediaScreen({ token, mediaId }: JoinMediaScreenProps) {
             label: t('join.sign_in', 'Se connecter'),
             onPress: () => {
               playHaptic('Light');
-              router.push('/login' as Href);
+              router.replace('/' as Href);
             },
             variant: 'primary',
           }}

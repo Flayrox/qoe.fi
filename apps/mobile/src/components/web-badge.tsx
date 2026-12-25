@@ -5,23 +5,23 @@
 
 import { version } from 'expo/package.json';
 import { Image } from 'expo-image';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { NativeText, useNativeTheme } from '@/components/ui';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
 
 import { Spacing } from '@/constants/theme';
 
 export function WebBadge() {
   const scheme = useColorScheme();
+  const { palette } = useNativeTheme();
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
       {/* Version Expo affichée en police mono, texte secondaire. */}
-      <ThemedText type="code" themeColor="textSecondary" style={styles.versionText}>
+      <NativeText variant="caption" tone="secondary" style={styles.versionText}>
         v{version}
-      </ThemedText>
+      </NativeText>
       {/* Badge image : version blanche en dark, noire en light. */}
       <Image
         source={
@@ -31,7 +31,7 @@ export function WebBadge() {
         }
         style={styles.badgeImage}
       />
-    </ThemedView>
+    </View>
   );
 }
 

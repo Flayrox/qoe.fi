@@ -61,16 +61,20 @@ import type { CreatorHubPillar, SurfaceDescriptor } from '@qoe/config/surfaces';
 /** Routes prêtes dans le routeur mobile ; les autres sont marquées « Bientôt ». */
 const AVAILABLE_MOBILE_ROUTES = new Set<string>([
   '/studio',
+  '/studio/analytics',
   '/studio/articles',
   '/studio/articles/new',
   '/studio/agenda',
+  '/studio/books',
   '/studio/comments',
+  '/studio/developer',
   '/studio/assets',
   '/studio/categories',
   '/studio/audience',
   '/studio/newsletters',
   '/studio/revenue',
   '/studio/settings',
+  '/studio/translate',
   '/studio/media-admin',
   '/studio/media-create',
 ]);

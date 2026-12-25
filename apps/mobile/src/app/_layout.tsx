@@ -6,15 +6,15 @@ import {
   Newsreader_700Bold,
   useFonts,
 } from '@expo-google-fonts/newsreader';
-import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { Fragment, useEffect, type PropsWithChildren } from 'react';
-import { AppState, Platform } from 'react-native';
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AppProviders } from '@/components/providers/app-providers';
+import { NativeKeyboardProvider } from '@/components/ui/keyboard';
 import { ThemePreferenceProvider } from '@/context/theme-provider';
 import { useAuth } from '@/features/auth/auth-provider';
 import { LoginScreen } from '@/features/auth/login-screen';
@@ -26,22 +26,27 @@ import { registerPushNotifications } from '@/lib/push-notifications';
 
 SplashScreen.preventAutoHideAsync();
 
-function RootKeyboardProvider({ children }: PropsWithChildren) {
-  if (Platform.OS === 'web') {
-    return <Fragment>{children}</Fragment>;
-  }
-  return <KeyboardProvider>{children}</KeyboardProvider>;
+function isPublicDeepLinkRoute(segments: readonly string[]): boolean {
+  const first = segments[0];
+  const second = segments[1];
+  if (first === 'auth' && second === 'reset-password') return true;
+  if (first === 'join' && (second === 'media' || second === 'collaborate')) return true;
+  return false;
 }
 
 // ─────────────────────────────────────────────────────────────────────
 // Navigateur racine : un Stack qui contient
 //   - `(tabs)`  : le deck (drawer unique façon X) + les onglets natifs
 //   - `messages`, `thought/[id]`, `user/[username]`, `article/[slug]`,
-//     `compose`, `studio`, `settings/*` : écrans poussés par-dessus les onglets.
-// Sans session → écran de connexion plein écran.
+//     `compose`, `studio`, `billing`, `support`, `onboarding`,
+//     `whats-new`, `auth/reset-password`, `join/*`, `settings/*` :
+//     écrans poussés par-dessus les onglets.
+// Sans session → écran de connexion plein écran (sauf deep links
+// publics / récupération : `auth/reset-password`, `join/*`).
 // ─────────────────────────────────────────────────────────────────────
 function RootNavigator() {
   const { session, isLoading } = useAuth();
+  const segments = useSegments();
   useAnalyticsTracking(Boolean(session));
 
   // 📥 Synchro de la file de surlignages LOCAUX : au démarrage (session
@@ -67,8 +72,22 @@ function RootNavigator() {
   if (isLoading) {
     return null;
   }
-  // Déconnecté : écran de connexion.
+  // Déconnecté : écran de connexion (hors routes publiques / récupération).
   if (!session) {
+    if (isPublicDeepLinkRoute(segments)) {
+      return (
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        >
+          <Stack.Screen name="auth/reset-password" />
+          <Stack.Screen name="join/media" />
+          <Stack.Screen name="join/collaborate" />
+        </Stack>
+      );
+    }
     return <LoginScreen />;
   }
 
@@ -90,6 +109,13 @@ function RootNavigator() {
       <Stack.Screen name="ebooks/index" />
       <Stack.Screen name="ebooks/[id]" />
       <Stack.Screen name="history" />
+      <Stack.Screen name="billing" />
+      <Stack.Screen name="support" />
+      <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
+      <Stack.Screen name="whats-new" />
+      <Stack.Screen name="auth/reset-password" />
+      <Stack.Screen name="join/media" />
+      <Stack.Screen name="join/collaborate" />
       <Stack.Screen name="compose" options={{ presentation: 'modal' }} />
       <Stack.Screen name="studio" />
       <Stack.Screen name="settings/index" />
@@ -135,12 +161,12 @@ export default function RootLayout() {
   });
 
   return (
-    <RootKeyboardProvider>
+    <NativeKeyboardProvider>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <ThemePreferenceProvider>
           <RootWithTheme />
         </ThemePreferenceProvider>
       </GestureHandlerRootView>
-    </RootKeyboardProvider>
+    </NativeKeyboardProvider>
   );
 }

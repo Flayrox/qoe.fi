@@ -8,6 +8,32 @@
 > Légende : ✅ présent · 🟡 présent mais incomplet · ⏳ à faire · 🔁 volontairement différent
 > (la raison est donnée).
 
+## Refonte v2 & Vague 5 — Parité complète (2026-12-25, Lot M4-B)
+
+- **Couche UI & plateformes** : refonte intégrale sur `@qoe/ui/native` v2 (Liquid Glass 5 paliers
+  via `expo-glass-effect`, Android M3 Expressive avec `predictiveBackGestureEnabled`, Newsreader 5
+  graisses, 100 % `lucide-react-native`, adaptateurs clavier/menus/date picker `.tsx`/`.web.tsx`),
+  suppression des 6 fichiers legacy (`themed-text`, `themed-view`, `use-theme`, `thought/avatar`,
+  `AdaptiveGlassView`, `progressive-blur-vignette`), retrait de `@expo/vector-icons`,
+  `expo-symbols` et `react-native-liquid-glassmorphism`, 5 nouveaux gardes CI stricts dans
+  `ui-layer.wiring.test.ts`.
+- **Parité lecteur (Vague 5A)** : `/billing` (portefeuille, newsletters suivies, Qoe Plus),
+  `/support` (tickets, aide et recours), `/onboarding` (`fullScreenModal`), `/whats-new`,
+  `/auth/reset-password` (reprise in-app de réinitialisation mot de passe, deep link public),
+  onglet `Notes` dans `/ebooks` (`listAllEbookNotes`).
+- **Parité créateur (Vagues 3C, 5B & 5C)** : Hub Créateur 4 pôles RBAC unifié sans indigo,
+  scission `/studio/newsletters`, Médiathèque `/studio/assets` (redirect `/studio/media`),
+  `/studio/analytics` & `/studio/analytics/[id]` (lecture, sources, rétention `deep/skim/bounce`),
+  deep links publics `/join/media` & `/join/collaborate`, `/studio/developer` (clés API, webhooks,
+  apps OAuth), `/studio/books` (compilation EPUB), `/studio/translate` (6 langues + brouillon).
+  Les 4 routes `/studio/analytics`, `/studio/developer`, `/studio/books` et `/studio/translate`
+  sont activées dans `AVAILABLE_MOBILE_ROUTES` (plus aucun badge `Bientôt`).
+- **Vérifications finales** : `typecheck`/`lint`/`vitest` mobile (**43/43 · 372/372**,
+  `ui-layer.wiring.test.ts` **12/12**), 5 packages partagés verts (`@qoe/config` 18/176,
+  `@qoe/formatters` 4/36, `@qoe/theme` 3/22, `@qoe/sdk` 38/270, `@qoe/ui` 130/831),
+  `expo export --platform web --platform ios` (**64 routes statiques**), `pnpm e2e:mobile-web`
+  (**9/9** en 35,6 s), `arch-audit.mjs --json` (`surfaceManifestIssues: 0`, `consumerIssues: 0`).
+
 ## Ce qui a été ajouté dans cette passe (2026-12-25, second volet)
 
 - API Go — domaine personnalisé d'un profil personnel : `PATCH /v1/settings/publisher` accepte
@@ -84,7 +110,7 @@
 | Connexion e-mail + mot de passe | Oui | Oui | ✅ | |
 | Inscription nom + e-mail + mot de passe | Oui | Oui | ✅ | Confirmation e-mail gérée |
 | Plusieurs comptes sur l'appareil | Oui (web) | Oui | ✅ | Bascule/ajout/retrait de comptes |
-| Mot de passe oublié | Oui | Oui | 🟡 | E-mail Supabase envoyé ; le lien de réinitialisation s'ouvre sur le web, pas de reprise in-app du nouveau mot de passe |
+| Mot de passe oublié | Oui | Oui | ✅ | E-mail Supabase + écran in-app `/auth/reset-password` (deep link public autorisé sans session dans `_layout.tsx`) |
 | OAuth Google / Apple | Oui | Oui | ✅ | `signInWithOAuth` + `openAuthSessionAsync` en natif, redirection en web ; providers à activer côté Supabase |
 | Lien magique (magic link) | Oui | Oui | ✅ | `signInWithOtp`, retour sur l'app par deep link |
 | Consentement légal (CGU) à l'inscription | Oui | Oui | ✅ | Mention + liens vers les documents légaux dans la connexion et l'ajout de compte |
@@ -160,13 +186,18 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 
 | Vue | Web | Mobile | Statut | Note |
 |---|---|---|---|---|
-| Tableau de bord | Oui | Oui | ✅ | `/studio` : publiés, abonnés, abonnés payants, volume abonnés, lectures 30 j, récents, brouillons, programmés |
-| Agenda et programmation | Oui | Oui | ✅ | `/studio/agenda` : articles programmés + idées/échéances (création, suppression), préférences en lecture |
-| Liste des articles et brouillons | Oui | Oui | ✅ | `/studio/articles` et éditeur |
+| Tableau de bord | Oui | Oui | ✅ | `/studio` : Hub Créateur 4 pôles RBAC sans indigo (`Performance`, `Éditorial`, `Audience`, `Publication`), 4 KPIs, dernier article, « À traiter », menu rapide `+` |
+| Analytics détaillés | Oui | Oui | ✅ | `/studio/analytics` & `/studio/analytics/[id]` : courbes/barres `deep/skim/bounce`, provenance, RBAC `media:view_analytics` |
+| Agenda et programmation | Oui | Oui | ✅ | `/studio/agenda` : articles programmés + idées/échéances (sheet `+` avec `NativeDateTimePicker`) |
+| Liste des articles et brouillons | Oui | Oui | ✅ | `/studio/articles` et éditeur plein écran Markdown + `NativeDateTimePicker` |
 | Commentaires et modération | Oui | Oui | ✅ | `/studio/comments` : lecture par article, suppression et masquage/restauration (`hideArticleComment`, tombstones modérées) |
-| Abonnés et newsletters | Oui | Oui | ✅ | `/studio/audience` : abonnés, numéros, stats de clics, création de brouillon, génération de résumé (`digest`), édition d'un brouillon ou envoi en échec (sujet, aperçu, HTML), programmation/annulation de l'envoi (`POST/DELETE /v1/newsletters/{id}/schedule`), envoi et suppression. La programmation d'envoi est une nouveauté API Go absente du studio web |
-| Revenus et versements | Oui | Oui | ✅ | `/studio/revenue` : gains, versements, remboursements, litiges, gel, Stripe Connect (onboarding navigateur), formules (création + lecture), portail de facturation |
-| Médias | Oui | Oui | ✅ | `/studio/media` : liste paginée, recherche, envoi d'image, ouverture, suppression (`DELETE /v1/media-assets/{id}`, objet storage supprimé si seule référence) |
+| Abonnés et newsletters | Oui | Oui | ✅ | Scission `/studio/audience` (abonnés, filtres) & `/studio/newsletters` (numéros, digest, programmation `POST/DELETE /v1/newsletters/{id}/schedule`, stats clics) |
+| Revenus et versements | Oui | Oui | ✅ | `/studio/revenue` : gains, versements, remboursements, litiges, gel, Stripe Connect (onboarding navigateur), formules, portail de facturation |
+| Médias | Oui | Oui | ✅ | `/studio/assets` (redirect `/studio/media`) : liste paginée, recherche, envoi d'image, ouverture, suppression (`DELETE /v1/media-assets/{id}`) |
+| Développeur (API, webhooks, OAuth) | Oui | Oui | ✅ | `/studio/developer` : clés API perso, webhooks et apps OAuth (scopes exacts Go) ; en média, redirection vers `/studio/media-admin?tab=api-keys` |
+| Recueils / Livres EPUB | Oui | Oui | ✅ | `/studio/books` : compilation EPUB et partage natif/web |
+| Traduction assistée | Oui | Oui | ✅ | `/studio/translate` : 6 langues et création de brouillon traduit |
+| Invitations (deep links) | Oui | Oui | ✅ | `/join/media` et `/join/collaborate` (accessibles sans session avec redirection connexion `/`) |
 | Réglages de la publication | Oui | Oui | ✅ | `/studio/settings` : profil, SEO, support, couleur, indexation ; thème avancé (couleur d'accent, police, mise en page, mode de thème, image d'en-tête) ; navigation (liens, pages Accueil/Pensées/À propos, catégories visibles), réseaux sociaux, sous-domaine avec vérification, domaine personnalisé éditable (CNAME `cname.qoe.fi`) pour un média ET pour un profil personnel via `PATCH /v1/settings/publisher` (nouveauté API Go + mobile ; le web garde son badge « Upcoming » côté profil personnel) |
 | Équipe, invitations, clés API et audit média | Oui | Oui | ✅ | `/studio/media-admin` : équipe (rôles owner/editor/writer/viewer, permissions fines, retrait, propriétaire protégé), invitations par `@username` (envoi, renvoi, révocation, liens partageables rôle/durée/utilisations), invitations reçues (accepter), clés API (portées READ/WRITE/ANALYTICS, création, secret affiché une fois, renommage, rotation, révocation), journal d'activité paginé (filtres catégories + recherche débouncée) |
 | Espace média (bascule de workspace) | Oui | Oui | ✅ | Sélecteur d'espace dans `/studio` (`GET /v1/media/workspaces`, `publisherId` du média), sélection persistée sur l'appareil, création d'une publication média (`/studio/media-create`) et gestion d'équipe/clés/audit via `/studio/media-admin`. Les invitations reçues sont acceptables depuis l'app |
@@ -224,7 +255,7 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Livres EPUB : liste et lecture chapitrée | Oui | Oui | ✅ | `/ebooks` et `/ebooks/[id]`, moteur de rendu HTML du lecteur d'article |
 | Import EPUB | Oui | Oui | ✅ | `expo-document-picker` (`application/epub+zip`, 20 Mo max) + upload multipart `POST /v1/me/ebooks` |
 | Progression de lecture synchronisée | Oui | Oui | ✅ | `PATCH /v1/me/ebooks/{id}/progress` à chaque changement de chapitre (sans appel redondant) |
-| Export / liseuse EPUB | Oui | Oui | ✅ | Pack hors-ligne (`offline-pack`) exporté en fichier JSON partagé, suppression |
+| Export / liseuse EPUB & Notes | Oui | Oui | ✅ | Pack hors-ligne (`offline-pack`) exporté en fichier JSON partagé, onglet `Notes` (`listAllEbookNotes`), suppression |
 
 ## 11. Brouillons
 
@@ -270,7 +301,9 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Lecture d'un document légal | Oui (`hi`) | Oui | 🔁 | Ouvert dans le navigateur intégré vers la page publique `hi` : source unique, version à jour et traduite, pas de duplication du rendu markdown |
 | État du service en direct | Oui (`hi /statut`) | Oui | ✅ | Sonde `/healthz` depuis l'appareil + rafraîchissement auto |
 | Page publique de statut | Oui | Oui | ✅ | Ouverte dans le navigateur intégré |
-| Support & recours | Oui | Oui | ✅ | Lien depuis les Réglages et l'écran légal |
+| Support & recours | Oui | Oui | ✅ | `/support` (tickets natifs, aide) + `/settings/appeals` |
+| Portefeuille, facturation & Qoe Plus | Oui | Oui | ✅ | `/billing` (3 onglets : portefeuille, newsletters suivies, Qoe Plus) |
+| Onboarding & Nouveautés | Oui | Oui | ✅ | `/onboarding` (`fullScreenModal`) et `/whats-new` |
 
 ## 15. Export EPUB
 
@@ -301,7 +334,7 @@ pnpm e2e:mobile-web
 # soit : pnpm exec playwright test -c apps/mobile/playwright.config.ts
 ```
 
-- **9 tests, 9 verts** sur le stack local (session GoTrue réelle + base de test) :
+- **9 tests, 9 verts** (rejoués le 2026-12-25 post-refonte v2 en 35,6 s) sur le stack local (session GoTrue réelle + base de test) :
   - connexion/inscription : bascule connexion ↔ inscription, mot de passe oublié sans e-mail,
     identifiants invalides refusés, connexion réelle d'un compte de test jusqu'au fil ;
   - Explorer : chargement de la découverte puis recherche à onglets (Pensées, Comptes) ;

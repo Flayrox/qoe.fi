@@ -2,8 +2,8 @@
 // ✨ AnimatedSplashOverlay / AnimatedIcon — Splash animé (version NATIVE)
 // =====================================================================
 // Deux exports :
-//  1. `AnimatedSplashOverlay` : masque plein écran (fond #208AEF) monté
-//     par-dessus l'app (zIndex 1000) tant que la session se charge. Au
+//  1. `AnimatedSplashOverlay` : masque plein écran (jeton `palette.primary`)
+//     monté par-dessus l'app (zIndex 1000) tant que la session se charge. Au
 //     premier layout il cache le splash natif (SplashScreen.hideAsync)
 //     puis anime sa propre disparition (fade + scale élastic).
 //  2. `AnimatedIcon` : le logo animé (utilisé par le splash screen natif
@@ -20,6 +20,8 @@ import { Dimensions, StyleSheet, View } from 'react-native';
 import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useNativeTheme } from '@/components/ui';
+
 // Le dégradé de fond démarre à une échelle proportionnelle à la hauteur
 // d'écran (hauteur/90) pour couvrir tout l'écran au départ, puis zoome
 // vers 1 (la carte 128px).
@@ -27,6 +29,7 @@ const INITIAL_SCALE_FACTOR = Dimensions.get('screen').height / 90;
 const DURATION = 600; // ms — durée de la disparition du splash
 
 export function AnimatedSplashOverlay() {
+  const { palette } = useNativeTheme();
   // `animate` : true une fois le splash natif caché (on anime alors la
   // disparition du masque). `visible` : false après la fin de l'animation
   // (on démonte le composant → `return null`).
@@ -71,7 +74,7 @@ export function AnimatedSplashOverlay() {
           scheduleOnRN(setVisible, false);
         }
       })}
-      style={styles.splashOverlay}
+      style={[styles.splashOverlay, { backgroundColor: palette.primary }]}
     >
       {image}
     </Animated.View>
@@ -85,7 +88,7 @@ export function AnimatedSplashOverlay() {
           setAnimate(true);
         });
       }}
-      style={styles.splashOverlay}
+      style={[styles.splashOverlay, { backgroundColor: palette.primary }]}
     >
       {image}
     </View>
@@ -137,13 +140,17 @@ const glowKeyframe = new Keyframe({
 });
 
 export function AnimatedIcon() {
+  const { palette } = useNativeTheme();
   return (
     <View style={styles.iconContainer}>
       <Animated.View entering={glowKeyframe.duration(60 * 1000 * 4)} style={styles.glow}>
         <Image style={styles.glow} source={require('@/assets/images/logo-glow.png')} />
       </Animated.View>
 
-      <Animated.View entering={keyframe.duration(DURATION)} style={styles.background} />
+      <Animated.View
+        entering={keyframe.duration(DURATION)}
+        style={[styles.background, { backgroundColor: palette.primary }]}
+      />
       <Animated.View style={styles.imageContainer} entering={logoKeyframe.duration(DURATION)}>
         <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />
       </Animated.View>
@@ -174,18 +181,16 @@ const styles = StyleSheet.create({
     width: 76,
     height: 71,
   },
-  // Carte bleue 128×128, radius 40, dégradé vertical #3C9FFE → #0274DF.
+  // Carte de marque 128×128, radius 40 (teinte pilotée par `palette.primary`).
   background: {
     borderRadius: 40,
-    experimental_backgroundImage: `linear-gradient(180deg, #3C9FFE, #0274DF)`,
     width: 128,
     height: 128,
     position: 'absolute',
   },
-  // Masque plein écran : fond bleu #208AEF, centré, au-dessus de tout.
+  // Masque plein écran : centré, au-dessus de tout (fond `palette.primary`).
   splashOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#208AEF',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

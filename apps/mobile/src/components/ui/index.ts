@@ -52,10 +52,3 @@ export {
 export { ReportSheet, type ReportReason, type ReportTargetType } from './report-sheet';
 export { ErrorBoundary } from './error-boundary';
 export { Badge, UnreadDot, CertifiedBadge, MediaBadge } from './badge';
-export { ThemedText } from '@/components/themed-text';
-export {
-  Avatar,
-  type AvatarUser,
-  type AvatarSize,
-  type AvatarShape,
-} from '@/components/thought/avatar';

@@ -119,15 +119,81 @@ pnpm dev:mobile:ios       # ouvre le simulateur et Metro (ou pnpm dev:mobile)
 - **Vérifications** : typecheck/lint/tests mobile, `@qoe/analytics`, `@qoe/sdk`, `@qoe/ui`,
   exports iOS et web, e2e web Expo.
 
+## Refonte UI/UX mobile v2 & parité Vagues 0–5 (2026-12-25)
+
+- **Design system `@qoe/ui/native` v2 & Liquid Glass 5 paliers** : toile OLED noir pur / clair
+  blanc pur / contraste renforcé, accent vermillon Qoe (`#EE4B2B`), facette créateur calme
+  `creatorSurface`/`creatorBorder` (zéro indigo), `NativeGlassGroup` / `NativeGlassSurface` sur
+  `expo-glass-effect` (5 paliers cohérents iOS 26), Android M3 Expressive
+  (`predictiveBackGestureEnabled`), typographie éditoriale Newsreader (5 graisses), 9 tailles
+  d'avatars (`NativeAvatar`), icônes 100 % `lucide-react-native`.
+- **Adaptateurs natifs platform-split (`.tsx` / `.web.tsx`)** : `NativeKeyboardProvider`,
+  `NativeKeyboardStickyView`, `NativeKeyboardToolbar`, `NativeKeyboardAwareScrollView`
+  (`react-native-keyboard-controller` 120 Hz sur iOS/Android, repli pass-through sur Web),
+  `NativeDropdownMenu` / `NativeContextMenu`, `NativeDateTimePicker`, `Lightbox` multi-images
+  Reanimated 4 + RNGH 2, `Toast` capsule verre haute.
+- **Navigation unifiée** : `LiquidTabBar` v2 (4 onglets égaux `[Accueil · Explorer · Activité ·
+  Profil]` + bulle `+`), `DynamicMorphingHeader` (safe-area dynamique, accès `/messages` plein
+  écran avec badge non lus réel), `AppDrawer` unique (suppression du doublon studio et de
+  `app/notifications.tsx`), `Sidebar` unifiée (`creatorSurface`).
+- **Écrans refondus (Vagues 2–4A)** : Feed X×Instagram bord-à-bord (pensées/articles unifiés,
+  thread, `GlassComposer`), Explorer (Récents, filtres 1 ligne, sheet filtres, cartes éditoriales),
+  Lecteur d'article immersif (toolbar verre, sheets commentaires/annotations, actions auteur),
+  Activité & Messages plein écran (groupement temporel), Profil parallaxe (carte Créateur inline,
+  onglet Réponses, engagements unifiés), Compose unifié & Éditeur article plein écran (Markdown +
+  `NativeDateTimePicker`), Hub Créateur 4 pôles RBAC (scission `newsletters.tsx`, Médiathèque
+  `/studio/assets` avec redirect `/studio/media`), Réglages avec recherche instantanée
+  (`settings-search.ts`), Bibliothèque, Historique, Légal et Statut unifiés 100 % Lucide.
+- **Parité Vague 5 livrée** : `/billing` (portefeuille, newsletters suivies, Qoe Plus),
+  `/support` (tickets + aide + recours), `/onboarding` (`fullScreenModal`), `/whats-new`,
+  `/auth/reset-password`, onglet Notes dans `/ebooks`, `/studio/analytics` & `/studio/analytics/[id]`,
+  deep links `/join/media` & `/join/collaborate`, `/studio/developer` (clés API, webhooks, OAuth),
+  `/studio/books` (compilation EPUB), `/studio/translate` (6 langues + brouillon traduit).
+- **Nettoyage & verrouillage final (Lot M4-B)** :
+  - `_layout.tsx` : déclaration des routes `billing`, `support`, `onboarding` (`fullScreenModal`),
+    `whats-new`, `auth/reset-password`, `join/media`, `join/collaborate` ; autorisation des deep
+    links publics / récupération (`auth/reset-password`, `join/*`) sans session ; migration vers
+    `NativeKeyboardProvider`.
+  - `studio-dashboard-screen.tsx` : activation de `/studio/analytics`, `/studio/developer`,
+    `/studio/books` et `/studio/translate` dans `AVAILABLE_MOBILE_ROUTES` (retrait des badges
+    `Bientôt`).
+  - `studio-settings-screen.tsx` : placeholder couleur aligné sur `ACCENT_SWATCHES[0].hex`.
+  - `join-media-screen.tsx` & `join-collaborate-screen.tsx` : `router.replace('/')` au lieu d'une
+    route `/login` inexistante.
+  - Migration des derniers résidus (`app/article/[slug].tsx`, `animated-icon.tsx`, `hint-row.tsx`,
+    `web-badge.tsx`, `app/dev/ui-lab.tsx`) et retrait des ré-exports legacy de `components/ui/index.ts`
+    et `components/liquid-tab-bar/index.ts`.
+  - Suppression des 6 fichiers orphelins : `themed-text.tsx`, `themed-view.tsx`, `hooks/use-theme.ts`,
+    `components/thought/avatar.tsx`, `components/liquid-tab-bar/AdaptiveGlassView.tsx`,
+    `components/ui/progressive-blur-vignette.tsx`.
+  - Retrait des 3 dépendances obsolètes de `apps/mobile/package.json` (`@expo/vector-icons`,
+    `expo-symbols`, `react-native-liquid-glassmorphism`) + synchronisation `pnpm-lock.yaml`
+    (`pnpm install --frozen-lockfile` OK).
+  - 5 nouveaux gardes CI dans `apps/mobile/src/components/ui/ui-layer.wiring.test.ts` :
+    0 `expo-symbols`/`SymbolView`, 0 `@expo/vector-icons`, 0 `ThemedText`/`ThemedView`/
+    `hooks/use-theme`/`components/thought/avatar`/`react-native-liquid-glassmorphism`/
+    `AdaptiveGlassView`/`progressive-blur-vignette`, 0 `'fr-FR'` en dur, 0 couleur hex brute hors
+    allowlist stricte (`ACCENT_SWATCHES` dans `studio-settings-screen.tsx`).
+- **Preuves (2026-12-25)** :
+  - `pnpm install --frozen-lockfile` : OK (`Already up to date`).
+  - `pnpm --filter @qoe/mobile typecheck && pnpm --filter @qoe/mobile lint && pnpm --filter @qoe/mobile test` :
+    OK, **43/43 fichiers · 372/372 tests** (`ui-layer.wiring.test.ts` 12/12).
+  - `pnpm --filter @qoe/config --filter @qoe/formatters --filter @qoe/theme --filter @qoe/ui --filter @qoe/sdk test` :
+    OK (`@qoe/config` 18/176, `@qoe/formatters` 4/36, `@qoe/theme` 3/22, `@qoe/sdk` 38/270, `@qoe/ui` 130/831).
+  - `EXPO_NO_DOTENV=1 ... expo export --platform web --platform ios` : OK (**64 routes statiques**,
+    bundle iOS HBC 12 MB, 8 bundles web).
+  - `pnpm e2e:mobile-web` : OK (**9/9 tests verts** en 35,6 s).
+  - `node scripts/arch-audit.mjs --json` : `surfaceManifestIssues: 0`, `consumerIssues: 0`
+    (2 alertes préexistantes hors périmètre sur `00115_newsletter_inactivity.sql` et
+    `00122_newsletter_schedule.sql`).
+
 ## Reste à faire (nommé)
 
-1. **Builds natifs** : régénérer `ios/`/`android/` (ignorés) et lancer `expo run:ios`/`run:android`
-   pour valider les modules natifs (patch `@bsky.app/react-native-uitextview`, module
-   `article-text-view`) sur un simulateur/appareil réel, avec un run de non-régression visuel
-   après l’alignement Expo 57.0.34 / React Native 0.86.3.
-2. **Fonctionnalités encore hors mobile** (détail dans `PARITE-WEB.md`) : OAuth/magic link,
-   consentement CGU à l’inscription, notifications push natives, abonnements payants,
-   likes de commentaires, médias/sondages du composer, tendances de recherche, EPUB/ebooks,
-   temps réel et pièces jointes des messages, édition d’articles (Studio web).
-3. **E2E mobile** : brancher `e2e:mobile-web` dans un job CI dédié (stack Supabase/base requis
-   pour les tests connectés), puis E2E natifs (Maestro/Detox), soumission stores et signature OTA.
+1. **Builds natifs & contrôle visuel** : `npx expo prebuild --clean` puis `pnpm dev:mobile:ios` /
+   `pnpm dev:mobile:android` (simulateur iOS 26 + émulateur Android Pixel : OLED, clair,
+   `highContrast`, `reduceTransparency`, `reduceMotion`, clavier 120 Hz, Predictive Back).
+2. **Services externes & stores** : identifiants EAS / `projectId` push + credentials FCM/APNs,
+   activation providers OAuth (Google/Apple) côté Supabase, configuration Stripe production,
+   signature OTA, deep links universels HTTPS (`apple-app-site-association` / `assetlinks.json`).
+3. **E2E natifs** : compléter la suite `e2e:mobile-web` (déjà branchée en CI) par des parcours
+   natifs Maestro/Detox avant soumission stores.
