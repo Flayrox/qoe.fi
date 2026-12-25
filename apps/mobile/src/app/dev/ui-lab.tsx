@@ -26,8 +26,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { Lightbox } from '@/components/lightbox/lightbox';
 import {
@@ -238,7 +240,11 @@ export default function UiLabRoute() {
 }
 
 function UiLabScreen() {
-  const [mode, setMode] = useState<LabMode>('dark');
+  const appScheme = useColorScheme();
+  const [mode, setMode] = useState<LabMode>(appScheme === 'light' ? 'light' : 'dark');
+  useEffect(() => {
+    setMode(appScheme === 'light' ? 'light' : 'dark');
+  }, [appScheme]);
   const [fontScale, setFontScale] = useState<number>(1);
   const [highContrast, setHighContrast] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);

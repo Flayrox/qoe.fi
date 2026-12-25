@@ -535,6 +535,7 @@ const styles = StyleSheet.create({
   },
   emptyAction: {
     marginTop: NATIVE_SPACING.sm,
+    alignSelf: 'center',
   },
   errorCard: {
     flexDirection: 'row',

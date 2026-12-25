@@ -734,7 +734,7 @@ export function StudioDashboardScreen() {
               setSelectedPillar(next);
             }}
             tone="brand"
-            scrollable={false}
+            scrollable
             mode="label"
             items={pillars.map((pillar) => ({
               key: pillar.key,

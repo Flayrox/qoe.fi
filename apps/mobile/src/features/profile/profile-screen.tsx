@@ -525,25 +525,33 @@ export function ProfileScreen({
   });
 
   const stickyTabsStyle = useAnimatedStyle(() => {
-    if (tabsOffsetY.value <= 0) {
-      return { opacity: 0, transform: [{ translateY: 0 }] };
-    }
-    const pinnedY = Math.max(headerHeight, tabsOffsetY.value - scrollY.value);
+    const pinned = tabsOffsetY.value > 0 && scrollY.value >= tabsOffsetY.value - headerHeight;
     return {
-      opacity: 1,
-      transform: [{ translateY: pinnedY }],
+      opacity: pinned ? 1 : 0,
+      transform: [{ translateY: headerHeight }],
     };
   });
 
-  const onTabsPlaceholderLayout = useCallback(
+  const onProfileBodyLayout = useCallback(
     (event: LayoutChangeEvent) => {
-      const nextY = event.nativeEvent.layout.y;
-      if (nextY > 0 && Math.abs(tabsOffsetY.value - nextY) > 0.5) {
+      const nextY = coverHeight + Math.max(0, event.nativeEvent.layout.height - TABS_HEIGHT);
+      if (nextY > coverHeight && Math.abs(tabsOffsetY.value - nextY) > 0.5) {
         tabsOffsetY.value = nextY;
         if (!tabsMeasured) setTabsMeasured(true);
       }
     },
-    [tabsOffsetY, tabsMeasured]
+    [coverHeight, tabsOffsetY, tabsMeasured]
+  );
+
+  const onTabsPlaceholderLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const nextY = coverHeight + event.nativeEvent.layout.y;
+      if (nextY > coverHeight && Math.abs(tabsOffsetY.value - nextY) > 0.5) {
+        tabsOffsetY.value = nextY;
+        if (!tabsMeasured) setTabsMeasured(true);
+      }
+    },
+    [coverHeight, tabsOffsetY, tabsMeasured]
   );
 
   // ─── États initiaux ───
@@ -748,7 +756,10 @@ export function ProfileScreen({
               </View>
 
               {/* ─── Corps opaque du profil (glisse proprement devant la bannière) ─── */}
-              <View style={[styles.profileBody, { backgroundColor: palette.background }]}>
+              <View
+                style={[styles.profileBody, { backgroundColor: palette.background }]}
+                onLayout={onProfileBodyLayout}
+              >
                 {/* Avatar chevauchant (80px, cutout opaque) & boutons d'action */}
                 <View style={styles.avatarRow}>
                   <Animated.View style={[styles.avatarAnimated, avatarAnimatedStyle]}>
@@ -937,16 +948,14 @@ export function ProfileScreen({
                   ) : null}
                 </View>
 
-                {/* Emplacement réservé pour la barre d'onglets sticky */}
+                {/* Barre d'onglets inline (jamais chevauchée par la carte créateur) */}
                 <View style={styles.tabsPlaceholder} onLayout={onTabsPlaceholderLayout}>
-                  {!tabsMeasured ? (
-                    <NativeStickyTabs
-                      items={stickyTabItems}
-                      value={profileTab}
-                      onChange={onTabChange}
-                      scrollable={stickyTabItems.length > 3}
-                    />
-                  ) : null}
+                  <NativeStickyTabs
+                    items={stickyTabItems}
+                    value={profileTab}
+                    onChange={onTabChange}
+                    scrollable={stickyTabItems.length > 3}
+                  />
                 </View>
               </View>
             </View>
