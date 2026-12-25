@@ -7,8 +7,7 @@ import {
   resolvePublicHandle,
   shouldShowPublicHandle,
 } from '../identity';
-import { getStudioMobileSurfaces } from '../surfaces';
-import { getMobileSurfaces } from '../surfaces';
+import { CREATOR_HUB_PILLARS, getMobileSurfaces, getStudioMobileSurfaces } from '../surfaces';
 
 describe('identité partagée', () => {
   it('résout le handle public sans jamais le fabriquer', () => {
@@ -47,23 +46,26 @@ describe('identité partagée', () => {
 });
 
 describe('surfaces studio mobile', () => {
-  it('expose les sections studio sans polluer onglets et sidebar lecteur', () => {
+  it('expose les sections créateur sans polluer onglets et sidebar lecteur', () => {
     const studio = getStudioMobileSurfaces();
     const labels = studio.map((s) => s.defaultLabel);
-    expect(labels).toContain('Tableau de bord');
-    expect(labels).toContain('Clés API');
+    expect(labels).toContain('Analytics');
+    expect(labels).toContain('Médiathèque');
+    expect(labels).toContain('Newsletters');
+    expect(labels).toContain('Développeur');
     expect(labels).toContain('Réglages');
     expect(studio.every((s) => s.showInSidebar === false && s.showInCmdK === false)).toBe(true);
 
     const mobileIds = getMobileSurfaces('native').map((s) => s.id);
-    expect(mobileIds).not.toContain('mobile.studio.home');
+    expect(mobileIds).not.toContain('mobile.studio.analytics');
     expect(mobileIds).not.toContain('mobile.studio.team');
   });
 
-  it('déclare des chemins absolus et un groupe studio pour chaque entrée', () => {
+  it('déclare des chemins absolus et un pôle CreatorHubPillar pour chaque entrée', () => {
+    const validPillars = new Set<string>(CREATOR_HUB_PILLARS);
     for (const surface of getStudioMobileSurfaces()) {
-      expect(surface.path.startsWith('/studio')).toBe(true);
-      expect(surface.studioGroup).toBeTruthy();
+      expect(surface.path.startsWith('/studio/')).toBe(true);
+      expect(surface.studioGroup && validPillars.has(surface.studioGroup)).toBe(true);
       expect(surface.keywords.length).toBeGreaterThan(0);
     }
   });

@@ -141,8 +141,45 @@ export const routes = {
     user: () => '/user/[username]' as const,
     library: () => '/library',
     history: () => '/history',
+    billing: () => '/billing',
+    /** @deprecated Utiliser `routes.mobile.billing` */
     wallet: () => '/wallet',
     settings: () => '/settings',
+    support: () => '/support',
+    appeals: () => '/settings/appeals',
+    compose: (mode?: 'thought' | 'article') =>
+      mode ? `/compose?mode=${encodeURIComponent(mode)}` : '/compose',
+    ebooks: (id?: string) => (id ? `/ebooks/${encodeURIComponent(id)}` : '/ebooks'),
+    whatsNew: () => '/whats-new',
+    onboarding: () => '/onboarding',
+    joinMedia: (token?: string) =>
+      token ? `/join/media?token=${encodeURIComponent(token)}` : '/join/media',
+    joinCollaborate: (token?: string) =>
+      token ? `/join/collaborate?token=${encodeURIComponent(token)}` : '/join/collaborate',
+    resetPassword: () => '/auth/reset-password',
+    /** Facette Créateur unifiée (préfixe `/studio/*` conservé pour les deep links). */
+    creator: {
+      home: () => '/studio',
+      analytics: () => '/studio/analytics',
+      articleAnalytics: (id: string) => `/studio/analytics/${encodeURIComponent(id)}`,
+      articles: () => '/studio/articles',
+      newArticle: () => '/studio/articles/new',
+      editArticle: (id: string) => `/studio/articles/${encodeURIComponent(id)}`,
+      agenda: () => '/studio/agenda',
+      comments: () => '/studio/comments',
+      assets: () => '/studio/assets',
+      categories: () => '/studio/categories',
+      books: () => '/studio/books',
+      translate: () => '/studio/translate',
+      audience: () => '/studio/audience',
+      newsletters: () => '/studio/newsletters',
+      revenue: () => '/studio/revenue',
+      settings: () => '/studio/settings',
+      mediaAdmin: (tab?: 'team' | 'invitations' | 'audit' | 'api-keys') =>
+        tab ? `/studio/media-admin?tab=${encodeURIComponent(tab)}` : '/studio/media-admin',
+      mediaCreate: () => '/studio/media-create',
+      developer: () => '/studio/developer',
+    },
   },
 
   /** 🌐 Page d'exposition Hi (`apps/hi`) */

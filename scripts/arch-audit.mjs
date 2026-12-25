@@ -305,26 +305,47 @@ function checkUseServerFile(path) {
 
 // ─── CHECK 9 : Intégrité du manifeste de surfaces ─────────────────────
 const surfaceManifestIssues = [];
-const surfacesFile = join(ROOT, 'packages/config/src/surfaces.ts');
-if (!existsSync(surfacesFile)) {
-  surfaceManifestIssues.push('packages/config/src/surfaces.ts est absent');
-} else {
-  const content = readFileSync(surfacesFile, 'utf8');
-  if (!/export\s+const\s+PLATFORM_SURFACES/.test(content)) {
-    surfaceManifestIssues.push("PLATFORM_SURFACES n'est pas exporté");
+const surfaceManifestFiles = [
+  {
+    rel: 'packages/config/src/surfaces.ts',
+    requiredExport: /export\s+const\s+PLATFORM_SURFACES/,
+    exportName: 'PLATFORM_SURFACES',
+  },
+  {
+    rel: 'packages/config/src/surfaces-mobile.ts',
+    requiredExport: /export\s+const\s+MOBILE_SURFACES/,
+    exportName: 'MOBILE_SURFACES',
+  },
+  {
+    rel: 'packages/config/src/surfaces-mobile-studio.ts',
+    requiredExport: /export\s+const\s+MOBILE_STUDIO_SURFACES/,
+    exportName: 'MOBILE_STUDIO_SURFACES',
+  },
+];
+
+for (const { rel, requiredExport, exportName } of surfaceManifestFiles) {
+  const fullPath = join(ROOT, rel);
+  if (!existsSync(fullPath)) {
+    surfaceManifestIssues.push(`${rel} est absent`);
+    continue;
+  }
+  const content = readFileSync(fullPath, 'utf8');
+  if (!requiredExport.test(content)) {
+    surfaceManifestIssues.push(`${exportName} n'est pas exporté dans ${rel}`);
   }
   content.split('\n').forEach((line, idx) => {
-    // Aucune URL en dur : `path:` doit être construit par le registre routes.
-    if (/^\s*path:\s*['"`]\//.test(line)) {
+    // Aucune URL en dur (interne ou externe) : `path:` doit venir de routes.*
+    if (/^\s*path:\s*['"`](?:\/|https?:\/\/)/.test(line)) {
       surfaceManifestIssues.push(
-        `URL en dur ligne ${idx + 1} : ${line.trim()} (utilisez routes.*)`
+        `URL en dur dans ${rel}:${idx + 1} : ${line.trim()} (utilisez routes.*)`
       );
     }
   });
-  const configIndex = join(ROOT, 'packages/config/src/index.ts');
-  if (!existsSync(configIndex) || !readFileSync(configIndex, 'utf8').includes("'./surfaces'")) {
-    surfaceManifestIssues.push('packages/config/src/index.ts ne réexporte pas ./surfaces');
-  }
+}
+
+const configIndex = join(ROOT, 'packages/config/src/index.ts');
+if (!existsSync(configIndex) || !readFileSync(configIndex, 'utf8').includes("'./surfaces'")) {
+  surfaceManifestIssues.push('packages/config/src/index.ts ne réexporte pas ./surfaces');
 }
 
 // ─── CHECK 10 : Intégrité du registre d'actions d'entités ─────────────
@@ -570,7 +591,7 @@ for (const shared of [
 if (surfaceManifestIssues.length > 0) {
   errors.push(
     `🚨 ${surfaceManifestIssues.length} anomalie(s) du manifeste de surfaces !\n` +
-      `   Règle : packages/config/src/surfaces.ts déclare les surfaces via routes.* et est réexporté par index.ts.\n` +
+      `   Règle : packages/config/src/surfaces*.ts déclarent les surfaces via routes.* et surfaces.ts est réexporté par index.ts.\n` +
       surfaceManifestIssues.map((s) => `   - ${s}`).join('\n')
   );
 }

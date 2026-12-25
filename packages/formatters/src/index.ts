@@ -10,16 +10,25 @@ export {
   type FormatCurrencyOptions,
 } from './currency';
 
-export { formatCount, formatPercentage, type FormatCountOptions } from './numbers';
+export {
+  formatCount,
+  formatCompactCount,
+  formatPercentage,
+  type FormatCountOptions,
+  type FormatCompactCountOptions,
+} from './numbers';
 
 export {
   niceDate,
   niceDateShort,
   formatPostDetailDate,
+  formatPostDetailDateLocalized,
   formatDate,
   formatDateTime,
   DEFAULT_DATE_OPTIONS,
   formatTransactionDate,
   timeAgo,
+  timeAgoCompact,
+  type TimeAgoCompactOptions,
   DEFAULT_TIME_ZONE,
 } from './dates';

@@ -13,8 +13,14 @@
 import { routes } from './routes';
 import { ADMIN_SURFACES } from './surfaces-admin';
 import { MOBILE_SURFACES } from './surfaces-mobile';
-import { MOBILE_STUDIO_SURFACES, type StudioMobileGroup } from './surfaces-mobile-studio';
-export type { StudioMobileGroup } from './surfaces-mobile-studio';
+import {
+  CREATOR_HUB_PILLARS,
+  MOBILE_STUDIO_SURFACES,
+  type CreatorHubPillar,
+  type StudioMobileGroup,
+} from './surfaces-mobile-studio';
+export { CREATOR_HUB_PILLARS };
+export type { CreatorHubPillar, StudioMobileGroup };
 
 export type AppSurfaceScope = 'reader' | 'studio' | 'admin' | 'mobile';
 
@@ -57,8 +63,10 @@ export interface SurfaceDescriptor {
   external?: boolean;
   /** Section de la sidebar mobile (principale ou basse). */
   sidebarGroup?: 'main' | 'bottom';
-  /** Groupe du tiroir studio mobile (navigation dédiée du mode studio). */
-  studioGroup?: StudioMobileGroup;
+  /** Pôle du Hub Créateur mobile (4 facettes unifiées). */
+  studioGroup?: CreatorHubPillar;
+  /** Portée workspace d'une surface créateur (`'all'` = perso + média, `'media'` = média uniquement). */
+  workspaceScope?: 'all' | 'media';
   showInSidebar: boolean;
   showInCmdK: boolean;
 }
@@ -477,9 +485,33 @@ export function getMobileSurfaces(platform: 'native' | 'web'): SurfaceDescriptor
     .map(({ surface }) => surface);
 }
 
-/** Entrées du tiroir studio mobile, dans l'ordre du manifeste. */
-export function getStudioMobileSurfaces(): SurfaceDescriptor[] {
-  return MOBILE_STUDIO_SURFACES.filter((surface) => surface.scope === 'studio');
+export interface StudioMobileSurfaceFilter {
+  /** Type d'espace actif (`'personal'` masque `workspaceScope === 'media'`). */
+  workspace?: 'personal' | 'media';
+  /** Permissions média actives (ignorées hors espace média, parité Studio web). */
+  userPermissions?: string[];
+}
+
+/**
+ * Entrées du Hub Créateur mobile, dans l'ordre du manifeste.
+ *
+ * Sans filtre, renvoie le catalogue complet. En espace `'personal'`, masque
+ * les surfaces réservées aux médias (`workspaceScope === 'media'`). En espace
+ * `'media'` (ou si `userPermissions` est fourni sans `'personal'`), applique
+ * `requiredPermission` à parité exacte avec le Studio web.
+ */
+export function getStudioMobileSurfaces(filter?: StudioMobileSurfaceFilter): SurfaceDescriptor[] {
+  return MOBILE_STUDIO_SURFACES.filter((surface) => {
+    if (surface.scope !== 'studio') return false;
+    if (!filter) return true;
+    if (filter.workspace === 'personal') {
+      return surface.workspaceScope !== 'media';
+    }
+    if (filter.userPermissions !== undefined) {
+      return hasPermission(surface, filter.userPermissions);
+    }
+    return true;
+  });
 }
 
 /** Entrées de la console admin, dans l'ordre du manifeste. */

@@ -2,6 +2,8 @@
 // 🔢 numbers.ts — Formatage compact des nombres (port Bluesky & analytics)
 // =====================================================================
 
+import { i18n } from '@lingui/core';
+
 export interface FormatCountOptions {
   locale?: 'fr' | 'en';
   /** Séparateur entre le chiffre et le symbole d'unité (défaut: espace insécable ou espace) */
@@ -49,6 +51,60 @@ export function formatCount(num: number, options: FormatCountOptions = {}): stri
       const str = truncated.toFixed(1).replace(/\.0$/, '');
       const prefix = isNegative ? '-' : '';
       return `${prefix}${str}${sep}${unit.symbol}`;
+    }
+  }
+
+  return String(num);
+}
+
+export interface FormatCompactCountOptions {
+  /** Locale cible (`'fr'`, `'fr-FR'`, `'en'`, `'en-US'`… Défaut : `i18n.locale || 'fr'`). */
+  locale?: string;
+}
+
+const COMPACT_UNITS_FR = [
+  { value: 1e9, symbol: 'Md' },
+  { value: 1e6, symbol: 'M' },
+  { value: 1e3, symbol: 'k' },
+] as const;
+
+const COMPACT_UNITS_EN = [
+  { value: 1e9, symbol: 'B' },
+  { value: 1e6, symbol: 'M' },
+  { value: 1e3, symbol: 'k' },
+] as const;
+
+/**
+ * Notation compacte typographiquement exacte pour les compteurs mobiles :
+ * - FR : virgule décimale + espace fine insécable (`1,2\u202Fk`, `3,4\u202FM`, `1,5\u202FMd`)
+ * - EN : point décimal sans espace (`1.2k`, `3.4M`, `1.5B`)
+ *
+ * Complète `formatCount` sans altérer le format historique web.
+ */
+export function formatCompactCount(num: number, options: FormatCompactCountOptions = {}): string {
+  if (typeof num !== 'number' || !Number.isFinite(num)) {
+    return '0';
+  }
+
+  const isNegative = num < 0;
+  const abs = Math.abs(num);
+
+  if (abs < 1000) {
+    return String(num);
+  }
+
+  const locale = options.locale?.trim() || i18n.locale || 'fr';
+  const english = /^en(?:[-_]|$)/i.test(locale);
+  const units = english ? COMPACT_UNITS_EN : COMPACT_UNITS_FR;
+  const sep = english ? '' : '\u202F';
+
+  for (const unit of units) {
+    if (abs >= unit.value) {
+      const truncated = Math.trunc((abs / unit.value) * 10) / 10;
+      const raw = truncated.toFixed(1).replace(/\.0$/, '');
+      const formatted = english ? raw : raw.replace('.', ',');
+      const prefix = isNegative ? '-' : '';
+      return `${prefix}${formatted}${sep}${unit.symbol}`;
     }
   }
 

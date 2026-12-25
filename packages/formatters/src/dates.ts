@@ -93,6 +93,87 @@ export function timeAgo(iso: string | Date, now: number = Date.now()): string {
   return niceDateShort(date);
 }
 
+const SAME_YEAR_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
+};
+
+const TIME_24H_OPTIONS: Intl.DateTimeFormatOptions = {
+  hour: '2-digit',
+  minute: '2-digit',
+};
+
+const TIME_12H_OPTIONS: Intl.DateTimeFormatOptions = {
+  hour: 'numeric',
+  minute: '2-digit',
+};
+
+function isEnglishLocale(locale: string): boolean {
+  return /^en(?:[-_]|$)/i.test(locale.trim());
+}
+
+function isEnglish12hLocale(locale: string): boolean {
+  return /^en(?:[-_](?!gb\b).*|$)/i.test(locale.trim());
+}
+
+export interface TimeAgoCompactOptions {
+  /** Locale cible (défaut : `i18n.locale || 'fr'`). */
+  locale?: string;
+  /** Horodatage de référence en ms (injectable pour des tests déterministes). */
+  now?: number;
+}
+
+/**
+ * Temps relatif ultra-compact pour les flux mobiles (pensées, réponses, notifs) :
+ * - `< 1 min` (ou futur) → `à l’inst.` (FR) / `now` (EN)
+ * - `< 1 h`             → `2m`
+ * - `< 24 h`            → `4h`
+ * - `< 7 j`             → `3j` (FR) / `3d` (EN)
+ * - même année          → `12 avr.` (FR) / `Apr 12` (EN)
+ * - autre année         → `12 avr. 2025` (FR) / `Apr 12, 2025` (EN)
+ */
+export function timeAgoCompact(iso: string | Date, options: TimeAgoCompactOptions = {}): string {
+  const date = parseDate(iso);
+  if (!date) return typeof iso === 'string' ? iso : '';
+
+  const locale = options.locale?.trim() || i18n.locale || 'fr';
+  const now =
+    typeof options.now === 'number' && Number.isFinite(options.now) ? options.now : Date.now();
+  const diff = now - date.getTime();
+  const english = isEnglishLocale(locale);
+
+  if (diff < 0 || diff < MINUTE) return english ? 'now' : 'à l’inst.';
+  if (diff < HOUR) return `${Math.floor(diff / MINUTE)}m`;
+  if (diff < DAY) return `${Math.floor(diff / HOUR)}h`;
+  if (diff < 7 * DAY) return `${Math.floor(diff / DAY)}${english ? 'd' : 'j'}`;
+
+  const sameYear = date.getFullYear() === new Date(now).getFullYear();
+  return sameYear
+    ? formatDate(date, SAME_YEAR_DATE_OPTIONS, locale)
+    : formatDate(date, DEFAULT_DATE_OPTIONS, locale);
+}
+
+/**
+ * Format localisé pour le détail d'un post focus :
+ * - FR : `18:19 · 18 août 2026`
+ * - EN : `6:19 PM · Aug 18, 2026`
+ *
+ * Complète `formatPostDetailDate` sans modifier son format historique web.
+ */
+export function formatPostDetailDateLocalized(
+  iso: string | Date,
+  locale: string = i18n.locale || 'fr'
+): string {
+  const date = parseDate(iso);
+  if (!date) return typeof iso === 'string' ? iso : '';
+
+  const resolvedLocale = locale?.trim() || i18n.locale || 'fr';
+  const timeOptions = isEnglish12hLocale(resolvedLocale) ? TIME_12H_OPTIONS : TIME_24H_OPTIONS;
+  const timePart = formatDate(date, timeOptions, resolvedLocale);
+  const datePart = formatDate(date, DEFAULT_DATE_OPTIONS, resolvedLocale);
+  return `${timePart} · ${datePart}`;
+}
+
 /** Options par défaut d'une date lisible : « 17 août 2026 » / « Aug 17, 2026 ». */
 export const DEFAULT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   day: 'numeric',

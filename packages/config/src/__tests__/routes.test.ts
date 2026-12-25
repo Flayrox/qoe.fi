@@ -150,4 +150,53 @@ describe('🗺️ packages/config/src/routes.ts', () => {
       )
     ).toBe('http://alice.qoe.test/l/81083');
   });
+
+  it('mobile routes couvre toutes les surfaces lecteur et parité v2', () => {
+    expect(routes.mobile.feed()).toBe('/');
+    expect(routes.mobile.explore()).toBe('/explore');
+    expect(routes.mobile.notifications()).toBe('/notifications');
+    expect(routes.mobile.messages()).toBe('/messages');
+    expect(routes.mobile.profile()).toBe('/profile');
+    expect(routes.mobile.user()).toBe('/user/[username]');
+    expect(routes.mobile.library()).toBe('/library');
+    expect(routes.mobile.history()).toBe('/history');
+    expect(routes.mobile.billing()).toBe('/billing');
+    expect(routes.mobile.settings()).toBe('/settings');
+    expect(routes.mobile.support()).toBe('/support');
+    expect(routes.mobile.appeals()).toBe('/settings/appeals');
+    expect(routes.mobile.compose()).toBe('/compose');
+    expect(routes.mobile.compose('article')).toBe('/compose?mode=article');
+    expect(routes.mobile.ebooks()).toBe('/ebooks');
+    expect(routes.mobile.ebooks('book 42')).toBe('/ebooks/book%2042');
+    expect(routes.mobile.whatsNew()).toBe('/whats-new');
+    expect(routes.mobile.onboarding()).toBe('/onboarding');
+    expect(routes.mobile.joinMedia()).toBe('/join/media');
+    expect(routes.mobile.joinMedia('tok/1')).toBe('/join/media?token=tok%2F1');
+    expect(routes.mobile.joinCollaborate()).toBe('/join/collaborate');
+    expect(routes.mobile.joinCollaborate('tok 2')).toBe('/join/collaborate?token=tok%202');
+    expect(routes.mobile.resetPassword()).toBe('/auth/reset-password');
+  });
+
+  it('mobile.creator routes couvre les 4 pôles du Hub Créateur', () => {
+    expect(routes.mobile.creator.home()).toBe('/studio');
+    expect(routes.mobile.creator.analytics()).toBe('/studio/analytics');
+    expect(routes.mobile.creator.articleAnalytics('art 1')).toBe('/studio/analytics/art%201');
+    expect(routes.mobile.creator.articles()).toBe('/studio/articles');
+    expect(routes.mobile.creator.newArticle()).toBe('/studio/articles/new');
+    expect(routes.mobile.creator.editArticle('id/2')).toBe('/studio/articles/id%2F2');
+    expect(routes.mobile.creator.agenda()).toBe('/studio/agenda');
+    expect(routes.mobile.creator.comments()).toBe('/studio/comments');
+    expect(routes.mobile.creator.assets()).toBe('/studio/assets');
+    expect(routes.mobile.creator.categories()).toBe('/studio/categories');
+    expect(routes.mobile.creator.books()).toBe('/studio/books');
+    expect(routes.mobile.creator.translate()).toBe('/studio/translate');
+    expect(routes.mobile.creator.audience()).toBe('/studio/audience');
+    expect(routes.mobile.creator.newsletters()).toBe('/studio/newsletters');
+    expect(routes.mobile.creator.revenue()).toBe('/studio/revenue');
+    expect(routes.mobile.creator.settings()).toBe('/studio/settings');
+    expect(routes.mobile.creator.mediaAdmin()).toBe('/studio/media-admin');
+    expect(routes.mobile.creator.mediaAdmin('audit')).toBe('/studio/media-admin?tab=audit');
+    expect(routes.mobile.creator.mediaCreate()).toBe('/studio/media-create');
+    expect(routes.mobile.creator.developer()).toBe('/studio/developer');
+  });
 });
