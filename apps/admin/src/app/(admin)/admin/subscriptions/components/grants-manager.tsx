@@ -233,10 +233,13 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
                   <ul className="divide-y divide-border/60 rounded-lg border border-border">
                     {accountResults.map((account) => (
                       <li key={account.id}>
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="auto"
+                          spacing="md"
                           onClick={() => pickAccount(account)}
-                          className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-muted/50"
+                          className="w-full flex-wrap justify-between py-2 text-left text-xs font-normal"
                         >
                           <span className="font-medium text-foreground">{account.email}</span>
                           <span className="text-muted-foreground">
@@ -244,7 +247,7 @@ export function GrantsManager({ initialItems }: GrantsManagerProps) {
                               ? `@${account.username}`
                               : account.name || account.role}
                           </span>
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>

@@ -136,9 +136,9 @@ export function DisputesPanel({
                     <Button
                       variant="outline"
                       size="auto"
-                      spacing="md"
+                      spacing="sm"
                       onClick={() => void copyProof(item)}
-                      className="mt-1 inline-flex items-center gap-1.5 rounded-full border-border bg-card px-2.5 py-1 text-xs font-semibold hover:bg-muted"
+                      className="mt-1 inline-flex items-center rounded-full border-border bg-card py-1 text-xs font-semibold hover:bg-muted"
                     >
                       <Copy className="size-3.5" />
                       Copier le dossier JSON
