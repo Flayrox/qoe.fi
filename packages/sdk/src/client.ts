@@ -43,6 +43,23 @@ import type {
   ReaderProfileData,
   ReadingHistoryResult,
   ReadingSessionInput,
+  StudioAgendaItem,
+  StudioAgendaPayload,
+  StudioArticle,
+  StudioArticleCapabilities,
+  StudioArticleInput,
+  StudioBillingTier,
+  StudioCategory,
+  StudioConnectStatus,
+  StudioCreatorEarnings,
+  StudioDashboardData,
+  StudioEbookDetail,
+  StudioEbookSummary,
+  StudioMediaAsset,
+  StudioNewsletterIssue,
+  StudioNewsletterStats,
+  StudioPublisherSettings,
+  StudioSubscriber,
   SimilarArticlesResult,
   SocialControlUser,
   Thought,
@@ -341,12 +358,14 @@ export class QoeApiClient {
       replyRestriction?: string;
       quotedArticleId?: string;
       quotedExcerpt?: string;
+      poll?: { options: string[]; durationHours?: number };
     }
   ) {
     return this.request<Thought>('/v1/posts', {
       method: 'POST',
       body: JSON.stringify({
         content,
+        ...(options?.poll ? { poll: options.poll } : {}),
         ...(options?.parentId ? { parentId: options.parentId } : {}),
         ...(options?.repostId ? { repostId: options.repostId } : {}),
         ...(options?.tags ? { tags: options.tags } : {}),
@@ -1141,6 +1160,315 @@ export class QoeApiClient {
       `/v1/highlights/${encodeURIComponent(highlightId)}/comments`,
       { method: 'POST', body: JSON.stringify({ content }) }
     );
+  }
+
+  /** DELETE /v1/highlights/comments/{commentId} — supprime son commentaire d'annotation. */
+  public async deleteHighlightComment(commentId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/highlights/comments/${encodeURIComponent(commentId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  // ─── Studio créateur (articles, agenda, audience, revenus) ───────
+  /** GET /v1/articles?publisherId= — liste CMS (brouillons inclus, session JWT). */
+  public async listStudioArticles(params: {
+    publisherId: string;
+    workspaceType?: 'PERSONAL' | 'MEDIA';
+    period?: string;
+  }) {
+    const query = new URLSearchParams({ publisherId: params.publisherId });
+    if (params.workspaceType) query.set('workspaceType', params.workspaceType);
+    if (params.period) query.set('period', params.period);
+    return this.request<StudioArticle[]>(`/v1/articles?${query.toString()}`);
+  }
+
+  /** GET /v1/articles/by-id/{id} — article éditeur complet (contenu + méta). */
+  public async getStudioArticle(articleId: string) {
+    return this.request<StudioArticle>(`/v1/articles/by-id/${encodeURIComponent(articleId)}`);
+  }
+
+  /** GET /v1/categories?publisherId= — catégories du workspace. */
+  public async getStudioCategories(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<StudioCategory[]>(`/v1/categories?${query.toString()}`);
+  }
+
+  /** GET /v1/articles/capabilities?publisherId= — droits d'édition du workspace. */
+  public async getStudioArticleCapabilities(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<StudioArticleCapabilities>(`/v1/articles/capabilities?${query.toString()}`);
+  }
+
+  /** POST /v1/articles — crée un article (brouillon par défaut, Markdown accepté). */
+  public async createArticle(input: StudioArticleInput) {
+    return this.request<StudioArticle>('/v1/articles', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...input,
+        contentFormat: input.contentFormat ?? 'markdown',
+        published: input.published ?? false,
+      }),
+    });
+  }
+
+  /** PATCH /v1/articles/{id} — met à jour un article. */
+  public async updateArticle(articleId: string, input: StudioArticleInput) {
+    return this.request<StudioArticle>(`/v1/articles/${encodeURIComponent(articleId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ ...input, contentFormat: input.contentFormat ?? 'markdown' }),
+    });
+  }
+
+  /** DELETE /v1/articles/{id}?activePublisherId= — supprime un article. */
+  public async deleteArticle(articleId: string, activePublisherId?: string) {
+    const query = activePublisherId
+      ? `?activePublisherId=${encodeURIComponent(activePublisherId)}`
+      : '';
+    return this.request<{ success: boolean }>(
+      `/v1/articles/${encodeURIComponent(articleId)}${query}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  /** POST /v1/articles/{id}/schedule — programme ou annule (scheduledAt: null). */
+  public async scheduleArticle(articleId: string, scheduledAt: string | null) {
+    return this.request<{ scheduled: boolean; scheduledAt: string | null }>(
+      `/v1/articles/${encodeURIComponent(articleId)}/schedule`,
+      { method: 'POST', body: JSON.stringify({ scheduledAt }) }
+    );
+  }
+
+  /** POST /v1/articles/{id}/unpublish — repasse un article publié en brouillon. */
+  public async unpublishArticle(articleId: string) {
+    return this.request<{ published: boolean }>(
+      `/v1/articles/${encodeURIComponent(articleId)}/unpublish`,
+      { method: 'POST' }
+    );
+  }
+
+  /** POST /v1/articles/{id}/discard-draft — abandonne les modifications non publiées. */
+  public async discardArticleDraft(articleId: string) {
+    return this.request<StudioArticle>(
+      `/v1/articles/${encodeURIComponent(articleId)}/discard-draft`,
+      { method: 'POST' }
+    );
+  }
+
+  /** GET /v1/analytics/dashboard?publisherId= — tableau de bord créateur. */
+  public async getAnalyticsDashboard(publisherId: string, workspaceType?: 'PERSONAL' | 'MEDIA') {
+    const query = new URLSearchParams({ publisherId });
+    if (workspaceType) query.set('workspaceType', workspaceType);
+    return this.request<StudioDashboardData>(`/v1/analytics/dashboard?${query.toString()}`);
+  }
+
+  /** GET /v1/agenda?publisherId= — agenda éditorial (articles, idées, échéances). */
+  public async getAgenda(publisherId?: string) {
+    const query = publisherId ? `?publisherId=${encodeURIComponent(publisherId)}` : '';
+    return this.request<StudioAgendaPayload>(`/v1/agenda${query}`);
+  }
+
+  /** POST /v1/agenda/entries — crée une idée ou une échéance. */
+  public async createAgendaEntry(input: {
+    publisherId: string;
+    kind: 'idea' | 'deadline';
+    title: string;
+    notes?: string;
+    dueAt?: string;
+  }) {
+    return this.request<StudioAgendaItem>('/v1/agenda/entries', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** PATCH /v1/agenda/entries/{id} — modifie une idée ou une échéance. */
+  public async updateAgendaEntry(
+    entryId: string,
+    patch: { title?: string; notes?: string; dueAt?: string }
+  ) {
+    return this.request<StudioAgendaItem>(`/v1/agenda/entries/${encodeURIComponent(entryId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  }
+
+  /** DELETE /v1/agenda/entries/{id} — supprime une idée ou une échéance. */
+  public async deleteAgendaEntry(entryId: string) {
+    return this.request<{ deleted: boolean }>(`/v1/agenda/entries/${encodeURIComponent(entryId)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  /** GET /v1/billing/tiers?publisherId= — formules publiques d'une publication. */
+  public async getBillingTiers(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<{ tiers: StudioBillingTier[] }>(`/v1/billing/tiers?${query.toString()}`);
+  }
+
+  /** POST /v1/billing/checkout — URL Stripe Checkout (Plus ou formule). */
+  public async startCheckout(input: {
+    plan: 'plus' | 'publication';
+    publisherId?: string;
+    tierId?: string;
+    interval?: 'month' | 'year';
+  }) {
+    return this.request<{ url: string }>('/v1/billing/checkout', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** POST /v1/billing/tiers?publisherId= — crée une formule. */
+  public async createBillingTier(input: {
+    publisherId: string;
+    name: string;
+    description?: string;
+    monthlyPriceCents: number;
+    yearlyPriceCents?: number | null;
+  }) {
+    const query = new URLSearchParams({ publisherId: input.publisherId });
+    const body = {
+      name: input.name,
+      description: input.description,
+      monthlyPriceCents: input.monthlyPriceCents,
+      yearlyPriceCents: input.yearlyPriceCents,
+    };
+    return this.request<StudioBillingTier>(`/v1/billing/tiers?${query.toString()}`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  /** GET /v1/billing/connect/status?publisherId= — état Stripe Connect. */
+  public async getStripeConnectStatus(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<StudioConnectStatus>(`/v1/billing/connect/status?${query.toString()}`);
+  }
+
+  /** POST /v1/billing/connect?publisherId= — ouvre l'onboarding Stripe Connect. */
+  public async startStripeConnect(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<{ url: string; stripeAccountId: string }>(
+      `/v1/billing/connect?${query.toString()}`,
+      { method: 'POST', body: '{}' }
+    );
+  }
+
+  /** GET /v1/billing/creator/earnings?publisherId= — gains et versements. */
+  public async getCreatorEarnings(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<StudioCreatorEarnings>(`/v1/billing/creator/earnings?${query.toString()}`);
+  }
+
+  /** POST /v1/billing/portal — portail de facturation Stripe. */
+  public async openBillingPortal() {
+    return this.request<{ url: string }>('/v1/billing/portal', {
+      method: 'POST',
+      body: '{}',
+    });
+  }
+
+  /** GET /v1/analytics/audience/subscribers?publisherId= — liste des abonnés. */
+  public async getSubscribers(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<{ subscribers: StudioSubscriber[] }>(
+      `/v1/analytics/audience/subscribers?${query.toString()}`
+    );
+  }
+
+  /** GET /v1/newsletters?publisherId= — numéros de newsletter. */
+  public async getNewsletterIssues(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<{ items: StudioNewsletterIssue[] }>(`/v1/newsletters?${query.toString()}`);
+  }
+
+  /** GET /v1/newsletters/stats?publisherId= — clics suivis des e-mails. */
+  public async getNewsletterStats(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<StudioNewsletterStats>(`/v1/newsletters/stats?${query.toString()}`);
+  }
+
+  /** GET /v1/media-assets — médiathèque du compte (paginée). */
+  public async listMediaAssets(params?: {
+    q?: string;
+    targetType?: string;
+    offset?: number;
+    limit?: number;
+  }) {
+    const query = new URLSearchParams();
+    if (params?.q) query.set('q', params.q);
+    if (params?.targetType) query.set('targetType', params.targetType);
+    if (params?.offset) query.set('offset', params.offset.toString());
+    if (params?.limit) query.set('limit', params.limit.toString());
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ items: StudioMediaAsset[]; nextOffset: number; hasMore: boolean }>(
+      `/v1/media-assets${qs}`
+    );
+  }
+
+  /** GET /v1/settings/publisher?publisherId= — réglages de la publication. */
+  public async getPublisherSettings(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<StudioPublisherSettings>(`/v1/settings/publisher?${query.toString()}`);
+  }
+
+  /** PATCH /v1/settings/publisher — met à jour le profil de la publication. */
+  public async updatePublisherSettings(input: {
+    publisherId: string;
+    profile?: Record<string, unknown>;
+    subdomain?: string;
+  }) {
+    return this.request<StudioPublisherSettings>('/v1/settings/publisher', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  }
+
+  // ─── Livres (EPUB personnels) ─────────────────────────────────
+  /** GET /v1/me/ebooks — bibliothèque EPUB personnelle. */
+  public async listEbooks(params?: { limit?: number; offset?: number }) {
+    const query = new URLSearchParams();
+    if (params?.limit) query.set('limit', params.limit.toString());
+    if (params?.offset) query.set('offset', params.offset.toString());
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ items: StudioEbookSummary[] }>(`/v1/me/ebooks${qs}`);
+  }
+
+  /** GET /v1/me/ebooks/{id} — détail + chapitres HTML. */
+  public async getEbook(ebookId: string) {
+    return this.request<StudioEbookDetail>(`/v1/me/ebooks/${encodeURIComponent(ebookId)}`);
+  }
+
+  /** GET /v1/me/ebooks/{id}/offline-pack — livre prêt à emporter (Plus). */
+  public async getEbookOfflinePack(ebookId: string) {
+    return this.request<{ version: number; generatedAt: string; book: StudioEbookDetail }>(
+      `/v1/me/ebooks/${encodeURIComponent(ebookId)}/offline-pack`
+    );
+  }
+
+  /** DELETE /v1/me/ebooks/{id} — supprime un livre personnel. */
+  public async deleteEbook(ebookId: string) {
+    return this.request<{ deleted: boolean }>(`/v1/me/ebooks/${encodeURIComponent(ebookId)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ─── Notifications push ─────────────────────────────────────
+  /** POST /v1/me/push-tokens — enregistre un jeton push Expo du compte. */
+  public async registerPushToken(token: string, platform: 'ios' | 'android' | 'web') {
+    return this.request<{ success: boolean }>('/v1/me/push-tokens', {
+      method: 'POST',
+      body: JSON.stringify({ token, platform }),
+    });
+  }
+
+  /** DELETE /v1/me/push-tokens — retire le jeton de l'appareil. */
+  public async unregisterPushToken(token: string) {
+    return this.request<{ success: boolean }>('/v1/me/push-tokens', {
+      method: 'DELETE',
+      body: JSON.stringify({ token }),
+    });
   }
 
   // ─── Messagerie directe (DMs) ───────────────────────────────────

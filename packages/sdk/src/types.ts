@@ -1129,3 +1129,328 @@ export interface ThoughtData {
   triggerWarning?: string | null;
   imageUrl?: string | null;
 }
+
+// ─────────────────────────────────────────────────────────────────────
+// Studio créateur (JWT) — articles, agenda, audience, revenus, médias
+// ─────────────────────────────────────────────────────────────────────
+
+export interface StudioCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  parentId?: string | null;
+  isDefault?: boolean;
+  articlesCount?: number;
+}
+
+export interface StudioArticle {
+  id: string;
+  title: string;
+  slug: string;
+  content?: string;
+  liveContent?: string | null;
+  draftContent?: string | null;
+  hasUnpublishedChanges?: boolean;
+  status: string;
+  published: boolean;
+  scheduledAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  isPremium?: boolean;
+  readingTime?: number;
+  categoryId?: string | null;
+  category?: { id?: string; name: string; slug?: string } | null;
+  imageUrl?: string | null;
+  coverAlt?: string;
+  coverDecorative?: boolean;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  language?: string;
+  publisherId?: string;
+  authorId?: string;
+  views?: number;
+  viewsUnique?: number;
+  commentsCount?: number;
+  allowComments?: boolean;
+  allowPublicAnnotations?: boolean;
+  allowDownload?: boolean;
+  canEdit?: boolean;
+  author?: {
+    id: string;
+    name: string | null;
+    username: string | null;
+    logoUrl?: string | null;
+    isCertified?: boolean;
+    type?: string;
+  };
+  publisher?: {
+    id: string;
+    name: string;
+    slug?: string;
+    subdomain?: string | null;
+    type?: string;
+  } | null;
+}
+
+export interface StudioArticleInput {
+  id?: string;
+  publisherId?: string;
+  title?: string;
+  content?: string;
+  contentFormat?: 'markdown' | 'html';
+  slug?: string;
+  imageUrl?: string | null;
+  coverAlt?: string;
+  coverDecorative?: boolean;
+  categoryId?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  language?: string;
+  published?: boolean;
+  status?: string;
+  scheduledAt?: string | null;
+  isPremium?: boolean;
+  allowComments?: boolean;
+  allowPublicAnnotations?: boolean;
+  allowDownload?: boolean;
+  readingTime?: number;
+  activePublisherId?: string;
+  sendEmail?: boolean;
+  emailSubject?: string;
+  emailPreviewText?: string;
+}
+
+export interface StudioArticleCapabilities {
+  isMedia: boolean;
+  canPublish: boolean;
+  canSubmit: boolean;
+  canReview: boolean;
+  role: string | null;
+  workspaceName: string | null;
+}
+
+export interface StudioDashboardArticle {
+  id: string;
+  title: string;
+  published: boolean;
+  updatedAt: string;
+  categoryName: string | null;
+  imageUrl?: string | null;
+  readingTime?: number;
+  authorName?: string | null;
+  publisherName?: string;
+  publisherType?: 'PERSONAL' | 'MEDIA';
+  relation?: string;
+}
+
+export interface StudioDashboardData {
+  publicationWebsiteId: string;
+  publishedCount: number;
+  subscribersCount: number;
+  premiumSubscribersCount: number;
+  mrrCents: number;
+  recentArticles: StudioDashboardArticle[];
+  draftArticles: StudioDashboardArticle[];
+  scheduledArticles?: {
+    id: string;
+    title: string;
+    scheduledAt: string;
+    imageUrl?: string | null;
+  }[];
+  scheduledThoughts: { id: string; content: string; scheduledAt: string }[];
+  latestPublishedArticle: {
+    id: string;
+    title: string;
+    readingTime: number;
+    categoryName: string | null;
+    _count: { bookmarks: number; highlights: number; letters: number };
+  } | null;
+  pageviews30d: number;
+  visitors30d: number;
+}
+
+export interface StudioAgendaItem {
+  id: string;
+  kind: string;
+  state: string;
+  title: string;
+  excerpt?: string;
+  date: string;
+  scheduledAt?: string | null;
+  publishedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  publisherId?: string;
+  publisherName?: string;
+  publisherType?: string;
+  status?: string;
+  notes?: string | null;
+  dueAt?: string | null;
+}
+
+export interface StudioAgendaPayload {
+  items: StudioAgendaItem[];
+  publications: { id: string; name: string; type: string }[];
+  preferences: {
+    publisherId?: string;
+    timezone: string;
+    weekStart: number;
+    defaultView: string;
+  };
+}
+
+export interface StudioBillingTier {
+  id: string;
+  name: string;
+  description: string;
+  monthlyPriceCents: number;
+  yearlyPriceCents: number | null;
+  stripePriceIdMonthly: string;
+  stripePriceIdYearly: string;
+  publisherId: string;
+}
+
+export interface StudioConnectStatus {
+  connected: boolean;
+  configured: boolean;
+  stripeAccountId?: string;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  detailsSubmitted: boolean;
+  requirementsDue: string[];
+}
+
+export interface StudioCreatorEarnings {
+  publisherId: string;
+  currency: string;
+  totalEarnedCents: number;
+  walletBalanceCents: number;
+  pendingBalanceCents: number;
+  availableCents: number;
+  payoutSchedule: string;
+  nextPayouts: {
+    id: string;
+    amountCents: number;
+    currency: string;
+    status: string;
+    arrivalDate: string;
+  }[];
+  refunds: {
+    id: string;
+    paymentId: string;
+    amountCents: number;
+    netCents: number;
+    reason: string;
+    source: string;
+    createdAt: string;
+  }[];
+  disputes: {
+    id: string;
+    chargeId: string;
+    amountCents: number;
+    currency: string;
+    reason: string;
+    status: string;
+    openedAt: string;
+    evidenceDueBy: string | null;
+  }[];
+  payoutFreeze: {
+    id: string;
+    disputeId: string;
+    status: string;
+    reason: string;
+    error: string;
+    frozenAt: string;
+    releasedAt: string | null;
+  } | null;
+  connected: boolean;
+  stripeConfigured: boolean;
+  stripeDashboardUrl: string;
+  stripeBalanceError: string;
+}
+
+export interface StudioNewsletterIssue {
+  id: string;
+  publisherId: string;
+  subject: string;
+  previewText: string | null;
+  html?: string;
+  status: string;
+  totalRecipients: number;
+  sentCount: number;
+  failedCount: number;
+  createdAt: string;
+  updatedAt: string;
+  sentAt: string | null;
+}
+
+export interface StudioNewsletterStats {
+  clicks: number;
+  uniqueRecipients: number;
+  links: { url: string; clicks: number; uniqueRecipients: number }[];
+  messages: {
+    messageType: string;
+    messageId: string;
+    title: string;
+    clicks: number;
+    uniqueRecipients: number;
+  }[];
+}
+
+export interface StudioSubscriber {
+  id: string;
+  email: string;
+  isActive: boolean;
+  isPremium: boolean;
+  ltvCents: number;
+  createdAt: string;
+}
+
+export interface StudioMediaAsset {
+  id: string;
+  sha256?: string;
+  url: string;
+  status: string;
+  targetType: string;
+  createdAt: string;
+}
+
+export interface StudioPublisherSettings {
+  id: string;
+  name: string;
+  slug: string;
+  subdomain?: string | null;
+  customDomain?: string | null;
+  heroText?: string | null;
+  accentColor?: string | null;
+  fontFamily?: string | null;
+  themeMode?: string | null;
+  layoutStyle?: string | null;
+  logoUrl?: string | null;
+  headerImageUrl?: string | null;
+  footerText?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  allowIndexing?: boolean;
+  supportUrl?: string | null;
+  type: string;
+  subscriberCount?: number;
+}
+
+export interface StudioEbookSummary {
+  id: string;
+  title: string;
+  author: string;
+  language: string;
+  chapterCount: number;
+  hasCover: boolean;
+  progressChapter: number;
+  progressPct: number;
+  progressParagraph: number;
+  createdAt: string;
+}
+
+export interface StudioEbookDetail extends StudioEbookSummary {
+  chapters: { title: string; html: string }[];
+}

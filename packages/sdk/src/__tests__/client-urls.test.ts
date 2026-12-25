@@ -191,6 +191,129 @@ describe('QoeApiClient — contrat d’URL des méthodes', () => {
       '/v1/highlights/h1/comments',
       'POST'
     );
+    await expectCall(
+      () => client.deleteHighlightComment('hc1'),
+      '/v1/highlights/comments/hc1',
+      'DELETE'
+    );
+  });
+
+  it('studio créateur : articles, agenda, audience, revenus, médias, livres', async () => {
+    await expectCall(
+      () => client.listStudioArticles({ publisherId: 'p1', workspaceType: 'PERSONAL' }),
+      '/v1/articles?publisherId=p1&workspaceType=PERSONAL'
+    );
+    await expectCall(() => client.getStudioArticle('a1'), '/v1/articles/by-id/a1');
+    await expectCall(() => client.getStudioCategories('p1'), '/v1/categories?publisherId=p1');
+    await expectCall(
+      () => client.getStudioArticleCapabilities('p1'),
+      '/v1/articles/capabilities?publisherId=p1'
+    );
+    await expectCall(
+      () => client.createArticle({ publisherId: 'p1', title: 'Titre', content: '# Corps' }),
+      '/v1/articles',
+      'POST'
+    );
+    await expectCall(
+      () => client.updateArticle('a1', { title: 'Titre modifié' }),
+      '/v1/articles/a1',
+      'PATCH'
+    );
+    await expectCall(
+      () => client.deleteArticle('a1', 'p1'),
+      '/v1/articles/a1?activePublisherId=p1',
+      'DELETE'
+    );
+    await expectCall(
+      () => client.scheduleArticle('a1', '2027-01-10T08:00:00Z'),
+      '/v1/articles/a1/schedule',
+      'POST'
+    );
+    await expectCall(() => client.unpublishArticle('a1'), '/v1/articles/a1/unpublish', 'POST');
+    await expectCall(
+      () => client.discardArticleDraft('a1'),
+      '/v1/articles/a1/discard-draft',
+      'POST'
+    );
+    await expectCall(
+      () => client.getAnalyticsDashboard('p1', 'PERSONAL'),
+      '/v1/analytics/dashboard?publisherId=p1&workspaceType=PERSONAL'
+    );
+    await expectCall(() => client.getAgenda('p1'), '/v1/agenda?publisherId=p1');
+    await expectCall(
+      () => client.createAgendaEntry({ publisherId: 'p1', kind: 'idea', title: 'Idée' }),
+      '/v1/agenda/entries',
+      'POST'
+    );
+    await expectCall(
+      () => client.updateAgendaEntry('e1', { title: 'Idée 2' }),
+      '/v1/agenda/entries/e1',
+      'PATCH'
+    );
+    await expectCall(() => client.deleteAgendaEntry('e1'), '/v1/agenda/entries/e1', 'DELETE');
+    await expectCall(() => client.getBillingTiers('p1'), '/v1/billing/tiers?publisherId=p1');
+    await expectCall(
+      () => client.startCheckout({ plan: 'publication', publisherId: 'p1', tierId: 't1' }),
+      '/v1/billing/checkout',
+      'POST'
+    );
+    await expectCall(
+      () =>
+        client.createBillingTier({
+          publisherId: 'p1',
+          name: 'Soutien',
+          monthlyPriceCents: 500,
+        }),
+      '/v1/billing/tiers?publisherId=p1',
+      'POST'
+    );
+    await expectCall(
+      () => client.getStripeConnectStatus('p1'),
+      '/v1/billing/connect/status?publisherId=p1'
+    );
+    await expectCall(
+      () => client.startStripeConnect('p1'),
+      '/v1/billing/connect?publisherId=p1',
+      'POST'
+    );
+    await expectCall(
+      () => client.getCreatorEarnings('p1'),
+      '/v1/billing/creator/earnings?publisherId=p1'
+    );
+    await expectCall(() => client.openBillingPortal(), '/v1/billing/portal', 'POST');
+    await expectCall(
+      () => client.getSubscribers('p1'),
+      '/v1/analytics/audience/subscribers?publisherId=p1'
+    );
+    await expectCall(() => client.getNewsletterIssues('p1'), '/v1/newsletters?publisherId=p1');
+    await expectCall(() => client.getNewsletterStats('p1'), '/v1/newsletters/stats?publisherId=p1');
+    await expectCall(
+      () => client.listMediaAssets({ q: 'photo', limit: 24 }),
+      '/v1/media-assets?q=photo&limit=24'
+    );
+    await expectCall(
+      () => client.getPublisherSettings('p1'),
+      '/v1/settings/publisher?publisherId=p1'
+    );
+    await expectCall(
+      () => client.updatePublisherSettings({ publisherId: 'p1', profile: { name: 'Qoe' } }),
+      '/v1/settings/publisher',
+      'PATCH'
+    );
+    await expectCall(() => client.listEbooks(), '/v1/me/ebooks');
+    await expectCall(() => client.getEbook('b1'), '/v1/me/ebooks/b1');
+    await expectCall(() => client.getEbookOfflinePack('b1'), '/v1/me/ebooks/b1/offline-pack');
+    await expectCall(() => client.deleteEbook('b1'), '/v1/me/ebooks/b1', 'DELETE');
+    await expectCall(
+      () => client.registerPushToken('ExponentPushToken[x]', 'ios'),
+      '/v1/me/push-tokens',
+      'POST'
+    );
+    await expectCall(
+      () => client.unregisterPushToken('ExponentPushToken[x]'),
+      '/v1/me/push-tokens',
+      'DELETE'
+    );
   });
 
   it('réglages : profil, préférences, contrôles sociaux, export & sécurité', async () => {
