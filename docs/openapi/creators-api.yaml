@@ -71,7 +71,11 @@ tags:
   - name: settings
     description: Réglages de publication et de sous-domaine
   - name: media
-    description: Upload d'images (couvertures, corps d'article)
+    description: Upload et bibliothèque d'images (couvertures, corps d'article)
+  - name: agenda
+    description: Agenda éditorial, programmation et entrées datées
+  - name: revenue
+    description: Revenus, versements Stripe et formules d'abonnement
   - name: subscribers
     description: Abonnés de la publication (double opt-in)
   - name: highlights
@@ -1555,6 +1559,56 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
   /v1/creator/media:
+    get:
+      tags: [media]
+      operationId: listCreatorMedia
+      summary: Liste la médiathèque personnelle du porteur de la clé
+      description: >-
+        Renvoie les actifs médias du porteur de la clé (pagination offset via
+        `cursor`, filtres `q` sur l'URL et `targetType`). Un actif dédoublonné
+        n'apparaît qu'une fois. Scope READ.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: Offset de la page suivante
+          schema: { type: string }
+        - name: q
+          in: query
+          description: Filtre sur l'URL de l'actif
+          schema: { type: string }
+        - name: targetType
+          in: query
+          description: Type de cible déclaré (ex. ARTICLE_COVER)
+          schema: { type: string }
+      responses:
+        '200':
+          description: Page d'actifs médias
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, hasMore, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  hasMore:
+                    type: boolean
+                  nextCursor:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Médiathèque non configurée ou clé sans utilisateur porteur.
     post:
       tags: [media]
       operationId: uploadCreatorMedia
@@ -1744,6 +1798,275 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CreatorPublisherMetadata'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/agenda:
+    get:
+      tags: [agenda]
+      operationId: getCreatorAgenda
+      summary: Agenda éditorial de la publication de la clé
+      description: >-
+        Agrège les articles liés au créateur (brouillons, programmés, publiés),
+        les idées et échéances de la publication, et les préférences d'agenda
+        quand un utilisateur porteur existe. Scope READ.
+      responses:
+        '200':
+          description: Agenda complet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorAgendaResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/agenda/entries:
+    post:
+      tags: [agenda]
+      operationId: createCreatorAgendaEntry
+      summary: Crée une idée ou une échéance dans l'agenda
+      description: >-
+        `kind` vaut `idea` ou `deadline` ; une échéance exige `dueAt` (RFC3339).
+        Scope WRITE. La clé doit avoir un utilisateur porteur.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatorAgendaEntryInput'
+      responses:
+        '201':
+          description: Entrée créée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorAgendaItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/agenda/entries/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Id de l'entrée d'agenda.
+        schema: { type: string }
+    patch:
+      tags: [agenda]
+      operationId: updateCreatorAgendaEntry
+      summary: Modifie une idée ou une échéance de l'agenda
+      description: >-
+        Seuls les champs fournis changent ; `dueAt` vide retire la date (refusé
+        pour une échéance). Scope WRITE.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatorAgendaEntryPatch'
+      responses:
+        '200':
+          description: Entrée modifiée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorAgendaItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [agenda]
+      operationId: deleteCreatorAgendaEntry
+      summary: Supprime une idée ou une échéance de l'agenda
+      description: Suppression limitée à la publication de la clé. Scope WRITE.
+      responses:
+        '200':
+          description: Entrée supprimée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorDeleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/schedule:
+    get:
+      tags: [agenda]
+      operationId: listCreatorSchedule
+      summary: Liste les articles programmés de la publication
+      description: >-
+        Articles au statut `SCHEDULED` triés par date de programmation croissante,
+        avec bornes `from`/`to` (RFC3339) et pagination offset. Scope READ.
+      parameters:
+        - name: from
+          in: query
+          description: Borne basse inclusive de `scheduledAt` (RFC3339)
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Borne haute inclusive de `scheduledAt` (RFC3339)
+          schema: { type: string, format: date-time }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: Offset de la page suivante
+          schema: { type: string }
+      responses:
+        '200':
+          description: Page d'articles programmés
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorSchedulePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/stats:
+    get:
+      tags: [analytics]
+      operationId: getCreatorStats
+      summary: Statistiques du créateur (articles, abonnés, vues, top articles)
+      description: >-
+        Synthèse de la publication de la clé sur une période (`24h`, `7d`,
+        `30d` par défaut, `90d`, `all`). `views` et `topArticles` reposent sur
+        les lectures réelles (`ReadingSession`). Scope ANALYTICS.
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [24h, 7d, 30d, 90d, all]
+            default: 30d
+      responses:
+        '200':
+          description: Statistiques de la publication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorStats'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/revenue:
+    get:
+      tags: [revenue]
+      operationId: getCreatorRevenue
+      summary: Revenus, versements Stripe et formules de la publication
+      description: >-
+        Même source que l'écran Monétisation du studio : gains nets, soldes,
+        prochains versements, remboursements, litiges, gel éventuel, état du
+        compte Stripe Connect, commission applicable et catalogue de formules.
+        Scope ANALYTICS.
+      responses:
+        '200':
+          description: Revenus et formules
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorRevenueResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          description: Service de facturation indisponible sur cette instance.
+  /v1/creator/newsletters:
+    get:
+      tags: [subscribers]
+      operationId: listCreatorNewsletters
+      summary: Liste les numéros de newsletter de la publication
+      description: >-
+        Numéros renvoyés du plus récent au plus ancien, avec compteurs d'envoi
+        et pagination offset. Scope READ.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: Offset de la page suivante
+          schema: { type: string }
+      responses:
+        '200':
+          description: Page de newsletters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorNewslettersPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/creator/newsletters/stats:
+    get:
+      tags: [analytics]
+      operationId: getCreatorNewsletterStats
+      summary: Statistiques de clics des e-mails de la publication
+      description: >-
+        Totaux, liens les plus cliqués et détail par message (newsletters et
+        parutions d'articles) sans pixel d'ouverture. Scope ANALYTICS.
+      responses:
+        '200':
+          description: Statistiques de clics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorEmailClickStats'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3024,3 +3347,283 @@ components:
           type: string
         order:
           type: integer
+    CreatorAgendaItem:
+      type: object
+      required: [id, kind, state, title, date]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [article, idea, deadline]
+        state:
+          type: string
+          enum: [draft, scheduled, published, idea, deadline]
+        title:
+          type: string
+        date:
+          type: string
+          format: date-time
+        slug:
+          type: string
+        status:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+        dueAt:
+          type: string
+          format: date-time
+        notes:
+          type: string
+    CreatorAgendaPreferences:
+      type: object
+      required: [timezone, weekStart, defaultView]
+      properties:
+        publisherId:
+          type: string
+        timezone:
+          type: string
+        weekStart:
+          type: integer
+        defaultView:
+          type: string
+    CreatorAgendaResponse:
+      type: object
+      required: [items, preferences]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorAgendaItem'
+        preferences:
+          $ref: '#/components/schemas/CreatorAgendaPreferences'
+    CreatorAgendaEntryInput:
+      type: object
+      required: [kind, title]
+      properties:
+        kind:
+          type: string
+          enum: [idea, deadline]
+        title:
+          type: string
+          maxLength: 200
+        notes:
+          type: string
+          maxLength: 2000
+        dueAt:
+          type: string
+          format: date-time
+          description: Obligatoire pour une échéance, RFC3339.
+    CreatorAgendaEntryPatch:
+      type: object
+      description: Tous les champs sont optionnels ; seuls ceux fournis changent.
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        notes:
+          type: string
+          maxLength: 2000
+        dueAt:
+          type: string
+          description: RFC3339, ou chaîne vide pour retirer la date.
+    CreatorScheduleItem:
+      type: object
+      required: [id, slug, title, excerpt, status, published, scheduledAt, publishedAt, updatedAt]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        excerpt:
+          type: string
+        status:
+          type: string
+        published:
+          type: boolean
+        scheduledAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        category:
+          $ref: '#/components/schemas/CreatorCategoryRef'
+    CreatorSchedulePage:
+      type: object
+      required: [items, total, hasMore, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorScheduleItem'
+        total:
+          type: integer
+        hasMore:
+          type: boolean
+        nextCursor:
+          type: string
+    CreatorTopArticleStat:
+      type: object
+      required: [id, slug, title, status, published, publishedAt, views, avgCompletionPercent, avgDwellSeconds]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+        published:
+          type: boolean
+        publishedAt:
+          type: string
+          format: date-time
+        views:
+          type: integer
+        avgCompletionPercent:
+          type: number
+        avgDwellSeconds:
+          type: integer
+    CreatorStats:
+      type: object
+      required: [period, articles, subscribers, views, topArticles]
+      properties:
+        period:
+          type: string
+          enum: [24h, 7d, 30d, 90d, all]
+        articles:
+          type: object
+          required: [total, published, drafts, scheduled, submitted]
+          properties:
+            total:
+              type: integer
+            published:
+              type: integer
+            drafts:
+              type: integer
+            scheduled:
+              type: integer
+            submitted:
+              type: integer
+        subscribers:
+          $ref: '#/components/schemas/CreatorSubscribersStats'
+        views:
+          type: object
+          required: [total, avgDwellSeconds]
+          properties:
+            total:
+              type: integer
+            avgDwellSeconds:
+              type: integer
+        topArticles:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorTopArticleStat'
+    CreatorConnectStatus:
+      type: object
+      required: [connected, configured, chargesEnabled, payoutsEnabled, detailsSubmitted, requirementsDue]
+      properties:
+        connected:
+          type: boolean
+        configured:
+          type: boolean
+        chargesEnabled:
+          type: boolean
+        payoutsEnabled:
+          type: boolean
+        detailsSubmitted:
+          type: boolean
+        requirementsDue:
+          type: array
+          items:
+            type: string
+    CreatorRevenueResponse:
+      type: object
+      required: [earnings, tiers, commissionPercent, connect]
+      properties:
+        earnings:
+          type: object
+          additionalProperties: true
+          description: Gains, soldes, versements, remboursements, litiges et gel.
+        tiers:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        commissionPercent:
+          type: integer
+          description: Commission qoe.fi applicable (10, ou 5 avec Pro).
+        connect:
+          $ref: '#/components/schemas/CreatorConnectStatus'
+    CreatorNewsletterIssue:
+      type: object
+      required: [id, publisherId, subject, status, totalRecipients, sentCount, failedCount, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        publisherId:
+          type: string
+        subject:
+          type: string
+        previewText:
+          type: [string, 'null']
+        status:
+          type: string
+        totalRecipients:
+          type: integer
+        sentCount:
+          type: integer
+        failedCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        sentAt:
+          type: [string, 'null']
+          format: date-time
+    CreatorNewslettersPage:
+      type: object
+      required: [items, total, hasMore, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorNewsletterIssue'
+        total:
+          type: integer
+        hasMore:
+          type: boolean
+        nextCursor:
+          type: string
+    CreatorEmailClickStats:
+      type: object
+      required: [clicks, uniqueRecipients, links, messages]
+      properties:
+        clicks:
+          type: integer
+        uniqueRecipients:
+          type: integer
+        links:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        messages:
+          type: array
+          items:
+            type: object
+            additionalProperties: true

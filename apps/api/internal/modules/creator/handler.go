@@ -14,6 +14,7 @@ import (
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/emailverify"
 	"github.com/qoefi/api/internal/middleware"
+	"github.com/qoefi/api/internal/modules/billing"
 	"github.com/qoefi/api/internal/modules/mediaassets"
 	"github.com/qoefi/api/internal/secguard"
 	"github.com/qoefi/api/internal/supastorage"
@@ -46,6 +47,9 @@ type Handler struct {
 	sec       *secguard.Guard
 	// emailVerifier exige une adresse confirmée avant toute publication.
 	emailVerifier emailverify.Verifier
+	// billing/stripe : revenus et formules (parité studio) pour la clé API.
+	billing *billing.Service
+	stripe  *billing.StripeClient
 }
 
 // SetEmailVerifier branche le contrôle d'adresse e-mail confirmée (nil-safe).
@@ -141,6 +145,18 @@ func (h *Handler) RegisterAPIKey(r chi.Router) {
 	r.With(middleware.RequireAPIScope(middleware.ScopeWrite)).Delete("/v1/creator/subscribers/{idOrEmail}", h.apiSubscriberDelete)
 	// Métadonnées complètes de branding de la publication pour front headless
 	r.With(middleware.RequireAPIScope(middleware.ScopeRead)).Get("/v1/creator/publisher", h.apiPublisherMetadata)
+	// Parité studio : agenda éditorial, programmation, statistiques, revenus,
+	// médiathèque et newsletters (lecture d'abord, écriture des entrées d'agenda).
+	r.With(middleware.RequireAPIScope(middleware.ScopeRead)).Get("/v1/creator/agenda", h.apiAgenda)
+	r.With(middleware.RequireAPIScope(middleware.ScopeWrite)).Post("/v1/creator/agenda/entries", h.apiAgendaEntryCreate)
+	r.With(middleware.RequireAPIScope(middleware.ScopeWrite)).Patch("/v1/creator/agenda/entries/{id}", h.apiAgendaEntryUpdate)
+	r.With(middleware.RequireAPIScope(middleware.ScopeWrite)).Delete("/v1/creator/agenda/entries/{id}", h.apiAgendaEntryDelete)
+	r.With(middleware.RequireAPIScope(middleware.ScopeRead)).Get("/v1/creator/schedule", h.apiScheduleList)
+	r.With(middleware.RequireAPIScope(middleware.ScopeAnalytics)).Get("/v1/creator/stats", h.apiCreatorStats)
+	r.With(middleware.RequireAPIScope(middleware.ScopeAnalytics)).Get("/v1/creator/revenue", h.apiCreatorRevenue)
+	r.With(middleware.RequireAPIScope(middleware.ScopeRead)).Get("/v1/creator/media", h.apiMediaList)
+	r.With(middleware.RequireAPIScope(middleware.ScopeRead)).Get("/v1/creator/newsletters", h.apiNewslettersList)
+	r.With(middleware.RequireAPIScope(middleware.ScopeAnalytics)).Get("/v1/creator/newsletters/stats", h.apiNewsletterStats)
 	// ⚠️ /v1/creator/recommendations N'EST PAS déclaré ici : il vit dans
 	// RegisterProtected (CombinedAuth JWT + clés API). Un double enregistrement
 	// ferait masquer la route JWT par le groupe clé API → 401 sur le dashboard.

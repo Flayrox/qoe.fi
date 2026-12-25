@@ -379,8 +379,9 @@ func newRouter(d RouterDeps) *chi.Mux {
 	billingHandler := billing.NewHandler(asynqClient, d.StripeWebhookKey)
 	// Encaissement : service de formules + client Stripe (clé absente → 503).
 	stripeClient := billing.NewStripeClient(d.StripeSecretKey, "")
+	billingSvc := billing.NewService(pool)
 	billingHandler.SetBilling(
-		billing.NewService(pool),
+		billingSvc,
 		stripeClient,
 		d.StripePlusPriceID,
 		d.BillingReturnBaseURL,
@@ -609,6 +610,7 @@ func newRouter(d RouterDeps) *chi.Mux {
 				SetSecurityGuard(secGuard).
 				SetEmailVerifier(emailVerifier)
 			creatorHandler.WithMediaUpload(mediaStore, mediaAssetsSvc).WithMediaCDNBase(d.MediaCDNBaseURL)
+			creatorHandler.WithBilling(billingSvc, stripeClient)
 			creatorHandler.RegisterProtected(apiWrite, authmw.RequireAPIScope)
 
 			webhooksHandler := webhooks.NewHandler(webhooks.NewService(pool))
@@ -794,6 +796,7 @@ func newRouter(d RouterDeps) *chi.Mux {
 		creatorHandler := creator.NewHandler(pool, umami.NewClient(d.UmamiAPIURL, d.UmamiAPIKey, d.UmamiUser, d.UmamiPass), d.DefaultUmamiSite).
 			SetSecurityGuard(secGuard)
 		creatorHandler.WithMediaUpload(mediaStore, mediaAssetsSvc).WithMediaCDNBase(d.MediaCDNBaseURL)
+		creatorHandler.WithBilling(billingSvc, stripeClient)
 		creatorHandler.SetAsynqClient(asynqClient)
 		creatorHandler.SetPublicSubscribeRateLimit(rc, time.Minute, 10)
 		creatorHandler.RegisterAPIKey(apiKey)
