@@ -1,6 +1,6 @@
 # Plan vivant — application mobile (`apps/mobile`)
 
-> Dernière passe : 2026-12-24. Reprise de la base mobile (Expo 57 / React Native 0.86).
+> Dernière passe : 2026-12-25. Reprise de la base mobile (Expo 57 / React Native 0.86).
 
 ## Diagnostic du 2026-12-24
 
@@ -25,11 +25,19 @@
   `@qoe/config/constants`, ce qui évite de valider les variables serveur au rendu web ;
   le lecteur natif d’article a des entrées de plateforme (`index.ios.tsx`, `index.android.tsx`,
   `index.web.tsx`) pour que le web n’évalue pas le module natif Android.
+- **Compléments du 2026-12-25** : les 23 paquets Expo sont alignés sur le SDK 57
+  (`expo install --check` vert : Expo 57.0.34, React Native 0.86.3, expo-router 57.0.32…) ;
+  les routes spike `spike-uitextview.tsx` / `spike-articletextview.tsx` et l’écran non routé
+  `features/search/search-screen.tsx` sont supprimés ; les images de profil (avatar, bannière)
+  passent par la route modérée `/api/upload` du site core avec `Authorization: Bearer <jwt>`
+  (preflight Go, magic bytes, modération, ré-encodage, registre média) — plus aucun envoi direct
+  au stockage ; les refus 401/403/413/429 et pannes 5xx sont traduits en messages clairs ;
+  l’endpoint reste surchargeable par `EXPO_PUBLIC_UPLOAD_URL`.
 
 ## Décision
 
 **On répare et on consolide l’existant** (pas de réécriture from scratch) : l’app est déjà branchée
-sur les paquets partagés et le manifeste de surfaces, ses 214 tests passent, et ses éléments
+sur les paquets partagés et le manifeste de surfaces, ses 222 tests passent, et ses éléments
 singuliers (tab bar liquide, en-tête morphing, lecteur natif d’article avec annotations) sont
 exactement ce qui vaut la peine d’être gardé.
 
@@ -44,6 +52,8 @@ exactement ce qui vaut la peine d’être gardé.
   queue hors-ligne), thème et typographie (`@qoe/theme/native`, `fontScale` appliqué aux 3 moteurs).
 - **Profil / réglages** : `features/profile/**`, `app/settings/**` (compte, apparence, langue,
   confidentialité, données, sécurité, notifications), `features/settings/settings-ui.tsx`.
+- **Images de profil** : `lib/upload.ts` envoie à `POST /api/upload` (route Next du core, auth
+  Bearer Supabase, dossiers `avatars`/`banners`) et retourne l’URL CDN du serveur.
 
 ## Lancer sur le Mac
 
@@ -59,12 +69,7 @@ pnpm dev:mobile:ios       # ouvre le simulateur et Metro (ou pnpm dev:mobile)
 
 1. **Builds natifs** : régénérer `ios/`/`android/` (ignorés) et lancer `expo run:ios`/`run:android`
    pour valider les modules natifs (patch `@bsky.app/react-native-uitextview`, module
-   `article-text-view`) sur un simulateur/appareil réel.
-2. **Versions Expo** : aligner les 23 paquets signalés par `expo install --check` (mise à jour
-   groupée SDK 57.0.x, à faire avec un run de non-régression visuel).
-3. **Routes de mise au point** : retirer ou masquer `spike-uitextview.tsx` / `spike-articletextview.tsx`
-   et l’écran non routé `features/search/search-screen.tsx` (doublon d’Explorer).
-4. **Uploads mobiles (R22/R30)** : l’avatar/bannière passe encore par un upload direct Supabase ;
-   un endpoint d’ingestion serveur reste nécessaire pour la modération.
-5. **Écrans non couverts par la base** : livres EPUB, brouillons de composition avancés, E2E mobile
+   `article-text-view`) sur un simulateur/appareil réel, avec un run de non-régression visuel
+   après l’alignement Expo 57.0.34 / React Native 0.86.3.
+2. **Écrans non couverts par la base** : livres EPUB, brouillons de composition avancés, E2E mobile
    automatisés (Maestro/Detox), soumission stores et signature OTA.
