@@ -14,8 +14,9 @@ import {
 describe('highlight-hit', () => {
   it('filtre les surlignages par contentSha et construit les plages UTF-16', () => {
     const model = buildArticleText(DEMO_DOC);
+    const demoHl = { ...DEMO_PUBLIC_HIGHLIGHT, id: 'hl-public-demo' };
     const ranges = buildHighlightRanges(model, [
-      DEMO_PUBLIC_HIGHLIGHT,
+      demoHl,
       {
         id: 'hl-stale',
         text: 'obsolète',
@@ -30,10 +31,8 @@ describe('highlight-hit', () => {
     ]);
 
     expect(ranges).toHaveLength(1);
-    expect(ranges[0]?.hl.id).toBe(DEMO_PUBLIC_HIGHLIGHT.id);
-    expect(findHighlightByCaret(ranges, ranges[0]!.start + 2)?.hl.id).toBe(
-      DEMO_PUBLIC_HIGHLIGHT.id
-    );
+    expect(ranges[0]?.hl.id).toBe(demoHl.id);
+    expect(findHighlightByCaret(ranges, ranges[0]!.start + 2)?.hl.id).toBe(demoHl.id);
     expect(findHighlightByCaret(ranges, 0)).toBeNull();
   });
 
