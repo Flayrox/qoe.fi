@@ -22,6 +22,7 @@ import {
 import { EVENTS } from '@qoe/analytics/events';
 import { apiClient, getApiBaseUrl } from '@/lib/api';
 import { trackAnalyticsEvent } from '@/lib/analytics';
+import { t } from '@/lib/i18n';
 import { queryClient } from '@/lib/query-client';
 import { setAccessToken } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -72,13 +73,78 @@ function mapAuthError(message: string | undefined, provider?: 'google' | 'apple'
     lower.includes('not enabled')
   ) {
     const name =
-      provider === 'apple' ? 'Apple' : provider === 'google' ? 'Google' : 'Ce fournisseur';
-    return `${name} n’est pas disponible pour le moment. Utilisez un autre moyen de connexion.`;
+      provider === 'apple'
+        ? 'Apple'
+        : provider === 'google'
+          ? 'Google'
+          : t('login.provider_generic', 'Ce fournisseur');
+    return t(
+      'login.error_provider_unavailable',
+      '{provider} n’est pas disponible pour le moment. Utilisez un autre moyen de connexion.',
+      { provider: name }
+    );
   }
-  if (lower.includes('failed to fetch') || lower.includes('network') || lower.includes('fetch')) {
-    return 'Connexion impossible : vérifiez votre réseau puis réessayez.';
+  if (
+    lower.includes('failed to fetch') ||
+    lower.includes('network') ||
+    lower.includes('fetch') ||
+    lower.includes('timeout') ||
+    lower.includes('timed out') ||
+    lower.includes('abort')
+  ) {
+    return t('login.error_network', 'Connexion impossible : vérifiez votre réseau puis réessayez.');
   }
-  return message?.trim() || 'Une erreur est survenue. Réessayez.';
+  if (
+    lower.includes('invalid login credentials') ||
+    lower.includes('invalid credentials') ||
+    lower.includes('invalid_grant')
+  ) {
+    return t('login.error_invalid_credentials', 'Email ou mot de passe incorrect.');
+  }
+  if (lower.includes('email not confirmed')) {
+    return t(
+      'login.error_email_unconfirmed',
+      'Confirmez votre adresse email avant de vous connecter.'
+    );
+  }
+  if (
+    lower.includes('already registered') ||
+    lower.includes('already been registered') ||
+    lower.includes('already exists') ||
+    lower.includes('user already')
+  ) {
+    return t('login.error_email_taken', 'Un compte existe déjà avec cette adresse email.');
+  }
+  if (
+    lower.includes('rate limit') ||
+    lower.includes('too many requests') ||
+    lower.includes('over_email_send_rate_limit') ||
+    lower.includes('429')
+  ) {
+    return t(
+      'login.error_rate_limit',
+      'Trop de tentatives. Patientez quelques minutes puis réessayez.'
+    );
+  }
+  if (
+    lower.includes('expired') ||
+    lower.includes('invalid token') ||
+    lower.includes('otp_expired') ||
+    lower.includes('token has expired')
+  ) {
+    return t('login.error_link_invalid', 'Lien de connexion invalide ou expiré.');
+  }
+  if (
+    lower.includes('password') &&
+    (lower.includes('at least') || lower.includes('too short') || lower.includes('weak'))
+  ) {
+    return t(
+      'login.error_password_short',
+      'Le mot de passe doit contenir au moins {count} caractères.',
+      { count: '8' }
+    );
+  }
+  return t('login.error_unexpected', 'Une erreur est survenue. Réessayez.');
 }
 
 function parseSessionParams(url: string): {
@@ -122,7 +188,7 @@ async function completeSessionFromUrl(url: string): Promise<string | null> {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     return error ? mapAuthError(error.message) : null;
   }
-  return 'Lien de connexion invalide ou expiré.';
+  return t('login.error_link_invalid', 'Lien de connexion invalide ou expiré.');
 }
 
 export function AuthProvider({ children }: PropsWithChildren) {
@@ -132,9 +198,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   // Charger les comptes sauvegardés au démarrage
   useEffect(() => {
-    getSavedAccounts().then((accs) => {
-      setSavedAccounts(accs);
-    });
+    getSavedAccounts()
+      .then((accs) => {
+        setSavedAccounts(accs);
+      })
+      .catch(() => {
+        // stockage local indisponible : la connexion reste possible
+      });
   }, []);
 
   useEffect(() => {
@@ -160,21 +230,33 @@ export function AuthProvider({ children }: PropsWithChildren) {
         });
       }
     } else {
-      void Linking.getInitialURL().then(handleIncomingUrl);
+      void Linking.getInitialURL()
+        .then(handleIncomingUrl)
+        .catch(() => {
+          // lien initial illisible : la session existante reste utilisable
+        });
       urlSubscription = Linking.addEventListener('url', ({ url }) => handleIncomingUrl(url));
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      setAccessToken(data.session?.access_token ?? null);
-      if (data.session) {
-        saveAccount(data.session).then((updated) => {
-          if (active) setSavedAccounts(updated);
-        });
-      }
-      setIsLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        setSession(data.session);
+        setAccessToken(data.session?.access_token ?? null);
+        if (data.session) {
+          saveAccount(data.session).then((updated) => {
+            if (active) setSavedAccounts(updated);
+          });
+        }
+      })
+      .catch(() => {
+        // Lecture de session impossible (stockage abîmé/réseau) : ne pas
+        // laisser le splash bloqué, l'écran de connexion prend le relais.
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
@@ -197,32 +279,41 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const signIn = useCallback(async (email: string, password: string): Promise<AuthResult> => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (data.session) {
-      const updated = await saveAccount(data.session);
-      setSavedAccounts(updated);
-      queryClient.clear();
-      trackAnalyticsEvent(EVENTS.LOGIN_COMPLETED, { method: 'email' });
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return { error: mapAuthError(error.message) };
+      if (data.session) {
+        const updated = await saveAccount(data.session);
+        setSavedAccounts(updated);
+        queryClient.clear();
+        trackAnalyticsEvent(EVENTS.LOGIN_COMPLETED, { method: 'email' });
+      }
+      return { error: null };
+    } catch (err: unknown) {
+      return { error: mapAuthError(err instanceof Error ? err.message : undefined) };
     }
-    return { error: error?.message ?? null };
   }, []);
 
   // Connexion à un compte secondaire sans casser la session en cas d'échec
   const signInSecondary = useCallback(
     async (email: string, password: string): Promise<AuthResult> => {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        return { error: error.message };
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          return { error: mapAuthError(error.message) };
+        }
+        if (data.session) {
+          const updated = await saveAccount(data.session);
+          setSavedAccounts(updated);
+          setSession(data.session);
+          setAccessToken(data.session.access_token);
+          queryClient.clear();
+          trackAnalyticsEvent(EVENTS.LOGIN_COMPLETED, { method: 'email' });
+        }
+        return { error: null };
+      } catch (err: unknown) {
+        return { error: mapAuthError(err instanceof Error ? err.message : undefined) };
       }
-      if (data.session) {
-        const updated = await saveAccount(data.session);
-        setSavedAccounts(updated);
-        setSession(data.session);
-        setAccessToken(data.session.access_token);
-        queryClient.clear();
-        trackAnalyticsEvent(EVENTS.LOGIN_COMPLETED, { method: 'email' });
-      }
-      return { error: null };
     },
     []
   );
@@ -261,11 +352,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
       });
       if (error) return { error: mapAuthError(error.message, provider) };
       if (!data?.url) {
-        return { error: 'Connexion indisponible pour le moment. Réessayez plus tard.' };
+        return {
+          error: t(
+            'login.error_oauth_unavailable',
+            'Connexion indisponible pour le moment. Réessayez plus tard.'
+          ),
+        };
       }
       const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
       if (result.type !== 'success' || !result.url) {
-        return { error: 'Connexion annulée.' };
+        return { error: t('login.error_oauth_cancelled', 'Connexion annulée.') };
       }
       const sessionError = await completeSessionFromUrl(result.url);
       if (sessionError) return { error: sessionError };
@@ -290,32 +386,42 @@ export function AuthProvider({ children }: PropsWithChildren) {
           const status = (await res.json()) as { open?: boolean; allowed?: boolean };
           if (!status.open && !status.allowed) {
             return {
-              error: 'Inscriptions sur invitation : cet email n’est pas invité.',
+              error: t(
+                'login.error_invite_only',
+                'Inscriptions sur invitation : cet email n’est pas invité.'
+              ),
             };
           }
         }
       } catch {
         // Réseau indisponible : le sync tranchera.
       }
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: fullName ? { full_name: fullName } : undefined },
-      });
-      if (data.session) {
-        const updated = await saveAccount(data.session, { name: fullName });
-        setSavedAccounts(updated);
-        queryClient.clear();
-      }
-      if (!error) {
-        trackAnalyticsEvent(data.session ? EVENTS.SIGNUP_COMPLETED : EVENTS.SIGNUP_STARTED, {
-          method: 'email',
+      try {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: fullName ? { full_name: fullName } : undefined },
         });
+        if (data.session) {
+          const updated = await saveAccount(data.session, { name: fullName });
+          setSavedAccounts(updated);
+          queryClient.clear();
+        }
+        if (!error) {
+          trackAnalyticsEvent(data.session ? EVENTS.SIGNUP_COMPLETED : EVENTS.SIGNUP_STARTED, {
+            method: 'email',
+          });
+        }
+        return {
+          error: error ? mapAuthError(error.message) : null,
+          needsConfirmation: !error && !data.session,
+        };
+      } catch (err: unknown) {
+        return {
+          error: mapAuthError(err instanceof Error ? err.message : undefined),
+          needsConfirmation: false,
+        };
       }
-      return {
-        error: error?.message ?? null,
-        needsConfirmation: !error && !data.session,
-      };
     },
     []
   );
