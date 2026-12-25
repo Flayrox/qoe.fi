@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"log"
 	"strings"
 
@@ -134,27 +135,49 @@ func (w *ImportSendWorker) buildIntroEmail(ctx context.Context, waveID string, c
 	if err != nil {
 		return EmailMessage{}, err
 	}
-	confirm := buildConfirmURL(publicurl.Base(), info.PublisherID, c.Email, c.Token)
-	unsub := buildUnsubURL(info.PublisherID, c.Email)
+	return composeImportIntroEmail(info.PublisherID, info.PublisherName, c.Email, c.Token, w.from), nil
+}
 
-	subject := fmt.Sprintf("%s — un message à lire avant de vous abonner / a message before you subscribe", info.PublisherName)
+// composeImportIntroEmail construit le message de présentation à partir des
+// seules données résolues (fonction pure, partagée avec l'outil de
+// prévisualisation local).
+func composeImportIntroEmail(publisherID, publisherName, recipientEmail, token, fromAddr string) EmailMessage {
+	confirm := buildConfirmURL(publicurl.Base(), publisherID, recipientEmail, token)
+	unsub := buildUnsubURL(publisherID, recipientEmail)
+	pubNameHTML := html.EscapeString(publisherName)
+	confirmHTML := html.EscapeString(confirm)
+	unsubHTML := html.EscapeString(unsub)
+
+	// Un lien de désinscription vide ne doit jamais produire de <a href="">.
+	unsubFRSentence := "Si ce message ne vous concerne pas, ignorez-le."
+	unsubENSentence := "If this message is not for you, ignore it."
+	unsubFRText := "Si ce message ne vous concerne pas, ignorez-le."
+	unsubENText := "If this message is not for you, ignore it."
+	if unsub != "" {
+		unsubFRSentence = fmt.Sprintf(`Si ce message ne vous concerne pas, ignorez-le ou <a href="%s">désinscrivez-vous en un clic</a> — vous ne serez plus jamais contacté(e) pour cette publication.`, unsubHTML)
+		unsubENSentence = fmt.Sprintf(`If this message is not for you, ignore it or <a href="%s">unsubscribe in one click</a> — you will never be contacted again for this publication.`, unsubHTML)
+		unsubFRText = "Si ce message ne vous concerne pas, ignorez-le ou désinscrivez-vous en un clic : " + unsub + " — vous ne serez plus jamais contacté(e) pour cette publication."
+		unsubENText = "If this message is not for you, ignore it or unsubscribe in one click: " + unsub + " — you will never be contacted again for this publication."
+	}
+
+	subject := fmt.Sprintf("%s — un message à lire avant de vous abonner / a message before you subscribe", publisherName)
 	bodyHTML := fmt.Sprintf(`<p>Bonjour,</p>
 <p>Vous recevez cet e-mail car la publication <strong>%s</strong> a importé une liste d'adresses vous incluant, et qoe.fi a approuvé cet envoi encadré après revue du dossier. <strong>Vous n'êtes abonné(e) à rien pour l'instant.</strong></p>
 <p><a href="%s" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:9999px;">Confirmer mon abonnement</a></p>
-<p>Si ce message ne vous concerne pas, ignorez-le ou <a href="%s">désinscrivez-vous en un clic</a> — vous ne serez plus jamais contacté(e) pour cette publication.</p>
+<p>%s</p>
 <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;" />
 <p>Hello,</p>
 <p>You are receiving this email because the publication <strong>%s</strong> imported a mailing list including your address, and qoe.fi approved this supervised sending after review. <strong>You are not subscribed to anything yet.</strong></p>
 <p><a href="%s" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:9999px;">Confirm my subscription</a></p>
-<p>If this message is not for you, ignore it or <a href="%s">unsubscribe in one click</a> — you will never be contacted again for this publication.</p>`,
-		info.PublisherName, confirm, unsub,
-		info.PublisherName, confirm, unsub)
+<p>%s</p>`,
+		pubNameHTML, confirmHTML, unsubFRSentence,
+		pubNameHTML, confirmHTML, unsubENSentence)
 	text := fmt.Sprintf(`Bonjour,
 
 Vous recevez cet e-mail car la publication %s a importé une liste d'adresses vous incluant, et qoe.fi a approuvé cet envoi encadré après revue. Vous n'êtes abonné(e) à rien pour l'instant.
 
 Confirmer mon abonnement : %s
-Si ce message ne vous concerne pas, ignorez-le ou désinscrivez-vous en un clic : %s
+%s
 
 ---
 Hello,
@@ -162,27 +185,30 @@ Hello,
 You are receiving this email because the publication %s imported a mailing list including your address, and qoe.fi approved this supervised sending after review. You are not subscribed to anything yet.
 
 Confirm my subscription: %s
-If this message is not for you, ignore it or unsubscribe in one click: %s`,
-		info.PublisherName, confirm, unsub,
-		info.PublisherName, confirm, unsub)
+%s
 
-	senderEmail := strings.TrimSpace(w.from)
+Envoyé via qoe.fi — %s`,
+		publisherName, confirm, unsubFRText,
+		publisherName, confirm, unsubENText, publicurl.Reader())
+
+	senderEmail := strings.TrimSpace(fromAddr)
 	if senderEmail == "" {
 		senderEmail = "noreply@qoe.fi"
 	}
 	from := senderEmail
-	if info.PublisherName != "" {
-		from = fmt.Sprintf("%s <%s>", info.PublisherName, senderEmail)
+	if publisherName != "" {
+		from = fmt.Sprintf("%s <%s>", publisherName, senderEmail)
 	}
+	consent := fmt.Sprintf("Vous recevez cet e-mail car la publication %s a importé une liste approuvée par qoe.fi. / You receive this email because %s imported a list approved by qoe.fi.", publisherName, publisherName)
 	return EmailMessage{
 		From:            from,
-		To:              c.Email,
+		To:              recipientEmail,
 		Subject:         subject,
-		HTML:            renderEmailLayout(info.PublisherName, "", "", subject, subject, bodyHTML, unsub, ""),
+		HTML:            renderEmailLayoutFor("fr", consent, publisherName, "", "", subject, subject, bodyHTML, unsub, ""),
 		Text:            text,
 		ListUnsubscribe: unsub,
 		IsBulk:          true,
 		MessageType:     "import.reconfirm",
-		PublisherID:     info.PublisherID,
-	}, nil
+		PublisherID:     publisherID,
+	}
 }

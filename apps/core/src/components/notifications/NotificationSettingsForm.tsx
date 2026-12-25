@@ -16,6 +16,7 @@ import {
   Repeat,
   Building2,
   UsersRound,
+  Mail,
 } from 'lucide-react';
 
 export function NotificationSettingsForm() {
@@ -115,7 +116,8 @@ export function NotificationSettingsForm() {
 
   type EmailKey = (typeof sections)[number]['emailKey'];
   type PushKey = (typeof sections)[number]['pushKey'];
-  type PreferenceKey = EmailKey | PushKey;
+  type PreferenceKey = EmailKey | PushKey | 'emailEnabled';
+  const emailEnabled = prefs?.emailEnabled ?? true;
 
   return (
     <div className="w-full max-w-2xl mx-auto p-4 space-y-6">
@@ -131,6 +133,40 @@ export function NotificationSettingsForm() {
           {t`Préférence non enregistrée :`} {saveError}
         </p>
       )}
+
+      <div className="p-4 bg-card border border-border rounded-xl space-y-3">
+        <div className="flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-muted text-primary">
+            <Mail className="w-5 h-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-foreground text-base">{t`E-mails de notification`}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {t`Activez ou coupez tous les e-mails de notification. Les préférences par catégorie ci-dessous ne s'appliquent que si les e-mails sont activés ; les e-mails de sécurité et les avis légaux restent envoyés.`}
+            </p>
+          </div>
+        </div>
+
+        <div className="pt-2 border-t border-border/50 flex flex-wrap items-center justify-between gap-4">
+          <Switch
+            size="sm"
+            isSelected={emailEnabled}
+            isDisabled={updateMutation.isPending}
+            onChange={(val) => handleToggle('emailEnabled', val)}
+            label={t`Recevoir les e-mails de notification`}
+            className="items-center gap-2.5"
+          />
+
+          <button
+            type="button"
+            onClick={() => handleToggle('emailEnabled', false)}
+            disabled={!emailEnabled || updateMutation.isPending}
+            className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {t`Tout couper`}
+          </button>
+        </div>
+      </div>
 
       <div className="space-y-6">
         {sections.map((section) => {
@@ -165,6 +201,7 @@ export function NotificationSettingsForm() {
                 <Switch
                   size="sm"
                   isSelected={emailVal}
+                  isDisabled={!emailEnabled || updateMutation.isPending}
                   onChange={(val) => handleToggle(section.emailKey, val)}
                   label={t`Alertes Email`}
                   className="items-center gap-2.5"

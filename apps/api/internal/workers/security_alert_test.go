@@ -90,6 +90,32 @@ func TestSecurityAlertWorker_HandleSecurityAlert(t *testing.T) {
 			if msg.RefID == "" {
 				t.Fatal("RefID attendu pour éviter le threading Gmail")
 			}
+			for _, want := range []string{"qoe.fi", "https://qoe.fi/support", "Cet e-mail automatique"} {
+				if !strings.Contains(msg.HTML, want) || !strings.Contains(msg.Text, want) {
+					t.Errorf("pied de page incomplet : %q absent du HTML ou du texte", want)
+				}
+			}
 		})
+	}
+}
+
+// Le lien d'audit doit suivre QOE_STUDIO_URL (publicurl.Studio), pas une
+// variable STUDIO_URL distincte qui laissait pointer vers la production.
+func TestSecurityAlertWorker_UsesPublicURLConfig(t *testing.T) {
+	t.Setenv("QOE_STUDIO_URL", "https://studio.qoe.test")
+	spy := &spyEmailProvider{}
+	w := NewSecurityAlertWorker(nil)
+	w.SetEmailProvider(spy, "security@qoe.fi")
+	raw, _ := json.Marshal(queue.SecurityAlertEmailPayload{
+		Email: "creator@example.com", EventType: "login_new_device",
+	})
+	if err := w.HandleSecurityAlert(context.Background(), asynq.NewTask(queue.TaskSecurityAlertEmail, raw)); err != nil {
+		t.Fatalf("HandleSecurityAlert: %v", err)
+	}
+	if len(spy.sent) != 1 || !strings.Contains(spy.sent[0].HTML, "https://studio.qoe.test/settings#security-audit") {
+		t.Fatalf("lien d'audit ne suit pas QOE_STUDIO_URL: %+v", spy.sent)
+	}
+	if !strings.Contains(spy.sent[0].Text, "https://studio.qoe.test/settings#security-audit") {
+		t.Fatal("lien d'audit absent de la version texte")
 	}
 }

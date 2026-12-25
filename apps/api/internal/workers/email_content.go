@@ -36,6 +36,8 @@ import (
 	"os"
 	"regexp"
 	"strings"
+
+	"github.com/qoefi/api/internal/publicurl"
 )
 
 // ── Templates et locales ─────────────────────────────────────────────
@@ -446,10 +448,12 @@ func RenderTransactionEmail(in ShellInput) (htmlPart, textPart string) {
 	if in.UnsubURL != "" {
 		unsubHTML = `<br><a href="` + html.EscapeString(in.UnsubURL) + `" style="color:#a1a1aa;text-decoration:underline;">` + html.EscapeString(in.UnsubLabel) + `</a>`
 	}
-	// Aide plateforme (tranche 6) : chaque email transactionnel pointe vers
-	// le support — un destinataire perdu (lien expiré, question) sait où
-	// aller sans chercher. Localisé comme le reste de la coquille.
-	helpHTML := `<br><a href="https://qoe.fi/support" style="color:#a1a1aa;text-decoration:underline;">` +
+	// Identité plateforme + aide : chaque email transactionnel pointe vers
+	// qoe.fi et le support (bases configurables via publicurl.Reader) — un
+	// destinataire perdu (lien expiré, question) sait où aller sans chercher.
+	readerBase := publicurl.Reader()
+	supportURL := readerBase + "/support"
+	helpHTML := `<br><a href="` + html.EscapeString(readerBase) + `" style="color:#a1a1aa;text-decoration:underline;">Propulsé par qoe.fi</a> · <a href="` + html.EscapeString(supportURL) + `" style="color:#a1a1aa;text-decoration:underline;">` +
 		html.EscapeString(T(in.Locale, "Besoin d'aide ? Contactez le support", "Need help? Contact support")) + `</a>`
 	footerNoteHTML := ""
 	if in.FooterNote != "" {
@@ -463,7 +467,7 @@ func RenderTransactionEmail(in ShellInput) (htmlPart, textPart string) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background:#ffffff;border:1px solid #e4e4e7;border-radius:16px;overflow:hidden;">
 <tr><td style="padding:40px 36px 4px;text-align:center;">` + logoHTML + `</td></tr>
 <tr><td style="padding:14px 36px 0;text-align:center;">
-<h1 style="font-size:20px;font-weight:600;color:#111827;margin:0 0 12px;letter-spacing:-0.01em;font-family:` + emailFontStack + `;">` + in.Title + `</h1>
+<h1 style="font-size:20px;font-weight:600;color:#111827;margin:0 0 12px;letter-spacing:-0.01em;font-family:` + emailFontStack + `;">` + html.EscapeString(in.Title) + `</h1>
 </td></tr>
 <tr><td style="padding:0 36px 8px;text-align:center;font-size:14px;line-height:1.65;color:#52525b;font-family:` + emailFontStack + `;">` + in.BodyHTML + `</td></tr>` +
 		ctaHTML + `
@@ -520,7 +524,12 @@ func renderTransactionText(in ShellInput) string {
 		b.WriteString(in.UnsubURL)
 		b.WriteString("\n")
 	}
+	b.WriteString("Propulsé par qoe.fi : ")
+	b.WriteString(publicurl.Reader())
+	b.WriteString("\n")
 	b.WriteString(T(in.Locale, "Besoin d'aide ? Contactez le support", "Need help? Contact support"))
-	b.WriteString(" : https://qoe.fi/support\n")
+	b.WriteString(" : ")
+	b.WriteString(publicurl.Reader() + "/support")
+	b.WriteString("\n")
 	return strings.TrimRight(b.String(), "\n")
 }

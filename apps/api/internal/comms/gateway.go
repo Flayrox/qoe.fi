@@ -214,6 +214,7 @@ func requiresSuppressionCheck(msgType string, isBulk bool) bool {
 	switch strings.ToLower(strings.TrimSpace(msgType)) {
 	case "creator.newsletter",
 		"newsletter.article_published",
+		"newsletter.inactivity_reminder",
 		"import.reconfirm",
 		"staff.campaign",
 		"staff.direct",

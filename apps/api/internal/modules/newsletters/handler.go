@@ -3,6 +3,7 @@ package newsletters
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"html"
 	"log"
 	"net/http"
@@ -14,6 +15,8 @@ import (
 	"github.com/qoefi/api/internal/abuse"
 	"github.com/qoefi/api/internal/authz"
 	"github.com/qoefi/api/internal/middleware"
+	"github.com/qoefi/api/internal/modules/articles"
+	"github.com/qoefi/api/internal/publicurl"
 	"github.com/qoefi/api/internal/response"
 	"github.com/qoefi/api/internal/secguard"
 	"github.com/qoefi/api/internal/workers"
@@ -82,6 +85,11 @@ func (h *Handler) RegisterPublic(r chi.Router) {
 	r.Post("/v1/newsletters/unsubscribe", h.unsubscribe)
 	r.Get("/v1/newsletters/confirm", h.confirm)
 	r.Post("/v1/newsletters/confirm", h.confirm)
+	// Lien « Rester abonné » du rappel d'inactivité (politique des abonnés
+	// inactifs) : signé, sans authentification, GET pour le navigateur et POST
+	// pour un éventuel client mail.
+	r.Get("/v1/newsletters/keep", h.keep)
+	r.Post("/v1/newsletters/keep", h.keep)
 }
 
 func (h *Handler) userID(w http.ResponseWriter, r *http.Request) (string, bool) {
@@ -372,6 +380,101 @@ func (h *Handler) unsubscribe(w http.ResponseWriter, r *http.Request) {
 <p style="font-size:14px;line-height:1.6;color:#6b7280;margin:0 0 24px;">Vous ne recevrez plus les e-mails ni les newsletters de cette publication. Vous pouvez vous réabonner à tout moment depuis le site.</p>
 <a href="https://qoe.fi" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;font-size:13px;font-weight:500;padding:10px 24px;border-radius:9999px;transition:background 0.2s;">Retourner à l'accueil</a>
 </div></body></html>`))
+}
+
+// keep traite le lien « Rester abonné » du rappel d'inactivité. La signature
+// HMAC est vérifiée en temps constant avant toute lecture/écriture ; un clic
+// sur un abonnement désabonné ou supprimé ne réactive rien.
+func (h *Handler) keep(w http.ResponseWriter, r *http.Request) {
+	pubID := r.URL.Query().Get("pub")
+	if pubID == "" {
+		pubID = r.URL.Query().Get("publisherId")
+	}
+	email := r.URL.Query().Get("email")
+	sig := r.URL.Query().Get("sig")
+	if pubID == "" || email == "" || sig == "" {
+		response.BadRequest(w, "pub, email et sig requis")
+		return
+	}
+	if !articles.VerifyKeep(pubID, email, sig) {
+		response.Forbidden(w, "Signature de maintien d'abonnement invalide")
+		return
+	}
+	res, err := h.svc.KeepSubscription(r.Context(), pubID, email)
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	if r.Method == http.MethodPost {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		switch res.Outcome {
+		case KeepReactivated:
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("Subscription kept"))
+		case KeepAlreadyUnsubscribed:
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("Already unsubscribed"))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte("Subscription not found"))
+		}
+		return
+	}
+	renderKeepPage(w, res.Locale, res.Outcome, publicurl.Reader())
+}
+
+// renderKeepPage affiche une page HTML autonome et localisée pour le clic
+// « Rester abonné » (même coquille inline que la confirmation/désinscription).
+func renderKeepPage(w http.ResponseWriter, locale string, outcome KeepOutcome, homeURL string) {
+	en := strings.HasPrefix(strings.ToLower(strings.TrimSpace(locale)), "en")
+	status := http.StatusOK
+	icon, iconBg, iconColor := "✓", "#f0fdf4", "#16a34a"
+	var title, body, home string
+	switch outcome {
+	case KeepReactivated:
+		if en {
+			title = "You're still subscribed"
+			body = "Your subscription to this publication remains active: you will keep receiving its emails. You can unsubscribe at any time using the link in every email."
+			home = "Back to home"
+		} else {
+			title = "Vous restez abonné(e)"
+			body = "Votre abonnement à cette publication reste actif : vous continuerez à recevoir ses e-mails. Vous pouvez vous désabonner à tout moment grâce au lien présent dans chaque e-mail."
+			home = "Retourner à l'accueil"
+		}
+	case KeepAlreadyUnsubscribed:
+		icon, iconBg, iconColor = "i", "#f4f4f5", "#52525b"
+		if en {
+			title = "Subscription not reactivated"
+			body = "This subscription is unsubscribed or your address is blocked: we will not email you again for this publication. Nothing was changed."
+			home = "Back to home"
+		} else {
+			title = "Abonnement non réactivé"
+			body = "Cet abonnement est désabonné ou votre adresse est bloquée : nous ne vous enverrons plus d'e-mails pour cette publication. Aucun changement n'a été effectué."
+			home = "Retourner à l'accueil"
+		}
+	default:
+		status = http.StatusNotFound
+		icon, iconBg, iconColor = "?", "#fef2f2", "#b91c1c"
+		if en {
+			title = "Subscription not found"
+			body = "No subscription matching this link was found. The link may be incomplete or out of date."
+			home = "Back to home"
+		} else {
+			title = "Abonnement introuvable"
+			body = "Aucun abonnement correspondant à ce lien n'a été trouvé. Le lien est peut-être incomplet ou obsolète."
+			home = "Retourner à l'accueil"
+		}
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = fmt.Fprintf(w, `<!DOCTYPE html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title></head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;background:#f9fafb;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;-webkit-font-smoothing:antialiased;">
+<div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,0.04);padding:40px 32px;max-width:440px;width:100%%;text-align:center;">
+<div style="width:48px;height:48px;background:%s;border-radius:50%%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:22px;color:%s;">%s</div>
+<h1 style="font-size:20px;font-weight:600;color:#111827;margin:0 0 8px;letter-spacing:-0.01em;">%s</h1>
+<p style="font-size:14px;line-height:1.6;color:#6b7280;margin:0 0 24px;">%s</p>
+<a href="%s" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;font-size:13px;font-weight:500;padding:10px 24px;border-radius:9999px;">%s</a>
+</div></body></html>`, map[bool]string{true: "en", false: "fr"}[en], html.EscapeString(title), iconBg, iconColor, icon, html.EscapeString(title), html.EscapeString(body), html.EscapeString(homeURL), html.EscapeString(home))
 }
 
 // confirmTexts localise une page de confirmation (succès comme erreur) : la

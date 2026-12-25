@@ -49,6 +49,27 @@ export async function searchSubscriptionAccountsAction(input: {
   }
 }
 
+/** Réactive un abonné newsletter mis en pause pour inactivité (audité côté Go). */
+export async function reactivateSubscriberAction(input: {
+  id: string;
+}): Promise<SubscriptionActionResult> {
+  try {
+    await assertCapability('admin.subscriptions.write');
+    await goFetch(`/v1/admin/subscribers/${encodeURIComponent(input.id)}/reactivate`, {
+      method: 'POST',
+    });
+    revalidatePath('/admin/subscriptions');
+    revalidatePath('/admin');
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Réactivation de l’abonné impossible',
+      ...authzTrailers(err),
+    };
+  }
+}
+
 /** Rembourse un paiement Stripe (total ou partiel, motif obligatoire, N2). */
 export async function refundStripePaymentAction(input: {
   paymentId: string;

@@ -73,6 +73,7 @@ export interface GroupedNotification {
 export interface NotificationPreferences {
   id: string;
   userId: string;
+  emailEnabled: boolean;
   emailLikes: boolean;
   pushLikes: boolean;
   emailReplies: boolean;
@@ -94,6 +95,7 @@ export interface NotificationPreferences {
 }
 
 export type NotificationPreferencesInput = Partial<{
+  emailEnabled: boolean;
   emailLikes: boolean;
   pushLikes: boolean;
   emailReplies: boolean;

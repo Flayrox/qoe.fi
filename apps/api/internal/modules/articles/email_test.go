@@ -71,6 +71,57 @@ func TestBuildArticleReleaseEmail_Free(t *testing.T) {
 	if !strings.Contains(res.Text, link) || !strings.Contains(res.Text, "Se désabonner") {
 		t.Errorf("version texte sans lien ou désabonnement : %q", res.Text)
 	}
+	if !strings.Contains(res.Text, "via qoe.fi") {
+		t.Errorf("identité qoe.fi absente de la version texte : %q", res.Text)
+	}
+	if !strings.Contains(res.HTML, "qoe.fi") {
+		t.Fatal("identité qoe.fi absente du pied de page HTML")
+	}
+}
+
+// La coquille ne doit jamais rendre de lien vide quand la désinscription ne
+// s'applique pas (campagnes plateforme, imports, aperçu sans secret), et
+// doit respecter la langue + la raison de réception fournies.
+func TestRenderEmailLayoutWithOptions_NoBrokenLinkAndLang(t *testing.T) {
+	htmlPart := RenderEmailLayoutWithOptions(EmailLayoutOptions{
+		Lang:        "en",
+		ConsentText: "You receive this because <test> & friends.",
+	}, "La Gazette", "", "https://gazette.qoe.fi", "preview", "Subject", "<p>Body</p>", "", "")
+
+	if strings.Contains(htmlPart, `href=""`) {
+		t.Fatal("lien vide href=\"\" rendu dans la coquille")
+	}
+	if strings.Contains(htmlPart, "Se désabonner") {
+		t.Fatal("lien de désabonnement rendu alors qu'il n'y en a pas")
+	}
+	if !strings.Contains(htmlPart, `<html lang="en">`) {
+		t.Fatal("langue HTML non respectée")
+	}
+	if !strings.Contains(htmlPart, "&lt;test&gt; &amp; friends") {
+		t.Fatal("raison de réception non échappée")
+	}
+	if !strings.Contains(htmlPart, "Support") || !strings.Contains(htmlPart, "https://qoe.fi/support") {
+		t.Fatal("lien support qoe.fi absent")
+	}
+}
+
+// Sans secret de désinscription, le mail de parution part sans lien mort.
+func TestBuildArticleReleaseEmail_NoSecretNoBrokenLink(t *testing.T) {
+	t.Setenv("NEWSLETTER_UNSUB_SECRET", "")
+	info := db.GetArticleReleaseInfoRow{
+		Title:         "Libre",
+		Slug:          "libre",
+		Content:       "<p>Corps public.</p>",
+		PublisherId:   "pub_test",
+		PublisherName: "Chronique Tech",
+	}
+	res := BuildArticleReleaseEmail(info, "https://tech.qoe.fi/libre", "abonne@example.com")
+	if strings.Contains(res.HTML, `href=""`) {
+		t.Fatal("lien de désabonnement vide rendu sans secret")
+	}
+	if strings.Contains(res.Text, "Se désabonner :") {
+		t.Fatal("ligne de désabonnement vide dans la version texte")
+	}
 }
 
 func TestBuildArticleReleaseEmail_PremiumZeroLeak(t *testing.T) {

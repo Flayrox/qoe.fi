@@ -740,6 +740,7 @@ export type UserSettingsPatch = Partial<
 
 /** Préférences de notifications — les 14 clés persistées par le Go `Preferences`. */
 export interface NotificationPreferenceFlags {
+  emailEnabled?: boolean;
   emailLikes: boolean;
   pushLikes: boolean;
   emailReplies: boolean;
@@ -754,6 +755,8 @@ export interface NotificationPreferenceFlags {
   pushReposts: boolean;
   emailMedia: boolean;
   pushMedia: boolean;
+  emailCollaborations: boolean;
+  pushCollaborations: boolean;
 }
 
 export type NotificationPrefsPatch = Partial<NotificationPreferenceFlags>;

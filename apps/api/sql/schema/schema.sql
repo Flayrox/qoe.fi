@@ -93,6 +93,7 @@ CREATE TABLE "User" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "embedding" vector(512),
+    "lastSeenAt" TIMESTAMP(3),
 
     CONSTRAINT "User_pkey" PRIMARY KEY ("id")
 );
@@ -432,6 +433,11 @@ CREATE TABLE "Subscriber" (
     "publisherId" TEXT NOT NULL,
     "userId" UUID,
     "tierId" TEXT,
+    "lastActivityAt" TIMESTAMP(3),
+    "inactivityReminderSentAt" TIMESTAMP(3),
+    "isPaused" BOOLEAN NOT NULL DEFAULT false,
+    "pausedAt" TIMESTAMP(3),
+    "pauseReason" TEXT,
 
     CONSTRAINT "Subscriber_pkey" PRIMARY KEY ("id")
 );
@@ -1089,6 +1095,7 @@ CREATE TABLE "NotificationDelivery" (
 CREATE TABLE "NotificationPreference" (
     "id" TEXT NOT NULL,
     "userId" UUID NOT NULL,
+    "emailEnabled" BOOLEAN NOT NULL DEFAULT true,
     "emailLikes" BOOLEAN NOT NULL DEFAULT true,
     "pushLikes" BOOLEAN NOT NULL DEFAULT true,
     "emailReplies" BOOLEAN NOT NULL DEFAULT true,

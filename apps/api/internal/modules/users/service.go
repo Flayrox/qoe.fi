@@ -488,6 +488,15 @@ func (s *Service) HasPlus(ctx context.Context, userID string) bool {
 }
 
 func (s *Service) Profile(ctx context.Context, userID string) (*ReaderProfile, error) {
+	// Trace de connexion/usage : GET /v1/me est appelé au chargement du compte
+	// et sert de signal d'activité à la politique des abonnés inactifs. Écriture
+	// bornée (au plus une fois toutes les 5 minutes) et best-effort : une
+	// panne de cette trace ne doit jamais empêcher la lecture du profil.
+	if _, err := s.pool.Exec(ctx, `UPDATE "User" SET "lastSeenAt" = now()
+		WHERE id = $1
+		  AND ("lastSeenAt" IS NULL OR "lastSeenAt" < now() - interval '5 minutes')`, toUUID(userID)); err != nil {
+		log.Printf("[users] lastSeenAt: %v", err)
+	}
 	var p ReaderProfile
 	var createdAt pgtype.Timestamp
 	err := s.pool.QueryRow(ctx, `

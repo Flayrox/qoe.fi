@@ -6,7 +6,10 @@ Cliquez sur ce lien pour choisir un nouveau mot de passe :
 {{ .ConfirmationURL }}
 
 Ce lien est valable quelques minutes et ne peut être utilisé qu'une seule fois.
-Si vous n'avez pas demandé cette réinitialisation, ignorez cet email.
+Si vous n'avez pas demandé cette réinitialisation, ignorez cet email : votre mot de passe reste inchangé.
 
-L'équipe Qoe
+Vous recevez cet email car une réinitialisation de mot de passe a été demandée pour votre compte qoe.fi.
+Besoin d'aide ? https://qoe.fi/support
+
+L'équipe qoe.fi
 https://qoe.fi

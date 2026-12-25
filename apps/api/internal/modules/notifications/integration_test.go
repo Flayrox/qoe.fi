@@ -276,17 +276,18 @@ func TestPreferencesDefaultsThenPartialUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPreferences: %v", err)
 	}
-	if !prefs.EmailLikes || !prefs.PushMedia || !prefs.EmailFollows || !prefs.EmailCollaborations || !prefs.PushCollaborations {
+	if !prefs.EmailEnabled || !prefs.EmailLikes || !prefs.PushMedia || !prefs.EmailFollows || !prefs.EmailCollaborations || !prefs.PushCollaborations {
 		t.Fatalf("défauts incorrects : %+v", prefs)
 	}
 
-	// Merge partiel : pushLikes et emailCollaborations changent, le reste est préservé.
-	updated, err := svc.UpdatePreferences(ctx, fx.AuthorID, map[string]bool{"pushLikes": false, "emailCollaborations": false})
+	// Merge partiel : pushLikes, emailCollaborations et l'interrupteur maître
+	// changent, le reste est préservé.
+	updated, err := svc.UpdatePreferences(ctx, fx.AuthorID, map[string]bool{"pushLikes": false, "emailCollaborations": false, "emailEnabled": false})
 	if err != nil {
 		t.Fatalf("UpdatePreferences: %v", err)
 	}
-	if updated.PushLikes || updated.EmailCollaborations {
-		t.Fatal("pushLikes et emailCollaborations devraient être false")
+	if updated.EmailEnabled || updated.PushLikes || updated.EmailCollaborations {
+		t.Fatal("emailEnabled, pushLikes et emailCollaborations devraient être false")
 	}
 	if !updated.EmailLikes || !updated.PushMedia || !updated.PushCollaborations {
 		t.Fatalf("merge partiel a écrasé les autres champs : %+v", updated)
@@ -297,8 +298,8 @@ func TestPreferencesDefaultsThenPartialUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reload: %v", err)
 	}
-	if reloaded.PushLikes || reloaded.EmailCollaborations {
-		t.Fatal("pushLikes=false et emailCollaborations=false non persisté")
+	if reloaded.EmailEnabled || reloaded.PushLikes || reloaded.EmailCollaborations {
+		t.Fatal("emailEnabled=false, pushLikes=false et emailCollaborations=false non persisté")
 	}
 }
 

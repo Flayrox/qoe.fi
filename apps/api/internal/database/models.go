@@ -1403,6 +1403,7 @@ type NotificationDelivery struct {
 type NotificationPreference struct {
 	ID                  string           `json:"id"`
 	UserId              pgtype.UUID      `json:"userId"`
+	EmailEnabled        bool             `json:"emailEnabled"`
 	EmailLikes          bool             `json:"emailLikes"`
 	PushLikes           bool             `json:"pushLikes"`
 	EmailReplies        bool             `json:"emailReplies"`
@@ -1688,25 +1689,30 @@ type StaffCampaignDelivery struct {
 }
 
 type Subscriber struct {
-	ID                   string             `json:"id"`
-	Email                string             `json:"email"`
-	Status               SubscriptionStatus `json:"status"`
-	IsActive             bool               `json:"isActive"`
-	IsPremium            bool               `json:"isPremium"`
-	LtvCents             int32              `json:"ltvCents"`
-	ReceiveArticles      bool               `json:"receiveArticles"`
-	ReceivePosts         bool               `json:"receivePosts"`
-	Locale               string             `json:"locale"`
-	ConfirmedAt          pgtype.Timestamp   `json:"confirmedAt"`
-	ConfirmationToken    pgtype.Text        `json:"confirmationToken"`
-	CurrentPeriodEnd     pgtype.Timestamp   `json:"currentPeriodEnd"`
-	StripeSubscriptionId pgtype.Text        `json:"stripeSubscriptionId"`
-	StripeCustomerId     pgtype.Text        `json:"stripeCustomerId"`
-	CreatedAt            pgtype.Timestamp   `json:"createdAt"`
-	UpdatedAt            pgtype.Timestamp   `json:"updatedAt"`
-	PublisherId          string             `json:"publisherId"`
-	UserId               pgtype.UUID        `json:"userId"`
-	TierId               pgtype.Text        `json:"tierId"`
+	ID                       string             `json:"id"`
+	Email                    string             `json:"email"`
+	Status                   SubscriptionStatus `json:"status"`
+	IsActive                 bool               `json:"isActive"`
+	IsPremium                bool               `json:"isPremium"`
+	LtvCents                 int32              `json:"ltvCents"`
+	ReceiveArticles          bool               `json:"receiveArticles"`
+	ReceivePosts             bool               `json:"receivePosts"`
+	Locale                   string             `json:"locale"`
+	ConfirmedAt              pgtype.Timestamp   `json:"confirmedAt"`
+	ConfirmationToken        pgtype.Text        `json:"confirmationToken"`
+	CurrentPeriodEnd         pgtype.Timestamp   `json:"currentPeriodEnd"`
+	StripeSubscriptionId     pgtype.Text        `json:"stripeSubscriptionId"`
+	StripeCustomerId         pgtype.Text        `json:"stripeCustomerId"`
+	CreatedAt                pgtype.Timestamp   `json:"createdAt"`
+	UpdatedAt                pgtype.Timestamp   `json:"updatedAt"`
+	PublisherId              string             `json:"publisherId"`
+	UserId                   pgtype.UUID        `json:"userId"`
+	TierId                   pgtype.Text        `json:"tierId"`
+	LastActivityAt           pgtype.Timestamp   `json:"lastActivityAt"`
+	InactivityReminderSentAt pgtype.Timestamp   `json:"inactivityReminderSentAt"`
+	IsPaused                 bool               `json:"isPaused"`
+	PausedAt                 pgtype.Timestamp   `json:"pausedAt"`
+	PauseReason              pgtype.Text        `json:"pauseReason"`
 }
 
 type SubscriberImportBatch struct {
@@ -1928,6 +1934,7 @@ type User struct {
 	CreatedAt              pgtype.Timestamp `json:"createdAt"`
 	UpdatedAt              pgtype.Timestamp `json:"updatedAt"`
 	Embedding              pgvector.Vector  `json:"embedding"`
+	LastSeenAt             pgtype.Timestamp `json:"lastSeenAt"`
 }
 
 type UserSetting struct {

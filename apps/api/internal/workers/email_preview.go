@@ -146,7 +146,7 @@ func buildContent(spec SubscriberEmailSpec, prefs EmailPrefs) subscriberEmailCon
 		c.preheader = ConfirmPreheader(prefs, locale, pubName)
 		c.body = []string{
 			T(locale,
-				"Vous avez demandé à recevoir les nouvelles publishers de "+pubName+". Confirmez votre adresse email pour finaliser votre inscription.",
+				"Vous avez demandé à recevoir les nouvelles publications de "+pubName+". Confirmez votre adresse email pour finaliser votre inscription.",
 				"You asked to receive new posts from "+pubName+". Confirm your email address to complete your subscription.",
 			),
 		}

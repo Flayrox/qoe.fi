@@ -12,7 +12,7 @@ import (
 )
 
 const getNotificationPreferences = `-- name: GetNotificationPreferences :one
-SELECT "emailLikes", "pushLikes", "emailReplies", "pushReplies", "emailComments", "pushComments",
+SELECT "emailEnabled", "emailLikes", "pushLikes", "emailReplies", "pushReplies", "emailComments", "pushComments",
        "emailMentions", "pushMentions", "emailFollows", "pushFollows",
        "emailReposts", "pushReposts", "emailMedia", "pushMedia",
        "emailCollaborations", "pushCollaborations"
@@ -21,6 +21,7 @@ WHERE "userId" = $1
 `
 
 type GetNotificationPreferencesRow struct {
+	EmailEnabled        bool `json:"emailEnabled"`
 	EmailLikes          bool `json:"emailLikes"`
 	PushLikes           bool `json:"pushLikes"`
 	EmailReplies        bool `json:"emailReplies"`
@@ -43,6 +44,7 @@ func (q *Queries) GetNotificationPreferences(ctx context.Context, userid pgtype.
 	row := q.db.QueryRow(ctx, getNotificationPreferences, userid)
 	var i GetNotificationPreferencesRow
 	err := row.Scan(
+		&i.EmailEnabled,
 		&i.EmailLikes,
 		&i.PushLikes,
 		&i.EmailReplies,
@@ -224,40 +226,42 @@ func (q *Queries) MarkNotificationsRead(ctx context.Context, arg MarkNotificatio
 }
 
 const patchNotificationPreferences = `-- name: PatchNotificationPreferences :one
-INSERT INTO "NotificationPreference" ("id", "userId", "emailLikes", "pushLikes", "emailReplies", "pushReplies",
+INSERT INTO "NotificationPreference" ("id", "userId", "emailEnabled", "emailLikes", "pushLikes", "emailReplies", "pushReplies",
        "emailComments", "pushComments", "emailMentions", "pushMentions", "emailFollows", "pushFollows",
        "emailReposts", "pushReposts", "emailMedia", "pushMedia",
        "emailCollaborations", "pushCollaborations", "updatedAt")
 VALUES (
   gen_random_uuid()::text, $1,
-  COALESCE($2::boolean, true), COALESCE($3::boolean, true),
-  COALESCE($4::boolean, true), COALESCE($5::boolean, true),
-  COALESCE($6::boolean, true), COALESCE($7::boolean, true),
-  COALESCE($8::boolean, true), COALESCE($9::boolean, true),
-  COALESCE($10::boolean, true), COALESCE($11::boolean, true),
-  COALESCE($12::boolean, true), COALESCE($13::boolean, true),
-  COALESCE($14::boolean, true), COALESCE($15::boolean, true),
-  COALESCE($16::boolean, true), COALESCE($17::boolean, true),
+  COALESCE($2::boolean, true),
+  COALESCE($3::boolean, true), COALESCE($4::boolean, true),
+  COALESCE($5::boolean, true), COALESCE($6::boolean, true),
+  COALESCE($7::boolean, true), COALESCE($8::boolean, true),
+  COALESCE($9::boolean, true), COALESCE($10::boolean, true),
+  COALESCE($11::boolean, true), COALESCE($12::boolean, true),
+  COALESCE($13::boolean, true), COALESCE($14::boolean, true),
+  COALESCE($15::boolean, true), COALESCE($16::boolean, true),
+  COALESCE($17::boolean, true), COALESCE($18::boolean, true),
   now())
 ON CONFLICT ("userId") DO UPDATE SET
-  "emailLikes" = COALESCE($2::boolean, "NotificationPreference"."emailLikes"),
-  "pushLikes" = COALESCE($3::boolean, "NotificationPreference"."pushLikes"),
-  "emailReplies" = COALESCE($4::boolean, "NotificationPreference"."emailReplies"),
-  "pushReplies" = COALESCE($5::boolean, "NotificationPreference"."pushReplies"),
-  "emailComments" = COALESCE($6::boolean, "NotificationPreference"."emailComments"),
-  "pushComments" = COALESCE($7::boolean, "NotificationPreference"."pushComments"),
-  "emailMentions" = COALESCE($8::boolean, "NotificationPreference"."emailMentions"),
-  "pushMentions" = COALESCE($9::boolean, "NotificationPreference"."pushMentions"),
-  "emailFollows" = COALESCE($10::boolean, "NotificationPreference"."emailFollows"),
-  "pushFollows" = COALESCE($11::boolean, "NotificationPreference"."pushFollows"),
-  "emailReposts" = COALESCE($12::boolean, "NotificationPreference"."emailReposts"),
-  "pushReposts" = COALESCE($13::boolean, "NotificationPreference"."pushReposts"),
-  "emailMedia" = COALESCE($14::boolean, "NotificationPreference"."emailMedia"),
-  "pushMedia" = COALESCE($15::boolean, "NotificationPreference"."pushMedia"),
-  "emailCollaborations" = COALESCE($16::boolean, "NotificationPreference"."emailCollaborations"),
-  "pushCollaborations" = COALESCE($17::boolean, "NotificationPreference"."pushCollaborations"),
+  "emailEnabled" = COALESCE($2::boolean, "NotificationPreference"."emailEnabled"),
+  "emailLikes" = COALESCE($3::boolean, "NotificationPreference"."emailLikes"),
+  "pushLikes" = COALESCE($4::boolean, "NotificationPreference"."pushLikes"),
+  "emailReplies" = COALESCE($5::boolean, "NotificationPreference"."emailReplies"),
+  "pushReplies" = COALESCE($6::boolean, "NotificationPreference"."pushReplies"),
+  "emailComments" = COALESCE($7::boolean, "NotificationPreference"."emailComments"),
+  "pushComments" = COALESCE($8::boolean, "NotificationPreference"."pushComments"),
+  "emailMentions" = COALESCE($9::boolean, "NotificationPreference"."emailMentions"),
+  "pushMentions" = COALESCE($10::boolean, "NotificationPreference"."pushMentions"),
+  "emailFollows" = COALESCE($11::boolean, "NotificationPreference"."emailFollows"),
+  "pushFollows" = COALESCE($12::boolean, "NotificationPreference"."pushFollows"),
+  "emailReposts" = COALESCE($13::boolean, "NotificationPreference"."emailReposts"),
+  "pushReposts" = COALESCE($14::boolean, "NotificationPreference"."pushReposts"),
+  "emailMedia" = COALESCE($15::boolean, "NotificationPreference"."emailMedia"),
+  "pushMedia" = COALESCE($16::boolean, "NotificationPreference"."pushMedia"),
+  "emailCollaborations" = COALESCE($17::boolean, "NotificationPreference"."emailCollaborations"),
+  "pushCollaborations" = COALESCE($18::boolean, "NotificationPreference"."pushCollaborations"),
   "updatedAt" = now()
-RETURNING "emailLikes", "pushLikes", "emailReplies", "pushReplies", "emailComments", "pushComments",
+RETURNING "emailEnabled", "emailLikes", "pushLikes", "emailReplies", "pushReplies", "emailComments", "pushComments",
   "emailMentions", "pushMentions", "emailFollows", "pushFollows",
   "emailReposts", "pushReposts", "emailMedia", "pushMedia",
   "emailCollaborations", "pushCollaborations"
@@ -265,6 +269,7 @@ RETURNING "emailLikes", "pushLikes", "emailReplies", "pushReplies", "emailCommen
 
 type PatchNotificationPreferencesParams struct {
 	UserID              pgtype.UUID `json:"user_id"`
+	EmailEnabled        pgtype.Bool `json:"email_enabled"`
 	EmailLikes          pgtype.Bool `json:"email_likes"`
 	PushLikes           pgtype.Bool `json:"push_likes"`
 	EmailReplies        pgtype.Bool `json:"email_replies"`
@@ -284,6 +289,7 @@ type PatchNotificationPreferencesParams struct {
 }
 
 type PatchNotificationPreferencesRow struct {
+	EmailEnabled        bool `json:"emailEnabled"`
 	EmailLikes          bool `json:"emailLikes"`
 	PushLikes           bool `json:"pushLikes"`
 	EmailReplies        bool `json:"emailReplies"`
@@ -309,6 +315,7 @@ type PatchNotificationPreferencesRow struct {
 func (q *Queries) PatchNotificationPreferences(ctx context.Context, arg PatchNotificationPreferencesParams) (PatchNotificationPreferencesRow, error) {
 	row := q.db.QueryRow(ctx, patchNotificationPreferences,
 		arg.UserID,
+		arg.EmailEnabled,
 		arg.EmailLikes,
 		arg.PushLikes,
 		arg.EmailReplies,
@@ -328,6 +335,7 @@ func (q *Queries) PatchNotificationPreferences(ctx context.Context, arg PatchNot
 	)
 	var i PatchNotificationPreferencesRow
 	err := row.Scan(
+		&i.EmailEnabled,
 		&i.EmailLikes,
 		&i.PushLikes,
 		&i.EmailReplies,

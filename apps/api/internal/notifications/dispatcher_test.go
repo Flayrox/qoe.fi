@@ -16,9 +16,14 @@ type mockDispatcherDB struct {
 	isDuplicate bool
 	prefsRow    bool
 	prefsErr    error
-	execCalls   int
-	lastSQL     string
-	lastArgs    []any
+	// emailEnabled pilote la lecture de l'interrupteur maître des e-mails.
+	// emailEnabledSet=false simule l'absence de ligne (défaut true).
+	emailEnabled    bool
+	emailEnabledSet bool
+	emailPrefsErr   error
+	execCalls       int
+	lastSQL         string
+	lastArgs        []any
 }
 
 func (m *mockDispatcherDB) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
@@ -39,6 +44,15 @@ func (m *mockDispatcherDB) QueryRow(ctx context.Context, sql string, args ...any
 	if strings.Contains(sql, "is_muted_by") {
 		return &mockBoolRow{val: m.isMuted}
 	}
+	if strings.Contains(sql, `"emailEnabled"`) {
+		if m.emailPrefsErr != nil {
+			return &mockBoolRow{err: m.emailPrefsErr}
+		}
+		if !m.emailEnabledSet {
+			return &mockBoolRow{err: pgx.ErrNoRows}
+		}
+		return &mockBoolRow{val: m.emailEnabled}
+	}
 	if strings.Contains(sql, "NotificationPreference") {
 		if m.prefsErr != nil {
 			return &mockPrefsRow{err: m.prefsErr}
@@ -56,9 +70,13 @@ func (m *mockDispatcherDB) QueryRow(ctx context.Context, sql string, args ...any
 
 type mockBoolRow struct {
 	val bool
+	err error
 }
 
 func (r *mockBoolRow) Scan(dest ...any) error {
+	if r.err != nil {
+		return r.err
+	}
 	if len(dest) > 0 {
 		if b, ok := dest[0].(*bool); ok {
 			*b = r.val
@@ -188,6 +206,28 @@ func TestDispatch_AllowSelfAndBypassPreferences(t *testing.T) {
 	})
 	if err != nil || id != "" || dbDup.execCalls != 0 {
 		t.Fatalf("doublon non lu doit filtrer: id=%q err=%v calls=%d", id, err, dbDup.execCalls)
+	}
+}
+
+func TestEmailNotificationsEnabled(t *testing.T) {
+	ctx := context.Background()
+	uid := uuid.New()
+
+	// Pas de ligne de préférences : les e-mails de notification restent actifs.
+	if ok, err := EmailNotificationsEnabled(ctx, &mockDispatcherDB{}, uid); err != nil || !ok {
+		t.Fatalf("défaut attendu true: ok=%v err=%v", ok, err)
+	}
+	// Interrupteur maître coupé.
+	if ok, err := EmailNotificationsEnabled(ctx, &mockDispatcherDB{emailEnabledSet: true, emailEnabled: false}, uid); err != nil || ok {
+		t.Fatalf("emailEnabled=false doit renvoyer false: ok=%v err=%v", ok, err)
+	}
+	// Interrupteur maître actif.
+	if ok, err := EmailNotificationsEnabled(ctx, &mockDispatcherDB{emailEnabledSet: true, emailEnabled: true}, uid); err != nil || !ok {
+		t.Fatalf("emailEnabled=true doit renvoyer true: ok=%v err=%v", ok, err)
+	}
+	// Erreur SQL : best-effort, on n'empêche pas l'envoi.
+	if ok, err := EmailNotificationsEnabled(ctx, &mockDispatcherDB{emailPrefsErr: context.DeadlineExceeded}, uid); err != nil || !ok {
+		t.Fatalf("erreur SQL doit laisser l'e-mail partir: ok=%v err=%v", ok, err)
 	}
 }
 

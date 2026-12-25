@@ -543,6 +543,35 @@ export async function getAdminStripeDisputes(): Promise<
   });
 }
 
+/** ⏸️ Abonné newsletter mis en pause automatiquement pour inactivité. */
+export interface PausedSubscriberItem {
+  id: string;
+  email: string;
+  publisherId: string;
+  publisherName: string;
+  pausedAt: string | null;
+  inactivityReminderSentAt: string | null;
+  lastActivityAt: string | null;
+  confirmedAt: string | null;
+  locale: string;
+}
+
+/** ⏸️ Abonnés newsletter en pause (inactivité) : liste et réactivation staff. */
+export async function getAdminPausedSubscribers(): Promise<
+  Read<{
+    items: PausedSubscriberItem[];
+    total: number;
+  }>
+> {
+  return readOr('les abonnés en pause', async () => {
+    const res = await goFetch<{ items?: PausedSubscriberItem[] | null; total?: number }>(
+      '/v1/admin/subscribers/paused?limit=100'
+    );
+    const items = Array.isArray(res.items) ? res.items : [];
+    return { items, total: typeof res.total === 'number' ? res.total : items.length };
+  });
+}
+
 /** 💳 État des paiements Stripe (config, formules, abonnements, droits Stripe). */
 export interface PaymentTierItem {
   id: string;

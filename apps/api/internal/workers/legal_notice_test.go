@@ -79,6 +79,18 @@ func TestLegalNotice_DrainSendsChangelogAndLink(t *testing.T) {
 	if !strings.Contains(msg.HTML, "Lecteur") {
 		t.Errorf("destinataire non nommé: %s", msg.HTML)
 	}
+	if !strings.Contains(msg.HTML, "qoe.fi") || !strings.Contains(msg.Text, "qoe.fi") {
+		t.Error("identité qoe.fi absente du pied de page HTML/texte")
+	}
+	if strings.Contains(msg.Subject, "qoefi") || strings.Contains(msg.HTML, "qoefi") {
+		t.Errorf("marque qoefi résiduelle dans l'avis légal: %q", msg.Subject)
+	}
+	if !strings.Contains(msg.Text, "https://qoe.fi/legal/conditions-generales-utilisation") {
+		t.Errorf("lien de re-consentement absent de la version texte: %s", msg.Text)
+	}
+	if msg.MessageType != "legal.version_notice" {
+		t.Errorf("type de message = %q", msg.MessageType)
+	}
 
 	var status, provider string
 	if err := poolTest.QueryRow(context.Background(),

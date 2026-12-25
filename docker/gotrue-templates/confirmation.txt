@@ -2,10 +2,14 @@ Confirmez votre adresse email
 
 Bonjour,
 
-Cliquez sur ce lien pour valider votre adresse email sur Qoe :
+Cliquez sur ce lien pour valider votre adresse email sur qoe.fi :
 {{ .ConfirmationURL }}
 
 Ce lien est valable quelques minutes et ne peut être utilisé qu'une seule fois.
+Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : aucun compte ne sera activé.
 
-L'équipe Qoe
+Vous recevez cet email car une inscription a été demandée avec cette adresse sur qoe.fi.
+Besoin d'aide ? https://qoe.fi/support
+
+L'équipe qoe.fi
 https://qoe.fi

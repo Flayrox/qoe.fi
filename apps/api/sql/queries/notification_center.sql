@@ -55,7 +55,7 @@ WHERE "recipientId" = $1
   AND ($2::text[] IS NULL OR id = ANY($2::text[]));
 
 -- name: GetNotificationPreferences :one
-SELECT "emailLikes", "pushLikes", "emailReplies", "pushReplies", "emailComments", "pushComments",
+SELECT "emailEnabled", "emailLikes", "pushLikes", "emailReplies", "pushReplies", "emailComments", "pushComments",
        "emailMentions", "pushMentions", "emailFollows", "pushFollows",
        "emailReposts", "pushReposts", "emailMedia", "pushMedia",
        "emailCollaborations", "pushCollaborations"
@@ -67,12 +67,13 @@ WHERE "userId" = $1;
 -- autres gardent leur valeur (ou le défaut `true` à la création). L'ancien
 -- couple lecture-puis-upsert complet perdait les mises à jour concurrentes
 -- (deux onglets qui sauvent deux réglages différents).
-INSERT INTO "NotificationPreference" ("id", "userId", "emailLikes", "pushLikes", "emailReplies", "pushReplies",
+INSERT INTO "NotificationPreference" ("id", "userId", "emailEnabled", "emailLikes", "pushLikes", "emailReplies", "pushReplies",
        "emailComments", "pushComments", "emailMentions", "pushMentions", "emailFollows", "pushFollows",
        "emailReposts", "pushReposts", "emailMedia", "pushMedia",
        "emailCollaborations", "pushCollaborations", "updatedAt")
 VALUES (
   gen_random_uuid()::text, sqlc.arg(user_id),
+  COALESCE(sqlc.narg(email_enabled)::boolean, true),
   COALESCE(sqlc.narg(email_likes)::boolean, true), COALESCE(sqlc.narg(push_likes)::boolean, true),
   COALESCE(sqlc.narg(email_replies)::boolean, true), COALESCE(sqlc.narg(push_replies)::boolean, true),
   COALESCE(sqlc.narg(email_comments)::boolean, true), COALESCE(sqlc.narg(push_comments)::boolean, true),
@@ -83,6 +84,7 @@ VALUES (
   COALESCE(sqlc.narg(email_collaborations)::boolean, true), COALESCE(sqlc.narg(push_collaborations)::boolean, true),
   now())
 ON CONFLICT ("userId") DO UPDATE SET
+  "emailEnabled" = COALESCE(sqlc.narg(email_enabled)::boolean, "NotificationPreference"."emailEnabled"),
   "emailLikes" = COALESCE(sqlc.narg(email_likes)::boolean, "NotificationPreference"."emailLikes"),
   "pushLikes" = COALESCE(sqlc.narg(push_likes)::boolean, "NotificationPreference"."pushLikes"),
   "emailReplies" = COALESCE(sqlc.narg(email_replies)::boolean, "NotificationPreference"."emailReplies"),
@@ -100,7 +102,7 @@ ON CONFLICT ("userId") DO UPDATE SET
   "emailCollaborations" = COALESCE(sqlc.narg(email_collaborations)::boolean, "NotificationPreference"."emailCollaborations"),
   "pushCollaborations" = COALESCE(sqlc.narg(push_collaborations)::boolean, "NotificationPreference"."pushCollaborations"),
   "updatedAt" = now()
-RETURNING "emailLikes", "pushLikes", "emailReplies", "pushReplies", "emailComments", "pushComments",
+RETURNING "emailEnabled", "emailLikes", "pushLikes", "emailReplies", "pushReplies", "emailComments", "pushComments",
   "emailMentions", "pushMentions", "emailFollows", "pushFollows",
   "emailReposts", "pushReposts", "emailMedia", "pushMedia",
   "emailCollaborations", "pushCollaborations";

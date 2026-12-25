@@ -228,6 +228,32 @@ func TestRenderTransactionEmail_MultipartAndDeliverability(t *testing.T) {
 	}
 }
 
+// Le titre (souvent un sujet personnalisé créateur) est du texte : il doit
+// être échappé comme le reste de la coquille. Le pied de page porte
+// l'identité qoe.fi et les URLs configurables via QOE_PUBLIC_URL.
+func TestRenderTransactionEmail_TitleEscapedAndBrandFooter(t *testing.T) {
+	t.Setenv("QOE_PUBLIC_URL", "https://staging.qoe.test")
+	htmlPart, textPart := RenderTransactionEmail(ShellInput{
+		Locale:   "fr",
+		Title:    `<script>alert("x")</script> Confirmez`,
+		BodyHTML: `<p>Cliquez.</p>`,
+	})
+	if strings.Contains(htmlPart, "<script>") {
+		t.Fatal("titre HTML non échappé dans la coquille")
+	}
+	if !strings.Contains(htmlPart, "&lt;script&gt;") {
+		t.Fatal("titre échappé attendu dans le <h1>")
+	}
+	for _, want := range []string{"https://staging.qoe.test", "https://staging.qoe.test/support", "qoe.fi"} {
+		if !strings.Contains(htmlPart, want) {
+			t.Errorf("HTML sans %q", want)
+		}
+		if !strings.Contains(textPart, want) {
+			t.Errorf("texte sans %q", want)
+		}
+	}
+}
+
 func TestRenderTransactionEmail_DefaultsAndEscaping(t *testing.T) {
 	// Sans accent/logo : pastille initiale + couleur plateforme.
 	htmlPart, _ := RenderTransactionEmail(ShellInput{

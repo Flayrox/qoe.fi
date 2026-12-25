@@ -23,7 +23,8 @@ const codeInvalidPreference = "INVALID_PREFERENCE"
 // inconnue était silencieusement ignorée (le client croyait avoir enregistré
 // son réglage).
 var preferenceKeys = map[string]bool{
-	"emailLikes": true, "pushLikes": true, "emailReplies": true, "pushReplies": true,
+	"emailEnabled": true,
+	"emailLikes":   true, "pushLikes": true, "emailReplies": true, "pushReplies": true,
 	"emailComments": true, "pushComments": true, "emailMentions": true, "pushMentions": true,
 	"emailFollows": true, "pushFollows": true, "emailReposts": true, "pushReposts": true,
 	"emailMedia": true, "pushMedia": true,
@@ -84,6 +85,9 @@ type Notification struct {
 
 // Preferences est l'ensemble des toggles.
 type Preferences struct {
+	// EmailEnabled est l'interrupteur maître des e-mails de notification :
+	// false coupe tous les e-mails de notification (les avis restent in-app).
+	EmailEnabled        bool `json:"emailEnabled"`
 	EmailLikes          bool `json:"emailLikes"`
 	PushLikes           bool `json:"pushLikes"`
 	EmailReplies        bool `json:"emailReplies"`
@@ -262,7 +266,8 @@ func (s *Service) GetPreferences(ctx context.Context, userID string) (Preference
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Preferences{
-				EmailLikes: true, PushLikes: true, EmailReplies: true, PushReplies: true,
+				EmailEnabled: true,
+				EmailLikes:   true, PushLikes: true, EmailReplies: true, PushReplies: true,
 				EmailComments: true, PushComments: true, EmailMentions: true, PushMentions: true,
 				EmailFollows: true, PushFollows: true, EmailReposts: true, PushReposts: true,
 				EmailMedia: true, PushMedia: true,
@@ -272,6 +277,7 @@ func (s *Service) GetPreferences(ctx context.Context, userID string) (Preference
 		return Preferences{}, err
 	}
 	return prefsFromValues(
+		row.EmailEnabled,
 		row.EmailLikes, row.PushLikes, row.EmailReplies, row.PushReplies,
 		row.EmailComments, row.PushComments, row.EmailMentions, row.PushMentions,
 		row.EmailFollows, row.PushFollows, row.EmailReposts, row.PushReposts,
@@ -279,15 +285,16 @@ func (s *Service) GetPreferences(ctx context.Context, userID string) (Preference
 	), nil
 }
 
-// prefsFromValues : une seule projection des 16 colonnes, partagée par la
+// prefsFromValues : une seule projection des 17 colonnes, partagée par la
 // lecture et le patch (sinon les deux chemins divergent à la première colonne
 // ajoutée).
-func prefsFromValues(eLikes, pLikes, eReplies, pReplies, eComments, pComments,
+func prefsFromValues(eEnabled, eLikes, pLikes, eReplies, pReplies, eComments, pComments,
 	eMentions, pMentions, eFollows, pFollows, eReposts, pReposts,
 	eMedia, pMedia, eCollabs, pCollabs bool,
 ) Preferences {
 	return Preferences{
-		EmailLikes: eLikes, PushLikes: pLikes,
+		EmailEnabled: eEnabled,
+		EmailLikes:   eLikes, PushLikes: pLikes,
 		EmailReplies: eReplies, PushReplies: pReplies,
 		EmailComments: eComments, PushComments: pComments,
 		EmailMentions: eMentions, PushMentions: pMentions,
@@ -318,6 +325,7 @@ func (s *Service) UpdatePreferences(ctx context.Context, userID string, patch ma
 	}
 	row, err := s.q.PatchNotificationPreferences(ctx, db.PatchNotificationPreferencesParams{
 		UserID:              toUUID(userID),
+		EmailEnabled:        optBool(patch, "emailEnabled"),
 		EmailLikes:          optBool(patch, "emailLikes"),
 		PushLikes:           optBool(patch, "pushLikes"),
 		EmailReplies:        optBool(patch, "emailReplies"),
@@ -339,6 +347,7 @@ func (s *Service) UpdatePreferences(ctx context.Context, userID string, patch ma
 		return Preferences{}, err
 	}
 	return prefsFromValues(
+		row.EmailEnabled,
 		row.EmailLikes, row.PushLikes, row.EmailReplies, row.PushReplies,
 		row.EmailComments, row.PushComments, row.EmailMentions, row.PushMentions,
 		row.EmailFollows, row.PushFollows, row.EmailReposts, row.PushReposts,

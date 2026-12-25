@@ -6,9 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html"
 	"log"
-	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -475,94 +473,29 @@ func buildUnsubURL(pubID, email string) string {
 	return articles.BuildUnsubURL(pubID, email)
 }
 
-// publicationPublicURL calcule l'URL racine d'un média.
+// publicationPublicURL calcule l'URL racine d'un média (délègue au module
+// articles : une seule règle de domaine/sous-domaine/repli plateforme).
 func publicationPublicURL(subdomain, customDomain pgtype.Text) string {
-	if customDomain.Valid && customDomain.String != "" {
-		return "https://" + customDomain.String
-	}
-	if subdomain.Valid && subdomain.String != "" {
-		return fmt.Sprintf("https://%s.qoe.fi", subdomain.String)
-	}
-	return "https://qoe.fi"
+	return articles.PublisherPublicURL(subdomain, customDomain)
 }
 
-// renderEmailLayout compose un template HTML responsive haute délivrabilité (Dark/Light mode).
+// renderEmailLayout est conservé comme raccourci historique vers la coquille
+// commune brandée (articles.RenderEmailLayoutWithOptions).
 func renderEmailLayout(pubName, pubLogoURL, pubURL, preheader, subject, bodyHTML, unsubURL, webLink string) string {
-	// Les champs du créateur sont du texte, pas du HTML : on les échappe avant
-	// de les poser dans l'en-tête ou le preheader. Le corps (bodyHTML) est le
-	// contenu HTML assumé de la newsletter.
-	pubName = html.EscapeString(pubName)
-	pubLogoURL = html.EscapeString(pubLogoURL)
-	pubURL = html.EscapeString(pubURL)
-	preheader = html.EscapeString(preheader)
-	subject = html.EscapeString(subject)
-	unsubURL = html.EscapeString(unsubURL)
-	webLink = html.EscapeString(webLink)
+	return articles.RenderEmailLayout(pubName, pubLogoURL, pubURL, preheader, subject, bodyHTML, unsubURL, webLink)
+}
 
-	logoHTML := ""
-	if pubLogoURL != "" {
-		logoHTML = fmt.Sprintf(`<img src="%s" alt="%s" width="48" height="48" style="border-radius:10px;object-fit:cover;display:block;margin-bottom:12px;" />`, pubLogoURL, pubName)
-	}
+// renderEmailLayoutWithOptions permet aux campagnes et imports de préciser la
+// langue et la raison de réception sans dupliquer le gabarit.
+func renderEmailLayoutWithOptions(opts articles.EmailLayoutOptions, pubName, pubLogoURL, pubURL, preheader, subject, bodyHTML, unsubURL, webLink string) string {
+	return articles.RenderEmailLayoutWithOptions(opts, pubName, pubLogoURL, pubURL, preheader, subject, bodyHTML, unsubURL, webLink)
+}
 
-	webLinkHTML := ""
-	if webLink != "" {
-		webLinkHTML = fmt.Sprintf(` · <a href="%s" style="color:#71717a;text-decoration:underline;">Afficher dans le navigateur</a>`, webLink)
-	}
-
-	return fmt.Sprintf(`<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light dark">
-  <meta name="supported-color-schemes" content="light dark">
-  <title>%s</title>
-  <style>
-    :root { color-scheme: light dark; supported-color-schemes: light dark; }
-    body { margin: 0; padding: 0; -webkit-text-size-adjust: 100%%; background-color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-    .email-container { max-width: 600px; margin: 24px auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e4e4e7; }
-    .email-header { padding: 32px 36px 20px; border-bottom: 1px solid #f4f4f5; }
-    .email-body { padding: 32px 36px; color: #18181b; font-size: 16px; line-height: 1.7; }
-    .email-body h1 { font-size: 24px; font-weight: 800; line-height: 1.25; margin: 0 0 16px; color: #09090b; letter-spacing: -0.02em; }
-    .email-body h2 { font-size: 20px; font-weight: 700; margin: 24px 0 12px; color: #09090b; }
-    .email-body p { margin: 0 0 18px; color: #27272a; }
-    .email-body img { max-width: 100%%; height: auto; border-radius: 8px; margin: 16px 0; }
-    .email-body blockquote { border-left: 3px solid #18181b; margin: 20px 0; padding-left: 18px; font-style: italic; color: #52525b; }
-    .email-footer { padding: 24px 36px; border-top: 1px solid #f4f4f5; font-size: 13px; color: #71717a; line-height: 1.6; background-color: #fafafa; }
-    @media (prefers-color-scheme: dark) {
-      body { background-color: #09090b !important; }
-      .email-container { background-color: #18181b !important; border-color: #27272a !important; }
-      .email-header { border-color: #27272a !important; }
-      .email-body { color: #f4f4f5 !important; }
-      .email-body h1, .email-body h2 { color: #ffffff !important; }
-      .email-body p { color: #e4e4e7 !important; }
-      .email-body blockquote { border-color: #71717a !important; color: #a1a1aa !important; }
-      .email-footer { background-color: #121214 !important; border-color: #27272a !important; color: #a1a1aa !important; }
-    }
-  </style>
-</head>
-<body>
-  <div style="display:none;font-size:1px;color:#333;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">%s</div>
-  <div class="email-container">
-    <div class="email-header">
-      %s
-      <a href="%s" style="text-decoration:none;color:#09090b;font-size:20px;font-weight:700;letter-spacing:-0.02em;">%s</a>
-    </div>
-    <div class="email-body">
-      %s
-    </div>
-    <div class="email-footer">
-      <div>Vous recevez cet email car vous êtes abonné(e) à <strong>%s</strong>.</div>
-      <div style="margin-top:8px;">
-        <a href="%s" style="color:#71717a;text-decoration:underline;">Se désabonner</a>%s
-      </div>
-      <div style="margin-top:16px;font-size:11px;color:#a1a1aa;letter-spacing:0.02em;text-transform:uppercase;">
-        Propulsé par <a href="https://qoe.fi" style="color:#71717a;text-decoration:none;font-weight:600;">qoefi</a>
-      </div>
-    </div>
-  </div>
-</body>
-</html>`, subject, preheader, logoHTML, pubURL, pubName, bodyHTML, pubName, unsubURL, webLinkHTML)
+// renderEmailLayoutFor est le raccourci texte (langue + raison) utilisé par
+// les campagnes staff et les envois d'import.
+func renderEmailLayoutFor(lang, consentText, pubName, pubLogoURL, pubURL, preheader, subject, bodyHTML, unsubURL, webLink string) string {
+	return renderEmailLayoutWithOptions(articles.EmailLayoutOptions{Lang: lang, ConsentText: consentText},
+		pubName, pubLogoURL, pubURL, preheader, subject, bodyHTML, unsubURL, webLink)
 }
 
 // buildNewsletterEmail enveloppe le contenu HTML du créateur dans une coquille
@@ -626,16 +559,9 @@ func (n *NewsletterWorker) buildArticleReleaseEmail(info db.GetArticleReleaseInf
 	}
 }
 
-// articlePublicURL construit l'URL publique d'un article : domaine custom,
-// sinon sous-domaine qoefi, sinon fallback qoe.fi/p/{slug}.
+// articlePublicURL construit l'URL publique d'un article (délègue à articles).
 func articlePublicURL(subdomain, customDomain pgtype.Text, slug string) string {
-	if customDomain.Valid && customDomain.String != "" {
-		return "https://" + customDomain.String + "/" + url.PathEscape(slug)
-	}
-	if subdomain.Valid && subdomain.String != "" {
-		return fmt.Sprintf("https://%s.qoe.fi/%s", subdomain.String, url.PathEscape(slug))
-	}
-	return "https://qoe.fi/p/" + url.PathEscape(slug)
+	return articles.ArticlePublicURL(subdomain, customDomain, slug)
 }
 
 // HandlePostLiked est un placeholder (futur usage : analytics temps réel).

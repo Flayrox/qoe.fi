@@ -96,7 +96,7 @@ func PublisherPublicURL(subdomain, customDomain pgtype.Text) string {
 	if subdomain.Valid && subdomain.String != "" {
 		return fmt.Sprintf("https://%s.qoe.fi", subdomain.String)
 	}
-	return "https://qoe.fi"
+	return publicurl.Reader()
 }
 
 // ArticlePublicURL construit l'URL publique d'un article.
@@ -107,14 +107,34 @@ func ArticlePublicURL(subdomain, customDomain pgtype.Text, slug string) string {
 	if subdomain.Valid && subdomain.String != "" {
 		return fmt.Sprintf("https://%s.qoe.fi/%s", subdomain.String, url.PathEscape(slug))
 	}
-	return "https://qoe.fi/p/" + url.PathEscape(slug)
+	return publicurl.Reader() + "/p/" + url.PathEscape(slug)
+}
+
+// EmailLayoutOptions complète la coquille brandée des e-mails de type
+// newsletter / campagne / import sans casser les appelants historiques.
+type EmailLayoutOptions struct {
+	// Lang : langue déclarée dans <html lang> ("fr" par défaut, "en" accepté).
+	Lang string
+	// ConsentText : phrase de pied de page expliquant pourquoi la personne
+	// reçoit l'e-mail (texte brut). Vide = mention abonné(e) à la publication.
+	ConsentText string
 }
 
 // RenderEmailLayout compose un template HTML responsive haute délivrabilité (Dark/Light mode).
 func RenderEmailLayout(pubName, pubLogoURL, pubURL, preheader, subject, bodyHTML, unsubURL, webLink string) string {
-	// Tout ce qui vient du créateur est du TEXTE qui entre dans du HTML : il
-	// doit être échappé (un nom de publication « R&D <3 » casserait sinon
-	// l'en-tête). Le corps (bodyHTML) reste du HTML assumé.
+	return RenderEmailLayoutWithOptions(EmailLayoutOptions{}, pubName, pubLogoURL, pubURL, preheader, subject, bodyHTML, unsubURL, webLink)
+}
+
+// RenderEmailLayoutWithOptions est la coquille commune des e-mails de type
+// newsletter / campagne / import. Tout ce qui vient du créateur est du TEXTE
+// qui entre dans du HTML et est échappé ici ; le corps (bodyHTML) reste du
+// HTML assumé. Un lien de désabonnement vide n'est jamais rendu.
+func RenderEmailLayoutWithOptions(opts EmailLayoutOptions, pubName, pubLogoURL, pubURL, preheader, subject, bodyHTML, unsubURL, webLink string) string {
+	lang := strings.ToLower(strings.TrimSpace(opts.Lang))
+	if lang != "en" {
+		lang = "fr"
+	}
+	rawPubName := strings.TrimSpace(pubName)
 	pubName = html.EscapeString(pubName)
 	pubLogoURL = html.EscapeString(pubLogoURL)
 	pubURL = html.EscapeString(pubURL)
@@ -122,19 +142,46 @@ func RenderEmailLayout(pubName, pubLogoURL, pubURL, preheader, subject, bodyHTML
 	subject = html.EscapeString(subject)
 	unsubURL = html.EscapeString(unsubURL)
 	webLink = html.EscapeString(webLink)
+	readerBase := html.EscapeString(publicurl.Reader())
+	supportURL := html.EscapeString(publicurl.Reader() + "/support")
+	// Le lien d'en-tête ne pointe jamais vers href="" (campagnes globales ou
+	// imports sans publication) : repli sur l'origine publique qoe.fi.
+	if strings.TrimSpace(pubURL) == "" {
+		pubURL = readerBase
+	}
 
 	logoHTML := ""
 	if pubLogoURL != "" {
 		logoHTML = fmt.Sprintf(`<img src="%s" alt="%s" width="48" height="48" style="border-radius:10px;object-fit:cover;display:block;margin-bottom:12px;" />`, pubLogoURL, pubName)
 	}
 
-	webLinkHTML := ""
+	links := make([]string, 0, 2)
+	if unsubURL != "" {
+		links = append(links, fmt.Sprintf(`<a href="%s" style="color:#71717a;text-decoration:underline;">Se désabonner</a>`, unsubURL))
+	}
 	if webLink != "" {
-		webLinkHTML = fmt.Sprintf(` · <a href="%s" style="color:#71717a;text-decoration:underline;">Afficher dans le navigateur</a>`, webLink)
+		links = append(links, fmt.Sprintf(`<a href="%s" style="color:#71717a;text-decoration:underline;">Afficher dans le navigateur</a>`, webLink))
+	}
+	linksHTML := ""
+	if len(links) > 0 {
+		linksHTML = `<p style="margin:8px 0 0;">` + strings.Join(links, " · ") + `</p>`
+	}
+
+	consent := strings.TrimSpace(opts.ConsentText)
+	if consent == "" {
+		if rawPubName != "" {
+			consent = "Vous recevez cet e-mail car vous êtes abonné(e) à " + rawPubName + "."
+		} else {
+			consent = "Vous recevez cet e-mail car vous êtes abonné(e) à une publication sur qoe.fi."
+		}
+	}
+	senderLine := fmt.Sprintf(`Envoyé via <a href="%s" style="color:#71717a;text-decoration:underline;">qoe.fi</a>`, readerBase)
+	if rawPubName != "" && !strings.EqualFold(rawPubName, "qoe.fi") {
+		senderLine = fmt.Sprintf(`Envoyé par <strong>%s</strong> via <a href="%s" style="color:#71717a;text-decoration:underline;">qoe.fi</a>`, pubName, readerBase)
 	}
 
 	return fmt.Sprintf(`<!DOCTYPE html>
-<html lang="fr">
+<html lang="%s">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -180,25 +227,24 @@ func RenderEmailLayout(pubName, pubLogoURL, pubURL, preheader, subject, bodyHTML
       %s
     </div>
     <div class="email-footer">
-      <p style="margin:0 0 6px;">
-        Cet e-mail a été envoyé par <strong>%s</strong>.
-      </p>
-      <p style="margin:0;">
-        <a href="%s" style="color:#71717a;text-decoration:underline;">Se désabonner</a>%s
-      </p>
+      <p style="margin:0;">%s</p>
+      %s
+      <p style="margin:16px 0 0;font-size:12px;color:#a1a1aa;">%s · <a href="%s" style="color:#71717a;text-decoration:underline;">Support</a></p>
     </div>
   </div>
 </body>
 </html>`,
+		lang,
 		subject,
 		preheader,
 		logoHTML,
 		pubURL,
 		pubName,
 		bodyHTML,
-		pubName,
-		unsubURL,
-		webLinkHTML,
+		html.EscapeString(consent),
+		linksHTML,
+		senderLine,
+		supportURL,
 	)
 }
 
@@ -315,12 +361,14 @@ func BuildArticleReleaseEmail(info db.GetArticleReleaseInfoRow, link, email stri
 		}
 		textBody.WriteString(gatedTitle)
 		textBody.WriteString("\n\n")
+		textBody.WriteString("Pour lire l'intégralité et soutenir " + pubName + ", rejoignez les membres Premium.\n\n")
 	}
 	textBody.WriteString("Lire l'article sur " + pubName + " : " + link + "\n\n")
+	textBody.WriteString("Vous recevez cet e-mail car vous êtes abonné(e) à " + pubName + ".\n")
 	if unsub != "" {
-		textBody.WriteString("Se désabonner : " + unsub + "\n\n")
+		textBody.WriteString("Se désabonner : " + unsub + "\n")
 	}
-	textBody.WriteString("Envoyé par " + pubName + " via qoefi.")
+	textBody.WriteString("Envoyé par " + pubName + " via qoe.fi — " + publicurl.Reader() + "")
 
 	return RenderedArticleEmail{
 		FromName:        pubName,

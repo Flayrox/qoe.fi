@@ -179,6 +179,29 @@ func DispatchWithID(ctx context.Context, db DB, in DispatchInput) (string, error
 	return notifID, nil
 }
 
+// EmailNotificationsEnabled indique si le destinataire accepte les e-mails de
+// notification (interrupteur maître "emailEnabled"). Sans ligne de
+// préférences, la valeur par défaut est true ; une erreur de lecture est
+// best-effort et laisse l'e-mail partir, comme allowsNotification.
+func EmailNotificationsEnabled(ctx context.Context, db DB, recipientID uuid.UUID) (bool, error) {
+	if db == nil {
+		return true, nil
+	}
+	var enabled bool
+	err := db.QueryRow(ctx, `
+		SELECT "emailEnabled"
+		FROM "NotificationPreference"
+		WHERE "userId" = $1
+	`, recipientID).Scan(&enabled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true, nil
+	}
+	if err != nil {
+		return true, nil
+	}
+	return enabled, nil
+}
+
 // allowsNotification contrôle les préférences de notification du destinataire.
 func allowsNotification(ctx context.Context, db DB, recipientID uuid.UUID, notifType string) (bool, error) {
 	var (

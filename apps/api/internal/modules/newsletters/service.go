@@ -519,12 +519,136 @@ func (s *Service) Unsubscribe(ctx context.Context, publisherID, email string) er
 	}); err != nil {
 		return err
 	}
+	// Trace d'activité (clic de désinscription) et sortie de l'éventuel état
+	// « en pause pour inactivité » : un désabonné n'est plus un abonné en pause.
+	s.clearSubscriberInactivity(ctx, publisherID, email)
 	// Opposition durable : le désabonnement n'est pas qu'un booléen sur
 	// Subscriber — il entre dans EmailSuppression (scope publisher) pour que
 	// les prochains envois (newsletters, releases, imports) ne matérialisent
 	// plus cette adresse, même si elle se réinscrit ou est réimportée.
 	s.recordUnsubscribeSuppression(ctx, publisherID, email)
 	return nil
+}
+
+// subscriberActivityExecer est la surface minimale d'écriture dont le service
+// a besoin pour dater l'activité et sortir de la pause d'inactivité. Le pool
+// de production et celui des tests l'implémentent ; un pool nil ou un mock
+// sans Exec laisse simplement ces écritures best-effort de côté.
+type subscriberActivityExecer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+func (s *Service) activityExecer() subscriberActivityExecer {
+	if s.pool == nil {
+		return nil
+	}
+	ex, ok := s.pool.(subscriberActivityExecer)
+	if !ok {
+		return nil
+	}
+	return ex
+}
+
+// clearSubscriberInactivity date la dernière activité et efface l'état de
+// pause/rappel d'inactivité (confirmation, désinscription, maintien
+// d'abonnement). Best-effort : ne fait jamais échouer l'action métier.
+func (s *Service) clearSubscriberInactivity(ctx context.Context, publisherID, email string) {
+	ex := s.activityExecer()
+	if ex == nil {
+		return
+	}
+	if _, err := ex.Exec(ctx, `
+		UPDATE "Subscriber"
+		SET "isPaused" = false,
+		    "pausedAt" = NULL,
+		    "pauseReason" = NULL,
+		    "inactivityReminderSentAt" = NULL,
+		    "lastActivityAt" = now(),
+		    "updatedAt" = now()
+		WHERE "publisherId" = $1 AND LOWER(email) = LOWER($2)`, publisherID, email); err != nil {
+		log.Printf("[newsletters] activité abonné (%s / %s): %v", publisherID, email, err)
+	}
+}
+
+// KeepOutcome décrit l'issue d'un clic « Rester abonné ».
+type KeepOutcome string
+
+const (
+	KeepReactivated         KeepOutcome = "reactivated"
+	KeepAlreadyUnsubscribed KeepOutcome = "already_unsubscribed"
+	KeepNotFound            KeepOutcome = "not_found"
+)
+
+// KeepResult porte l'issue et la langue de l'abonné (pour la page HTML).
+type KeepResult struct {
+	Outcome KeepOutcome
+	Locale  string
+}
+
+// KeepSubscription traite un clic « Rester abonné » : un abonné actif ou en
+// pause est confirmé comme toujours intéressé (dernière activité maintenant,
+// rappel effacé, pause levée, réception réactivée). On ne réactive JAMAIS un
+// abonné désabonné ni une adresse sous opposition (EmailSuppression) : le
+// consentement retiré reste durable.
+func (s *Service) KeepSubscription(ctx context.Context, publisherID, email string) (KeepResult, error) {
+	publisherID = strings.TrimSpace(publisherID)
+	email = strings.ToLower(strings.TrimSpace(email))
+	if publisherID == "" || email == "" || len(email) > maxEmailLen || len(publisherID) > maxPublisherIDLen {
+		return KeepResult{}, &antispam.RejectionError{HTTPStatus: 400, Code: antispam.CodeContentTooShort,
+			Message: "publisherId et email requis."}
+	}
+	if s.pool == nil {
+		return KeepResult{}, errors.New("base de données indisponible")
+	}
+	ex := s.activityExecer()
+	if ex == nil {
+		return KeepResult{}, errors.New("base de données indisponible")
+	}
+
+	var (
+		id              string
+		receive, paused bool
+		locale          string
+	)
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, "receiveArticles", "isPaused", COALESCE(locale, 'fr')
+		FROM "Subscriber"
+		WHERE "publisherId" = $1 AND LOWER(email) = LOWER($2)
+		LIMIT 1`, publisherID, email).Scan(&id, &receive, &paused, &locale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return KeepResult{Outcome: KeepNotFound, Locale: "fr"}, nil
+	}
+	if err != nil {
+		return KeepResult{}, err
+	}
+
+	// Opposition active (désinscription, rebond, plainte) : ne jamais réactiver.
+	var suppressed bool
+	if err := s.pool.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM "EmailSuppression"
+			WHERE LOWER(email) = LOWER($1)
+			  AND (scope = 'global' OR (scope = 'publisher' AND "publisherId" = $2))
+		)`, email, publisherID).Scan(&suppressed); err != nil {
+		return KeepResult{}, err
+	}
+	if suppressed || (!receive && !paused) {
+		return KeepResult{Outcome: KeepAlreadyUnsubscribed, Locale: locale}, nil
+	}
+
+	if _, err := ex.Exec(ctx, `
+		UPDATE "Subscriber"
+		SET "receiveArticles" = true,
+		    "isPaused" = false,
+		    "pausedAt" = NULL,
+		    "pauseReason" = NULL,
+		    "inactivityReminderSentAt" = NULL,
+		    "lastActivityAt" = now(),
+		    "updatedAt" = now()
+		WHERE id = $1`, id); err != nil {
+		return KeepResult{}, err
+	}
+	return KeepResult{Outcome: KeepReactivated, Locale: locale}, nil
 }
 
 // recordUnsubscribeSuppression inscrit la désinscription dans EmailSuppression
@@ -600,6 +724,9 @@ func (s *Service) ConfirmSubscriber(ctx context.Context, publisherID, email, tok
 	if err != nil {
 		return err
 	}
+	// Confirmation volontaire : la personne réagit, on efface un éventuel
+	// rappel/pause d'inactivité et on date l'activité.
+	s.clearSubscriberInactivity(ctx, publisherID, email)
 	// Rattachement au compte (fiche 01 §4) : si un compte qoe.fi utilise cette
 	// adresse comme identifiant, l'abonnement confirmé y apparaît — sans créer
 	// de doublon d'envoi (l'affichage n'est pas un nouvel abonnement) et sans
@@ -722,6 +849,7 @@ func (s *Service) subscribeActive(ctx context.Context, userID, email, publisherI
 	}); err != nil {
 		return err
 	}
+	s.clearSubscriberInactivity(ctx, publisherID, email)
 	if err := queue.PublishSubscriberWelcome(s.ac, queue.SubscriberWelcomePayload{
 		Email:       email,
 		PublisherID: publisherID,

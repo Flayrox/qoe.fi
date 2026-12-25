@@ -91,6 +91,18 @@ func TestLegalReview_DrainSendsOverdueReminder(t *testing.T) {
 	if !strings.Contains(msg.HTML, "https://admin.qoe.fi/admin/compliance") {
 		t.Errorf("le lien vers la console est absent: %s", msg.HTML)
 	}
+	if !strings.Contains(msg.Text, "https://admin.qoe.fi/admin/compliance") {
+		t.Errorf("le lien vers la console est absent du texte: %s", msg.Text)
+	}
+	if !strings.Contains(msg.Subject, "[qoe.fi]") || strings.Contains(msg.Subject, "qoefi") {
+		t.Errorf("objet sans identité qoe.fi cohérente: %q", msg.Subject)
+	}
+	if !strings.Contains(msg.HTML, "qoe.fi") || !strings.Contains(msg.Text, "qoe.fi") {
+		t.Error("identité qoe.fi absente du pied de page")
+	}
+	if msg.MessageType != "legal.review_reminder" {
+		t.Errorf("type de message = %q, attendu legal.review_reminder", msg.MessageType)
+	}
 
 	// L'issue est persistée : un rappel envoyé n'est pas renvoyé.
 	var status string

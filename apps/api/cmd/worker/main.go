@@ -181,6 +181,10 @@ func main() {
 	securityAlertWorker.SetEmailProvider(emailProvider, cfg.EmailFrom)
 	if emailProvider != nil {
 		go workers.RunEmailDeliveryLoop(ctx, pool, emailProvider, cfg.EmailFrom, 30*time.Second, 50)
+		// 💤 Abonnés newsletter inactifs (sans suivi d'ouverture) : rappel à
+		// 180 jours sans activité, puis mise en pause automatique 30 jours
+		// après le rappel sans réaction. Une passe par jour.
+		go workers.RunNewsletterInactivityLoop(ctx, pool, emailProvider, cfg.EmailBulkFrom, 24*time.Hour, 200)
 		// 📣 Avis légaux : prévenir les personnes dont le consentement doit être
 		// renouvelé après la publication d'une nouvelle version (art. 12 RGPD).
 		go workers.RunLegalNoticeLoop(ctx, pool, emailProvider, cfg.EmailFrom, cfg.LegalPortalBaseURL, time.Minute, 50)

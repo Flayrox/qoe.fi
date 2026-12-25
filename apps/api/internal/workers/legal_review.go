@@ -32,6 +32,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/qoefi/api/internal/comms"
 	db "github.com/qoefi/api/internal/database"
+	"github.com/qoefi/api/internal/publicurl"
 )
 
 // RunLegalLifecycleLoop exécute le cycle puis draine les rappels.
@@ -141,11 +142,20 @@ func buildLegalReviewReminderEmail(ctx context.Context, q *db.Queries, item db.C
 		return EmailMessage{}, err
 	}
 
+	return composeLegalReviewReminderEmail(info, item.Email, from, adminBase), nil
+}
+
+// composeLegalReviewReminderEmail rend le rappel de revue (pure, partagée avec
+// l'outil de prévisualisation local).
+func composeLegalReviewReminderEmail(info db.GetLegalReviewReminderContextRow, to, from, adminBase string) EmailMessage {
 	base := strings.TrimRight(strings.TrimSpace(adminBase), "/")
 	if base == "" {
 		base = "https://admin.qoe.fi"
 	}
 	link := base + "/admin/compliance"
+	linkHTML := html.EscapeString(link)
+	readerBase := html.EscapeString(publicurl.Reader())
+	supportURL := html.EscapeString(publicurl.Reader() + "/support")
 
 	rawTitle := info.DocumentTitle
 	greeting := "Bonjour"
@@ -160,8 +170,6 @@ func buildLegalReviewReminderEmail(ctx context.Context, q *db.Queries, item db.C
 
 	headline, lead := stageCopy(info.Stage, rawTitle, dueAt)
 
-	// Le motif de l'échéance est repris tel quel : celui qui reçoit le rappel
-	// doit pouvoir vérifier d'où il sort sans fouiller le code.
 	legal := ""
 	if info.Notes.Valid && strings.TrimSpace(info.Notes.String) != "" {
 		legal = fmt.Sprintf(
@@ -175,7 +183,7 @@ func buildLegalReviewReminderEmail(ctx context.Context, q *db.Queries, item db.C
 		scheduled := ""
 		if info.DraftScheduledAt.Valid {
 			scheduled = fmt.Sprintf(
-				`<p style="margin:6px 0 0;color:#3f3f46;font-size:14px;">Publisher planifiée le <strong>%s</strong> — elle partira automatiquement à cette date si personne ne la déplace.</p>`,
+				`<p style="margin:6px 0 0;color:#3f3f46;font-size:14px;">Publication planifiée le <strong>%s</strong> — elle partira automatiquement à cette date si personne ne la déplace.</p>`,
 				info.DraftScheduledAt.Time.UTC().Format("02/01/2006 15:04")+" UTC",
 			)
 		} else {
@@ -189,7 +197,11 @@ func buildLegalReviewReminderEmail(ctx context.Context, q *db.Queries, item db.C
 </div>`, html.EscapeString(info.DraftVersion), scheduled)
 	}
 
-	body := fmt.Sprintf(`<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:32px;color:#18181b;">
+	body := fmt.Sprintf(`<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f6f7f9;">
+<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:32px;color:#18181b;">
   <p style="margin:0 0 6px;color:#71717a;font-size:13px;">%s,</p>
   <h2 style="margin:0 0 12px;font-size:20px;">%s</h2>
   <p style="color:#3f3f46;font-size:14px;line-height:1.6;">%s</p>
@@ -205,23 +217,31 @@ func buildLegalReviewReminderEmail(ctx context.Context, q *db.Queries, item db.C
     n'est notifié qu'une fois : vous serez prévenu à nouveau si l'échéance se
     dégrade, jamais pour vous relancer deux fois pour la même chose.
   </p>
-</div>`,
+  <p style="margin-top:16px;font-size:12px;color:#a1a1aa;">
+    Envoyé via <a href="%s" style="color:#71717a;text-decoration:underline;">qoe.fi</a> ·
+    <a href="%s" style="color:#71717a;text-decoration:underline;">Support</a>
+  </p>
+</div>
+</body>
+</html>`,
 		greeting,
 		html.EscapeString(headline),
 		html.EscapeString(lead),
 		legal,
 		draftBlock,
-		link,
+		linkHTML,
+		readerBase,
+		supportURL,
 	)
 
 	return EmailMessage{
 		From:        from,
-		To:          item.Email,
-		Subject:     fmt.Sprintf("[qoefi] %s — %s", headline, rawTitle),
+		To:          to,
+		Subject:     fmt.Sprintf("[qoe.fi] %s — %s", headline, rawTitle),
 		HTML:        body,
 		Text:        comms.HTMLToText(body),
-		MessageType: "legal.version_notice",
-	}, nil
+		MessageType: "legal.review_reminder",
+	}
 }
 
 // stageCopy traduit un palier en une phrase d'objet et de corps.

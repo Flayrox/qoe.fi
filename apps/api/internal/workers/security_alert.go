@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"html"
 	"log"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/qoefi/api/internal/publicurl"
 	"github.com/qoefi/api/internal/queue"
 )
 
@@ -62,16 +62,20 @@ func (w *SecurityAlertWorker) HandleSecurityAlert(ctx context.Context, t *asynq.
 		return nil
 	}
 
+	return w.provider.Send(ctx, composeSecurityAlertEmail(
+		p, to, w.fromAddress(), publicurl.Studio()+"/settings#security-audit", time.Now()))
+}
+
+// composeSecurityAlertEmail construit l'alerte de sécurité (pure, partagée
+// avec l'outil de prévisualisation local).
+func composeSecurityAlertEmail(p queue.SecurityAlertEmailPayload, to, from, auditURL string, now time.Time) EmailMessage {
 	subject, headline, detail := formatSecurityAlertCopy(p)
-	studioURL := strings.TrimRight(os.Getenv("STUDIO_URL"), "/")
-	if studioURL == "" {
-		studioURL = "https://studio.qoe.fi"
-	}
-	auditURL := studioURL + "/settings#security-audit"
+	readerBase := publicurl.Reader()
+	supportURL := readerBase + "/support"
 
 	occurred := p.Occurred
 	if occurred == "" {
-		occurred = time.Now().UTC().Format(time.RFC3339)
+		occurred = now.UTC().Format(time.RFC3339)
 	}
 
 	var metaRows strings.Builder
@@ -95,13 +99,16 @@ func (w *SecurityAlertWorker) HandleSecurityAlert(ctx context.Context, t *asynq.
   <p style="margin: 0 0 20px;">
     <a href="%s" style="display: inline-block; background: #111827; color: #ffffff; text-decoration: none; padding: 10px 16px; border-radius: 6px; font-size: 14px; font-weight: 500;">Vérifier mon activité de sécurité</a>
   </p>
-  <p style="margin: 0; font-size: 12px; color: #6b7280;">Si vous n'êtes pas à l'origine de cette action, révoquez vos sessions et vos clés API immédiatement depuis vos paramètres.</p>
+  <p style="margin: 0 0 16px; font-size: 12px; color: #6b7280;">Si vous n'êtes pas à l'origine de cette action, révoquez vos sessions et vos clés API immédiatement depuis vos paramètres.</p>
+  <p style="margin: 0; font-size: 12px; color: #9ca3af;">Cet e-mail automatique vous est envoyé par <a href="%s" style="color: #6b7280;">qoe.fi</a> car une action sensible a été enregistrée sur votre compte. Il ne peut pas être désabonné. Besoin d'aide ? <a href="%s" style="color: #6b7280;">Contacter le support</a>.</p>
 </body>
 </html>`,
 		html.EscapeString(headline),
 		html.EscapeString(detail),
 		metaRows.String(),
 		html.EscapeString(auditURL),
+		html.EscapeString(readerBase),
+		html.EscapeString(supportURL),
 	)
 
 	var textLines []string
@@ -116,10 +123,13 @@ func (w *SecurityAlertWorker) HandleSecurityAlert(ctx context.Context, t *asynq.
 		textLines = append(textLines, "Motif : "+p.Reason)
 	}
 	textLines = append(textLines, "", "Vérifier votre activité : "+auditURL)
+	textLines = append(textLines, "", "Cet e-mail automatique vous est envoyé par qoe.fi car une action sensible a été enregistrée sur votre compte. Il ne peut pas être désabonné.")
+	textLines = append(textLines, "Besoin d'aide ? Contacter le support : "+supportURL)
+	textLines = append(textLines, "qoe.fi : "+readerBase)
 
-	refID := fmt.Sprintf("sec-%s-%d@qoe.fi", p.EventType, time.Now().UnixNano())
-	return w.provider.Send(ctx, EmailMessage{
-		From:        w.fromAddress(),
+	refID := fmt.Sprintf("sec-%s-%d@qoe.fi", p.EventType, now.UnixNano())
+	return EmailMessage{
+		From:        from,
 		To:          to,
 		Subject:     subject,
 		HTML:        htmlBody,
@@ -127,7 +137,7 @@ func (w *SecurityAlertWorker) HandleSecurityAlert(ctx context.Context, t *asynq.
 		RefID:       refID,
 		IsBulk:      false,
 		MessageType: "security.alert",
-	})
+	}
 }
 
 func formatSecurityAlertCopy(p queue.SecurityAlertEmailPayload) (subject, headline, detail string) {

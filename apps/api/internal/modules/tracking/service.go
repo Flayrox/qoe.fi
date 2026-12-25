@@ -149,6 +149,12 @@ func (s *Service) TrackReadingSessionWithAnon(ctx context.Context, userID, anonH
 		// Rétention : aucune suppression ici. La purge des sessions > 90 jours
 		// est assurée par le worker (workers.RunReadingSessionRetention), hors
 		// du chemin chaud de lecture.
+		// Trace durable de lecture : ReadingSession est purgée à 90 jours,
+		// donc User.lastSeenAt conserve le signal pour la politique des
+		// abonnés inactifs (180 jours). Écriture bornée (5 min) et best-effort.
+		_, _ = s.pool.Exec(ctx, `UPDATE "User" SET "lastSeenAt" = now()
+			WHERE id = $1
+			  AND ("lastSeenAt" IS NULL OR "lastSeenAt" < now() - interval '5 minutes')`, toUUID(userID))
 		// Vector EMA: trigger async (fire-and-forget)
 		_ = s.updateUserVector(ctx, userID, articleID, status)
 	} else {

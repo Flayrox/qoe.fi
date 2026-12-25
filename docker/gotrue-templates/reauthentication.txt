@@ -6,6 +6,10 @@ Une action sensible a besoin de votre confirmation. Cliquez sur ce lien pour con
 {{ .ConfirmationURL }}
 
 Ce lien est valable quelques minutes et ne peut être utilisé qu'une seule fois.
+Si vous n'êtes pas à l'origine de cette action, ignorez cet email et vérifiez la sécurité de votre compte.
 
-L'équipe Qoe
+Vous recevez cet email car une action sensible nécessite votre confirmation sur qoe.fi.
+Besoin d'aide ? https://qoe.fi/support
+
+L'équipe qoe.fi
 https://qoe.fi

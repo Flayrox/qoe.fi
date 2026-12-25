@@ -188,6 +188,9 @@ docs-*.cjs
 # SMTP de dev (scripts/dev-smtp.mjs)
 .mail-outbox/
 
+# Aperçus locaux des modèles d'e-mails (pnpm email:preview)
+.mail-preview/
+
 # PostgreSQL de test local (scripts/db-local.sh)
 .dev/postgres-test/
 .dev/postgres-test-sock/

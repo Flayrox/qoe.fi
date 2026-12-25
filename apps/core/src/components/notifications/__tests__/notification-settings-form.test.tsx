@@ -22,6 +22,7 @@ const { mutateCalls, prefs } = vi.hoisted(() => ({
 vi.mock('@qoe/sdk', () => ({
   useNotificationPreferencesQuery: () => ({ data: prefs.current, isLoading: false }),
   useUpdateNotificationPreferencesMutation: () => ({
+    isPending: false,
     mutate: (vars: unknown, options?: { onError?: (e: unknown) => void }) => {
       mutateCalls.push({ vars, hasOnError: typeof options?.onError === 'function' });
       options?.onError?.(new Error('Enregistrement impossible'));
@@ -83,9 +84,23 @@ describe('NotificationSettingsForm — échec d’enregistrement', () => {
   it('envoie bien la clé de la préférence touchée', () => {
     render(<NotificationSettingsForm />);
 
-    fireEvent.click(screen.getAllByRole('switch')[0]!);
+    // Le premier switch est l'interrupteur maître e-mail, le suivant est
+    // le push de la première catégorie (J'aime).
+    fireEvent.click(screen.getAllByRole('switch')[1]!);
 
     expect(mutateCalls[0]!.vars).toEqual({ pushLikes: false });
+  });
+
+  it('coupe tous les e-mails de notification via le maître ou le bouton', () => {
+    const { unmount } = render(<NotificationSettingsForm />);
+    fireEvent.click(screen.getAllByRole('switch')[0]!);
+    expect(mutateCalls[0]!.vars).toEqual({ emailEnabled: false });
+    unmount();
+
+    cleanup();
+    render(<NotificationSettingsForm />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tout couper' }));
+    expect(mutateCalls[1]!.vars).toEqual({ emailEnabled: false });
   });
 });
 

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/qoefi/api/internal/publicurl"
 )
 
 // stubEmailProvider enregistre les messages envoyés (ou échoue selon err).
@@ -26,7 +28,7 @@ func seedEmailDeliveryFixtures(t *testing.T, deliveryID, notifType string) {
 	requirePool(t)
 	t.Helper()
 	ctx := context.Background()
-	if _, err := poolTest.Exec(ctx, `TRUNCATE TABLE "NotificationDelivery", "Notification", "User" CASCADE`); err != nil {
+	if _, err := poolTest.Exec(ctx, `TRUNCATE TABLE "NotificationDelivery", "Notification", "NotificationPreference", "User" CASCADE`); err != nil {
 		t.Fatalf("truncate: %v", err)
 	}
 	for _, u := range []struct{ id, email string }{
@@ -68,8 +70,18 @@ func TestEmailDelivery_DrainSendsAndMarksSent(t *testing.T) {
 	if len(stub.sent) != 1 || stub.sent[0].To != "reader@test.dev" {
 		t.Fatalf("messages envoyés: %+v", stub.sent)
 	}
-	if stub.sent[0].Subject == "" || !strings.Contains(stub.sent[0].Subject, "qoefi") {
+	if stub.sent[0].Subject == "" || !strings.Contains(stub.sent[0].Subject, "qoe.fi") {
 		t.Errorf("sujet inattendu: %q", stub.sent[0].Subject)
+	}
+	prefsURL := publicurl.Reader() + "/settings/notifications"
+	if !strings.Contains(stub.sent[0].HTML, prefsURL) || !strings.Contains(stub.sent[0].HTML, "tout couper") {
+		t.Errorf("HTML sans lien préférences exploitable: %s", stub.sent[0].HTML)
+	}
+	if stub.sent[0].Text == "" || !strings.Contains(stub.sent[0].Text, prefsURL) {
+		t.Errorf("version texte absente ou sans lien préférences: %q", stub.sent[0].Text)
+	}
+	if strings.Contains(stub.sent[0].HTML, "protection de votre compte") {
+		t.Errorf("pied de page générique erroné: %s", stub.sent[0].HTML)
 	}
 
 	var status, provider, lastError string
@@ -103,6 +115,62 @@ func TestEmailDelivery_DrainMarksFailedOnProviderError(t *testing.T) {
 	}
 	if status != "FAILED" || lastError != "smtp 550" {
 		t.Fatalf("statut=%s lastError=%q, attendu FAILED/smtp 550", status, lastError)
+	}
+}
+
+func TestEmailDelivery_SkipsWhenNotificationsEmailDisabled(t *testing.T) {
+	seedEmailDeliveryFixtures(t, "del_email_pref_off", "LIKE")
+	ctx := context.Background()
+	if _, err := poolTest.Exec(ctx, `
+		INSERT INTO "NotificationPreference" (id, "userId", "emailEnabled", "updatedAt")
+		VALUES ('pref_email_off', '10000000-0000-0000-0000-0000000000e1', false, now())`); err != nil {
+		t.Fatalf("prefs: %v", err)
+	}
+	stub := &stubEmailProvider{name: "stub"}
+	sent, failed, err := drainNotificationEmailOutboxOnce(ctx, poolTest, stub, "noreply@qoe.fi", 50)
+	if err != nil {
+		t.Fatalf("drain: %v", err)
+	}
+	if sent != 0 || failed != 0 || len(stub.sent) != 0 {
+		t.Fatalf("sent=%d failed=%d messages=%d, attendu 0/0/0", sent, failed, len(stub.sent))
+	}
+	var status, lastError string
+	if err := poolTest.QueryRow(ctx,
+		`SELECT status, COALESCE("lastError", '') FROM "NotificationDelivery" WHERE id = 'del_email_pref_off'`).
+		Scan(&status, &lastError); err != nil {
+		t.Fatal(err)
+	}
+	if status != "SKIPPED" || !strings.Contains(lastError, "désactivées") {
+		t.Fatalf("statut=%s lastError=%q, attendu SKIPPED/désactivées", status, lastError)
+	}
+}
+
+func TestEmailDelivery_SystemAlertHasPreferencesLinkAndEscapesContent(t *testing.T) {
+	seedEmailDeliveryFixtures(t, "del_email_alert", "SYSTEM_ALERT")
+	ctx := context.Background()
+	if _, err := poolTest.Exec(ctx, `
+		UPDATE "Notification"
+		SET metadata = '{"title":"Avis <test>","message":"Message <b>important</b>","url":"/appeals"}'::jsonb
+		WHERE id = 'notif_email_1'`); err != nil {
+		t.Fatalf("metadata: %v", err)
+	}
+	stub := &stubEmailProvider{name: "stub"}
+	if sent, failed, err := drainNotificationEmailOutboxOnce(ctx, poolTest, stub, "noreply@qoe.fi", 50); err != nil || sent != 1 || failed != 0 {
+		t.Fatalf("drain: sent=%d failed=%d err=%v", sent, failed, err)
+	}
+	msg := stub.sent[0]
+	prefsURL := publicurl.Reader() + "/settings/notifications"
+	if !strings.Contains(msg.Subject, "Avis <test>") || !strings.Contains(msg.Subject, "qoe.fi") {
+		t.Errorf("sujet inattendu: %q", msg.Subject)
+	}
+	if !strings.Contains(msg.HTML, "Avis &lt;test&gt;") || strings.Contains(msg.HTML, "<test>") || strings.Contains(msg.HTML, "<b>important</b>") {
+		t.Errorf("contenu HTML non échappé: %s", msg.HTML)
+	}
+	if !strings.Contains(msg.HTML, prefsURL) || !strings.Contains(msg.Text, prefsURL) {
+		t.Errorf("lien préférences manquant (HTML/texte): html=%s text=%s", msg.HTML, msg.Text)
+	}
+	if !strings.Contains(msg.Text, "Message <b>important</b>") {
+		t.Errorf("version texte inattendu: %q", msg.Text)
 	}
 }
 

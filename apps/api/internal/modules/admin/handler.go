@@ -82,13 +82,16 @@ func (h *Handler) Register(r chi.Router) {
 // moins de dix minutes). Le reste de la console est N0 : l'authentification de
 // base suffit, et c'est un choix explicite, pas un oubli.
 var stepUpRoutes = map[string]authz.Level{
-	"PATCH /v1/admin/users/{userID}":                   authz.Level2,
-	"POST /v1/admin/users/{userID}/revoke-sessions":    authz.Level2,
-	"POST /v1/admin/subscriptions/grants":              authz.Level2,
-	"POST /v1/admin/subscriptions/grants/{id}/revoke":  authz.Level2,
-	"POST /v1/admin/payments/disputes/{id}/resolve":    authz.Level2,
+	"PATCH /v1/admin/users/{userID}":                  authz.Level2,
+	"POST /v1/admin/users/{userID}/revoke-sessions":   authz.Level2,
+	"POST /v1/admin/subscriptions/grants":             authz.Level2,
+	"POST /v1/admin/subscriptions/grants/{id}/revoke": authz.Level2,
+	// Réactiver un abonné newsletter en pause touche à la liste d'envoi :
+	// même preuve renforcée que les autres actes d'abonnement.
+	"POST /v1/admin/subscribers/{id}/reactivate": authz.Level2,
 	// Rembourser engage de l'argent et défait un paiement : preuve forte N2.
 	"POST /v1/admin/payments/{id}/refund":              authz.Level2,
+	"POST /v1/admin/payments/disputes/{id}/resolve":    authz.Level2,
 	"PATCH /v1/admin/publishers/{id}":                  authz.Level2,
 	"PUT /v1/admin/config":                             authz.Level2,
 	"DELETE /v1/admin/config/{key}":                    authz.Level2,
@@ -280,8 +283,11 @@ func (h *Handler) routeTable() []adminRoute {
 		{http.MethodGet, "/v1/admin/audit-log", adminauthz.AuditRead, h.auditLog},
 		{http.MethodPost, "/v1/admin/audit/signed-export", adminauthz.AuditRead, h.exportSignedAudit},
 
-		// Abonnés : export signé du registre.
+		// Abonnés : export signé du registre, liste des pauses d'inactivité et
+		// réactivation manuelle (politique des abonnés inactifs).
 		{http.MethodPost, "/v1/admin/subscribers/signed-export", adminauthz.SubscriptionsRead, h.exportSignedSubscribers},
+		{http.MethodGet, "/v1/admin/subscribers/paused", adminauthz.SubscriptionsRead, h.pausedSubscribers},
+		{http.MethodPost, "/v1/admin/subscribers/{id}/reactivate", adminauthz.SubscriptionsWrite, h.reactivateSubscriber},
 
 		// ── Conformité, Rétention & DSAR (RGPD) ────────────────────────
 		{http.MethodGet, "/v1/admin/compliance/deletion-requests", adminauthz.ComplianceRead, h.listDeletionRequests},

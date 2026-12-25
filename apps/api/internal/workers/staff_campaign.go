@@ -4,11 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"log"
 
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/qoefi/api/internal/comms"
 	"github.com/qoefi/api/internal/modules/admin"
+	"github.com/qoefi/api/internal/publicurl"
 	"github.com/qoefi/api/internal/queue"
 )
 
@@ -101,44 +104,75 @@ func (w *StaffCampaignWorker) buildCampaignEmail(ctx context.Context, campaignID
 	if err != nil {
 		return EmailMessage{}, err
 	}
-	subject, body := info.SubjectFR, info.BodyFR
-	if info.Locale == "en" && info.SubjectEN != "" && info.BodyEN != "" {
-		subject, body = info.SubjectEN, info.BodyEN
-	}
 	// Lien de désinscription : seulement s'il mène à une vraie désinscription
-	// en un clic (abonnés d'une publication, chemin VerifyUnsubscribe). Sans
-	// publication, pas d'en-tête mensonger : le corps mentionne les préférences
-	// du compte.
+	// en un clic (abonnés d'une publication, promesse de lancement). Sans
+	// publication, pas d'en-tête mensonger : le corps renvoie vers les
+	// préférences de notification du compte.
 	unsub := ""
-	if info.InterestID != "" {
+	switch {
+	case info.InterestID != "":
 		// Lancement de feature : retrait de la promesse, pas de la newsletter.
-		var err error
 		unsub, err = w.svc.FeatureUnsubscribeURL(info.InterestID)
 		if err != nil {
 			return EmailMessage{}, err
 		}
-		body += "\n\nVous recevez cet email parce que vous avez demandé à être prévenu·e.\nYou receive this email because you asked to be notified."
-	} else if info.PublisherID != "" {
+	case info.PublisherID != "":
 		unsub = buildUnsubURL(info.PublisherID, c.Email)
-	} else {
-		body += "\n\nGérez vos préférences depuis votre compte qoe.fi.\nManage your preferences from your qoe.fi account."
+	}
+	return composeStaffCampaignEmail(info, c.Email, w.from, unsub), nil
+}
+
+// composeStaffCampaignEmail construit le message à partir du contexte résolu
+// (fonction pure, testable sans base) : slogan/objet dans la langue de
+// l'abonné, HTML échappé par la coquille commune, alternative texte dérivée
+// du HTML et pied de page légal (raison de réception + désinscription ou
+// préférences).
+func composeStaffCampaignEmail(info admin.CampaignSendContext, email, from, unsub string) EmailMessage {
+	subject, body := info.SubjectFR, info.BodyFR
+	locale := "fr"
+	if info.Locale == "en" && info.SubjectEN != "" && info.BodyEN != "" {
+		subject, body = info.SubjectEN, info.BodyEN
+		locale = "en"
+	}
+	consent := ""
+	switch {
+	case info.InterestID != "":
+		consent = T(locale,
+			"Vous recevez cet e-mail car vous avez demandé à être informé(e) de ce lancement.",
+			"You receive this email because you asked to be notified about this launch.")
+	case info.PublisherID != "":
+		consent = T(locale,
+			"Vous recevez cet e-mail car vous êtes abonné(e) à "+info.PublisherName+".",
+			"You receive this email because you subscribed to "+info.PublisherName+".")
+	default:
+		prefsURL := html.EscapeString(publicurl.Reader() + "/settings/notifications")
+		if locale == "en" {
+			body += fmt.Sprintf(`<p>You receive this email because you have a qoe.fi account. <a href="%s">Manage your notification preferences</a>.</p>`, prefsURL)
+			consent = "You receive this email because you have a qoe.fi account."
+		} else {
+			body += fmt.Sprintf(`<p>Vous recevez cet e-mail car vous avez un compte sur qoe.fi. <a href="%s">Gérer mes préférences de notification</a>.</p>`, prefsURL)
+			consent = "Vous recevez cet e-mail car vous avez un compte sur qoe.fi."
+		}
 	}
 	body = admin.RenderCampaignVars(body, info.PublisherName, unsub)
+	htmlBody := renderEmailLayoutFor(locale, consent, info.PublisherName, "", "", subject, subject, body, unsub, "")
 	msg := EmailMessage{
-		From:        w.from,
-		To:          c.Email,
-		Subject:     subject,
-		HTML:        renderEmailLayout(info.PublisherName, "", "", subject, subject, body, unsub, ""),
-		Text:        body,
+		From:    from,
+		To:      email,
+		Subject: subject,
+		HTML:    htmlBody,
+		// Le stockage ne fournit que le corps HTML : on dérive une vraie
+		// alternative texte (sans balises) pour les filtres anti-spam.
+		Text:        comms.HTMLToText(htmlBody),
 		IsBulk:      true,
 		MessageType: "staff.campaign",
 		PublisherID: info.PublisherID,
 	}
 	if info.PublisherName != "" {
-		msg.From = fmt.Sprintf("%s <%s>", info.PublisherName, w.from)
+		msg.From = fmt.Sprintf("%s <%s>", info.PublisherName, from)
 	}
 	if unsub != "" {
 		msg.ListUnsubscribe = unsub
 	}
-	return msg, nil
+	return msg
 }

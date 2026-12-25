@@ -29,6 +29,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/qoefi/api/internal/comms"
 	db "github.com/qoefi/api/internal/database"
+	"github.com/qoefi/api/internal/publicurl"
 )
 
 // RunLegalNoticeLoop expédie les avis légaux en attente. Sans provider, le
@@ -128,11 +129,23 @@ func buildLegalNoticeEmail(ctx context.Context, q *db.Queries, item db.ClaimLega
 		return EmailMessage{}, err
 	}
 
+	return composeLegalNoticeEmail(notice, item.Email, from, portalBase), nil
+}
+
+// composeLegalNoticeEmail rend l'avis légal (pure, partagée avec l'outil de
+// prévisualisation local).
+func composeLegalNoticeEmail(notice db.GetLegalNoticeEmailContextRow, to, from, portalBase string) EmailMessage {
 	base := strings.TrimRight(strings.TrimSpace(portalBase), "/")
 	if base == "" {
-		base = "https://qoe.fi"
+		base = publicurl.Reader()
 	}
-	link := base + notice.PortalPath
+	link := base
+	if path := strings.TrimSpace(notice.PortalPath); path != "" {
+		link = base + "/" + strings.TrimLeft(path, "/")
+	}
+	linkHTML := html.EscapeString(link)
+	readerBase := html.EscapeString(publicurl.Reader())
+	supportURL := html.EscapeString(publicurl.Reader() + "/support")
 	title := html.EscapeString(notice.Title)
 	version := html.EscapeString(notice.Version)
 	pseudo := strings.TrimSpace(notice.RecipientName)
@@ -151,7 +164,11 @@ func buildLegalNoticeEmail(ctx context.Context, q *db.Queries, item db.ClaimLega
 </div>`, html.EscapeString(notice.Changelog.String))
 	}
 
-	htmlBody := fmt.Sprintf(`<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:32px;color:#18181b;">
+	htmlBody := fmt.Sprintf(`<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f6f7f9;">
+<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:32px;color:#18181b;">
   <h2 style="margin:0 0 12px;font-size:20px;">%s</h2>
   <p style="color:#3f3f46;font-size:14px;line-height:1.6;">
     Nous avons publié une nouvelle version de <strong>%s</strong> (version %s). Comme ce document
@@ -170,19 +187,22 @@ func buildLegalNoticeEmail(ctx context.Context, q *db.Queries, item db.ClaimLega
     récupérables pendant la période de rétention prévue par notre politique de confidentialité.
   </p>
   <p style="margin-top:24px;font-size:12px;color:#a1a1aa;">
-    Cet e-mail est un message de service envoyé par qoefi : il informe d&apos;un changement de
-    conditions et ne peut pas être désabonné.
+    Cet e-mail est un message de service envoyé par <a href="%s" style="color:#71717a;text-decoration:underline;">qoe.fi</a> :
+    il informe d&apos;un changement de conditions et ne peut pas être désabonné.
   </p>
-</div>`, greeting, title, version, changeBlock, link)
+  <p style="margin-top:8px;font-size:12px;color:#a1a1aa;">
+    Besoin d&apos;aide ? <a href="%s" style="color:#71717a;text-decoration:underline;">Contacter le support</a>
+  </p>
+</div>
+</body>
+</html>`, greeting, title, version, changeBlock, linkHTML, readerBase, supportURL)
 
-	subjectVersion := notice.Version
-	msg := EmailMessage{
+	return EmailMessage{
 		From:        from,
-		To:          item.Email,
-		Subject:     fmt.Sprintf("%s : nouvelle version (%s) — qoefi", notice.Title, subjectVersion),
+		To:          to,
+		Subject:     fmt.Sprintf("%s : nouvelle version (%s) — qoe.fi", notice.Title, notice.Version),
 		HTML:        htmlBody,
 		Text:        comms.HTMLToText(htmlBody),
 		MessageType: "legal.version_notice",
 	}
-	return msg, nil
 }

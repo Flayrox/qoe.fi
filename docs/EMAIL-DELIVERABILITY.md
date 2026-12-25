@@ -5,7 +5,8 @@ enregistrements DNS à créer chez l'hébergeur et les réglages à faire chez l
 fournisseur d'e-mail. **Aucune action DNS ou serveur de production n'est faite
 par le dépôt** : tout ce qui est chez l'hébergeur est listé ici, prêt à copier.
 
-Dernière mise à jour : 2026-12-24 (migration `00113_email_deliverability.sql`).
+Dernière mise à jour : 2026-12-25 (migrations `00113_email_deliverability.sql`,
+`00114_notification_email_master.sql`, `00115_newsletter_inactivity.sql`).
 
 ---
 
@@ -23,7 +24,10 @@ Dernière mise à jour : 2026-12-24 (migration `00113_email_deliverability.sql`)
 - **Drain des notifications** : table `NotificationDelivery` (channel `EMAIL`),
   réclamation atomique `FOR UPDATE SKIP LOCKED` par `RunEmailDeliveryLoop`
   (`apps/api/internal/workers/email_delivery.go`), statuts `QUEUED →
-  PROCESSING → SENT/FAILED`.
+  PROCESSING → SENT/FAILED`, et `SKIPPED` quand le destinataire a coupé les
+  e-mails de notification (`NotificationPreference.emailEnabled = false`).
+  Chaque e-mail de notification porte une version texte et un lien vers
+  `/settings/notifications` (« Gérer mes préférences de notification »).
 - **Newsletters et releases d'articles** : `NewsletterWorker`
   (`newsletter.go`), lots bornés (`NEWSLETTER_RATE_PER_MINUTE`, défaut 30/min,
   lot max 200), ralentissement entre chaque envoi, re-enqueue asynq, dédup
@@ -34,7 +38,8 @@ Dernière mise à jour : 2026-12-24 (migration `00113_email_deliverability.sql`)
   imports/reconfirmations, campagnes staff, alertes de sécurité, avis légaux,
   rappels de revue légale, e-mail de test du studio.
 - **Désinscription RFC 8058** : lien signé HMAC (`NEWSLETTER_UNSUB_SECRET`),
-  routes publiques `GET|POST /v1/newsletters/unsubscribe` et `/confirm`.
+  routes publiques `GET|POST /v1/newsletters/unsubscribe`, `/confirm` et
+  `/keep` (maintien d'abonnement depuis le rappel d'inactivité).
   En-têtes `List-Unsubscribe` + `List-Unsubscribe-Post: List-Unsubscribe=One-Click`
   posés par le transport ; `Precedence: bulk` pour les envois de masse ;
   `List-Id`, `X-Entity-Ref-ID`, `X-Qoefi-Message-Type`, `Message-ID` sur le
@@ -48,7 +53,13 @@ Dernière mise à jour : 2026-12-24 (migration `00113_email_deliverability.sql`)
 - **Modèles** : coquille HTML responsive + texte brut pour confirmation et
   bienvenue (`email_content.go`), newsletters et releases d'articles
   (`newsletter.go`, `articles/email.go`), alertes de sécurité, campagnes,
-  imports, avis légaux.
+  imports, avis légaux, rappels d'inactivité et notifications. Inventaire
+  complet et corrections : `docs/EMAIL-TEMPLATES.md`.
+- **Prévisualisation locale** : `pnpm email:preview` génère tous les modèles
+  (HTML + texte + index) dans `.mail-preview/` sans base ni réseau. Les liens
+  utilisent les origines configurées (`QOE_PUBLIC_URL`,
+  `QOE_CONFIRM_BASE_URL`, `QOE_STUDIO_URL`) et un secret de désinscription
+  factice si `NEWSLETTER_UNSUB_SECRET` est absent.
 
 ### Garanties ajoutées par le lot délivrabilité
 
@@ -96,6 +107,61 @@ Dernière mise à jour : 2026-12-24 (migration `00113_email_deliverability.sql`)
 - **Contenu** : exemples de bienvenue localisés, version texte, ratio
   texte/HTML, lien « Afficher dans le navigateur » sur les newsletters et
   releases, préheader, pied de page avec désinscription et support.
+
+### Préférences de notification et interrupteur global
+
+- La page `/settings/notifications` (lecteur connecté) permet de choisir
+  chaque catégorie (push et e-mail) et propose un interrupteur maître
+  « Recevoir les e-mails de notification » ainsi qu'un bouton « Tout couper »
+  (`PATCH /v1/notifications/preferences` avec `{ "emailEnabled": false }`).
+- `emailEnabled` (colonne `NotificationPreference.emailEnabled`, défaut `true`)
+  coupe **tous** les e-mails de notification, y compris les avis de modération
+  (`SYSTEM_ALERT`), qui restent visibles dans l'application. Les e-mails de
+  sécurité, légaux et transactionnels ne sont pas concernés.
+- Quand l'interrupteur est coupé, le drain `NotificationDelivery` marque la
+  livraison `SKIPPED` sans appeler le fournisseur. Sans compte associé à
+  l'adresse, l'e-mail part (best-effort).
+
+### Politique des abonnés inactifs (sans suivi d'ouverture)
+
+Aucun pixel d'ouverture ni tracking de clic n'est utilisé. L'activité est
+calculée à partir de signaux réellement disponibles :
+
+- `Subscriber.lastActivityAt` (désinscription, maintien d'abonnement,
+  réactivation admin), `confirmedAt` et `createdAt` de l'abonnement ;
+- `User.lastSeenAt` du compte lié (par `Subscriber.userId` ou même adresse),
+  mis à jour par `GET /v1/me` (au plus une fois toutes les 5 min) et par
+  l'enregistrement d'une lecture ;
+- `MAX(ReadingSession.createdAt)` du compte (la table est purgée à 90 jours ;
+  `User.lastSeenAt` garde donc la trace au-delà).
+
+Règles appliquées par `workers.RunNewsletterInactivityLoop` (une passe par
+jour, lot de 200, `workers/inactivity.go`) :
+
+1. **Rappel** : abonné actif, confirmé, `receiveArticles = true`,
+   `isPaused = false`, sans activité depuis **180 jours (6 mois)** et sans
+   rappel plus récent que sa dernière activité → envoi d'un e-mail localisé
+   (FR/EN) `newsletter.inactivity_reminder` avec bouton « Rester abonné·e »
+   (lien signé `/v1/newsletters/keep`) et lien de désinscription en un clic.
+   Le rappel annonce la mise en pause automatique sous 30 jours.
+2. **Pause automatique** : **30 jours après le rappel** sans aucune activité
+   (ou clic « Rester abonné ») → `receiveArticles = false`, `isPaused = true`,
+   `pausedAt = now()`, `pauseReason = 'inactivity'`. Aucun e-mail n'est plus
+   envoyé ; la ligne `Subscriber` est conservée.
+
+Réactions qui annulent la pause : clic « Rester abonné » (réactive
+immédiatement, même si la pause est déjà posée, sauf adresse désabonnée ou
+sous opposition), confirmation d'abonnement, connexion/lecture enregistrée
+avant l'échéance. Un abonné désinscrit ou sous `EmailSuppression` n'est jamais
+réactivé automatiquement.
+
+Côté console admin (`admin.subscriptions.read` / `.write`) :
+
+- `GET /v1/admin/subscribers/paused?limit=&offset=` liste les abonnés en pause
+  (email, publication, dates de pause, dernière activité, rappel, confirmation) ;
+- `POST /v1/admin/subscribers/{id}/reactivate` réactive un abonné en pause
+  (preuve forte N2, journalisée `subscriber.reactivate` avec avant/après) ;
+- panneau « Abonnés en pause (inactivité) » sur `/admin/subscriptions`.
 
 ---
 
@@ -318,7 +384,8 @@ habituel 300–3600 s.)
 ### Base et code
 
 ```bash
-pnpm test:db:migrate          # applique 00113_email_deliverability.sql
+pnpm test:db:migrate          # applique jusqu'à 00115_newsletter_inactivity.sql
+pnpm email:preview            # aperçus locaux dans .mail-preview/index.html
 cd apps/api && go test -p 1 ./internal/comms ./internal/modules/events \
   ./internal/modules/articles ./internal/modules/newsletters ./internal/workers
 cd apps/api && go test ./cmd/server -run 'TestAPISurface|TestSecurityAudit'
@@ -328,19 +395,19 @@ cd apps/api && go test ./cmd/server -run 'TestAPISurface|TestSecurityAudit'
 
 ## 7. Limites connues et points laissés pour plus tard
 
-- **Inactifs** : la politique produit est sans pixel de suivi ni tracking de
-  clic (`tracking=none`) ; il n'y a donc pas de « sunset » automatique des
-  abonnés qui n'ouvrent plus. Les garde-fous sont la confirmation double
-  opt-in, la liste de suppression, les rebonds durs/plaints et le seuil de
-  rebonds mous. Un sunset par inactivité demanderait un suivi d'ouverture,
-  donc une décision produit et RGPD explicite.
-- **Notifications** : la version texte est désormais garantie par le transport
-  (fallback `HTMLToText`) et le `Reply-To` par défaut du fournisseur ; le
-  contenu HTML des notifications n'a pas encore de lien vers les préférences
-  de notification (fichier `email_delivery.go` modifié en parallèle par un
-  autre lot).
+- **Inactifs** : la politique repose sur les signaux disponibles (compte,
+  lecture, clic de désinscription/maintien) et non sur l'ouverture ; un
+  abonné sans compte qui ne clique jamais sera rappelé puis mis en pause,
+  même s'il lit ses e-mails. La réactivation admin et le bouton « Rester
+  abonné·e » permettent de rattraper le cas.
+- **Modèles GoTrue** : `docker/gotrue-templates/` n'est actif que si
+  GoTrue/Supabase pointe vers ces fichiers (blocs `[auth.email.template.*]`
+  commentés par défaut dans `supabase/config.toml`) ; les modèles `invite` et
+  `password_changed` ne sont pas fournis.
+- **E-mails Stripe** : les reçus et notifications de paiement restent émis par
+  Stripe, hors modèles qoe.fi.
 - **E-mail de test du studio** : utilise le fournisseur configuré et les
   valeurs par défaut (`Reply-To`, en-têtes) ; il n'a pas de désinscription
-  (message de test initiated par le créateur).
+  (message de test initié par le créateur).
 - **DNS réels et VPS** : non touchés. Toute la section 3/4 est à appliquer
   par Mehmoud chez le registrar et dans Resend/Stalwart.

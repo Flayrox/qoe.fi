@@ -13737,3 +13737,15 @@ msgstr "Zoom précis"
 
 msgid "Zoomer (+)"
 msgstr "Zoomer (+)"
+
+msgid "E-mails de notification"
+msgstr "E-mails de notification"
+
+msgid "Recevoir les e-mails de notification"
+msgstr "Recevoir les e-mails de notification"
+
+msgid "Tout couper"
+msgstr "Tout couper"
+
+msgid "Activez ou coupez tous les e-mails de notification. Les préférences par catégorie ci-dessous ne s'appliquent que si les e-mails sont activés ; les e-mails de sécurité et les avis légaux restent envoyés."
+msgstr "Activez ou coupez tous les e-mails de notification. Les préférences par catégorie ci-dessous ne s'appliquent que si les e-mails sont activés ; les e-mails de sécurité et les avis légaux restent envoyés."

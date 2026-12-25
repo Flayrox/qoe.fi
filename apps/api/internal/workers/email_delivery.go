@@ -14,13 +14,17 @@ package workers
 
 import (
 	"context"
+	"fmt"
 	"html"
 	"log"
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/qoefi/api/internal/deeplink"
+	"github.com/qoefi/api/internal/notifications"
+	"github.com/qoefi/api/internal/publicurl"
 )
 
 // RunEmailDeliveryLoop draine la boîte d'envoi au démarrage puis à intervalle
@@ -105,6 +109,12 @@ RETURNING nd.id, nd.recipient, nd."notificationId"`
 	}
 
 	for _, c := range claimedRows {
+		// Interrupteur maître des e-mails de notification : coupé, la
+		// livraison est classée SKIPPED sans contacter le fournisseur.
+		if notificationEmailsDisabled(ctx, pool, c.recipient) {
+			_ = markDelivery(ctx, pool, c.id, "SKIPPED", "", "notifications email désactivées")
+			continue
+		}
 		msg, buildErr := buildNotificationEmail(ctx, pool, c.recipient, c.notificationID, from)
 		if buildErr != nil {
 			_ = markDelivery(ctx, pool, c.id, "FAILED", "", buildErr.Error())
@@ -124,8 +134,67 @@ RETURNING nd.id, nd.recipient, nd."notificationId"`
 	return sent, failed, nil
 }
 
-// buildNotificationEmail construit un email minimal à partir de la
-// notification (type + nom de l'émetteur) — template enrichissable plus tard.
+// notificationEmailsDisabled vérifie l'interrupteur maître de préférences du
+// destinataire. Sans compte associé à l'adresse, ou en cas d'erreur de lecture,
+// l'e-mail part (best-effort).
+func notificationEmailsDisabled(ctx context.Context, pool *pgxpool.Pool, recipient string) bool {
+	if pool == nil {
+		return false
+	}
+	var rawID string
+	err := pool.QueryRow(ctx, `
+		SELECT id::text FROM "User"
+		WHERE LOWER(email) = LOWER(TRIM($1))
+		LIMIT 1
+	`, recipient).Scan(&rawID)
+	if err != nil {
+		return false
+	}
+	userID, err := uuid.Parse(rawID)
+	if err != nil {
+		return false
+	}
+	enabled, err := notifications.EmailNotificationsEnabled(ctx, pool, userID)
+	if err != nil {
+		return false
+	}
+	return !enabled
+}
+
+// notificationPreferencesURL pointe vers la page où le lecteur choisit ses
+// e-mails de notification et peut tout couper.
+func notificationPreferencesURL() string {
+	return publicurl.Reader() + "/settings/notifications"
+}
+
+// renderNotificationEmailHTML assemble la coquille commune des e-mails de
+// notification (corps déjà échappé par l'appelant) avec un lien préférences.
+func renderNotificationEmailHTML(heading, body, ctaLabel, link, footer string) string {
+	prefsURL := html.EscapeString(notificationPreferencesURL())
+	return `<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f6f7f9;font-family:-apple-system,Segoe UI,Roboto,sans-serif;">
+  <div style="max-width:560px;margin:0 auto;padding:32px 20px;color:#18181b;">
+    <div style="background:#ffffff;border:1px solid #e4e4e7;border-radius:12px;padding:28px;">
+      <p style="margin:0 0 18px;font-size:15px;font-weight:700;color:#18181b;">qoe.fi</p>
+      <h2 style="margin:0 0 12px;font-size:18px;line-height:1.35;">` + html.EscapeString(heading) + `</h2>
+      <p style="margin:0 0 20px;color:#3f3f46;font-size:14px;line-height:1.6;">` + html.EscapeString(body) + `</p>
+      <p style="margin:0 0 22px;"><a href="` + html.EscapeString(link) + `" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;font-size:13px;font-weight:500;padding:10px 24px;border-radius:9999px;">` + html.EscapeString(ctaLabel) + `</a></p>
+      <p style="margin:0 0 12px;font-size:12px;line-height:1.5;color:#71717a;">` + html.EscapeString(footer) + `</p>
+      <p style="margin:0;font-size:12px;line-height:1.5;">
+        <a href="` + prefsURL + `" style="color:#52525b;text-decoration:underline;">Gérer mes préférences de notification</a>
+        <span style="color:#a1a1aa;"> — vous pouvez choisir ce que vous recevez ou tout couper.</span>
+      </p>
+    </div>
+    <p style="margin:16px 0 0;text-align:center;font-size:11px;line-height:1.5;color:#a1a1aa;">E-mail automatique envoyé par qoe.fi.</p>
+  </div>
+</body>
+</html>`
+}
+
+// buildNotificationEmail construit un email à partir de la notification
+// (type + nom de l'émetteur) : HTML et version texte, avec lien préférences.
 func buildNotificationEmail(ctx context.Context, pool *pgxpool.Pool, recipient, notificationID, from string) (EmailMessage, error) {
 	var (
 		nType, senderName                                              string
@@ -161,8 +230,9 @@ func buildNotificationEmail(ctx context.Context, pool *pgxpool.Pool, recipient, 
 		return EmailMessage{}, err
 	}
 
-	label := notificationTypeLabel(nType)
-	subject := senderName + " " + label + " — qoefi"
+	if strings.TrimSpace(senderName) == "" {
+		senderName = "Un membre"
+	}
 	link := deeplink.AbsoluteURL(deeplink.Notification(deeplink.Target{
 		Type:           nType,
 		ThoughtID:      thoughtID,
@@ -174,38 +244,41 @@ func buildNotificationEmail(ctx context.Context, pool *pgxpool.Pool, recipient, 
 		MediaID:        mediaID,
 		SenderUsername: username,
 	}))
+	return composeNotificationEmailMessage(nType, senderName, link, metaTitle, metaMessage, recipient, from, publisherID), nil
+}
+
+// composeNotificationEmailMessage rend un e-mail de notification à partir des
+// champs résolus (pure, partagée avec l'outil de prévisualisation local).
+func composeNotificationEmailMessage(nType, senderName, link, metaTitle, metaMessage, recipient, from, publisherID string) EmailMessage {
+	subject := senderName + " " + notificationTypeLabel(nType) + " — qoe.fi"
+	prefsURL := notificationPreferencesURL()
 	// Avis de modération : titre, texte et lien propres portés par metadata.
 	if nType == "SYSTEM_ALERT" && metaTitle != "" {
-		subject = metaTitle + " — qoefi"
-		if strings.HasPrefix(metaURL, "/") {
-			link = deeplink.AbsoluteURL(metaURL)
-		}
-		heading := html.EscapeString(metaTitle)
-		body := html.EscapeString(metaMessage)
-		if body == "" {
+		subject = metaTitle + " — qoe.fi"
+		body := metaMessage
+		if strings.TrimSpace(body) == "" {
 			body = "Vous avez un nouvel avis concernant votre compte."
 		}
-		content := `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:32px;color:#18181b;">
-  <h2 style="margin:0 0 12px;">` + heading + `</h2>
-  <p style="color:#3f3f46;font-size:14px;line-height:1.6;">` + body + `</p>
-  <p style="margin-top:20px;"><a href="` + html.EscapeString(link) + `" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;font-size:13px;font-weight:500;padding:10px 24px;border-radius:9999px;">Ouvrir qoefi</a></p>
-  <p style="margin-top:24px;font-size:12px;color:#a1a1aa;">Cet e-mail automatique vous est envoyé par qoefi pour la protection de votre compte.</p>
-</div>`
+		footer := "Vous recevez cet e-mail car un avis de modération concerne votre compte qoe.fi. Les avis restent consultables dans l'application."
+		content := renderNotificationEmailHTML(metaTitle, body, "Ouvrir qoe.fi", link, footer)
+		text := fmt.Sprintf("%s\n\n%s\n\nOuvrir qoe.fi : %s\n\n%s\nGérer mes préférences de notification (ou tout couper) : %s\n\nE-mail automatique envoyé par qoe.fi.",
+			metaTitle, body, link, footer, prefsURL)
 		return EmailMessage{
 			From:        from,
 			To:          recipient,
 			Subject:     subject,
 			HTML:        content,
+			Text:        text,
 			MessageType: "service.transactional",
 			PublisherID: publisherID,
-		}, nil
+		}
 	}
-	content := `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:32px;color:#18181b;">
-  <h2 style="margin:0 0 12px;">` + senderName + ` ` + label + `</h2>
-  <p style="color:#3f3f46;font-size:14px;line-height:1.6;">Vous avez une nouvelle notification sur <strong>qoefi</strong>.</p>
-  <p style="margin-top:20px;"><a href="` + html.EscapeString(link) + `" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;font-size:13px;font-weight:500;padding:10px 24px;border-radius:9999px;">Voir la notification</a></p>
-  <p style="margin-top:24px;font-size:12px;color:#a1a1aa;">Cet e-mail automatique vous est envoyé par qoefi pour la protection de votre compte.</p>
-</div>`
+	heading := senderName + " " + notificationTypeLabel(nType)
+	body := "Vous avez une nouvelle notification sur qoe.fi."
+	footer := "Vous recevez cet e-mail car les notifications par e-mail sont activées pour votre compte qoe.fi."
+	content := renderNotificationEmailHTML(heading, body, "Voir la notification", link, footer)
+	text := fmt.Sprintf("%s\n\n%s\n\nVoir la notification : %s\n\n%s\nGérer mes préférences de notification (ou tout couper) : %s\n\nE-mail automatique envoyé par qoe.fi.",
+		heading, body, link, footer, prefsURL)
 	msgType := "service.transactional"
 	if nType == "SYSTEM_ALERT" {
 		msgType = "webhook.disabled"
@@ -215,9 +288,10 @@ func buildNotificationEmail(ctx context.Context, pool *pgxpool.Pool, recipient, 
 		To:          recipient,
 		Subject:     subject,
 		HTML:        content,
+		Text:        text,
 		MessageType: msgType,
 		PublisherID: publisherID,
-	}, nil
+	}
 }
 
 // notificationTypeLabel traduit le type de notification en libellé court.
