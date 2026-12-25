@@ -1015,6 +1015,97 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  e2e-mobile-web:
+    name: E2E Mobile Web (Expo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: qoe
+          POSTGRES_PASSWORD: qoe
+          POSTGRES_DB: qoe_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U qoe -d qoe_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - '6379:6379'
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.21.0
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile --fetch-timeout 600000
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+
+      # Schéma réel pour l'API Go lancée par playwright.config.ts. Sans stack
+      # Supabase local, les cas authentifiés se sautent proprement (test.skip) ;
+      # les parcours de connexion/exploration non connectés s'exécutent.
+      - name: Prepare Database (goose migrations)
+        working-directory: apps/api
+        run: go run ./cmd/migrate -dir sql/migrations up
+        env:
+          DATABASE_URL: 'postgresql://qoe:qoe@127.0.0.1:55432/qoe_test?sslmode=disable'
+
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Playwright Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm e2e:install
+
+      - name: Run E2E Mobile Web (Expo)
+        run: pnpm e2e:mobile-web
+        env:
+          CI: 'true'
+          API_DATABASE_URL: 'postgresql://qoe:qoe@127.0.0.1:55432/qoe_test?sslmode=disable'
+          DATABASE_URL: 'postgresql://qoe:qoe@127.0.0.1:55432/qoe_test?sslmode=disable'
+          REDIS_URL: 'redis://localhost:6379'
+          NEXT_PUBLIC_SUPABASE_URL: 'https://placeholder.supabase.co'
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: 'placeholder_anon_key'
+
+      - name: Upload Playwright Report (mobile web)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-mobile-web
+          path: apps/mobile/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
   supply-chain-security:
     name: Supply Chain & Secret Security
     runs-on: ubuntu-latest
