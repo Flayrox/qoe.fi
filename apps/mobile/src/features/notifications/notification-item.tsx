@@ -1,184 +1,456 @@
 // =====================================================================
-// 🔔 NotificationItem — Une notification groupée
+// 🔔 NotificationItem — Ligne d'activité façon Instagram (plein écran)
 // =====================================================================
-// Pastille de type (famille Lucide unique) + avatars empilés des expéditeurs
-// (badge vérifié unifié) + message + temps relatif. Tap → cible.
+// - Gauche : `NativeAvatarStack layout="diagonal" size={48}` (préserve
+//   les squircles média — aucun wrapper `borderRadius: 999`) + micro-badge
+//   Lucide (`Heart`, `MessageCircle`, `Repeat2`, `UserPlus`, `Users`).
+// - Centre : texte riche inline accordé (singulier / pluriel), extrait
+//   citation grisé et `timeAgoCompact`.
+// - Droite : miniature 44×44 (R=8) si média/article, OU pilule optimiste
+//   `Suivre` / `Suivi` sur `FOLLOW`, OU action `Voir` sur `MEDIA_INVITE`,
+//   + `NativeUnreadDot` si non lu.
+// - Swipe gauche court → `Marquer lu` (`playHaptic('Selection')`).
 // =====================================================================
 
-import { router } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
+import { router, type Href } from 'expo-router';
 import {
   Bell,
+  Check,
+  FileText,
   Heart,
   MessageCircle,
   Repeat2,
   UserPlus,
   Users,
-  type LucideIcon,
 } from 'lucide-react-native';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { getI18n } from '@qoe/i18n/core';
+import { timeAgoCompact } from '@qoe/formatters';
+import { userKeys, type AppNotification } from '@qoe/sdk/mobile';
 
-import { NativeAvatar, NativeText, NativeUnreadDot, useNativeTheme } from '@/components/ui';
-import { TimeElapsed } from '@/components/thought/time-elapsed';
+import {
+  NATIVE_RADII,
+  NativeAvatarStack,
+  NativeText,
+  NativeUnreadDot,
+  useNativeTheme,
+  type NativeAvatarActionBadge,
+} from '@/components/ui';
+import { useAuth } from '@/features/auth/auth-provider';
+import { useMe } from '@/hooks/use-me';
+import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import type { AppNotification } from '@qoe/sdk/mobile';
 
-const MAX_AUTHORS = 3;
+import {
+  formatNotificationCopy,
+  resolveNotificationTarget,
+  resolveNotificationThumbnailUrl,
+} from './notification-groups';
 
-const TYPE_ICONS: Record<string, LucideIcon> = {
-  LIKE: Heart,
-  REPLY: MessageCircle,
-  MENTION: MessageCircle,
-  COMMENT: MessageCircle,
-  REPOST: Repeat2,
-  FOLLOW: UserPlus,
-  MEDIA_INVITE: Users,
-  MEDIA_MEMBER_JOINED: Users,
-};
-
-function message(n: AppNotification): string {
-  const names = n.senders.slice(0, MAX_AUTHORS).map((s) => s.name || s.username || '?');
-  const joined = names.join(', ');
-  const extra =
-    n.senders.length > MAX_AUTHORS ? ` et ${n.senders.length - MAX_AUTHORS} autres` : '';
-  const who = `${joined}${extra}`;
-  switch (n.type) {
+function resolveActionBadge(type: string): NativeAvatarActionBadge {
+  switch (type) {
     case 'LIKE':
-      return t('notif.like', `${who} ont aimé votre pensée`);
-    case 'REPLY':
-      return t('notif.reply', `${who} ont répondu à votre pensée`);
-    case 'MENTION':
-      return t('notif.mention', `${who} vous ont mentionné`);
+      return { icon: Heart, tone: 'like', filled: true };
     case 'REPOST':
-      return t('notif.repost', `${who} ont repartagé votre pensée`);
-    case 'FOLLOW':
-      return t('notif.follow', `${who} vous suivent`);
+      return { icon: Repeat2, tone: 'repost' };
+    case 'REPLY':
+    case 'MENTION':
     case 'COMMENT':
-      return t('notif.comment', `${who} ont commenté votre article`);
+      return { icon: MessageCircle, tone: 'reply' };
+    case 'FOLLOW':
+      return { icon: UserPlus, tone: 'follow' };
     case 'MEDIA_INVITE':
-      return t('notif.media_invite', `${who} vous invitent à rejoindre leur publication`);
     case 'MEDIA_MEMBER_JOINED':
-      return t('notif.media_joined', `${who} ont rejoint votre publication`);
+      return { icon: Users, tone: 'brand' };
+    case 'MEDIA_ARTICLE_SUBMITTED':
+    case 'MEDIA_ARTICLE_APPROVED':
+    case 'MEDIA_ARTICLE_REJECTED':
+    case 'MEDIA_ARTICLE_PUBLISHED':
+      return { icon: FileText, tone: 'brand' };
     default:
-      return who;
+      return { icon: Bell, tone: 'neutral' };
   }
 }
 
-export function NotificationItem({ notification }: { notification: AppNotification }) {
+function FollowInlinePill({ senderId, username }: { senderId: string; username: string }) {
   const { palette } = useNativeTheme();
-  const Icon = TYPE_ICONS[notification.type] ?? Bell;
-  const unread = !notification.isRead;
+  const queryClient = useQueryClient();
+  const { data: me } = useMe();
+  const { session } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [followingOverride, setFollowingOverride] = useState<boolean | null>(null);
 
-  const open = () => {
-    if (notification.thoughtId) {
-      router.push({ pathname: '/thought/[id]', params: { id: notification.thoughtId } });
-    } else if (notification.article?.slug && notification.publisher?.id) {
-      router.push({
-        pathname: '/article/[slug]',
-        params: { slug: notification.article.slug, publisherId: notification.publisher.id },
-      });
+  const normalizedUsername = username.trim().replace(/^@/, '');
+  const isOwn =
+    Boolean(me?.id && senderId && me.id === senderId) ||
+    Boolean(session?.user?.id && senderId && session.user.id === senderId) ||
+    Boolean(me?.username && me.username.toLowerCase() === normalizedUsername.toLowerCase());
+
+  const { data: profile } = useQuery({
+    queryKey: userKeys.profile(normalizedUsername),
+    queryFn: async () => {
+      const res = await apiClient.getUserProfile(normalizedUsername);
+      if (!res.ok) return null;
+      return res.data;
+    },
+    enabled: Boolean(normalizedUsername) && !isOwn,
+    staleTime: 60_000,
+  });
+
+  if (isOwn || !normalizedUsername) return null;
+
+  const isFollowing = followingOverride ?? profile?.isFollowing ?? false;
+
+  const handleToggle = async () => {
+    if (busy) return;
+    playHaptic('Medium');
+    setBusy(true);
+    const nextState = !isFollowing;
+    setFollowingOverride(nextState);
+    try {
+      let publisherId = profile?.id;
+      if (!publisherId) {
+        const res = await apiClient.getUserProfile(normalizedUsername);
+        if (!res.ok || !res.data?.id) {
+          setFollowingOverride(null);
+          return;
+        }
+        publisherId = res.data.id;
+      }
+      const toggleRes = await apiClient.toggleFollowUser(publisherId);
+      if (toggleRes.ok) {
+        setFollowingOverride(toggleRes.data.following);
+        await queryClient.invalidateQueries({ queryKey: userKeys.profile(normalizedUsername) });
+      } else {
+        setFollowingOverride(null);
+      }
+    } catch {
+      setFollowingOverride(null);
+    } finally {
+      setBusy(false);
     }
   };
 
-  const senders = notification.senders.slice(0, MAX_AUTHORS);
-  const label = message(notification);
+  const label = isFollowing ? t('profile.following', 'Suivi') : t('profile.follow', 'Suivre');
 
   return (
     <Pressable
-      onPress={open}
+      onPress={() => void handleToggle()}
+      disabled={busy}
+      hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ selected: isFollowing, disabled: busy }}
       style={({ pressed }) => [
-        styles.row,
+        styles.actionPill,
         {
-          backgroundColor: unread ? palette.primarySoft : pressed ? palette.scrim : 'transparent',
+          backgroundColor: isFollowing ? palette.surfaceElevated : palette.primary,
+          borderColor: isFollowing ? palette.borderStrong : palette.primary,
+          borderWidth: isFollowing ? StyleSheet.hairlineWidth : 0,
+          opacity: busy ? 0.65 : pressed ? 0.8 : 1,
         },
       ]}
     >
-      <View style={[styles.iconBubble, { backgroundColor: palette.primarySoft }]}>
-        <Icon size={17} color={palette.primary} strokeWidth={2.1} />
+      <NativeText
+        variant="caption"
+        color={isFollowing ? palette.text : palette.onPrimary}
+        style={styles.actionPillLabel}
+        numberOfLines={1}
+      >
+        {label}
+      </NativeText>
+    </Pressable>
+  );
+}
+
+export interface NotificationItemProps {
+  notification: AppNotification;
+  onMarkRead?: (id: string) => void;
+}
+
+export function NotificationItem({ notification, onMarkRead }: NotificationItemProps) {
+  const { palette } = useNativeTheme();
+  const swipeRef = useRef<SwipeableMethods>(null);
+  const unread = !notification.isRead;
+  const locale = getI18n().locale || 'fr';
+
+  const copy = formatNotificationCopy(notification, { locale });
+  const badge = resolveActionBadge(notification.type);
+  const senders = notification.senders ?? [];
+  const primarySender = senders[0];
+  const timestampLabel = timeAgoCompact(notification.createdAt, { locale });
+  const thumbnailUrl = resolveNotificationThumbnailUrl(notification);
+  const excerpt =
+    notification.thought?.content?.trim() || notification.article?.title?.trim() || '';
+
+  const triggerMarkRead = useCallback(() => {
+    if (!unread || !onMarkRead) return;
+    onMarkRead(notification.id);
+  }, [unread, onMarkRead, notification.id]);
+
+  const handleOpen = useCallback(() => {
+    triggerMarkRead();
+    const target = resolveNotificationTarget(notification);
+    if (!target) return;
+    router.push(target as Href);
+  }, [triggerMarkRead, notification]);
+
+  const handleSwipeMarkRead = useCallback(() => {
+    playHaptic('Selection');
+    swipeRef.current?.close();
+    triggerMarkRead();
+  }, [triggerMarkRead]);
+
+  const renderRightActions = useCallback(() => {
+    if (!unread) return null;
+    return (
+      <Pressable
+        onPress={handleSwipeMarkRead}
+        accessibilityRole="button"
+        accessibilityLabel={t('notif.mark_read', 'Marquer lu')}
+        style={({ pressed }) => [
+          styles.swipeAction,
+          {
+            backgroundColor: palette.primary,
+            opacity: pressed ? 0.85 : 1,
+          },
+        ]}
+      >
+        <Check size={18} color={palette.onPrimary} strokeWidth={2.4} />
+        <NativeText variant="micro" color={palette.onPrimary} numberOfLines={1}>
+          {t('notif.mark_read_short', 'Lu')}
+        </NativeText>
+      </Pressable>
+    );
+  }, [unread, handleSwipeMarkRead, palette.primary, palette.onPrimary]);
+
+  const showFollowPill =
+    notification.type === 'FOLLOW' && Boolean(primarySender?.username) && senders.length === 1;
+  const showMediaInviteCta = notification.type === 'MEDIA_INVITE';
+  const showThumbnail = !showFollowPill && !showMediaInviteCta && Boolean(thumbnailUrl);
+  const showArticleFallbackThumb =
+    !showFollowPill &&
+    !showMediaInviteCta &&
+    !showThumbnail &&
+    Boolean(notification.article?.title);
+
+  const rowContent = (
+    <Pressable
+      onPress={handleOpen}
+      accessibilityRole="button"
+      accessibilityLabel={`${copy.full} · ${timestampLabel}`}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          backgroundColor: pressed ? palette.surfaceElevated : palette.background,
+        },
+      ]}
+    >
+      {/* Gauche : Avatar(s) 48px avec squircle média préservé + actionBadge */}
+      <View style={styles.avatarSlot}>
+        {senders.length > 0 ? (
+          <NativeAvatarStack
+            users={senders.map((s) => ({
+              id: s.id,
+              name: s.name,
+              username: s.username,
+              logoUrl: s.logoUrl,
+              type: s.type,
+            }))}
+            totalCount={notification.totalCount}
+            layout="diagonal"
+            size={48}
+            cutoutColor={palette.background}
+            actionBadge={badge}
+          />
+        ) : (
+          <View
+            style={[
+              styles.fallbackIcon,
+              { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
+            ]}
+          >
+            <Bell size={20} color={palette.textSecondary} strokeWidth={1.9} />
+          </View>
+        )}
       </View>
 
+      {/* Centre : Texte riche inline + extrait grisé + timestamp compact */}
       <View style={styles.body}>
-        <View style={styles.avatars}>
-          {senders.map((sender, index) => (
-            <View
-              key={sender.id}
-              style={[
-                styles.avatarWrap,
-                {
-                  borderColor: palette.card,
-                  marginLeft: index === 0 ? 0 : -10,
-                  zIndex: MAX_AUTHORS - index,
-                },
-              ]}
-            >
-              <NativeAvatar
-                user={{
-                  id: sender.id,
-                  name: sender.name,
-                  username: sender.username,
-                  logoUrl: sender.logoUrl,
-                  type: sender.type,
-                }}
-                size="xs"
-                sizeNumber={30}
-                showCertified={sender.isCertified}
-              />
-            </View>
-          ))}
-        </View>
-        <NativeText variant="footnote" numberOfLines={3}>
-          {label}
+        <NativeText variant="footnote" numberOfLines={3} style={styles.messageText}>
+          <NativeText variant="footnoteStrong" color={palette.text}>
+            {copy.actors}
+          </NativeText>
+          <NativeText variant="footnote" color={unread ? palette.text : palette.textSecondary}>
+            {` ${copy.action}`}
+          </NativeText>
+          <NativeText variant="caption" color={palette.textTertiary}>
+            {`\u00A0·\u00A0${timestampLabel}`}
+          </NativeText>
         </NativeText>
-        {notification.thought?.content ? (
-          <NativeText variant="caption" tone="secondary" numberOfLines={2}>
-            « {notification.thought.content.slice(0, 140)} »
+
+        {excerpt ? (
+          <NativeText variant="caption" tone="secondary" numberOfLines={2} style={styles.excerpt}>
+            {excerpt}
           </NativeText>
         ) : null}
       </View>
 
-      <View style={styles.right}>
+      {/* Droite : Action contextuelle / Miniature 44×44 + point non-lu */}
+      <View style={styles.trailing}>
+        {showFollowPill && primarySender?.username ? (
+          <FollowInlinePill senderId={primarySender.id} username={primarySender.username} />
+        ) : showMediaInviteCta ? (
+          <Pressable
+            onPress={handleOpen}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t('notif.view_invite', 'Voir')}
+            style={({ pressed }) => [
+              styles.actionPill,
+              {
+                backgroundColor: palette.surfaceElevated,
+                borderColor: palette.borderStrong,
+                borderWidth: StyleSheet.hairlineWidth,
+                opacity: pressed ? 0.78 : 1,
+              },
+            ]}
+          >
+            <NativeText
+              variant="caption"
+              color={palette.text}
+              style={styles.actionPillLabel}
+              numberOfLines={1}
+            >
+              {t('notif.view_invite', 'Voir')}
+            </NativeText>
+          </Pressable>
+        ) : showThumbnail && thumbnailUrl ? (
+          <Image
+            source={{ uri: thumbnailUrl }}
+            recyclingKey={notification.id}
+            style={[styles.thumbnail, { backgroundColor: palette.surfaceElevated }]}
+            contentFit="cover"
+            transition={150}
+            accessibilityLabel={notification.article?.title ?? t('notif.media_preview', 'Aperçu')}
+          />
+        ) : showArticleFallbackThumb ? (
+          <View
+            style={[
+              styles.thumbnail,
+              styles.thumbnailFallback,
+              {
+                backgroundColor: palette.surfaceElevated,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <FileText size={18} color={palette.textSecondary} strokeWidth={1.85} />
+          </View>
+        ) : null}
+
         {unread ? <NativeUnreadDot size={8} /> : null}
-        <TimeElapsed timestamp={notification.createdAt} />
       </View>
     </Pressable>
+  );
+
+  if (!unread) {
+    return rowContent;
+  }
+
+  return (
+    <ReanimatedSwipeable
+      ref={swipeRef}
+      overshootRight={false}
+      rightThreshold={44}
+      dragOffsetFromRightEdge={16}
+      renderRightActions={renderRightActions}
+      onSwipeableOpen={(direction) => {
+        if (direction === 'right') {
+          handleSwipeMarkRead();
+        }
+      }}
+    >
+      {rowContent}
+    </ReanimatedSwipeable>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
+    minHeight: 72,
   },
-  iconBubble: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  avatarSlot: {
+    width: 48,
+    height: 48,
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
+  },
+  fallbackIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   body: {
     flex: 1,
     minWidth: 0,
-    gap: 6,
+    gap: 3,
   },
-  avatars: {
+  messageText: {
+    lineHeight: 19,
+  },
+  excerpt: {
+    lineHeight: 17,
+  },
+  trailing: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  avatarWrap: {
-    borderRadius: 999,
-    borderWidth: 2,
-    backgroundColor: 'transparent',
-  },
-  right: {
-    alignItems: 'flex-end',
-    gap: 6,
-    paddingTop: 4,
+    gap: 8,
     flexShrink: 0,
+  },
+  actionPill: {
+    minHeight: 32,
+    paddingHorizontal: 14,
+    borderRadius: NATIVE_RADII.pill,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionPillLabel: {
+    fontWeight: '600',
+  },
+  thumbnail: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  thumbnailFallback: {
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swipeAction: {
+    width: 76,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
   },
 });

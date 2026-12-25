@@ -1,35 +1,48 @@
 // =====================================================================
-// 🔔 NotificationsScreen — Centre d'Activité (Notifications 50% + Messages 50%)
+// 🔔 NotificationsScreen — Activité 100 % plein écran
+// =====================================================================
+// - Aucun split 50/50 (les Messages ont leur propre écran plein écran).
+// - Header `CustomSubHeader` (`Activité` + bouton verre `CheckCheck` si
+//   non-lus > 0) + 1 ligne fine de `NativeFilterChip`.
+// - Groupement temporel natif (`Aujourd'hui`, `Hier`, `7 derniers jours`,
+//   `Plus tôt`), mise à jour optimiste au tap / swipe / tout marquer lu.
+// - `EdgeFadeView mode="blur" bottom={96}` et `paddingBottom: 112`.
 // =====================================================================
 
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
-import { SymbolView } from 'expo-symbols';
+import { Bell, CheckCheck } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { EdgeFadeView } from 'react-native-edge-fade';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { notificationKeys, type NotificationResult } from '@qoe/sdk/mobile';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
-  NativeButton,
-  NativeDivider,
   NativeEmptyState,
   NativeErrorState,
+  NativeFilterChip,
   NativeListSeparator,
   NativeLoadingState,
-  NativeScreen,
   NativeText,
   useNativeTheme,
 } from '@/components/ui';
-import { ConversationList } from '@/features/messages/conversation-list';
-import { NotificationItem } from '@/features/notifications/notification-item';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { notificationKeys } from '@qoe/sdk/mobile';
+
+import {
+  flattenNotificationSections,
+  groupNotificationsByDate,
+  type NotificationListItem,
+} from './notification-groups';
+import { NotificationItem } from './notification-item';
 
 type NotificationFilter = '' | 'mentions' | 'replies' | 'likes' | 'collaborations';
 
-const FILTERS: { key: NotificationFilter; labelKey: string; label: string }[] = [
+const FILTERS: readonly { key: NotificationFilter; labelKey: string; label: string }[] = [
   { key: '', labelKey: 'notif.filter_all', label: 'Toutes' },
   { key: 'mentions', labelKey: 'notif.filter_mentions', label: 'Mentions' },
   { key: 'replies', labelKey: 'notif.filter_replies', label: 'Réponses' },
@@ -37,8 +50,11 @@ const FILTERS: { key: NotificationFilter; labelKey: string; label: string }[] = 
   { key: 'collaborations', labelKey: 'notif.filter_collaborations', label: 'Collaborations' },
 ];
 
+type NotificationPages = InfiniteData<NotificationResult, number>;
+
 export function NotificationsScreen() {
   const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<NotificationFilter>('');
 
@@ -71,142 +87,221 @@ export function NotificationsScreen() {
   });
 
   const items = useMemo(() => data?.pages.flatMap((p) => p.notifications) ?? [], [data]);
+  const unreadIds = useMemo(() => items.filter((n) => !n.isRead).map((n) => n.id), [items]);
+  const unreadCount = unreadIds.length;
 
-  const markAllRead = async () => {
-    const ids = items.filter((n) => !n.isRead).map((n) => n.id);
-    if (ids.length === 0) return;
-    await apiClient.markNotificationsRead(ids);
-    await queryClient.invalidateQueries({ queryKey: notificationKeys.all });
-  };
+  const listData = useMemo<NotificationListItem[]>(() => {
+    const sections = groupNotificationsByDate(items);
+    return flattenNotificationSections(sections);
+  }, [items]);
+
+  const markIdsReadOptimistically = useCallback(
+    async (ids: string[]) => {
+      if (ids.length === 0) return;
+      const idSet = new Set(ids);
+      const queryKey = notificationKeys.list(filter);
+      const previous = queryClient.getQueryData<NotificationPages>(queryKey);
+
+      queryClient.setQueryData<NotificationPages>(queryKey, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            notifications: page.notifications.map((n) =>
+              idSet.has(n.id) ? { ...n, isRead: true } : n
+            ),
+          })),
+        };
+      });
+
+      try {
+        const res = await apiClient.markNotificationsRead(ids);
+        if (!res.ok) {
+          queryClient.setQueryData(queryKey, previous);
+          return;
+        }
+        void queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount() });
+      } catch {
+        queryClient.setQueryData(queryKey, previous);
+      }
+    },
+    [filter, queryClient]
+  );
+
+  const handleMarkOneRead = useCallback(
+    (id: string) => {
+      void markIdsReadOptimistically([id]);
+    },
+    [markIdsReadOptimistically]
+  );
+
+  const handleMarkAllRead = useCallback(async () => {
+    if (unreadIds.length === 0) return;
+    playHaptic('Success');
+    await markIdsReadOptimistically(unreadIds);
+    void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+  }, [unreadIds, markIdsReadOptimistically, queryClient]);
 
   const onEndReached = useCallback(() => {
     if (hasNextPage && !isFetching) void fetchNextPage();
   }, [hasNextPage, isFetching, fetchNextPage]);
 
+  const headerBottom = insets.top + 56;
+  const topFadeDepth = headerBottom + 44;
+
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
-      {/* ─── Header signature flottant (verre liquide) ─── */}
+      {/* ─── Header flottant verre liquide (Activité + Tout marquer lu) ─── */}
       <CustomSubHeader
-        title={t('notif.title', 'Notifications')}
+        title={t('notif.title', 'Activité')}
+        hideBackButton
         rightComponent={
-          items.some((n) => !n.isRead) ? (
+          unreadCount > 0 ? (
             <LiquidElasticButton
               size={42}
               borderRadius={21}
-              onPress={() => void markAllRead()}
+              onPress={() => void handleMarkAllRead()}
               accessibilityLabel={t('notif.mark_all', 'Tout marquer lu')}
-              icon={
-                <SymbolView
-                  name={{ ios: 'checkmark.circle', android: 'done_all', web: 'done_all' }}
-                  size={20}
-                  tintColor={palette.primary}
-                  weight="semibold"
-                />
-              }
+              icon={<CheckCheck size={20} color={palette.primary} strokeWidth={2.2} />}
             />
           ) : undefined
         }
       />
 
-      <NativeScreen edges={['bottom']} contentContainerStyle={styles.safe}>
-        <View style={styles.filtersWrap}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filtersRow}
-          >
-            {FILTERS.map((item) => {
-              const active = filter === item.key;
-              const label = t(item.labelKey, item.label);
-              return (
-                <NativeButton
-                  key={item.key || 'all'}
-                  label={label}
-                  onPress={() => setFilter(item.key)}
-                  variant={active ? 'primary' : 'secondary'}
-                  size="sm"
-                  accessibilityLabel={label}
-                />
-              );
-            })}
-          </ScrollView>
-        </View>
+      {/* ─── Rangée unique fine de NativeFilterChip ─── */}
+      <View
+        style={[
+          styles.filtersWrap,
+          {
+            top: headerBottom,
+            backgroundColor: palette.background,
+            borderBottomColor: palette.border,
+          },
+        ]}
+      >
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filtersRow}
+        >
+          {FILTERS.map((item) => {
+            const active = filter === item.key;
+            const label = t(item.labelKey, item.label);
+            return (
+              <NativeFilterChip
+                key={item.key || 'all'}
+                label={label}
+                selected={active}
+                tone="monochrome"
+                onPress={() => {
+                  if (filter === item.key) return;
+                  playHaptic('Selection');
+                  setFilter(item.key);
+                }}
+                accessibilityLabel={label}
+              />
+            );
+          })}
+        </ScrollView>
+      </View>
 
-        {/* SECTION 1 (50% HAUT) : NOTIFICATIONS */}
-        <View style={styles.halfSection}>
-          {isPending ? (
+      {/* ─── Liste plein écran avec flou progressif bas sous LiquidTabBar ─── */}
+      <EdgeFadeView
+        mode="blur"
+        top={topFadeDepth}
+        bottom={96}
+        blurRadius={18}
+        curve={{ type: 'stops', values: [1, 0.7, 0.38, 0.14, 0.04, 0] }}
+        style={styles.container}
+      >
+        {isPending ? (
+          <View style={[styles.stateWrap, { paddingTop: topFadeDepth + 16 }]}>
             <NativeLoadingState label={t('common.loading', 'Chargement...')} />
-          ) : isError ? (
+          </View>
+        ) : isError ? (
+          <View style={[styles.stateWrap, { paddingTop: topFadeDepth + 16 }]}>
             <NativeErrorState
               message={t('notif.error', 'Impossible de charger les notifications')}
               onRetry={() => void refetch()}
               retryLabel={t('common.retry', 'Réessayer')}
             />
-          ) : (
-            <FlashList
-              data={items}
-              keyExtractor={(n) => n.id}
-              renderItem={({ item }) => <NotificationItem notification={item} />}
-              onEndReached={onEndReached}
-              onEndReachedThreshold={0.4}
-              refreshing={isRefetching}
-              onRefresh={() => void refetch()}
-              ListEmptyComponent={
-                <NativeEmptyState
-                  icon={
-                    <SymbolView
-                      name={{
-                        ios: 'bell',
-                        android: 'notifications_none',
-                        web: 'notifications_none',
-                      }}
-                      size={32}
-                      tintColor={palette.textSecondary}
-                      weight="regular"
-                    />
-                  }
-                  message={t('notif.empty', 'Aucune notification pour le moment.')}
-                />
-              }
-              ListFooterComponent={hasNextPage ? <NativeLoadingState inline /> : null}
-              ItemSeparatorComponent={() => <NativeListSeparator />}
-            />
-          )}
-        </View>
-
-        <NativeDivider style={styles.sectionDivider} />
-
-        {/* SECTION 2 (50% BAS) : MESSAGES DIRECTS (DMs) */}
-        <View style={styles.halfSection}>
-          <View style={styles.messagesHeader}>
-            <NativeText variant="heading">{t('messages.title', 'Messages')}</NativeText>
           </View>
-          <ConversationList />
-        </View>
-      </NativeScreen>
+        ) : (
+          <FlashList<NotificationListItem>
+            data={listData}
+            keyExtractor={(entry) => entry.id}
+            getItemType={(entry) => entry.kind}
+            renderItem={({ item, index }) => {
+              if (item.kind === 'header') {
+                return (
+                  <View style={styles.sectionHeader}>
+                    <NativeText variant="footnoteStrong" tone="secondary">
+                      {t(item.titleKey, item.defaultTitle)}
+                    </NativeText>
+                  </View>
+                );
+              }
+              const nextEntry = listData[index + 1];
+              const showSeparator = nextEntry?.kind === 'item';
+              return (
+                <View>
+                  <NotificationItem
+                    notification={item.notification}
+                    onMarkRead={handleMarkOneRead}
+                  />
+                  {showSeparator ? <NativeListSeparator inset={76} /> : null}
+                </View>
+              );
+            }}
+            onEndReached={onEndReached}
+            onEndReachedThreshold={0.4}
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
+            contentContainerStyle={[styles.listContent, { paddingTop: topFadeDepth + 4 }]}
+            ListEmptyComponent={
+              <NativeEmptyState
+                icon={<Bell size={32} color={palette.textSecondary} strokeWidth={1.75} />}
+                message={t('notif.empty', 'Aucune notification pour le moment.')}
+              />
+            }
+            ListFooterComponent={hasNextPage ? <NativeLoadingState inline /> : null}
+          />
+        )}
+      </EdgeFadeView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safe: { flex: 1, paddingTop: 105 },
+  container: {
+    flex: 1,
+  },
   filtersWrap: {
-    paddingBottom: 6,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 90,
+    paddingTop: 2,
+    paddingBottom: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   filtersRow: {
     paddingHorizontal: 16,
     gap: 8,
+    alignItems: 'center',
   },
-  halfSection: {
+  stateWrap: {
     flex: 1,
+    justifyContent: 'center',
   },
-  sectionDivider: {
-    height: 1,
-    opacity: 0.6,
+  listContent: {
+    flexGrow: 1,
+    paddingBottom: 112,
   },
-  messagesHeader: {
+  sectionHeader: {
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingTop: 16,
+    paddingBottom: 6,
   },
 });
