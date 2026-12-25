@@ -96,6 +96,9 @@ export default defineConfig({
       env: {
         ...process.env,
         EXPO_PUBLIC_API_URL: API_URL,
+        // Mode SPA pour les tests : le rendu SSR du serveur Expo de dév
+        // retient la mémoire à chaque page et finit en OOM sur la suite.
+        EXPO_E2E_WEB_OUTPUT: 'single',
         // Metro + React Compiler + bundle web dépassent le heap par défaut.
         NODE_OPTIONS: '--max-old-space-size=6144',
         SKIP_ENV_VALIDATION: 'true',
