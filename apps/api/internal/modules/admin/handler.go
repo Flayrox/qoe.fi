@@ -87,6 +87,8 @@ var stepUpRoutes = map[string]authz.Level{
 	"POST /v1/admin/subscriptions/grants":              authz.Level2,
 	"POST /v1/admin/subscriptions/grants/{id}/revoke":  authz.Level2,
 	"POST /v1/admin/payments/disputes/{id}/resolve":    authz.Level2,
+	// Rembourser engage de l'argent et défait un paiement : preuve forte N2.
+	"POST /v1/admin/payments/{id}/refund":              authz.Level2,
 	"PATCH /v1/admin/publishers/{id}":                  authz.Level2,
 	"PUT /v1/admin/config":                             authz.Level2,
 	"DELETE /v1/admin/config/{key}":                    authz.Level2,
@@ -218,6 +220,7 @@ func (h *Handler) routeTable() []adminRoute {
 		{http.MethodGet, "/v1/admin/subscriptions/grants", adminauthz.SubscriptionsRead, h.subscriptionGrants},
 		{http.MethodGet, "/v1/admin/subscriptions/accounts", adminauthz.SubscriptionsRead, h.subscriptionAccounts},
 		{http.MethodGet, "/v1/admin/payments/overview", adminauthz.SubscriptionsRead, h.paymentsOverview},
+		{http.MethodPost, "/v1/admin/payments/{id}/refund", adminauthz.SubscriptionsWrite, h.refundPayment},
 		{http.MethodGet, "/v1/admin/payments/disputes", adminauthz.SubscriptionsRead, h.stripeDisputes},
 		{http.MethodPost, "/v1/admin/payments/disputes/{id}/resolve", adminauthz.SubscriptionsWrite, h.resolveStripeDispute},
 		{http.MethodPost, "/v1/admin/subscriptions/grants", adminauthz.SubscriptionsWrite, h.grantSubscription},

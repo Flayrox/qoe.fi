@@ -24,15 +24,15 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 
 | Classe | Opérations | Chemins | Documentées | Hors contrat |
 | --- | ---: | ---: | ---: | ---: |
-| API publique ouverte | 76 | 70 | 26 | 50 |
+| API publique ouverte | 78 | 71 | 26 | 52 |
 | API publique — API Créateurs | 48 | 39 | 48 | 0 |
-| API interne — première partie | 236 | 203 | 107 | 129 |
-| Exploitation — console d'administration | 163 | 134 | 0 | 163 |
+| API interne — première partie | 237 | 204 | 107 | 130 |
+| Exploitation — console d'administration | 166 | 137 | 0 | 166 |
 | Outillage interne — devtools | 13 | 13 | 0 | 13 |
 | Infrastructure — sondes, événements, webhooks entrants | 12 | 12 | 6 | 6 |
-| **Total** | **548** | — | **187** | **361** |
+| **Total** | **554** | — | **187** | **367** |
 
-## API publique ouverte (76 opérations)
+## API publique ouverte (78 opérations)
 
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |
@@ -67,6 +67,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `GET` | `/v1/legal/{slug}` | anonyme (JWT optionnel) | — |
 | `GET` | `/v1/legal/{slug}/versions` | anonyme (JWT optionnel) | — |
 | `GET` | `/v1/newsletters/confirm` | anonyme (JWT optionnel) | — |
+| `GET` | `/v1/newsletters/keep` | anonyme (JWT optionnel) | — |
 | `GET` | `/v1/newsletters/unsubscribe` | anonyme (JWT optionnel) | — |
 | `GET` | `/v1/oauth/userinfo` | Bearer OAuth (`openid`) | app |
 | `GET` | `/v1/placements` | anonyme (JWT optionnel) | — |
@@ -101,6 +102,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/home/subscribe` | anonyme (JWT optionnel) | — |
 | `POST` | `/v1/legal/cookie-consent` | anonyme (JWT optionnel) | — |
 | `POST` | `/v1/newsletters/confirm` | anonyme (JWT optionnel) | — |
+| `POST` | `/v1/newsletters/keep` | anonyme (JWT optionnel) | — |
 | `POST` | `/v1/newsletters/unsubscribe` | anonyme (JWT optionnel) | — |
 | `POST` | `/v1/oauth/introspect` | authentification client OAuth | app |
 | `POST` | `/v1/oauth/revoke` | authentification client OAuth | app |
@@ -166,7 +168,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/webhooks/{id}/test` | JWT ou clé API | créateurs |
 | `POST` | `/v1/webhooks/{id}/toggle` | JWT ou clé API | créateurs |
 
-## API interne — première partie (236 opérations)
+## API interne — première partie (237 opérations)
 
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |
@@ -205,6 +207,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `GET` | `/v1/articles/{id}/offline-pack` | JWT ou clé API | — |
 | `GET` | `/v1/articles/{id}/review-feedback` | JWT ou clé API | — |
 | `GET` | `/v1/articles/{id}/snapshots` | JWT ou clé API | — |
+| `GET` | `/v1/billing/connect/status` | JWT ou clé API | — |
 | `GET` | `/v1/bookmarks` | JWT ou clé API | app |
 | `GET` | `/v1/collaborations/` | JWT ou clé API | — |
 | `GET` | `/v1/collaborations/links/article/{articleId}` | JWT ou clé API | — |
@@ -315,7 +318,6 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/articles/{id}/test-email` | JWT ou clé API | — |
 | `POST` | `/v1/articles/{id}/transfer` | JWT ou clé API | — |
 | `POST` | `/v1/billing/checkout` | JWT ou clé API | — |
-| `GET` | `/v1/billing/connect/status` | JWT ou clé API | — |
 | `POST` | `/v1/billing/connect` | JWT ou clé API | — |
 | `POST` | `/v1/billing/portal` | JWT ou clé API | — |
 | `POST` | `/v1/billing/tiers` | JWT ou clé API | — |
@@ -408,7 +410,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `PUT` | `/v1/settings/navigation` | JWT ou clé API | app |
 | `PUT` | `/v1/settings/social` | JWT ou clé API | app |
 
-## Exploitation — console d'administration (163 opérations)
+## Exploitation — console d'administration (166 opérations)
 
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |
@@ -478,6 +480,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `GET` | `/v1/admin/security/overview` | JWT superadmin (capacité) | — |
 | `GET` | `/v1/admin/slo` | JWT superadmin (capacité) | — |
 | `GET` | `/v1/admin/storage/usage` | JWT superadmin (capacité) | — |
+| `GET` | `/v1/admin/subscribers/paused` | JWT superadmin (capacité) | — |
 | `GET` | `/v1/admin/subscriptions/accounts` | JWT superadmin (capacité) | — |
 | `GET` | `/v1/admin/subscriptions/grants` | JWT superadmin (capacité) | — |
 | `GET` | `/v1/admin/support/articles` | JWT superadmin (capacité) | — |
@@ -545,6 +548,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/admin/outbox/retry-all` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/outbox/unlock-stuck` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/payments/disputes/{id}/resolve` | JWT superadmin (capacité) | — |
+| `POST` | `/v1/admin/payments/{id}/refund` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/placements` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/publishers/{id}/api-quarantine` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/registrations/allowlist` | JWT superadmin (capacité) | — |
@@ -552,6 +556,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/admin/sandbox/seed` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/security/trust/{userId}/recompute` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/subscribers/signed-export` | JWT superadmin (capacité) | — |
+| `POST` | `/v1/admin/subscribers/{id}/reactivate` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/subscriptions/grants` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/subscriptions/grants/{id}/revoke` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/support/articles` | JWT superadmin (capacité) | — |

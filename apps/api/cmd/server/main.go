@@ -377,9 +377,10 @@ func newRouter(d RouterDeps) *chi.Mux {
 	// Webhooks Stripe (vérif signature + enqueue asynq).
 	billingHandler := billing.NewHandler(asynqClient, d.StripeWebhookKey)
 	// Encaissement : service de formules + client Stripe (clé absente → 503).
+	stripeClient := billing.NewStripeClient(d.StripeSecretKey, "")
 	billingHandler.SetBilling(
 		billing.NewService(pool),
-		billing.NewStripeClient(d.StripeSecretKey, ""),
+		stripeClient,
 		d.StripePlusPriceID,
 		d.BillingReturnBaseURL,
 		d.BillingStudioBaseURL,
@@ -659,6 +660,7 @@ func newRouter(d RouterDeps) *chi.Mux {
 		adminSvc.SetTrustService(trustSvc)
 		adminSvc.SetFeatureUnsubscribeSecret(d.JWTSecret)
 		adminSvc.SetBillingStatus(strings.TrimSpace(d.StripeSecretKey) != "", strings.TrimSpace(d.StripePlusPriceID) != "")
+		adminSvc.SetStripeClient(stripeClient)
 		// Tranches des campagnes staff : sans client, StartCampaign laisse la
 		// campagne en `sending` sans avancer (reprise manuelle).
 		adminSvc.SetAsynqClient(asynqClient)

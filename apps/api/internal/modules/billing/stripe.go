@@ -361,15 +361,81 @@ func (c *StripeClient) CreateAccountLink(ctx context.Context, accountID, refresh
 	return out.URL, nil
 }
 
+// RefundParams décrit un remboursement Stripe (total ou partiel).
+type RefundParams struct {
+	ChargeID        string
+	PaymentIntentID string
+	AmountCents     int
+	Reason          string
+	Metadata        map[string]string
+	IdempotencyKey  string
+}
+
+// StripeRefund est le sous-ensemble de l'objet Refund Stripe utile ici.
+type StripeRefund struct {
+	ID       string `json:"id"`
+	Amount   int    `json:"amount"`
+	Currency string `json:"currency"`
+	Status   string `json:"status"`
+}
+
+// Refund crée un remboursement Stripe sur une charge ou un PaymentIntent.
+// Le motif libre de la console va dans les metadata ; le champ `reason` de
+// Stripe n'accepte qu'une liste fermée et n'est envoyé que s'il y correspond.
+func (c *StripeClient) Refund(ctx context.Context, p RefundParams) (StripeRefund, error) {
+	if !c.Configured() {
+		return StripeRefund{}, ErrNotConfigured
+	}
+	chargeID := strings.TrimSpace(p.ChargeID)
+	paymentIntentID := strings.TrimSpace(p.PaymentIntentID)
+	if chargeID == "" && paymentIntentID == "" {
+		return StripeRefund{}, fmt.Errorf("stripe: charge ou payment_intent manquant")
+	}
+	form := url.Values{}
+	if chargeID != "" {
+		form.Set("charge", chargeID)
+	} else {
+		form.Set("payment_intent", paymentIntentID)
+	}
+	if p.AmountCents > 0 {
+		form.Set("amount", strconv.Itoa(p.AmountCents))
+	}
+	switch p.Reason {
+	case "duplicate", "fraudulent", "requested_by_customer":
+		form.Set("reason", p.Reason)
+	}
+	for k, v := range p.Metadata {
+		if strings.TrimSpace(v) != "" {
+			form.Set("metadata["+k+"]", v)
+		}
+	}
+	headers := map[string]string{}
+	if strings.TrimSpace(p.IdempotencyKey) != "" {
+		headers["Idempotency-Key"] = strings.TrimSpace(p.IdempotencyKey)
+	}
+	var out StripeRefund
+	if err := c.postWithHeaders(ctx, "/v1/refunds", form, headers, &out); err != nil {
+		return StripeRefund{}, err
+	}
+	if strings.TrimSpace(out.ID) == "" {
+		return StripeRefund{}, fmt.Errorf("stripe: remboursement sans id")
+	}
+	return out, nil
+}
+
 func (c *StripeClient) get(ctx context.Context, path string, out any) error {
-	return c.doRequest(ctx, http.MethodGet, path, nil, out)
+	return c.doRequest(ctx, http.MethodGet, path, nil, nil, out)
 }
 
 func (c *StripeClient) post(ctx context.Context, path string, form url.Values, out any) error {
-	return c.doRequest(ctx, http.MethodPost, path, form, out)
+	return c.doRequest(ctx, http.MethodPost, path, form, nil, out)
 }
 
-func (c *StripeClient) doRequest(ctx context.Context, method, path string, form url.Values, out any) error {
+func (c *StripeClient) postWithHeaders(ctx context.Context, path string, form url.Values, headers map[string]string, out any) error {
+	return c.doRequest(ctx, http.MethodPost, path, form, headers, out)
+}
+
+func (c *StripeClient) doRequest(ctx context.Context, method, path string, form url.Values, headers map[string]string, out any) error {
 	var encoded string
 	if form != nil {
 		encoded = form.Encode()
@@ -386,6 +452,9 @@ func (c *StripeClient) doRequest(ctx context.Context, method, path string, form 
 			return nil
 		}
 		req.Header.Set("Authorization", "Bearer "+c.secretKey)
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
 		if form != nil {
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		}

@@ -90,7 +90,7 @@ func (s *StripeWorker) processEvent(ctx context.Context, p queue.StripeEventPayl
 	case "customer.subscription.updated":
 		return s.handleSubscriptionUpdated(ctx, p.Data)
 	case "invoice.payment_succeeded":
-		if err := s.handlePaymentSucceeded(ctx, p.Data); err != nil {
+		if err := s.handlePaymentSucceeded(ctx, p.EventID, p.Data); err != nil {
 			log.Printf("[stripe] payment_succeeded ERREUR: %v", err)
 			return err
 		}
@@ -101,6 +101,10 @@ func (s *StripeWorker) processEvent(ctx context.Context, p queue.StripeEventPayl
 		return s.handlePaymentFailed(ctx, p.Data)
 	case "charge.dispute.created", "charge.dispute.updated", "charge.dispute.closed":
 		return s.handleDispute(ctx, p.EventType, p.Data)
+	case "charge.refunded":
+		return s.handleChargeRefunded(ctx, p.Data)
+	case "refund.created", "refund.updated":
+		return s.handleRefundEvent(ctx, p.Data)
 	default:
 		return nil
 	}
@@ -144,6 +148,7 @@ func (s *StripeWorker) handleDispute(ctx context.Context, eventType string, data
 		}
 	}
 
+	paymentIntentID := stringVal(obj["payment_intent"])
 	userID, email, resolvedCustomer := s.resolveDisputeAccount(ctx, metadata, customerID, chargeID)
 	if resolvedCustomer != "" {
 		customerID = resolvedCustomer
@@ -178,6 +183,17 @@ func (s *StripeWorker) handleDispute(ctx context.Context, eventType string, data
 		disputeID, chargeID, customerID, userArg, email, amount, currency,
 		reason, status, openedAt, evidenceDue); err != nil {
 		return fmt.Errorf("litige %s : enregistrement: %w", disputeID, err)
+	}
+	// Effet financier (LTV + portefeuille créateur) si la facture d'origine est
+	// suivie. Un litige sur un paiement inconnu (anciens paiements) reste
+	// simplement enregistré et coupe le droit, sans casser le webhook.
+	if chargeID != "" || paymentIntentID != "" {
+		if _, err := billing.NewLedger(s.pool).ApplyDispute(ctx, billing.DisputeInput{
+			DisputeID: disputeID, ChargeID: chargeID, PaymentIntentID: paymentIntentID,
+			AmountCents: amount, Status: status,
+		}); err != nil && !errors.Is(err, billing.ErrPaymentNotFound) {
+			return fmt.Errorf("litige %s : compteurs: %w", disputeID, err)
+		}
 	}
 	log.Printf("[stripe] litige %s (%s) : %d ct, %s, statut=%s, compte=%s",
 		disputeID, reason, amount, currency, status, userID)
@@ -302,53 +318,6 @@ func (s *StripeWorker) publisherIDForActiveEvent(ctx context.Context, creatorRef
 		return "", false, nil
 	}
 	return "", false, err
-}
-
-// creditOwner calcule la commission et crédite le wallet du propriétaire.
-//
-// Le solde et le mouvement sont écrits dans la MÊME transaction : un rejeu
-// asynq après une écriture partielle ne peut pas créditer deux fois un wallet
-// dont le mouvement manque.
-func (s *StripeWorker) creditOwner(ctx context.Context, publisherID string, amountPaidCents int) error {
-	ownerID, err := s.resolveOwner(ctx, publisherID)
-	if err != nil {
-		return err
-	}
-	if ownerID == "" {
-		log.Printf("[stripe] aucun propriétaire à créditer pour la publication %s", publisherID)
-		return nil
-	}
-	ownerUUID := toUUID(ownerID)
-	if !ownerUUID.Valid {
-		return fmt.Errorf("propriétaire %q: identifiant invalide", ownerID)
-	}
-
-	// Une SEULE définition du barème : le droit Pro (SubscriptionGrant), pas le
-	// rôle du compte — sinon la commission du wallet diverge de celle du
-	// Checkout (`commissionPercent`).
-	feePercent := 10
-	if subscriptions.HasPro(ctx, s.pool, publisherID, time.Now()) {
-		feePercent = 5
-	}
-	fee := int64(amountPaidCents) * int64(feePercent) / 100
-	credit := int(amountPaidCents) - int(fee)
-
-	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		q := s.q.WithTx(tx)
-		if err := q.IncrementWalletBalance(ctx, db.IncrementWalletBalanceParams{
-			ID: ownerID, WalletBalanceCents: int32(credit),
-		}); err != nil {
-			return err
-		}
-		_, err := q.CreateWalletTransaction(ctx, db.CreateWalletTransactionParams{
-			UserId: ownerUUID, AmountCents: int32(credit), Type: "DEPOSIT",
-		})
-		return err
-	}); err != nil {
-		return err
-	}
-	log.Printf("[stripe] créateur %s crédité de %d€ (frais %d€)", ownerID, credit/100, int(fee)/100)
-	return nil
 }
 
 // stripeObject descend dans `data.object` (forme réelle des événements
@@ -560,7 +529,7 @@ func (s *StripeWorker) subscriberForSubscription(ctx context.Context, subscripti
 	return publisherID, email, true, nil
 }
 
-func (s *StripeWorker) handlePaymentSucceeded(ctx context.Context, data map[string]any) error {
+func (s *StripeWorker) handlePaymentSucceeded(ctx context.Context, eventID string, data map[string]any) error {
 	data = stripeObject(data)
 	metadata := eventMetadata(data)
 	creatorRef, _ := metadata["creatorId"].(string)
@@ -597,13 +566,160 @@ func (s *StripeWorker) handlePaymentSucceeded(ctx context.Context, data map[stri
 		return nil
 	}
 
-	if _, err := s.q.UpsertSubscriberPayment(ctx, db.UpsertSubscriberPaymentParams{
-		Email: email, PublisherId: publisherID, LtvCents: int32(amountPaid),
-	}); err != nil {
-		return fmt.Errorf("upsert subscriber: %w", err)
+	ownerID, err := s.resolveOwner(ctx, publisherID)
+	if err != nil {
+		return err
 	}
+	if ownerID == "" {
+		log.Printf("[stripe] aucun propriétaire à créditer pour la publication %s", publisherID)
+	}
+	paidAt := time.Now().UTC()
+	if ts := intVal(data["created"]); ts > 0 {
+		paidAt = time.Unix(int64(ts), 0).UTC()
+	}
+	feePercent := billing.CommissionPercent(subscriptions.HasPro(ctx, s.pool, publisherID, time.Now()))
+	invoiceID := stringVal(data["id"])
+	paymentID := invoiceID
+	if paymentID == "" {
+		paymentID = "evt:" + eventID
+	}
+	_, err = billing.NewLedger(s.pool).ApplyPayment(ctx, billing.PaymentInput{
+		ID:              paymentID,
+		InvoiceID:       invoiceID,
+		ChargeID:        stringVal(data["charge"]),
+		PaymentIntentID: stringVal(data["payment_intent"]),
+		SubscriptionID:  subscriptionID,
+		CustomerID:      stringVal(data["customer"]),
+		Email:           email,
+		PublisherID:     publisherID,
+		OwnerID:         ownerID,
+		ReaderUserID:    stringVal(metadata["userId"]),
+		TierID:          stringVal(metadata["tierId"]),
+		AmountCents:     amountPaid,
+		Currency:        stringVal(data["currency"]),
+		FeePercent:      feePercent,
+		PaidAt:          paidAt,
+	})
+	if err != nil {
+		return fmt.Errorf("comptabilité paiement: %w", err)
+	}
+	return nil
+}
 
-	return s.creditOwner(ctx, publisherID, amountPaid)
+// creditOwner calcule la commission et crédite le wallet du propriétaire.
+// Conservé pour les appels historiques et les tests d'audit ; les paiements
+// Stripe passent par Ledger.ApplyPayment, qui écrit solde et mouvement dans
+// la même transaction.
+func (s *StripeWorker) creditOwner(ctx context.Context, publisherID string, amountPaidCents int) error {
+	ownerID, err := s.resolveOwner(ctx, publisherID)
+	if err != nil {
+		return err
+	}
+	if ownerID == "" {
+		log.Printf("[stripe] aucun propriétaire à créditer pour la publication %s", publisherID)
+		return nil
+	}
+	ownerUUID := toUUID(ownerID)
+	if !ownerUUID.Valid {
+		return fmt.Errorf("propriétaire %q: identifiant invalide", ownerID)
+	}
+	feePercent := billing.CommissionPercent(subscriptions.HasPro(ctx, s.pool, publisherID, time.Now()))
+	fee := int64(amountPaidCents) * int64(feePercent) / 100
+	credit := int(amountPaidCents) - int(fee)
+	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		if err := q.IncrementWalletBalance(ctx, db.IncrementWalletBalanceParams{
+			ID: ownerID, WalletBalanceCents: int32(credit),
+		}); err != nil {
+			return err
+		}
+		_, err := q.CreateWalletTransaction(ctx, db.CreateWalletTransactionParams{
+			UserId: ownerUUID, AmountCents: int32(credit), Type: "DEPOSIT",
+		})
+		return err
+	}); err != nil {
+		return err
+	}
+	log.Printf("[stripe] créateur %s crédité de %d€ (frais %d€)", ownerID, credit/100, int(fee)/100)
+	return nil
+}
+
+// handleChargeRefunded reconnaît un remboursement déclenché depuis Stripe.
+// Chaque remboursement listé est journalisé par son id Stripe (idempotent) ;
+// sans liste détaillée, on applique le delta du total remboursé.
+func (s *StripeWorker) handleChargeRefunded(ctx context.Context, data map[string]any) error {
+	obj := stripeObject(data)
+	chargeID := stringVal(obj["id"])
+	paymentIntentID := stringVal(obj["payment_intent"])
+	ledger := billing.NewLedger(s.pool)
+	if refunds, ok := obj["refunds"].(map[string]any); ok {
+		if items, ok := refunds["data"].([]any); ok && len(items) > 0 {
+			for _, raw := range items {
+				r, ok := raw.(map[string]any)
+				if !ok {
+					continue
+				}
+				status := strings.ToLower(stringVal(r["status"]))
+				if status == "failed" || status == "canceled" {
+					continue
+				}
+				id := stringVal(r["id"])
+				amount := intVal(r["amount"])
+				if id == "" || amount <= 0 {
+					continue
+				}
+				if _, err := ledger.ApplyRefund(ctx, billing.RefundInput{
+					RefundID: id, ChargeID: chargeID, PaymentIntentID: paymentIntentID,
+					AmountCents: amount, Reason: stringVal(r["reason"]), Source: "stripe_webhook",
+				}); err != nil && !errors.Is(err, billing.ErrPaymentNotFound) {
+					return fmt.Errorf("remboursement %s: %w", id, err)
+				}
+			}
+			return nil
+		}
+	}
+	total := intVal(obj["amount_refunded"])
+	if total <= 0 {
+		if refunded, _ := obj["refunded"].(bool); refunded {
+			total = intVal(obj["amount"])
+		}
+	}
+	if total <= 0 {
+		return nil
+	}
+	if _, err := ledger.ApplyChargeRefunded(ctx, billing.ChargeRefundInput{
+		ChargeID: chargeID, PaymentIntentID: paymentIntentID,
+		TotalRefundedCents: total, Reason: stringVal(obj["reason"]),
+	}); err != nil && !errors.Is(err, billing.ErrPaymentNotFound) {
+		return fmt.Errorf("remboursement charge %s: %w", chargeID, err)
+	}
+	return nil
+}
+
+// handleRefundEvent traite `refund.created` / `refund.updated` (objet Refund).
+func (s *StripeWorker) handleRefundEvent(ctx context.Context, data map[string]any) error {
+	obj := stripeObject(data)
+	status := strings.ToLower(stringVal(obj["status"]))
+	if status == "failed" || status == "canceled" {
+		return nil
+	}
+	refundID := stringVal(obj["id"])
+	amount := intVal(obj["amount"])
+	if refundID == "" || amount <= 0 {
+		return nil
+	}
+	_, err := billing.NewLedger(s.pool).ApplyRefund(ctx, billing.RefundInput{
+		RefundID:        refundID,
+		ChargeID:        stringVal(obj["charge"]),
+		PaymentIntentID: stringVal(obj["payment_intent"]),
+		AmountCents:     amount,
+		Reason:          stringVal(obj["reason"]),
+		Source:          "stripe_webhook",
+	})
+	if err != nil && !errors.Is(err, billing.ErrPaymentNotFound) {
+		return fmt.Errorf("remboursement %s: %w", refundID, err)
+	}
+	return nil
 }
 
 func (s *StripeWorker) handleSubscriptionDeleted(ctx context.Context, data map[string]any) error {

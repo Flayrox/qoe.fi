@@ -58,6 +58,8 @@ var publicRouteAllowlist = map[string]string{
 	// ─── Newsletters publiques (désabonnement one-click RFC 8058 & confirm) ──
 	"GET /v1/newsletters/confirm":      "Confirmation d'inscription newsletter (clic email)",
 	"POST /v1/newsletters/confirm":     "Confirmation d'inscription newsletter",
+	"GET /v1/newsletters/keep":         "Lien signé « Rester abonné » d'un rappel d'inactivité (clic navigateur, signature HMAC vérifiée)",
+	"POST /v1/newsletters/keep":        "Lien signé « Rester abonné » d'un rappel d'inactivité (client mail, signature HMAC vérifiée)",
 	"GET /v1/newsletters/unsubscribe":  "Désabonnement one-click email (RFC 8058)",
 	"POST /v1/newsletters/unsubscribe": "Désabonnement one-click email (RFC 8058)",
 

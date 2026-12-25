@@ -580,12 +580,51 @@ export interface StripeGrantItem {
   effective: boolean;
 }
 
+export interface StripePaymentItem {
+  id: string;
+  invoiceId: string;
+  chargeId: string;
+  paymentIntentId: string;
+  subscriptionId: string;
+  customerId: string;
+  email: string;
+  publisherId: string;
+  ownerId: string;
+  readerUserId: string;
+  tierId: string;
+  amountCents: number;
+  currency: string;
+  feePercent: number;
+  feeCents: number;
+  netCents: number;
+  refundedCents: number;
+  disputedCents: number;
+  reversedCents: number;
+  refundableCents: number;
+  status: string;
+  paidAt: string;
+}
+
+export interface StripeRefundItem {
+  id: string;
+  paymentId: string;
+  amountCents: number;
+  feeCents: number;
+  netCents: number;
+  reason: string;
+  source: string;
+  createdBy: string;
+  createdAt: string;
+}
+
 export interface PaymentsOverviewData {
   stripeConfigured: boolean;
   plusPriceConfigured: boolean;
   tiers: PaymentTierItem[];
   subscriptions: PaidSubscriptionItem[];
   grants: StripeGrantItem[];
+  payments: StripePaymentItem[];
+  refunds: StripeRefundItem[];
 }
 
 export async function getAdminPaymentsOverview(): Promise<Read<PaymentsOverviewData>> {
@@ -597,6 +636,8 @@ export async function getAdminPaymentsOverview(): Promise<Read<PaymentsOverviewD
       tiers: Array.isArray(res.tiers) ? res.tiers : [],
       subscriptions: Array.isArray(res.subscriptions) ? res.subscriptions : [],
       grants: Array.isArray(res.grants) ? res.grants : [],
+      payments: Array.isArray(res.payments) ? res.payments : [],
+      refunds: Array.isArray(res.refunds) ? res.refunds : [],
     };
   });
 }

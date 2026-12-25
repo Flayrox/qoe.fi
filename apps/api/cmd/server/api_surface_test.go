@@ -103,6 +103,8 @@ GET /v1/newsletters/unsubscribe
 POST /v1/newsletters/unsubscribe
 GET /v1/newsletters/confirm
 POST /v1/newsletters/confirm
+GET /v1/newsletters/keep
+POST /v1/newsletters/keep
 POST /v1/support/public/tickets
 GET /v1/support/articles
 GET /v1/feed/trending

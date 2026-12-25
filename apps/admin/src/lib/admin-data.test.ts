@@ -139,6 +139,8 @@ describe('getAdminPaymentsOverview', () => {
         tiers: [],
         subscriptions: [],
         grants: [],
+        payments: [],
+        refunds: [],
       },
     });
   });

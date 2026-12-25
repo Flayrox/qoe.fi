@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/qoefi/api/internal/modules/billing"
 	"github.com/qoefi/api/internal/response"
 	"github.com/qoefi/api/internal/subscriptions"
 )
@@ -135,6 +136,40 @@ func (h *Handler) resolveStripeDispute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.OK(w, item)
+}
+
+// POST /v1/admin/payments/{id}/refund — rembourser un paiement (total ou partiel).
+func (h *Handler) refundPayment(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.requireAuthenticated(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		AmountCents int    `json:"amountCents"`
+		Reason      string `json:"reason"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		response.BadRequest(w, "JSON invalide (amountCents et reason requis)")
+		return
+	}
+	res, err := h.svc.RefundPayment(r.Context(), userID, chi.URLParam(r, "id"), in.AmountCents, in.Reason)
+	if err != nil {
+		switch {
+		case errors.Is(err, billing.ErrPaymentNotFound):
+			response.NotFound(w, "Paiement introuvable.")
+		case errors.Is(err, billing.ErrInvalidRefund), errors.Is(err, billing.ErrRefundExceeds):
+			response.BadRequest(w, err.Error())
+		case errors.Is(err, billing.ErrNotConfigured):
+			response.Error(w, http.StatusServiceUnavailable, "remboursement Stripe non configuré")
+		case errors.Is(err, errRefundProvider):
+			log.Printf("[admin] remboursement %s: %v", chi.URLParam(r, "id"), err)
+			response.Error(w, http.StatusBadGateway, "remboursement Stripe indisponible")
+		default:
+			h.handleErr(w, err)
+		}
+		return
+	}
+	response.OK(w, res)
 }
 
 // GET /v1/admin/payments/overview — état Stripe (config, formules, abonnements).

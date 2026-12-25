@@ -16,6 +16,7 @@ import (
 	"github.com/qoefi/api/internal/adminauthz"
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/flags"
+	"github.com/qoefi/api/internal/modules/billing"
 	"github.com/qoefi/api/internal/notifications"
 	"github.com/qoefi/api/internal/trust"
 )
@@ -52,6 +53,12 @@ type Service struct {
 	// démarrage (booléens seulement, jamais la clé) pour l'écran paiements.
 	stripeConfigured    bool
 	plusPriceConfigured bool
+
+	// stripe : client Stripe pour les remboursements déclenchés depuis la
+	// console (nil = non configuré, refus 503 explicite).
+	stripe *billing.StripeClient
+	// ledger : comptabilité paiements/remboursements/litiges (LTV, portefeuille).
+	ledger *billing.Ledger
 }
 
 // SetAsynqClient branche le client asynq (enfilement des tranches de
@@ -69,8 +76,11 @@ func (s *Service) SetAccessLookup(l adminauthz.Lookup) { s.access = l }
 func (s *Service) asynqClient() *asynq.Client { return s.asynq }
 
 func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{pool: pool, q: db.New(pool)}
+	return &Service{pool: pool, q: db.New(pool), ledger: billing.NewLedger(pool)}
 }
+
+// SetStripeClient branche le client Stripe des remboursements admin.
+func (s *Service) SetStripeClient(c *billing.StripeClient) { s.stripe = c }
 
 // SetFlags branche le service feature flags (ex. flags.AuthzEnforce).
 func (s *Service) SetFlags(f *flags.Service) {

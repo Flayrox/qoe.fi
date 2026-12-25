@@ -2,8 +2,19 @@ package admin
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"strings"
 	"time"
+
+	"github.com/qoefi/api/internal/adminauthz"
+	"github.com/qoefi/api/internal/modules/billing"
 )
+
+// errRefundProvider : Stripe a refusé ou n'a pas répondu au remboursement.
+var errRefundProvider = errors.New("remboursement Stripe indisponible")
 
 // PaymentTier est une formule d'abonnement telle que la console la montre :
 // montant affiché et tarif Stripe relié (ou vide = non payable).
@@ -49,11 +60,13 @@ type StripeGrant struct {
 // PaymentsOverview est l'état Stripe lisible depuis la console : configuration
 // (jamais la clé), formules, abonnements payants et droits Stripe.
 type PaymentsOverview struct {
-	StripeConfigured    bool               `json:"stripeConfigured"`
-	PlusPriceConfigured bool               `json:"plusPriceConfigured"`
-	Tiers               []PaymentTier      `json:"tiers"`
-	Subscriptions       []PaidSubscription `json:"subscriptions"`
-	Grants              []StripeGrant      `json:"grants"`
+	StripeConfigured    bool                    `json:"stripeConfigured"`
+	PlusPriceConfigured bool                    `json:"plusPriceConfigured"`
+	Tiers               []PaymentTier           `json:"tiers"`
+	Subscriptions       []PaidSubscription      `json:"subscriptions"`
+	Grants              []StripeGrant           `json:"grants"`
+	Payments            []billing.PaymentRecord `json:"payments"`
+	Refunds             []billing.RefundRecord  `json:"refunds"`
 }
 
 // SetBillingStatus déclare si les variables Stripe sont présentes (booléens
@@ -74,6 +87,8 @@ func (s *Service) PaymentsOverview(ctx context.Context, userID string) (Payments
 		Tiers:               []PaymentTier{},
 		Subscriptions:       []PaidSubscription{},
 		Grants:              []StripeGrant{},
+		Payments:            []billing.PaymentRecord{},
+		Refunds:             []billing.RefundRecord{},
 	}
 	if s.pool == nil {
 		return out, nil
@@ -164,5 +179,88 @@ func (s *Service) PaymentsOverview(ctx context.Context, userID string) (Payments
 	if err := rows.Err(); err != nil {
 		return PaymentsOverview{}, err
 	}
+	if s.ledger != nil {
+		payments, err := s.ledger.ListPayments(ctx, 100)
+		if err != nil {
+			return PaymentsOverview{}, err
+		}
+		out.Payments = payments
+		refunds, err := s.ledger.ListRefunds(ctx, 100)
+		if err != nil {
+			return PaymentsOverview{}, err
+		}
+		out.Refunds = refunds
+	}
 	return out, nil
 }
+
+// RefundPayment rembourse un paiement Stripe (total ou partiel) avec un motif
+// obligatoire : appel Stripe, puis même comptabilité que le webhook
+// `charge.refunded` (LTV, portefeuille créateur, abonnement) et audit.
+func (s *Service) RefundPayment(ctx context.Context, staffID, paymentID string, amountCents int, reason string) (billing.RefundResult, error) {
+	if err := s.checkSuperadmin(ctx, staffID); err != nil {
+		return billing.RefundResult{}, err
+	}
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return billing.RefundResult{}, fmt.Errorf("%w: motif de remboursement requis", errInvalidAction)
+	}
+	if amountCents <= 0 {
+		return billing.RefundResult{}, fmt.Errorf("%w: montant de remboursement invalide", errInvalidAction)
+	}
+	if s.ledger == nil {
+		return billing.RefundResult{}, errors.New("base indisponible")
+	}
+	payment, err := s.ledger.GetPayment(ctx, strings.TrimSpace(paymentID))
+	if err != nil {
+		return billing.RefundResult{}, err
+	}
+	if amountCents > payment.RefundableCents {
+		return billing.RefundResult{}, billing.ErrRefundExceeds
+	}
+	if strings.TrimSpace(payment.ChargeID) == "" && strings.TrimSpace(payment.PaymentIntentID) == "" {
+		return billing.RefundResult{}, fmt.Errorf("%w: paiement sans identifiant Stripe remboursable", errInvalidAction)
+	}
+	if s.stripe == nil || !s.stripe.Configured() {
+		return billing.RefundResult{}, billing.ErrNotConfigured
+	}
+	var key bytes16
+	_, _ = rand.Read(key[:])
+	stripeRefund, err := s.stripe.Refund(ctx, billing.RefundParams{
+		ChargeID:        payment.ChargeID,
+		PaymentIntentID: payment.PaymentIntentID,
+		AmountCents:     amountCents,
+		Reason:          reason,
+		Metadata: map[string]string{
+			"paymentId": payment.ID,
+			"adminId":   staffID,
+			"reason":    reason,
+		},
+		IdempotencyKey: "refund-" + payment.ID + "-" + hex.EncodeToString(key[:]),
+	})
+	if err != nil {
+		return billing.RefundResult{}, fmt.Errorf("%w: %v", errRefundProvider, err)
+	}
+	before := map[string]any{
+		"status": payment.Status, "refundedCents": payment.RefundedCents,
+		"disputedCents": payment.DisputedCents, "reversedCents": payment.ReversedCents,
+	}
+	res, err := s.ledger.ApplyRefund(ctx, billing.RefundInput{
+		PaymentID: payment.ID, RefundID: stripeRefund.ID, AmountCents: amountCents,
+		Reason: reason, Source: "admin", ActorID: staffID,
+	})
+	if err != nil {
+		return billing.RefundResult{}, err
+	}
+	s.logSubscriptionAudit(ctx, staffID, "payment.refund", "stripe_payment", payment.ID,
+		string(adminauthz.SubscriptionsWrite), reason, before,
+		map[string]any{
+			"refundId": res.Refund.ID, "amountCents": res.Refund.AmountCents,
+			"feeCents": res.Refund.FeeCents, "netCents": res.Refund.NetCents,
+			"status": res.Payment.Status, "refundedCents": res.Payment.RefundedCents,
+			"disputedCents": res.Payment.DisputedCents, "reversedCents": res.Payment.ReversedCents,
+		})
+	return res, nil
+}
+
+type bytes16 [16]byte

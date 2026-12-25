@@ -49,6 +49,35 @@ export async function searchSubscriptionAccountsAction(input: {
   }
 }
 
+/** Rembourse un paiement Stripe (total ou partiel, motif obligatoire, N2). */
+export async function refundStripePaymentAction(input: {
+  paymentId: string;
+  amountCents: number;
+  reason: string;
+}): Promise<SubscriptionActionResult> {
+  try {
+    await assertCapability('admin.subscriptions.write');
+    const reason = input.reason.trim();
+    if (!reason) return { ok: false, error: 'Motif de remboursement requis' };
+    if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) {
+      return { ok: false, error: 'Montant de remboursement invalide' };
+    }
+    await goFetch(`/v1/admin/payments/${encodeURIComponent(input.paymentId)}/refund`, {
+      method: 'POST',
+      body: { amountCents: input.amountCents, reason },
+    });
+    revalidatePath('/admin/subscriptions');
+    revalidatePath('/admin');
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Remboursement impossible',
+      ...authzTrailers(err),
+    };
+  }
+}
+
 /** Marque un litige Stripe comme réglé (suivi humain, audité côté Go). */
 export async function resolveStripeDisputeAction(input: {
   id: string;

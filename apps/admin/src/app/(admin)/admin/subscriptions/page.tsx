@@ -56,7 +56,7 @@ export default async function AdminSubscriptionsPage() {
 
       <DisputesPanel disputes={disputes.ok ? disputes.data.items : []} canWrite={canWrite} />
 
-      <StripePaymentsPanel overview={payments.ok ? payments.data : null} />
+      <StripePaymentsPanel overview={payments.ok ? payments.data : null} canWrite={canWrite} />
 
       <GrantsManager initialItems={items} />
 

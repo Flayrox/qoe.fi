@@ -107,6 +107,12 @@ Vérifications : `go build ./...`, `go test ./internal/modules/billing
 - Le portail ne retrouve le client que via un abonnement existant : prévoir un
   vrai lien `User → stripeCustomerId` en phase 2.
 
+### 2026-12-25 — paiements mode test : remboursements et comptabilité (lot 3)
+
+- **Remboursements** : migration `00116_stripe_payments_refunds.sql` (`StripePayment`, `StripeRefund`), grand livre unique `billing.Ledger` pour paiements, remboursements et litiges (LTV abonné, portefeuille créateur net de commission, commission au prorata cumulé, jamais de double compte). Admin `/admin/subscriptions` : remboursement total ou partiel avec motif obligatoire, confirmation forte, step-up N2 et audit `payment.refund`. Webhooks Stripe `charge.refunded`, `refund.created`, `refund.updated` reconnus avec les mêmes effets ; abonnement et octrois Stripe coupés si remboursement total ou litige retenu.
+- **Vérifié** : test de cycle complet paiement → remboursement admin partiel → litige retenu/gagné → remboursement Stripe, cohérence LTV/portefeuille/mouvements/audit/abonnement.
+- **Reste** : gel automatique des versements Stripe Connect, permission `Refunds: write` et événements webhook à activer sur la clé de production, onboarding Connect/KYC réel.
+
 ### 2026-12-24 — paiements mode test : litiges, Connect, abonnements créateur (lot 2)
 
 - **Litiges Stripe** : migration `00112_stripe_disputes.sql` (table `StripeDispute`), worker `charge.dispute.created/updated/closed` (coupure des seuls octrois Plus Stripe, dossier conservé), alerte tableau de bord admin, panneau `/admin/subscriptions` avec dossier de preuve copiable et marquage réglé audité. Vérifié sur un vrai litige de test (`charge.dispute.created`, 399 cts) : ligne créée, Plus Stripe coupé, octroi manuel intact, preuve servie par l'API admin.
