@@ -253,5 +253,29 @@ Fait en code et testé (sans aucune décision de Mehmoud) :
 - **Preuve restauration / retour arrière** : `scripts/test-restore-local.sh` exécuté
   localement (succès, durées mesurées) et compte rendu `docs/RESTORE-ROLLBACK.md`.
 
-Reste à Mehmoud : société/e-mails légaux, Prometheus, sauvegardes hors-site,
-chargebacks Stripe, contacts nominatifs d'astreinte et test réel sur copie de prod.
+- **Protections « 30 jours » côté code** :
+  - anti-robot : preuve de travail étendue aux formulaires publics
+    (`/v1/home/subscribe`, `/v1/publications/*/subscribe`, `/v1/users/*/subscribe`,
+    `/v1/support/public/tickets`) et refus des agents automatisés connus sur ces
+    POST (`scraping.PublicFormGuard`) ;
+  - détection de scraping (`internal/scraping`) : rafale de lectures anonymes
+    (180/min par IP, 900/min par /24), chemins de balayage refusés tout de suite,
+    agents automatisés inconnus (20/min) ; blocage 1 h (Redis + repli local),
+    événements `SecurityEvent` `scraping.burst` / `scraping.path_scan` /
+    `scraping.unknown_agent` ; moteurs de recherche légitimes, requêtes
+    authentifiées et routes admin/santé/webhooks exemptés ;
+  - e-mails jetables : `internal/emailguard` (liste de 201 domaines reprise de
+    `packages/moderation`), refus à la création de compte avec 403 et événement
+    `signup.disposable_email` (domaine seulement), comptes existants inchangés ;
+  - cockpit admin sécurité : compteurs `scrapingBlocks24h` et
+    `disposableSignupBlocks30d` (`GET /v1/admin/security/overview`) + bandeau
+    d'alerte dans `SecurityCockpit.tsx`.
+- **Documents légaux rédigés (non publiés)** : `docs/legal/` — CGU, politique de
+  contenu et de modération, confidentialité et données personnelles, mentions
+  légales, signalement et recours, âge minimum. Chaque fichier commence par la
+  liste « À compléter avant publication » et conserve des emplacements visibles
+  `[À COMPLÉTER — …]` pour les données que seul Mehmoud peut fournir.
+
+Reste à Mehmoud : société/e-mails légaux, relecture juridique et publication des
+six documents de `docs/legal/`, Prometheus, sauvegardes hors-site, chargebacks
+Stripe, contacts nominatifs d'astreinte et test réel sur copie de prod.
