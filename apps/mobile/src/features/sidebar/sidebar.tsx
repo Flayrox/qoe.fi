@@ -148,12 +148,6 @@ export function Sidebar() {
         return;
       }
       if (surface.external) {
-        if (surface.id === 'mobile.sidebar.creator') {
-          Toast.show(
-            t('sidebar.creator_dashboard_ready', 'Ouverture du Studio Créateur...'),
-            'info'
-          );
-        }
         void WebBrowser.openBrowserAsync(surface.path);
         return;
       }
