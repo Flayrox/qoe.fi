@@ -21,6 +21,7 @@ vi.mock('@qoe/sdk/actions/utils/go-client', () => ({
 
 vi.mock('@qoe/supabase/server', () => ({
   createClient: async () => ({ auth: { getUser: getUserMock } }),
+  createClientWithAccessToken: async () => ({ auth: { getUser: getUserMock } }),
 }));
 
 vi.mock('@qoe/supabase/media-engine', () => ({
@@ -71,6 +72,41 @@ describe('POST /api/upload (L20b1)', () => {
     form.set('folder', 'thoughts');
     return new NextRequest('http://localhost/api/upload', { method: 'POST', body: form });
   }
+
+  it('accepte le jeton Bearer des clients mobiles et le relaie à Go', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'user-mobile' } }, error: null });
+    goFetchMock.mockResolvedValue({ allowed: true });
+    uploadAndProcessMock.mockResolvedValue({
+      url: 'https://cdn.qoe.fi/articles/user-mobile/photo.webp',
+      storagePath: 'articles/user-mobile/photo.webp',
+      sha256: 'a'.repeat(64),
+      width: 800,
+      height: 600,
+      sizeBytes: 1234,
+      blurhash: 'LEHV6nWB2yk8',
+      mimeType: 'image/webp',
+    });
+    const form = new FormData();
+    form.set('file', new File([new Uint8Array([1, 2, 3])], 'photo.png', { type: 'image/png' }));
+    form.set('folder', 'avatars');
+    const req = new NextRequest('http://localhost/api/upload', {
+      method: 'POST',
+      headers: { authorization: 'Bearer mobile-jwt' },
+      body: form,
+    });
+    const { POST } = await import('../api/upload/route');
+
+    const res = await POST(req);
+    const body = (await res.json()) as { url?: string };
+
+    expect(res.status).toBe(200);
+    expect(body.url).toContain('photo.webp');
+    expect(getUserMock).toHaveBeenCalledWith('mobile-jwt');
+    expect(goFetchMock).toHaveBeenCalledWith(
+      '/v1/media-assets/preflight',
+      expect.objectContaining({ accessToken: 'mobile-jwt' })
+    );
+  });
 
   it('renvoie 500 (pas 400) quand le pipeline serveur casse', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});

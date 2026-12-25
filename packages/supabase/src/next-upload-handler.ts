@@ -19,10 +19,14 @@ export interface UploadHandlerConfig<TSupabase> {
   ) => Promise<UploadMediaResult>;
   goFetch: <T = Record<string, unknown>>(
     path: string,
-    init?: { method?: string; body?: unknown }
+    init?: { method?: string; body?: unknown; accessToken?: string }
   ) => Promise<T>;
   /** Fourni par studio/admin/tenants (`getCurrentUser`). Omis sur core → lit `supabase.auth.getUser()`. */
   resolveUser?: () => Promise<UploadHandlerUser | null>;
+  /** Autorise `Authorization: Bearer <jwt>` (clients mobiles sans cookies). */
+  allowBearerToken?: boolean;
+  /** Client Supabase lié au jeton (Storage / RLS authentifiée) en mode Bearer. */
+  createClientWithToken?: (accessToken: string) => Promise<TSupabase>;
   requiredRole?: string;
   defaultFolder: ImageFolder;
   allowedFolders: readonly string[];
@@ -48,9 +52,17 @@ function isUploadedFile(value: unknown): value is File {
   );
 }
 
+function readBearerToken(request: NextRequest): string | null {
+  const raw = request.headers?.get?.('authorization') ?? '';
+  const match = /^Bearer\s+(.+)$/i.exec(raw.trim());
+  return match?.[1]?.trim() || null;
+}
+
 function hasSupabaseAuth(client: unknown): client is {
   auth: {
-    getUser: () => Promise<{ data: { user: UploadHandlerUser | null }; error: unknown }>;
+    getUser: (
+      jwt?: string
+    ) => Promise<{ data: { user: UploadHandlerUser | null }; error: unknown }>;
   };
 } {
   return (
@@ -74,14 +86,29 @@ export function createUploadHandler<TSupabase>(config: UploadHandlerConfig<TSupa
     try {
       let supabase: TSupabase;
       let user: UploadHandlerUser | null = null;
+      const bearerToken = config.allowBearerToken ? readBearerToken(request) : null;
 
-      if (config.resolveUser) {
+      if (bearerToken) {
+        if (!config.createClientWithToken) {
+          return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+        }
+        const authClient = await config.createClient();
+        if (!hasSupabaseAuth(authClient)) {
+          throw new Error('Client Supabase sans auth.getUser()');
+        }
+        const {
+          data: { user: authUser },
+          error: authError,
+        } = await authClient.auth.getUser(bearerToken);
+        if (authError || !authUser) {
+          return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+        }
+        user = authUser;
+        supabase = await config.createClientWithToken(bearerToken);
+      } else if (config.resolveUser) {
         user = await config.resolveUser();
         if (!user) {
           return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
-        }
-        if (config.requiredRole && user.role !== config.requiredRole) {
-          return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
         supabase = await config.createClient();
       } else {
@@ -97,6 +124,9 @@ export function createUploadHandler<TSupabase>(config: UploadHandlerConfig<TSupa
           return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
         }
         user = authUser;
+      }
+      if (config.requiredRole && user.role !== config.requiredRole) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
 
       const formData = await request.formData();
@@ -114,19 +144,21 @@ export function createUploadHandler<TSupabase>(config: UploadHandlerConfig<TSupa
       }
 
       const targetType = config.resolveTargetType(folder);
+      const goInit = (body: unknown) => ({
+        method: 'POST',
+        body,
+        ...(bearerToken ? { accessToken: bearerToken } : {}),
+      });
 
       // Preflight Go avant buffer/Sharp/OpenAI : coupe les 400/413/429 sans coût CPU ni appel OpenAI.
       try {
         const preflight = (await config.goFetch<{ allowed?: boolean }>(
           '/v1/media-assets/preflight',
-          {
-            method: 'POST',
-            body: {
-              sizeBytes: rawFile.size,
-              mimeType: rawFile.type,
-              targetType,
-            },
-          }
+          goInit({
+            sizeBytes: rawFile.size,
+            mimeType: rawFile.type,
+            targetType,
+          })
         )) as { allowed?: boolean } | undefined;
         if (preflight?.allowed === false) {
           return NextResponse.json({ error: 'Téléversement refusé' }, { status: 403 });
@@ -200,12 +232,12 @@ export function createUploadHandler<TSupabase>(config: UploadHandlerConfig<TSupa
 
       if (config.bestEffortRegister) {
         try {
-          await config.goFetch('/v1/media-assets', { method: 'POST', body: assetPayload });
+          await config.goFetch('/v1/media-assets', goInit(assetPayload));
         } catch (regError: unknown) {
           console.warn('[upload] registre des médias indisponible :', regError);
         }
       } else {
-        await config.goFetch('/v1/media-assets', { method: 'POST', body: assetPayload });
+        await config.goFetch('/v1/media-assets', goInit(assetPayload));
       }
 
       return NextResponse.json(

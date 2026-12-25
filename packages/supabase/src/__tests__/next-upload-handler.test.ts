@@ -20,6 +20,13 @@ function makeRequest(form: FormData): NextRequest {
   return { formData: async () => form } as unknown as NextRequest;
 }
 
+function makeBearerRequest(form: FormData, token: string): NextRequest {
+  return {
+    formData: async () => form,
+    headers: new Headers({ authorization: `Bearer ${token}` }),
+  } as unknown as NextRequest;
+}
+
 function pngForm(folder?: string): FormData {
   const form = new FormData();
   form.append(
@@ -35,6 +42,7 @@ function pngForm(folder?: string): FormData {
 describe('createUploadHandler (@qoe/supabase/next-upload-handler)', () => {
   type FakeSupabase = { auth: { getUser: ReturnType<typeof vi.fn> } };
   const createClient = vi.fn<() => Promise<FakeSupabase>>();
+  const createClientWithToken = vi.fn<(token: string) => Promise<FakeSupabase>>();
   const uploadAndProcessMedia =
     vi.fn<
       (
@@ -45,12 +53,18 @@ describe('createUploadHandler (@qoe/supabase/next-upload-handler)', () => {
       ) => Promise<typeof PROCESSED>
     >();
   const goFetch =
-    vi.fn<(path: string, init?: { method?: string; body?: unknown }) => Promise<unknown>>();
+    vi.fn<
+      (
+        path: string,
+        init?: { method?: string; body?: unknown; accessToken?: string }
+      ) => Promise<unknown>
+    >();
   const resolveUser = vi.fn<() => Promise<{ id: string; role?: string | null } | null>>();
 
   beforeEach(() => {
     vi.restoreAllMocks();
     createClient.mockResolvedValue({ auth: { getUser: vi.fn() } });
+    createClientWithToken.mockReset();
     uploadAndProcessMedia.mockResolvedValue(PROCESSED);
     goFetch.mockResolvedValue({ allowed: true });
     resolveUser.mockResolvedValue({ id: 'user_1', role: 'superadmin' });
@@ -62,7 +76,7 @@ describe('createUploadHandler (@qoe/supabase/next-upload-handler)', () => {
       uploadAndProcessMedia,
       goFetch: <T = Record<string, unknown>>(
         path: string,
-        init?: { method?: string; body?: unknown }
+        init?: { method?: string; body?: unknown; accessToken?: string }
       ) => goFetch(path, init) as Promise<T>,
       resolveUser,
       defaultFolder: IMAGE_FOLDERS.articles,
@@ -80,6 +94,75 @@ describe('createUploadHandler (@qoe/supabase/next-upload-handler)', () => {
     const res = await buildHandler()(makeRequest(pngForm()));
     expect(res.status).toBe(401);
     expect(uploadAndProcessMedia).not.toHaveBeenCalled();
+  });
+
+  it('accepte un jeton Bearer (mobile) et l’utilise pour le stockage et Go', async () => {
+    const mobileUser = { id: 'mobile_user_1' };
+    const authClient = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: mobileUser }, error: null }) },
+    };
+    const tokenClient = { auth: { getUser: vi.fn() } };
+    createClient.mockResolvedValue(authClient);
+    createClientWithToken.mockResolvedValue(tokenClient);
+    goFetch.mockResolvedValue({ allowed: true });
+
+    const res = await buildHandler({
+      allowBearerToken: true,
+      createClientWithToken,
+    })(makeBearerRequest(pngForm(IMAGE_FOLDERS.avatars), 'jeton-mobile'));
+
+    expect(res.status).toBe(200);
+    expect(authClient.auth.getUser).toHaveBeenCalledWith('jeton-mobile');
+    expect(createClientWithToken).toHaveBeenCalledWith('jeton-mobile');
+    expect(uploadAndProcessMedia).toHaveBeenCalledWith(
+      tokenClient,
+      expect.any(Buffer),
+      'image/png',
+      expect.objectContaining({ folder: 'avatars', ownerId: 'mobile_user_1' })
+    );
+    expect(goFetch).toHaveBeenNthCalledWith(
+      1,
+      '/v1/media-assets/preflight',
+      expect.objectContaining({ accessToken: 'jeton-mobile' })
+    );
+    expect(goFetch).toHaveBeenNthCalledWith(
+      2,
+      '/v1/media-assets',
+      expect.objectContaining({ accessToken: 'jeton-mobile' })
+    );
+  });
+
+  it('refuse un jeton Bearer invalide (401) avant le moteur média et Go', async () => {
+    createClient.mockResolvedValue({
+      auth: {
+        getUser: vi
+          .fn()
+          .mockResolvedValue({ data: { user: null }, error: new Error('jwt expired') }),
+      },
+    });
+
+    const res = await buildHandler({
+      allowBearerToken: true,
+      createClientWithToken,
+    })(makeBearerRequest(pngForm(), 'jeton-expire'));
+
+    expect(res.status).toBe(401);
+    expect(createClientWithToken).not.toHaveBeenCalled();
+    expect(uploadAndProcessMedia).not.toHaveBeenCalled();
+    expect(goFetch).not.toHaveBeenCalled();
+  });
+
+  it('ignore un en-tête Bearer quand la route ne l’autorise pas', async () => {
+    createClient.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) },
+    });
+
+    const res = await buildHandler({ resolveUser: undefined })(
+      makeBearerRequest(pngForm(), 'jeton-mobile')
+    );
+
+    expect(res.status).toBe(401);
+    expect(createClientWithToken).not.toHaveBeenCalled();
   });
 
   it('refuse un rôle insuffisant (403)', async () => {

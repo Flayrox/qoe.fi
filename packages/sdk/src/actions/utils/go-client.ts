@@ -83,6 +83,8 @@ interface GoRequestInit {
   /** `false` pour un envoi multipart (fetch doit générer le boundary). */
   json?: boolean;
   accept?: string;
+  /** Jeton explicite (requête sans cookie, ex. upload mobile en Bearer). */
+  accessToken?: string;
 }
 
 /**
@@ -95,7 +97,7 @@ async function goRequest(path: string, init: GoRequestInit = {}): Promise<Respon
     throw new Error('QOE_API_URL non configuré');
   }
 
-  const token = await getAccessToken();
+  const token = init.accessToken ?? (await getAccessToken());
   const headers: Record<string, string> = {};
   if (init.json !== false) {
     headers['Content-Type'] = 'application/json';
@@ -144,7 +146,7 @@ async function goRequest(path: string, init: GoRequestInit = {}): Promise<Respon
  */
 export async function goFetch<T = Record<string, unknown>>(
   path: string,
-  init?: { method?: string; body?: unknown }
+  init?: { method?: string; body?: unknown; accessToken?: string }
 ): Promise<T> {
   const res = await goRequest(path, init);
 

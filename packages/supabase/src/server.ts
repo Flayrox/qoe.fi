@@ -68,6 +68,32 @@ export async function createClient() {
 }
 
 /**
+ * 🔑 Client Supabase pour un jeton d'accès explicite (clients mobiles sans
+ * cookies, ex. route `/api/upload`). Le jeton porte l'identité pour Storage /
+ * PostgREST ; le namespace `auth` n'est pas utilisable sur ce client.
+ */
+export async function createClientWithAccessToken(accessToken: string) {
+  const token = accessToken.trim();
+  if (!token) {
+    throw new Error("@qoe/supabase: jeton d'accès manquant");
+  }
+  const url = resolveSupabaseUrl(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_APP_URL
+  );
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!anonKey) {
+    throw new Error(
+      '@qoe/supabase: NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_ANON_KEY requis (self-hosted ou cloud)'
+    );
+  }
+  return createServerClient(url, anonKey, {
+    accessToken: async () => token,
+    cookies: { getAll: () => [], setAll: () => {} },
+  });
+}
+
+/**
  * 🔑 Client avec service role (admin backend, bypass RLS).
  * ⚠️ NE JAMAIS exposer côté client. Uniquement server-side.
  */

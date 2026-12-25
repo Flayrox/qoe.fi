@@ -104,8 +104,7 @@ export default function EditProfileRoute() {
           width: asset.width,
           height: asset.height,
         },
-        kind === 'avatar' ? 'avatars' : 'banners',
-        me.id
+        kind === 'avatar' ? 'avatars' : 'banners'
       );
       if (kind === 'avatar') setLogoUrl(url);
       else setHeaderImageUrl(url);
