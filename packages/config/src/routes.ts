@@ -109,6 +109,7 @@ export const routes = {
     campaigns: () => '/admin/campaigns',
     widgets: () => '/admin/widgets',
     notifications: () => '/admin/notifications',
+    emailHealth: () => '/admin/email-health',
     storage: () => '/admin/storage',
     retention: () => '/admin/retention',
     config: () => '/admin/config',

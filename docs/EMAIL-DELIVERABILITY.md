@@ -24,7 +24,7 @@ Dernière mise à jour : 2026-12-25 (migrations `00113_email_deliverability.sql`
 - **Drain des notifications** : table `NotificationDelivery` (channel `EMAIL`),
   réclamation atomique `FOR UPDATE SKIP LOCKED` par `RunEmailDeliveryLoop`
   (`apps/api/internal/workers/email_delivery.go`), statuts `QUEUED →
-  PROCESSING → SENT/FAILED`, et `SKIPPED` quand le destinataire a coupé les
+PROCESSING → SENT/FAILED`, et `SKIPPED` quand le destinataire a coupé les
   e-mails de notification (`NotificationPreference.emailEnabled = false`).
   Chaque e-mail de notification porte une version texte et un lien vers
   `/settings/notifications` (« Gérer mes préférences de notification »).
@@ -71,8 +71,8 @@ Dernière mise à jour : 2026-12-25 (migrations `00113_email_deliverability.sql`
   - `email.bounced` (Transient) et `email.delivery_delayed` → `soft_bounce` ;
   - `email.complained` → `complaint` (suppression globale immédiate) ;
   - `email.delivered` → `delivered` (remet le compteur de rebonds mous à zéro).
-  Les événements sont journalisés dans `EmailDeliverabilityEvent` avec
-  déduplication par identifiant Svix (rejeu sans doublon).
+    Les événements sont journalisés dans `EmailDeliverabilityEvent` avec
+    déduplication par identifiant Svix (rejeu sans doublon).
 - **Rebonds mous** : `comms.RecordDeliverabilityEvent` supprime globalement
   l'adresse au **5e rebond mou sur 14 jours** sans livraison entre-temps.
 - **`mail-events`** traite aussi `soft_bounce` et `delivered` avec la même
@@ -163,23 +163,53 @@ Côté console admin (`admin.subscriptions.read` / `.write`) :
   (preuve forte N2, journalisée `subscriber.reactivate` avec avant/après) ;
 - panneau « Abonnés en pause (inactivité) » sur `/admin/subscriptions`.
 
+### Santé des e-mails dans la console admin
+
+- `GET /v1/admin/email-health` (`admin.deliveries.read`) : sur 30 jours, envois
+  enregistrés (`NotificationDelivery`, `NewsletterDelivery`,
+  `ArticleReleaseDelivery`, `StaffCampaignDelivery`,
+  `SubscriberImportReconfirmRequest`, `legal_notice_delivery`,
+  `legal_review_reminder`), événements `EmailDeliverabilityEvent` (`delivered`,
+  `hard_bounce`, `soft_bounce`, `complaint`), abonnés en pause (`Subscriber`)
+  et adresses/lignes en liste de suppression (`EmailSuppression`). Aucun appel
+  externe, aucune nouvelle table, aucune migration.
+- Taux calculés sur les événements de délivrabilité de la fenêtre : rebond
+  (dur + mou) et plainte. Seuils : rebond > 2 % vigilance, > 5 % critique ;
+  plainte > 0,1 % vigilance, > 0,3 % critique.
+- `GET /v1/admin/email-health/suppressions?limit=&offset=&q=` liste la liste
+  de suppression (scope global ou publication, filtre email).
+- `DELETE /v1/admin/email-health/suppressions/{email}`
+  (`admin.subscriptions.write`, preuve forte N2) exige un motif
+  (`{ "reason": "..." }`, au moins 3 caractères), retire toutes les lignes de
+  l’adresse et journalise `email.suppression.remove` (avant/après) dans
+  `AdminAuditLog`.
+- UI `/admin/email-health` : tuiles (envois, rebonds durs/mous, plaintes,
+  abonnés en pause, adresses supprimées), taux et seuils, alerte, liste
+  filtrable et retrait motivé ligne par ligne (lecture seule sans
+  `admin.subscriptions.write`). Une lecture impossible est affichée comme telle,
+  jamais remplacée par des zéros.
+- Le rapport SLO (`GET /v1/admin/slo`) comporte une 5e surface
+  `email_deliverability` ; le tableau de bord affiche les alertes
+  `alert-email-bounce-rate` / `-critical` et `alert-email-complaints` /
+  `-critical` avec un lien vers `/admin/email-health`.
+
 ---
 
 ## 2. Configuration (variables d'environnement)
 
-| Variable | Valeur recommandée | Rôle |
-| --- | --- | --- |
-| `EMAIL_PROVIDER` | `resend` (ou `smtp` pour Stalwart) | Transport actif. |
-| `RESEND_API_KEY` | clé API Resend (envoi) | Authentifie l'API Resend. |
-| `EMAIL_FROM` | `noreply@qoe.fi` | Expéditeur des messages transactionnels. |
-| `EMAIL_BULK_FROM` | `news@send.qoe.fi` | Expéditeur des newsletters / releases / imports / campagnes (repli `EMAIL_FROM`). |
-| `EMAIL_REPLY_TO` | `support@qoe.fi` | Adresse de réponse par défaut (défaut du code). |
-| `EMAIL_BOUNCE_FROM` | `bounce@send.qoe.fi` (optionnel, SMTP) | Enveloppe `Return-Path` / `MAIL FROM`. |
-| `RESEND_WEBHOOK_SECRET` | `whsec_...` (dashboard Resend) | Vérifie la signature Svix du webhook. |
-| `NEWSLETTER_UNSUB_SECRET` | secret aléatoire ≥ 32 caractères | Signe les liens de désinscription et de confirmation (exigé au démarrage si `EMAIL_PROVIDER` est défini). |
-| `NEWSLETTER_RATE_PER_MINUTE` | `30` (défaut) ; `10` pendant le préchauffage | Débit des envois de masse. |
-| `QOE_INTERNAL_SECRET` | secret aléatoire | Protège `/internal/events/mail-events` (Stalwart). |
-| `NOTIFICATION_DELIVERY_ENABLED` | `true` | Active le drain de la boîte d'envoi des notifications. |
+| Variable                        | Valeur recommandée                           | Rôle                                                                                                      |
+| ------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `EMAIL_PROVIDER`                | `resend` (ou `smtp` pour Stalwart)           | Transport actif.                                                                                          |
+| `RESEND_API_KEY`                | clé API Resend (envoi)                       | Authentifie l'API Resend.                                                                                 |
+| `EMAIL_FROM`                    | `noreply@qoe.fi`                             | Expéditeur des messages transactionnels.                                                                  |
+| `EMAIL_BULK_FROM`               | `news@send.qoe.fi`                           | Expéditeur des newsletters / releases / imports / campagnes (repli `EMAIL_FROM`).                         |
+| `EMAIL_REPLY_TO`                | `support@qoe.fi`                             | Adresse de réponse par défaut (défaut du code).                                                           |
+| `EMAIL_BOUNCE_FROM`             | `bounce@send.qoe.fi` (optionnel, SMTP)       | Enveloppe `Return-Path` / `MAIL FROM`.                                                                    |
+| `RESEND_WEBHOOK_SECRET`         | `whsec_...` (dashboard Resend)               | Vérifie la signature Svix du webhook.                                                                     |
+| `NEWSLETTER_UNSUB_SECRET`       | secret aléatoire ≥ 32 caractères             | Signe les liens de désinscription et de confirmation (exigé au démarrage si `EMAIL_PROVIDER` est défini). |
+| `NEWSLETTER_RATE_PER_MINUTE`    | `30` (défaut) ; `10` pendant le préchauffage | Débit des envois de masse.                                                                                |
+| `QOE_INTERNAL_SECRET`           | secret aléatoire                             | Protège `/internal/events/mail-events` (Stalwart).                                                        |
+| `NOTIFICATION_DELIVERY_ENABLED` | `true`                                       | Active le drain de la boîte d'envoi des notifications.                                                    |
 
 `EMAIL_REPLY_TO` doit être une boîte réelle : les réponses des lecteurs y
 arrivent. Créer `support@qoe.fi` (ou une redirection vers la boîte support).
@@ -205,11 +235,11 @@ réputation :
 
 À créer chez le registrar / hébergeur DNS de `qoe.fi` :
 
-| Type | Nom | Valeur |
-| --- | --- | --- |
-| TXT | `resend._domainkey.qoe.fi` | `p=<clé publique DKIM affichée par Resend pour qoe.fi>` |
-| MX | `send.qoe.fi` | priorité `10` → `feedback-smtp.<région>.amazonses.com` (ex. `us-east-1` ou `eu-west-1`, valeur exacte du dashboard) |
-| TXT | `send.qoe.fi` | `v=spf1 include:amazonses.com ~all` |
+| Type | Nom                        | Valeur                                                                                                              |
+| ---- | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| TXT  | `resend._domainkey.qoe.fi` | `p=<clé publique DKIM affichée par Resend pour qoe.fi>`                                                             |
+| MX   | `send.qoe.fi`              | priorité `10` → `feedback-smtp.<région>.amazonses.com` (ex. `us-east-1` ou `eu-west-1`, valeur exacte du dashboard) |
+| TXT  | `send.qoe.fi`              | `v=spf1 include:amazonses.com ~all`                                                                                 |
 
 Si le dashboard Resend affiche deux **CNAME** (`send` et `rsend`) à la place des
 enregistrements MX/TXT du Return-Path (domaines ajoutés récemment), créer ces
@@ -229,11 +259,11 @@ même nom.
 Ajouter **`send.qoe.fi` comme domaine séparé** dans Resend (pas seulement comme
 Return-Path de `qoe.fi`), puis créer les enregistrements affichés :
 
-| Type | Nom | Valeur |
-| --- | --- | --- |
-| TXT | `resend._domainkey.send.qoe.fi` | `p=<clé publique DKIM affichée par Resend pour send.qoe.fi>` |
-| MX | `send.send.qoe.fi` | priorité `10` → `feedback-smtp.<région>.amazonses.com` (valeur exacte du dashboard) |
-| TXT | `send.send.qoe.fi` | `v=spf1 include:amazonses.com ~all` |
+| Type | Nom                             | Valeur                                                                              |
+| ---- | ------------------------------- | ----------------------------------------------------------------------------------- |
+| TXT  | `resend._domainkey.send.qoe.fi` | `p=<clé publique DKIM affichée par Resend pour send.qoe.fi>`                        |
+| MX   | `send.send.qoe.fi`              | priorité `10` → `feedback-smtp.<région>.amazonses.com` (valeur exacte du dashboard) |
+| TXT  | `send.send.qoe.fi`              | `v=spf1 include:amazonses.com ~all`                                                 |
 
 (Même remarque : si le dashboard affiche des CNAME `send`/`rsend` sous
 `send.send.qoe.fi`, les créer en DNS only à la place.)
@@ -245,10 +275,10 @@ La réputation de l'envoi de masse est ainsi isolée de celle du transactionnel.
 
 Phase 1 — observation, **à créer tout de suite** :
 
-| Type | Nom | Valeur |
-| --- | --- | --- |
-| TXT | `_dmarc.qoe.fi` | `v=DMARC1; p=none; rua=mailto:dmarc@qoe.fi; adkim=r; aspf=r; fo=1` |
-| TXT | `_dmarc.send.qoe.fi` | `v=DMARC1; p=none; rua=mailto:dmarc@qoe.fi; adkim=r; aspf=r; fo=1` |
+| Type | Nom                  | Valeur                                                             |
+| ---- | -------------------- | ------------------------------------------------------------------ |
+| TXT  | `_dmarc.qoe.fi`      | `v=DMARC1; p=none; rua=mailto:dmarc@qoe.fi; adkim=r; aspf=r; fo=1` |
+| TXT  | `_dmarc.send.qoe.fi` | `v=DMARC1; p=none; rua=mailto:dmarc@qoe.fi; adkim=r; aspf=r; fo=1` |
 
 La boîte (ou l'alias) `dmarc@qoe.fi` doit exister pour recevoir les rapports
 `rua`. Sans `_dmarc.send.qoe.fi`, les messages de `send.qoe.fi` retombent sur la
@@ -324,12 +354,12 @@ Si `EMAIL_PROVIDER=smtp` avec Stalwart local :
 Un nouveau sous-domaine `send.qoe.fi` n'a aucune réputation : il faut monter en
 volume progressivement.
 
-| Période | Volume indicatif d'envois de masse | Réglage |
-| --- | --- | --- |
-| Jours 1–3 | 50–100 / jour au total | `NEWSLETTER_RATE_PER_MINUTE=5` (ou publier peu) |
-| Jours 4–7 | 200–500 / jour | `NEWSLETTER_RATE_PER_MINUTE=10` |
-| Semaine 2 | 1 000–2 000 / jour | `NEWSLETTER_RATE_PER_MINUTE=15–20` |
-| Semaine 3 | doubler progressivement jusqu'au volume réel | `NEWSLETTER_RATE_PER_MINUTE=30` (défaut) |
+| Période   | Volume indicatif d'envois de masse           | Réglage                                         |
+| --------- | -------------------------------------------- | ----------------------------------------------- |
+| Jours 1–3 | 50–100 / jour au total                       | `NEWSLETTER_RATE_PER_MINUTE=5` (ou publier peu) |
+| Jours 4–7 | 200–500 / jour                               | `NEWSLETTER_RATE_PER_MINUTE=10`                 |
+| Semaine 2 | 1 000–2 000 / jour                           | `NEWSLETTER_RATE_PER_MINUTE=15–20`              |
+| Semaine 3 | doubler progressivement jusqu'au volume réel | `NEWSLETTER_RATE_PER_MINUTE=30` (défaut)        |
 
 - Le code applique déjà : cooldown de 2 h par publication entre deux envois de
   masse, lots max 200, temporisation entre chaque message, dédup par
@@ -381,13 +411,28 @@ habituel 300–3600 s.)
 5. Optionnel : Google Postmaster Tools (ajouter `qoe.fi` et `send.qoe.fi`) pour
    suivre réputation, plaintes et taux de rebonds.
 
+### Envoi réel local (sans production)
+
+```bash
+pnpm mail:dev                                   # terminal 1 : puits SMTP 127.0.0.1:1025
+pnpm email:test -- --to=moi@example.com         # terminal 2 : bienvenue + notification
+pnpm email:test -- --to=moi@example.com --kind=welcome
+```
+
+Avec `pnpm mail:dev`, les deux messages sont capturés dans
+`.mail-outbox/*.eml` (lisibles par Mail.app/Thunderbird). L’outil lit
+uniquement l’environnement du shell, sans base, file ni API ; il refuse
+`EMAIL_PROVIDER=resend` ou un `SMTP_HOST` non loopback sauf
+`EMAIL_TEST_ALLOW_REMOTE=1` explicite.
+
 ### Base et code
 
 ```bash
-pnpm test:db:migrate          # applique jusqu'à 00115_newsletter_inactivity.sql
-pnpm email:preview            # aperçus locaux dans .mail-preview/index.html
+pnpm test:db:migrate          # applique les migrations en attente
+pnpm email:preview            # 23 aperçus locaux dans .mail-preview/index.html
 cd apps/api && go test -p 1 ./internal/comms ./internal/modules/events \
-  ./internal/modules/articles ./internal/modules/newsletters ./internal/workers
+  ./internal/modules/articles ./internal/modules/newsletters ./internal/workers \
+  ./internal/modules/admin ./cmd/email-preview ./cmd/email-test-send
 cd apps/api && go test ./cmd/server -run 'TestAPISurface|TestSecurityAudit'
 ```
 
@@ -402,8 +447,13 @@ cd apps/api && go test ./cmd/server -run 'TestAPISurface|TestSecurityAudit'
   abonné·e » permettent de rattraper le cas.
 - **Modèles GoTrue** : `docker/gotrue-templates/` n'est actif que si
   GoTrue/Supabase pointe vers ces fichiers (blocs `[auth.email.template.*]`
-  commentés par défaut dans `supabase/config.toml`) ; les modèles `invite` et
-  `password_changed` ne sont pas fournis.
+  commentés par défaut dans `supabase/config.toml`). Les 12 gabarits sont
+  fournis, y compris `invite` et `password_changed` ; la notification de
+  changement de mot de passe reste un modèle interne GoTrue
+  (`password_changed_notification`) à activer explicitement par
+  `GOTRUE_MAILER_NOTIFICATIONS_PASSWORD_CHANGED_ENABLED=true` et les variables
+  `GOTRUE_MAILER_TEMPLATES_PASSWORD_CHANGED_NOTIFICATION` /
+  `..._SUBJECTS_PASSWORD_CHANGED_NOTIFICATION`.
 - **E-mails Stripe** : les reçus et notifications de paiement restent émis par
   Stripe, hors modèles qoe.fi.
 - **E-mail de test du studio** : utilise le fournisseur configuré et les
@@ -411,3 +461,7 @@ cd apps/api && go test ./cmd/server -run 'TestAPISurface|TestSecurityAudit'
   (message de test initié par le créateur).
 - **DNS réels et VPS** : non touchés. Toute la section 3/4 est à appliquer
   par Mehmoud chez le registrar et dans Resend/Stalwart.
+- **Santé e-mail** : les taux portent sur les événements de délivrabilité
+  reçus des webhooks (Resend/Stalwart) ; sans webhook configuré, les rebonds et
+  plaintes restent à zéro. Les rebonds mous sont comptés comme les rebonds durs
+  dans le taux affiché.

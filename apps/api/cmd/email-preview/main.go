@@ -126,7 +126,9 @@ func buildGoTrueEntries(tplDir, outDir string) ([]previewEntry, error) {
 	}{
 		{"confirmation", "gotrue-confirmation", "GoTrue — confirmation d'inscription"},
 		{"email_change", "gotrue-email-change", "GoTrue — changement d'e-mail"},
+		{"invite", "gotrue-invite", "GoTrue — invitation"},
 		{"magic_link", "gotrue-magic-link", "GoTrue — lien de connexion"},
+		{"password_changed", "gotrue-password-changed", "GoTrue — mot de passe modifié"},
 		{"reauthentication", "gotrue-reauthentication", "GoTrue — réauthentification"},
 		{"recovery", "gotrue-recovery", "GoTrue — réinitialisation du mot de passe"},
 	}

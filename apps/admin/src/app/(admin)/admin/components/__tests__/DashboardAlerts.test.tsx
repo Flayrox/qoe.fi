@@ -50,7 +50,11 @@ const report: PlatformSLOReport = {
       details: {},
     },
   ],
-  alerts: [alert('warn-outbox', 'warning', 'outbox'), alert('crit-pg', 'critical', 'api_latency')],
+  alerts: [
+    alert('warn-outbox', 'warning', 'outbox'),
+    alert('crit-pg', 'critical', 'api_latency'),
+    alert('warn-email', 'warning', 'email_deliverability'),
+  ],
 };
 
 describe('DashboardAlerts', () => {
@@ -69,9 +73,16 @@ describe('DashboardAlerts', () => {
     const alertIds = screen
       .getAllByTestId(/^dashboard-alert-(?!link-)/)
       .map((node) => node.getAttribute('data-testid'));
-    expect(alertIds).toEqual(['dashboard-alert-crit-pg', 'dashboard-alert-warn-outbox']);
+    expect(alertIds).toEqual([
+      'dashboard-alert-crit-pg',
+      'dashboard-alert-warn-outbox',
+      'dashboard-alert-warn-email',
+    ]);
     expect(screen.getByTestId('dashboard-alert-link-crit-pg').getAttribute('href')).toBe(
       '/admin/health'
+    );
+    expect(screen.getByTestId('dashboard-alert-link-warn-email').getAttribute('href')).toBe(
+      '/admin/email-health'
     );
     expect(screen.getByTestId('dashboard-alert-link-warn-outbox').getAttribute('href')).toBe(
       '/admin/notifications'
@@ -94,8 +105,9 @@ describe('DashboardAlerts', () => {
 
   it('trie les sévérités et mappe les surfaces vers leur écran', () => {
     const sorted = sortDashboardAlerts(report.alerts);
-    expect(sorted.map((item) => item.id)).toEqual(['crit-pg', 'warn-outbox']);
+    expect(sorted.map((item) => item.id)).toEqual(['crit-pg', 'warn-outbox', 'warn-email']);
     expect(dashboardAlertHref('outbox')).toBe('/admin/notifications');
+    expect(dashboardAlertHref('email_deliverability')).toBe('/admin/email-health');
     expect(dashboardAlertHref('migration')).toBe('/admin/health');
     expect(dashboardAlertHref('error_rate')).toBe('/admin/health');
   });

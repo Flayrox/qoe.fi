@@ -33,6 +33,7 @@ const EXPECTED_LABELS = [
   'Campagnes staff',
   'Widgets & tendances',
   'Notifications & livraisons',
+  'Santé des e-mails',
   'Stockage médias',
   'Rétention & Purge',
   'Demandes d’API',
@@ -66,7 +67,7 @@ describe('AdminSidebar', () => {
     );
 
     const links = navLinks();
-    expect(links).toHaveLength(33);
+    expect(links).toHaveLength(34);
     const labels = links.map((link) => link.textContent?.trim().replace(/\d+$/, ''));
     const hrefs = links.map((link) => link.getAttribute('href'));
     // Toutes les entrées figées sont rendues (retrait/renommage ⇒ échec), et

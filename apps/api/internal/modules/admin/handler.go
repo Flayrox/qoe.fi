@@ -89,6 +89,11 @@ var stepUpRoutes = map[string]authz.Level{
 	// Réactiver un abonné newsletter en pause touche à la liste d'envoi :
 	// même preuve renforcée que les autres actes d'abonnement.
 	"POST /v1/admin/subscribers/{id}/reactivate": authz.Level2,
+			// Retirer une adresse de la liste de suppression autorise de nouveaux
+		// envois vers cette adresse, comme réactiver un abonné en pause :
+		// capacité abonnements + preuve forte N2.
+
+	"DELETE /v1/admin/email-health/suppressions/{email}": authz.Level2,
 	// Rembourser engage de l'argent et défait un paiement : preuve forte N2.
 	"POST /v1/admin/payments/{id}/refund":              authz.Level2,
 	"POST /v1/admin/payments/disputes/{id}/resolve":    authz.Level2,
@@ -246,6 +251,11 @@ func (h *Handler) routeTable() []adminRoute {
 		{http.MethodPost, "/v1/admin/outbox/retry-all", adminauthz.DeliveriesRetry, h.retryAllFailed},
 		{http.MethodPost, "/v1/admin/outbox/unlock-stuck", adminauthz.DeliveriesRetry, h.unlockStuck},
 		{http.MethodPost, "/v1/admin/outbox/batch-retry", adminauthz.DeliveriesRetry, h.batchRetry},
+		// Santé e-mail et liste de suppression (lecture DeliveriesRead, retrait
+		// d'une adresse SubscriptionsWrite + N2, audité).
+		{http.MethodGet, "/v1/admin/email-health", adminauthz.DeliveriesRead, h.emailHealth},
+		{http.MethodGet, "/v1/admin/email-health/suppressions", adminauthz.DeliveriesRead, h.emailSuppressions},
+		{http.MethodDelete, "/v1/admin/email-health/suppressions/{email}", adminauthz.SubscriptionsWrite, h.removeEmailSuppression},
 
 		// ── Communication & Annonce globale ──────────────────────────────
 		{http.MethodGet, "/v1/admin/announcement", adminauthz.CampaignsRead, h.getAnnouncement},

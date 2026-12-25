@@ -139,6 +139,10 @@ export const ADMIN_ROUTE_COVERAGE: Record<string, AdminRouteCoverage> = {
   'POST /v1/admin/outbox/retry-all': via('/admin/notifications'),
   'POST /v1/admin/outbox/unlock-stuck': via('/admin/notifications'),
   'POST /v1/admin/outbox/batch-retry': via('/admin/notifications'),
+  // Santé e-mail et liste de suppression (retrait motivé, N2, audité).
+  'GET /v1/admin/email-health': via('/admin/email-health'),
+  'GET /v1/admin/email-health/suppressions': via('/admin/email-health'),
+  'DELETE /v1/admin/email-health/suppressions/{email}': via('/admin/email-health'),
   'GET /v1/admin/campaigns': via('/admin/campaigns'),
   'POST /v1/admin/campaigns': via('/admin/campaigns'),
   'GET /v1/admin/campaigns/{id}': via('/admin/campaigns'),

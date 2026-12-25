@@ -1,0 +1,16 @@
+Acceptez votre invitation sur qoe.fi
+
+Bonjour,
+
+Une invitation a été créée pour cette adresse afin de rejoindre qoe.fi.
+Cliquez sur ce lien pour accepter l'invitation et créer votre compte :
+{{ .ConfirmationURL }}
+
+Ce lien est à usage unique.
+Si vous ne vous attendiez pas à cette invitation, ignorez cet email : aucun compte ne sera créé.
+
+Vous recevez cet email car une invitation qoe.fi a été envoyée à cette adresse.
+Besoin d'aide ? https://qoe.fi/support
+
+L'équipe qoe.fi
+https://qoe.fi

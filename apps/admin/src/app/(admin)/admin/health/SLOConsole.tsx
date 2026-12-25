@@ -3,8 +3,9 @@
 // =====================================================================
 // 🎯 SLOConsole — Tableau de bord des SLO & alertes par surface (Lot D4)
 // =====================================================================
-// Surveillance continue de la latence, du taux d'erreur, de l'outbox et
-// du schéma. Visualisation du budget d'erreur restant et des alertes actives.
+// Surveillance continue de la latence, du taux d'erreur, de l'outbox, de la
+// santé e-mail et du schéma. Visualisation du budget d'erreur restant et des
+// alertes actives.
 // =====================================================================
 
 import {
@@ -27,6 +28,7 @@ const surfaceIcons: Record<string, typeof Activity> = {
   api_latency: Database,
   error_rate: Activity,
   outbox: Mail,
+  email_deliverability: ShieldAlert,
   migration: Sparkles,
 };
 
@@ -76,7 +78,7 @@ export function SLOConsole({ report }: SLOConsoleProps) {
             {statusBadge(globalStatus)}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Mesure en continu des 4 surfaces vitales de la plateforme avec budgets d&apos;erreur
+            Mesure en continu des 5 surfaces vitales de la plateforme avec budgets d&apos;erreur
             associés.
           </p>
         </div>
@@ -132,8 +134,8 @@ export function SLOConsole({ report }: SLOConsoleProps) {
         </div>
       )}
 
-      {/* ── Les 4 surfaces opérationnelles ── */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* ── Les 5 surfaces opérationnelles ── */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {surfaces.map((surf: SLOSurface) => {
           const Icon = surfaceIcons[surf.id] ?? Activity;
           const budgetPct = Math.max(0, Math.min(100, surf.errorBudgetRemaining));

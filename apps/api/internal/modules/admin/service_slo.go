@@ -3,11 +3,12 @@ package admin
 // =====================================================================
 // 🎯 service_slo.go — SLO & Alertes par surface opérationnelle (Lot D4)
 // =====================================================================
-// Mesure continue et objective des 4 surfaces vitales de la plateforme :
+// Mesure continue et objective des 5 surfaces vitales de la plateforme :
 //   1. Latence API & Base de données (Postgres round-trip & p95)
 //   2. Disponibilité & Taux d'erreur (budget d'erreur 99.9%, décisions 5xx/4xx)
 //   3. Boîte d'envoi (Outbox NotificationDelivery : retard, profondeur, échecs)
-//   4. Schéma & Migrations (table goose_db_version vs version binaire attendue)
+//   4. Santé des e-mails (taux de rebond et de plainte sur 30 jours)
+//   5. Schéma & Migrations (table goose_db_version vs version binaire attendue)
 //
 // Génère des alertes qualifiées (Nominal / Warning / Critical) avec
 // diagnostic précis et recommandations d'action pour le cockpit.
@@ -25,7 +26,7 @@ import (
 // sql/migrations : ajouter une migration sans la mettre à jour fait échouer
 // la CI, donc le SLO ne peut pas dériver en silence.
 const (
-	ExpectedMigrationVersion int64 = 117
+	ExpectedMigrationVersion int64 = 118
 )
 
 type SLOStatus string
@@ -78,7 +79,7 @@ func round2(val float64) float64 {
 func (s *Service) GetPlatformSLOReport(ctx context.Context) *PlatformSLOReport {
 	now := time.Now().UTC()
 	alerts := make([]PlatformAlert, 0)
-	surfaces := make([]SLOSurface, 0, 4)
+	surfaces := make([]SLOSurface, 0, 5)
 
 	// ── 1. Latence API & Postgres ──────────────────────────────────────────────
 	var (
@@ -343,7 +344,118 @@ func (s *Service) GetPlatformSLOReport(ctx context.Context) *PlatformSLOReport {
 		},
 	})
 
-	// ── 4. Schéma & Migrations ────────────────────────────────────────────────
+	// ── 4. Santé des e-mails (rebonds et plaintes sur 30 jours) ───────────────
+	emailHealth, emailErr := s.GetEmailHealth(ctx)
+	emailStatus := SLONominal
+	emailBudget := 100.0
+	emailValue := "non mesurée"
+	if emailErr != nil {
+		emailStatus = SLOCritical
+		emailBudget = 0.0
+		emailValue = "indisponible"
+		alerts = append(alerts, PlatformAlert{
+			ID:             "alert-email-health-unreadable",
+			Severity:       AlertCritical,
+			Surface:        "email_deliverability",
+			Title:          "Mesure de la santé des e-mails inaccessible",
+			Message:        fmt.Sprintf("Les tables de délivrabilité n'ont pas pu être lues : %s", emailErr),
+			Recommendation: "Vérifier la migration 00113 (EmailDeliverabilityEvent, EmailSuppression) et la connectivité de la base.",
+			TriggeredAt:    now.Format(time.RFC3339),
+		})
+	} else {
+		emailValue = fmt.Sprintf("Rebonds %s %% · plaintes %s %%",
+			FormatEmailHealthRate(emailHealth.BounceRate), FormatEmailHealthRate(emailHealth.ComplaintRate))
+		worst := "none"
+		switch {
+		case emailHealth.BounceAlert == "critical" || emailHealth.ComplaintAlert == "critical":
+			worst = "critical"
+		case emailHealth.BounceAlert == "warning" || emailHealth.ComplaintAlert == "warning":
+			worst = "warning"
+		}
+		switch worst {
+		case "critical":
+			emailStatus = SLOCritical
+			emailBudget = 0.0
+		case "warning":
+			emailStatus = SLOWarning
+			emailBudget = 50.0
+		}
+
+		if emailHealth.BounceAlert == "critical" {
+			alerts = append(alerts, PlatformAlert{
+				ID:       "alert-email-bounce-critical",
+				Severity: AlertCritical,
+				Surface:  "email_deliverability",
+				Title:    "Taux de rebond e-mail critique",
+				Message: fmt.Sprintf("Taux de rebond à %s %% sur %d jours (seuil critique > %s %%).",
+					FormatEmailHealthRate(emailHealth.BounceRate), emailHealth.WindowDays,
+					FormatEmailHealthRate(EmailBounceCriticalThreshold)),
+				Recommendation: "Ouvrir Santé des e-mails, vérifier la liste de suppression et ralentir les envois de masse.",
+				TriggeredAt:    now.Format(time.RFC3339),
+			})
+		} else if emailHealth.BounceAlert == "warning" {
+			alerts = append(alerts, PlatformAlert{
+				ID:       "alert-email-bounce-rate",
+				Severity: AlertWarning,
+				Surface:  "email_deliverability",
+				Title:    "Taux de rebond e-mail élevé",
+				Message: fmt.Sprintf("Taux de rebond à %s %% sur %d jours (seuil recommandé < %s %%).",
+					FormatEmailHealthRate(emailHealth.BounceRate), emailHealth.WindowDays,
+					FormatEmailHealthRate(EmailBounceWarningThreshold)),
+				Recommendation: "Ouvrir Santé des e-mails, vérifier la liste de suppression et ralentir les envois de masse.",
+				TriggeredAt:    now.Format(time.RFC3339),
+			})
+		}
+		if emailHealth.ComplaintAlert == "critical" {
+			alerts = append(alerts, PlatformAlert{
+				ID:       "alert-email-complaints-critical",
+				Severity: AlertCritical,
+				Surface:  "email_deliverability",
+				Title:    "Taux de plainte e-mail critique",
+				Message: fmt.Sprintf("Taux de plainte à %s %% sur %d jours (seuil critique > %s %%).",
+					FormatEmailHealthRate(emailHealth.ComplaintRate), emailHealth.WindowDays,
+					FormatEmailHealthRate(EmailComplaintCriticalThreshold)),
+				Recommendation: "Ouvrir Santé des e-mails, vérifier les plaintes et suspendre les campagnes concernées.",
+				TriggeredAt:    now.Format(time.RFC3339),
+			})
+		} else if emailHealth.ComplaintAlert == "warning" {
+			alerts = append(alerts, PlatformAlert{
+				ID:       "alert-email-complaints",
+				Severity: AlertWarning,
+				Surface:  "email_deliverability",
+				Title:    "Taux de plainte e-mail élevé",
+				Message: fmt.Sprintf("Taux de plainte à %s %% sur %d jours (seuil recommandé < %s %%).",
+					FormatEmailHealthRate(emailHealth.ComplaintRate), emailHealth.WindowDays,
+					FormatEmailHealthRate(EmailComplaintWarningThreshold)),
+				Recommendation: "Ouvrir Santé des e-mails, vérifier les plaintes et suspendre les campagnes concernées.",
+				TriggeredAt:    now.Format(time.RFC3339),
+			})
+		}
+	}
+
+	emailDetails := map[string]any{"windowDays": EmailHealthWindowDays}
+	if emailHealth != nil {
+		emailDetails["sent"] = emailHealth.Sent
+		emailDetails["delivered"] = emailHealth.Delivered
+		emailDetails["hardBounces"] = emailHealth.HardBounces
+		emailDetails["softBounces"] = emailHealth.SoftBounces
+		emailDetails["complaints"] = emailHealth.Complaints
+		emailDetails["bounceRate"] = emailHealth.BounceRate
+		emailDetails["complaintRate"] = emailHealth.ComplaintRate
+		emailDetails["bounceAlert"] = emailHealth.BounceAlert
+		emailDetails["complaintAlert"] = emailHealth.ComplaintAlert
+	}
+	surfaces = append(surfaces, SLOSurface{
+		ID:                   "email_deliverability",
+		Name:                 "Santé des e-mails",
+		Target:               "Rebonds < 2 %, plaintes < 0,1 % (30 j)",
+		CurrentValue:         emailValue,
+		Status:               emailStatus,
+		ErrorBudgetRemaining: emailBudget,
+		Details:              emailDetails,
+	})
+
+	// ── 5. Schéma & Migrations ────────────────────────────────────────────────
 	var appliedMigration int64
 	var migErr string
 

@@ -65,20 +65,33 @@ Règles :
 
 ## 3. Gabarits d'e-mail Supabase (R299)
 
-`docker/gotrue-templates/` contient 10 gabarits (`confirmation`, `invite`,
-`magic_link`, `recovery`, `email_change`… en `.html` + `.txt`). Aucun fichier
-versionné ne les monte : ils sont consommés par le **stack Supabase**, qui vit
-hors de ce dépôt. Côté GoTrue, le montage attendu est :
+`docker/gotrue-templates/` contient 14 gabarits, soit 7 paires `.html` +
+`.txt` : `confirmation`, `invite`, `magic_link`, `recovery`, `email_change`,
+`reauthentication` et `password_changed` (7 modèles GoTrue ; les 5 paires
+d’origine formaient les 10 fichiers, auxquels s’ajoutent `invite` et
+`password_changed`). Aucun fichier versionné ne les
+monte : ils sont consommés par le **stack Supabase**, qui vit hors de ce dépôt.
+Côté GoTrue, le montage attendu est :
 
 ```yaml
 GOTRUE_MAILER_TEMPLATES: /gotrue-templates
 # volumes: ["./docker/gotrue-templates:/gotrue-templates:ro"]
 ```
 
+Pour la notification de changement de mot de passe, GoTrue utilise le modèle
+interne `password_changed_notification` : l’activer avec
+`GOTRUE_MAILER_NOTIFICATIONS_PASSWORD_CHANGED_ENABLED=true`,
+`GOTRUE_MAILER_TEMPLATES_PASSWORD_CHANGED_NOTIFICATION=/gotrue-templates/password_changed.html`
+et `GOTRUE_MAILER_SUBJECTS_PASSWORD_CHANGED_NOTIFICATION` (sinon elle n’est
+jamais envoyée). Le modèle `invite` s’active via `[auth.email.template.invite]`
+et son `content_path`.
+
 Changer un gabarit = redémarrer le conteneur GoTrue du stack Supabase
 (`docker compose restart auth` dans ce stack). Les tests d'envoi passent par le
-puits SMTP local (`pnpm mail:dev`, `.mail-outbox/*.eml`) : rien ne part vers un
-vrai destinataire depuis un poste.
+puits SMTP local : `pnpm mail:dev` (capture dans `.mail-outbox/*.eml`) puis
+`pnpm email:test -- --to=moi@example.com` (bienvenue + notification réels).
+Par défaut, rien ne part vers Internet ; un fournisseur distant exige
+`EMAIL_TEST_ALLOW_REMOTE=1` explicite.
 
 ---
 

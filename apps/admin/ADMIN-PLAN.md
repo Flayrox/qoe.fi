@@ -302,8 +302,38 @@ _(vide pour l'instant)_
   tableau de bord (`admin.dashboard.read`). `DashboardAlerts` réutilise les
   alertes Go sans recopier les seuils : critique d'abord, message, action
   recommandée, lien vers l'écran détaillé (`/admin/notifications` pour
-  l'outbox, `/admin/health` sinon).
+  l'outbox, `/admin/email-health` pour la santé e-mail, `/admin/health` sinon).
 - Rapport absent → « Surveillance des alertes indisponible » (jamais un faux
-  « aucune alerte »). Rapport sain → ligne verte avec l'état des 4 surfaces.
+  « aucune alerte »). Rapport sain → ligne verte avec l'état des 5 surfaces.
 - Preuves : `DashboardAlerts.test.tsx` (4 tests), suite admin 205/205,
   typecheck, ESLint, `ui:audit`, `next build` verts.
+
+## 12. Santé des e-mails (2026-12-25)
+
+- `GET /v1/admin/email-health` (`admin.deliveries.read`) et
+  `GET /v1/admin/email-health/suppressions` : envois enregistrés sur 30 jours,
+  rebonds durs/mous, plaintes, abonnés en pause, adresses et lignes en liste de
+  suppression. Les chiffres viennent des tables existantes (journaux de
+  livraison, `EmailDeliverabilityEvent`, `Subscriber`, `EmailSuppression`) :
+  aucune source externe, aucune migration.
+- Taux sur les événements de délivrabilité ; seuils : rebond > 2 % vigilance,
+  > 5 % critique ; plainte > 0,1 % vigilance, > 0,3 % critique. La surface SLO
+  > `email_deliverability` (5e surface de `GET /v1/admin/slo`) produit les
+  > alertes `alert-email-bounce-*` et `alert-email-complaints-*`, visibles dans
+  > `DashboardAlerts` avec un lien vers `/admin/email-health`.
+- `DELETE /v1/admin/email-health/suppressions/{email}`
+  (`admin.subscriptions.write`, preuve forte N2, comme la réactivation d’un
+  abonné en pause) : motif obligatoire (≥ 3
+  caractères), retrait de toutes les lignes de l’adresse (global + publications),
+  audit `email.suppression.remove` avec l’avant/après.
+- UI `/admin/email-health` (surface manifeste `admin.email-health`, label
+  « Santé des e-mails », entrée de nav après « Notifications & livraisons ») :
+  tuiles, taux et seuils, alerte, liste filtrable, retrait motivé ligne par
+  ligne avec `useStaffAction` (step-up N2), lecture seule sans
+  `admin.subscriptions.write`, message explicite si une lecture échoue (jamais de
+  zéros inventés).
+- Preuves : tests Go `email_health_test.go`, `service_slo_test.go`,
+  `routes_test.go`, manifeste de couverture ; tests Vitest
+  `email-health-console.test.tsx`, `DashboardAlerts.test.tsx`,
+  `AdminSidebar.test.tsx` (34 entrées) ; typecheck, ESLint, `ui:audit`,
+  `next build`.

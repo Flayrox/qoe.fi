@@ -11,7 +11,7 @@
 //     bien ») ;
 //   - alertes actives → liste triée critique d'abord, chacune avec le lien
 //     vers l'écran détaillé ;
-//   - aucune alerte   → ligne verte compacte + état des 4 surfaces.
+//   - aucune alerte   → ligne verte compacte + état des 5 surfaces.
 // =====================================================================
 
 import Link from 'next/link';
@@ -24,6 +24,8 @@ export function dashboardAlertHref(surface: string): string {
   switch (surface) {
     case 'outbox':
       return '/admin/notifications';
+    case 'email_deliverability':
+      return '/admin/email-health';
     default:
       return '/admin/health';
   }
