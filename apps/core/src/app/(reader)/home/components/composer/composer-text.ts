@@ -1,6 +1,7 @@
+import { PENSEE_CHAR_LIMIT } from '@qoe/config';
 import type { ComposerImage, MentionSuggestion, ThreadNode } from './types';
 
-export const CHAR_LIMIT = 500;
+export const CHAR_LIMIT = PENSEE_CHAR_LIMIT;
 
 export const EMOJI_MAP: Record<string, string> = {
   fire: '🔥',

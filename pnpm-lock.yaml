@@ -382,6 +382,9 @@ importers:
       '@qoe/flags':
         specifier: workspace:*
         version: link:../../packages/flags
+      '@qoe/formatters':
+        specifier: workspace:*
+        version: link:../../packages/formatters
       '@qoe/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n

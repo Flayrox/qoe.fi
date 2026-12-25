@@ -11,6 +11,7 @@ import { markdownHeadings, markdownToHtml } from '@qoe/utils';
 import { getLanguage } from '@qoe/i18n/server';
 import { JsonLd, CookiePreferencesButton } from '@qoe/ui';
 import { resolveLegalDbSlug, toPublicLegalSlug } from '@qoe/config/legal';
+import { formatDate as formatLocalizedDate } from '@qoe/formatters';
 import {
   fetchLegalDocument,
   fetchLegalDocuments,
@@ -32,7 +33,11 @@ function formatDate(value: string | undefined, isFr: boolean): string {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(isFr ? 'fr-FR' : 'en-GB', { dateStyle: 'long' }).format(date);
+  return formatLocalizedDate(
+    date,
+    { dateStyle: 'long' },
+    isFr ? 'fr-FR' : 'en-GB'
+  );
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

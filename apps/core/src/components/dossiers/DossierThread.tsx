@@ -5,6 +5,7 @@ import { t } from '@lingui/core/macro';
 import { Send } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
+import { formatDateTime } from '@qoe/formatters';
 
 // Fil de discussion d'un dossier (lot 2b) : partagé par les recours
 // (/recours) et le support (/support) — même rendu, mêmes règles : mes
@@ -53,7 +54,7 @@ export function DossierThread({
           <p className="whitespace-pre-wrap">{m.body}</p>
           <p className="type-size-micro text-muted-foreground mt-1">
             {m.authorId === viewerId ? t`Vous` : t`Staff`} ·{' '}
-            {new Date(m.createdAt).toLocaleString()}
+            {formatDateTime(m.createdAt)}
           </p>
         </div>
       ))}

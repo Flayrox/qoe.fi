@@ -6,6 +6,8 @@ import { t } from '@lingui/core/macro';
 import { useI18n } from '@qoe/i18n';
 import Link from 'next/link';
 import { routes } from '@qoe/config/routes';
+import { getAccountRole } from '@qoe/config';
+import { i18n as coreI18n } from '@lingui/core';
 import { useTheme } from 'next-themes';
 import { Badge } from '@qoe/ui/badge';
 import { Button } from '@qoe/ui/button';
@@ -43,6 +45,7 @@ import {
   Mail,
   Pencil,
 } from 'lucide-react';
+import { formatDate as formatDateShared } from '@qoe/formatters';
 import { NotificationSettingsForm } from '@/components/notifications/NotificationSettingsForm';
 import {
   useReadingPreferences,
@@ -91,11 +94,8 @@ const sections: Array<{ id: SettingsSection; label: () => string; icon: typeof U
 ];
 
 const roleLabel = (role: string): string => {
-  if (role === 'user') return t`Lecteur`;
-  if (role === 'creator') return t`Créateur`;
-  if (role === 'admin') return t`Administrateur`;
-  if (role === 'superadmin') return t`Super administrateur`;
-  return role;
+  const def = getAccountRole(role);
+  return def ? coreI18n._(def.label) : role;
 };
 
 export default function AccountSettingsPage({
@@ -430,7 +430,7 @@ export default function AccountSettingsPage({
 
   const settings = data.settings;
   const formatDate = (iso: string) =>
-    new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+    formatDateShared(iso, { day: 'numeric', month: 'long', year: 'numeric' }, locale);
 
   return (
     <main className="mx-auto flex w-full max-w-7xl gap-8 px-4 py-6 pb-32 sm:px-6">

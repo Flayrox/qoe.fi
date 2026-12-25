@@ -41,6 +41,7 @@ import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticBu
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useReduceMotion } from '@/hooks/use-user-settings';
+import { useServerContentLimits } from '@/hooks/use-server-content-limits';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
@@ -97,6 +98,8 @@ export function GlassComposer({
   expandedHeight = 120,
 }: GlassComposerProps) {
   const theme = useTheme();
+  const serverLimits = useServerContentLimits();
+  const charLimit = serverLimits.penseeCharLimit;
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const reduceMotion = useReduceMotion();
@@ -179,7 +182,7 @@ export function GlassComposer({
 
   const handleSubmit = async () => {
     const trimmed = text.trim();
-    if (!trimmed || isSubmitting) return;
+    if (!trimmed || trimmed.length > charLimit || isSubmitting) return;
 
     setIsSubmitting(true);
     playHaptic('Light');
@@ -267,7 +270,8 @@ export function GlassComposer({
     };
   });
 
-  const canSubmit = text.trim().length > 0 && !isSubmitting;
+  const canSubmit =
+    text.trim().length > 0 && text.trim().length <= charLimit && !isSubmitting;
   const glassTint = isDark ? 'rgba(20, 20, 26, 0.45)' : 'rgba(255, 255, 255, 0.45)';
   const inputMaxHeight = quotedChip ? 44 : 60;
 
@@ -344,6 +348,7 @@ export function GlassComposer({
                     }
                     onFocus={handleFocus}
                     onBlur={handleBlur}
+                    maxLength={charLimit}
                     multiline
                     style={[styles.textInput, { color: theme.text, maxHeight: inputMaxHeight }]}
                   />
@@ -436,6 +441,7 @@ export function GlassComposer({
                   }
                   onFocus={handleFocus}
                   onBlur={handleBlur}
+                  maxLength={charLimit}
                   multiline
                   style={[styles.textInput, { color: theme.text, maxHeight: inputMaxHeight }]}
                 />

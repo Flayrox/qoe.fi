@@ -47,7 +47,7 @@ import type { RowActionItem } from '@/components/shell/RowMenu';
 import { attemptWithStepUp, notifyActionFailure, readMessage } from '@/lib/authz-feedback';
 import type { ModerationReportItem } from '@/lib/admin-data';
 import { copyWithToast } from '@/lib/clipboard';
-import { formatDate } from '@qoe/formatters';
+import { formatDate, formatDateTime } from '@qoe/formatters';
 
 interface ModerationQueueProps {
   initialItems: ModerationReportItem[];
@@ -264,7 +264,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
             title={
               state === 'breached'
                 ? 'Échéance dépassée'
-                : `Échéance : ${new Date(due).toLocaleString('fr-FR')}`
+                : `Échéance : ${formatDateTime(due, undefined, 'fr-FR')}`
             }
             className={`tabular-nums type-size-xs ${cls}`}
           >
@@ -499,7 +499,7 @@ export function ModerationQueue({ initialItems }: ModerationQueueProps) {
                 </dd>
                 <dt className="text-muted-foreground">Date</dt>
                 <dd className="tabular-nums">
-                  {new Date(preview.createdAt).toLocaleString('fr-FR')}
+                  {formatDateTime(preview.createdAt, undefined, 'fr-FR')}
                 </dd>
                 <dt className="text-muted-foreground">Statut</dt>
                 <dd>

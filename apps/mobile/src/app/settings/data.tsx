@@ -26,6 +26,7 @@ import {
 } from '@/features/settings/settings-ui';
 import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
+import { formatDate } from '@qoe/formatters';
 import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
 
@@ -149,7 +150,7 @@ export default function DataSettingsRoute() {
             <ThemedText type="small" style={{ color: theme.textSecondary }}>
               {t('settings.delete_pending_desc', 'Demandée le {date}.', {
                 date: deletionRequest?.requestedAt
-                  ? new Date(deletionRequest.requestedAt).toLocaleDateString()
+                  ? formatDate(deletionRequest.requestedAt)
                   : '—',
               })}
             </ThemedText>

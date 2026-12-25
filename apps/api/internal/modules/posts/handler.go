@@ -153,6 +153,9 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		in.Content = cleanContent
+		if err := validateContentLen(in.Content); err != nil {
+			return err
+		}
 		if in.ImageURL != nil {
 			// Une image doit venir de /api/upload : hors de nos origines, elle
 			// n'a jamais traversé la modération ni le ré-encodage.

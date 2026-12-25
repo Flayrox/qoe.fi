@@ -1,5 +1,6 @@
 import React from 'react';
 import type { PaymentsOverviewData } from '@/lib/admin-data';
+import { formatDateTime } from '@qoe/formatters';
 
 function fmtEuro(cents: number): string {
   return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(cents / 100);
@@ -7,7 +8,7 @@ function fmtEuro(cents: number): string {
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('fr-FR');
+  return formatDateTime(iso, undefined, 'fr-FR');
 }
 
 export function StripePaymentsPanel({ overview }: { overview: PaymentsOverviewData | null }) {

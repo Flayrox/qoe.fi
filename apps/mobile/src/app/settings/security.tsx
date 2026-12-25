@@ -26,6 +26,7 @@ import {
 import { useAuth } from '@/features/auth/auth-provider';
 import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
+import { formatDate } from '@qoe/formatters';
 import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
@@ -403,7 +404,7 @@ export default function SecuritySettingsRoute() {
                         {session.current
                           ? t('settings.session_current', 'Cette session')
                           : t('settings.session_created', 'Créée le {date}', {
-                              date: new Date(session.createdAt).toLocaleDateString(),
+                              date: formatDate(session.createdAt),
                             })}
                       </ThemedText>
                     </View>

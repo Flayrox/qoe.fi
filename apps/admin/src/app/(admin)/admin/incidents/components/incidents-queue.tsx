@@ -13,6 +13,7 @@ import { Stat } from '@qoe/ui/stat';
 import { StatusDot, type StatusTone } from '@qoe/ui/status-dot';
 import type { AbuseIncidentKind } from '@qoe/sdk';
 import { useRouter } from 'next/navigation';
+import { formatDateTime } from '@qoe/formatters';
 import { useServerState } from '@/lib/use-server-state';
 import { useStaffAction } from '@/components/queue/useStaffAction';
 import type { AbuseIncidentItem, AbuseMetrics } from '@/lib/admin-data';
@@ -268,7 +269,7 @@ export function IncidentsQueue({ initialItems, metrics }: IncidentsQueueProps) {
                       </p>
                     )}
                     <p className="type-size-xs text-muted-foreground">
-                      ouvert par {item.openedBy} · {new Date(item.createdAt).toLocaleString()}
+                      ouvert par {item.openedBy} · {formatDateTime(item.createdAt)}
                       {item.resolvedBy && ` · résolu par ${item.resolvedBy}`}
                     </p>
                   </div>

@@ -18,6 +18,7 @@ import { Badge } from '@qoe/ui/badge';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@qoe/ui/table';
+import { formatDateTime } from '@qoe/formatters';
 import { getAdminIdentity, requireCapability } from '@/lib/admin-identity';
 import { denialGroups, getAuthzDecisions, modeSplit } from '@/lib/admin-audit-data';
 import { parseOnlyDenied } from '@/lib/admin-decisions-filter';
@@ -159,7 +160,7 @@ export default async function AdminAccessDecisionsPage({ searchParams }: Decisio
                   </TableCell>
                   <TableCell className="font-semibold text-foreground">{group.total}</TableCell>
                   <TableCell className="text-muted-foreground">
-                    {group.lastAt ? new Date(group.lastAt).toLocaleString('fr-FR') : '—'}
+                    {group.lastAt ? formatDateTime(group.lastAt, undefined, 'fr-FR') : '—'}
                   </TableCell>
                 </TableRow>
               )}
@@ -194,7 +195,7 @@ export default async function AdminAccessDecisionsPage({ searchParams }: Decisio
               {(item) => (
                 <TableRow id={item.id}>
                   <TableCell className="text-muted-foreground">
-                    {new Date(item.createdAt).toLocaleString('fr-FR')}
+                    {formatDateTime(item.createdAt, undefined, 'fr-FR')}
                   </TableCell>
                   <TableCell>
                     <div className="font-medium text-foreground">{item.email || '—'}</div>

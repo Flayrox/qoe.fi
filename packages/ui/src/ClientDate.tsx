@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { formatDate } from '@qoe/formatters';
 
 export interface ClientDateProps {
   date: Date | string | number;
@@ -28,28 +29,18 @@ export function ClientDate({
       }
 
       if (format === 'time') {
-        setFormatted(
-          d.toLocaleTimeString(locale, {
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        );
+        setFormatted(formatDate(d, { hour: '2-digit', minute: '2-digit' }, locale));
       } else if (format === 'long') {
         setFormatted(
-          d.toLocaleDateString(locale, {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-          })
+          formatDate(d, { day: 'numeric', month: 'long', year: 'numeric' }, locale)
         );
       } else {
         setFormatted(
-          d.toLocaleDateString(locale, {
-            day: 'numeric',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-          })
+          formatDate(
+            d,
+            { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' },
+            locale
+          )
         );
       }
     } catch {

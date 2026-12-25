@@ -1,3 +1,5 @@
+import { formatDate } from '@qoe/formatters';
+
 const pad = (value: number) => String(value).padStart(2, '0');
 
 /**
@@ -30,14 +32,18 @@ export function formatScheduledAt(iso: string | null | undefined, locale?: strin
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZoneName: 'short',
-  }).format(date);
+  return formatDate(
+    date,
+    {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    },
+    locale
+  );
 }
 
 /** Nom court du fuseau courant (ex. « Europe/Paris », « UTC »). */

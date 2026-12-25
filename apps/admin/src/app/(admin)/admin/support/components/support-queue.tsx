@@ -40,7 +40,7 @@ import type { RowActionItem } from '@/components/shell/RowMenu';
 import { attemptWithStepUp, notifyActionFailure, readMessage } from '@/lib/authz-feedback';
 import type { SupportTicketItem } from '@/lib/admin-data';
 import { copyWithToast } from '@/lib/clipboard';
-import { formatDate } from '@qoe/formatters';
+import { formatDate, formatDateTime } from '@qoe/formatters';
 
 interface SupportQueueProps {
   initialItems: SupportTicketItem[];
@@ -412,13 +412,13 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
                 )}
                 <dt className="text-muted-foreground">Date d’ouverture</dt>
                 <dd className="tabular-nums">
-                  {new Date(preview.createdAt).toLocaleString('fr-FR')}
+                  {formatDateTime(preview.createdAt, undefined, 'fr-FR')}
                 </dd>
                 {preview.closedAt && (
                   <>
                     <dt className="text-muted-foreground">Clos le</dt>
                     <dd className="tabular-nums">
-                      {new Date(preview.closedAt).toLocaleString('fr-FR')}
+                      {formatDateTime(preview.closedAt, undefined, 'fr-FR')}
                     </dd>
                   </>
                 )}
@@ -453,7 +453,7 @@ export function SupportQueue({ initialItems }: SupportQueueProps) {
                         <p className="whitespace-pre-wrap">{m.body}</p>
                         <p className="mt-1 type-size-micro text-muted-foreground tabular-nums">
                           {isUser ? 'Utilisateur' : 'Staff'} ·{' '}
-                          {new Date(m.createdAt).toLocaleString('fr-FR')}
+                          {formatDateTime(m.createdAt, undefined, 'fr-FR')}
                         </p>
                       </div>
                     );

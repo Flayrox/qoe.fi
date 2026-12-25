@@ -5,6 +5,7 @@ import { AlertCircle, GitFork, History, Loader2 } from 'lucide-react';
 import { diffWords, type Change } from 'diff';
 import { t } from '@lingui/core/macro';
 import { Badge } from '@qoe/ui/badge';
+import { formatDate } from '@qoe/formatters';
 import { Button } from '@qoe/ui/button';
 import {
   Dialog,
@@ -344,7 +345,7 @@ export function RecoverArticle({
                             <div>
                               {s.wordCount} {t`mots`}
                             </div>
-                            <div>{new Date(s.createdAt).toLocaleDateString()}</div>
+                            <div>{formatDate(s.createdAt)}</div>
                           </div>
                         </div>
                       ))}

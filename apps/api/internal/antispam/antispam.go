@@ -26,6 +26,10 @@ import (
 
 // Bornes strictes de taille pour les différents types de contenus.
 const (
+	// MaxPenseeChars est la limite produit d'une pensée (pondérée : URL externe
+	// = 20, URL interne gratuite). MaxThoughtRunes reste la borne technique de
+	// stockage/hygiène pour ne pas refuser une pensée bourrée d'URLs internes.
+	MaxPenseeChars       = 500
 	MaxThoughtRunes      = 10_000
 	MaxThoughtTags       = 10
 	MaxTagRunes          = 40

@@ -8,9 +8,10 @@
 // renvoie une charge malformée : jamais de seuil recopié dans un composant.
 // =====================================================================
 
-import { CONTENT_LIMITS } from '@qoe/schemas';
+import { CONTENT_LIMITS, PENSEE_CHAR_LIMIT } from '@qoe/schemas';
 
 export interface ServerContentLimits {
+  penseeCharLimit: number;
   maxThoughtRunes: number;
   maxThoughtTags: number;
   maxTagRunes: number;
@@ -21,6 +22,7 @@ export interface ServerContentLimits {
 }
 
 export const DEFAULT_SERVER_CONTENT_LIMITS: ServerContentLimits = {
+  penseeCharLimit: PENSEE_CHAR_LIMIT,
   maxThoughtRunes: CONTENT_LIMITS.MAX_POST_LENGTH,
   maxThoughtTags: CONTENT_LIMITS.MAX_TAGS_PER_POST,
   maxTagRunes: CONTENT_LIMITS.MAX_TAG_LENGTH,
@@ -31,6 +33,7 @@ export const DEFAULT_SERVER_CONTENT_LIMITS: ServerContentLimits = {
 };
 
 const FIELDS: ReadonlyArray<keyof ServerContentLimits> = [
+  'penseeCharLimit',
   'maxThoughtRunes',
   'maxThoughtTags',
   'maxTagRunes',

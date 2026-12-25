@@ -21,7 +21,6 @@ import { Tooltip } from '@qoe/ui/tooltip';
 import { Calendar } from '@qoe/ui/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@qoe/ui/ui/popover';
 import { TimePickerInput } from '@qoe/ui/ui/time-picker-input';
-import { CHAR_LIMIT } from './composer-text';
 
 interface ComposerToolbarProps {
   postText: string;
@@ -29,6 +28,7 @@ interface ComposerToolbarProps {
   currentLength: number;
   charsRemaining: number;
   isOverLimit: boolean;
+  charLimit: number;
   isPublishable: boolean;
   isSubmitting: boolean;
   isReply: boolean;
@@ -76,6 +76,7 @@ export function ComposerToolbar({
   currentLength,
   charsRemaining,
   isOverLimit,
+  charLimit,
   isPublishable,
   isSubmitting,
   isReply,
@@ -530,7 +531,7 @@ export function ComposerToolbar({
                   strokeWidth="2"
                   strokeDasharray={2 * Math.PI * 6}
                   strokeDashoffset={
-                    2 * Math.PI * 6 - (currentLength / CHAR_LIMIT) * (2 * Math.PI * 6)
+                    2 * Math.PI * 6 - (currentLength / charLimit) * (2 * Math.PI * 6)
                   }
                   strokeLinecap="round"
                   fill="transparent"

@@ -22,6 +22,7 @@ import { Select } from '@qoe/ui/select';
 import { Tooltip } from '@qoe/ui/tooltip';
 import { CollaborationInviteLinks } from './CollaborationInviteLinks';
 import { t } from '@lingui/core/macro';
+import { collaborationRoleOptions } from '../lib/collaboration-roles';
 
 export type ArticleAttributionDraft = {
   userId: string;
@@ -35,14 +36,7 @@ export type ArticleAttributionDraft = {
   consentStatus?: string;
 };
 
-const ROLE_OPTIONS = () => [
-  { value: 'PRIMARY_AUTHOR', label: t`Auteur principal` },
-  { value: 'CO_AUTHOR', label: t`Co-auteur` },
-  { value: 'EDITOR', label: t`Éditeur` },
-  { value: 'CONTRIBUTOR', label: t`Contributeur` },
-  { value: 'TRANSLATOR', label: t`Traducteur` },
-  { value: 'PHOTOGRAPHER', label: t`Photographe` },
-];
+const ROLE_OPTIONS = () => collaborationRoleOptions();
 
 type ContributorResult = Omit<ArticleAttributionDraft, 'role' | 'order' | 'isVisible'>;
 

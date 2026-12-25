@@ -20,6 +20,7 @@ import { SafeAvatar } from '@qoe/ui';
 import { t } from '@lingui/core/macro';
 import { ROLE_LABELS } from '../media-studio-logic';
 import { Button } from '@qoe/ui/button';
+import { formatDateTime } from '@qoe/formatters';
 import { DescriptionList } from '@qoe/ui/description-list';
 
 export default function MediaJoinPage() {
@@ -93,8 +94,7 @@ export default function MediaJoinPage() {
 
   const formatExpiry = (dateStr: string | null | undefined) => {
     if (!dateStr) return t`Permanent (sans expiration)`;
-    const d = new Date(dateStr);
-    return `Expire le ${d.toLocaleDateString(undefined, {
+    return `Expire le ${formatDateTime(dateStr, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',

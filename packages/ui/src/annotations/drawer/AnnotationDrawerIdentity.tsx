@@ -8,6 +8,7 @@ import { Button } from '../../primitives/button/button';
 import { ToggleButton } from '../../primitives/toggle/toggle-button';
 import type { AnnotationItem } from '../types';
 import { t } from '@lingui/core/macro';
+import { formatDate, formatDateTime } from '@qoe/formatters';
 
 /**
  * Rangée d'identité : qui a écrit, quand, et ce que son propriétaire peut
@@ -53,7 +54,8 @@ export function AnnotationDrawerIdentity({
   const updatedAt = annotation.updatedAt ? new Date(annotation.updatedAt) : null;
   const isEdited = Boolean(updatedAt && updatedAt.getTime() - createdAt.getTime() > 3000);
   const formattedEditTime = isEdited
-    ? updatedAt?.toLocaleDateString(undefined, {
+    ? updatedAt &&
+      formatDateTime(updatedAt, {
         day: 'numeric',
         month: 'long',
         hour: '2-digit',
@@ -105,10 +107,7 @@ export function AnnotationDrawerIdentity({
 
         <div className="mt-0.5 flex items-center gap-1.5 pl-[42px] type-control-xs text-muted-foreground">
           <span className="shrink-0">
-            {createdAt.toLocaleDateString(undefined, {
-              day: 'numeric',
-              month: 'short',
-            })}
+            {formatDate(createdAt, { day: 'numeric', month: 'short' })}
           </span>
           {isEdited && formattedEditTime && (
             <>

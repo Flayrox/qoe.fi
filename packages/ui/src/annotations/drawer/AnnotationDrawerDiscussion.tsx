@@ -9,6 +9,7 @@ import { Button } from '../../primitives/button/button';
 import { Input } from '../../primitives/input/input';
 import type { CommentItem } from '../types';
 import { t } from '@lingui/core/macro';
+import { formatDate } from '@qoe/formatters';
 
 /**
  * Le fil de discussion : un en-tête, une réponse, puis les messages.
@@ -101,10 +102,7 @@ export function AnnotationDrawerDiscussion({
                       <span>{author.name}</span>
                     </ProfileHoverCard>
                     <span className="type-control-xs text-muted-foreground">
-                      {new Date(comment.createdAt).toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                      })}
+                      {formatDate(comment.createdAt, { month: 'short', day: 'numeric' })}
                     </span>
                   </div>
                   <p className="mt-0.5 text-sm leading-6 text-foreground">{comment.content}</p>

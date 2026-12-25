@@ -24,12 +24,13 @@ import { Input } from '@qoe/ui/input';
 import { Select } from '@qoe/ui/select';
 import { Tooltip } from '@qoe/ui/tooltip';
 import { t } from '@lingui/core/macro';
+import { formatDateTime } from '@qoe/formatters';
+import {
+  collaborationInviteRoleOptions,
+  collaborationRoleLabel,
+} from '../lib/collaboration-roles';
 
-const LINK_ROLES = () => [
-  { id: 'CONTRIBUTOR', label: t`Contributeur` },
-  { id: 'CO_AUTHOR', label: t`Co-auteur` },
-  { id: 'EDITOR', label: t`Éditeur` },
-];
+const LINK_ROLES = () => collaborationInviteRoleOptions();
 
 const LINK_DURATIONS = [
   { id: '24', label: '24 heures' },
@@ -47,7 +48,7 @@ const LINK_MAX_USES = () => [
 
 function formatExpiry(dateStr: string | null) {
   if (!dateStr) return t`Permanent`;
-  return new Date(dateStr).toLocaleDateString(undefined, {
+  return formatDateTime(dateStr, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -60,9 +61,7 @@ function getJoinUrl(token: string) {
 }
 
 function roleLabel(role: string) {
-  if (role === 'CO_AUTHOR') return t`Co-auteur`;
-  if (role === 'EDITOR') return t`Éditeur`;
-  return t`Contributeur`;
+  return collaborationRoleLabel(role);
 }
 
 export function CollaborationInviteLinks({

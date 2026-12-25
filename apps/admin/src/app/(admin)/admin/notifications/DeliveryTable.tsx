@@ -41,7 +41,7 @@ import {
   notifyActionFailure,
   readMessage,
 } from '@/lib/authz-feedback';
-import { formatDate } from '@qoe/formatters';
+import { formatDate, formatDateTime } from '@qoe/formatters';
 
 export interface DeliveryRow {
   id: string;
@@ -377,7 +377,7 @@ export function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
                 <dd>{preview.provider || '—'}</dd>
                 <dt className="text-muted-foreground">Date création</dt>
                 <dd className="tabular-nums">
-                  {new Date(preview.createdAt).toLocaleString('fr-FR')}
+                  {formatDateTime(preview.createdAt, undefined, 'fr-FR')}
                 </dd>
               </dl>
 

@@ -5,6 +5,7 @@ import { t } from '@lingui/core/macro';
 import { FileText, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
 import { Tooltip } from '@qoe/ui/tooltip';
+import { formatDate } from '@qoe/formatters';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@qoe/ui/ui/sheet';
 import { parseStoredThreadNodes } from '../composer-drafts';
 import type { ThoughtDraft } from './types';
@@ -143,9 +144,7 @@ export function DraftsSheet({
                   <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 mt-1">
                     <span className="type-size-micro text-[var(--text-tertiary)]">
                       {t`Mis à jour`}{' '}
-                      {new Date(
-                        draft.updatedAt || draft.scheduledAt || new Date()
-                      ).toLocaleDateString(undefined, {
+                      {formatDate(draft.updatedAt || draft.scheduledAt || new Date(), {
                         month: 'short',
                         day: 'numeric',
                         hour: '2-digit',

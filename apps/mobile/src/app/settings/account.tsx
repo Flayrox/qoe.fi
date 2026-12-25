@@ -23,15 +23,14 @@ import {
 } from '@/features/settings/settings-ui';
 import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
+import { formatDate } from '@qoe/formatters';
+import { getAccountRole } from '@qoe/config';
 import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
 
 const roleLabel = (role: string): string => {
-  if (role === 'user') return t('settings.role_user', 'Lecteur');
-  if (role === 'creator') return t('settings.role_creator', 'Créateur');
-  if (role === 'admin') return t('settings.role_admin', 'Administrateur');
-  if (role === 'superadmin') return t('settings.role_superadmin', 'Super administrateur');
-  return role;
+  const def = getAccountRole(role);
+  return def ? t(def.i18nKey, def.label) : role;
 };
 
 export default function AccountSettingsRoute() {
@@ -125,11 +124,7 @@ export default function AccountSettingsRoute() {
             </ThemedText>
             <ThemedText style={styles.infoValue} numberOfLines={1}>
               {createdAt
-                ? createdAt.toLocaleDateString(undefined, {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })
+                ? formatDate(createdAt, { day: 'numeric', month: 'long', year: 'numeric' })
                 : '—'}
             </ThemedText>
           </View>

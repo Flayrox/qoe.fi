@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { CheckCircle2, FileCheck2, Loader2, ShieldAlert } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
 import { Textarea } from '@qoe/ui/input';
+import { formatDateTime } from '@qoe/formatters';
 import {
   verifySignedExportAction,
   type SignedExportVerification,
@@ -146,7 +147,7 @@ export function UniversalExportVerifierPanel() {
                 <div>
                   Date de scellement :{' '}
                   <span className="tabular-nums">
-                    {new Date(result.generatedAt).toLocaleString('fr-FR')}
+                    {formatDateTime(result.generatedAt, undefined, 'fr-FR')}
                   </span>
                 </div>
               )}

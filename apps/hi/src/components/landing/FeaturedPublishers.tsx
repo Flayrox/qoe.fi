@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, useAnimationFrame } from 'framer-motion';
 import { t } from '@lingui/core/macro';
 import { useI18n } from '@qoe/i18n';
+import { formatDate as formatLocalizedDate } from '@qoe/formatters';
 import { ArrowUpRight } from 'lucide-react';
 import { ArticlePreviewModal, type Article } from './ArticlePreviewModal';
 
@@ -229,7 +230,7 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
   const displayArticles = articles.length > 0 ? articles : mockArticles;
 
   const formatDate = (iso: string) =>
-    new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+    formatLocalizedDate(iso, { day: 'numeric', month: 'long' }, locale);
 
   return (
     <section

@@ -57,10 +57,10 @@ depuis le bon paquet partagé ou lue depuis l'API Go.**
 | 3 | Bornes de contenu recopiées dans `LIMITS` (config), les schémas Zod et Go (`antispam`) | `packages/schemas/src/{thought,article,profile,moderation,common}.ts`, `packages/config/src/constants.ts`, `apps/api/internal/antispam/antispam.go` | **Validation différente** entre client et API (ex. une borne modifiée d'un côté seulement) | **Consolidé côté TS** : `@qoe/schemas/CONTENT_LIMITS` unique ; `@qoe/config` et les schémas le lisent. Go expose ses bornes via `CONTENT_LIMITS` dans `/v1/home/config` ; parseur client + repli ajouté |
 | 4 | `MAX_PAGE_SIZE` / `DEFAULT_PAGE_SIZE` recopiés dans le SDK | `packages/sdk/src/actions/utils/pagination.ts`, `packages/config/src/constants.ts`, `apps/api/internal/middleware/middleware.go` | Page tronquée ou refusée différemment selon le client | **Consolidé côté TS** : le SDK lit `LIMITS` ; bornes Go documentées |
 | 5 | Endonymes de langues recopiés dans le footer de la vitrine | `apps/hi/src/components/layout/Footer.tsx`, `packages/config/src/constants.ts` | **Incohérence d'affichage** si une langue est ajoutée (`ALL_LANGUAGES`) sans le footer | **Consolidé** : `LANGUAGE_LABELS` dans `@qoe/config`, consommé par le footer |
-| 6 | Formatage date/heure recopié dans plusieurs écrans admin (`toLocaleString('fr-FR', …)`, `Intl.DateTimeFormat`) | `apps/admin/src/app/(admin)/admin/compliance/{ComplianceDashboard,ComplianceLifecycle,DSARRequestsManager}.tsx`, `.../retention/RetentionConsole.tsx`, `.../legal/LegalCMS.tsx` | **Incohérence d'affichage** (options, locale, fuseau) et formats qui dérivent | **Consolidé** : `formatDateTime` dans `@qoe/formatters` ; écrans admin migrés. D'autres `toLocaleDateString` restent (voir §3) |
-| 7 | Libellés de rôle utilisateur (`Lecteur`, `Créateur`, `Administrateur`, `Super administrateur`) recopiés | `apps/core/src/app/(reader)/settings/SettingsPageClient.tsx`, `apps/mobile/src/app/settings/account.tsx`, `apps/studio/.../media/join/page.tsx` (rôles `admin/editor/writer` divergents), `packages/config/src/constants.ts` (`ROLES` sans `admin`) | **Incohérence d'affichage** ; le join média affichait « Membre » pour `owner`/`viewer` | **Partiellement consolidé** : join média lit `ROLE_LABELS` du studio ; rôles compte core/mobile encore locaux (i18n différent) |
-| 8 | Rôles d'invitation de collaboration (`PRIMARY_AUTHOR`, `CO_AUTHOR`, `EDITOR`, `CONTRIBUTOR`) et libellés recopiés | `apps/studio/src/features/editor/components/CollaborationInviteLinks.tsx`, `apps/studio/src/app/(creator)/collaborate/join/page.tsx` | **Incohérence d'affichage** (libellé ou rôle accepté différent entre création et adhésion) | **À consolider** dans un module studio partagé (ou `@qoe/config`) |
-| 9 | Limite d'affichage du compositeur (`CHAR_LIMIT = 500`) vs borne API (`MaxThoughtRunes = 10_000`) | `apps/core/src/app/(reader)/home/components/composer/composer-text.ts`, `apps/api/internal/antispam/antispam.go`, `packages/schemas/src/thought.ts` | **Règle produit ambiguë** : le compositeur bloque à 500 alors que l'API accepte 10 000 ; à trancher avec Mehmoud (limite produit ou technique) | **Documenté, non modifié** (changement de comportement visible) |
+| 6 | Formatage date/heure recopié dans plusieurs écrans admin, core, studio, hi, mobile et ui (`toLocaleDateString`, `toLocaleString`, `Intl.DateTimeFormat`) | `apps/{admin,core,studio,hi,mobile}/**`, `packages/ui/src/**` | **Incohérence d'affichage** (options, locale, fuseau) et formats qui dérivent | **Consolidé** : `formatDate`/`formatDateTime` dans `@qoe/formatters` ; toutes les apps migrées (seules exceptions documentées : `calendar.tsx` `data-day` technique, formats UTC déterministes de `@qoe/config`, `ServiceMessageView.tsx` en cours chez un autre agent) |
+| 7 | Libellés de rôle utilisateur (`Lecteur`, `Créateur`, `Administrateur`, `Super administrateur`) recopiés | `apps/core/src/app/(reader)/settings/SettingsPageClient.tsx`, `apps/mobile/src/app/settings/account.tsx`, `apps/studio/.../media/join/page.tsx` (rôles `admin/editor/writer` divergents), `packages/config/src/constants.ts` (`ROLES` sans `admin`) | **Incohérence d'affichage** ; le join média affichait « Membre » pour `owner`/`viewer` | **Consolidé** : `ACCOUNT_ROLES`/`getAccountRole` dans `@qoe/config` (identifiants, clés i18n, libellés de repli) lus par core et mobile ; join média lit `ROLE_LABELS` du studio ; test `roles.test.ts` |
+| 8 | Rôles d'invitation de collaboration (`PRIMARY_AUTHOR`, `CO_AUTHOR`, `EDITOR`, `CONTRIBUTOR`, …) et libellés recopiés | `apps/studio/src/features/editor/components/{CollaborationInviteLinks,ArticleAttributionEditor}.tsx`, `apps/studio/src/app/(creator)/collaborate/join/page.tsx` | **Incohérence d'affichage** (libellé ou rôle accepté différent entre création et adhésion) | **Consolidé** : `COLLABORATION_ROLES`, `COLLABORATION_INVITE_ROLES`, `collaborationRoleLabel` dans `@qoe/config` ; adaptateur i18n unique `apps/studio/src/features/editor/lib/collaboration-roles.ts` ; tests studio et config |
+| 9 | Limite d'affichage du compositeur (`500`) vs borne API (`10 000`) | `packages/schemas/src/limits.ts`, `apps/api/internal/antispam/antispam.go`, `apps/api/internal/modules/posts/{create,handler}.go`, `packages/sdk/src/actions/feed/index.ts`, compositeurs core/mobile | **Validation différente** entre client et API | **Consolidé** : `PENSEE_CHAR_LIMIT = 500` (TS) et `MaxPenseeChars = 500` (Go), exposé comme `penseeCharLimit` dans `CONTENT_LIMITS`, refus serveur « Une pensée ne peut pas dépasser 500 caractères. », compositeurs web/mobile et SDK lisent la constante / la config serveur ; articles inchangés ; tests de parité Go/TS |
 | 10 | Statuts et libellés de files admin (modération, recours, support, campagnes, imports, notifications) chacun dans leur composant | `apps/admin/src/app/(admin)/admin/**` | Faible : périmètres différents, mais typographie et statuts proches | **Laissé** (pas de doublon strict identifié) |
 | 11 | Compatibilité de fuseau des dates de facturation | `@qoe/formatters` (`Europe/Paris`), écrans admin/campagnes en fuseau local | Affichage possiblement différent selon le poste pour les transactions | **Laissé** : les dates de facturation passent déjà par `formatTransactionDate` |
 | 12 | Libellés d'erreur / messages de validation en français recopiés entre Zod et Go | `packages/schemas`, `apps/api/internal/antispam` | Faible : texte différent d'un canal à l'autre (UI vs API) | **Laissé** : les codes d'erreur Go sont stables, les schémas Zod plus tôt |
@@ -69,19 +69,15 @@ depuis le bon paquet partagé ou lue depuis l'API Go.**
 
 ## 3. Reste à faire
 
-- Migrer les `toLocaleDateString` / `Intl.DateTimeFormat` restants dans
-  `apps/core`, `apps/studio`, `apps/admin`, `apps/hi` et `packages/ui` vers
-  `@qoe/formatters` (un lot par app, avec tests de rendu).
-- Centraliser les rôles d'invitation de collaboration (ligne 8) et les
-  libellés de rôle compte (`Lecteur`, `Créateur`, …) dans une définition
-  partagée compatible i18n (Lingui côté apps, clé de message stable).
-- Trancher avec Mehmoud la limite du compositeur (500 vs 10 000 caractères) :
-  soit `CHAR_LIMIT` lit `CONTENT_LIMITS`, soit l'API applique 500 ; ne pas
-  changer ce comportement sans décision produit.
-- Faire lire effectivement `parseServerContentLimits` par les formulaires
-  concernés au fur et à mesure de leur migration (aujourd'hui le parseur et la
-  clé API sont prêts et testés ; `CHAR_LIMIT` n'est volontairement pas branché
-  tant que la décision produit n'est pas prise).
+- Exceptions de dates assumées : `packages/ui/src/ui/calendar.tsx` (`data-day`
+  technique), `packages/config/src/{announcement,changelog}.ts` (formats UTC
+  déterministes sans dépendance à `@qoe/formatters`),
+  `apps/studio/src/features/editor/lib/datetime.ts` (`currentTimeZoneLabel`
+  technique), `packages/ui/src/content/ServiceMessageView.tsx` (fichier en
+  cours chez un autre agent).
+- Brancher `parseServerContentLimits` dans les autres formulaires au fur et à
+  mesure (les compositeurs web et mobile le lisent déjà ; le parseur et la clé
+  API sont prêts pour les futurs formulaires).
 - Envisager un générateur d'enums partagés Go/TS/SQL pour les grands enums
   (`ContentVisibility`, statuts) si le besoin se confirme.
 
@@ -93,7 +89,7 @@ depuis le bon paquet partagé ou lue depuis l'API Go.**
   (`PublicContentLimits`), `apps/api/internal/antispam/antispam.go`
 - Parseur client : `packages/config/src/content-limits.ts`
 - Rôles/permissions : `packages/config/src/constants.ts`,
-  `packages/auth/src/media.ts`
+  `packages/config/src/roles.ts`, `packages/auth/src/media.ts`
 - Formatage : `packages/formatters/src/dates.ts`
 - Domaines jetables : `packages/moderation/src/email/disposable-domains.ts`,
   `scripts/sync-disposable-domains.mjs`,

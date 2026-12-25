@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"regexp"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/qoefi/api/internal/antispam"
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/identity"
 	"github.com/qoefi/api/internal/queue"
@@ -55,8 +57,9 @@ type CreateFullInput struct {
 
 var urlRe = regexp.MustCompile(`https?://[^\s]+`)
 
-// validateContentLen reproduit la règle TS : 500 runes, URLs externes
-// comptées pour 20, URLs internes (post/article/thought) pour 0.
+// validateContentLen applique la limite produit unique PENSEE_CHAR_LIMIT :
+// 500 runes pondérées, URLs externes comptées pour 20, URLs internes
+// (post/article/thought) pour 0. Le refus est lisible pour l'utilisateur.
 func validateContentLen(content string) error {
 	trimmed := strings.TrimSpace(content)
 	weight := utf8.RuneCountInString(trimmed)
@@ -68,8 +71,8 @@ func validateContentLen(content string) error {
 			weight += 20
 		}
 	}
-	if weight > 500 {
-		return errors.New("INVALID_CONTENT_LENGTH")
+	if weight > antispam.MaxPenseeChars {
+		return fmt.Errorf("Une pensée ne peut pas dépasser %d caractères.", antispam.MaxPenseeChars)
 	}
 	return nil
 }

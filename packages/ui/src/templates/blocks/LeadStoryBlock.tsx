@@ -13,6 +13,7 @@ import { buildArticlePath, buildCategoryPath } from '@qoe/config/article-url';
 import React from 'react';
 import Link from 'next/link';
 import { SafeImage } from '../../SafeImage';
+import { formatDate } from '@qoe/formatters';
 import { Clock, Calendar, Lock } from 'lucide-react';
 import { PLACEHOLDER_COVER_1 } from '../placeholders';
 import type {
@@ -164,12 +165,10 @@ export function LeadStoryBlock({
                     {showDate && (
                       <span className="flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5" />
-                        {new Date(displayArticle.publishedAt || Date.now()).toLocaleDateString(
-                          'fr-FR',
-                          {
-                            month: 'long',
-                            day: 'numeric',
-                          }
+                        {formatDate(
+                          new Date(displayArticle.publishedAt || Date.now()),
+                          { month: 'long', day: 'numeric' },
+                          'fr-FR'
                         )}
                       </span>
                     )}

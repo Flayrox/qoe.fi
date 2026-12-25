@@ -19,6 +19,7 @@ import { ErrorMessage } from '@/components/ui/error-message';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
+import { formatDate } from '@qoe/formatters';
 import { t } from '@/lib/i18n';
 import type { Conversation } from '@qoe/sdk/mobile';
 import { conversationKeys } from '@qoe/sdk/mobile';
@@ -41,7 +42,7 @@ function timeLabel(iso: string): string {
   if (d.toDateString() === yesterday.toDateString()) {
     return t('messages.yesterday', 'hier');
   }
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return formatDate(d, { day: 'numeric', month: 'short' }, 'fr-FR');
 }
 
 export function ConversationRow({

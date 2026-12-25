@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useServerState } from '@/lib/use-server-state';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
+import { formatDateTime } from '@qoe/formatters';
 
 interface GrantsManagerProps {
   initialItems: SubscriptionGrantItem[];
@@ -26,7 +27,7 @@ const inputCls =
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString();
+  return formatDateTime(iso);
 }
 
 const DURATION_DAYS: Record<string, number> = {

@@ -9,6 +9,7 @@ import { Avatar } from '@/components/thought/avatar';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/lib/i18n';
+import { formatDate } from '@qoe/formatters';
 import type { FeedArticle } from '@qoe/sdk/mobile';
 
 // =====================================================================
@@ -35,10 +36,7 @@ export function ArticleCard({ article }: { article: FeedArticle }) {
   const handle = article.author?.username || article.publisher?.slug || 'qoefi';
   const coverImage = article.publisher?.logoUrl || article.author?.logoUrl || null;
   const excerpt = stripHtml(article.content || '').slice(0, 140);
-  const date = new Date(article.createdAt).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-  });
+  const date = formatDate(article.createdAt, { day: 'numeric', month: 'short' }, 'fr-FR');
 
   const openArticle = () => {
     router.push({

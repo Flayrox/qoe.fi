@@ -6,7 +6,12 @@
 // sont exposées par l'API) : docs/SOURCES-DE-VERITE.md décrit la règle.
 // =====================================================================
 
+// Limite produit d'une pensée (hors URLs pondérées) : une pensée est courte.
+// Les articles gardent leurs propres limites (MAX_ARTICLE_LENGTH).
+export const PENSEE_CHAR_LIMIT = 500;
+
 export const CONTENT_LIMITS = {
+  PENSEE_CHAR_LIMIT,
   // Identifiants et compte
   MAX_SLUG_LENGTH: 96,
   MAX_ID_LENGTH: 64,

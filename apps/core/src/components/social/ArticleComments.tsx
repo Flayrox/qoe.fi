@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { t } from '@lingui/core/macro';
 import { SafeAvatar } from '@qoe/ui';
+import { formatDate as formatDateShared } from '@qoe/formatters';
 import { Button } from '@qoe/ui/button';
 import { Textarea } from '@qoe/ui/input';
 import {
@@ -45,11 +46,11 @@ const PAGE_SIZE = 20;
 function formatDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
+  return formatDateShared(
+    date,
+    { day: 'numeric', month: 'short', year: 'numeric' },
+    'fr-FR'
+  );
 }
 
 /** Remplace un commentaire par son tombstone, sans toucher au fil. */

@@ -42,7 +42,7 @@ import {
   type AdminApprovalItem,
 } from '@/lib/admin-approval-types';
 import { copyWithToast } from '@/lib/clipboard';
-import { formatDate } from '@qoe/formatters';
+import { formatDate, formatDateTime } from '@qoe/formatters';
 
 interface ApprovalsQueueProps {
   initialItems: AdminApprovalItem[];
@@ -374,7 +374,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
                 </dd>
                 <dt className="text-muted-foreground">Échéance (72h)</dt>
                 <dd className="tabular-nums">
-                  {new Date(preview.expiresAt).toLocaleString('fr-FR')}
+                  {formatDateTime(preview.expiresAt, undefined, 'fr-FR')}
                 </dd>
                 {preview.decidedBy && (
                   <>
@@ -388,7 +388,7 @@ export function ApprovalsQueue({ initialItems, currentUserId }: ApprovalsQueuePr
                   <>
                     <dt className="text-muted-foreground">Décidé le</dt>
                     <dd className="tabular-nums">
-                      {new Date(preview.decidedAt).toLocaleString('fr-FR')}
+                      {formatDateTime(preview.decidedAt, undefined, 'fr-FR')}
                     </dd>
                   </>
                 )}

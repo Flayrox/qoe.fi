@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
 import { cn } from '@qoe/utils';
+import { formatDate as formatLocalizedDate } from '@qoe/formatters';
 import { StudioHeader, StudioPage, StudioSection } from '@/components/studio-page';
 import { t } from '@lingui/core/macro';
 
@@ -45,11 +46,11 @@ type Filter = HealthIssueId | 'all';
 function formatDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
+  return formatLocalizedDate(
+    date,
+    { day: 'numeric', month: 'short', year: 'numeric' },
+    'fr-FR'
+  );
 }
 
 export function ContentHealthClient({

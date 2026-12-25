@@ -19,6 +19,7 @@ import {
 import { Button } from '@qoe/ui/button';
 import { toast } from '@qoe/ui/toast';
 import { resolveAppUrl } from '@qoe/config';
+import { formatDateTime } from '@qoe/formatters';
 import { useAutoSaveArticle, type AutoSavePayload } from '@qoe/sdk';
 import type { EditorCapabilities, ArticleReviewFeedback } from '@qoe/sdk/actions/articles';
 import { GitFork, Loader2, MessageSquare, Send, ShieldCheck, Sparkles } from 'lucide-react';
@@ -2164,7 +2165,7 @@ export function Editor({
                   {reviewFeedback.reviewerName || reviewFeedback.reviewerUsername
                     ? `${reviewFeedback.reviewerName || reviewFeedback.reviewerUsername} • `
                     : ''}
-                  {new Date(reviewFeedback.createdAt).toLocaleDateString(undefined, {
+                  {formatDateTime(reviewFeedback.createdAt, {
                     day: 'numeric',
                     month: 'short',
                     hour: '2-digit',

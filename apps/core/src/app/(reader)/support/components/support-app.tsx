@@ -7,6 +7,7 @@ import { LifeBuoy, ShieldCheck } from 'lucide-react';
 import { DossierThread } from '@/components/dossiers/DossierThread';
 import { URLS, getMonorepoUrl } from '@qoe/config';
 import { Button } from '@qoe/ui/button';
+import { formatDateTime } from '@qoe/formatters';
 import { Input, Textarea } from '@qoe/ui/input';
 import { i18n, type MessageDescriptor } from '@lingui/core';
 import { msg, t } from '@lingui/core/macro';
@@ -192,7 +193,7 @@ export function SupportApp({ initialItems }: SupportAppProps) {
                       : ticket.status}
                   </span>
                   <span className="type-size-xs text-muted-foreground">
-                    {new Date(ticket.createdAt).toLocaleString()}
+                    {formatDateTime(ticket.createdAt)}
                   </span>
                 </div>
                 <p className="text-sm font-semibold">{ticket.subject}</p>

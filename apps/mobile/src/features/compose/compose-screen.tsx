@@ -26,16 +26,19 @@ import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { feedKeys } from '@qoe/sdk/mobile';
+import { PENSEE_CHAR_LIMIT } from '@qoe/config';
+import { useServerContentLimits } from '@/hooks/use-server-content-limits';
 
 // =====================================================================
 // ✍️ ComposeScreen — Composer de pensée (modal)
 // =====================================================================
 // POST /v1/posts (createThought). Gère la réponse à une pensée (parentId),
-// le compteur de caractères (280 max, comme le web), et l'invalidation du
-// cache feed + thread après envoi. Bouton « Poster » désactivé si vide.
+// le compteur de caractères (PENSEE_CHAR_LIMIT, comme le web), et
+// l'invalidation du cache feed + thread après envoi. Bouton « Poster »
+// désactivé si vide.
 // =====================================================================
 
-const MAX_LENGTH = 280;
+const DEFAULT_MAX_LENGTH = PENSEE_CHAR_LIMIT;
 
 export function ComposeScreen({
   parentId,
@@ -54,6 +57,8 @@ export function ComposeScreen({
 }) {
   const theme = useTheme();
   const queryClient = useQueryClient();
+  const serverLimits = useServerContentLimits();
+  const MAX_LENGTH = serverLimits.penseeCharLimit ?? DEFAULT_MAX_LENGTH;
   const draftKey = parentId ?? repostId ?? 'new';
   const [text, setText] = useState(() => getDraft(draftKey)?.text ?? '');
   const [replyRestriction, setReplyRestriction] = useState<ReplyRestriction>('everyone');

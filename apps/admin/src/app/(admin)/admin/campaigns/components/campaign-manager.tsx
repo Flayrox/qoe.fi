@@ -28,6 +28,7 @@ import { StatusPill } from '@/components/queue/StatusPill';
 import { useStaffAction } from '@/components/queue/useStaffAction';
 import { Button } from '@qoe/ui/button';
 import { Input, Textarea } from '@qoe/ui/input';
+import { formatDateTime } from '@qoe/formatters';
 
 const inputCls =
   'w-full text-xs px-3 py-2 rounded-xl border border-border bg-background outline-none';
@@ -265,7 +266,7 @@ export function CampaignManager({ initialCampaigns, canWrite }: CampaignManagerP
                 <span>envoyés : {campaign.sentCount}</span>
                 <span>échecs : {campaign.failedCount}</span>
                 {campaign.scheduledAt ? (
-                  <span>programmé : {new Date(campaign.scheduledAt).toLocaleString('fr-FR')}</span>
+                  <span>programmé : {formatDateTime(campaign.scheduledAt, undefined, 'fr-FR')}</span>
                 ) : null}
               </div>
               {canWrite && allowedTransitions(campaign.status).length > 0 && (

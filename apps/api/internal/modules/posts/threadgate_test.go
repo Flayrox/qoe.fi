@@ -166,6 +166,16 @@ func TestValidateContentLen(t *testing.T) {
 	}
 	if err := validateContentLen(string(long)); err == nil {
 		t.Error("501 caractères doit dépasser la limite")
+	} else if err.Error() != "Une pensée ne peut pas dépasser 500 caractères." {
+		t.Errorf("message de refus inattendu: %q", err.Error())
+	}
+	// Exactement 500 runes doit passer.
+	exact := make([]byte, 500)
+	for i := range exact {
+		exact[i] = 'a'
+	}
+	if err := validateContentLen(string(exact)); err != nil {
+		t.Errorf("500 caractères doit passer: %v", err)
 	}
 	// URL externe coûte 20 (pas sa longueur) → sous la limite si on répète assez
 	// de URLs pour la mesurer.

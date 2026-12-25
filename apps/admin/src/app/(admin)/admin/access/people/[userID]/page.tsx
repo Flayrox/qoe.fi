@@ -17,6 +17,7 @@ import { getAdminIdentity, hasCapability, requireCapability } from '@/lib/admin-
 import { getAccessPerson, getAccessRoles } from '@/lib/admin-access-data';
 import { QueuePageHeader } from '@/components/queue/QueuePageHeader';
 import { AccessGrantForm } from '../../components/access-grant-form';
+import { formatDateTime } from '@qoe/formatters';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,8 @@ interface AccessPersonPageProps {
   params: Promise<{ userID: string }>;
 }
 
-const fmt = (iso: string | null): string => (iso ? new Date(iso).toLocaleString('fr-FR') : '—');
+const fmt = (iso: string | null): string =>
+  iso ? formatDateTime(iso, undefined, 'fr-FR') : '—';
 
 export default async function AdminAccessPersonPage({ params }: AccessPersonPageProps) {
   const { userID } = await params;

@@ -7,6 +7,7 @@ import { Checkbox } from '@qoe/ui/checkbox';
 import { Input } from '@qoe/ui/input';
 import { toast } from '@qoe/ui/toast';
 import { URLS, getMonorepoUrl } from '@qoe/config';
+import { formatDateTime } from '@qoe/formatters';
 import {
   changeAccountSecurityEmailAction,
   changeAccountSecurityPasswordAction,
@@ -286,7 +287,7 @@ export function AccountSecurity({ profile }: { profile: AccountSecurityProfile }
                   )}
                 </div>
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  {new Date(ev.createdAt).toLocaleString('fr-FR')}
+                  {formatDateTime(ev.createdAt, undefined, 'fr-FR')}
                 </span>
               </li>
             ))}

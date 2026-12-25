@@ -7,6 +7,7 @@ import { useStaffAction } from '@/components/queue/useStaffAction';
 import { resolveStripeDisputeAction } from '@/lib/admin-subscription-actions';
 import type { StripeDisputeItem } from '@/lib/admin-data';
 import { Button } from '@qoe/ui/button';
+import { formatDateTime } from '@qoe/formatters';
 import { Input } from '@qoe/ui/input';
 
 function fmtEuro(cents: number, currency: string): string {
@@ -18,7 +19,7 @@ function fmtEuro(cents: number, currency: string): string {
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('fr-FR');
+  return formatDateTime(iso, undefined, 'fr-FR');
 }
 
 export function DisputesPanel({

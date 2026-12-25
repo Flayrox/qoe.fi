@@ -20,6 +20,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
+import { formatDate } from '@qoe/formatters';
 import { t } from '@/lib/i18n';
 import type { ReadingHistoryItem } from '@qoe/sdk/mobile';
 
@@ -133,7 +134,11 @@ function HistoryRow({ item }: { item: ReadingHistoryItem }) {
                 minutes: article.readingTime,
               })}
               {' · '}
-              {new Date(item.createdAt).toLocaleDateString('fr-FR')}
+              {formatDate(
+                item.createdAt,
+                { day: '2-digit', month: '2-digit', year: 'numeric' },
+                'fr-FR'
+              )}
             </ThemedText>
             <View style={styles.badgesRow}>
               <View style={[styles.badge, { backgroundColor: theme.primary }]}>

@@ -12,8 +12,10 @@ import { revokeRoleAction } from '@/lib/admin-access-actions';
 import { QueueEmpty } from '@/components/queue/QueueEmpty';
 import { useStaffAction } from '@/components/queue/useStaffAction';
 import type { AccessGrantRow } from '@/lib/admin-access-data';
+import { formatDateTime } from '@qoe/formatters';
 
-const fmt = (iso: string | null): string => (iso ? new Date(iso).toLocaleString('fr-FR') : '—');
+const fmt = (iso: string | null): string =>
+  iso ? formatDateTime(iso, undefined, 'fr-FR') : '—';
 
 interface AccessGrantsTableProps {
   grants: AccessGrantRow[];

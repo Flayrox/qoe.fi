@@ -9,12 +9,13 @@
 
 import { StyleSheet, View } from 'react-native';
 
+import { PENSEE_CHAR_LIMIT } from '@qoe/config';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 
 const SIZE = 30;
 
-export function CharProgress({ count, max = 280 }: { count: number; max?: number }) {
+export function CharProgress({ count, max = PENSEE_CHAR_LIMIT }: { count: number; max?: number }) {
   const theme = useTheme();
   const remaining = max - count;
   const overLimit = remaining < 0;

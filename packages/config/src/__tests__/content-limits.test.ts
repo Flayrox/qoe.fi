@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONTENT_LIMITS } from '@qoe/schemas';
+import { CONTENT_LIMITS, PENSEE_CHAR_LIMIT } from '@qoe/schemas';
 import { LIMITS, LANGUAGE_LABELS, ALL_LANGUAGES } from '../constants';
 import { DEFAULT_SERVER_CONTENT_LIMITS, parseServerContentLimits } from '../content-limits';
 
@@ -27,6 +29,7 @@ describe('parseServerContentLimits', () => {
   it('lit les seuils exposés par /v1/home/config', () => {
     const parsed = parseServerContentLimits({
       CONTENT_LIMITS: JSON.stringify({
+        penseeCharLimit: 600,
         maxThoughtRunes: 8000,
         maxThoughtTags: 12,
         maxTagRunes: 30,
@@ -37,6 +40,7 @@ describe('parseServerContentLimits', () => {
       }),
     });
     expect(parsed).toEqual({
+      penseeCharLimit: 600,
       maxThoughtRunes: 8000,
       maxThoughtTags: 12,
       maxTagRunes: 30,
@@ -45,6 +49,22 @@ describe('parseServerContentLimits', () => {
       maxArticleTitleRunes: 180,
       maxArticleBodyBytes: 400000,
     });
+  });
+
+  it('expose PENSEE_CHAR_LIMIT = 500 et l’utilise comme défaut', () => {
+    expect(PENSEE_CHAR_LIMIT).toBe(500);
+    expect(CONTENT_LIMITS.PENSEE_CHAR_LIMIT).toBe(PENSEE_CHAR_LIMIT);
+    expect(DEFAULT_SERVER_CONTENT_LIMITS.penseeCharLimit).toBe(PENSEE_CHAR_LIMIT);
+  });
+
+  it('reste aligné sur la constante Go MaxPenseeChars (parité client/serveur)', () => {
+    const goSource = readFileSync(
+      resolve(__dirname, '../../../../apps/api/internal/antispam/antispam.go'),
+      'utf8'
+    );
+    const match = /MaxPenseeChars\s*=\s*(\d+)/.exec(goSource);
+    expect(match, 'MaxPenseeChars introuvable dans antispam.go').not.toBeNull();
+    expect(Number(match![1])).toBe(PENSEE_CHAR_LIMIT);
   });
 
   it('retombe sur les défauts sans configuration ou si la charge est invalide', () => {

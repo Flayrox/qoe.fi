@@ -27,6 +27,7 @@ import { useUserSettings } from '@/hooks/use-user-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { normalizeFontScale } from '@/lib/typography';
 import { apiClient } from '@/lib/api';
+import { formatDate } from '@qoe/formatters';
 import { flushPendingHighlights, usePendingHighlightCreates } from '@/lib/highlight-queue';
 import { toLocalHighlight } from '@/lib/highlight-queue-core';
 import { t } from '@/lib/i18n';
@@ -248,11 +249,11 @@ export function ArticleScreen({
 
   const isLocked = data.isTruncated || !data.accessGranted;
   const authorName = data.author?.name || data.author?.username || data.publisher?.name || 'Auteur';
-  const dateLabel = new Date(data.createdAt).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  const dateLabel = formatDate(
+    data.createdAt,
+    { day: 'numeric', month: 'long', year: 'numeric' },
+    'fr-FR'
+  );
 
   return (
     <ThemedView style={styles.container}>

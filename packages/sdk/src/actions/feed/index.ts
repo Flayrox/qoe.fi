@@ -19,7 +19,12 @@
 //    correspondent à ceux de `@qoe/sdk/types`.
 // =====================================================================
 
-import { replyToPostSchema, createReportSchema, type CreateReportInput } from '@qoe/config';
+import {
+  replyToPostSchema,
+  createReportSchema,
+  PENSEE_CHAR_LIMIT,
+  type CreateReportInput,
+} from '@qoe/config';
 import { goFetch } from '../utils/go-client';
 import type { MeProfileDTO } from '../auth';
 
@@ -252,7 +257,7 @@ export const createThoughtThreadAction = safeAction<
       }
     }
 
-    if (charLength > 500) {
+    if (charLength > PENSEE_CHAR_LIMIT) {
       throw new Error(`INVALID_CONTENT_LENGTH_NODE_${i}`);
     }
   }

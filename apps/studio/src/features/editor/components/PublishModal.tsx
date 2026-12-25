@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from '@qoe/ui/dialog';
 import { cn } from '@qoe/utils';
+import { formatDate } from '@qoe/formatters';
 import {
   Globe,
   Mail,
@@ -302,7 +303,7 @@ export function PublishModal({
                   </p>
                   <p className="mt-0.5">
                     {emailSentAt
-                      ? t`Dernier envoi le ${new Date(emailSentAt).toLocaleDateString()} (${emailSentCount} abonnés).`
+                      ? t`Dernier envoi le ${formatDate(emailSentAt)} (${emailSentCount} abonnés).`
                       : t`Envoi antérieur validé.`}
                   </p>
                 </div>

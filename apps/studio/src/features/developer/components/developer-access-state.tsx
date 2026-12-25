@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AlertCircle, Check, Clock, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { Badge } from '@qoe/ui/badge';
 import { cn } from '@qoe/utils';
+import { formatDate } from '@qoe/formatters';
 import {
   DEVELOPER_CAPABILITIES,
   hasDeveloperGrant,
@@ -54,12 +55,11 @@ function formatAccessDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
+  return formatDate(
+    date,
+    { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' },
+    'fr-FR'
+  );
 }
 
 function accessActionLabel(access: DeveloperAccess): string {

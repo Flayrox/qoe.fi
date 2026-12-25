@@ -24,6 +24,7 @@ import { Badge } from '@qoe/ui/badge';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@qoe/ui/table';
+import { formatDateTime } from '@qoe/formatters';
 import { attemptWithStepUp, readMessage } from '@/lib/authz-feedback';
 import { auditQuery, type AdminAuditEntry, type AuthzMode } from '@/lib/admin-audit-types';
 
@@ -330,7 +331,7 @@ export function AuditLogClient({ entries, mode, filters }: AuditLogClientProps) 
             return (
               <TableRow key={entry.id} id={entry.id}>
                 <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                  {new Date(entry.createdAt).toLocaleString('fr-FR')}
+                  {formatDateTime(entry.createdAt, undefined, 'fr-FR')}
                 </TableCell>
                 <TableCell className="text-xs">
                   <div className="font-medium text-foreground">

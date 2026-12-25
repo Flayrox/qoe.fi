@@ -5,6 +5,7 @@ import { X, Calendar, Clock, Share2, AlertCircle, Bookmark } from 'lucide-react'
 import { t } from '@lingui/core/macro';
 import { sanitizeArticleHtml } from '@qoe/ui/security';
 import { SafeAvatar } from '@qoe/ui';
+import { formatDate } from '@qoe/formatters';
 import { Badge } from '@qoe/ui/badge';
 import { Button } from '@qoe/ui/button';
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '@qoe/ui/dialog';
@@ -70,7 +71,7 @@ export const ArticlePreviewModal = ({ article, onClose }: ArticlePreviewModalPro
             <div className="flex items-center justify-center gap-6 type-size-micro font-mono text-muted-foreground uppercase tracking-widest">
               <span className="flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />{' '}
-                {new Date(article.createdAt).toLocaleDateString()}
+                {formatDate(article.createdAt)}
               </span>
               <span className="flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" /> {t`5 min read`}

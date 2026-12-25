@@ -36,7 +36,7 @@ import type { RowActionItem } from '@/components/shell/RowMenu';
 import { attemptWithStepUp, notifyActionFailure, readMessage } from '@/lib/authz-feedback';
 import type { AbuseDecisionItem } from '@/lib/admin-data';
 import { copyWithToast } from '@/lib/clipboard';
-import { formatDate } from '@qoe/formatters';
+import { formatDate, formatDateTime } from '@qoe/formatters';
 
 interface AbuseQueueProps {
   initialItems: AbuseDecisionItem[];
@@ -348,7 +348,7 @@ export function AbuseQueue({ initialItems }: AbuseQueueProps) {
                 </dd>
                 <dt className="text-muted-foreground">Date</dt>
                 <dd className="tabular-nums">
-                  {new Date(preview.createdAt).toLocaleString('fr-FR')}
+                  {formatDateTime(preview.createdAt, undefined, 'fr-FR')}
                 </dd>
               </dl>
 

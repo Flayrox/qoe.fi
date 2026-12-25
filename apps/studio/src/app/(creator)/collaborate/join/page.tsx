@@ -20,6 +20,8 @@ import {
 import { SafeAvatar } from '@qoe/ui';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
+import { collaborationRoleLabel } from '@/features/editor/lib/collaboration-roles';
+import { formatDateTime } from '@qoe/formatters';
 
 export default function CollaborateJoinPage() {
   const searchParams = useSearchParams();
@@ -102,25 +104,11 @@ export default function CollaborateJoinPage() {
     });
   };
 
-  const roleLabel = (role: string) => {
-    switch (role) {
-      case 'PRIMARY_AUTHOR':
-        return t`Auteur principal`;
-      case 'CO_AUTHOR':
-        return t`Co-auteur`;
-      case 'EDITOR':
-        return t`Éditeur`;
-      case 'CONTRIBUTOR':
-        return t`Contributeur`;
-      default:
-        return t`Contributeur`;
-    }
-  };
+  const roleLabel = (role: string) => collaborationRoleLabel(role);
 
   const formatExpiry = (dateStr: string | null | undefined) => {
     if (!dateStr) return t`Permanent (sans expiration)`;
-    const d = new Date(dateStr);
-    return `Expire le ${d.toLocaleDateString(undefined, {
+    return `Expire le ${formatDateTime(dateStr, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',

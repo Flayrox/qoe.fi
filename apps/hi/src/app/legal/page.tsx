@@ -14,6 +14,7 @@ import { getLanguage } from '@qoe/i18n/server';
 import { fetchLegalDocuments } from '@qoe/sdk/actions/legal';
 import { CookiePreferencesButton } from '@qoe/ui';
 import { toPublicLegalSlug } from '@qoe/config/legal';
+import { formatDate } from '@qoe/formatters';
 import { getCategoryLabel } from '@/lib/legal-categories';
 
 export const dynamic = 'force-dynamic';
@@ -109,7 +110,9 @@ export default async function LegalIndexPage() {
                       <p className="mt-3 type-size-xs uppercase tracking-wide text-muted-foreground">
                         {t`Version`} {doc.version}
                         {doc.effectiveAt
-                          ? ` · ${t`en vigueur le`} ${new Date(doc.effectiveAt).toLocaleDateString(
+                          ? ` · ${t`en vigueur le`} ${formatDate(
+                              doc.effectiveAt,
+                              { day: '2-digit', month: '2-digit', year: 'numeric' },
                               isFr ? 'fr-FR' : 'en-GB'
                             )}`
                           : ''}

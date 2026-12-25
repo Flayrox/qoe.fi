@@ -35,7 +35,7 @@ import type { RowActionItem } from '@/components/shell/RowMenu';
 import { attemptWithStepUp, notifyActionFailure, readMessage } from '@/lib/authz-feedback';
 import type { AbuseAppealItem } from '@/lib/admin-data';
 import { copyWithToast } from '@/lib/clipboard';
-import { formatDate } from '@qoe/formatters';
+import { formatDate, formatDateTime } from '@qoe/formatters';
 
 interface AppealsQueueProps {
   initialItems: AbuseAppealItem[];
@@ -230,7 +230,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
             title={
               state === 'breached'
                 ? 'Échéance dépassée'
-                : `Échéance : ${new Date(due).toLocaleString('fr-FR')}`
+                : `Échéance : ${formatDateTime(due, undefined, 'fr-FR')}`
             }
             className={`tabular-nums type-size-xs ${cls}`}
           >
@@ -405,7 +405,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
                 </dd>
                 <dt className="text-muted-foreground">Date de dépôt</dt>
                 <dd className="tabular-nums">
-                  {new Date(preview.createdAt).toLocaleString('fr-FR')}
+                  {formatDateTime(preview.createdAt, undefined, 'fr-FR')}
                 </dd>
                 <dt className="text-muted-foreground">Statut</dt>
                 <dd>
@@ -464,7 +464,7 @@ export function AppealsQueue({ initialItems }: AppealsQueueProps) {
                         <p className="whitespace-pre-wrap">{m.body}</p>
                         <p className="mt-1 type-size-micro text-muted-foreground tabular-nums">
                           {isUser ? 'Utilisateur' : 'Staff'} ·{' '}
-                          {new Date(m.createdAt).toLocaleString('fr-FR')}
+                          {formatDateTime(m.createdAt, undefined, 'fr-FR')}
                         </p>
                       </div>
                     );

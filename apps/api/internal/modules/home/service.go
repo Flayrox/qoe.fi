@@ -73,6 +73,7 @@ func isPublicSystemConfigKey(key string) bool {
 // ContentLimitsPayload expose les bornes métier de contenu (source Go :
 // internal/antispam) pour que les clients n'aient pas à les recopier.
 type ContentLimitsPayload struct {
+	PenseeCharLimit      int `json:"penseeCharLimit"`
 	MaxThoughtRunes      int `json:"maxThoughtRunes"`
 	MaxThoughtTags       int `json:"maxThoughtTags"`
 	MaxTagRunes          int `json:"maxTagRunes"`
@@ -86,6 +87,7 @@ type ContentLimitsPayload struct {
 // uniques d'antispam.
 func PublicContentLimits() ContentLimitsPayload {
 	return ContentLimitsPayload{
+		PenseeCharLimit:      antispam.MaxPenseeChars,
 		MaxThoughtRunes:      antispam.MaxThoughtRunes,
 		MaxThoughtTags:       antispam.MaxThoughtTags,
 		MaxTagRunes:          antispam.MaxTagRunes,

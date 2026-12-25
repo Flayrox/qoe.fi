@@ -12,7 +12,8 @@ import type { ThoughtData } from '@/components/social/ThoughtCard';
 
 import { parseImageUrls } from './composer-upload';
 import { LOCAL_THREAD_DRAFT_KEY, parseStoredThreadNodes } from './composer-drafts';
-import { CHAR_LIMIT, calculateCharacters, isThreadPublishable } from './composer/composer-text';
+import { useServerContentLimits } from '@/lib/content-limits';
+import { calculateCharacters, isThreadPublishable } from './composer/composer-text';
 import { buildThoughtsPayload, toComposedPost } from './composer/composer-submit';
 import { useThoughtTypeahead } from './composer/useThoughtTypeahead';
 import { useComposerImages } from './composer/useComposerImages';
@@ -54,6 +55,9 @@ export function ThoughtComposer({
     initialQuotedArticle
   );
   const [quotedExcerpt, setQuotedExcerpt] = useState<string | null>(initialQuotedExcerpt);
+
+  const contentLimits = useServerContentLimits();
+  const charLimit = contentLimits.penseeCharLimit;
 
   const [isComposerExpanded, setIsComposerExpanded] = useState<boolean>(false);
   const [postText, setPostText] = useState<string>('');
@@ -553,8 +557,8 @@ export function ThoughtComposer({
   };
 
   const currentLength = calculateCharacters(postText);
-  const isOverLimit = currentLength > CHAR_LIMIT;
-  const charsRemaining = CHAR_LIMIT - currentLength;
+  const isOverLimit = currentLength > charLimit;
+  const charsRemaining = charLimit - currentLength;
   const isPublishable = isThreadPublishable(postText, images, threadNodes, activeNodeIndex);
   const defaultPlaceholder =
     placeholder ||
@@ -683,6 +687,7 @@ export function ThoughtComposer({
                 currentLength={currentLength}
                 charsRemaining={charsRemaining}
                 isOverLimit={isOverLimit}
+                charLimit={charLimit}
                 isPublishable={isPublishable}
                 isSubmitting={isSubmitting}
                 isReply={Boolean(replyToThought || parentId)}
