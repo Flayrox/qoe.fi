@@ -57,10 +57,11 @@ export function ConversationRow({
 }) {
   const last = conversation.lastMessage;
   const mine = last && last.senderId !== conversation.participant.id;
+  const lastContent = last ? last.content || t('messages.attachment_preview', 'Image') : '';
   const preview = last
     ? mine
-      ? `${t('messages.you_prefix', 'Vous :')} ${last.content}`
-      : last.content
+      ? `${t('messages.you_prefix', 'Vous :')} ${lastContent}`
+      : lastContent
     : t('messages.empty_thread', 'Nouvelle conversation');
 
   return (

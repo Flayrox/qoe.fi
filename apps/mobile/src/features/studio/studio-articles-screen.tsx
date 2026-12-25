@@ -70,6 +70,7 @@ export function StudioArticlesScreen() {
   const queryClient = useQueryClient();
   const {
     publisherId,
+    workspaceType,
     isCreator,
     isLoading: workspaceLoading,
     isError: workspaceError,
@@ -79,10 +80,13 @@ export function StudioArticlesScreen() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const articlesQuery = useQuery({
-    queryKey: ['studio', 'articles', publisherId],
+    queryKey: ['studio', 'articles', publisherId, workspaceType],
     enabled: Boolean(publisherId),
     queryFn: async () => {
-      const res = await apiClient.listStudioArticles({ publisherId: publisherId! });
+      const res = await apiClient.listStudioArticles({
+        publisherId: publisherId!,
+        workspaceType,
+      });
       if (!res.ok) throw new Error(res.error);
       const data = res.data;
       return Array.isArray(data) ? data : [];
@@ -140,7 +144,9 @@ export function StudioArticlesScreen() {
     try {
       const res = await apiClient.deleteArticle(article.id, publisherId);
       if (!res.ok) throw new Error(res.error);
-      await queryClient.invalidateQueries({ queryKey: ['studio', 'articles', publisherId] });
+      await queryClient.invalidateQueries({
+        queryKey: ['studio', 'articles', publisherId, workspaceType],
+      });
       playHaptic('Success');
       Toast.show(t('studio.deleted_ok', 'Article supprimé.'), 'success');
     } catch (err) {

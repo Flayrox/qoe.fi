@@ -12,7 +12,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
@@ -83,6 +83,7 @@ function MediaContent({ publisherId }: { publisherId: string }) {
   const [appliedQuery, setAppliedQuery] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const mediaQuery = useInfiniteQuery({
     queryKey: ['studio', 'media', publisherId, appliedQuery],
@@ -134,6 +135,44 @@ function MediaContent({ publisherId }: { publisherId: string }) {
     } finally {
       setUploading(false);
     }
+  };
+
+  const removeAsset = async (assetId: string) => {
+    if (deletingId) return;
+    setDeletingId(assetId);
+    try {
+      const res = await apiClient.deleteMediaAsset(assetId);
+      if (!res.ok) throw new Error(res.error);
+      await queryClient.invalidateQueries({ queryKey: ['studio', 'media', publisherId] });
+      Toast.show(t('studio.media_deleted', 'Média supprimé.'), 'success');
+    } catch (err) {
+      Toast.show(
+        err instanceof Error
+          ? err.message
+          : t('studio.media_delete_error', 'Suppression impossible.'),
+        'error'
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const confirmDelete = (assetId: string, name: string) => {
+    if (deletingId) return;
+    Alert.alert(
+      t('studio.media_delete_title', 'Supprimer ce média ?'),
+      t('studio.media_delete_message', '« {name} » sera supprimé de la médiathèque.', {
+        name,
+      }),
+      [
+        { text: t('studio.cancel', 'Annuler'), style: 'cancel' },
+        {
+          text: t('studio.delete', 'Supprimer'),
+          style: 'destructive',
+          onPress: () => void removeAsset(assetId),
+        },
+      ]
+    );
   };
 
   return (
@@ -193,32 +232,45 @@ function MediaContent({ publisherId }: { publisherId: string }) {
             {assets.map((asset) => {
               const name = fileNameFromUrl(asset.url);
               return (
-                <Pressable
+                <View
                   key={asset.id}
-                  onPress={() => void WebBrowser.openBrowserAsync(asset.url)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('studio.media_open_label', 'Ouvrir {name}', { name })}
                   style={[styles.tile, { backgroundColor: palette.backgroundElement }]}
                 >
-                  <Image
-                    source={{ uri: asset.url }}
-                    style={styles.tileImage}
-                    contentFit="cover"
-                    transition={150}
-                    accessibilityLabel={name}
-                  />
-                  <View style={styles.tileMeta}>
-                    <NativeText variant="caption" numberOfLines={1} tone="secondary">
-                      {name}
-                    </NativeText>
-                    <View style={styles.tileBadges}>
-                      <NativeBadge label={asset.targetType} tone="outline" />
-                      <NativeText variant="caption" tone="tertiary">
-                        {formatDay(asset.createdAt)}
+                  <Pressable
+                    onPress={() => void WebBrowser.openBrowserAsync(asset.url)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('studio.media_open_label', 'Ouvrir {name}', { name })}
+                  >
+                    <Image
+                      source={{ uri: asset.url }}
+                      style={styles.tileImage}
+                      contentFit="cover"
+                      transition={150}
+                      accessibilityLabel={name}
+                    />
+                    <View style={styles.tileMeta}>
+                      <NativeText variant="caption" numberOfLines={1} tone="secondary">
+                        {name}
                       </NativeText>
+                      <View style={styles.tileBadges}>
+                        <NativeBadge label={asset.targetType} tone="outline" />
+                        <NativeText variant="caption" tone="tertiary">
+                          {formatDay(asset.createdAt)}
+                        </NativeText>
+                      </View>
                     </View>
+                  </Pressable>
+                  <View style={styles.tileActions}>
+                    <NativeButton
+                      label={t('studio.delete', 'Supprimer')}
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => confirmDelete(asset.id, name)}
+                      loading={deletingId === asset.id}
+                      disabled={Boolean(deletingId)}
+                    />
                   </View>
-                </Pressable>
+                </View>
               );
             })}
           </View>
@@ -239,7 +291,7 @@ function MediaContent({ publisherId }: { publisherId: string }) {
         <NativeInlineMessage
           message={t(
             'studio.media_footnote',
-            'La médiathèque est en lecture et envoi : l’API n’expose pas de suppression ni de renommage.'
+            'La suppression retire l’image de la médiathèque et du stockage quand aucun autre contenu ne l’utilise.'
           )}
         />
       </NativeCard>
@@ -314,5 +366,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.xs,
+  },
+  tileActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: Spacing.xs,
+    paddingBottom: Spacing.xs,
   },
 });

@@ -9,6 +9,7 @@ import { AppProviders } from '@/components/providers/app-providers';
 import { ThemePreferenceProvider } from '@/context/theme-provider';
 import { useAuth } from '@/features/auth/auth-provider';
 import { LoginScreen } from '@/features/auth/login-screen';
+import { StudioWorkspaceProvider } from '@/features/studio/studio-context';
 import { useAnalyticsTracking } from '@/hooks/use-analytics-tracking';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { flushPendingHighlights, loadPendingHighlights } from '@/lib/highlight-queue';
@@ -75,6 +76,7 @@ function RootNavigator() {
       <Stack.Screen name="notifications" />
       <Stack.Screen name="compose" options={{ presentation: 'modal' }} />
       <Stack.Screen name="studio/index" />
+      <Stack.Screen name="studio/categories" />
       <Stack.Screen name="studio/articles/index" />
       <Stack.Screen name="studio/articles/new" />
       <Stack.Screen name="studio/articles/[id]" />
@@ -90,6 +92,7 @@ function RootNavigator() {
       <Stack.Screen name="settings/edit-profile" />
       <Stack.Screen name="settings/notifications" />
       <Stack.Screen name="settings/privacy" />
+      <Stack.Screen name="settings/appeals" />
       <Stack.Screen name="settings/appearance" />
       <Stack.Screen name="settings/language" />
       <Stack.Screen name="settings/data" />
@@ -107,7 +110,9 @@ function RootWithTheme() {
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AppProviders>
         <AnimatedSplashOverlay />
-        <RootNavigator />
+        <StudioWorkspaceProvider>
+          <RootNavigator />
+        </StudioWorkspaceProvider>
       </AppProviders>
     </ThemeProvider>
   );

@@ -7,6 +7,7 @@
 // =====================================================================
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -15,6 +16,7 @@ import { Toast } from '@/components/ui/toast';
 import { Spacing } from '@/constants/theme';
 import {
   SettingsFootnote,
+  SettingsLinkRow,
   SettingsRowSeparator,
   SettingsScreenShell,
   SettingsSection,
@@ -343,6 +345,17 @@ export default function PrivacySettingsRoute() {
               'Le contenu contenant ces mots sera filtré de votre fil et de vos recommandations.'
             )}
           </SettingsFootnote>
+        </View>
+      </SettingsSection>
+
+      <SettingsSection title={t('settings.moderation_section', 'Modération')}>
+        <View>
+          <SettingsLinkRow
+            icon={{ ios: 'exclamationmark.bubble', android: 'feedback', web: 'feedback' }}
+            label={t('settings.appeals', 'Recours de modération')}
+            description={t('settings.appeals_desc', 'Contester une mesure et suivre vos dossiers')}
+            onPress={() => router.push('/settings/appeals')}
+          />
         </View>
       </SettingsSection>
 

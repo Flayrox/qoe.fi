@@ -40,6 +40,14 @@ type ArticleHit = {
 };
 
 type SearchTab = 'articles' | 'thoughts' | 'users';
+type ThoughtPeriod = 0 | 1 | 7 | 30;
+
+const THOUGHT_PERIODS: { value: ThoughtPeriod; labelKey: string; label: string }[] = [
+  { value: 0, labelKey: 'explore.period_all', label: 'Tout' },
+  { value: 1, labelKey: 'explore.period_day', label: '24 h' },
+  { value: 7, labelKey: 'explore.period_week', label: '7 jours' },
+  { value: 30, labelKey: 'explore.period_month', label: '30 jours' },
+];
 
 export function ExploreScreen() {
   const { palette } = useNativeTheme();
@@ -48,6 +56,9 @@ export function ExploreScreen() {
   const [input, setInput] = useState(initialQuery);
   const [debounced, setDebounced] = useState(initialQuery);
   const [tab, setTab] = useState<SearchTab>('articles');
+  const [thoughtSince, setThoughtSince] = useState<ThoughtPeriod>(0);
+  const [tagOnly, setTagOnly] = useState(false);
+  const [usersVerified, setUsersVerified] = useState(false);
 
   // Lien de tag depuis une pensée : /explore?q=... préremplit la recherche.
   useEffect(() => {
@@ -62,6 +73,11 @@ export function ExploreScreen() {
   }, [input]);
 
   const hasQuery = debounced.length > 0;
+  const queryTag = debounced.startsWith('#') ? debounced.slice(1).trim() : '';
+
+  useEffect(() => {
+    if (!queryTag) setTagOnly(false);
+  }, [queryTag]);
 
   // Découverte (sans requête) : étagères éditoriales et créateurs.
   const discover = useQuery({
@@ -112,22 +128,39 @@ export function ExploreScreen() {
       .map(([tag]) => tag);
   }, [trendingPosts]);
 
-  const articlesQuery = useQuery({
+  const articlesQuery = useInfiniteQuery({
     queryKey: ['search', 'articles', debounced],
-    queryFn: async () => {
-      const res = await apiClient.searchArticles(debounced);
+    queryFn: async ({ pageParam }: { pageParam: string | undefined }) => {
+      const res = await apiClient.searchArticles(debounced, {
+        limit: 20,
+        ...(pageParam ? { cursor: pageParam } : {}),
+      });
       if (!res.ok) throw new Error(res.error);
-      return res.data.hits as ArticleHit[];
+      return {
+        hits: (res.data.hits ?? []) as ArticleHit[],
+        nextCursor: res.data.nextCursor ?? null,
+        estimatedTotalHits: res.data.estimatedTotalHits ?? 0,
+      };
     },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: hasQuery && tab === 'articles',
   });
 
+  const articleHits = useMemo(
+    () => articlesQuery.data?.pages.flatMap((page) => page.hits) ?? [],
+    [articlesQuery.data]
+  );
+  const articleTotal = articlesQuery.data?.pages[0]?.estimatedTotalHits ?? 0;
+
   const thoughtsQuery = useInfiniteQuery({
-    queryKey: ['search', 'thoughts', debounced],
+    queryKey: ['search', 'thoughts', debounced, thoughtSince, tagOnly],
     queryFn: async ({ pageParam }: { pageParam: string | undefined }) => {
       const res = await apiClient.searchThoughts(debounced, {
         limit: 30,
         ...(pageParam ? { cursor: pageParam } : {}),
+        ...(thoughtSince > 0 ? { sinceDays: thoughtSince } : {}),
+        ...(tagOnly && queryTag ? { tag: queryTag } : {}),
       });
       if (!res.ok) throw new Error(res.error);
       return res.data;
@@ -142,15 +175,27 @@ export function ExploreScreen() {
     [thoughtsQuery.data]
   );
 
-  const usersQuery = useQuery({
-    queryKey: ['search', 'users', debounced],
-    queryFn: async () => {
-      const res = await apiClient.searchUsers(debounced, { limit: 30 });
+  const usersQuery = useInfiniteQuery({
+    queryKey: ['search', 'users', debounced, usersVerified],
+    queryFn: async ({ pageParam }: { pageParam: number }) => {
+      const res = await apiClient.searchUsers(debounced, {
+        limit: 30,
+        offset: pageParam,
+        ...(usersVerified ? { verified: true } : {}),
+      });
       if (!res.ok) throw new Error(res.error);
       return res.data ?? [];
     },
+    initialPageParam: 0 as number,
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.length === 30 ? allPages.length * 30 : undefined,
     enabled: hasQuery && tab === 'users',
   });
+
+  const userHits = useMemo(
+    () => usersQuery.data?.pages.flatMap((page) => page) ?? [],
+    [usersQuery.data]
+  );
 
   const searchIcon = (
     <SymbolView
@@ -237,6 +282,50 @@ export function ExploreScreen() {
             value={tab}
             onChange={setTab}
           />
+        </View>
+      ) : null}
+
+      {hasQuery && tab === 'thoughts' ? (
+        <View style={styles.filtersWrap}>
+          <View style={styles.filterRow}>
+            {THOUGHT_PERIODS.map((period) => {
+              const active = thoughtSince === period.value;
+              const label = t(period.labelKey, period.label);
+              return (
+                <NativeButton
+                  key={period.value}
+                  label={label}
+                  onPress={() => setThoughtSince(period.value)}
+                  variant={active ? 'primary' : 'secondary'}
+                  size="sm"
+                  accessibilityLabel={label}
+                />
+              );
+            })}
+            {queryTag ? (
+              <NativeButton
+                label={t('explore.filter_tag_only', 'Tag uniquement')}
+                onPress={() => setTagOnly((value) => !value)}
+                variant={tagOnly ? 'primary' : 'secondary'}
+                size="sm"
+                accessibilityLabel={t('explore.filter_tag_only', 'Tag uniquement')}
+              />
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
+      {hasQuery && tab === 'users' ? (
+        <View style={styles.filtersWrap}>
+          <View style={styles.filterRow}>
+            <NativeButton
+              label={t('explore.filter_verified', 'Certifiés uniquement')}
+              onPress={() => setUsersVerified((value) => !value)}
+              variant={usersVerified ? 'primary' : 'secondary'}
+              size="sm"
+              accessibilityLabel={t('explore.filter_verified', 'Certifiés uniquement')}
+            />
+          </View>
         </View>
       ) : null}
 
@@ -376,14 +465,19 @@ export function ExploreScreen() {
           retryLabel={t('common.retry', 'Réessayer')}
         />
       ) : tab === 'articles' ? (
-        (articlesQuery.data ?? []).length === 0 ? (
+        articleHits.length === 0 ? (
           <NativeEmptyState
             icon={searchOffIcon}
             message={t('explore.no_results', 'Aucun article trouvé pour cette recherche.')}
           />
         ) : (
           <ScrollView contentContainerStyle={styles.results} keyboardShouldPersistTaps="handled">
-            {(articlesQuery.data ?? []).map((hit, index) => (
+            {articleTotal > 0 ? (
+              <NativeText variant="caption" tone="secondary" style={styles.countNote}>
+                {t('explore.results_count', '{count} résultats', { count: articleTotal })}
+              </NativeText>
+            ) : null}
+            {articleHits.map((hit, index) => (
               <View key={hit.id ?? hit.slug ?? hit.title ?? String(index)}>
                 {index > 0 ? <NativeDivider inset={16} /> : null}
                 <NativeListRow
@@ -399,6 +493,22 @@ export function ExploreScreen() {
                 />
               </View>
             ))}
+            {articlesQuery.hasNextPage ? (
+              <NativeButton
+                label={
+                  articlesQuery.isFetchingNextPage
+                    ? t('explore.loading_more', 'Chargement…')
+                    : t('explore.load_more', 'Charger plus')
+                }
+                onPress={() => void articlesQuery.fetchNextPage()}
+                loading={articlesQuery.isFetchingNextPage}
+                variant="ghost"
+                size="sm"
+                fullWidth
+                accessibilityLabel={t('explore.load_more', 'Charger plus')}
+                style={styles.loadMore}
+              />
+            ) : null}
           </ScrollView>
         )
       ) : tab === 'thoughts' ? (
@@ -441,14 +551,14 @@ export function ExploreScreen() {
             ) : null}
           </ScrollView>
         )
-      ) : (usersQuery.data ?? []).length === 0 ? (
+      ) : userHits.length === 0 ? (
         <NativeEmptyState
           icon={searchOffIcon}
           message={t('explore.no_users', 'Aucun compte trouvé pour cette recherche.')}
         />
       ) : (
         <ScrollView contentContainerStyle={styles.results} keyboardShouldPersistTaps="handled">
-          {(usersQuery.data ?? []).map((hit, index) => (
+          {userHits.map((hit, index) => (
             <View key={hit.id}>
               {index > 0 ? <NativeDivider inset={16} /> : null}
               <NativeListRow
@@ -468,6 +578,22 @@ export function ExploreScreen() {
               />
             </View>
           ))}
+          {usersQuery.hasNextPage ? (
+            <NativeButton
+              label={
+                usersQuery.isFetchingNextPage
+                  ? t('explore.loading_more', 'Chargement…')
+                  : t('explore.load_more', 'Charger plus')
+              }
+              onPress={() => void usersQuery.fetchNextPage()}
+              loading={usersQuery.isFetchingNextPage}
+              variant="ghost"
+              size="sm"
+              fullWidth
+              accessibilityLabel={t('explore.load_more', 'Charger plus')}
+              style={styles.loadMore}
+            />
+          ) : null}
         </ScrollView>
       )}
     </NativeScreen>
@@ -482,6 +608,19 @@ const styles = StyleSheet.create({
   tabsWrap: {
     paddingHorizontal: 16,
     paddingBottom: 8,
+  },
+  filtersWrap: {
+    paddingBottom: 8,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  countNote: {
+    paddingHorizontal: 16,
+    paddingBottom: 6,
   },
   results: {
     paddingBottom: 24,

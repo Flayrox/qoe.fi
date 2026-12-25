@@ -1,13 +1,13 @@
 // =====================================================================
 // 📚 EbooksScreen — Mes livres (EPUB personnels, GET /v1/me/ebooks)
 // =====================================================================
-// Bibliothèque privée : liste, progression, lecture dans /ebooks/[id] et
-// suppression (confirmation). L'import d'un EPUB reste sur le web : il
-// demande un sélecteur de documents (expo-document-picker) absent de
-// l'app ; aucun endpoint parallèle n'est inventé ici.
+// Bibliothèque privée : liste, progression, import EPUB (sélecteur de
+// documents + upload multipart vers /v1/me/ebooks), lecture dans /ebooks/[id]
+// et suppression (confirmation).
 // =====================================================================
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as DocumentPicker from 'expo-document-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -30,11 +30,14 @@ import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import type { StudioEbookSummary } from '@qoe/sdk/mobile';
 
+const MAX_EBOOK_BYTES = 20 * 1024 * 1024;
+
 export function EbooksScreen() {
   const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const query = useQuery({
     queryKey: ['ebooks'],
@@ -63,11 +66,57 @@ export function EbooksScreen() {
     }
   };
 
+  const importEpub = async () => {
+    if (importing) return;
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['application/epub+zip'],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (result.canceled) return;
+      const asset = result.assets?.[0];
+      if (!asset) return;
+      if (asset.size && asset.size > MAX_EBOOK_BYTES) {
+        Toast.show(t('ebooks.import_too_large', 'Fichier trop volumineux (20 Mo max).'), 'error');
+        return;
+      }
+      setImporting(true);
+      const res = await apiClient.uploadEbook({
+        uri: asset.uri,
+        name: asset.name || 'book.epub',
+        mimeType: asset.mimeType || 'application/epub+zip',
+        blob: asset.file,
+      });
+      if (!res.ok) throw new Error(res.error);
+      await queryClient.invalidateQueries({ queryKey: ['ebooks'] });
+      Toast.show(t('ebooks.imported', 'Livre importé.'), 'success');
+    } catch (err) {
+      Toast.show(
+        err instanceof Error ? err.message : t('ebooks.import_error', 'Import impossible'),
+        'error'
+      );
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const books = query.data ?? [];
 
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
       <CustomSubHeader title={t('ebooks.title', 'Mes livres')} />
+      <View style={styles.importBar}>
+        <NativeButton
+          label={t('ebooks.import', 'Importer un EPUB')}
+          onPress={() => void importEpub()}
+          loading={importing}
+          variant="secondary"
+          size="md"
+          fullWidth
+          accessibilityLabel={t('ebooks.import', 'Importer un EPUB')}
+        />
+      </View>
       {query.isPending ? (
         <NativeLoadingState label={t('common.loading', 'Chargement...')} />
       ) : query.isError ? (
@@ -78,10 +127,7 @@ export function EbooksScreen() {
         />
       ) : books.length === 0 ? (
         <NativeEmptyState
-          message={t(
-            'ebooks.empty',
-            'Aucun livre pour le moment. Importez un EPUB depuis le web (20 Mo max).'
-          )}
+          message={t('ebooks.empty', 'Aucun livre pour le moment. Importez un EPUB (20 Mo max).')}
         />
       ) : (
         <NativeScreen
@@ -204,8 +250,13 @@ function EbookRow({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  importBar: {
+    paddingHorizontal: Spacing.three,
+    paddingTop: 105,
+    paddingBottom: Spacing.two,
+  },
   content: {
-    paddingTop: 115,
+    paddingTop: Spacing.two,
     paddingBottom: Spacing.lg,
     gap: Spacing.two,
   },

@@ -36,7 +36,7 @@ export const DEFAULT_PRODUCTION_UPLOAD_URL = 'https://qoe.fi/api/upload';
 export const DEFAULT_DEV_UPLOAD_URL = 'http://lvh.me:15402/api/upload';
 
 export type ProfileImageKind = 'avatars' | 'banners';
-export type ImageUploadFolder = 'avatars' | 'banners' | 'articles' | 'thoughts';
+export type ImageUploadFolder = 'avatars' | 'banners' | 'articles' | 'thoughts' | 'messages';
 
 export interface PickedImage {
   uri: string;

@@ -29,6 +29,7 @@ import {
   NativeLoadingState,
   NativeScreen,
   NativeText,
+  NativeTextField,
   Toast,
   useNativeTheme,
 } from '@/components/ui';
@@ -95,6 +96,78 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
   const { palette } = useNativeTheme();
   const [busy, setBusy] = useState<'connect' | 'portal' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [tierFormOpen, setTierFormOpen] = useState(false);
+  const [tierName, setTierName] = useState('');
+  const [tierDescription, setTierDescription] = useState('');
+  const [tierMonthly, setTierMonthly] = useState('');
+  const [tierYearly, setTierYearly] = useState('');
+  const [tierError, setTierError] = useState<string | null>(null);
+  const [creatingTier, setCreatingTier] = useState(false);
+
+  const resetTierForm = () => {
+    setTierName('');
+    setTierDescription('');
+    setTierMonthly('');
+    setTierYearly('');
+    setTierError(null);
+  };
+
+  const parseEurosToCents = (value: string): number | null => {
+    const normalized = value.trim().replace(',', '.');
+    if (!normalized) return null;
+    const amount = Number(normalized);
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    return Math.round(amount * 100);
+  };
+
+  const createTier = async () => {
+    if (creatingTier) return;
+    if (!tierName.trim()) {
+      setTierError(t('studio.revenue_tier_name_required', 'Le nom de la formule est requis.'));
+      return;
+    }
+    const monthlyPriceCents = parseEurosToCents(tierMonthly);
+    if (monthlyPriceCents == null) {
+      setTierError(
+        t('studio.revenue_tier_monthly_invalid', 'Indiquez un prix mensuel valide en euros.')
+      );
+      return;
+    }
+    const yearlyRaw = tierYearly.trim();
+    const yearlyPriceCents = yearlyRaw ? parseEurosToCents(yearlyRaw) : null;
+    if (yearlyRaw && yearlyPriceCents == null) {
+      setTierError(
+        t('studio.revenue_tier_yearly_invalid', 'Le prix annuel doit être un montant valide.')
+      );
+      return;
+    }
+    setCreatingTier(true);
+    setTierError(null);
+    try {
+      const res = await apiClient.createBillingTier({
+        publisherId,
+        name: tierName.trim(),
+        description: tierDescription.trim() || undefined,
+        monthlyPriceCents,
+        yearlyPriceCents,
+      });
+      if (!res.ok) throw new Error(res.error);
+      await queryClient.invalidateQueries({
+        queryKey: ['studio', 'revenue', 'tiers', publisherId],
+      });
+      Toast.show(t('studio.revenue_tier_created', 'Formule créée.'), 'success');
+      resetTierForm();
+      setTierFormOpen(false);
+    } catch (err) {
+      setTierError(
+        err instanceof Error
+          ? err.message
+          : t('studio.revenue_tier_create_error', 'Création de la formule impossible.')
+      );
+    } finally {
+      setCreatingTier(false);
+    }
+  };
 
   const earningsQuery = useQuery({
     queryKey: ['studio', 'revenue', 'earnings', publisherId],
@@ -423,6 +496,78 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
 
       <NativeCard variant="outlined" padding="md" style={styles.card}>
         <NativeText variant="heading">
+          {t('studio.revenue_tier_new_title', 'Nouvelle formule')}
+        </NativeText>
+        {tierFormOpen ? (
+          <>
+            {tierError ? <NativeInlineMessage message={tierError} tone="danger" /> : null}
+            <NativeTextField
+              label={t('studio.revenue_tier_name', 'Nom de la formule')}
+              value={tierName}
+              onChangeText={setTierName}
+              placeholder={t('studio.revenue_tier_name_placeholder', 'Soutien, Membre, Pro…')}
+              maxLength={80}
+              editable={!creatingTier}
+            />
+            <NativeTextField
+              label={t('studio.revenue_tier_description', 'Description (optionnelle)')}
+              value={tierDescription}
+              onChangeText={setTierDescription}
+              placeholder={t(
+                'studio.revenue_tier_description_placeholder',
+                'Avantages de la formule'
+              )}
+              multiline
+              maxLength={300}
+              editable={!creatingTier}
+            />
+            <NativeTextField
+              label={t('studio.revenue_tier_monthly', 'Prix mensuel (€)')}
+              value={tierMonthly}
+              onChangeText={setTierMonthly}
+              placeholder={t('studio.revenue_tier_price_placeholder', '5')}
+              keyboardType="decimal-pad"
+              editable={!creatingTier}
+            />
+            <NativeTextField
+              label={t('studio.revenue_tier_yearly', 'Prix annuel (€, optionnel)')}
+              value={tierYearly}
+              onChangeText={setTierYearly}
+              placeholder={t('studio.revenue_tier_year_placeholder', '50')}
+              keyboardType="decimal-pad"
+              editable={!creatingTier}
+            />
+            <View style={styles.actionsRow}>
+              <NativeButton
+                label={t('studio.revenue_tier_create', 'Créer la formule')}
+                onPress={() => void createTier()}
+                loading={creatingTier}
+                fullWidth
+              />
+              <NativeButton
+                label={t('studio.cancel', 'Annuler')}
+                variant="ghost"
+                disabled={creatingTier}
+                onPress={() => {
+                  resetTierForm();
+                  setTierFormOpen(false);
+                }}
+                fullWidth
+              />
+            </View>
+          </>
+        ) : (
+          <NativeButton
+            label={t('studio.revenue_tier_new', 'Créer une formule')}
+            variant="outline"
+            onPress={() => setTierFormOpen(true)}
+            fullWidth
+          />
+        )}
+      </NativeCard>
+
+      <NativeCard variant="outlined" padding="md" style={styles.card}>
+        <NativeText variant="heading">
           {t('studio.revenue_portal_title', 'Abonnement lecteur')}
         </NativeText>
         <NativeText variant="footnote" tone="secondary">
@@ -444,7 +589,7 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
       <NativeInlineMessage
         message={t(
           'studio.revenue_footnote',
-          'Les paiements et l’onboarding Stripe s’ouvrent dans le navigateur. La création de formules reste sur le studio web.'
+          'Les paiements et l’onboarding Stripe s’ouvrent dans le navigateur. Les formules créées ici utilisent la configuration Stripe de la plateforme.'
         )}
       />
     </>
@@ -506,5 +651,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.xs,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
   },
 });

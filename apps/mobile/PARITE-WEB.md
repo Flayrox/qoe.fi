@@ -10,28 +10,29 @@
 
 ## Ce qui a été ajouté dans cette passe
 
-- Studio dans l'app : tableau de bord, agenda/programmation, liste des articles et
-  brouillons, éditeur d'articles Markdown (titre, chapô, corps, couverture, catégorie,
-  programmation/publication), commentaires et modération, abonnés et newsletters, revenus et
-  versements, médias, réglages de la publication. Le tiroir ouvre désormais `/studio` dans
-  l'app (plus de renvoi externe).
-- Annotations : « annotation » correspond bien à un **surlignage (`Highlight`) avec note et
-  visibilité publique/privée**, pas à une table séparée. Le mobile lit les annotations
-  publiques d'un article, permet d'en créer (privée ou publique), de voter, de répondre et
-  de supprimer ses réponses ; l'auteur comme tout compte connecté peut répondre aux
-  annotations publiques d'un article.
-- Likes sur les commentaires d'articles, abonnement payant depuis le paywall d'un article et
-  depuis le profil d'une publication (Stripe Checkout dans le navigateur).
-- Connexion : lien magique (magic link), OAuth Google/Apple et mention des CGU +
-  politique de confidentialité à l'inscription.
-- Composer : image jointe et sondage (2 à 6 options). Explorer : tendances et hashtags
-  dérivés des pensées tendance, pagination « charger plus » des pensées.
-- EPUB : liste des livres personnels, lecteur chapitré, export hors-ligne partageable,
-  suppression. Bibliothèque : entrée « Mes livres ».
-- Notifications push natives : jeton Expo (`POST/DELETE /v1/me/push-tokens`), table
-  `PushToken`, permission/canal Android côté app, envoi Expo Push best-effort après chaque
-  notification in-app en respectant les préférences push.
-- Suite e2e web Expo branchée en CI (job `e2e-mobile-web`).
+- API Go : `DELETE /v1/media-assets/{id}` (propriétaire, suppression storage si seule
+  référence), `POST/DELETE /v1/articles/comments/{id}/hide` (masquage/restauration par
+  l'auteur ou le propriétaire de la publication), pièces jointes des messages
+  (`Message.attachmentUrl`, migration 00121, dossier d'upload `messages`), recherche des
+  comptes paginée + filtre certifiés, recherche des pensées filtrée par tag et période,
+  `publisherId` dans les workspaces média. Les routes catégories, formules, newsletters et
+  recours existaient déjà côté Go et sont maintenant branchées dans l'app.
+- Studio mobile : sélecteur d'espace (profil personnel + médias dont on est membre),
+  gestion des catégories (création/modification/suppression), création de formules
+  d'abonnement, création/envoi/suppression de newsletters et génération de résumé, masquage
+  et restauration des commentaires, suppression des médias.
+- Centre d'activité : filtres Toutes / Mentions / Réponses / J'aime / Collaborations.
+- Recherche : articles et pensées avec « Charger plus » complet, filtres de période
+  (24 h / 7 j / 30 j) et « Tag uniquement » pour les pensées, comptes paginés avec filtre
+  « Certifiés uniquement ».
+- Messages : envoi et affichage d'images jointes (upload modéré dans le dossier `messages`).
+- Recours de modération : écran `/settings/appeals` (liste, détail, messages, ouverture
+  d'un recours pour son compte, décision et note du staff).
+- EPUB : import d'un fichier EPUB par `expo-document-picker` et synchronisation de la
+  progression de lecture (`PATCH /v1/me/ebooks/{id}/progress`).
+- Build natif : `apps/mobile/eas.json` (profils `preview` et `production`) ; le push natif
+  attend le `projectId` EAS et les identifiants de build (voir section 18).
+- Suite e2e web Expo toujours branchée en CI (job `e2e-mobile-web`).
 
 ## 1. Connexion et inscription
 
@@ -64,8 +65,8 @@
 | Recherche de comptes | Oui | Oui | ✅ | |
 | Recherche à onglets | Oui | Oui | ✅ | Articles / Pensées / Comptes |
 | Tendances | Oui | Oui | ✅ | `GET /v1/feed/trending` ; les hashtags sont dérivés des pensées tendance (aucun endpoint dédié côté API) |
-| Filtres avancés | Oui | Non | ⏳ | Pas de filtres avancés dans l'explorateur mobile |
-| Pagination des résultats de recherche | Oui | Partiel | 🟡 | Pensées : « Charger plus » via `nextCursor` ; comptes limités à 30, articles sans pagination dédiée |
+| Filtres avancés | Oui | Partiel | 🟡 | Pensées : période (24 h / 7 j / 30 j) et « Tag uniquement » (`tag`, `sinceDays`) ; comptes : « Certifiés uniquement » (`verified`). Pas de filtre par catégorie, langue ou tri pour les articles |
+| Pagination des résultats de recherche | Oui | Oui | ✅ | Articles : `nextCursor` + « Charger plus » ; pensées : `nextCursor` ; comptes : `limit`/`offset` (max 50 par page) |
 
 ## 4. Lecture d'un article
 
@@ -103,7 +104,7 @@
 | Programmer un article / date de parution | Oui (Studio) | Oui | ✅ | `POST /v1/articles/{id}/schedule` ; date et heure locales converties en ISO |
 | Publier immédiatement / dépublier | Oui (Studio) | Oui | ✅ | Mêmes endpoints et validation que le Studio ; les droits sont appliqués côté serveur |
 | Liste des articles et brouillons | Oui (Studio) | Oui | ✅ | Filtres Tous / Brouillons / Programmés / Publiés, suppression |
-| Gestion des catégories | Oui (Studio) | Non | 🟡 | Sélection des catégories existantes (`GET /v1/categories`) ; pas de création/édition de catégorie dans l'app |
+| Gestion des catégories | Oui (Studio) | Oui | ✅ | `/studio/categories` : liste, création, modification, suppression (catégorie par défaut protégée par l'API) ; sélection dans l'éditeur d'article |
 
 ## 5 bis. Vues Studio dans l'app
 
@@ -115,12 +116,12 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Tableau de bord | Oui | Oui | ✅ | `/studio` : publiés, abonnés, abonnés payants, volume abonnés, lectures 30 j, récents, brouillons, programmés |
 | Agenda et programmation | Oui | Oui | ✅ | `/studio/agenda` : articles programmés + idées/échéances (création, suppression), préférences en lecture |
 | Liste des articles et brouillons | Oui | Oui | ✅ | `/studio/articles` et éditeur |
-| Commentaires et modération | Oui | Partiel | 🟡 | `/studio/comments` : lecture par article et suppression (seule action de modération exposée par l'API ; pas de masquage séparé) |
-| Abonnés et newsletters | Oui | Partiel | 🟡 | `/studio/audience` : abonnés + numéros + stats de clics en lecture ; création/envoi de newsletter non branchés dans l'app |
-| Revenus et versements | Oui | Oui | ✅ | `/studio/revenue` : gains, prochains versements, remboursements, litiges, gel, Stripe Connect (onboarding navigateur), formules en lecture, portail de facturation |
-| Médias | Oui | Partiel | 🟡 | `/studio/media` : liste paginée, recherche, envoi d'image, ouverture ; pas de suppression (inexistante en API) |
+| Commentaires et modération | Oui | Oui | ✅ | `/studio/comments` : lecture par article, suppression et masquage/restauration (`hideArticleComment`, tombstones modérées) |
+| Abonnés et newsletters | Oui | Oui | ✅ | `/studio/audience` : abonnés, numéros, stats de clics, création de brouillon, génération de résumé (`digest`), envoi et suppression |
+| Revenus et versements | Oui | Oui | ✅ | `/studio/revenue` : gains, versements, remboursements, litiges, gel, Stripe Connect (onboarding navigateur), formules (création + lecture), portail de facturation |
+| Médias | Oui | Oui | ✅ | `/studio/media` : liste paginée, recherche, envoi d'image, ouverture, suppression (`DELETE /v1/media-assets/{id}`, objet storage supprimé si seule référence) |
 | Réglages de la publication | Oui | Partiel | 🟡 | `/studio/settings` : profil, SEO, support, couleur, indexation (`PATCH /v1/settings/publisher`) ; navigation/réseaux sociaux/domaine personnalisé non éditables dans l'app |
-| Espace média (bascule de workspace) | Oui | Non | ⏳ | L'app travaille sur la publication personnelle (`me.publisherId`) ; les routes acceptent `workspaceType: MEDIA` mais le sélecteur de média n'existe pas encore |
+| Espace média (bascule de workspace) | Oui | Oui | ✅ | Sélecteur d'espace dans `/studio` (`GET /v1/media/workspaces`, `publisherId` du média) ; sélection persistée sur l'appareil. La création/gestion complète d'un média reste sur le Studio web |
 
 ## 6. Réponses et commentaires (synthèse)
 
@@ -138,8 +139,8 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 |---|---|---|---|---|
 | Centre d'activité (notifications) | Oui | Oui | ✅ | Fusionné avec les messages sur natif |
 | Tout marquer comme lu | Oui | Oui | ✅ | |
-| Filtres par type de notification | Oui | Non | 🟡 | L'API accepte `filter`, l'écran mobile ne l'expose pas encore |
-| Notifications push natives | Oui (web/email) | Oui (natif) | ✅ | Jetons Expo (`/v1/me/push-tokens`), permission + canal Android, envoi Expo Push par lots de 100 après chaque notification in-app, filtré par les préférences `push*` ; nécessite un build natif avec `projectId` EAS. Testé en Go (payloads, préférences, lots) ; pas testable dans Expo Go |
+| Filtres par type de notification | Oui | Oui | ✅ | Filtres Toutes / Mentions / Réponses / J'aime / Collaborations branchés sur `GET /v1/notifications?filter=` |
+| Notifications push natives | Oui (web/email) | Oui (natif) | ✅ | Jetons Expo (`/v1/me/push-tokens`), permission + canal Android, envoi Expo Push par lots de 100 après chaque notification in-app, filtré par les préférences `push*` ; prêt pour un build EAS (voir section 18). Testé en Go (payloads, préférences, lots) ; non testable dans Expo Go |
 
 ## 8. Messages
 
@@ -148,7 +149,7 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Liste des conversations | Oui | Oui | ✅ | |
 | Fil de discussion, envoi, accusé de lecture | Oui | Oui | ✅ | |
 | Mise à jour temps réel | Oui | Oui | 🔁 | Le web n'utilise pas de Realtime Supabase : même rafraîchissement par polling (4 s / 6 s). Parité de comportement, pas de websocket |
-| Pièces jointes / médias | Oui (selon messagerie) | Non | ⏳ | Impossible sans nouveau contrat : la table `Message` n'a aucune colonne pièce jointe et l'API n'expose pas d'envoi de média dans les DM. À faire avec une nouvelle route/table |
+| Pièces jointes / médias | Oui (selon messagerie) | Oui (images) | ✅ | `POST /v1/conversations/{id}/messages` accepte `attachmentUrl` (URL http(s) validée, migration 00121) ; upload via `/api/upload` dossier `messages`, envoi et affichage d'images dans la conversation. Fichiers non-images non pris en charge |
 
 ## 9. Profil et abonnement aux publications
 
@@ -161,7 +162,7 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Listes abonnés / abonnements | Oui | Oui | ✅ | Écran dédié |
 | Modifier le profil (nom, bio, avatar, bannière, localisation) | Oui | Oui | ✅ | Upload via `/api/upload` modéré |
 | Masquer / bloquer / signaler un compte | Oui | Oui | ✅ | Appels API réels + feuille de signalement |
-| S'abonner à une offre payante / soutenir une publication | Oui | Oui | ✅ | Formules de la publication sur son profil (mensuel/annuel) et sur le paywall des articles, Qoe Plus en repli ; paiement dans le navigateur (Stripe Checkout), jamais d'achat in-app |
+| S'abonner à une offre payante / soutenir une publication | Oui | Oui | ✅ | Formules de la publication sur son profil (mensuel/annuel) et sur le paywall des articles, Qoe Plus en repli ; paiement dans le navigateur (Stripe Checkout), jamais d'achat in-app ; création de formules dans `/studio/revenue` |
 | Liste dédiée des publications suivies | Oui | Partiel | 🟡 | Accessible via l'onglet « Suivi » du fil, pas d'annuaire dédié |
 | Créer / gérer une publication média | Oui (Studio) | Non | 🔁 | Gestion côté Studio web (hors périmètre des vues studio personnelles) |
 
@@ -173,7 +174,9 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Surlignages | Oui | Oui | ✅ | Onglet « Surlignages », actions par surlignage |
 | Historique de lecture | Oui | Oui | ✅ | Écran dédié, 14 derniers jours dédupliqués |
 | Livres EPUB : liste et lecture chapitrée | Oui | Oui | ✅ | `/ebooks` et `/ebooks/[id]`, moteur de rendu HTML du lecteur d'article |
-| Export / liseuse EPUB | Oui | Partiel | 🟡 | Pack hors-ligne (`offline-pack`) exporté en fichier JSON partagé, suppression ; import d'un EPUB non branché (dépendance `expo-document-picker` absente) et progression de lecture non synchronisée (`PATCH /progress` à câbler) |
+| Import EPUB | Oui | Oui | ✅ | `expo-document-picker` (`application/epub+zip`, 20 Mo max) + upload multipart `POST /v1/me/ebooks` |
+| Progression de lecture synchronisée | Oui | Oui | ✅ | `PATCH /v1/me/ebooks/{id}/progress` à chaque changement de chapitre (sans appel redondant) |
+| Export / liseuse EPUB | Oui | Oui | ✅ | Pack hors-ligne (`offline-pack`) exporté en fichier JSON partagé, suppression |
 
 ## 11. Brouillons
 
@@ -209,7 +212,7 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Signaler un compte | Oui | Oui | ✅ | Depuis le menu du profil |
 | Signaler un commentaire | Oui | Oui | ✅ | Dans les commentaires d'article |
 | Motifs + détails (500 car. max) | Oui | Oui | ✅ | Spam, harcèlement, haine, désinformation, autre |
-| Recours / appel après modération | Oui | Non | ⏳ | Lien support dans Réglages ; pas de suivi d'appel in-app |
+| Recours / appel après modération | Oui | Oui | ✅ | `/settings/appeals` : liste et détail des dossiers, messages, ouverture d'un recours pour son compte, décision et note du staff (routes `/v1/appeals` existantes) ; un recours n'est possible que si une décision de modération existe |
 
 ## 14. Pages légales et statut
 
@@ -225,7 +228,7 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 
 | Fonction | Web | Mobile | Statut | Note |
 |---|---|---|---|---|
-| Export / génération EPUB (ebooks) | Oui | Partiel | 🟡 | Liste, lecture chapitrée, pack hors-ligne partagé et suppression branchés sur `/v1/me/ebooks` ; import d'EPUB à ajouter avec `expo-document-picker` + upload multipart, et synchronisation de progression (`PATCH /v1/me/ebooks/{id}/progress`) à câbler |
+| Export / génération EPUB (ebooks) | Oui | Oui | ✅ | Liste, import (`expo-document-picker` + upload multipart), lecture chapitrée, progression synchronisée (`PATCH /v1/me/ebooks/{id}/progress`), pack hors-ligne partagé et suppression branchés sur `/v1/me/ebooks` |
 
 ## 16. Mesure d'audience (Umami)
 
@@ -278,25 +281,50 @@ pnpm e2e:mobile-web
   3. l'API Go n'autorisait pas l'origine `http://localhost:8081` : le port Expo web est
      ajouté aux origines de dev (`devAppPorts`).
 
+## 18. Push natif — préparation build EAS
+
+Le code push est prêt (jeton Expo, permission, canal Android, backend + envoi Expo Push).
+Il reste des étapes de compte et de build que seul le propriétaire peut faire :
+
+1. **Compte Expo / projet EAS** : `cd apps/mobile && npx eas-cli login` puis `npx eas-cli init`
+   (crée le projet EAS et écrit `extra.eas.projectId` dans `app.json` ; sans ce `projectId`,
+   l'app ignore l'enregistrement du jeton avec un avertissement). `eas.json` contient déjà les
+   profils `preview` (distribution interne) et `production`.
+2. **Identifiants d'app** : remplacer si besoin `ios.bundleIdentifier` (`com.anonymous.qoe-mobile`)
+   et `android.package` (`com.anonymous.qoemobile`) par les identifiants définitifs avant le
+   premier build.
+3. **Identifiants push** : Android → credentials FCM V1 (compte de service Google) via
+   `npx eas-cli credentials` ; iOS → clé APNs (EAS la crée avec le compte Apple).
+4. **Build et test sur téléphone** :
+   `npx eas-cli build --profile preview --platform android` (ou `--platform ios`, appareil
+   enregistré via `eas device:create`). Installer le build sur un téléphone physique, ouvrir
+   l'app, accepter la permission de notifications, puis déclencher une notification (like,
+   réponse, mention…). Les notifications distantes ne fonctionnent pas dans Expo Go.
+5. **API** : `EXPO_PUSH_ENDPOINT` par défaut = API Expo publique ; aucun secret requis côté
+   serveur pour envoyer via Expo Push (les credentials FCM/APNs vivent dans EAS/Firebase/Apple).
+
 ## Reste à faire, par ordre d'usage
 
-1. **Messages — pièces jointes** : impossible sans nouveau contrat (aucune colonne pièce jointe
-   dans `Message`, aucune route d'envoi de média en DM). Le temps réel est déjà au niveau du web
-   (polling des deux côtés).
-2. **EPUB — import et progression** : import d'un fichier EPUB à ajouter avec
-   `expo-document-picker` et l'upload multipart `/v1/me/ebooks` ; synchronisation de progression
-   (`PATCH /v1/me/ebooks/{id}/progress`) à brancher dans le lecteur.
-3. **Studio — espace média** : l'app travaille sur la publication personnelle ; ajouter le
-   sélecteur de workspace média (`workspaceType: MEDIA` déjà accepté par l'API).
-4. **Studio — fonctions d'écriture restantes** : création/édition de catégories, création de
-   formules payantes, création/envoi de newsletters, édition complète des réglages de
-   publication (navigation, réseaux sociaux, domaine), suppression de médias (absente de
-   l'API) et masquage de commentaire distinct de la suppression (absent de l'API).
-5. **Centre d'activité** : exposer les filtres par type (`filter` déjà accepté par l'API).
-6. **Recherche / Explorer** : pagination complète des comptes et articles, filtres avancés ;
-   les hashtags tendance sont dérivés côté client faute d'endpoint dédié.
+1. **Push natives sur téléphone** : non testables ici ; nécessitent le `projectId` EAS, les
+   identifiants FCM/APNs et un build natif (voir section 18). Expo Go ne reçoit pas les push
+   distantes.
+2. **Recherche — filtres restants** : pas de filtre par catégorie, langue ou tri pour les
+   articles, ni de filtre de période pour les comptes ; les hashtags tendance restent dérivés
+   côté client (aucun endpoint dédié).
+3. **Messages — temps réel** : le web et le mobile utilisent le même polling ; il n'existe pas
+   de websocket DM côté serveur (le `collab-server` ne sert qu'à l'édition Yjs). Les pièces
+   jointes sont limitées aux images (pas de fichiers arbitraires : pas de stockage/contrôle
+   antiviral défini).
+4. **Studio — réglages complets** : navigation, réseaux sociaux et domaine personnalisé de la
+   publication restent sur le Studio web (formulaire multi-blocs non repris dans l'app).
+   La création/gestion complète d'une publication média (équipe, clés API, transferts) reste
+   sur le Studio web ; l'app permet de basculer sur un média dont on est membre.
+5. **Newsletters** : pas d'édition d'un brouillon existant dans l'app (création, digest, envoi
+   et suppression sont branchés) ; les limites anti-spam/Pro de l'API s'appliquent.
+6. **Modération** : un recours n'est possible que si une décision de modération existe pour
+   le compte (l'API répond « rien à contester » sinon) ; pas de journal d'audit de modération
+   in-app.
 7. **Brouillons de pensées multi-appareils** : synchronisation serveur à définir si le besoin
    est confirmé.
-8. **Signalement** : suivi des recours et appels de modération dans l'app.
-9. **Push natives** : le code est en place mais l'envoi réel demande un build natif avec
-   `projectId` EAS et des providers configurés ; non vérifiable dans Expo Go.
+8. **OAuth / paiements** : le code est en place ; les providers Supabase (Google/Apple) et
+   Stripe (clés, Connect, webhooks) doivent être configurés côté serveur pour un test réel.

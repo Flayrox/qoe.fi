@@ -9,13 +9,14 @@
 // sensibles : step-up + garde d'autorisation).
 // =====================================================================
 
-import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
   NativeBadge,
+  NativeButton,
   NativeCard,
   NativeEmptyState,
   NativeErrorState,
@@ -26,6 +27,8 @@ import {
   NativeLoadingState,
   NativeScreen,
   NativeText,
+  NativeTextField,
+  Toast,
   useNativeTheme,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -86,6 +89,157 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint?:
 }
 
 function AudienceContent({ publisherId }: { publisherId: string }) {
+  const queryClient = useQueryClient();
+  const [formOpen, setFormOpen] = useState(false);
+  const [subject, setSubject] = useState('');
+  const [previewText, setPreviewText] = useState('');
+  const [html, setHtml] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [digesting, setDigesting] = useState(false);
+  const [busyIssue, setBusyIssue] = useState<{ id: string; action: 'send' | 'delete' } | null>(
+    null
+  );
+
+  const refreshIssues = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ['studio', 'audience', 'newsletters', publisherId],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ['studio', 'audience', 'newsletter-stats', publisherId],
+      }),
+    ]);
+  };
+
+  const createNewsletter = async () => {
+    if (creating) return;
+    if (!subject.trim()) {
+      setFormError(t('studio.newsletter_subject_required', 'Le sujet est requis.'));
+      return;
+    }
+    if (!html.trim()) {
+      setFormError(t('studio.newsletter_html_required', 'Le contenu est requis.'));
+      return;
+    }
+    setCreating(true);
+    setFormError(null);
+    try {
+      const res = await apiClient.createNewsletter({
+        publisherId,
+        subject: subject.trim(),
+        previewText: previewText.trim() || undefined,
+        html,
+      });
+      if (!res.ok) throw new Error(res.error);
+      await refreshIssues();
+      setSubject('');
+      setPreviewText('');
+      setHtml('');
+      setFormOpen(false);
+      Toast.show(t('studio.newsletter_created', 'Brouillon de newsletter créé.'), 'success');
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : t('studio.newsletter_create_error', 'Création impossible.')
+      );
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const createDigest = async () => {
+    if (digesting) return;
+    setDigesting(true);
+    try {
+      const res = await apiClient.createNewsletterDigest({ publisherId, days: 7, limit: 5 });
+      if (!res.ok) throw new Error(res.error);
+      await refreshIssues();
+      Toast.show(t('studio.newsletter_digest_created', 'Résumé généré en brouillon.'), 'success');
+    } catch (err) {
+      Toast.show(
+        err instanceof Error
+          ? err.message
+          : t('studio.newsletter_digest_error', 'Génération impossible.'),
+        'error'
+      );
+    } finally {
+      setDigesting(false);
+    }
+  };
+
+  const sendIssue = async (issueId: string) => {
+    if (busyIssue) return;
+    setBusyIssue({ id: issueId, action: 'send' });
+    try {
+      const res = await apiClient.sendNewsletter(issueId);
+      if (!res.ok) throw new Error(res.error);
+      await refreshIssues();
+      Toast.show(t('studio.newsletter_sent', 'Newsletter mise en file d’envoi.'), 'success');
+    } catch (err) {
+      Toast.show(
+        err instanceof Error ? err.message : t('studio.newsletter_send_error', 'Envoi impossible.'),
+        'error'
+      );
+    } finally {
+      setBusyIssue(null);
+    }
+  };
+
+  const confirmSend = (issueId: string, issueSubject: string) => {
+    Alert.alert(
+      t('studio.newsletter_send_title', 'Envoyer cette newsletter ?'),
+      t('studio.newsletter_send_message', '« {subject} » sera envoyée aux abonnés.', {
+        subject: issueSubject,
+      }),
+      [
+        { text: t('studio.cancel', 'Annuler'), style: 'cancel' },
+        {
+          text: t('studio.newsletter_send', 'Envoyer'),
+          onPress: () => void sendIssue(issueId),
+        },
+      ]
+    );
+  };
+
+  const deleteIssue = async (issueId: string) => {
+    if (busyIssue) return;
+    setBusyIssue({ id: issueId, action: 'delete' });
+    try {
+      const res = await apiClient.deleteNewsletter(issueId);
+      if (!res.ok) throw new Error(res.error);
+      await refreshIssues();
+      Toast.show(t('studio.newsletter_deleted', 'Newsletter supprimée.'), 'success');
+    } catch (err) {
+      Toast.show(
+        err instanceof Error
+          ? err.message
+          : t('studio.newsletter_delete_error', 'Suppression impossible.'),
+        'error'
+      );
+    } finally {
+      setBusyIssue(null);
+    }
+  };
+
+  const confirmDelete = (issueId: string, issueSubject: string) => {
+    Alert.alert(
+      t('studio.newsletter_delete_title', 'Supprimer ce brouillon ?'),
+      t('studio.newsletter_delete_message', '« {subject} » sera supprimée.', {
+        subject: issueSubject,
+      }),
+      [
+        { text: t('studio.cancel', 'Annuler'), style: 'cancel' },
+        {
+          text: t('studio.delete', 'Supprimer'),
+          style: 'destructive',
+          onPress: () => void deleteIssue(issueId),
+        },
+      ]
+    );
+  };
+
   const subscribersQuery = useQuery({
     queryKey: ['studio', 'audience', 'subscribers', publisherId],
     queryFn: async () => {
@@ -194,6 +348,77 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
         </>
       )}
 
+      <View style={styles.actionsRow}>
+        <NativeButton
+          label={t('studio.newsletter_new', 'Nouvelle newsletter')}
+          size="sm"
+          onPress={() => {
+            setFormError(null);
+            setFormOpen((open) => !open);
+          }}
+        />
+        <NativeButton
+          label={t('studio.newsletter_digest', 'Générer un résumé')}
+          variant="outline"
+          size="sm"
+          onPress={() => void createDigest()}
+          loading={digesting}
+          disabled={Boolean(busyIssue)}
+        />
+      </View>
+
+      {formOpen ? (
+        <NativeCard variant="outlined" padding="md" style={styles.card}>
+          <NativeText variant="heading">
+            {t('studio.newsletter_new_title', 'Nouveau brouillon')}
+          </NativeText>
+          {formError ? <NativeInlineMessage message={formError} tone="danger" /> : null}
+          <NativeTextField
+            label={t('studio.newsletter_subject', 'Sujet')}
+            value={subject}
+            onChangeText={setSubject}
+            placeholder={t('studio.newsletter_subject_placeholder', 'Objet de l’e-mail')}
+            maxLength={200}
+            editable={!creating}
+          />
+          <NativeTextField
+            label={t('studio.newsletter_preview', 'Texte d’aperçu (optionnel)')}
+            value={previewText}
+            onChangeText={setPreviewText}
+            placeholder={t('studio.newsletter_preview_placeholder', 'Aperçu dans la boîte mail')}
+            maxLength={200}
+            editable={!creating}
+          />
+          <NativeTextField
+            label={t('studio.newsletter_html', 'Contenu (HTML ou texte)')}
+            value={html}
+            onChangeText={setHtml}
+            placeholder={t('studio.newsletter_html_placeholder', 'Contenu de la newsletter…')}
+            multiline
+            editable={!creating}
+            inputStyle={styles.htmlInput}
+          />
+          <View style={styles.actionsRow}>
+            <NativeButton
+              label={t('studio.newsletter_save', 'Enregistrer le brouillon')}
+              size="sm"
+              onPress={() => void createNewsletter()}
+              loading={creating}
+            />
+            <NativeButton
+              label={t('studio.cancel', 'Annuler')}
+              variant="ghost"
+              size="sm"
+              disabled={creating}
+              onPress={() => {
+                setFormOpen(false);
+                setFormError(null);
+              }}
+            />
+          </View>
+        </NativeCard>
+      ) : null}
+
       <NativeListSection
         title={t('studio.newsletters_title', 'Newsletters')}
         footnote={
@@ -237,6 +462,28 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
                 right={<NativeBadge label={issue.status} tone="outline" />}
                 accessibilityLabel={issue.subject}
               />
+              <View style={styles.issueActions}>
+                {issue.status === 'DRAFT' || issue.status === 'FAILED' ? (
+                  <NativeButton
+                    label={t('studio.newsletter_send', 'Envoyer')}
+                    size="sm"
+                    variant="outline"
+                    onPress={() => confirmSend(issue.id, issue.subject)}
+                    loading={busyIssue?.id === issue.id && busyIssue.action === 'send'}
+                    disabled={Boolean(busyIssue)}
+                  />
+                ) : null}
+                {issue.status === 'DRAFT' || issue.status === 'FAILED' ? (
+                  <NativeButton
+                    label={t('studio.delete', 'Supprimer')}
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => confirmDelete(issue.id, issue.subject)}
+                    loading={busyIssue?.id === issue.id && busyIssue.action === 'delete'}
+                    disabled={Boolean(busyIssue)}
+                  />
+                ) : null}
+              </View>
               {index < list.length - 1 ? <NativeListSeparator /> : null}
             </View>
           ))
@@ -317,7 +564,7 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
       <NativeInlineMessage
         message={t(
           'studio.audience_footnote',
-          'Vue en lecture seule : la création et l’envoi des newsletters restent sur le studio web.'
+          'Création, envoi et suppression des newsletters passent par les mêmes routes que le studio web.'
         )}
       />
     </>
@@ -396,5 +643,23 @@ const styles = StyleSheet.create({
   },
   linkUrl: {
     flex: 1,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  card: {
+    gap: Spacing.sm,
+  },
+  htmlInput: {
+    minHeight: 140,
+    textAlignVertical: 'top',
+  },
+  issueActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: Spacing.sm,
+    paddingBottom: Spacing.sm,
   },
 });

@@ -13,8 +13,8 @@ import type { StudioArticle, StudioArticleInput } from '@qoe/sdk/mobile';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router, type Href } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { router, useFocusEffect, type Href } from 'expo-router';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
@@ -164,6 +164,14 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busy = saving || scheduling || publishing || unpublishing || discarding || deleting;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (publisherId) {
+        void queryClient.invalidateQueries({ queryKey: ['studio', 'categories', publisherId] });
+      }
+    }, [publisherId, queryClient])
+  );
 
   const categoriesQuery = useQuery({
     queryKey: ['studio', 'categories', publisherId],
@@ -743,6 +751,15 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
           onPress={() => setCategoryOpen(true)}
           disabled={busy}
         />
+        <View style={styles.row}>
+          <NativeButton
+            label={t('studio.manage_categories', 'Gérer les catégories')}
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onPress={() => router.push('/studio/categories' as Href)}
+          />
+        </View>
         <NativeToggleRow
           label={t('studio.field_premium', 'Article réservé aux abonnés payants')}
           description={t(

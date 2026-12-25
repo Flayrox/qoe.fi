@@ -3,9 +3,9 @@
 // =====================================================================
 // Même flux que la page communauté du studio web : liste des articles du
 // workspace (GET /v1/articles?publisherId=), commentaires d'un article
-// (GET /v1/articles/{id}/comments) et suppression (DELETE /v1/articles/
-// comments/{id}). L'API n'expose pas de masquage distinct : on ne l'invente
-// pas, la modération se fait par suppression (tombstone côté serveur).
+// (GET /v1/articles/{id}/comments), masquage/restauration
+// (POST/DELETE /v1/articles/comments/{id}/hide) et suppression
+// (DELETE /v1/articles/comments/{id}).
 // =====================================================================
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -63,14 +63,20 @@ function StudioShell({ children }: { children: ReactNode }) {
   );
 }
 
-function CommentsContent({ publisherId }: { publisherId: string }) {
+function CommentsContent({
+  publisherId,
+  workspaceType,
+}: {
+  publisherId: string;
+  workspaceType: 'PERSONAL' | 'MEDIA';
+}) {
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const articlesQuery = useQuery({
-    queryKey: ['studio', 'comments', 'articles', publisherId],
+    queryKey: ['studio', 'comments', 'articles', publisherId, workspaceType],
     queryFn: async () => {
-      const res = await apiClient.listStudioArticles({ publisherId });
+      const res = await apiClient.listStudioArticles({ publisherId, workspaceType });
       if (!res.ok) throw new Error(res.error);
       return res.data;
     },
@@ -105,7 +111,7 @@ function CommentsContent({ publisherId }: { publisherId: string }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['studio', 'comments', 'list', activeId] }),
         queryClient.invalidateQueries({
-          queryKey: ['studio', 'comments', 'articles', publisherId],
+          queryKey: ['studio', 'comments', 'articles', publisherId, workspaceType],
         }),
       ]);
     },
@@ -118,6 +124,57 @@ function CommentsContent({ publisherId }: { publisherId: string }) {
       );
     },
   });
+
+  const hideMutation = useMutation({
+    mutationFn: async ({ id, hidden }: { id: string; hidden: boolean }) => {
+      const res = await apiClient.hideArticleComment(id, hidden);
+      if (!res.ok) throw new Error(res.error);
+      return res.data;
+    },
+    onSuccess: async (_data, variables) => {
+      Toast.show(
+        variables.hidden
+          ? t('studio.comment_hidden', 'Commentaire masqué.')
+          : t('studio.comment_restored', 'Commentaire restauré.'),
+        'success'
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['studio', 'comments', 'list', activeId] }),
+        queryClient.invalidateQueries({
+          queryKey: ['studio', 'comments', 'articles', publisherId, workspaceType],
+        }),
+      ]);
+    },
+    onError: (err) => {
+      Toast.show(
+        err instanceof Error ? err.message : t('studio.comment_hide_error', 'Action impossible.'),
+        'error'
+      );
+    },
+  });
+
+  const toggleHidden = (comment: ArticleCommentItem, hidden: boolean) => {
+    if (hidden) {
+      const author =
+        comment.author?.name || comment.author?.username || t('studio.comment_reader', 'Lecteur');
+      Alert.alert(
+        t('studio.comment_hide_title', 'Masquer ce commentaire ?'),
+        t('studio.comment_hide_message', 'Le commentaire de {author} sera masqué.', {
+          author,
+        }),
+        [
+          { text: t('studio.cancel', 'Annuler'), style: 'cancel' },
+          {
+            text: t('studio.hide', 'Masquer'),
+            style: 'destructive',
+            onPress: () => hideMutation.mutate({ id: comment.id, hidden: true }),
+          },
+        ]
+      );
+      return;
+    }
+    hideMutation.mutate({ id: comment.id, hidden: false });
+  };
 
   const confirmDelete = (comment: ArticleCommentItem) => {
     const author =
@@ -244,6 +301,23 @@ function CommentsContent({ publisherId }: { publisherId: string }) {
               )}
               {!comment.tombstone ? (
                 <View style={styles.commentActions}>
+                  {commentHidden(comment) ? (
+                    <NativeButton
+                      label={t('studio.restore', 'Restaurer')}
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => toggleHidden(comment, false)}
+                      loading={hideMutation.isPending && hideMutation.variables?.id === comment.id}
+                    />
+                  ) : (
+                    <NativeButton
+                      label={t('studio.hide', 'Masquer')}
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => toggleHidden(comment, true)}
+                      loading={hideMutation.isPending && hideMutation.variables?.id === comment.id}
+                    />
+                  )}
                   <NativeButton
                     label={t('studio.delete', 'Supprimer')}
                     variant="ghost"
@@ -261,16 +335,25 @@ function CommentsContent({ publisherId }: { publisherId: string }) {
       <NativeInlineMessage
         message={t(
           'studio.comments_footnote',
-          'La modération disponible ici est la suppression (commentaire remplacé par un marqueur). L’API n’expose pas d’autre action de masquage.'
+          'Masquer retire le commentaire du fil public sans le supprimer ; supprimer le remplace par un marqueur.'
         )}
       />
     </>
   );
 }
 
+function commentHidden(comment: ArticleCommentItem): boolean {
+  const raw = comment as ArticleCommentItem & {
+    isHiddenByModerator?: boolean;
+    hidden?: boolean;
+    hiddenByModerator?: boolean;
+  };
+  return Boolean(raw.isHiddenByModerator || raw.hidden || raw.hiddenByModerator);
+}
+
 export function StudioCommentsScreen() {
   const { palette } = useNativeTheme();
-  const { publisherId, isCreator, isLoading, refetch } = useStudioWorkspace();
+  const { publisherId, workspaceType, isCreator, isLoading, refetch } = useStudioWorkspace();
   const allowed = Boolean(publisherId) && isCreator;
 
   return (
@@ -300,7 +383,9 @@ export function StudioCommentsScreen() {
           )}
         />
       ) : null}
-      {allowed && publisherId ? <CommentsContent publisherId={publisherId} /> : null}
+      {allowed && publisherId ? (
+        <CommentsContent publisherId={publisherId} workspaceType={workspaceType} />
+      ) : null}
     </StudioShell>
   );
 }

@@ -12,7 +12,7 @@ import { File } from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ArticleHtml } from '@/components/article/html-blocks';
@@ -71,6 +71,30 @@ export function EbookReaderScreen() {
   const chapter = chapters[chapterIndex];
   const total = chapters.length;
   const pct = total > 0 ? Math.round(((chapterIndex + 1) / total) * 100) : 0;
+
+  // Synchronise la progression au serveur (PATCH /v1/me/ebooks/{id}/progress)
+  // à chaque changement de chapitre, sans bloquer la lecture. Le premier
+  // affichage n'envoie rien si le chapitre correspond déjà à la progression.
+  const lastSentRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!book || !hydrated || !id) return;
+    const key = `${chapterIndex}:${pct}`;
+    if (lastSentRef.current === key) return;
+    const serverChapter = Math.min(
+      Math.max(0, book.progressChapter ?? 0),
+      Math.max(0, (book.chapters?.length ?? 0) - 1)
+    );
+    if (lastSentRef.current === null && chapterIndex === serverChapter) {
+      lastSentRef.current = key;
+      return;
+    }
+    lastSentRef.current = key;
+    void apiClient
+      .updateEbookProgress(id, { chapter: chapterIndex, pct, paragraph: 0 })
+      .then((res) => {
+        if (!res.ok) console.warn('[ebooks] progression non synchronisée:', res.error);
+      });
+  }, [book, hydrated, id, chapterIndex, pct]);
 
   const exportOfflinePack = async () => {
     if (!id || exporting) return;

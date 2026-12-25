@@ -7,6 +7,8 @@
 // =====================================================================
 
 import { useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -30,11 +32,13 @@ import {
   NativeSpinner,
   NativeText,
   NativeTextField,
+  Toast,
   useNativeTheme,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
+import { uploadImage } from '@/lib/upload';
 import type { Conversation, DirectMessage } from '@qoe/sdk/mobile';
 import { conversationKeys } from '@qoe/sdk/mobile';
 
@@ -62,6 +66,8 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [draft, setDraft] = useState('');
+  const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
@@ -149,31 +155,70 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
     setLoadingOlder(false);
   }, [conversationId, hasMore, loadingOlder, messages]);
 
+  // ─── Pièce jointe (image) ────────────────────────────────────────────
+  const pickAttachment = useCallback(async () => {
+    if (uploadingImage) return;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.85,
+    });
+    if (result.canceled || !result.assets?.[0]) return;
+    const asset = result.assets[0];
+    setUploadingImage(true);
+    setSendError(null);
+    try {
+      const url = await uploadImage(
+        {
+          uri: asset.uri,
+          mimeType: asset.mimeType,
+          fileSize: asset.fileSize,
+          width: asset.width,
+          height: asset.height,
+        },
+        'messages'
+      );
+      setAttachmentUrl(url);
+    } catch (err) {
+      Toast.show(
+        err instanceof Error
+          ? err.message
+          : t('messages.image_upload_error', 'Envoi de l’image impossible'),
+        'error'
+      );
+    } finally {
+      setUploadingImage(false);
+    }
+  }, [uploadingImage]);
+
   // ─── Envoi (optimiste) ──────────────────────────────────────────────
   const send = useCallback(async () => {
     const content = draft.trim();
-    if (!content || sending) return;
+    const attachment = attachmentUrl;
+    if ((!content && !attachment) || sending || uploadingImage) return;
     setSending(true);
     setSendError(null);
     const temp: DirectMessage = {
       id: `local-${Date.now()}`,
       senderId: '__me__',
       content,
+      attachmentUrl: attachment,
       createdAt: new Date().toISOString(),
     };
     setMessages((prev) => [temp, ...prev]);
     setDraft('');
-    const res = await apiClient.sendMessage(conversationId, content);
+    setAttachmentUrl(null);
+    const res = await apiClient.sendMessage(conversationId, content, attachment ?? undefined);
     if (res.ok) {
       setMessages((prev) => prev.map((m) => (m.id === temp.id ? res.data : m)));
       void queryClient.invalidateQueries({ queryKey: conversationKeys.all });
     } else {
       setMessages((prev) => prev.filter((m) => m.id !== temp.id));
       setDraft(content);
+      setAttachmentUrl(attachment);
       setSendError(res.error);
     }
     setSending(false);
-  }, [conversationId, draft, sending, queryClient]);
+  }, [conversationId, draft, attachmentUrl, sending, uploadingImage, queryClient]);
 
   const participant = me?.participant;
 
@@ -260,13 +305,23 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                         },
                       ]}
                     >
-                      <NativeText
-                        variant="footnote"
-                        color={mine ? palette.onPrimary : palette.text}
-                        style={styles.bubbleText}
-                      >
-                        {m.content}
-                      </NativeText>
+                      {m.attachmentUrl ? (
+                        <Image
+                          source={{ uri: m.attachmentUrl }}
+                          style={styles.attachmentImage}
+                          contentFit="cover"
+                          accessibilityLabel={t('messages.attachment_image', 'Image jointe')}
+                        />
+                      ) : null}
+                      {m.content ? (
+                        <NativeText
+                          variant="footnote"
+                          color={mine ? palette.onPrimary : palette.text}
+                          style={[styles.bubbleText, m.attachmentUrl && styles.bubbleTextBelow]}
+                        >
+                          {m.content}
+                        </NativeText>
+                      ) : null}
                       <View style={styles.bubbleMeta}>
                         <NativeText
                           variant="micro"
@@ -316,8 +371,68 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               </View>
             ) : null}
 
+            {/* ─── Aperçu de la pièce jointe ─── */}
+            {attachmentUrl || uploadingImage ? (
+              <View style={[styles.attachmentPreviewRow, { borderTopColor: palette.border }]}>
+                {attachmentUrl ? (
+                  <Image
+                    source={{ uri: attachmentUrl }}
+                    style={styles.attachmentPreview}
+                    contentFit="cover"
+                    accessibilityLabel={t(
+                      'messages.attachment_preview',
+                      'Aperçu de l’image jointe'
+                    )}
+                  />
+                ) : (
+                  <NativeSpinner size="small" />
+                )}
+                <NativeText
+                  variant="footnote"
+                  tone="secondary"
+                  style={styles.attachmentPreviewText}
+                >
+                  {uploadingImage
+                    ? t('messages.attachment_uploading', 'Envoi de l’image…')
+                    : t('messages.attachment_ready', 'Image prête à envoyer')}
+                </NativeText>
+                {attachmentUrl ? (
+                  <NativeIconButton
+                    onPress={() => setAttachmentUrl(null)}
+                    variant="plain"
+                    size="sm"
+                    accessibilityLabel={t('messages.attachment_remove', 'Retirer l’image')}
+                    icon={
+                      <SymbolView
+                        name={{ ios: 'xmark', android: 'close', web: 'close' }}
+                        size={16}
+                        tintColor={palette.textSecondary}
+                        weight="semibold"
+                      />
+                    }
+                  />
+                ) : null}
+              </View>
+            ) : null}
+
             {/* ─── Composeur ─── */}
             <View style={[styles.composer, { borderTopColor: palette.border }]}>
+              <NativeIconButton
+                onPress={() => void pickAttachment()}
+                disabled={uploadingImage || sending}
+                loading={uploadingImage}
+                variant="plain"
+                size="md"
+                accessibilityLabel={t('messages.attach_image', 'Joindre une image')}
+                icon={
+                  <SymbolView
+                    name={{ ios: 'paperclip', android: 'attach_file', web: 'attach_file' }}
+                    size={18}
+                    tintColor={palette.textSecondary}
+                    weight="regular"
+                  />
+                }
+              />
               <NativeTextField
                 value={draft}
                 onChangeText={setDraft}
@@ -329,7 +444,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               />
               <NativeIconButton
                 onPress={() => void send()}
-                disabled={!draft.trim()}
+                disabled={(!draft.trim() && !attachmentUrl) || uploadingImage}
                 loading={sending}
                 variant="primary"
                 size="md"
@@ -389,6 +504,32 @@ const styles = StyleSheet.create({
   },
   bubbleText: {
     lineHeight: 20,
+  },
+  bubbleTextBelow: {
+    marginTop: Spacing.one,
+  },
+  attachmentImage: {
+    width: 200,
+    height: 150,
+    borderRadius: Spacing.two,
+    backgroundColor: 'rgba(127,127,127,0.15)',
+  },
+  attachmentPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  attachmentPreview: {
+    width: 48,
+    height: 48,
+    borderRadius: Spacing.two,
+    backgroundColor: 'rgba(127,127,127,0.15)',
+  },
+  attachmentPreviewText: {
+    flex: 1,
   },
   bubbleMeta: {
     flexDirection: 'row',

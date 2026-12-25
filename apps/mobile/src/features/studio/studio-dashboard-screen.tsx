@@ -8,11 +8,12 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
+  ActionSheet,
   NativeBadge,
   NativeCard,
   NativeEmptyState,
@@ -23,6 +24,7 @@ import {
   NativeListSeparator,
   NativeLoadingState,
   NativeScreen,
+  NativeSelectRow,
   NativeText,
   useNativeTheme,
 } from '@/components/ui';
@@ -132,6 +134,12 @@ const SHORTCUTS: { key: string; label: string; description: string; href: Href }
     href: '/studio/media' as Href,
   },
   {
+    key: 'categories',
+    label: t('studio.categories_title', 'Catégories'),
+    description: t('studio.shortcut_categories_desc', 'Créer et organiser les catégories'),
+    href: '/studio/categories' as Href,
+  },
+  {
     key: 'settings',
     label: t('studio.settings_title', 'Réglages'),
     description: t('studio.shortcut_settings_desc', 'Profil et SEO de la publication'),
@@ -139,11 +147,17 @@ const SHORTCUTS: { key: string; label: string; description: string; href: Href }
   },
 ];
 
-function DashboardContent({ publisherId }: { publisherId: string }) {
+function DashboardContent({
+  publisherId,
+  workspaceType,
+}: {
+  publisherId: string;
+  workspaceType: 'PERSONAL' | 'MEDIA';
+}) {
   const { data, isPending, isError, error, refetch } = useQuery({
-    queryKey: ['studio', 'dashboard', publisherId],
+    queryKey: ['studio', 'dashboard', publisherId, workspaceType],
     queryFn: async () => {
-      const res = await apiClient.getAnalyticsDashboard(publisherId, 'PERSONAL');
+      const res = await apiClient.getAnalyticsDashboard(publisherId, workspaceType);
       if (!res.ok) throw new Error(res.error);
       return res.data;
     },
@@ -361,13 +375,69 @@ function DashboardContent({ publisherId }: { publisherId: string }) {
 
 export function StudioDashboardScreen() {
   const { palette } = useNativeTheme();
-  const { me, publisherId, isCreator, isLoading, refetch } = useStudioWorkspace();
+  const {
+    me,
+    publisherId,
+    workspaceType,
+    workspaces,
+    selectedWorkspace,
+    selectWorkspace,
+    isCreator,
+    isLoading,
+    refetch,
+  } = useStudioWorkspace();
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
 
   return (
     <StudioShell
       title={t('studio.title', 'Studio Créateur')}
       subtitle={me?.name ?? t('studio.subtitle', 'Tableau de bord')}
     >
+      {workspaces.length > 0 ? (
+        <NativeListSection title={t('studio.workspace_title', 'Espace de travail')}>
+          <NativeSelectRow
+            label={t('studio.workspace_label', 'Publication')}
+            description={
+              selectedWorkspace?.type === 'MEDIA'
+                ? t('studio.workspace_media', 'Média · {role}', {
+                    role: selectedWorkspace.role ?? '—',
+                  })
+                : t('studio.workspace_personal', 'Profil personnel')
+            }
+            valueLabel={
+              selectedWorkspace?.name ||
+              selectedWorkspace?.slug ||
+              t('studio.workspace_default', 'Ma publication')
+            }
+            onPress={() => setWorkspaceOpen(true)}
+            disabled={workspaces.length <= 1}
+          />
+        </NativeListSection>
+      ) : null}
+      <ActionSheet
+        visible={workspaceOpen}
+        title={t('studio.workspace_title', 'Espace de travail')}
+        onClose={() => setWorkspaceOpen(false)}
+        groups={[
+          {
+            items: workspaces.map((workspace) => ({
+              key: workspace.id,
+              label:
+                (workspace.name ||
+                  workspace.slug ||
+                  t('studio.workspace_default', 'Ma publication')) +
+                (workspace.type === 'MEDIA'
+                  ? ` · ${workspace.role ?? t('studio.workspace_media_short', 'Média')}`
+                  : ''),
+              icon: { ios: 'building.2', android: 'business', web: 'business' } as const,
+              onPress: () => {
+                selectWorkspace(workspace.id);
+                setWorkspaceOpen(false);
+              },
+            })),
+          },
+        ]}
+      />
       <NativeListSection title={t('studio.overview_title', 'Vue d’ensemble')}>
         {isLoading ? (
           <View style={{ paddingVertical: Spacing.lg }}>
@@ -398,7 +468,9 @@ export function StudioDashboardScreen() {
         ) : null}
       </NativeListSection>
 
-      {publisherId && isCreator ? <DashboardContent publisherId={publisherId} /> : null}
+      {publisherId && isCreator ? (
+        <DashboardContent publisherId={publisherId} workspaceType={workspaceType} />
+      ) : null}
 
       <NativeInlineMessage
         message={t(
