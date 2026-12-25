@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   fetchPublicAnnouncement,
+  formatAnnouncementDate,
   isSafeAnnouncementLink,
   parsePublicAnnouncement,
+  resolveAnnouncementLink,
 } from '../announcement';
 
 describe('announcement — lecture publique défensive', () => {
@@ -91,5 +93,35 @@ describe('announcement — lecture publique défensive', () => {
   it('renvoie null sur une réponse non-OK', async () => {
     const fetchImpl = vi.fn().mockResolvedValue({ ok: false, json: async () => null });
     expect(await fetchPublicAnnouncement({ apiUrl: 'https://api.test', fetchImpl })).toBeNull();
+  });
+
+  it('renvoie les incidents vers /statut et les nouveautés vers /quoi-de-neuf', () => {
+    expect(resolveAnnouncementLink({ type: 'promo' })).toBe('/quoi-de-neuf');
+    expect(resolveAnnouncementLink({ type: 'info' })).toBe('/quoi-de-neuf');
+    expect(resolveAnnouncementLink({ type: 'warning' })).toBe('/statut');
+    expect(resolveAnnouncementLink({ type: 'critical' })).toBe('/statut');
+    expect(resolveAnnouncementLink({ type: 'critical', linkUrl: '/support' })).toBe('/support');
+    expect(resolveAnnouncementLink({ type: 'critical', linkUrl: 'javascript:alert(1)' })).toBe(
+      '/statut'
+    );
+    expect(
+      resolveAnnouncementLink({
+        type: 'warning',
+        landingUrl: 'https://hi.qoe.fi/',
+      })
+    ).toBe('https://hi.qoe.fi/statut');
+    expect(
+      resolveAnnouncementLink({
+        type: 'promo',
+        landingUrl: 'https://hi.qoe.fi',
+      })
+    ).toBe('https://hi.qoe.fi/quoi-de-neuf');
+  });
+
+  it('formate la date d’annonce de façon déterministe', () => {
+    expect(formatAnnouncementDate('2026-12-24', 'fr')).toMatch(/24.*déc.*2026/i);
+    expect(formatAnnouncementDate('2026-12-24', 'en')).toBe('24 Dec 2026');
+    expect(formatAnnouncementDate('demain', 'fr')).toBeNull();
+    expect(formatAnnouncementDate(undefined, 'fr')).toBeNull();
   });
 });

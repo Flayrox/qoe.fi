@@ -19,7 +19,9 @@
     "./legal": "./src/legal.ts",
     "./domain-hub": "./src/domain-hub.ts",
     "./changelog": "./src/changelog.ts",
-    "./announcement": "./src/announcement.ts"
+    "./announcement": "./src/announcement.ts",
+    "./service-status": "./src/service-status.ts",
+    "./welcome": "./src/welcome.ts"
   },
   "scripts": {
     "lint": "eslint .",

@@ -7,6 +7,8 @@
 // pour qu'une panne ou une valeur héritée ne casse jamais une page.
 // =====================================================================
 
+import { STATUS_PATH } from './service-status';
+
 export type AnnouncementType = 'promo' | 'info' | 'warning' | 'critical';
 
 export interface PublicAnnouncement {
@@ -27,6 +29,47 @@ export function isSafeAnnouncementLink(url: string): boolean {
   if (!value) return false;
   if (value.startsWith('/')) return !value.startsWith('//');
   return /^https?:\/\//i.test(value);
+}
+
+/**
+ * Lien par défaut d'une annonce : les incidents (alerte / urgent) renvoient
+ * vers la page d'état du service ; les nouveautés vers « Quoi de neuf ».
+ * `landingUrl` permet aux publications (tenants) de viser la vitrine, qui
+ * seule sert `/statut` et `/quoi-de-neuf`.
+ */
+export function resolveAnnouncementLink(input: {
+  type?: AnnouncementType;
+  linkUrl?: string;
+  landingUrl?: string;
+}): string {
+  const explicit = input.linkUrl?.trim();
+  if (explicit && isSafeAnnouncementLink(explicit)) return explicit;
+  const base = (input.landingUrl ?? '').trim().replace(/\/+$/, '');
+  const path =
+    input.type === 'warning' || input.type === 'critical' ? STATUS_PATH : '/quoi-de-neuf';
+  return base ? `${base}${path}` : path;
+}
+
+/** Date lisible et déterministe, ou null si la valeur est illisible. */
+export function formatAnnouncementDate(
+  value: string | undefined,
+  locale: 'fr' | 'en'
+): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = new Date(trimmed.length === 10 ? `${trimmed}T00:00:00Z` : trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(parsed);
+  } catch {
+    return null;
+  }
 }
 
 function normalizeDate(value: unknown): string | undefined {

@@ -353,6 +353,33 @@ export { NotFoundView } from './NotFoundView';
 // 📰 Page publique « Quoi de neuf » (journal des versions)
 export { WhatsNewView, type WhatsNewViewProps } from './content/WhatsNewView';
 
+// 🩺 Pages publiques de résilience : statut, maintenance, hors ligne
+export {
+  ServiceStatusView,
+  isIncidentAnnouncement,
+  type ServiceStatusViewProps,
+} from './content/ServiceStatusView';
+export {
+  MaintenanceView,
+  OfflineView,
+  OfflineNotice,
+  type MaintenanceViewProps,
+  type OfflineViewProps,
+  type OfflineNoticeProps,
+} from './content/ServiceMessageView';
+
+// 👋 Visite guidée de première visite (pages publiques)
+export {
+  WelcomeDialog,
+  WelcomeGate,
+  type WelcomeDialogProps,
+  type WelcomeGateProps,
+  type WelcomeDonePayload,
+} from './welcome/WelcomeFlow';
+
+// ♿ Lien d'évitement clavier partagé
+export { SkipLink, type SkipLinkProps } from './a11y/SkipLink';
+
 // 🛡️ Fonctionnalités à venir / réservées Pro — registre, badge, teaser, interstitiel
 export {
   FEATURES,

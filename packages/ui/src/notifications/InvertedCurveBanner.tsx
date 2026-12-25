@@ -25,8 +25,11 @@ import {
   CalendarDays,
 } from 'lucide-react';
 import { cn } from '@qoe/utils/cn';
+import { formatAnnouncementDate } from '@qoe/config/announcement';
 import { IconButton } from '../primitives/icon-button/icon-button';
 import { Button } from '../primitives/button/button';
+
+export { formatAnnouncementDate };
 
 export type AnnouncementType = 'promo' | 'info' | 'warning' | 'critical';
 
@@ -51,6 +54,7 @@ const COPY = {
     close: "Fermer l'annonce",
     discover: 'Découvrir',
     whatsNew: 'Quoi de neuf',
+    status: 'État du service',
     badges: { promo: 'Nouveau', info: 'Info', warning: 'Alerte', critical: 'Urgent' },
   },
   en: {
@@ -58,6 +62,7 @@ const COPY = {
     close: 'Dismiss announcement',
     discover: 'Discover',
     whatsNew: "What's new",
+    status: 'Service status',
     badges: { promo: 'New', info: 'Info', warning: 'Warning', critical: 'Urgent' },
   },
 } as const;
@@ -92,31 +97,11 @@ const TYPE_CONFIG: Record<
   },
 };
 
-/** Date lisible et déterministe, ou null si la valeur est illisible. */
-export function formatAnnouncementDate(
-  value: string | undefined,
-  locale: 'fr' | 'en'
-): string | null {
-  if (!value) return null;
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const parsed = new Date(trimmed.length === 10 ? `${trimmed}T00:00:00Z` : trimmed);
-  if (Number.isNaN(parsed.getTime())) return null;
-  try {
-    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'fr-FR', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(parsed);
-  } catch {
-    return null;
-  }
-}
-
 function defaultLinkLabel(linkUrl: string, locale: 'fr' | 'en'): string {
   const copy = COPY[locale];
-  return /\/quoi-de-neuf(?:\/|$|\?)/.test(linkUrl) ? copy.whatsNew : copy.discover;
+  if (/\/quoi-de-neuf(?:\/|$|\?)/.test(linkUrl)) return copy.whatsNew;
+  if (/\/statut(?:\/|$|\?)/.test(linkUrl)) return copy.status;
+  return copy.discover;
 }
 
 export function InvertedCurveBanner({

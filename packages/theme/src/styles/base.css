@@ -19,6 +19,28 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  /* Focus clavier toujours visible, sur toutes les apps. Les primitives qui
+   * dessinent leur propre anneau (`focus-visible:ring-*`) gardent leur style
+   * car les utilitaires passent après `@layer base`. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Respecte la préférence système « réduire les animations » : les
+   * transitions et animations deviennent instantanées, sans supprimer les
+   * changements d'état (les composants restent compréhensibles). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
   html {
     /* Pas de `scroll-behavior: smooth` global : un saut d'ancre ou un
      * `scrollTo` devient une animation, qui reste bloquée quand l'onglet est

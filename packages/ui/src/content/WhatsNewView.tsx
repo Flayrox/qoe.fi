@@ -23,6 +23,8 @@ export interface WhatsNewViewProps {
   entries?: readonly ChangelogRelease[];
   homeHref?: string;
   supportHref?: string;
+  /** Identifiant d'ancre pour le lien d'évitement (pages hors coquille). */
+  mainId?: string;
 }
 
 const COPY = {
@@ -64,13 +66,18 @@ export function WhatsNewView({
   entries,
   homeHref = '/',
   supportHref = '/support',
+  mainId,
 }: WhatsNewViewProps) {
   const isEn = Boolean(locale?.toLowerCase().startsWith('en'));
   const copy = isEn ? COPY.en : COPY.fr;
   const releases = getReleases(entries);
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <main
+      id={mainId}
+      tabIndex={mainId ? -1 : undefined}
+      className="min-h-screen bg-background text-foreground outline-none"
+    >
       <div className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-6 sm:py-16">
         <header className="mb-10">
           <div className="mb-6 flex items-center justify-between gap-4">
