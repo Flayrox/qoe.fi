@@ -20,6 +20,7 @@
     "@qoe/sdk": "workspace:*",
     "@qoe/social": "workspace:*",
     "@qoe/theme": "workspace:*",
+    "@qoe/ui": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@shopify/flash-list": "2.0.2",
     "@supabase/supabase-js": "^2.108.2",
@@ -38,6 +39,7 @@
     "expo-linear-gradient": "~57.0.2",
     "expo-linking": "~57.0.14",
     "expo-localization": "~57.0.2",
+    "expo-notifications": "~57.0.26",
     "expo-router": "~57.0.32",
     "expo-secure-store": "~57.0.4",
     "expo-sharing": "~57.0.27",
@@ -60,8 +62,7 @@
     "react-native-svg": "15.15.4",
     "react-native-url-polyfill": "^2.0.0",
     "react-native-web": "~0.21.0",
-    "react-native-worklets": "0.10.1",
-    "@qoe/ui": "workspace:*"
+    "react-native-worklets": "0.10.1"
   },
   "devDependencies": {
     "@tanstack/react-query-devtools": "^5.101.4",
