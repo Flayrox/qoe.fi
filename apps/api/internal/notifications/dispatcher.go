@@ -176,6 +176,9 @@ func DispatchWithID(ctx context.Context, db DB, in DispatchInput) (string, error
 		return "", fmt.Errorf("notification dispatcher: insertion: %w", err)
 	}
 
+	// Push natif best-effort : après l'insertion in-app réussie, jamais bloquant.
+	enqueuePush(ctx, db, in, recipientUUID, notifID)
+
 	return notifID, nil
 }
 

@@ -3677,3 +3677,21 @@ CREATE INDEX "EmailClick_publisher_message_idx"
     ON "EmailClick"("publisherId", "messageType", "messageId");
 CREATE INDEX "EmailClick_lastClickedAt_idx"
     ON "EmailClick"("lastClickedAt" DESC);
+
+CREATE TABLE "PushToken" (
+    "id"         TEXT NOT NULL DEFAULT gen_random_uuid()::text,
+    "userId"     UUID NOT NULL,
+    "token"      TEXT NOT NULL,
+    "platform"   TEXT NOT NULL,
+    "createdAt"  TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt"  TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "PushToken_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "PushToken_userId_fkey" FOREIGN KEY ("userId")
+        REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "PushToken_token_key" UNIQUE ("token"),
+    CONSTRAINT "PushToken_platform_check" CHECK ("platform" IN ('ios', 'android', 'web')),
+    CONSTRAINT "PushToken_token_length_check" CHECK (char_length("token") BETWEEN 8 AND 512)
+);
+
+CREATE INDEX "PushToken_userId_idx" ON "PushToken"("userId");

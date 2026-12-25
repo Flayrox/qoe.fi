@@ -44,6 +44,9 @@ func (h *Handler) Register(r chi.Router) {
 		// n'importe quel compte de fabriquer une notification vers n'importe
 		// quel destinataire.
 	})
+	// Jetons push Expo de l'appareil courant (enregistrement / retrait).
+	r.Post("/v1/me/push-tokens", h.registerPushToken)
+	r.Delete("/v1/me/push-tokens", h.unregisterPushToken)
 }
 
 // userID exige une identité exploitable : la route est montée derrière le
