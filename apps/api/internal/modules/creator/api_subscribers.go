@@ -141,6 +141,7 @@ func (h *Handler) apiSubscribersList(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	w.Header().Set("Cache-Control", "private, no-store")
 	response.OK(w, apiSubscribersPage{
 		Items:   items,
 		Total:   total,
@@ -172,6 +173,7 @@ func (h *Handler) apiSubscribersStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Cache-Control", "private, no-store")
 	response.OK(w, apiSubscribersStatsResponse{
 		Total:   stats.Total,
 		Active:  stats.Active,

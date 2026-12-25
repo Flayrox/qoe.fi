@@ -72,11 +72,11 @@ func (h *Handler) apiRecommendationsList(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if userID != "" {
-		if err := h.authorizeCategories(r.Context(), userID, pubID); err != nil {
-			response.Forbidden(w, "Accès refusé à cette publication")
-			return
-		}
+	// Autorisation toujours vérifiée, y compris pour une clé média sans
+	// porteur utilisateur : le Principal de la clé est contrôlé explicitement.
+	if err := h.authorizeCategories(r.Context(), userID, pubID); err != nil {
+		response.Forbidden(w, "Accès refusé à cette publication")
+		return
 	}
 
 	rows, err := h.q.ListRecommendationsByPublisher(r.Context(), pubID)
@@ -150,11 +150,9 @@ func (h *Handler) apiRecommendationAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if userID != "" {
-		if err := h.authorizeCategories(r.Context(), userID, in.PublisherID); err != nil {
-			response.Forbidden(w, "Accès refusé à cette publication")
-			return
-		}
+	if err := h.authorizeCategories(r.Context(), userID, in.PublisherID); err != nil {
+		response.Forbidden(w, "Accès refusé à cette publication")
+		return
 	}
 
 	// Vérification de l'existence de la publication recommandée
@@ -227,11 +225,9 @@ func (h *Handler) apiRecommendationRemove(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if userID != "" {
-		if err := h.authorizeCategories(r.Context(), userID, pubID); err != nil {
-			response.Forbidden(w, "Accès refusé à cette publication")
-			return
-		}
+	if err := h.authorizeCategories(r.Context(), userID, pubID); err != nil {
+		response.Forbidden(w, "Accès refusé à cette publication")
+		return
 	}
 
 	tag, err := h.pool.Exec(r.Context(),

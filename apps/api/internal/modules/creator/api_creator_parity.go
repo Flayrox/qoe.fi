@@ -280,6 +280,7 @@ func (h *Handler) apiAgenda(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	w.Header().Set("Cache-Control", "private, no-store")
 	response.OK(w, apiAgendaResponse{Items: items, Preferences: prefs})
 }
 
@@ -895,6 +896,7 @@ func (h *Handler) apiMediaList(w http.ResponseWriter, r *http.Request) {
 	if hasMore {
 		nextCursor = itoa(offset + limit)
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	response.OK(w, map[string]any{
 		"items":      items,
 		"hasMore":    hasMore,
@@ -986,6 +988,7 @@ func (h *Handler) apiNewslettersList(w http.ResponseWriter, r *http.Request) {
 	if hasMore {
 		nextCursor = itoa(offset + limit)
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	response.OK(w, map[string]any{
 		"items":      items,
 		"total":      total,
