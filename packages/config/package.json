@@ -13,6 +13,7 @@
     "./roles": "./src/roles.ts",
     "./features": "./src/features.ts",
     "./surfaces": "./src/surfaces.ts",
+    "./identity": "./src/identity.ts",
     "./routes": "./src/routes.ts",
     "./article-url": "./src/article-url.ts",
     "./canonical-origin": "./src/canonical-origin.ts",

@@ -9,20 +9,10 @@
 //    resolvePublicHandle is on the client » et la page rend l'écran
 //    d'erreur au lieu de la pensée.
 //
-// 🎯 La règle est pure (deux champs, aucune API navigateur) : elle vit donc
-//    dans un module neutre, importable des deux côtés. `UserIdentity` la
-//    ré-exporte pour ne rien casser côté composants.
+// 🎯 La règle est pure et vit désormais dans `@qoe/config/identity`, avec la
+//    certification et le nom affiché : le web et le mobile partagent la même
+//    source de vérité. Ce module neutre la ré-exporte pour ne rien casser
+//    côté composants et pages serveur.
 // =====================================================================
 
-export interface PublicHandleUser {
-  username?: string | null;
-  subdomain?: string | null;
-}
-
-/**
- * Handle public d'un acteur : `username` d'abord, puis `subdomain` média.
- * Ne fabrique jamais de handle depuis l'id : `@0193f2a1` n'existe pas.
- */
-export function resolvePublicHandle(user?: PublicHandleUser | null): string {
-  return (user?.username || user?.subdomain || '').replace(/^@/, '').trim();
-}
+export { resolvePublicHandle, type PublicHandleUser } from '@qoe/config/identity';

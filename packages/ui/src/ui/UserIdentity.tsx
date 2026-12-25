@@ -62,7 +62,12 @@ export interface UserIdentityData {
 // doivent pouvoir l'appeler sans passer par ce module `'use client'`.
 // ⚠️ Import local + ré-export : un `export ... from` ne crée aucune liaison
 // dans ce module, et la composition plus bas l'appelle directement.
-import { resolvePublicHandle } from './public-handle';
+import {
+  isVerifiedAccount,
+  resolveDisplayName,
+  resolvePublicHandle,
+  shouldShowPublicHandle,
+} from '@qoe/config/identity';
 
 export { resolvePublicHandle };
 
@@ -159,17 +164,13 @@ export function UserIdentity({
 }: UserIdentityProps) {
   const styles = SIZES[size] ?? SIZES.sm;
   const isMedia = user?.type === 'MEDIA';
-  const isCertified = Boolean(user?.isCertified);
+  const isCertified = isVerifiedAccount(user);
 
-  const displayName =
-    user?.name?.trim() || user?.username?.trim() || fallbackName || t`Utilisateur`;
+  const displayName = resolveDisplayName(user, fallbackName || t`Utilisateur`);
   const publicHandle = resolvePublicHandle(user);
   // Un handle identique au nom affiché (« camille @camille ») est une
-  // répétition, pas une information : on le masque.
-  const showHandle =
-    handleMode !== 'hidden' &&
-    publicHandle.length > 0 &&
-    publicHandle.toLowerCase() !== displayName.replace(/^@/, '').toLowerCase();
+  // répétition, pas une information : on le masque (règle partagée mobile).
+  const showHandle = handleMode !== 'hidden' && shouldShowPublicHandle(displayName, publicHandle);
 
   const interactiveNameClass = cn(
     'min-w-0 truncate font-semibold text-foreground',

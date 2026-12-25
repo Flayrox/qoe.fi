@@ -10,6 +10,7 @@ export * from './features';
 export * from './routes';
 export * from './agenda';
 export * from './surfaces';
+export * from './identity';
 export * from './schemas';
 export * from './tenant';
 export * from './legal';

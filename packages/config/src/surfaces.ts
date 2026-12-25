@@ -13,6 +13,8 @@
 import { routes } from './routes';
 import { ADMIN_SURFACES } from './surfaces-admin';
 import { MOBILE_SURFACES } from './surfaces-mobile';
+import { MOBILE_STUDIO_SURFACES, type StudioMobileGroup } from './surfaces-mobile-studio';
+export type { StudioMobileGroup } from './surfaces-mobile-studio';
 
 export type AppSurfaceScope = 'reader' | 'studio' | 'admin' | 'mobile';
 
@@ -55,6 +57,8 @@ export interface SurfaceDescriptor {
   external?: boolean;
   /** Section de la sidebar mobile (principale ou basse). */
   sidebarGroup?: 'main' | 'bottom';
+  /** Groupe du tiroir studio mobile (navigation dédiée du mode studio). */
+  studioGroup?: StudioMobileGroup;
   showInSidebar: boolean;
   showInCmdK: boolean;
 }
@@ -471,6 +475,11 @@ export function getMobileSurfaces(platform: 'native' | 'web'): SurfaceDescriptor
       return orderA - orderB;
     })
     .map(({ surface }) => surface);
+}
+
+/** Entrées du tiroir studio mobile, dans l'ordre du manifeste. */
+export function getStudioMobileSurfaces(): SurfaceDescriptor[] {
+  return MOBILE_STUDIO_SURFACES.filter((surface) => surface.scope === 'studio');
 }
 
 /** Entrées de la console admin, dans l'ordre du manifeste. */
