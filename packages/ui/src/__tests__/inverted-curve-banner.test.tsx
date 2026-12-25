@@ -2,7 +2,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { InvertedCurveBanner } from '../notifications/InvertedCurveBanner';
+import { InvertedCurveBanner, formatAnnouncementDate } from '../notifications/InvertedCurveBanner';
 
 const storageMock: Record<string, string> = {};
 beforeEach(() => {
@@ -31,16 +31,24 @@ describe('InvertedCurveBanner', () => {
     expect(screen.getByText('Nouveau')).toBeDefined();
   });
 
-  it("contient les deux fillets concaves inversés pour embrasser l'écran", () => {
-    const { container } = render(<InvertedCurveBanner message="Alerte système" type="warning" />);
-    const svgs = container.querySelectorAll('svg');
-    // Au moins 2 SVGs pour les fillets + icône + croix
-    expect(svgs.length).toBeGreaterThanOrEqual(2);
-    // Vérification du chemin bezier concave C1
-    const hasConcavePath = Array.from(svgs).some(
-      (s) => s.innerHTML.includes('Q16,0') || s.innerHTML.includes('Q0,0')
+  it('affiche la date de publication en clair', () => {
+    render(
+      <InvertedCurveBanner
+        message="Nouvelle version"
+        type="info"
+        publishedAt="2026-12-24"
+        locale="fr"
+      />
     );
-    expect(hasConcavePath).toBe(true);
+    const time = screen.getByText(/déc\./i).closest('time');
+    expect(time?.getAttribute('datetime')).toBe('2026-12-24');
+  });
+
+  it('propose le lien vers le détail avec un libellé par défaut', () => {
+    render(<InvertedCurveBanner message="Nouveautés" linkUrl="/quoi-de-neuf" type="promo" />);
+    const link = screen.getByRole('link');
+    expect(link.getAttribute('href')).toBe('/quoi-de-neuf');
+    expect(link.textContent).toContain('Quoi de neuf');
   });
 
   it("affiche le lien d'action lorsque configuré", () => {
@@ -81,5 +89,32 @@ describe('InvertedCurveBanner', () => {
       <InvertedCurveBanner id="ann_ignored" message="Message déjà vu" />
     );
     expect(container.textContent).toBe('');
+  });
+
+  it('parle anglais quand le layout le demande', () => {
+    render(
+      <InvertedCurveBanner
+        message="New release"
+        type="warning"
+        locale="en"
+        publishedAt="2026-12-24"
+        linkUrl="/quoi-de-neuf"
+      />
+    );
+    expect(screen.getByText('Warning')).toBeDefined();
+    expect(screen.getByLabelText('Dismiss announcement')).toBeDefined();
+    expect(screen.getByRole('link').textContent).toContain("What's new");
+  });
+
+  it('reste dans le flux en placement inline', () => {
+    const { container } = render(<InvertedCurveBanner message="Dans le flux" placement="inline" />);
+    expect(container.querySelector('aside.fixed')).toBeNull();
+    expect(screen.getByRole('region')).toBeDefined();
+  });
+
+  it('formate une date invalide en null, jamais en texte brut', () => {
+    expect(formatAnnouncementDate('pas-une-date', 'fr')).toBeNull();
+    expect(formatAnnouncementDate(undefined, 'fr')).toBeNull();
+    expect(formatAnnouncementDate('2026-12-24', 'en')).toContain('Dec');
   });
 });

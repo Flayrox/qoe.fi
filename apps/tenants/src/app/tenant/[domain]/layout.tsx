@@ -4,11 +4,14 @@ import { createClient } from '@qoe/supabase/server';
 import { getCurrentUser } from '@qoe/auth/current-user';
 import {
   CookieConsentBanner,
+  InvertedCurveBanner,
   OnboardingModal,
   type OnboardingCategory,
   type OnboardingCreator,
 } from '@qoe/ui';
 import { getLanguage } from '@qoe/i18n/server';
+import { fetchPublicAnnouncement } from '@qoe/config/announcement';
+import { getLandingAppUrl } from '@qoe/config';
 import { completeOnboarding } from './onboarding-actions';
 import { fetchTenantPublisher } from '@/lib/tenant-data';
 import { AnalyticsGate } from '@/components/AnalyticsGate';
@@ -33,6 +36,11 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
 
   const umamiWebsiteId = publisher.umamiWebsiteId || process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
   const locale = await getLanguage();
+  const isEn = locale === 'en';
+
+  // Annonce globale publique : visible aussi sur les publications. Le détail
+  // vit sur la vitrine (`/quoi-de-neuf` n'existe pas sur un domaine tenant).
+  const announcement = await fetchPublicAnnouncement();
 
   // Onboarding en popup : si l'utilisateur est connecté mais n'a pas terminé
   // l'onboarding, on l'affiche sur n'importe quelle page tenant (pas de redirect
@@ -71,6 +79,18 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
     <>
       {/* Mesure d'audience conditionnée au consentement traceurs. */}
       <AnalyticsGate websiteId={umamiWebsiteId} />
+      {announcement && (
+        <InvertedCurveBanner
+          id={announcement.id}
+          message={announcement.message}
+          type={announcement.type}
+          linkUrl={announcement.linkUrl || `${getLandingAppUrl()}/quoi-de-neuf`}
+          linkText={announcement.linkText || (isEn ? "What's new" : 'Quoi de neuf')}
+          publishedAt={announcement.publishedAt}
+          locale={isEn ? 'en' : 'fr'}
+          placement="inline"
+        />
+      )}
       {children}
       <CookieConsentBanner locale={locale} />
       {onboardingProps && (

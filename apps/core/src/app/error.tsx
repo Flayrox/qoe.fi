@@ -48,13 +48,19 @@ export default function ReaderError({
           {t`Qoefi n'a pas pu joindre son backend. Vous êtes toujours connecté : rien n'a été perdu, réessayez dans un instant.`}
         </p>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <Button onClick={reset}>{t`Réessayer`}</Button>
         <Link
           href="/home"
           className="type-size-sm rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {t`Retour à l'accueil`}
+        </Link>
+        <Link
+          href="/support"
+          className="type-size-sm rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          {t`Signaler un problème`}
         </Link>
       </div>
     </main>

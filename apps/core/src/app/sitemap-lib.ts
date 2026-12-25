@@ -160,6 +160,7 @@ export function staticUrls(): Array<{
   return [
     { loc: `${base}/home`, lastmod: now, changefreq: 'daily', priority: '1.0' },
     { loc: `${base}/search`, lastmod: now, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${base}/quoi-de-neuf`, lastmod: now, changefreq: 'weekly', priority: '0.6' },
   ];
 }
 

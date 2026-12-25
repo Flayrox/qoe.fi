@@ -14,6 +14,7 @@ import {
 } from '@qoe/sdk/actions/feed';
 import { toast } from '@qoe/ui/toast';
 import { EmptyState } from '@qoe/ui/empty-state';
+import { Button } from '@qoe/ui/button';
 
 import {
   GuestFloatingBar,
@@ -868,6 +869,11 @@ export function FeedDashboard({
                         icon={<BookMarked />}
                         title={t`Votre bibliothèque est vide`}
                         description={t`Enregistrez des articles en cliquant sur l'icône de signet pour les conserver ici.`}
+                        action={
+                          <Button asChild variant="outline" size="sm">
+                            <Link href="/search">{t`Explorer des articles`}</Link>
+                          </Button>
+                        }
                       />
                     </motion.div>
                   )}
@@ -883,6 +889,11 @@ export function FeedDashboard({
                         icon={<AlertCircle />}
                         title={t`Aucun article trouvé`}
                         description={t`Essayez d'effacer le tag filtre ou de suivre de nouveaux créateurs dans la liste Explorer.`}
+                        action={
+                          <Button asChild variant="outline" size="sm">
+                            <Link href="/search">{t`Explorer qoefi`}</Link>
+                          </Button>
+                        }
                       />
                     </motion.div>
                   ) : (

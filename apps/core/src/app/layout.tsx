@@ -165,6 +165,7 @@ export default async function RootLayout({
         type?: 'promo' | 'info' | 'warning' | 'critical';
         linkUrl?: string;
         linkText?: string;
+        publishedAt?: string;
       } | null>('/v1/home/announcement').catch(() => null)
     : null;
 
@@ -226,8 +227,13 @@ export default async function RootLayout({
                         id={globalAnnouncement.id}
                         message={globalAnnouncement.message}
                         type={globalAnnouncement.type}
-                        linkUrl={globalAnnouncement.linkUrl}
-                        linkText={globalAnnouncement.linkText}
+                        linkUrl={globalAnnouncement.linkUrl || '/quoi-de-neuf'}
+                        linkText={
+                          globalAnnouncement.linkText ||
+                          (locale === 'en' ? "What's new" : 'Quoi de neuf')
+                        }
+                        publishedAt={globalAnnouncement.publishedAt}
+                        locale={locale === 'en' ? 'en' : 'fr'}
                       />
                     ) : null}
                     {children}

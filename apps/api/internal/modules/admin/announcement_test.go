@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/qoefi/api/internal/adminauthz"
@@ -47,12 +48,13 @@ func TestAdminAnnouncementEndpoints(t *testing.T) {
 
 	// 2. PUT annonce valide avec preuve N2
 	payload := SetAnnouncementInput{
-		ID:       "ann_test_123",
-		Active:   true,
-		Message:  "Maintenance programmée à 22h",
-		Type:     "warning",
-		LinkURL:  strPtr("/status"),
-		LinkText: strPtr("Voir le statut"),
+		ID:          "ann_test_123",
+		Active:      true,
+		Message:     "Maintenance programmée à 22h",
+		Type:        "warning",
+		LinkURL:     strPtr("/status"),
+		LinkText:    strPtr("Voir le statut"),
+		PublishedAt: "2026-12-24",
 	}
 	bodyBytes, _ := json.Marshal(payload)
 	wPut := doClaims(router, http.MethodPut, "/v1/admin/announcement", adminReaderID, freshSession(), string(bodyBytes))
@@ -67,6 +69,9 @@ func TestAdminAnnouncementEndpoints(t *testing.T) {
 	}
 	if res.ID != "ann_test_123" || !res.Active || res.Message != "Maintenance programmée à 22h" || res.Type != "warning" {
 		t.Fatalf("résultat PUT inattendu: %+v", res)
+	}
+	if res.PublishedAt != "2026-12-24" {
+		t.Fatalf("date de publication = %q, attendu 2026-12-24", res.PublishedAt)
 	}
 
 	// Vérifie que l'audit a bien été enregistré
@@ -104,6 +109,38 @@ func TestAdminAnnouncementEndpoints(t *testing.T) {
 	wBad := doClaims(router, http.MethodPut, "/v1/admin/announcement", adminReaderID, freshSession(), string(badBytes))
 	if wBad.Code != http.StatusBadRequest {
 		t.Fatalf("PUT annonce invalide = %d, attendu %d", wBad.Code, http.StatusBadRequest)
+	}
+
+	// 5. PUT avec une date au mauvais format -> 400 ; sans date -> date du jour.
+	badDate := SetAnnouncementInput{
+		Active:      true,
+		Message:     "Annonce datée",
+		Type:        "promo",
+		PublishedAt: "24/12/2026",
+	}
+	badDateBytes, _ := json.Marshal(badDate)
+	wBadDate := doClaims(router, http.MethodPut, "/v1/admin/announcement", adminReaderID, freshSession(), string(badDateBytes))
+	if wBadDate.Code != http.StatusBadRequest {
+		t.Fatalf("PUT date invalide = %d %s, attendu %d", wBadDate.Code, wBadDate.Body.String(), http.StatusBadRequest)
+	}
+
+	noDate := SetAnnouncementInput{
+		ID:      "ann_today",
+		Active:  true,
+		Message: "Annonce du jour",
+		Type:    "info",
+	}
+	noDateBytes, _ := json.Marshal(noDate)
+	wNoDate := doClaims(router, http.MethodPut, "/v1/admin/announcement", adminReaderID, freshSession(), string(noDateBytes))
+	if wNoDate.Code != http.StatusOK {
+		t.Fatalf("PUT sans date = %d %s, attendu %d", wNoDate.Code, wNoDate.Body.String(), http.StatusOK)
+	}
+	var todayRes GlobalAnnouncementDTO
+	if err := json.Unmarshal(wNoDate.Body.Bytes(), &todayRes); err != nil {
+		t.Fatalf("unmarshal PUT sans date: %v", err)
+	}
+	if _, err := time.Parse("2006-01-02", todayRes.PublishedAt); err != nil {
+		t.Fatalf("date du jour absente ou invalide: %q", todayRes.PublishedAt)
 	}
 }
 

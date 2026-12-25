@@ -2128,8 +2128,11 @@ msgstr "Aucun article ne correspond à « {searchTerm} »"
 msgid "Aucun article pour l’instant : la discussion apparaîtra ici dès la première publication."
 msgstr "Aucun article pour l’instant : la discussion apparaîtra ici dès la première publication."
 
-msgid "Aucun article proche par le sens pour"
-msgstr "Aucun article proche par le sens pour"
+#~ msgid "Aucun article proche par le sens pour"
+#~ msgstr "Aucun article proche par le sens pour"
+
+msgid "Aucun article proche par le sens pour « {query} »"
+msgstr "Aucun article proche par le sens pour « {query} »"
 
 msgid "Aucun article publié"
 msgstr "Aucun article publié"
@@ -2272,8 +2275,11 @@ msgstr "Aucun résultat"
 msgid "Aucun résultat dans ce livre."
 msgstr "Aucun résultat dans ce livre."
 
-msgid "Aucun résultat trouvé pour"
-msgstr "Aucun résultat trouvé pour"
+msgid "Aucun résultat pour « {query} »"
+msgstr "Aucun résultat pour « {query} »"
+
+#~ msgid "Aucun résultat trouvé pour"
+#~ msgstr "Aucun résultat trouvé pour"
 
 msgid "Aucun résultat trouvé."
 msgstr "Aucun résultat trouvé."
@@ -3100,6 +3106,9 @@ msgstr "Cette page du Studio qoefi est introuvable ou a été déplacée."
 
 msgid "Cette page utilise encore l'ancienne version. Rechargez pour continuer sans erreur."
 msgstr "Cette page utilise encore l'ancienne version. Rechargez pour continuer sans erreur."
+
+msgid "Cette page vérifie l’état de l’API au moment où vous l’ouvrez. Les incidents en cours sont aussi annoncés en haut des pages."
+msgstr "Cette page vérifie l’état de l’API au moment où vous l’ouvrez. Les incidents en cours sont aussi annoncés en haut des pages."
 
 msgid "Cette pensée a été supprimée par son auteur."
 msgstr "Cette pensée a été supprimée par son auteur."
@@ -4801,6 +4810,9 @@ msgstr "Discussion"
 msgid "display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0.75rem;margin:2rem 0;"
 msgstr "display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0.75rem;margin:2rem 0;"
 
+msgid "Disponibilité de qoefi"
+msgstr "Disponibilité de qoefi"
+
 msgid "Disponible"
 msgstr "Disponible"
 
@@ -5856,6 +5868,9 @@ msgstr "Étape {step}/4"
 msgid "État"
 msgstr "État"
 
+msgid "État du service"
+msgstr "État du service"
+
 msgid "États-Unis"
 msgstr "États-Unis"
 
@@ -5951,6 +5966,9 @@ msgstr "Expliquez pourquoi la mesure est injustifiée…"
 msgid "Explorer"
 msgstr "Explorer"
 
+msgid "Explorer des articles"
+msgstr "Explorer des articles"
+
 msgid "Explorer le blog de {displayName}"
 msgstr "Explorer le blog de {displayName}"
 
@@ -5959,6 +5977,9 @@ msgstr "Explorer le flux (/home)"
 
 msgid "Explorer les publications"
 msgstr "Explorer les publications"
+
+msgid "Explorer qoefi"
+msgstr "Explorer qoefi"
 
 msgid "Explorez les articles recommandés, les auteurs certifiés et les sujets tendances sur qoefi."
 msgstr "Explorez les articles recommandés, les auteurs certifiés et les sujets tendances sur qoefi."
@@ -7254,6 +7275,9 @@ msgstr "L'ancien secret cesse immédiatement de fonctionner."
 msgid "L'ancien secret est désormais révoqué. Copiez cette nouvelle clé secrète dès maintenant : elle ne sera plus jamais réaffichée."
 msgstr "L'ancien secret est désormais révoqué. Copiez cette nouvelle clé secrète dès maintenant : elle ne sera plus jamais réaffichée."
 
+msgid "L’API et les pages publiques fonctionnent normalement. Aucun incident n’est en cours."
+msgstr "L’API et les pages publiques fonctionnent normalement. Aucun incident n’est en cours."
+
 msgid "L'architecture du silence"
 msgstr "L'architecture du silence"
 
@@ -7398,6 +7422,9 @@ msgstr "La personne retrouve la demande ici et choisit de l’accepter ou de la 
 
 msgid "La plupart des demandes ont une réponse immédiate ci-dessous. Sinon, ouvrez un dossier en bas de page —"
 msgstr "La plupart des demandes ont une réponse immédiate ci-dessous. Sinon, ouvrez un dossier en bas de page —"
+
+msgid "La publication n'a pas pu joindre son serveur. Réessayez dans un instant ; rien n'a été perdu."
+msgstr "La publication n'a pas pu joindre son serveur. Réessayez dans un instant ; rien n'a été perdu."
 
 msgid "la publication sélectionnée"
 msgstr "la publication sélectionnée"
@@ -10292,6 +10319,12 @@ msgstr "qoefi est en ligne ! Rejoignez-nous."
 msgid "Qoefi n'a pas pu joindre son backend. Vous êtes toujours connecté : rien n'a été perdu, réessayez dans un instant."
 msgstr "Qoefi n'a pas pu joindre son backend. Vous êtes toujours connecté : rien n'a été perdu, réessayez dans un instant."
 
+msgid "Qoefi n’a pas pu joindre son serveur à l’instant. Réessayez dans quelques minutes ; si le problème persiste, signalez-le au support."
+msgstr "Qoefi n’a pas pu joindre son serveur à l’instant. Réessayez dans quelques minutes ; si le problème persiste, signalez-le au support."
+
+msgid "Qoefi n'a pas pu joindre son serveur. Rien n'est perdu : réessayez dans un instant ou signalez-nous le problème."
+msgstr "Qoefi n'a pas pu joindre son serveur. Rien n'est perdu : réessayez dans un instant ou signalez-nous le problème."
+
 msgid "Qoefi Plus"
 msgstr "Qoefi Plus"
 
@@ -10330,6 +10363,9 @@ msgstr "Quitter sans enregistrer ?"
 
 msgid "Quitter sans publier ?"
 msgstr "Quitter sans publier ?"
+
+msgid "Quoi de neuf"
+msgstr "Quoi de neuf"
 
 msgid "Quota de {FREE_EBOOK_QUOTA} livres gratuits atteint — vos livres restent accessibles, Plus lèvera la limite."
 msgstr "Quota de {FREE_EBOOK_QUOTA} livres gratuits atteint — vos livres restent accessibles, Plus lèvera la limite."
@@ -11557,8 +11593,14 @@ msgstr "Serif"
 msgid "Serré"
 msgstr "Serré"
 
+msgid "Service dégradé"
+msgstr "Service dégradé"
+
 msgid "Service indisponible pour le moment — réessayez dans un instant."
 msgstr "Service indisponible pour le moment — réessayez dans un instant."
+
+msgid "Service momentanément indisponible"
+msgstr "Service momentanément indisponible"
 
 msgid "Ses sous-catégories seront conservées et promues en catégories principales."
 msgstr "Ses sous-catégories seront conservées et promues en catégories principales."
@@ -11634,6 +11676,9 @@ msgstr "Signaler un contenu"
 
 msgid "Signaler un contenu / Recours"
 msgstr "Signaler un contenu / Recours"
+
+msgid "Signaler un problème"
+msgstr "Signaler un problème"
 
 msgid "Signet retiré"
 msgstr "Signet retiré"
@@ -12495,6 +12540,9 @@ msgstr "Tous les profils pris en charge sont renseignés."
 msgid "Tous les résultats"
 msgstr "Tous les résultats"
 
+msgid "Tous les services répondent"
+msgstr "Tous les services répondent"
+
 msgid "Tous les tokens et consentements associés seront révoqués."
 msgstr "Tous les tokens et consentements associés seront révoqués."
 
@@ -12901,6 +12949,9 @@ msgstr "Une nouvelle version a été déployée. La page va se recharger pour sy
 msgid "Une nouvelle version est disponible"
 msgstr "Une nouvelle version est disponible"
 
+msgid "Une partie du service répond lentement ou incomplètement. Les pages publiques restent accessibles ; réessayez dans quelques instants."
+msgstr "Une partie du service répond lentement ou incomplètement. Les pages publiques restent accessibles ; réessayez dans quelques instants."
+
 msgid "Une phrase affichée sous le nom."
 msgstr "Une phrase affichée sous le nom."
 
@@ -13058,6 +13109,9 @@ msgstr "Vérifier l'article avant publication"
 
 msgid "Vérifier un facteur"
 msgstr "Vérifier un facteur"
+
+msgid "Vérifiez l'orthographe, essayez des mots-clés plus courts ou effacez la recherche pour retrouver les recommandations."
+msgstr "Vérifiez l'orthographe, essayez des mots-clés plus courts ou effacez la recherche pour retrouver les recommandations."
 
 msgid "Vérifiez votre boîte mail : un lien de confirmation vient de partir. L'abonnement ne sera actif qu'après votre clic."
 msgstr "Vérifiez votre boîte mail : un lien de confirmation vient de partir. L'abonnement ne sera actif qu'après votre clic."

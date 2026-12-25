@@ -10,8 +10,15 @@ import { getStaticTranslations, getLanguage, initI18n } from '@qoe/i18n/server';
 import { cn } from '@qoe/utils';
 import { AppUrlsProvider } from '@qoe/ui/app-urls';
 import { AnalyticsGate } from '@/components/AnalyticsGate';
-import { DevtoolsPanel, ThemeProvider, ThemeSeedScript } from '@qoe/ui';
+import {
+  CookieConsentBanner,
+  DevtoolsPanel,
+  InvertedCurveBanner,
+  ThemeProvider,
+  ThemeSeedScript,
+} from '@qoe/ui';
 import { JsonLd } from '@qoe/ui';
+import { fetchPublicAnnouncement } from '@qoe/config/announcement';
 import {
   getDevtoolsData,
   getEmbeddingDiagnosticAction,
@@ -154,6 +161,11 @@ export default async function RootLayout({
   const reqHeaders = await headers();
   const ssrHost = reqHeaders.get('x-forwarded-host') || reqHeaders.get('host') || undefined;
 
+  // Annonce globale publique (API Go). Panne ou absence → pas de bandeau,
+  // la vitrine reste intacte.
+  const announcement = await fetchPublicAnnouncement();
+  const isEn = locale === 'en';
+
   const devtoolsActions = {
     getDevtoolsData,
     embeddingDiagnosticAction: getEmbeddingDiagnosticAction,
@@ -217,12 +229,25 @@ export default async function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <I18nClientProvider language={locale} staticData={staticData}>
             <AppUrlsProvider host={ssrHost}>
+              {announcement && (
+                <InvertedCurveBanner
+                  id={announcement.id}
+                  message={announcement.message}
+                  type={announcement.type}
+                  linkUrl={announcement.linkUrl || '/quoi-de-neuf'}
+                  linkText={announcement.linkText || (isEn ? "What's new" : 'Quoi de neuf')}
+                  publishedAt={announcement.publishedAt}
+                  locale={isEn ? 'en' : 'fr'}
+                  placement="inline"
+                />
+              )}
               {children}
               {process.env.NODE_ENV === 'development' && (
                 <DevtoolsPanel actions={devtoolsActions} />
               )}
             </AppUrlsProvider>
           </I18nClientProvider>
+          <CookieConsentBanner locale={locale} />
         </ThemeProvider>
 
         <AnalyticsGate />

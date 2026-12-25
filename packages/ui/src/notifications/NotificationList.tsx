@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, type KeyboardEvent } from 'react';
+import { useState, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import {
   useNotificationsInfiniteQuery,
   useMarkNotificationsAsReadMutation,
@@ -11,6 +11,7 @@ import { CheckCheck, BellOff, Loader2, ChevronDown } from 'lucide-react';
 import { NotificationItem } from './NotificationItem';
 import { useRealtimeNotificationSync } from './useRealtimeNotificationSync';
 import { Button } from '../primitives/button/button';
+import { EmptyState } from '../primitives/empty-state/empty-state';
 import { cn } from '@qoe/utils/cn';
 import { t } from '@lingui/core/macro';
 
@@ -28,9 +29,14 @@ interface NotificationListProps {
     requestId: string,
     decision: 'accept' | 'reject'
   ) => void | Promise<void>;
+  /** Action proposée quand la liste est vide (ex. « Explorer »). */
+  emptyAction?: ReactNode;
 }
 
-export function NotificationList({ onFollowRequestDecision }: NotificationListProps = {}) {
+export function NotificationList({
+  onFollowRequestDecision,
+  emptyAction,
+}: NotificationListProps = {}) {
   const [filter, setFilter] = useState<NotificationFilter>('all');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -170,19 +176,18 @@ export function NotificationList({ onFollowRequestDecision }: NotificationListPr
             <p className="text-sm">{t`Chargement de vos notifications...`}</p>
           </div>
         ) : notifications.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-16 text-center text-muted-foreground">
-            <div className="p-4 bg-muted/50 rounded-full mb-3">
-              <BellOff className="size-8 text-muted-foreground/60" strokeWidth={1.5} />
-            </div>
-            <h3 className="font-semibold text-foreground text-base mb-1">
-              {t`Aucune notification pour le moment`}
-            </h3>
-            <p className="text-sm max-w-xs text-muted-foreground">
-              {filter === 'all'
+          <EmptyState
+            variant="inline"
+            icon={<BellOff strokeWidth={1.5} />}
+            title={t`Aucune notification pour le moment`}
+            description={
+              filter === 'all'
                 ? t`Lorsque d'autres membres aimeront vos pensées, vous répondront ou s'abonneront, les alertes apparaîtront ici.`
-                : t`Aucune notification de type "${filter}" trouvée.`}
-            </p>
-          </div>
+                : t`Aucune notification de type "${filter}" trouvée.`
+            }
+            action={emptyAction}
+            className="py-16"
+          />
         ) : (
           <div className="divide-y divide-border">
             {notifications.map((notif) => (

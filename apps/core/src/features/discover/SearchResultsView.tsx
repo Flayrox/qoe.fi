@@ -9,6 +9,7 @@ import {
   Globe,
   Loader2,
   MessageSquare,
+  SearchX,
   Sparkles,
   User as UserIcon,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import {
 } from '@qoe/sdk';
 import type { QuotedArticleData } from '@qoe/ui';
 import { Button } from '@qoe/ui/button';
+import { EmptyState } from '@qoe/ui/empty-state';
 import { ArticleCard } from '@qoe/ui/cards';
 import { Tooltip } from '@qoe/ui/tooltip';
 import { UserIdentity, resolvePublicHandle } from '@qoe/ui/ui/UserIdentity';
@@ -529,19 +531,21 @@ export function SearchResultsView({
           )}
 
           {showNoResults && (
-            <div className="rounded-2xl border border-border/30 bg-card/30 p-6 py-12 text-center text-xs text-muted-foreground">
-              {activeTab === 'semantic' ? (
-                <>
-                  {t`Aucun article proche par le sens pour`}{' '}
-                  <strong className="text-foreground">"{query}"</strong>.
-                </>
-              ) : (
-                <>
-                  {t`Aucun résultat trouvé pour`}{' '}
-                  <strong className="text-foreground">"{query}"</strong>.
-                </>
-              )}
-            </div>
+            <EmptyState
+              variant="inline"
+              icon={<SearchX />}
+              title={
+                activeTab === 'semantic'
+                  ? t`Aucun article proche par le sens pour « ${query} »`
+                  : t`Aucun résultat pour « ${query} »`
+              }
+              description={t`Vérifiez l'orthographe, essayez des mots-clés plus courts ou effacez la recherche pour retrouver les recommandations.`}
+              action={
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/search">{t`Effacer la recherche`}</Link>
+                </Button>
+              }
+            />
           )}
         </div>
       )}

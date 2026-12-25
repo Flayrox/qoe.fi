@@ -350,6 +350,9 @@ export * from './seo/JsonLd';
 // 🧭 Page 404 Immersive & Interactive
 export { NotFoundView } from './NotFoundView';
 
+// 📰 Page publique « Quoi de neuf » (journal des versions)
+export { WhatsNewView, type WhatsNewViewProps } from './content/WhatsNewView';
+
 // 🛡️ Fonctionnalités à venir / réservées Pro — registre, badge, teaser, interstitiel
 export {
   FEATURES,

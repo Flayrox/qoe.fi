@@ -99,11 +99,12 @@ func (s *Service) GetSystemConfig(ctx context.Context) (SystemConfig, error) {
 // GlobalAnnouncement est le seul réglage système exposé publiquement par la
 // page d'accueil. Le reste de SystemConfig reste réservé à l'administration.
 type GlobalAnnouncement struct {
-	ID       string  `json:"id"`
-	Message  string  `json:"message"`
-	Type     string  `json:"type,omitempty"`
-	LinkURL  *string `json:"linkUrl,omitempty"`
-	LinkText *string `json:"linkText,omitempty"`
+	ID          string  `json:"id"`
+	Message     string  `json:"message"`
+	Type        string  `json:"type,omitempty"`
+	LinkURL     *string `json:"linkUrl,omitempty"`
+	LinkText    *string `json:"linkText,omitempty"`
+	PublishedAt string  `json:"publishedAt,omitempty"`
 }
 
 // GetGlobalAnnouncement lit l'annonce globale sans passer par PostgREST. Une
@@ -120,12 +121,13 @@ func (s *Service) GetGlobalAnnouncement(ctx context.Context) (*GlobalAnnouncemen
 	}
 
 	var stored struct {
-		ID       string  `json:"id"`
-		Active   bool    `json:"active"`
-		Message  string  `json:"message"`
-		Type     string  `json:"type"`
-		LinkURL  *string `json:"linkUrl"`
-		LinkText *string `json:"linkText"`
+		ID          string  `json:"id"`
+		Active      bool    `json:"active"`
+		Message     string  `json:"message"`
+		Type        string  `json:"type"`
+		LinkURL     *string `json:"linkUrl"`
+		LinkText    *string `json:"linkText"`
+		PublishedAt string  `json:"publishedAt"`
 	}
 	if err := json.Unmarshal([]byte(raw), &stored); err != nil {
 		return nil, nil
@@ -143,6 +145,7 @@ func (s *Service) GetGlobalAnnouncement(ctx context.Context) (*GlobalAnnouncemen
 	return &GlobalAnnouncement{
 		ID: stored.ID, Message: stored.Message, Type: stored.Type,
 		LinkURL: stored.LinkURL, LinkText: stored.LinkText,
+		PublishedAt: stored.PublishedAt,
 	}, nil
 }
 

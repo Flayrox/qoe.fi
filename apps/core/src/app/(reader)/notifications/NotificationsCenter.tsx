@@ -1,6 +1,9 @@
 'use client';
 
+import Link from 'next/link';
+import { t } from '@lingui/core/macro';
 import { NotificationList } from '@qoe/ui/notifications';
+import { Button } from '@qoe/ui/button';
 import { acceptFollowRequestAction, rejectFollowRequestAction } from '../settings/actions';
 
 /**
@@ -11,6 +14,11 @@ import { acceptFollowRequestAction, rejectFollowRequestAction } from '../setting
 export function NotificationsCenter() {
   return (
     <NotificationList
+      emptyAction={
+        <Button asChild variant="outline" size="sm">
+          <Link href="/search">{t`Explorer les publications`}</Link>
+        </Button>
+      }
       onFollowRequestDecision={async (requestId, decision) => {
         if (decision === 'accept') {
           await acceptFollowRequestAction(requestId);

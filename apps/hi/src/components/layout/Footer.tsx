@@ -52,6 +52,8 @@ const getDefaultSections = (host?: string): FooterSection[] => {
       links: [
         { label: t`Espace Lecteur (/home)`, href: `${appUrl}/home` },
         { label: t`Studio Créateur`, href: studioUrl },
+        { label: t`Quoi de neuf`, href: '/quoi-de-neuf' },
+        { label: t`État du service`, href: '/statut' },
         { label: t`Centre d'aide & Support`, href: '/support' },
         { label: t`Signaler un contenu / Recours`, href: '/support#contacter' },
         { label: t`Documentation API`, href: URLS.DOCS, isExternal: true },

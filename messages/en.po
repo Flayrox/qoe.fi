@@ -2129,8 +2129,11 @@ msgstr "No article matches “{searchTerm}”"
 msgid "Aucun article pour l’instant : la discussion apparaîtra ici dès la première publication."
 msgstr "No posts yet: the discussion will appear here after the first publication."
 
-msgid "Aucun article proche par le sens pour"
-msgstr "No semantically similar post for"
+#~ msgid "Aucun article proche par le sens pour"
+#~ msgstr "No semantically similar post for"
+
+msgid "Aucun article proche par le sens pour « {query} »"
+msgstr "No semantically similar article for “{query}”"
 
 msgid "Aucun article publié"
 msgstr "No published posts"
@@ -2273,8 +2276,11 @@ msgstr "No results"
 msgid "Aucun résultat dans ce livre."
 msgstr "No results in this book."
 
-msgid "Aucun résultat trouvé pour"
-msgstr "No results found for"
+msgid "Aucun résultat pour « {query} »"
+msgstr "No results for “{query}”"
+
+#~ msgid "Aucun résultat trouvé pour"
+#~ msgstr "No results found for"
 
 msgid "Aucun résultat trouvé."
 msgstr "No results found."
@@ -3101,6 +3107,9 @@ msgstr "This Studio qoefi page cannot be found or has been moved."
 
 msgid "Cette page utilise encore l'ancienne version. Rechargez pour continuer sans erreur."
 msgstr "This page still uses the old version. Reload to continue without errors."
+
+msgid "Cette page vérifie l’état de l’API au moment où vous l’ouvrez. Les incidents en cours sont aussi annoncés en haut des pages."
+msgstr "This page checks the state of the API as you open it. Ongoing incidents are also announced at the top of pages."
 
 msgid "Cette pensée a été supprimée par son auteur."
 msgstr "This thought was deleted by its author."
@@ -4802,6 +4811,9 @@ msgstr "Discussion"
 msgid "display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0.75rem;margin:2rem 0;"
 msgstr "display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0.75rem;margin:2rem 0;"
 
+msgid "Disponibilité de qoefi"
+msgstr "qoefi availability"
+
 msgid "Disponible"
 msgstr "Available"
 
@@ -5857,6 +5869,9 @@ msgstr "Step {step}/4"
 msgid "État"
 msgstr "Status"
 
+msgid "État du service"
+msgstr "Service status"
+
 msgid "États-Unis"
 msgstr "United States"
 
@@ -5952,6 +5967,9 @@ msgstr "Explain why the action is unjustified…"
 msgid "Explorer"
 msgstr "Discover"
 
+msgid "Explorer des articles"
+msgstr "Explore articles"
+
 msgid "Explorer le blog de {displayName}"
 msgstr "Explore the blog of {displayName}"
 
@@ -5960,6 +5978,9 @@ msgstr "Explore the feed (/home)"
 
 msgid "Explorer les publications"
 msgstr "Explore publications"
+
+msgid "Explorer qoefi"
+msgstr "Explore qoefi"
 
 msgid "Explorez les articles recommandés, les auteurs certifiés et les sujets tendances sur qoefi."
 msgstr "Explore recommended articles, certified authors and trending topics on qoefi."
@@ -7255,6 +7276,9 @@ msgstr "The previous secret stops working immediately."
 msgid "L'ancien secret est désormais révoqué. Copiez cette nouvelle clé secrète dès maintenant : elle ne sera plus jamais réaffichée."
 msgstr "The old secret is now revoked. Copy this new secret key now: it will never be shown again."
 
+msgid "L’API et les pages publiques fonctionnent normalement. Aucun incident n’est en cours."
+msgstr "The API and public pages are working normally. No incident is ongoing."
+
 msgid "L'architecture du silence"
 msgstr "The architecture of silence"
 
@@ -7399,6 +7423,9 @@ msgstr "The person finds the request here and chooses to accept or decline it."
 
 msgid "La plupart des demandes ont une réponse immédiate ci-dessous. Sinon, ouvrez un dossier en bas de page —"
 msgstr "Most requests get an immediate answer below. Otherwise, open a case at the bottom of the page —"
+
+msgid "La publication n'a pas pu joindre son serveur. Réessayez dans un instant ; rien n'a été perdu."
+msgstr "The publication could not reach its server. Try again in a moment; nothing was lost."
 
 msgid "la publication sélectionnée"
 msgstr "the selected publication"
@@ -10293,6 +10320,12 @@ msgstr "qoefi is live! Join us."
 msgid "Qoefi n'a pas pu joindre son backend. Vous êtes toujours connecté : rien n'a été perdu, réessayez dans un instant."
 msgstr "Qoefi couldn't reach its backend. You are still signed in: nothing was lost, try again in a moment."
 
+msgid "Qoefi n’a pas pu joindre son serveur à l’instant. Réessayez dans quelques minutes ; si le problème persiste, signalez-le au support."
+msgstr "Qoefi could not reach its server right now. Try again in a few minutes; if the problem persists, report it to support."
+
+msgid "Qoefi n'a pas pu joindre son serveur. Rien n'est perdu : réessayez dans un instant ou signalez-nous le problème."
+msgstr "Qoefi could not reach its server. Nothing was lost: try again in a moment or report the problem to us."
+
 msgid "Qoefi Plus"
 msgstr "Qoefi Plus"
 
@@ -10331,6 +10364,9 @@ msgstr "Leave without saving?"
 
 msgid "Quitter sans publier ?"
 msgstr "Leave without publishing?"
+
+msgid "Quoi de neuf"
+msgstr "What's new"
 
 msgid "Quota de {FREE_EBOOK_QUOTA} livres gratuits atteint — vos livres restent accessibles, Plus lèvera la limite."
 msgstr "Free quota of {FREE_EBOOK_QUOTA} books reached — your books stay accessible, Plus will lift the limit."
@@ -11558,8 +11594,14 @@ msgstr "Serif"
 msgid "Serré"
 msgstr "Tight"
 
+msgid "Service dégradé"
+msgstr "Degraded service"
+
 msgid "Service indisponible pour le moment — réessayez dans un instant."
 msgstr "Service unavailable for now — please retry in a moment."
+
+msgid "Service momentanément indisponible"
+msgstr "Service temporarily unavailable"
 
 msgid "Ses sous-catégories seront conservées et promues en catégories principales."
 msgstr "Its subcategories will be kept and promoted to top-level categories."
@@ -11635,6 +11677,9 @@ msgstr "Report Content"
 
 msgid "Signaler un contenu / Recours"
 msgstr "Report Content & Appeals"
+
+msgid "Signaler un problème"
+msgstr "Report a problem"
 
 msgid "Signet retiré"
 msgstr "Bookmark removed"
@@ -12496,6 +12541,9 @@ msgstr "All supported profiles are filled in."
 msgid "Tous les résultats"
 msgstr "All results"
 
+msgid "Tous les services répondent"
+msgstr "All services respond"
+
 msgid "Tous les tokens et consentements associés seront révoqués."
 msgstr "All associated tokens and consents will be revoked."
 
@@ -12902,6 +12950,9 @@ msgstr "A new version has been deployed. The page will reload to sync your setti
 msgid "Une nouvelle version est disponible"
 msgstr "A new version is available"
 
+msgid "Une partie du service répond lentement ou incomplètement. Les pages publiques restent accessibles ; réessayez dans quelques instants."
+msgstr "Part of the service responds slowly or incompletely. Public pages remain accessible; try again in a few moments."
+
 msgid "Une phrase affichée sous le nom."
 msgstr "A sentence displayed under the name."
 
@@ -13059,6 +13110,9 @@ msgstr "Check the post before publishing"
 
 msgid "Vérifier un facteur"
 msgstr "Verify a factor"
+
+msgid "Vérifiez l'orthographe, essayez des mots-clés plus courts ou effacez la recherche pour retrouver les recommandations."
+msgstr "Check the spelling, try shorter keywords or clear the search to get recommendations again."
 
 msgid "Vérifiez votre boîte mail : un lien de confirmation vient de partir. L'abonnement ne sera actif qu'après votre clic."
 msgstr "Check your inbox: a confirmation link has just been sent. The subscription will only be active after you click."

@@ -96,6 +96,14 @@ describe('NotificationList — filtres', () => {
     expect(screen.getByRole('tablist').getAttribute('aria-busy')).toBe('false');
   });
 
+  it('propose l’action fournie quand la liste est vide', () => {
+    render(<NotificationList emptyAction={<a href="/search">Explorer</a>} />);
+
+    expect(screen.getByText('Aucune notification pour le moment')).not.toBeNull();
+    const link = screen.getByRole('link', { name: 'Explorer' });
+    expect(link.getAttribute('href')).toBe('/search');
+  });
+
   it('déplace la sélection et le focus au clavier (flèches, Home, End)', () => {
     render(<NotificationList />);
 

@@ -3,8 +3,10 @@
 // =====================================================================
 // 📣 BroadcastAnnouncementConsole — Console Admin d'Annonce Globale
 // =====================================================================
-// Permet de diffuser en temps réel une bannière de notification
-// à courbure inversée sur l'ensemble de la plateforme.
+// Permet de diffuser une bannière d'annonce sobre et lisible sur l'ensemble
+// des pages publiques (lecteur, vitrine, publications). La date de
+// publication est affichée par la bannière ; un lien par défaut renvoie vers
+// la page publique « Quoi de neuf ».
 // =====================================================================
 
 import React, { useState, useTransition } from 'react';
@@ -31,8 +33,11 @@ export function BroadcastAnnouncementConsole({
     initialAnnouncement?.message ?? 'Bienvenue sur Qoefi ! Découvrez nos dernières fonctionnalités.'
   );
   const [type, setType] = useState<AnnouncementType>(initialAnnouncement?.type ?? 'promo');
-  const [linkUrl, setLinkUrl] = useState(initialAnnouncement?.linkUrl ?? '');
-  const [linkText, setLinkText] = useState(initialAnnouncement?.linkText ?? 'En savoir plus');
+  const [linkUrl, setLinkUrl] = useState(initialAnnouncement?.linkUrl ?? '/quoi-de-neuf');
+  const [linkText, setLinkText] = useState(initialAnnouncement?.linkText ?? 'Quoi de neuf');
+  const [publishedAt, setPublishedAt] = useState(
+    initialAnnouncement?.publishedAt ?? new Date().toISOString().slice(0, 10)
+  );
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -48,6 +53,7 @@ export function BroadcastAnnouncementConsole({
           type,
           linkUrl: linkUrl.trim() || undefined,
           linkText: linkText.trim() || undefined,
+          publishedAt: publishedAt || undefined,
         });
 
         if (res.success) {
@@ -88,7 +94,7 @@ export function BroadcastAnnouncementConsole({
               )}
             </h2>
             <p className="text-xs text-muted-foreground">
-              Bandeau à courbure inversée suspendu en haut d'écran sur toutes les pages de lecture.
+              Bandeau affiché en haut des pages publiques : lecteur, vitrine et publications.
             </p>
           </div>
         </div>
@@ -185,17 +191,30 @@ export function BroadcastAnnouncementConsole({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-foreground mb-1.5">
-              Lien cible (optionnel)
-            </label>
-            <Input
-              type="text"
-              size="sm"
-              value={linkUrl}
-              onChange={(e) => setLinkUrl(e.target.value)}
-              placeholder="Ex: /billing ou https://..."
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-foreground mb-1.5">
+                Lien cible (optionnel)
+              </label>
+              <Input
+                type="text"
+                size="sm"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder="Ex: /quoi-de-neuf ou https://..."
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-foreground mb-1.5">
+                Date de l'annonce
+              </label>
+              <Input
+                type="date"
+                size="sm"
+                value={publishedAt}
+                onChange={(e) => setPublishedAt(e.target.value)}
+              />
+            </div>
           </div>
         </div>
 
@@ -207,17 +226,19 @@ export function BroadcastAnnouncementConsole({
                 <Sparkles className="w-3.5 h-3.5 text-primary" /> Aperçu fidèle en direct
               </span>
               <span className="type-size-micro text-muted-foreground bg-muted px-2 py-0.5 rounded-full border border-border">
-                Courbure inversée C1
+                Jetons du thème · date · lien
               </span>
             </div>
-            <div className="relative h-28 w-full bg-muted/40 rounded-lg overflow-hidden border border-border/40 flex items-start justify-center pt-0">
-              <div className="transform scale-90 origin-top">
+            <div className="relative min-h-24 w-full bg-muted/40 rounded-lg overflow-hidden border border-border/40 flex items-start justify-center">
+              <div className="w-full">
                 <InvertedCurveBanner
                   message={message || 'Votre annonce apparaîtra ici...'}
                   type={type}
                   linkUrl={linkUrl || undefined}
                   linkText={linkText || undefined}
+                  publishedAt={publishedAt || undefined}
                   dismissible={true}
+                  placement="inline"
                 />
               </div>
             </div>

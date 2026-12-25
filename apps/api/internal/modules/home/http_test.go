@@ -78,7 +78,7 @@ func TestHomeGlobalAnnouncement(t *testing.T) {
 	if w := get("/v1/home/announcement"); w.Code != http.StatusOK || w.Body.String() != "null\n" {
 		t.Fatalf("annonce absente = %d %s, attendu 200 null", w.Code, w.Body.String())
 	}
-	active := `{"id":"ann_test","active":true,"message":"Maintenance ce soir","type":"warning","linkUrl":"/status","linkText":"Détails"}`
+	active := `{"id":"ann_test","active":true,"message":"Maintenance ce soir","type":"warning","linkUrl":"/status","linkText":"Détails","publishedAt":"2026-12-24"}`
 	if _, err := poolTest.Exec(ctx,
 		`INSERT INTO "SystemConfig" (key, value, description, "updatedAt") VALUES ('GLOBAL_ANNOUNCEMENT', $1, 'Annonce globale', now())`,
 		active); err != nil {
@@ -93,7 +93,8 @@ func TestHomeGlobalAnnouncement(t *testing.T) {
 		t.Fatalf("annonce json: %v (%s)", err, w.Body.String())
 	}
 	if announcement["id"] != "ann_test" || announcement["message"] != "Maintenance ce soir" ||
-		announcement["type"] != "warning" || announcement["linkUrl"] != "/status" {
+		announcement["type"] != "warning" || announcement["linkUrl"] != "/status" ||
+		announcement["publishedAt"] != "2026-12-24" {
 		t.Fatalf("annonce inattendue: %s", w.Body.String())
 	}
 

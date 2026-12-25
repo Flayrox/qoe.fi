@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sourceCommit": "2b38514d284844ec051d77e1676c9b7b33f67c54",
+  "sourceCommit": "6f8f2f662ca6282c43714fa383b4f3a352181dc7",
   "foundations": {
     "tokens": [
       {
@@ -1609,7 +1609,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 6929,
+        "js": 7985,
         "css": 0
       },
       "usages": 0,
@@ -1617,7 +1617,7 @@
         "path": "apps/admin/src/app/(admin)/admin/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "71b3917b6ca61cb646a6ad062d54a705e7808c35d0087c879811f2a082532a43"
+        "sha256": "62e6993b1a1d99d462ab53a627a48176dcbd0330887485d5079885fcb8ffc77d"
       },
       "examples": [],
       "route": "/admin"
@@ -1673,7 +1673,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 3806,
+        "js": 4098,
         "css": 0
       },
       "usages": 0,
@@ -1681,7 +1681,7 @@
         "path": "apps/admin/src/app/(admin)/admin/access/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "7f19a723ac6ffdf00e7169b702f8732bac5ad3661a8e817d8fd6cc28fc25f928"
+        "sha256": "b1cc1bb20b407d3cacd9fe94c0892da2ee0d05d57e4663795c42486971aa96d8"
       },
       "examples": [],
       "route": "/admin/access"
@@ -2537,7 +2537,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 2328,
+        "js": 2918,
         "css": 0
       },
       "usages": 0,
@@ -2545,7 +2545,7 @@
         "path": "apps/admin/src/app/(admin)/admin/subscriptions/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "333d59e08ea4773722b9ec89415232affff28b37d089a651c147f0ec3741bf5f"
+        "sha256": "d7d1771e5ddecc7335b804fdbbb33fed1668574d518c92b0b881038aaf6c7009"
       },
       "examples": [],
       "route": "/admin/subscriptions"
@@ -3481,7 +3481,7 @@
         "js": 1710,
         "css": 0
       },
-      "usages": 45,
+      "usages": 47,
       "source": {
         "path": "packages/ui/src/primitives/badge/badge.tsx",
         "startLine": 1,
@@ -3869,7 +3869,7 @@
         "js": 5166,
         "css": 0
       },
-      "usages": 184,
+      "usages": 190,
       "source": {
         "path": "packages/ui/src/primitives/button/button.tsx",
         "startLine": 1,
@@ -3953,7 +3953,7 @@
         "js": 5393,
         "css": 0
       },
-      "usages": 4,
+      "usages": 5,
       "source": {
         "path": "packages/ui/src/primitives/callout/callout.tsx",
         "startLine": 1,
@@ -5895,7 +5895,7 @@
         "js": 887,
         "css": 0
       },
-      "usages": 7,
+      "usages": 8,
       "source": {
         "path": "packages/ui/src/primitives/empty-state/empty-state.tsx",
         "startLine": 1,
@@ -5932,7 +5932,7 @@
       "props": [],
       "tokens": ["z-raised", "z-sticky"],
       "weight": {
-        "js": 43702,
+        "js": 44234,
         "css": 0
       },
       "usages": 2,
@@ -5940,7 +5940,7 @@
         "path": "apps/core/src/app/(reader)/home/FeedDashboard.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "f20f09eda9b3887cab6bd6dba133515e6bee869aec066a368fd3e381f219f2c4"
+        "sha256": "8d59678e672ee8800ec2d72e43e8b9a64b80c5b15ccf3bee2a77a50b9a0fd226"
       },
       "examples": [],
       "area": "feed"
@@ -6345,7 +6345,7 @@
         "js": 2776,
         "css": 0
       },
-      "usages": 103,
+      "usages": 105,
       "source": {
         "path": "packages/ui/src/primitives/input/input.tsx",
         "startLine": 1,
@@ -6561,6 +6561,38 @@
       "route": "/legal/[slug]"
     },
     {
+      "id": "marketing-quoi-de-neuf",
+      "kind": "screen",
+      "category": "marketing",
+      "status": "beta",
+      "title": "/quoi-de-neuf",
+      "summary": "historique public des versions (vitrine)",
+      "rules": [],
+      "a11y": null,
+      "aliases": [],
+      "related": [],
+      "path": "apps/hi/src/app/quoi-de-neuf/page.tsx",
+      "files": ["apps/hi/src/app/quoi-de-neuf/page.tsx"],
+      "import": null,
+      "specifiers": [],
+      "exports": ["WhatsNewPage", "generateMetadata"],
+      "props": [],
+      "tokens": [],
+      "weight": {
+        "js": 1618,
+        "css": 0
+      },
+      "usages": 0,
+      "source": {
+        "path": "apps/hi/src/app/quoi-de-neuf/page.tsx",
+        "startLine": 1,
+        "endLine": 40,
+        "sha256": "556f8f5777cad4ac0c9370e72f3072dddb2caa9439ec277537ef221b936fdad3"
+      },
+      "examples": [],
+      "route": "/quoi-de-neuf"
+    },
+    {
       "id": "marketing-root",
       "kind": "screen",
       "category": "marketing",
@@ -6591,6 +6623,38 @@
       },
       "examples": [],
       "route": "/"
+    },
+    {
+      "id": "marketing-statut",
+      "kind": "screen",
+      "category": "marketing",
+      "status": "beta",
+      "title": "/statut",
+      "summary": "état public du service (vitrine)",
+      "rules": [],
+      "a11y": null,
+      "aliases": [],
+      "related": [],
+      "path": "apps/hi/src/app/statut/page.tsx",
+      "files": ["apps/hi/src/app/statut/page.tsx"],
+      "import": null,
+      "specifiers": [],
+      "exports": ["StatusPage", "dynamic", "generateMetadata"],
+      "props": [],
+      "tokens": [],
+      "weight": {
+        "js": 4499,
+        "css": 0
+      },
+      "usages": 0,
+      "source": {
+        "path": "apps/hi/src/app/statut/page.tsx",
+        "startLine": 1,
+        "endLine": 40,
+        "sha256": "8d2a270d7619098cc4e33e3e0ca0e322bc2d98fd69af064a870eaa7692b9a19e"
+      },
+      "examples": [],
+      "route": "/statut"
     },
     {
       "id": "marketing-support",
@@ -8013,6 +8077,38 @@
       "route": "/pricing"
     },
     {
+      "id": "reader-quoi-de-neuf",
+      "kind": "screen",
+      "category": "reader",
+      "status": "beta",
+      "title": "/quoi-de-neuf",
+      "summary": "historique public des versions (lecteur)",
+      "rules": [],
+      "a11y": null,
+      "aliases": [],
+      "related": [],
+      "path": "apps/core/src/app/quoi-de-neuf/page.tsx",
+      "files": ["apps/core/src/app/quoi-de-neuf/page.tsx"],
+      "import": null,
+      "specifiers": [],
+      "exports": ["WhatsNewPage", "generateMetadata"],
+      "props": [],
+      "tokens": [],
+      "weight": {
+        "js": 1672,
+        "css": 0
+      },
+      "usages": 0,
+      "source": {
+        "path": "apps/core/src/app/quoi-de-neuf/page.tsx",
+        "startLine": 1,
+        "endLine": 40,
+        "sha256": "725a9dd9c19e80f0707a2532675bf86adb7e6eabfd01ee20bf1a73d66df83c3d"
+      },
+      "examples": [],
+      "route": "/quoi-de-neuf"
+    },
+    {
       "id": "reader-root",
       "kind": "screen",
       "category": "reader",
@@ -8600,7 +8696,7 @@
         "js": 1136,
         "css": 0
       },
-      "usages": 4,
+      "usages": 5,
       "source": {
         "path": "packages/ui/src/primitives/section-header/section-header.tsx",
         "startLine": 1,
@@ -10386,7 +10482,7 @@
         "js": 11526,
         "css": 0
       },
-      "usages": 21,
+      "usages": 22,
       "source": {
         "path": "packages/ui/src/primitives/table/table.tsx",
         "startLine": 1,

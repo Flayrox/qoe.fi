@@ -20,23 +20,25 @@ var (
 
 // GlobalAnnouncementDTO représente la bannière d'annonce globale.
 type GlobalAnnouncementDTO struct {
-	ID        string  `json:"id"`
-	Active    bool    `json:"active"`
-	Message   string  `json:"message"`
-	Type      string  `json:"type"`
-	LinkURL   *string `json:"linkUrl,omitempty"`
-	LinkText  *string `json:"linkText,omitempty"`
-	UpdatedAt string  `json:"updatedAt,omitempty"`
+	ID          string  `json:"id"`
+	Active      bool    `json:"active"`
+	Message     string  `json:"message"`
+	Type        string  `json:"type"`
+	LinkURL     *string `json:"linkUrl,omitempty"`
+	LinkText    *string `json:"linkText,omitempty"`
+	PublishedAt string  `json:"publishedAt,omitempty"`
+	UpdatedAt   string  `json:"updatedAt,omitempty"`
 }
 
 // SetAnnouncementInput est la charge utile attendue pour modifier l'annonce.
 type SetAnnouncementInput struct {
-	ID       string  `json:"id"`
-	Active   bool    `json:"active"`
-	Message  string  `json:"message"`
-	Type     string  `json:"type"`
-	LinkURL  *string `json:"linkUrl,omitempty"`
-	LinkText *string `json:"linkText,omitempty"`
+	ID          string  `json:"id"`
+	Active      bool    `json:"active"`
+	Message     string  `json:"message"`
+	Type        string  `json:"type"`
+	LinkURL     *string `json:"linkUrl,omitempty"`
+	LinkText    *string `json:"linkText,omitempty"`
+	PublishedAt string  `json:"publishedAt,omitempty"`
 }
 
 // GetGlobalAnnouncement lit l'annonce globale depuis SystemConfig pour la console admin.
@@ -110,15 +112,27 @@ func (s *Service) SetGlobalAnnouncement(ctx context.Context, staffID string, in 
 		}
 	}
 
+	// Date de publication affichée par la bannière (AAAA-MM-JJ). Absente ou
+	// vide : la date du jour en UTC. Une valeur illisible est refusée plutôt
+	// que stockée telle quelle.
+	publishedAt := strings.TrimSpace(in.PublishedAt)
+	if publishedAt == "" {
+		publishedAt = time.Now().UTC().Format("2006-01-02")
+	}
+	if _, err := time.Parse("2006-01-02", publishedAt); err != nil {
+		return nil, fmt.Errorf("%w: la date doit être au format AAAA-MM-JJ", errInvalidAnnouncement)
+	}
+
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 	dto := &GlobalAnnouncementDTO{
-		ID:        id,
-		Active:    in.Active,
-		Message:   msg,
-		Type:      annType,
-		LinkURL:   linkURL,
-		LinkText:  linkText,
-		UpdatedAt: nowISO,
+		ID:          id,
+		Active:      in.Active,
+		Message:     msg,
+		Type:        annType,
+		LinkURL:     linkURL,
+		LinkText:    linkText,
+		PublishedAt: publishedAt,
+		UpdatedAt:   nowISO,
 	}
 
 	bytes, err := json.Marshal(dto)

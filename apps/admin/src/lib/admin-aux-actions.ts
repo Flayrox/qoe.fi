@@ -622,6 +622,7 @@ export interface GlobalAnnouncementPayload {
   type: 'promo' | 'info' | 'warning' | 'critical';
   linkUrl?: string;
   linkText?: string;
+  publishedAt?: string;
   updatedAt?: string;
 }
 

@@ -17,7 +17,9 @@
     "./schemas": "./src/schemas.ts",
     "./tenant": "./src/tenant.ts",
     "./legal": "./src/legal.ts",
-    "./domain-hub": "./src/domain-hub.ts"
+    "./domain-hub": "./src/domain-hub.ts",
+    "./changelog": "./src/changelog.ts",
+    "./announcement": "./src/announcement.ts"
   },
   "scripts": {
     "lint": "eslint .",
