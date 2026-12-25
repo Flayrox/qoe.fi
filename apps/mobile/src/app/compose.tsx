@@ -1,18 +1,19 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { ComposeScreen } from '@/features/compose/compose-screen';
 
 // =====================================================================
-// ✍️ Route /compose — Composer de pensée (modal).
+// ✍️ Route /compose — Compositeur unifié (modal)
+// =====================================================================
 // Paramètres optionnels :
-//   - `parentId` + `replyingTo` → répondre à une pensée (fil).
-//   - `repostId` + `quotedAuthor`/`quotedText` → CITER une pensée
-//     (le contenu est publié avec un repostId référençant la pensée citée).
-// Sans paramètre → nouvelle pensée.
+//   - `mode` : `'thought'` (défaut) ou `'article'` (redirige vers `/studio/articles/new`).
+//   - `parentId` + `replyingTo` (+ `parentContent`) → répondre à une pensée (fil).
+//   - `repostId` + `quotedAuthor`/`quotedText` → citer une pensée.
 // =====================================================================
 export default function ComposeRoute() {
-  const { parentId, replyingTo, parentContent, repostId, quotedAuthor, quotedText } =
+  const { mode, parentId, replyingTo, parentContent, repostId, quotedAuthor, quotedText } =
     useLocalSearchParams<{
+      mode?: 'thought' | 'article';
       parentId?: string;
       replyingTo?: string;
       parentContent?: string;
@@ -20,6 +21,11 @@ export default function ComposeRoute() {
       quotedAuthor?: string;
       quotedText?: string;
     }>();
+
+  if (mode === 'article') {
+    return <Redirect href="/studio/articles/new" />;
+  }
+
   return (
     <ComposeScreen
       parentId={parentId}

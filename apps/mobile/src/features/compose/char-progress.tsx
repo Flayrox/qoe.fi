@@ -1,51 +1,66 @@
 // =====================================================================
-// ⭕ CharProgress — Compteur de caractères (port de
-//    .reference/bluesky/src/view/com/composer/char-progress/CharProgress.tsx)
+// ⭕ CharProgress — Compteur circulaire de caractères (Design System v2)
 // =====================================================================
-// Pastille circulaire : reste de caractères, colorée en primaire, puis
-// ambre à l'approche de la limite, rouge au-delà. (react-native-svg n'est
-// pas installé → pastille pleine plutôt qu'anneau de progression.)
+// Pastille compacte en `tabular-nums` sans SVG ni hex brut : bordure
+// vermillon (`palette.primary`), ambre (`palette.warning`) à <= 20 car.,
+// rouge (`palette.destructive`) en dépassement.
 // =====================================================================
 
 import { StyleSheet, View } from 'react-native';
 
 import { PENSEE_CHAR_LIMIT } from '@qoe/schemas';
-import { ThemedText } from '@/components/themed-text';
-import { useTheme } from '@/hooks/use-theme';
+import { NativeText, useNativeTheme } from '@/components/ui';
+import { t } from '@/lib/i18n';
 
 const SIZE = 30;
 
 export function CharProgress({ count, max = PENSEE_CHAR_LIMIT }: { count: number; max?: number }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const remaining = max - count;
   const overLimit = remaining < 0;
   const nearLimit = remaining <= 20;
 
-  const color = overLimit ? theme.destructive : nearLimit ? '#f59e0b' : theme.primary;
-  const bg = overLimit
-    ? 'rgba(220,38,38,0.12)'
+  const ringColor = overLimit ? palette.destructive : nearLimit ? palette.warning : palette.primary;
+  const bgColor = overLimit || nearLimit ? palette.primarySoft : palette.surfaceElevated;
+  const textColor = overLimit
+    ? palette.destructive
     : nearLimit
-      ? 'rgba(245,158,11,0.12)'
-      : theme.backgroundElement;
+      ? palette.warning
+      : palette.textSecondary;
 
   return (
-    <View style={[styles.wrap, { backgroundColor: bg, borderColor: color }]}>
-      <ThemedText style={[styles.count, { color }]}>{remaining}</ThemedText>
+    <View
+      style={[
+        styles.wrap,
+        {
+          backgroundColor: bgColor,
+          borderColor: ringColor,
+        },
+      ]}
+      accessibilityLabel={t('compose.chars_remaining', '{count} caractères restants', {
+        count: remaining,
+      })}
+    >
+      <NativeText variant="micro" color={textColor} tabularNums scale={false} style={styles.count}>
+        {remaining}
+      </NativeText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
-    width: SIZE,
+    minWidth: SIZE,
     height: SIZE,
+    paddingHorizontal: 5,
     borderRadius: SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
   },
   count: {
-    fontSize: 11,
+    fontSize: 10.5,
+    lineHeight: 12,
     fontWeight: '700',
   },
 });

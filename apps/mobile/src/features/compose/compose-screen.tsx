@@ -1,50 +1,94 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-
-import { SymbolView } from 'expo-symbols';
-
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
-import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
-import { WhoCanReplyPicker, type ReplyRestriction } from '@/components/thought/who-can-reply';
+import { router, type Href } from 'expo-router';
 import {
-  ActionSheet,
+  AtSign,
+  Ban,
+  BarChart2,
+  Calendar,
+  Check,
+  ChevronDown,
+  FileText,
+  Globe,
+  ImagePlus,
+  Plus,
+  SquarePen,
+  Trash2,
+  Users,
+  X,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { type ReplyRestriction } from '@/components/thought/who-can-reply';
+import {
+  NATIVE_RADII,
+  NATIVE_SPACING,
+  NativeAvatar,
   NativeButton,
-  NativeCard,
-  NativeScreen,
+  NativeDropdownMenu,
+  NativeInlineMessage,
+  NativeKeyboardStickyView,
+  NativeSheet,
   NativeSpinner,
   NativeText,
   NativeTextField,
   Toast,
   useNativeTheme,
+  type NativeMenuAction,
+  type NativeSheetGroup,
+  type NativeSheetItem,
 } from '@/components/ui';
 import { CharProgress } from '@/features/compose/char-progress';
 import { deleteDraft, getDraft, listDrafts, saveDraft } from '@/features/compose/drafts';
 import { hydrateDrafts, persistDrafts } from '@/features/compose/drafts-storage';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { EVENTS } from '@qoe/analytics/events';
-import { apiClient } from '@/lib/api';
+import { useStudioWorkspace } from '@/features/studio/studio-context';
+import { useMe } from '@/hooks/use-me';
+import { useServerContentLimits } from '@/hooks/use-server-content-limits';
 import { trackAnalyticsEvent } from '@/lib/analytics';
+import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 import { uploadImage } from '@/lib/upload';
-import { feedKeys } from '@qoe/sdk/mobile';
+import { EVENTS } from '@qoe/analytics/events';
 import { PENSEE_CHAR_LIMIT } from '@qoe/schemas';
-import { useServerContentLimits } from '@/hooks/use-server-content-limits';
+import { feedKeys } from '@qoe/sdk/mobile';
 
 // =====================================================================
-// ✍️ ComposeScreen — Composer de pensée (modal)
+// ✍️ ComposeScreen — Compositeur unifié façon X (Design System v2)
 // =====================================================================
-// POST /v1/posts (createThought). Gère la réponse à une pensée (parentId),
-// le compteur de caractères (PENSEE_CHAR_LIMIT, comme le web), et
-// l'invalidation du cache feed + thread après envoi. Bouton « Poster »
-// désactivé si vide.
+// - Toile 100 % opaque (`palette.background`, #000 OLED / #FFF).
+// - En-tête minimaliste : `Annuler` · sélecteur `Pensée ▾` (créateur) ·
+//   unique bouton pilule `Publier` (zéro doublon en bas).
+// - Barre d'outils collée au clavier (`NativeKeyboardStickyView`).
+// - Contrats E2E préservés (`parcours.spec.ts`) : placeholder exact
+//   `'Exprimez votre pensée…'` et libellé exact `Brouillons ({count})`.
 // =====================================================================
 
 const DEFAULT_MAX_LENGTH = PENSEE_CHAR_LIMIT;
+
+const REPLY_ICONS: Record<ReplyRestriction, LucideIcon> = {
+  everyone: Globe,
+  followed: Users,
+  mentioned: AtSign,
+  nobody: Ban,
+};
+
+function getReplyLabel(restriction: ReplyRestriction): string {
+  switch (restriction) {
+    case 'followed':
+      return t('reply.followed', 'Les comptes que je suis peuvent répondre');
+    case 'mentioned':
+      return t('reply.mentioned', 'Seuls les comptes mentionnés peuvent répondre');
+    case 'nobody':
+      return t('reply.nobody', 'Personne ne peut répondre');
+    default:
+      return t('reply.everyone', 'Tout le monde peut répondre');
+  }
+}
 
 export function ComposeScreen({
   parentId,
@@ -55,20 +99,25 @@ export function ComposeScreen({
   quotedText,
 }: {
   parentId?: string;
-  replyingTo?: string; // handle de la pensée à laquelle on répond
-  parentContent?: string; // extrait de la pensée à laquelle on répond
-  repostId?: string; // citation : id de la pensée référencée
-  quotedAuthor?: string; // handle de l'auteur cité (aperçu)
-  quotedText?: string; // extrait de la pensée citée (aperçu)
+  replyingTo?: string;
+  parentContent?: string;
+  repostId?: string;
+  quotedAuthor?: string;
+  quotedText?: string;
 }) {
-  const theme = useTheme();
   const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const { data: me } = useMe();
+  const { isCreator } = useStudioWorkspace();
   const serverLimits = useServerContentLimits();
   const MAX_LENGTH = serverLimits.penseeCharLimit ?? DEFAULT_MAX_LENGTH;
   const draftKey = parentId ?? repostId ?? 'new';
+
+  const hasTypedRef = useRef(false);
   const [text, setText] = useState(() => getDraft(draftKey)?.text ?? '');
   const [replyRestriction, setReplyRestriction] = useState<ReplyRestriction>('everyone');
+  const [replySheetOpen, setReplySheetOpen] = useState(false);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
@@ -78,15 +127,20 @@ export function ComposeScreen({
   const [pollEnabled, setPollEnabled] = useState(false);
   const [pollOptions, setPollOptions] = useState<string[]>(['', '']);
   const [pollError, setPollError] = useState<string | null>(null);
-  const canAttachMedia = !parentId && !repostId;
 
-  // Réhydrate les brouillons persistants (AsyncStorage) à l'ouverture.
+  const isTopLevelThought = !parentId && !repostId;
+  const canAttachMedia = isTopLevelThought;
+
+  // Réhydrate les brouillons persistants (AsyncStorage) à l'ouverture sans
+  // écraser une saisie déjà commencée avant la fin de la lecture disque.
   useEffect(() => {
     let cancelled = false;
     void hydrateDrafts().then(() => {
       if (cancelled) return;
-      const stored = getDraft(draftKey);
-      if (stored) setText(stored.text);
+      if (!hasTypedRef.current) {
+        const stored = getDraft(draftKey);
+        if (stored) setText(stored.text);
+      }
       setDraftsVersion((value) => value + 1);
     });
     return () => {
@@ -96,6 +150,45 @@ export function ComposeScreen({
 
   const drafts = listDrafts();
   void draftsVersion;
+
+  const closeComposer = () => {
+    playHaptic('Light');
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
+
+  const handleModeSelect = (actionId: string) => {
+    if (actionId === 'article') {
+      router.replace('/studio/articles/new' as Href);
+    } else if (actionId === 'agenda') {
+      router.replace('/studio/agenda' as Href);
+    }
+  };
+
+  const modeActions: NativeMenuAction[] = [
+    {
+      id: 'thought',
+      title: t('compose.mode_thought', 'Pensée'),
+      icon: FileText,
+      sfSymbol: 'text.bubble',
+      selected: true,
+    },
+    {
+      id: 'article',
+      title: t('compose.mode_article', 'Nouvel article'),
+      icon: SquarePen,
+      sfSymbol: 'square.and.pencil',
+    },
+    {
+      id: 'agenda',
+      title: t('compose.mode_agenda', 'Agenda'),
+      icon: Calendar,
+      sfSymbol: 'calendar',
+    },
+  ];
 
   const openDraft = (id: string) => {
     setDraftsOpen(false);
@@ -115,6 +208,7 @@ export function ComposeScreen({
   };
 
   const removeDraft = (id: string) => {
+    playHaptic('Light');
     deleteDraft(id);
     void persistDrafts();
     setDraftsVersion((value) => value + 1);
@@ -124,6 +218,8 @@ export function ComposeScreen({
   const canPost = trimmed.length > 0 && trimmed.length <= MAX_LENGTH && !posting && !uploadingImage;
 
   const pickImage = async () => {
+    if (!canAttachMedia || uploadingImage) return;
+    playHaptic('Light');
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
@@ -146,6 +242,7 @@ export function ComposeScreen({
         'thoughts'
       );
       setImageUrl(url);
+      playHaptic('Success');
     } catch (err) {
       Toast.show(
         err instanceof Error
@@ -171,10 +268,13 @@ export function ComposeScreen({
   };
 
   const addPollOption = () => {
+    playHaptic('Light');
     setPollOptions((current) => (current.length >= 6 ? current : [...current, '']));
   };
 
   const togglePoll = () => {
+    if (!canAttachMedia) return;
+    playHaptic('Selection');
     setPollEnabled((value) => !value);
     setPollError(null);
   };
@@ -217,62 +317,197 @@ export function ComposeScreen({
       });
       if (!res.ok) {
         setError(res.error);
+        playHaptic('Error');
         return;
       }
       trackAnalyticsEvent(EVENTS.POST_CREATED, {
         length: trimmed.length,
         kind: parentId ? 'reply' : repostId ? 'quote' : 'thought',
       });
-      setDraftsVersion((value) => value + 1);
       deleteDraft(draftKey);
       void persistDrafts();
       setDraftsVersion((value) => value + 1);
-      // Invalide le feed et le fil parent (si réponse).
       await queryClient.invalidateQueries({ queryKey: feedKeys.all });
       if (parentId) {
         await queryClient.invalidateQueries({ queryKey: feedKeys.thread(parentId) });
       }
-      router.back();
+      playHaptic('Success');
+      Toast.show(t('compose.published_toast', 'Pensée publiée.'), 'success');
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/');
+      }
     } finally {
       setPosting(false);
     }
   };
 
+  const ActiveReplyIcon = REPLY_ICONS[replyRestriction] ?? Globe;
+  const keyboardOpenedOffset = Math.max(insets.bottom - 10, 0);
+
+  const draftSheetGroups: NativeSheetGroup[] = [];
+  if (drafts.length > 0) {
+    draftSheetGroups.push({
+      title: t('compose.drafts_thoughts_section', 'Pensées en cours'),
+      items: drafts.map((draft) => {
+        const preview = draft.text.replace(/\s+/g, ' ').trim();
+        return {
+          key: `draft-${draft.id}`,
+          label: `${preview.slice(0, 64)}${preview.length > 64 ? '…' : ''}`,
+          description: draft.parentId
+            ? t('compose.draft_kind_reply', 'Réponse')
+            : draft.repostId
+              ? t('compose.draft_kind_quote', 'Citation')
+              : t('compose.draft_kind_thought', 'Pensée'),
+          icon: FileText,
+          onPress: () => openDraft(draft.id),
+          right: (
+            <Pressable
+              onPress={() => removeDraft(draft.id)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('compose.delete_draft', 'Supprimer ce brouillon')}
+              style={styles.draftDeleteBtn}
+            >
+              <Trash2 size={17} color={palette.destructive} strokeWidth={1.9} />
+            </Pressable>
+          ),
+        };
+      }),
+    });
+  }
+  if (isCreator) {
+    draftSheetGroups.push({
+      title: t('compose.drafts_creator_section', 'Espace créateur'),
+      items: [
+        {
+          key: 'creator-articles',
+          label: t('compose.creator_articles_drafts', 'Brouillons d’articles'),
+          icon: SquarePen,
+          onPress: () => {
+            setDraftsOpen(false);
+            router.replace('/studio/articles' as Href);
+          },
+        },
+        {
+          key: 'creator-agenda',
+          label: t('compose.creator_agenda', 'Agenda de publication'),
+          icon: Calendar,
+          onPress: () => {
+            setDraftsOpen(false);
+            router.replace('/studio/agenda' as Href);
+          },
+        },
+      ],
+    });
+  }
+
+  const replyItems: NativeSheetItem[] = (
+    ['everyone', 'followed', 'mentioned', 'nobody'] as ReplyRestriction[]
+  ).map((key) => {
+    const Icon = REPLY_ICONS[key];
+    const selected = key === replyRestriction;
+    return {
+      key,
+      label: getReplyLabel(key),
+      icon: <Icon size={18} color={selected ? palette.primary : palette.text} strokeWidth={1.9} />,
+      right: selected ? <Check size={18} color={palette.primary} strokeWidth={2.2} /> : undefined,
+      onPress: () => {
+        playHaptic('Selection');
+        setReplyRestriction(key);
+        setReplySheetOpen(false);
+      },
+    };
+  });
+
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
-      <CustomSubHeader
-        title={t('compose.title', 'Nouvelle pensée')}
-        rightComponent={
-          <LiquidElasticButton
-            size={42}
-            borderRadius={21}
-            onPress={() => void submit()}
-            accessibilityLabel={t('compose.post', 'Publier')}
-            icon={
-              posting ? (
-                <NativeSpinner size="small" color={theme.primary} />
-              ) : (
-                <SymbolView
-                  name={{ ios: 'arrow.up.circle.fill', android: 'send', web: 'send' }}
-                  size={26}
-                  tintColor={canPost ? theme.primary : theme.textSecondary}
-                  weight="bold"
-                />
-              )
-            }
-          />
-        }
-      />
-
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={88}
+      {/* ─── En-tête minimaliste façon X (unique bouton Publier) ─── */}
+      <View
+        style={[
+          styles.header,
+          {
+            paddingTop: insets.top + 8,
+            backgroundColor: palette.background,
+            borderBottomColor: palette.border,
+          },
+        ]}
       >
-        <NativeScreen edges={['bottom']} contentContainerStyle={styles.content}>
-          {/* Contexte de réponse */}
-          {replyingTo ? (
-            <View style={styles.replyContext}>
+        <View style={styles.headerLeft}>
+          <Pressable
+            onPress={closeComposer}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.cancel', 'Annuler')}
+            style={({ pressed }) => [styles.cancelBtn, pressed ? styles.pressed : null]}
+          >
+            <NativeText variant="callout" tone="secondary">
+              {t('common.cancel', 'Annuler')}
+            </NativeText>
+          </Pressable>
+        </View>
+
+        <View style={styles.headerCenter}>
+          {isTopLevelThought && isCreator ? (
+            <NativeDropdownMenu
+              actions={modeActions}
+              onSelect={handleModeSelect}
+              title={t('compose.mode_menu_title', 'Format de publication')}
+            >
+              <View
+                style={[
+                  styles.modePill,
+                  {
+                    backgroundColor: palette.surfaceElevated,
+                    borderColor: palette.border,
+                  },
+                ]}
+              >
+                <NativeText variant="footnoteStrong" numberOfLines={1}>
+                  {t('compose.mode_thought', 'Pensée')}
+                </NativeText>
+                <ChevronDown size={14} color={palette.textSecondary} strokeWidth={2.2} />
+              </View>
+            </NativeDropdownMenu>
+          ) : parentId ? (
+            <NativeText variant="footnoteStrong" tone="secondary" numberOfLines={1}>
+              {t('compose.mode_reply', 'Répondre')}
+            </NativeText>
+          ) : repostId ? (
+            <NativeText variant="footnoteStrong" tone="secondary" numberOfLines={1}>
+              {t('compose.mode_quote', 'Citer')}
+            </NativeText>
+          ) : null}
+        </View>
+
+        <View style={styles.headerRight}>
+          <NativeButton
+            label={t('compose.post', 'Publier')}
+            onPress={() => void submit()}
+            disabled={!canPost}
+            loading={posting}
+            variant="primary"
+            size="sm"
+            shape="pill"
+            accessibilityLabel={t('compose.post', 'Publier')}
+          />
+        </View>
+      </View>
+
+      {/* ─── Toile d'écriture opaque fluide ─── */}
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+      >
+        {replyingTo ? (
+          <View style={styles.replyContextRow}>
+            <View style={styles.replyRailWrap}>
+              <View style={[styles.replyLine, { backgroundColor: palette.borderStrong }]} />
+            </View>
+            <View style={styles.replyContextBody}>
               <NativeText variant="footnote" tone="secondary">
                 {t('compose.replying_to', 'En réponse à')}{' '}
                 <NativeText variant="footnoteStrong">@{replyingTo}</NativeText>
@@ -283,205 +518,322 @@ export function ComposeScreen({
                 </NativeText>
               ) : null}
             </View>
-          ) : null}
+          </View>
+        ) : null}
 
-          {/* Aperçu de la pensée citée (mode citation) */}
-          {repostId && (quotedAuthor || quotedText) ? (
-            <NativeCard variant="filled" padding="sm" style={styles.quotePreview}>
-              {quotedAuthor ? (
-                <NativeText variant="footnoteStrong" numberOfLines={1}>
-                  @{quotedAuthor}
-                </NativeText>
-              ) : null}
-              {quotedText ? (
-                <NativeText variant="footnote" tone="secondary" numberOfLines={4}>
-                  {quotedText}
-                </NativeText>
-              ) : null}
-            </NativeCard>
-          ) : null}
-
-          {/* Zone de saisie */}
-          <NativeTextField
-            value={text}
-            onChangeText={(v) => {
-              setText(v);
-              if (error) setError(null);
-              saveDraft({ text: v, parentId, repostId });
-              void persistDrafts();
+        <View style={styles.composerRow}>
+          <NativeAvatar
+            size="feed"
+            user={{
+              id: me?.id,
+              name: me?.name,
+              username: me?.username,
+              logoUrl: me?.logoUrl,
             }}
-            placeholder={t('compose.placeholder', 'Exprimez votre pensée…')}
-            accessibilityLabel={t('compose.placeholder', 'Exprimez votre pensée…')}
-            multiline
-            maxLength={MAX_LENGTH + 50} // laisse de la marge pour afficher le dépassement
-            autoFocus
-            error={error}
-            containerStyle={styles.flex}
-            inputStyle={styles.input}
           />
+          <View style={styles.inputColumn}>
+            <NativeTextField
+              value={text}
+              onChangeText={(value) => {
+                hasTypedRef.current = true;
+                setText(value);
+                if (error) setError(null);
+                saveDraft({ text: value, parentId, repostId });
+                void persistDrafts();
+                setDraftsVersion((prev) => prev + 1);
+              }}
+              placeholder={t('compose.placeholder', 'Exprimez votre pensée…')}
+              accessibilityLabel={t('compose.placeholder', 'Exprimez votre pensée…')}
+              multiline
+              maxLength={MAX_LENGTH + 50}
+              autoFocus
+              containerStyle={styles.textFieldContainer}
+              inputStyle={styles.composerInput}
+            />
+          </View>
+        </View>
 
-          {/* Médias : image de couverture et sondage (pensée principale uniquement) */}
-          {canAttachMedia ? (
-            <View style={styles.mediaZone}>
-              <View style={styles.mediaActions}>
-                <NativeButton
-                  label={
-                    uploadingImage
-                      ? t('compose.image_uploading', 'Envoi de l’image…')
-                      : t('compose.add_image', 'Ajouter une image')
-                  }
-                  onPress={() => void pickImage()}
-                  variant="secondary"
-                  size="sm"
-                  loading={uploadingImage}
-                  accessibilityLabel={t('compose.add_image', 'Ajouter une image')}
+        {error ? (
+          <View style={styles.inlineSection}>
+            <NativeInlineMessage message={error} tone="danger" />
+          </View>
+        ) : null}
+
+        {/* Aperçu de la pensée citée */}
+        {repostId && (quotedAuthor || quotedText) ? (
+          <View
+            style={[
+              styles.quoteBox,
+              {
+                backgroundColor: palette.surfaceElevated,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            {quotedAuthor ? (
+              <NativeText variant="footnoteStrong" numberOfLines={1}>
+                @{quotedAuthor}
+              </NativeText>
+            ) : null}
+            {quotedText ? (
+              <NativeText variant="footnote" tone="secondary" numberOfLines={4}>
+                {quotedText}
+              </NativeText>
+            ) : null}
+          </View>
+        ) : null}
+
+        {/* Aperçu image jointe */}
+        {canAttachMedia && imageUrl ? (
+          <View style={styles.inlineSection}>
+            <View style={styles.imageFrame}>
+              <Image
+                source={{ uri: imageUrl }}
+                style={[styles.imagePreview, { borderColor: palette.border }]}
+                contentFit="cover"
+                accessibilityLabel={t('compose.image_preview_label', 'Aperçu de l’image jointe')}
+              />
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  setImageUrl(null);
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('compose.remove_image', 'Retirer l’image')}
+                style={[styles.imageRemoveBtn, { backgroundColor: palette.mediaScrim }]}
+              >
+                <X size={16} color={palette.onMedia} strokeWidth={2.4} />
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+
+        {/* Sondage */}
+        {canAttachMedia && pollEnabled ? (
+          <View
+            style={[
+              styles.pollBox,
+              {
+                backgroundColor: palette.surfaceElevated,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <View style={styles.pollHeader}>
+              <NativeText variant="footnoteStrong">{t('compose.poll_title', 'Sondage')}</NativeText>
+              <Pressable
+                onPress={togglePoll}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('compose.remove_poll', 'Retirer le sondage')}
+              >
+                <X size={16} color={palette.textSecondary} strokeWidth={2.1} />
+              </Pressable>
+            </View>
+
+            {pollOptions.map((option, index) => (
+              <View key={`poll-option-${index}`} style={styles.pollOptionRow}>
+                <NativeTextField
+                  value={option}
+                  onChangeText={(value) => updatePollOption(index, value)}
+                  placeholder={t('compose.poll_option', 'Option {n}', { n: index + 1 })}
+                  accessibilityLabel={t('compose.poll_option', 'Option {n}', { n: index + 1 })}
+                  maxLength={100}
+                  containerStyle={styles.flex}
                 />
-                <NativeButton
-                  label={
-                    pollEnabled
-                      ? t('compose.remove_poll', 'Retirer le sondage')
-                      : t('compose.add_poll', 'Ajouter un sondage')
-                  }
+                {pollOptions.length > 2 ? (
+                  <Pressable
+                    onPress={() => removePollOption(index)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('compose.poll_remove_option_n', 'Retirer l’option {n}', {
+                      n: index + 1,
+                    })}
+                    style={styles.pollRemoveBtn}
+                  >
+                    <Trash2 size={16} color={palette.textSecondary} strokeWidth={1.9} />
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+
+            {pollOptions.length < 6 ? (
+              <Pressable
+                onPress={addPollOption}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t('compose.poll_add_option', 'Ajouter une option')}
+                style={styles.pollAddRow}
+              >
+                <Plus size={15} color={palette.primary} strokeWidth={2.2} />
+                <NativeText variant="footnoteStrong" tone="brand">
+                  {t('compose.poll_add_option', 'Ajouter une option')}
+                </NativeText>
+              </Pressable>
+            ) : null}
+
+            {pollError ? (
+              <NativeText variant="caption" tone="danger">
+                {pollError}
+              </NativeText>
+            ) : null}
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {/* ─── Barre d'outils compacte collée au clavier (120Hz) ─── */}
+      <NativeKeyboardStickyView offset={{ closed: 0, opened: keyboardOpenedOffset }}>
+        <View
+          style={[
+            styles.toolbar,
+            {
+              backgroundColor: palette.background,
+              borderTopColor: palette.border,
+              paddingBottom: Math.max(insets.bottom, 8),
+            },
+          ]}
+        >
+          <View style={styles.toolbarLeft}>
+            {canAttachMedia ? (
+              <>
+                <Pressable
+                  onPress={() => void pickImage()}
+                  disabled={uploadingImage}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('compose.add_image', 'Ajouter une image')}
+                  style={({ pressed }) => [
+                    styles.toolBtn,
+                    imageUrl ? { backgroundColor: palette.primarySoft } : null,
+                    pressed ? styles.pressed : null,
+                  ]}
+                >
+                  {uploadingImage ? (
+                    <NativeSpinner size="small" color={palette.primary} />
+                  ) : (
+                    <ImagePlus
+                      size={20}
+                      color={imageUrl ? palette.primary : palette.textSecondary}
+                      strokeWidth={1.9}
+                    />
+                  )}
+                </Pressable>
+
+                <Pressable
                   onPress={togglePoll}
-                  variant="secondary"
-                  size="sm"
+                  hitSlop={6}
+                  accessibilityRole="button"
                   accessibilityLabel={
                     pollEnabled
                       ? t('compose.remove_poll', 'Retirer le sondage')
                       : t('compose.add_poll', 'Ajouter un sondage')
                   }
-                />
-              </View>
-
-              {imageUrl ? (
-                <NativeCard variant="filled" padding="sm" style={styles.imageCard}>
-                  <Image
-                    source={{ uri: imageUrl }}
-                    style={styles.imagePreview}
-                    contentFit="cover"
-                    accessibilityLabel={t(
-                      'compose.image_preview_label',
-                      'Aperçu de l’image jointe'
-                    )}
+                  style={({ pressed }) => [
+                    styles.toolBtn,
+                    pollEnabled ? { backgroundColor: palette.primarySoft } : null,
+                    pressed ? styles.pressed : null,
+                  ]}
+                >
+                  <BarChart2
+                    size={20}
+                    color={pollEnabled ? palette.primary : palette.textSecondary}
+                    strokeWidth={1.9}
                   />
-                  <NativeButton
-                    label={t('compose.remove_image', 'Retirer l’image')}
-                    onPress={() => setImageUrl(null)}
-                    variant="ghost"
-                    size="sm"
-                    accessibilityLabel={t('compose.remove_image', 'Retirer l’image')}
-                  />
-                </NativeCard>
-              ) : null}
+                </Pressable>
+              </>
+            ) : null}
 
-              {pollEnabled ? (
-                <NativeCard variant="filled" padding="sm" style={styles.pollCard}>
-                  <NativeText variant="footnoteStrong">
-                    {t('compose.poll_title', 'Sondage')}
-                  </NativeText>
-                  {pollOptions.map((option, index) => (
-                    <View key={`poll-option-${index}`} style={styles.pollOptionRow}>
-                      <NativeTextField
-                        value={option}
-                        onChangeText={(value) => updatePollOption(index, value)}
-                        label={t('compose.poll_option', 'Option {n}', { n: index + 1 })}
-                        placeholder={t('compose.poll_option_placeholder', 'Réponse possible')}
-                        accessibilityLabel={t('compose.poll_option', 'Option {n}', {
-                          n: index + 1,
-                        })}
-                        maxLength={100}
-                        containerStyle={styles.pollOptionField}
-                      />
-                      {pollOptions.length > 2 ? (
-                        <NativeButton
-                          label={t('compose.poll_remove_option', 'Retirer')}
-                          onPress={() => removePollOption(index)}
-                          variant="ghost"
-                          size="sm"
-                          accessibilityLabel={t(
-                            'compose.poll_remove_option_n',
-                            'Retirer l’option {n}',
-                            { n: index + 1 }
-                          )}
-                        />
-                      ) : null}
-                    </View>
-                  ))}
-                  {pollOptions.length < 6 ? (
-                    <NativeButton
-                      label={t('compose.poll_add_option', 'Ajouter une option')}
-                      onPress={addPollOption}
-                      variant="ghost"
-                      size="sm"
-                      accessibilityLabel={t('compose.poll_add_option', 'Ajouter une option')}
-                    />
-                  ) : null}
-                  {pollError ? (
-                    <NativeText variant="footnote" tone="danger">
-                      {pollError}
-                    </NativeText>
-                  ) : null}
-                </NativeCard>
-              ) : null}
-            </View>
-          ) : null}
+            <Pressable
+              onPress={() => {
+                playHaptic('Light');
+                setReplySheetOpen(true);
+              }}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={getReplyLabel(replyRestriction)}
+              style={({ pressed }) => [
+                styles.toolBtn,
+                replyRestriction !== 'everyone' ? { backgroundColor: palette.primarySoft } : null,
+                pressed ? styles.pressed : null,
+              ]}
+            >
+              <ActiveReplyIcon
+                size={19}
+                color={replyRestriction !== 'everyone' ? palette.primary : palette.textSecondary}
+                strokeWidth={1.9}
+              />
+            </Pressable>
 
-          {/* Pied : restriction + compteur + bouton poster */}
-          <View style={[styles.footer, { borderTopColor: palette.border }]}>
-            <View style={styles.footerLeft}>
-              {drafts.length > 0 ? (
-                <NativeButton
-                  label={t('compose.drafts_count', 'Brouillons ({count})', {
+            {drafts.length > 0 ? (
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  setDraftsVersion((value) => value + 1);
+                  setDraftsOpen(true);
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t('compose.drafts_count', 'Brouillons ({count})', {
+                  count: drafts.length,
+                })}
+                style={({ pressed }) => [
+                  styles.draftsPill,
+                  {
+                    backgroundColor: palette.surfaceElevated,
+                    borderColor: palette.border,
+                  },
+                  pressed ? styles.pressed : null,
+                ]}
+              >
+                <FileText size={14} color={palette.textSecondary} strokeWidth={2} />
+                <NativeText variant="caption" color={palette.text} tabularNums numberOfLines={1}>
+                  {t('compose.drafts_count', 'Brouillons ({count})', {
                     count: drafts.length,
                   })}
-                  onPress={() => {
-                    setDraftsVersion((value) => value + 1);
-                    setDraftsOpen(true);
-                  }}
-                  variant="ghost"
-                  size="sm"
-                />
-              ) : null}
-              <WhoCanReplyPicker value={replyRestriction} onChange={setReplyRestriction} />
-            </View>
-            <View style={styles.footerRight}>
-              <CharProgress count={text.length} max={MAX_LENGTH} />
-              <NativeButton
-                label={t('compose.post', 'Poster')}
-                onPress={() => void submit()}
-                disabled={!canPost}
-                loading={posting}
-                variant="primary"
-                size="md"
-                style={styles.postButton}
-              />
-            </View>
+                </NativeText>
+              </Pressable>
+            ) : isCreator ? (
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  setDraftsOpen(true);
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t('compose.drafts_title', 'Brouillons')}
+                style={({ pressed }) => [styles.toolBtn, pressed ? styles.pressed : null]}
+              >
+                <FileText size={19} color={palette.textSecondary} strokeWidth={1.9} />
+              </Pressable>
+            ) : null}
           </View>
-        </NativeScreen>
-      </KeyboardAvoidingView>
-      <ActionSheet
+
+          <CharProgress count={text.length} max={MAX_LENGTH} />
+        </View>
+      </NativeKeyboardStickyView>
+
+      {/* ─── Sheet Brouillons (pensées locales + accès créateur) ─── */}
+      <NativeSheet
         visible={draftsOpen}
         title={t('compose.drafts_title', 'Brouillons')}
+        groups={draftSheetGroups}
+        showCancel
+        bottomInset={insets.bottom}
+        cancelLabel={t('common.cancel', 'Annuler')}
+        closeAccessibilityLabel={t('common.close', 'Fermer')}
         onClose={() => setDraftsOpen(false)}
-        groups={drafts.map((draft) => ({
-          items: [
-            {
-              key: `open-${draft.id}`,
-              label: `${draft.text.replace(/\s+/g, ' ').slice(0, 60)}${
-                draft.text.length > 60 ? '…' : ''
-              }`,
-              icon: { ios: 'doc.text', android: 'description', web: 'description' } as const,
-              onPress: () => openDraft(draft.id),
-            },
-            {
-              key: `delete-${draft.id}`,
-              label: t('compose.delete_draft', 'Supprimer ce brouillon'),
-              icon: { ios: 'trash', android: 'delete', web: 'delete' } as const,
-              destructive: true,
-              onPress: () => removeDraft(draft.id),
-            },
-          ],
-        }))}
+      />
+
+      {/* ─── Sheet Qui peut répondre ─── */}
+      <NativeSheet
+        visible={replySheetOpen}
+        title={t('reply.who', 'Qui peut répondre ?')}
+        groups={[{ items: replyItems }]}
+        bottomInset={insets.bottom}
+        cancelLabel={t('common.cancel', 'Annuler')}
+        closeAccessibilityLabel={t('common.close', 'Fermer')}
+        onClose={() => setReplySheetOpen(false)}
       />
     </View>
   );
@@ -494,74 +846,193 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  content: {
-    flex: 1,
-    paddingTop: 105,
+  pressed: {
+    opacity: 0.72,
   },
-  replyContext: {
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    gap: 4,
-  },
-  quotePreview: {
-    marginHorizontal: Spacing.three,
-    marginTop: Spacing.two,
-    gap: Spacing.one,
-    alignSelf: 'auto',
-  },
-  input: {
-    minHeight: 180,
-    fontSize: 18,
-    lineHeight: 26,
-  },
-  footer: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: Spacing.three,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: NATIVE_SPACING.md,
+    paddingBottom: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    minHeight: 52,
   },
-  footerLeft: {
+  headerLeft: {
+    minWidth: 76,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: NATIVE_SPACING.xs,
+  },
+  headerRight: {
+    minWidth: 76,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  cancelBtn: {
+    paddingVertical: 6,
+    paddingRight: 8,
+  },
+  modePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 1,
-    gap: Spacing.one,
+    gap: 4,
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: NATIVE_RADII.pill,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  footerRight: {
+  scrollContent: {
+    paddingHorizontal: NATIVE_SPACING.md,
+    paddingTop: NATIVE_SPACING.md,
+    paddingBottom: NATIVE_SPACING.xl,
+    gap: NATIVE_SPACING.gutter,
+  },
+  replyContextRow: {
     flexDirection: 'row',
+    gap: NATIVE_SPACING.gutter,
+  },
+  replyRailWrap: {
+    width: 40,
     alignItems: 'center',
-    gap: Spacing.two,
+    paddingTop: 4,
   },
-  postButton: {
-    minWidth: 100,
+  replyLine: {
+    width: 2,
+    flex: 1,
+    minHeight: 24,
+    borderRadius: 1,
   },
-  mediaZone: {
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    gap: Spacing.two,
+  replyContextBody: {
+    flex: 1,
+    gap: 2,
+    paddingBottom: 4,
   },
-  mediaActions: {
+  composerRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
+    alignItems: 'flex-start',
+    gap: NATIVE_SPACING.gutter,
   },
-  imageCard: {
-    gap: Spacing.two,
+  inputColumn: {
+    flex: 1,
+    minWidth: 0,
+  },
+  textFieldContainer: {
+    flex: 1,
+  },
+  composerInput: {
+    minHeight: 160,
+    fontSize: 17,
+    lineHeight: 24,
+    textAlignVertical: 'top',
+  },
+  inlineSection: {
+    paddingLeft: 52,
+  },
+  quoteBox: {
+    marginLeft: 52,
+    padding: NATIVE_SPACING.gutter,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 4,
+  },
+  imageFrame: {
+    position: 'relative',
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
   },
   imagePreview: {
     width: '100%',
     aspectRatio: 16 / 9,
-    borderRadius: 12,
+    borderRadius: NATIVE_RADII.md,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  pollCard: {
-    gap: Spacing.two,
+  imageRemoveBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pollBox: {
+    marginLeft: 52,
+    padding: NATIVE_SPACING.gutter,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: NATIVE_SPACING.sm,
+  },
+  pollHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   pollOptionRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: Spacing.two,
+    alignItems: 'center',
+    gap: NATIVE_SPACING.sm,
   },
-  pollOptionField: {
-    flex: 1,
+  pollRemoveBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pollAddRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
+    alignSelf: 'flex-start',
+  },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: NATIVE_SPACING.gutter,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: NATIVE_SPACING.sm,
+  },
+  toolbarLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
+  },
+  toolBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  draftsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 30,
+    paddingHorizontal: 10,
+    borderRadius: NATIVE_RADII.pill,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    marginLeft: 2,
+  },
+  draftDeleteBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
