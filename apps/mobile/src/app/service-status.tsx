@@ -1,22 +1,26 @@
 // =====================================================================
-// 🩺 Route /status — État du service (sonde /healthz)
+// 🩺 Route /service-status — État du service (sonde /healthz)
 // =====================================================================
 
 import { useQuery } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
+import { Activity } from 'lucide-react-native';
+import { StyleSheet } from 'react-native';
+
+import { getLandingAppUrl } from '@qoe/config/legal';
+import { checkApiStatus, STATUS_PATH } from '@qoe/config/service-status';
 
 import { NativeBadge, NativeButton, NativeCard, NativeText } from '@/components/ui';
 import {
+  SettingsFootnote,
   SettingsLinkRow,
   SettingsScreenShell,
   SettingsSection,
-  SettingsFootnote,
 } from '@/features/settings/settings-ui';
 import { getApiBaseUrl } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 import { platformHostname } from '@/lib/links';
-import { getLandingAppUrl } from '@qoe/config/legal';
-import { checkApiStatus, STATUS_PATH } from '@qoe/config/service-status';
 
 export default function StatusRoute() {
   const host = platformHostname();
@@ -48,7 +52,7 @@ export default function StatusRoute() {
       subtitle={t('status.subtitle', 'API, lecture, publication')}
     >
       <SettingsSection>
-        <NativeCard variant="outlined" padding="lg" style={{ gap: 12 }}>
+        <NativeCard variant="outlined" padding="lg" style={styles.card}>
           <NativeBadge label={label} tone={tone} size="md" />
           <NativeText variant="footnote" tone="secondary">
             {t(
@@ -58,18 +62,21 @@ export default function StatusRoute() {
           </NativeText>
           <NativeButton
             label={t('status.refresh', 'Vérifier maintenant')}
-            onPress={() => void refetch()}
+            onPress={() => {
+              playHaptic('Light');
+              void refetch();
+            }}
             loading={isPending || isFetching}
             variant="outline"
             size="sm"
-            style={{ alignSelf: 'flex-start' }}
+            style={styles.refreshBtn}
           />
         </NativeCard>
       </SettingsSection>
 
       <SettingsSection title={t('legal.section_help', 'Aide & statut')}>
         <SettingsLinkRow
-          icon={{ ios: 'waveform.path.ecg', android: 'monitor_heart', web: 'monitor_heart' }}
+          icon={Activity}
           label={t('legal.status_web', 'Page de statut publique')}
           description={t('legal.status_web_desc', 'État des services, incidents, maintenance')}
           onPress={() =>
@@ -87,3 +94,12 @@ export default function StatusRoute() {
     </SettingsScreenShell>
   );
 }
+
+const styles = StyleSheet.create({
+  card: {
+    gap: 12,
+  },
+  refreshBtn: {
+    alignSelf: 'flex-start',
+  },
+});

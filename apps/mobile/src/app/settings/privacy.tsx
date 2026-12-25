@@ -8,10 +8,17 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { Scale, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { NativeButton, NativeTextField, NativeText } from '@/components/ui';
+import {
+  NativeButton,
+  NativeFilterChip,
+  NativeText,
+  NativeTextField,
+  useNativeTheme,
+} from '@/components/ui';
 import { Toast } from '@/components/ui/toast';
 import { Spacing } from '@/constants/theme';
 import {
@@ -23,14 +30,13 @@ import {
   SettingsSelectRow,
   SettingsToggleRow,
 } from '@/features/settings/settings-ui';
-import { useTheme } from '@/hooks/use-theme';
-import { apiClient } from '@/lib/api';
 import { setAnalyticsOptOut } from '@/lib/analytics';
-import { t } from '@/lib/i18n';
+import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
+import { t } from '@/lib/i18n';
 
 export default function PrivacySettingsRoute() {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const [mutedInput, setMutedInput] = useState('');
   const [wordsBusy, setWordsBusy] = useState(false);
@@ -96,6 +102,7 @@ export default function PrivacySettingsRoute() {
       if (!res.ok) throw new Error(res.error);
       await queryClient.invalidateQueries({ queryKey: ['settings', 'user-settings'] });
     } catch (err) {
+      playHaptic('Error');
       Toast.show(
         err instanceof Error
           ? err.message
@@ -112,6 +119,7 @@ export default function PrivacySettingsRoute() {
     const res = await apiClient.toggleMutedWord(word);
     setWordsBusy(false);
     if (!res.ok) {
+      playHaptic('Error');
       Toast.show(res.error, 'error');
       return;
     }
@@ -123,9 +131,11 @@ export default function PrivacySettingsRoute() {
   const removeMutedWord = async (word: string) => {
     const res = await apiClient.toggleMutedWord(word);
     if (!res.ok) {
+      playHaptic('Error');
       Toast.show(res.error, 'error');
       return;
     }
+    playHaptic('Light');
     await queryClient.invalidateQueries({ queryKey: ['settings', 'muted-words'] });
   };
 
@@ -139,6 +149,7 @@ export default function PrivacySettingsRoute() {
       version: consent?.version || '1',
     });
     if (!res.ok) {
+      playHaptic('Error');
       Toast.show(res.error, 'error');
       return;
     }
@@ -150,9 +161,11 @@ export default function PrivacySettingsRoute() {
       ? await apiClient.acceptFollowRequest(requestId)
       : await apiClient.rejectFollowRequest(requestId);
     if (!res.ok) {
+      playHaptic('Error');
       Toast.show(res.error, 'error');
       return;
     }
+    playHaptic(accept ? 'Success' : 'Light');
     await queryClient.invalidateQueries({ queryKey: ['settings', 'follow-requests'] });
   };
 
@@ -162,9 +175,11 @@ export default function PrivacySettingsRoute() {
         ? await apiClient.toggleBlockedUser(userId)
         : await apiClient.toggleMutedUser(userId);
     if (!res.ok) {
+      playHaptic('Error');
       Toast.show(res.error, 'error');
       return;
     }
+    playHaptic('Light');
     await queryClient.invalidateQueries({ queryKey: ['settings', 'social-controls'] });
   };
 
@@ -178,6 +193,7 @@ export default function PrivacySettingsRoute() {
         'settings.privacy_subtitle',
         'Qui peut vous trouver, vous mentionner, vous inviter'
       )}
+      keyboardAware
     >
       <SettingsSection title={t('settings.privacy_profile', 'Profil & interactions')}>
         <View>
@@ -325,12 +341,15 @@ export default function PrivacySettingsRoute() {
           {mutedWords && mutedWords.length > 0 ? (
             <View style={styles.chips}>
               {mutedWords.map((word) => (
-                <NativeButton
+                <NativeFilterChip
                   key={word}
-                  label={`${word} ✕`}
+                  label={word}
+                  selected={false}
+                  icon={<X size={13} color={palette.textSecondary} strokeWidth={2.2} />}
                   onPress={() => void removeMutedWord(word)}
-                  variant="outline"
-                  size="sm"
+                  accessibilityLabel={t('settings.muted_remove_a11y', 'Retirer le mot {word}', {
+                    word,
+                  })}
                 />
               ))}
             </View>
@@ -351,7 +370,7 @@ export default function PrivacySettingsRoute() {
       <SettingsSection title={t('settings.moderation_section', 'Modération')}>
         <View>
           <SettingsLinkRow
-            icon={{ ios: 'exclamationmark.bubble', android: 'feedback', web: 'feedback' }}
+            icon={Scale}
             label={t('settings.appeals', 'Recours de modération')}
             description={t('settings.appeals_desc', 'Contester une mesure et suivre vos dossiers')}
             onPress={() => router.push('/settings/appeals')}
@@ -365,20 +384,19 @@ export default function PrivacySettingsRoute() {
             <NativeText variant="footnoteStrong">
               {t('settings.blocked_users', 'Utilisateurs bloqués')}
             </NativeText>
-            <NativeText variant="footnote" tone="secondary">
+            <NativeText variant="footnote" tone="secondary" tabularNums>
               {social?.blocked.length ?? 0}
             </NativeText>
           </View>
           {social && social.blocked.length > 0 ? (
-            <View style={styles.chips}>
+            <View style={styles.chipsPad}>
               {social.blocked.map((user) => (
-                <NativeButton
+                <NativeFilterChip
                   key={`b-${user.id}`}
-                  label={`${chipLabel(user)} ✕`}
+                  label={chipLabel(user)}
+                  selected={false}
+                  icon={<X size={13} color={palette.destructive} strokeWidth={2.2} />}
                   onPress={() => void toggleSocial('blocked', user.id)}
-                  variant="outline"
-                  size="sm"
-                  textStyle={{ color: theme.destructive }}
                 />
               ))}
             </View>
@@ -388,19 +406,19 @@ export default function PrivacySettingsRoute() {
             <NativeText variant="footnoteStrong">
               {t('settings.muted_users', 'Utilisateurs masqués')}
             </NativeText>
-            <NativeText variant="footnote" tone="secondary">
+            <NativeText variant="footnote" tone="secondary" tabularNums>
               {social?.muted.length ?? 0}
             </NativeText>
           </View>
           {social && social.muted.length > 0 ? (
-            <View style={styles.chips}>
+            <View style={styles.chipsPad}>
               {social.muted.map((user) => (
-                <NativeButton
+                <NativeFilterChip
                   key={`m-${user.id}`}
-                  label={`${chipLabel(user)} ✕`}
+                  label={chipLabel(user)}
+                  selected={false}
+                  icon={<X size={13} color={palette.textSecondary} strokeWidth={2.2} />}
                   onPress={() => void toggleSocial('muted', user.id)}
-                  variant="outline"
-                  size="sm"
                 />
               ))}
             </View>
@@ -426,6 +444,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.two,
+  },
+  chipsPad: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.three,
   },
   socialRow: {
     flexDirection: 'row',

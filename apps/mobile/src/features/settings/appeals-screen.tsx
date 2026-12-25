@@ -11,6 +11,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { formatDate } from '@qoe/formatters';
+import { getI18n } from '@qoe/i18n/core';
+import type { StudioAppeal } from '@qoe/sdk/mobile';
+
 import {
   NativeBadge,
   NativeButton,
@@ -28,14 +32,12 @@ import { Spacing } from '@/constants/theme';
 import { SettingsScreenShell, SettingsSection } from '@/features/settings/settings-ui';
 import { useMe } from '@/hooks/use-me';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import type { StudioAppeal } from '@qoe/sdk/mobile';
 
-function formatDate(iso?: string | null): string {
+function formatAppealDate(iso: string | null | undefined, locale: string): string {
   if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  return formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' }, locale);
 }
 
 function statusLabel(status: string): string {
@@ -81,6 +83,7 @@ function apiError(err: { status?: number; error: string }, fallback: string): st
 
 export function AppealsScreen() {
   const { palette } = useNativeTheme();
+  const locale = getI18n().locale || 'fr';
   const queryClient = useQueryClient();
   const { data: me } = useMe();
 
@@ -116,7 +119,6 @@ export function AppealsScreen() {
     staleTime: 15_000,
   });
 
-  // Quitter le détail réinitialise le champ de réponse et son erreur.
   useEffect(() => {
     setReplyBody('');
     setReplyError(null);
@@ -137,11 +139,13 @@ export function AppealsScreen() {
     });
     setOpening(false);
     if (!res.ok) {
+      playHaptic('Error');
       const text = apiError(res, t('appeals.open_error', 'Ouverture du recours impossible.'));
       setOpenError(text);
       Toast.show(text, 'error');
       return;
     }
+    playHaptic('Success');
     setOpenMessage('');
     setOpenForm(false);
     Toast.show(
@@ -161,10 +165,12 @@ export function AppealsScreen() {
     const res = await apiClient.addAppealMessage(selectedId, body);
     setReplying(false);
     if (!res.ok) {
+      playHaptic('Error');
       const text = apiError(res, t('appeals.reply_error', 'Message non envoyé.'));
       setReplyError(text);
       return;
     }
+    playHaptic('Success');
     setReplyBody('');
     await queryClient.invalidateQueries({ queryKey: ['appeals'] });
   };
@@ -175,6 +181,7 @@ export function AppealsScreen() {
     <SettingsScreenShell
       title={t('appeals.title', 'Recours de modération')}
       subtitle={t('appeals.subtitle', 'Contester une mesure et suivre vos dossiers')}
+      keyboardAware
     >
       <SettingsSection title={t('appeals.open_section', 'Ouvrir un recours')}>
         <View style={styles.pad}>
@@ -189,6 +196,7 @@ export function AppealsScreen() {
               <NativeButton
                 label={t('appeals.open_button', 'Ouvrir un recours')}
                 onPress={() => {
+                  playHaptic('Light');
                   setOpenError(null);
                   setOpenForm(true);
                 }}
@@ -275,11 +283,11 @@ export function AppealsScreen() {
                 </View>
                 <NativeText variant="footnote" tone="secondary">
                   {t('appeals.opened_on', 'Ouvert le {date}', {
-                    date: formatDate(detail.createdAt),
+                    date: formatAppealDate(detail.createdAt, locale),
                   })}
                   {detail.dueAt
                     ? ` · ${t('appeals.due_on', 'Réponse visée avant le {date}', {
-                        date: formatDate(detail.dueAt),
+                        date: formatAppealDate(detail.dueAt, locale),
                       })}`
                     : ''}
                 </NativeText>
@@ -308,9 +316,7 @@ export function AppealsScreen() {
                           style={[
                             styles.messageBubble,
                             {
-                              backgroundColor: mine
-                                ? palette.backgroundElement
-                                : palette.background,
+                              backgroundColor: mine ? palette.surfaceElevated : palette.card,
                               borderColor: palette.border,
                             },
                           ]}
@@ -319,7 +325,9 @@ export function AppealsScreen() {
                             {mine
                               ? t('appeals.author_you', 'Vous')
                               : t('appeals.author_staff', 'Équipe de modération')}
-                            {message.createdAt ? ` · ${formatDate(message.createdAt)}` : ''}
+                            {message.createdAt
+                              ? ` · ${formatAppealDate(message.createdAt, locale)}`
+                              : ''}
                           </NativeText>
                           <NativeText variant="footnote">{message.body}</NativeText>
                         </View>
@@ -385,7 +393,10 @@ export function AppealsScreen() {
                   key={appeal.id}
                   variant="outlined"
                   padding="md"
-                  onPress={() => setSelectedId(appeal.id)}
+                  onPress={() => {
+                    playHaptic('Selection');
+                    setSelectedId(appeal.id);
+                  }}
                 >
                   <View style={styles.rowBetween}>
                     <NativeText variant="bodyStrong">
@@ -399,7 +410,7 @@ export function AppealsScreen() {
                   </View>
                   <NativeText variant="caption" tone="secondary">
                     {t('appeals.opened_on', 'Ouvert le {date}', {
-                      date: formatDate(appeal.createdAt),
+                      date: formatAppealDate(appeal.createdAt, locale),
                     })}
                     {appeal.staffNote ? ` · ${appeal.staffNote.slice(0, 80)}` : ''}
                   </NativeText>

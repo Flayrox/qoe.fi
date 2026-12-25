@@ -1,43 +1,51 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+// =====================================================================
+// 📚 LibraryScreen — Bibliothèque (sauvegardés + surlignages)
+// =====================================================================
+// Deux onglets (`NativeStickyTabs`) :
+//   - « Sauvegardés » : articles bookmarkés (GET /v1/bookmarks) en
+//     `NativeEditorialCard variant="compact"` (FlashList infinie).
+//   - « Surlignages » : mes surlignages d'articles (GET /v1/me/highlights).
+// =====================================================================
+
 import { FlashList } from '@shopify/flash-list';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Lock, MessageSquare } from 'lucide-react-native';
+import { BookOpen, Bookmark, ChevronRight, Highlighter, MessageSquare } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { timeAgoCompact } from '@qoe/formatters';
+import { getI18n } from '@qoe/i18n/core';
+import type { BookmarkItem, MyHighlight } from '@qoe/sdk/mobile';
 
 import { HighlightRowActions } from '@/components/article/highlight-row-actions';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
-  NativeCard,
+  NativeAvatar,
+  NativeEditorialCard,
   NativeEmptyState,
   NativeErrorState,
   NativeLoadingState,
-  NativeScreen,
-  NativeSegmentedControl,
+  NativeStickyTabs,
   NativeText,
+  NativeTimestamp,
+  NativeUserHandle,
   useNativeTheme,
 } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { SUB_HEADER_OFFSET } from '@/features/settings/settings-ui';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import type { BookmarkItem, MyHighlight } from '@qoe/sdk/mobile';
-
-// =====================================================================
-// 📚 LibraryScreen — Bibliothèque (sauvegardés + surlignages)
-// =====================================================================
-// Deux segments :
-//   - « Sauvegardés » : articles bookmarkés (GET /v1/bookmarks) — pagination
-//     par offset (FlashList infinie).
-//   - « Surlignages » : mes surlignages d'articles (GET /v1/me/highlights).
-// Tap sur un item → ouvre l'article (route /article/[slug]).
-// =====================================================================
 
 type Segment = 'bookmarks' | 'highlights';
 
 export function LibraryScreen() {
+  const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
+  const locale = getI18n().locale || 'fr';
   const [segment, setSegment] = useState<Segment>('bookmarks');
 
-  // ── Bookmarks (offset pagination) ────────────────────────────
   const bookmarks = useInfiniteQuery({
     queryKey: ['library', 'bookmarks'],
     queryFn: async ({ pageParam }: { pageParam: number }) => {
@@ -50,7 +58,6 @@ export function LibraryScreen() {
       lastPage.length === 20 ? allPages.length * 20 : undefined,
   });
 
-  // ── Mes surlignages (offset pagination) ──────────────────────
   const highlights = useInfiniteQuery({
     queryKey: ['library', 'highlights'],
     queryFn: async ({ pageParam }: { pageParam: number }) => {
@@ -79,179 +86,302 @@ export function LibraryScreen() {
     if (query.hasNextPage && !query.isFetching) void query.fetchNextPage();
   }, [query]);
 
-  const segmentHeader = (
-    <NativeSegmentedControl
-      options={[
-        { key: 'bookmarks', label: t('library.bookmarks', 'Sauvegardés') },
-        { key: 'highlights', label: t('library.highlights', 'Surlignages') },
-      ]}
-      value={segment}
-      onChange={setSegment}
-    />
-  );
-
   return (
-    <View style={styles.container}>
-      <CustomSubHeader centerComponent={segmentHeader} />
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
+      <CustomSubHeader
+        title={t('library.title', 'Bibliothèque')}
+        subtitle={t('library.subtitle', 'Sauvegardés & surlignages')}
+      />
 
-      <NativeScreen edges={['bottom']} contentContainerStyle={styles.safe}>
-        {query.isPending ? (
+      <View
+        style={[
+          styles.tabsWrap,
+          { paddingTop: insets.top + SUB_HEADER_OFFSET, backgroundColor: palette.background },
+        ]}
+      >
+        <NativeStickyTabs<Segment>
+          items={[
+            {
+              key: 'bookmarks',
+              label: t('library.bookmarks', 'Sauvegardés'),
+              badge: bookmarksItems.length > 0 ? bookmarksItems.length : undefined,
+            },
+            {
+              key: 'highlights',
+              label: t('library.highlights', 'Surlignages'),
+              badge: highlightsItems.length > 0 ? highlightsItems.length : undefined,
+            },
+          ]}
+          value={segment}
+          onChange={(next) => {
+            playHaptic('Selection');
+            setSegment(next);
+          }}
+          scrollable={false}
+        />
+      </View>
+
+      {query.isPending ? (
+        <View style={styles.stateWrap}>
           <NativeLoadingState label={t('common.loading', 'Chargement...')} />
-        ) : query.isError ? (
+        </View>
+      ) : query.isError ? (
+        <View style={styles.stateWrap}>
           <NativeErrorState
             message={t('library.error', 'Impossible de charger la bibliothèque')}
             onRetry={() => void query.refetch()}
             retryLabel={t('common.retry', 'Réessayer')}
           />
-        ) : (
-          <FlashList<BookmarkItem | MyHighlight>
-            data={items}
-            keyExtractor={(item) => ('bookmarkId' in item ? item.bookmarkId : item.id)}
-            renderItem={({ item }) =>
-              'bookmarkId' in item ? (
-                <BookmarkRow item={item} />
-              ) : (
-                <HighlightRow item={item as MyHighlight} />
-              )
-            }
-            onEndReached={onEndReached}
-            onEndReachedThreshold={0.4}
-            refreshing={query.isRefetching}
-            onRefresh={() => void query.refetch()}
-            ListHeaderComponent={
-              <NativeCard
-                variant="filled"
-                padding="md"
-                onPress={() => router.push('/ebooks')}
-                accessibilityLabel={t('library.ebooks_entry', 'Mes livres EPUB')}
-                style={styles.ebooksEntry}
-              >
+        </View>
+      ) : (
+        <FlashList<BookmarkItem | MyHighlight>
+          data={items}
+          keyExtractor={(item) => ('bookmarkId' in item ? item.bookmarkId : item.id)}
+          renderItem={({ item }) =>
+            'bookmarkId' in item ? (
+              <BookmarkRow item={item} locale={locale} />
+            ) : (
+              <HighlightRow item={item as MyHighlight} locale={locale} />
+            )
+          }
+          onEndReached={onEndReached}
+          onEndReachedThreshold={0.4}
+          refreshing={query.isRefetching}
+          onRefresh={() => void query.refetch()}
+          ListHeaderComponent={
+            <Pressable
+              onPress={() => {
+                playHaptic('Selection');
+                router.push('/ebooks');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('library.ebooks_entry', 'Mes livres EPUB')}
+              style={({ pressed }) => [
+                styles.ebooksEntry,
+                {
+                  backgroundColor: pressed ? palette.surfaceSelected : palette.surfaceElevated,
+                  borderBottomColor: palette.border,
+                },
+              ]}
+            >
+              <View style={[styles.ebooksIcon, { backgroundColor: palette.primarySoft }]}>
+                <BookOpen size={18} color={palette.primary} strokeWidth={1.9} />
+              </View>
+              <View style={styles.ebooksBody}>
                 <NativeText variant="bodyStrong">
                   {t('library.ebooks_title', 'Mes livres')}
                 </NativeText>
-                <NativeText variant="caption" tone="secondary" style={styles.ebooksDesc}>
+                <NativeText variant="caption" tone="secondary" numberOfLines={1}>
                   {t('library.ebooks_desc', 'Lisez, progressez et exportez vos EPUB personnels')}
                 </NativeText>
-              </NativeCard>
-            }
-            ListEmptyComponent={
+              </View>
+              <ChevronRight size={18} color={palette.textTertiary} strokeWidth={2} />
+            </Pressable>
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyWrap}>
               <NativeEmptyState
+                icon={
+                  segment === 'bookmarks' ? (
+                    <Bookmark size={28} color={palette.textTertiary} strokeWidth={1.75} />
+                  ) : (
+                    <Highlighter size={28} color={palette.textTertiary} strokeWidth={1.75} />
+                  )
+                }
                 message={
                   segment === 'bookmarks'
                     ? t('library.no_bookmarks', 'Aucun article sauvegardé')
                     : t('library.no_highlights', 'Aucun surlignage pour le moment')
                 }
               />
-            }
-            ListFooterComponent={query.hasNextPage ? <NativeLoadingState inline /> : null}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
-            contentContainerStyle={styles.content}
-          />
-        )}
-      </NativeScreen>
+            </View>
+          }
+          ListFooterComponent={query.hasNextPage ? <NativeLoadingState inline /> : null}
+          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 32 }}
+        />
+      )}
     </View>
   );
 }
 
-function BookmarkRow({ item }: { item: BookmarkItem }) {
-  const { palette } = useNativeTheme();
-  const open = () =>
+function BookmarkRow({ item, locale }: { item: BookmarkItem; locale: string }) {
+  const open = () => {
+    playHaptic('Selection');
     router.push({
       pathname: '/article/[slug]',
       params: { slug: item.articleSlug, publisherId: item.publisherId },
     });
+  };
+
   return (
-    <NativeCard
-      variant="outlined"
-      padding="md"
+    <NativeEditorialCard
+      variant="compact"
+      title={item.articleTitle}
+      author={
+        item.author
+          ? {
+              id: item.author.id,
+              name: item.author.name,
+              username: item.author.username,
+              logoUrl: item.author.logoUrl,
+            }
+          : null
+      }
+      publication={{
+        name: item.publisherName,
+        slug: item.publisherSlug,
+      }}
+      publicationPrefix={t('article.in_publication', 'dans')}
+      readingTimeLabel={t('history.minutes', '{minutes} min', { minutes: item.readingTime })}
+      publishedAtLabel={timeAgoCompact(item.bookmarkedAt || item.articleCreatedAt, { locale })}
+      isPremium={item.isPremium}
+      premiumLabel={t('article.premium', 'Premium')}
       onPress={open}
+      recyclingKey={item.bookmarkId}
       accessibilityLabel={item.articleTitle}
-    >
-      <NativeText variant="caption" tone="secondary">
-        {item.publisherName}
-      </NativeText>
-      <NativeText variant="bodyStrong" numberOfLines={2} style={styles.rowTitle}>
-        {item.articleTitle}
-      </NativeText>
-      <View style={styles.metaRow}>
-        <NativeText variant="caption" tone="secondary">
-          {item.readingTime} min
-        </NativeText>
-        {item.isPremium ? <Lock size={12} color={palette.textSecondary} /> : null}
-      </View>
-    </NativeCard>
+    />
   );
 }
 
-function HighlightRow({ item }: { item: MyHighlight }) {
+function HighlightRow({ item, locale }: { item: MyHighlight; locale: string }) {
   const { palette } = useNativeTheme();
-  const open = () =>
+  const open = () => {
+    playHaptic('Selection');
     router.push({
       pathname: '/article/[slug]',
       params: { slug: item.articleSlug, publisherId: item.publisherId },
     });
+  };
+
   return (
-    <NativeCard variant="outlined" padding="md">
-      <NativeCard variant="plain" padding="none" onPress={open}>
+    <View
+      style={[
+        styles.highlightRow,
+        { backgroundColor: palette.background, borderBottomColor: palette.border },
+      ]}
+    >
+      <Pressable
+        onPress={open}
+        accessibilityRole="button"
+        accessibilityLabel={item.articleTitle}
+        style={({ pressed }) => [styles.highlightPress, pressed ? { opacity: 0.78 } : null]}
+      >
+        <View style={styles.highlightByline}>
+          <NativeAvatar
+            user={{
+              name: item.publisherName,
+              username: item.publisherSlug,
+              type: 'MEDIA',
+            }}
+            size="2xs"
+            recyclingKey={item.id}
+          />
+          <NativeUserHandle
+            user={{
+              name: item.publisherName,
+              username: item.publisherSlug,
+              type: 'MEDIA',
+            }}
+            size="xs"
+            handle="hidden"
+            timestamp={
+              <NativeTimestamp
+                timestamp={item.createdAt}
+                locale={locale}
+                dot
+                interactive={false}
+                formatRelative={(value, now, loc) => timeAgoCompact(value, { locale: loc, now })}
+              />
+            }
+          />
+        </View>
         <NativeText variant="caption" tone="secondary" numberOfLines={1}>
-          {item.publisherName} · {item.articleTitle}
+          {item.articleTitle}
         </NativeText>
-        <NativeText variant="body" numberOfLines={3} style={styles.highlightText}>
-          « {item.text} »
-        </NativeText>
+        <View style={[styles.quoteBar, { borderLeftColor: palette.primary }]}>
+          <NativeText variant="editorialBody" numberOfLines={4}>
+            « {item.text} »
+          </NativeText>
+        </View>
         {item.note ? (
           <View style={styles.noteRow}>
-            <MessageSquare size={14} color={palette.primary} />
+            <MessageSquare size={14} color={palette.primary} strokeWidth={1.9} />
             <NativeText variant="footnote" tone="brand" numberOfLines={2} style={styles.noteText}>
               {item.note}
             </NativeText>
           </View>
         ) : null}
-      </NativeCard>
+      </Pressable>
       <View style={styles.rowActions}>
         <HighlightRowActions highlightId={item.id} isPublic={item.isPublic} />
       </View>
-    </NativeCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  safe: { flex: 1, paddingTop: 105 },
-  content: {
-    padding: Spacing.three,
-    paddingBottom: Spacing.lg,
-    flexGrow: 1,
+  tabsWrap: {
+    flexShrink: 0,
   },
-  metaRow: {
+  stateWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 16,
+  },
+  emptyWrap: {
+    paddingVertical: 48,
+    paddingHorizontal: 16,
+  },
+  ebooksEntry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  ebooksIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  ebooksBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  highlightRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 8,
+  },
+  highlightPress: {
+    gap: 6,
+  },
+  highlightByline: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: Spacing.one,
+    minWidth: 0,
+  },
+  quoteBar: {
+    borderLeftWidth: 2,
+    paddingLeft: 12,
+    paddingVertical: 2,
   },
   noteRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: Spacing.one,
+    marginTop: 2,
   },
   noteText: { flex: 1 },
   rowActions: {
-    marginTop: Spacing.two,
-  },
-  rowTitle: {
-    marginTop: 2,
-  },
-  highlightText: {
-    marginTop: Spacing.one,
-    fontStyle: 'italic',
-  },
-  separator: { height: Spacing.two },
-  ebooksEntry: {
-    marginBottom: Spacing.two,
-    gap: 2,
-  },
-  ebooksDesc: {
     marginTop: 2,
   },
 });

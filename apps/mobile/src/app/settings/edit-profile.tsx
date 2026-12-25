@@ -3,44 +3,48 @@
 // =====================================================================
 // Parité EditProfileModal web : nom, username, bio (heroText),
 // localisation (onboardingText), pronoms, avatar (logoUrl, upload),
-// bannière (headerImageUrl, upload). Écrit via PATCH /v1/me/profile +
-// PATCH /v1/settings/profile (publication personnelle) — contract Go.
+// bannière (headerImageUrl, upload). Clavier géré par
+// `NativeKeyboardAwareScrollView`, safe-area dynamique, 100 % Lucide.
 // =====================================================================
 
-import { userKeys, feedKeys } from '@qoe/sdk/mobile';
+import { feedKeys, userKeys } from '@qoe/sdk/mobile';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
+import { Camera } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
+  NativeAvatar,
   NativeButton,
   NativeCard,
-  NativeScreen,
   NativeSpinner,
-  NativeTextField,
   NativeText,
+  NativeTextField,
   useNativeTheme,
 } from '@/components/ui';
+import { NativeKeyboardAwareScrollView } from '@/components/ui/keyboard';
 import { Toast } from '@/components/ui/toast';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
+import { SUB_HEADER_OFFSET } from '@/features/settings/settings-ui';
 import { useMe } from '@/hooks/use-me';
 import { apiClient } from '@/lib/api';
-import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
+import { t } from '@/lib/i18n';
 import { uploadProfileImage } from '@/lib/upload';
 
 export default function EditProfileRoute() {
   const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { updateCurrentAccountMeta } = useAuth();
   const { data: me } = useMe();
 
-  // Champs édition.
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [bio, setBio] = useState('');
@@ -52,7 +56,6 @@ export default function EditProfileRoute() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<'avatar' | 'banner' | null>(null);
 
-  // heroText/headerImageUrl vivent sur la publication : chargés depuis le profil public.
   const handle = me?.username || me?.publisherId || '';
   const { data: publicProfile } = useQuery({
     queryKey: userKeys.profile(handle || 'me'),
@@ -61,11 +64,10 @@ export default function EditProfileRoute() {
       if (!res.ok) throw new Error(res.error);
       return res.data;
     },
-    enabled: !!handle,
+    enabled: Boolean(handle),
     staleTime: 60_000,
   });
 
-  // Hydrate une seule fois quand les données arrivent.
   useEffect(() => {
     if (hydrated || !me) return;
     setName(me.name ?? '');
@@ -108,7 +110,7 @@ export default function EditProfileRoute() {
       else setHeaderImageUrl(url);
       playHaptic('Success');
     } catch (err) {
-      playHaptic('Heavy');
+      playHaptic('Error');
       Toast.show(
         err instanceof Error
           ? err.message
@@ -122,22 +124,21 @@ export default function EditProfileRoute() {
 
   const save = async () => {
     if (!name.trim()) {
+      playHaptic('Warning');
       Toast.show(t('profile.edit_name_required', 'Le nom est requis'), 'error');
       return;
     }
     setSaving(true);
     try {
-      // Profil lecteur : PATCH /v1/me/profile (champs ignorés si identiques/vides).
       const profileRes = await apiClient.updateMyProfile({
         name: name.trim(),
         username: username.trim().toLowerCase().replace(/^@/, ''),
         onboardingText: location.trim() || null,
-        logoUrl: logoUrl,
+        logoUrl,
         pronouns: pronouns.trim() || null,
       });
       if (!profileRes.ok) throw new Error(profileRes.error);
 
-      // Publication personnelle : PATCH /v1/settings/profile (bio + bannière).
       if (me?.publisherId) {
         const pubRes = await apiClient.updatePublisherProfile(me.publisherId, {
           heroText: bio.trim(),
@@ -159,7 +160,7 @@ export default function EditProfileRoute() {
       Toast.show(t('profile.edit_saved', 'Profil mis à jour'), 'success');
       router.back();
     } catch (err) {
-      playHaptic('Heavy');
+      playHaptic('Error');
       Toast.show(
         err instanceof Error
           ? err.message
@@ -186,67 +187,78 @@ export default function EditProfileRoute() {
         }
       />
 
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        contentContainerStyle={styles.scroll}
-        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
+      <NativeKeyboardAwareScrollView
+        style={styles.container}
+        contentContainerStyle={[
+          styles.scroll,
+          {
+            paddingTop: insets.top + SUB_HEADER_OFFSET,
+            paddingBottom: Math.max(insets.bottom, 16) + 48,
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
       >
-        {/* ─── Bannière ─── */}
         <NativeCard variant="plain" padding="none" style={styles.bannerWrap}>
-          <Pressable onPress={() => void pickImage('banner')} style={styles.bannerPress}>
+          <Pressable
+            onPress={() => void pickImage('banner')}
+            style={styles.bannerPress}
+            accessibilityRole="button"
+            accessibilityLabel={t('profile.edit_banner', 'Changer la bannière')}
+          >
             {headerImageUrl ? (
               <Image source={{ uri: headerImageUrl }} style={styles.banner} contentFit="cover" />
             ) : (
-              <View style={[styles.banner, { backgroundColor: palette.backgroundSelected }]} />
+              <View style={[styles.banner, { backgroundColor: palette.surfaceElevated }]} />
             )}
-            <View style={[styles.bannerOverlay, { backgroundColor: palette.overlay }]}>
+            <View style={[styles.bannerOverlay, { backgroundColor: palette.mediaScrim }]}>
               {uploading === 'banner' ? (
-                <NativeSpinner color={palette.onPrimary} />
+                <NativeSpinner color={palette.onMedia} />
               ) : (
-                <NativeText variant="footnoteStrong" tone="onPrimary" style={styles.overlayText}>
-                  {t('profile.edit_banner', 'Changer la bannière')}
-                </NativeText>
+                <View style={[styles.bannerPill, { backgroundColor: palette.overlay }]}>
+                  <Camera size={15} color={palette.onMedia} strokeWidth={2} />
+                  <NativeText variant="footnoteStrong" tone="onMedia">
+                    {t('profile.edit_banner', 'Changer la bannière')}
+                  </NativeText>
+                </View>
               )}
             </View>
           </Pressable>
         </NativeCard>
 
-        {/* ─── Avatar ─── */}
         <View style={styles.avatarRow}>
-          <Pressable onPress={() => void pickImage('avatar')} style={styles.avatarWrap}>
-            {logoUrl ? (
-              <Image
-                source={{ uri: logoUrl }}
-                style={[styles.avatar, { borderColor: palette.card }]}
-                contentFit="cover"
-              />
-            ) : (
-              <View
-                style={[
-                  styles.avatar,
-                  { backgroundColor: palette.backgroundSelected, borderColor: palette.card },
-                ]}
-              />
-            )}
+          <Pressable
+            onPress={() => void pickImage('avatar')}
+            style={styles.avatarPress}
+            accessibilityRole="button"
+            accessibilityLabel={t('profile.edit_avatar', 'Changer la photo de profil')}
+          >
+            <NativeAvatar
+              user={{
+                id: me?.id,
+                name: name || me?.name,
+                username: username || me?.username,
+                logoUrl,
+              }}
+              size="profile"
+              cutoutColor={palette.background}
+              cutoutWidth={3.5}
+            />
             <View
               style={[
                 styles.avatarBadge,
-                { backgroundColor: palette.primary, borderColor: palette.card },
+                { backgroundColor: palette.primary, borderColor: palette.background },
               ]}
             >
               {uploading === 'avatar' ? (
                 <NativeSpinner size="small" color={palette.onPrimary} />
               ) : (
-                <NativeText variant="footnote" scale={false} tone="onPrimary">
-                  📷
-                </NativeText>
+                <Camera size={15} color={palette.onPrimary} strokeWidth={2.2} />
               )}
             </View>
           </Pressable>
         </View>
 
-        {/* ─── Champs ─── */}
         <View style={styles.form}>
           <NativeTextField
             label={t('profile.edit_name', 'Nom complet')}
@@ -294,7 +306,7 @@ export default function EditProfileRoute() {
             placeholder="il/elle · they/them …"
           />
         </View>
-      </NativeScreen>
+      </NativeKeyboardAwareScrollView>
     </View>
   );
 }
@@ -302,16 +314,17 @@ export default function EditProfileRoute() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scroll: {
-    paddingBottom: Spacing.six,
     paddingHorizontal: Spacing.three,
-    paddingTop: 115,
     gap: Spacing.lg,
   },
   bannerWrap: {
     marginTop: Spacing.sm,
+    borderRadius: 16,
+    overflow: 'hidden',
   },
   bannerPress: {
     overflow: 'hidden',
+    borderRadius: 16,
   },
   banner: {
     width: '100%',
@@ -326,30 +339,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  overlayText: {
-    textShadowColor: 'rgba(0,0,0,0.4)',
-    textShadowRadius: 6,
+  bannerPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
   },
   avatarRow: {
     alignItems: 'center',
-    marginTop: -44,
+    marginTop: -46,
   },
-  avatarWrap: {
-    borderRadius: 99,
-  },
-  avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    borderWidth: 3,
+  avatarPress: {
+    position: 'relative',
   },
   avatarBadge: {
     position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    right: 0,
+    bottom: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2.5,

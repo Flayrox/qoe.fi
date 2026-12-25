@@ -6,23 +6,26 @@
 // =====================================================================
 
 import { useQuery } from '@tanstack/react-query';
+import { router, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { View } from 'react-native';
+import { Activity, FileText, LifeBuoy, Scale } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { getLandingAppUrl, getLegalDocumentUrl } from '@qoe/config/legal';
+import { STATUS_PATH } from '@qoe/config/service-status';
+
+import { NativeEmptyState, NativeErrorState, NativeLoadingState } from '@/components/ui';
 import { useAppLanguage } from '@/context/language-provider';
 import {
+  SettingsFootnote,
   SettingsLinkRow,
+  SettingsRowSeparator,
   SettingsScreenShell,
   SettingsSection,
-  SettingsRowSeparator,
-  SettingsFootnote,
 } from '@/features/settings/settings-ui';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { platformHostname } from '@/lib/links';
-import { NativeEmptyState, NativeErrorState, NativeLoadingState } from '@/components/ui';
-import { getLandingAppUrl, getLegalDocumentUrl } from '@qoe/config/legal';
-import { STATUS_PATH } from '@qoe/config/service-status';
 
 export default function LegalRoute() {
   const { language } = useAppLanguage();
@@ -54,11 +57,11 @@ export default function LegalRoute() {
 
       <SettingsSection title={t('legal.section_documents', 'Documents')}>
         {isPending ? (
-          <View style={{ padding: 16 }}>
+          <View style={styles.statePad}>
             <NativeLoadingState label={t('common.loading', 'Chargement...')} />
           </View>
         ) : isError ? (
-          <View style={{ padding: 16 }}>
+          <View style={styles.statePad}>
             <NativeErrorState
               message={t('legal.error', 'Impossible de charger les documents légaux')}
               onRetry={() => void refetch()}
@@ -66,7 +69,7 @@ export default function LegalRoute() {
             />
           </View>
         ) : documents.length === 0 ? (
-          <View style={{ padding: 16 }}>
+          <View style={styles.statePad}>
             <NativeEmptyState message={t('legal.empty', 'Aucun document publié pour le moment.')} />
           </View>
         ) : (
@@ -74,7 +77,7 @@ export default function LegalRoute() {
             <View key={doc.id}>
               {index > 0 ? <SettingsRowSeparator /> : null}
               <SettingsLinkRow
-                icon={{ ios: 'doc.text', android: 'description', web: 'description' }}
+                icon={FileText}
                 label={doc.title}
                 description={doc.summary || undefined}
                 onPress={() =>
@@ -88,14 +91,21 @@ export default function LegalRoute() {
 
       <SettingsSection title={t('legal.section_help', 'Aide & statut')}>
         <SettingsLinkRow
-          icon={{ ios: 'lifepreserver', android: 'support', web: 'support' }}
+          icon={LifeBuoy}
           label={t('legal.support', 'Support & recours')}
           description={t('legal.support_desc', 'Aide, contact et procédure de recours')}
-          onPress={() => void WebBrowser.openBrowserAsync(`${getLandingAppUrl(host)}/support`)}
+          onPress={() => router.push('/support' as Href)}
         />
         <SettingsRowSeparator />
         <SettingsLinkRow
-          icon={{ ios: 'waveform.path.ecg', android: 'monitor_heart', web: 'monitor_heart' }}
+          icon={Scale}
+          label={t('settings.appeals', 'Recours de modération')}
+          description={t('settings.appeals_desc', 'Contester une mesure et suivre vos dossiers')}
+          onPress={() => router.push('/settings/appeals')}
+        />
+        <SettingsRowSeparator />
+        <SettingsLinkRow
+          icon={Activity}
           label={t('legal.status_web', 'Page de statut publique')}
           description={t('legal.status_web_desc', 'État des services, incidents, maintenance')}
           onPress={() =>
@@ -106,3 +116,9 @@ export default function LegalRoute() {
     </SettingsScreenShell>
   );
 }
+
+const styles = StyleSheet.create({
+  statePad: {
+    padding: 16,
+  },
+});

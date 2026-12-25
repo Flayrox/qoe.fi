@@ -21,25 +21,25 @@ import {
   SettingsToggleRow,
 } from '@/features/settings/settings-ui';
 import { apiClient } from '@/lib/api';
-import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
-
-const themeOptions: { value: ThemePreference; label: string }[] = [
-  { value: 'system', label: t('settings.theme_system', 'Système') },
-  { value: 'light', label: t('settings.theme_light', 'Clair') },
-  { value: 'dark', label: t('settings.theme_dark', 'Sombre') },
-];
-
-const fontScaleOptions = [
-  { value: '90', label: t('settings.font_small', 'Petite') },
-  { value: '100', label: t('settings.font_standard', 'Standard') },
-  { value: '110', label: t('settings.font_large', 'Grande') },
-  { value: '125', label: t('settings.font_xlarge', 'Très grande') },
-];
+import { t } from '@/lib/i18n';
 
 export default function AppearanceSettingsRoute() {
   const queryClient = useQueryClient();
   const { preference, setPreference } = useThemePreference();
+
+  const themeOptions: { value: ThemePreference; label: string }[] = [
+    { value: 'system', label: t('settings.theme_system', 'Système') },
+    { value: 'light', label: t('settings.theme_light', 'Clair') },
+    { value: 'dark', label: t('settings.theme_dark', 'Sombre') },
+  ];
+
+  const fontScaleOptions = [
+    { value: '90', label: t('settings.font_small', 'Petite') },
+    { value: '100', label: t('settings.font_standard', 'Standard') },
+    { value: '110', label: t('settings.font_large', 'Grande') },
+    { value: '125', label: t('settings.font_xlarge', 'Très grande') },
+  ];
 
   const { data: settings } = useQuery({
     queryKey: ['settings', 'user-settings'],
@@ -57,6 +57,7 @@ export default function AppearanceSettingsRoute() {
       if (!res.ok) throw new Error(res.error);
       await queryClient.invalidateQueries({ queryKey: ['settings', 'user-settings'] });
     } catch (err) {
+      playHaptic('Error');
       Toast.show(
         err instanceof Error
           ? err.message
@@ -67,7 +68,7 @@ export default function AppearanceSettingsRoute() {
   };
 
   const changeTheme = (value: ThemePreference) => {
-    playHaptic('Light');
+    playHaptic('Selection');
     setPreference(value);
   };
 
@@ -96,11 +97,11 @@ export default function AppearanceSettingsRoute() {
         </View>
         {settings ? (
           <NativeCard variant="filled" padding="md" style={styles.preview}>
-            <NativeText variant="micro" tone="secondary">
+            <NativeText variant="overline" tone="secondary">
               {t('settings.reading_preview', 'Aperçu de la lecture').toUpperCase()}
             </NativeText>
-            <View style={{ gap: 6 }}>
-              <NativeText variant="bodyStrong">
+            <View style={styles.previewBody}>
+              <NativeText variant="editorialSubtitle">
                 {t('settings.preview_title', 'Le temps long de la lecture attentive.')}
               </NativeText>
               <NativeText variant="caption" tone="secondary">
@@ -184,13 +185,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 8,
   },
-  previewLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  previewTitle: {
-    fontWeight: '700',
+  previewBody: {
+    gap: 6,
   },
 });

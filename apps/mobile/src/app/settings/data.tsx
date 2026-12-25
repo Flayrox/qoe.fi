@@ -7,13 +7,17 @@
 // =====================================================================
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { File } from 'expo-file-system';
+import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
+import { Download, Shield } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { NativeButton, NativeTextField, NativeText } from '@/components/ui';
+import { formatDate } from '@qoe/formatters';
+import { getI18n } from '@qoe/i18n/core';
+
+import { NativeButton, NativeText, NativeTextField } from '@/components/ui';
 import { Toast } from '@/components/ui/toast';
 import { Spacing } from '@/constants/theme';
 import {
@@ -25,12 +29,12 @@ import {
   SettingsSection,
 } from '@/features/settings/settings-ui';
 import { apiClient } from '@/lib/api';
-import { formatDate } from '@qoe/formatters';
-import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
+import { t } from '@/lib/i18n';
 
 export default function DataSettingsRoute() {
   const queryClient = useQueryClient();
+  const locale = getI18n().locale || 'fr';
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState('');
 
@@ -65,7 +69,7 @@ export default function DataSettingsRoute() {
       }
       playHaptic('Success');
     } catch (err) {
-      playHaptic('Heavy');
+      playHaptic('Error');
       Toast.show(
         err instanceof Error ? err.message : t('settings.data_export_error', 'Export impossible'),
         'error'
@@ -77,6 +81,7 @@ export default function DataSettingsRoute() {
 
   const requestDeletion = async () => {
     if (confirmation !== 'DELETE') {
+      playHaptic('Warning');
       Toast.show(
         t('settings.delete_confirm_hint', 'Écrivez DELETE pour confirmer la demande.'),
         'error'
@@ -87,6 +92,7 @@ export default function DataSettingsRoute() {
     const res = await apiClient.requestAccountDeletion();
     setBusy(false);
     if (!res.ok) {
+      playHaptic('Error');
       Toast.show(res.error, 'error');
       return;
     }
@@ -101,9 +107,11 @@ export default function DataSettingsRoute() {
     const res = await apiClient.cancelAccountDeletion();
     setBusy(false);
     if (!res.ok) {
+      playHaptic('Error');
       Toast.show(res.error, 'error');
       return;
     }
+    playHaptic('Success');
     await queryClient.invalidateQueries({ queryKey: ['settings', 'deletion-request'] });
     Toast.show(t('settings.delete_canceled', 'Demande de suppression annulée.'), 'success');
   };
@@ -114,11 +122,12 @@ export default function DataSettingsRoute() {
     <SettingsScreenShell
       title={t('settings.data', 'Données & suppression')}
       subtitle={t('settings.data_subtitle', 'Exportez ou supprimez votre compte')}
+      keyboardAware
     >
       <SettingsSection>
         <View>
           <SettingsLinkRow
-            icon={{ ios: 'arrow.down.doc', android: 'download', web: 'download' }}
+            icon={Download}
             label={t('settings.data_export', 'Exporter mes données')}
             description={t(
               'settings.data_export_desc',
@@ -128,7 +137,7 @@ export default function DataSettingsRoute() {
           />
           <SettingsRowSeparator />
           <SettingsLinkRow
-            icon={{ ios: 'hand.raised', android: 'shield', web: 'shield' }}
+            icon={Shield}
             label={t('settings.muted_shortcut', 'Mots masqués')}
             description={t(
               'settings.muted_shortcut_desc',
@@ -147,7 +156,9 @@ export default function DataSettingsRoute() {
             </NativeText>
             <NativeText variant="footnote" tone="secondary">
               {t('settings.delete_pending_desc', 'Demandée le {date}.', {
-                date: deletionRequest?.requestedAt ? formatDate(deletionRequest.requestedAt) : '—',
+                date: deletionRequest?.requestedAt
+                  ? formatDate(deletionRequest.requestedAt, undefined, locale)
+                  : '—',
               })}
             </NativeText>
             <NativeButton

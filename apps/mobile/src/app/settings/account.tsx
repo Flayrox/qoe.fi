@@ -7,11 +7,21 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { ShieldCheck, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { NativeButton, NativeInlineMessage, NativeTextField } from '@/components/ui';
-import { ThemedText } from '@/components/themed-text';
+import { getAccountRole } from '@qoe/config/roles';
+import { formatDate } from '@qoe/formatters';
+import { getI18n } from '@qoe/i18n/core';
+
+import {
+  NativeButton,
+  NativeInlineMessage,
+  NativeText,
+  NativeTextField,
+  useNativeTheme,
+} from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import {
@@ -22,12 +32,9 @@ import {
   SettingsScreenShell,
   SettingsSection,
 } from '@/features/settings/settings-ui';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
-import { formatDate } from '@qoe/formatters';
-import { getAccountRole } from '@qoe/config/roles';
-import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
+import { t } from '@/lib/i18n';
 
 const roleLabel = (role: string): string => {
   const def = getAccountRole(role);
@@ -35,7 +42,8 @@ const roleLabel = (role: string): string => {
 };
 
 export default function AccountSettingsRoute() {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
+  const locale = getI18n().locale || 'fr';
   const { session, signOut } = useAuth();
   const { data: me } = useQuery({
     queryKey: ['me', 'reader-profile'],
@@ -62,6 +70,7 @@ export default function AccountSettingsRoute() {
 
   const changePassword = async () => {
     if (next.length < 12) {
+      playHaptic('Error');
       setMessage({
         type: 'err',
         text: t(
@@ -72,6 +81,7 @@ export default function AccountSettingsRoute() {
       return;
     }
     if (next !== confirm) {
+      playHaptic('Error');
       setMessage({
         type: 'err',
         text: t('settings.password_mismatch', 'Les mots de passe ne correspondent pas.'),
@@ -83,7 +93,7 @@ export default function AccountSettingsRoute() {
     const res = await apiClient.changePassword(current, next);
     setBusy(false);
     if (!res.ok) {
-      playHaptic('Heavy');
+      playHaptic('Error');
       setMessage({ type: 'err', text: res.error });
       return;
     }
@@ -95,82 +105,76 @@ export default function AccountSettingsRoute() {
   };
 
   return (
-    <SettingsScreenShell title={t('settings.account', 'Compte')}>
+    <SettingsScreenShell title={t('settings.account', 'Compte')} keyboardAware>
       <SettingsSection title={t('settings.account_info', 'Informations')}>
         <View style={styles.infoGrid}>
-          <View style={[styles.infoField, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="small" style={[styles.infoLabel, { color: theme.textSecondary }]}>
+          <View style={[styles.infoField, { backgroundColor: palette.surfaceElevated }]}>
+            <NativeText variant="micro" tone="secondary" style={styles.infoLabel}>
               {t('settings.email', 'Adresse email')}
-            </ThemedText>
-            <ThemedText style={styles.infoValue} numberOfLines={1}>
+            </NativeText>
+            <NativeText variant="footnoteStrong" numberOfLines={1}>
               {email}
-            </ThemedText>
+            </NativeText>
           </View>
-          <View style={[styles.infoField, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="small" style={[styles.infoLabel, { color: theme.textSecondary }]}>
+          <View style={[styles.infoField, { backgroundColor: palette.surfaceElevated }]}>
+            <NativeText variant="micro" tone="secondary" style={styles.infoLabel}>
               {t('settings.account_type', 'Type de compte')}
-            </ThemedText>
-            <ThemedText style={styles.infoValue} numberOfLines={1}>
+            </NativeText>
+            <NativeText variant="footnoteStrong" numberOfLines={1}>
               {me?.role ? roleLabel(me.role) : '—'}
-            </ThemedText>
+            </NativeText>
           </View>
-          <View style={[styles.infoField, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="small" style={[styles.infoLabel, { color: theme.textSecondary }]}>
+          <View style={[styles.infoField, { backgroundColor: palette.surfaceElevated }]}>
+            <NativeText variant="micro" tone="secondary" style={styles.infoLabel}>
               {t('settings.member_since', 'Membre depuis')}
-            </ThemedText>
-            <ThemedText style={styles.infoValue} numberOfLines={1}>
+            </NativeText>
+            <NativeText variant="footnoteStrong" numberOfLines={1}>
               {createdAt
-                ? formatDate(createdAt, { day: 'numeric', month: 'long', year: 'numeric' })
+                ? formatDate(createdAt, { day: 'numeric', month: 'long', year: 'numeric' }, locale)
                 : '—'}
-            </ThemedText>
+            </NativeText>
           </View>
-          <View style={[styles.infoField, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="small" style={[styles.infoLabel, { color: theme.textSecondary }]}>
+          <View style={[styles.infoField, { backgroundColor: palette.surfaceElevated }]}>
+            <NativeText variant="micro" tone="secondary" style={styles.infoLabel}>
               {t('settings.identifier', 'Identifiant')}
-            </ThemedText>
-            <ThemedText style={styles.infoValue} numberOfLines={1}>
+            </NativeText>
+            <NativeText variant="footnoteStrong" numberOfLines={1}>
               {me?.id ? `${me.id.slice(0, 12)}…` : '—'}
-            </ThemedText>
+            </NativeText>
           </View>
         </View>
       </SettingsSection>
 
       <SettingsSection title={t('settings.password', 'Mot de passe')}>
         <View style={styles.passwordBlock}>
-          <View style={styles.field}>
-            <NativeTextField
-              label={t('settings.current_password', 'Mot de passe actuel')}
-              value={current}
-              onChangeText={setCurrent}
-              placeholder="••••••••"
-              secureTextEntry
-              autoComplete="password"
-              textContentType="password"
-            />
-          </View>
-          <View style={styles.field}>
-            <NativeTextField
-              label={t('settings.new_password', 'Nouveau mot de passe')}
-              value={next}
-              onChangeText={setNext}
-              placeholder={t('settings.password_placeholder', '12 caractères minimum')}
-              secureTextEntry
-              autoComplete="new-password"
-              textContentType="newPassword"
-            />
-          </View>
-          <View style={styles.field}>
-            <NativeTextField
-              label={t('settings.confirm_password', 'Confirmer le mot de passe')}
-              value={confirm}
-              onChangeText={setConfirm}
-              placeholder="••••••••"
-              secureTextEntry
-              autoComplete="new-password"
-              textContentType="newPassword"
-              onSubmitEditing={() => void changePassword()}
-            />
-          </View>
+          <NativeTextField
+            label={t('settings.current_password', 'Mot de passe actuel')}
+            value={current}
+            onChangeText={setCurrent}
+            placeholder="••••••••"
+            secureTextEntry
+            autoComplete="password"
+            textContentType="password"
+          />
+          <NativeTextField
+            label={t('settings.new_password', 'Nouveau mot de passe')}
+            value={next}
+            onChangeText={setNext}
+            placeholder={t('settings.password_placeholder', '12 caractères minimum')}
+            secureTextEntry
+            autoComplete="new-password"
+            textContentType="newPassword"
+          />
+          <NativeTextField
+            label={t('settings.confirm_password', 'Confirmer le mot de passe')}
+            value={confirm}
+            onChangeText={setConfirm}
+            placeholder="••••••••"
+            secureTextEntry
+            autoComplete="new-password"
+            textContentType="newPassword"
+            onSubmitEditing={() => void changePassword()}
+          />
           {message ? (
             <NativeInlineMessage
               message={message.text}
@@ -195,11 +199,7 @@ export default function AccountSettingsRoute() {
       <SettingsSection title={t('settings.session', 'Session')}>
         <View>
           <SettingsLinkRow
-            icon={{
-              ios: 'person.crop.circle.badge.plus',
-              android: 'person_add',
-              web: 'person_add',
-            }}
+            icon={UserPlus}
             label={t('settings.manage_accounts', 'Gérer les comptes')}
             description={t(
               'settings.manage_accounts_desc',
@@ -209,7 +209,7 @@ export default function AccountSettingsRoute() {
           />
           <SettingsRowSeparator />
           <SettingsLinkRow
-            icon={{ ios: 'lock.shield', android: 'security', web: 'security' }}
+            icon={ShieldCheck}
             label={t('settings.security', 'Sécurité')}
             description={t('settings.security_desc', '2FA, sessions, fournisseurs connectés')}
             onPress={() => router.push('/settings/security')}
@@ -245,38 +245,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   infoLabel: {
-    fontSize: 11,
-    fontWeight: '600',
     letterSpacing: 0.3,
     textTransform: 'uppercase',
-  },
-  infoValue: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   passwordBlock: {
     padding: Spacing.three,
     gap: Spacing.three,
-  },
-  field: {
-    gap: 6,
-  },
-  input: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 12,
-    fontSize: 15,
-  },
-  submit: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    paddingVertical: 13,
-  },
-  submitText: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontWeight: '700',
   },
 });

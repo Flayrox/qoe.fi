@@ -1,15 +1,15 @@
 // =====================================================================
-// ⚙️ settings-ui — Kit UI des écrans Réglages
+// ⚙️ settings-ui — Kit UI des écrans Réglages (100 % Lucide, safe-area)
 // =====================================================================
 // Adaptateurs fins autour de `@qoe/ui/native` : coquille d'écran avec
-// en-tête liquide, sections, rangées lien/toggle/select (ActionSheet
-// mobile), rangées d'action et notes. Aucun style de rangée n'est
-// redéfini ici : tout vient de la couche partagée.
+// en-tête liquide calé sur `useSafeAreaInsets().top`, sections, rangées
+// lien/toggle/select (ActionSheet Lucide), rangées d'action et notes.
 // =====================================================================
 
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { CheckCircle2, Circle, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   NativeActionRow,
@@ -24,34 +24,60 @@ import {
 } from '@qoe/ui/native';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { ActionSheet, type ActionSheetGroup } from '@/components/ui/action-sheet';
-import { useTheme } from '@/hooks/use-theme';
+import { NativeKeyboardAwareScrollView } from '@/components/ui/keyboard';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
+
+export const SUB_HEADER_OFFSET = 56;
 
 // ─── Coquille d'écran ────────────────────────────────────────────────
 
 export function SettingsScreenShell({
   title,
   subtitle,
+  rightComponent,
+  keyboardAware = false,
   children,
 }: {
   title: string;
   subtitle?: string;
+  rightComponent?: ReactNode;
+  keyboardAware?: boolean;
   children: ReactNode;
 }) {
   const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
+  const contentStyle: StyleProp<ViewStyle> = [
+    styles.content,
+    {
+      paddingTop: insets.top + SUB_HEADER_OFFSET,
+      paddingBottom: Math.max(insets.bottom, 16) + 48,
+    },
+  ];
+
   return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <CustomSubHeader title={title} subtitle={subtitle} />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        contentContainerStyle={{ paddingTop: 115, paddingBottom: 64, gap: 16 }}
-        padded
-        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
-      >
-        {children}
-      </NativeScreen>
+    <View style={[styles.root, { backgroundColor: palette.background }]}>
+      <CustomSubHeader title={title} subtitle={subtitle} rightComponent={rightComponent} />
+      {keyboardAware ? (
+        <NativeKeyboardAwareScrollView
+          style={styles.root}
+          contentContainerStyle={contentStyle}
+          keyboardShouldPersistTaps="handled"
+          bottomOffset={24}
+        >
+          {children}
+        </NativeKeyboardAwareScrollView>
+      ) : (
+        <NativeScreen
+          scroll
+          edges={['bottom']}
+          contentContainerStyle={contentStyle}
+          padded
+          scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
+        >
+          {children}
+        </NativeScreen>
+      )}
     </View>
   );
 }
@@ -82,7 +108,7 @@ export function SettingsRowSeparator() {
 // ─── Rangée lien (chevron) ───────────────────────────────────────────
 
 export function SettingsLinkRow({
-  icon,
+  icon: Icon,
   label,
   description,
   onPress,
@@ -91,7 +117,7 @@ export function SettingsLinkRow({
   loading,
   disabled,
 }: {
-  icon: SymbolViewProps['name'];
+  icon: LucideIcon;
   label: string;
   description?: string;
   onPress: () => void;
@@ -100,20 +126,22 @@ export function SettingsLinkRow({
   loading?: boolean;
   disabled?: boolean;
 }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   return (
     <NativeListRow
       icon={
-        <SymbolView
-          name={icon}
+        <Icon
           size={18}
-          tintColor={destructive ? theme.destructive : theme.primary}
-          weight="medium"
+          color={destructive ? palette.destructive : palette.primary}
+          strokeWidth={1.9}
         />
       }
       label={label}
       description={description}
-      onPress={onPress}
+      onPress={() => {
+        playHaptic('Selection');
+        onPress();
+      }}
       destructive={destructive}
       loading={loading}
       disabled={disabled}
@@ -143,7 +171,10 @@ export function SettingsToggleRow({
       label={label}
       description={description}
       value={value}
-      onValueChange={onChange}
+      onValueChange={(next) => {
+        playHaptic(next ? 'ToggleOn' : 'ToggleOff');
+        onChange(next);
+      }}
       disabled={disabled}
     />
   );
@@ -190,14 +221,13 @@ export function SettingsSelectRow({
     items: options.map((option) => ({
       key: option.value,
       label: option.label,
-      icon: {
-        ios: option.value === value ? 'checkmark.circle.fill' : 'circle',
-        android: option.value === value ? 'check_circle' : 'radio_button_unchecked',
-        web: option.value === value ? 'check_circle' : 'radio_button_unchecked',
-      },
+      icon: option.value === value ? CheckCircle2 : Circle,
       onPress: () => {
         setOpen(false);
-        if (option.value !== value) onChange(option.value);
+        if (option.value !== value) {
+          playHaptic('Selection');
+          onChange(option.value);
+        }
       },
     })),
   };
@@ -234,7 +264,10 @@ export function SettingsActionRow({
   return (
     <NativeActionRow
       label={label}
-      onPress={onPress}
+      onPress={() => {
+        playHaptic(destructive ? 'Warning' : 'Light');
+        onPress();
+      }}
       destructive={destructive}
       disabled={disabled}
       busy={busy}
@@ -248,3 +281,13 @@ export function SettingsActionRow({
 export function SettingsFootnote({ children }: { children: ReactNode }) {
   return <NativeFootnote>{children}</NativeFootnote>;
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 16,
+    gap: 16,
+  },
+});

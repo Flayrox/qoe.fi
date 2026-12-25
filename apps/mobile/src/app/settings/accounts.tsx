@@ -5,12 +5,12 @@
 // façon compte X : bascule instantanée entre identités.
 // =====================================================================
 
+import { ArrowLeftRight, Ellipsis, Plus, Trash2, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
 
 import {
-  Avatar,
+  NativeAvatar,
   NativeBadge,
   NativeListRow,
   NativeListSeparator,
@@ -27,6 +27,7 @@ import {
   SettingsScreenShell,
   SettingsSection,
 } from '@/features/settings/settings-ui';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
 export default function AccountsSettingsRoute() {
@@ -45,8 +46,11 @@ export default function AccountsSettingsRoute() {
     const ok = await switchAccount(accountId);
     setBusyId(null);
     if (!ok) {
+      playHaptic('Error');
       Toast.show(t('account.switch_error', 'Impossible de basculer sur ce compte'), 'error');
+      return;
     }
+    playHaptic('Success');
   };
 
   const handleRemove = async (accountId: string) => {
@@ -54,6 +58,7 @@ export default function AccountsSettingsRoute() {
     setBusyId(accountId);
     await removeAccount(accountId);
     setBusyId(null);
+    playHaptic('Light');
   };
 
   const openSignin = () => {
@@ -83,14 +88,17 @@ export default function AccountsSettingsRoute() {
                   label={account.name}
                   description={`@${account.username || account.email.split('@')[0]}`}
                   leading={
-                    <Avatar
+                    <NativeAvatar
                       user={{
+                        id: account.id,
                         name: account.name,
                         username: account.username,
                         logoUrl: account.avatarUrl,
+                        isCertified: account.isCertified,
                       }}
                       size="md"
-                      showCertified={account.isCertified}
+                      ring={isCurrent ? 'selected' : 'none'}
+                      showCertified={Boolean(account.isCertified)}
                     />
                   }
                   onPress={() => void handleSwitch(account.id)}
@@ -102,17 +110,16 @@ export default function AccountsSettingsRoute() {
                       <NativeBadge label={t('settings.current', 'Actif')} tone="brand" />
                     ) : (
                       <Pressable
-                        onPress={() => setMenuAccountId(account.id)}
+                        onPress={() => {
+                          playHaptic('Light');
+                          setMenuAccountId(account.id);
+                        }}
                         hitSlop={8}
                         accessibilityRole="button"
                         accessibilityLabel={t('settings.account_menu', 'Actions du compte')}
                         style={({ pressed }) => [styles.menuBtn, { opacity: pressed ? 0.5 : 1 }]}
                       >
-                        <SymbolView
-                          name={{ ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' }}
-                          size={20}
-                          tintColor={palette.textSecondary}
-                        />
+                        <Ellipsis size={20} color={palette.textSecondary} strokeWidth={2} />
                       </Pressable>
                     )
                   }
@@ -126,13 +133,13 @@ export default function AccountsSettingsRoute() {
       <SettingsSection title={t('settings.accounts_add', 'Ajouter')}>
         <View>
           <SettingsLinkRow
-            icon={{ ios: 'plus', android: 'add', web: 'add' }}
+            icon={Plus}
             label={t('account.add_existing_btn', 'Ajouter un compte existant')}
             onPress={openSignin}
           />
           <SettingsRowSeparator />
           <SettingsLinkRow
-            icon={{ ios: 'person.badge.plus', android: 'person_add', web: 'person_add' }}
+            icon={UserPlus}
             label={t('account.create_new_btn', 'Créer un nouveau compte')}
             onPress={openSignup}
           />
@@ -149,7 +156,6 @@ export default function AccountsSettingsRoute() {
         </SettingsSection>
       ) : null}
 
-      {/* Menu d'actions d'un compte secondaire */}
       <ActionSheet
         visible={menuAccount !== undefined}
         title={
@@ -165,11 +171,7 @@ export default function AccountsSettingsRoute() {
                   {
                     key: 'switch',
                     label: t('settings.switch_here', 'Basculer sur ce compte'),
-                    icon: {
-                      ios: 'arrow.left.arrow.right',
-                      android: 'swap_horiz',
-                      web: 'swap_horiz',
-                    },
+                    icon: ArrowLeftRight,
                     onPress: () => {
                       const id = menuAccount.id;
                       setMenuAccountId(null);
@@ -180,7 +182,7 @@ export default function AccountsSettingsRoute() {
                     key: 'remove',
                     label: t('settings.remove_account', 'Retirer ce compte de l’appareil'),
                     destructive: true,
-                    icon: { ios: 'trash', android: 'delete', web: 'delete' },
+                    icon: Trash2,
                     onPress: () => void handleRemove(menuAccount.id),
                   },
                 ]

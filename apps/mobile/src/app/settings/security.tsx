@@ -12,29 +12,32 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
+import { formatDate } from '@qoe/formatters';
+import { getI18n } from '@qoe/i18n/core';
+import { nativeTokens } from '@qoe/theme/native';
+
 import {
   NativeButton,
   NativeInlineMessage,
   NativeLoadingState,
+  NativeText,
   NativeTextField,
+  useNativeTheme,
 } from '@/components/ui';
-import { ThemedText } from '@/components/themed-text';
 import { Toast } from '@/components/ui/toast';
 import { Spacing } from '@/constants/theme';
+import { useAuth } from '@/features/auth/auth-provider';
 import {
+  SettingsActionRow,
   SettingsFootnote,
   SettingsRowSeparator,
   SettingsScreenShell,
   SettingsSection,
   SettingsToggleRow,
-  SettingsActionRow,
 } from '@/features/settings/settings-ui';
-import { useAuth } from '@/features/auth/auth-provider';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
-import { formatDate } from '@qoe/formatters';
-import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -64,14 +67,14 @@ function svgFromDataUri(uri: string): string | null {
 
 /** Rendu du QR TOTP fourni par GoTrue (SVG data-uri, PNG, ou secret seul). */
 function QrCodeView({ qr }: { qr: string }) {
-  const theme = useTheme();
+  // Fond blanc sémantique indispensable pour la lisibilité du QR en mode OLED.
+  const qrCanvas = nativeTokens.light.background;
 
   if (qr.startsWith('data:image/svg')) {
     const xml = svgFromDataUri(qr);
     if (xml) {
-      // Fond blanc : indispensable pour la lisibilité du QR en thème sombre.
       return (
-        <View style={[styles.qrBox, { backgroundColor: '#ffffff' }]}>
+        <View style={[styles.qrBox, { backgroundColor: qrCanvas }]}>
           <SvgXml xml={xml} width={208} height={208} />
         </View>
       );
@@ -80,20 +83,19 @@ function QrCodeView({ qr }: { qr: string }) {
 
   if (qr.startsWith('data:image/png')) {
     return (
-      <View style={[styles.qrBox, { backgroundColor: '#ffffff' }]}>
+      <View style={[styles.qrBox, { backgroundColor: qrCanvas }]}>
         <Image source={{ uri: qr }} style={styles.qrImage} contentFit="contain" />
       </View>
     );
   }
 
-  // QR indisponible → on conserve le secret (saisie manuelle dans l'app TOTP).
   return (
-    <ThemedText type="small" style={[styles.fallbackQr, { color: theme.textSecondary }]}>
+    <NativeText variant="footnote" tone="secondary" style={styles.fallbackQr}>
       {t(
         'settings.mfa_native_hint',
         'QR code non affichable sur mobile : utilisez le secret ci-dessous.'
       )}
-    </ThemedText>
+    </NativeText>
   );
 }
 
@@ -110,7 +112,8 @@ interface Identity {
 }
 
 export default function SecuritySettingsRoute() {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
+  const locale = getI18n().locale || 'fr';
   const queryClient = useQueryClient();
   const { signOutAll } = useAuth();
 
@@ -163,10 +166,12 @@ export default function SecuritySettingsRoute() {
     });
     setBusy(false);
     if (error) {
+      playHaptic('Error');
       setMessage({ type: 'err', text: error.message });
       return;
     }
     if (data?.id && data.totp?.qr_code && data.totp.secret) {
+      playHaptic('Light');
       setEnrollment({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
     }
   };
@@ -180,6 +185,7 @@ export default function SecuritySettingsRoute() {
     });
     if (challengeError || !challenge?.id) {
       setBusy(false);
+      playHaptic('Error');
       setMessage({
         type: 'err',
         text:
@@ -195,6 +201,7 @@ export default function SecuritySettingsRoute() {
     });
     setBusy(false);
     if (verifyError) {
+      playHaptic('Error');
       setMessage({ type: 'err', text: verifyError.message });
       return;
     }
@@ -214,6 +221,7 @@ export default function SecuritySettingsRoute() {
     const { error } = await supabase.auth.mfa.unenroll({ factorId });
     setBusy(false);
     if (error) {
+      playHaptic('Error');
       setMessage({ type: 'err', text: error.message });
       return;
     }
@@ -230,12 +238,12 @@ export default function SecuritySettingsRoute() {
         : await apiClient.revokeAllSessions();
     setBusy(false);
     if (!res.ok) {
+      playHaptic('Error');
       setMessage({ type: 'err', text: res.error });
       return;
     }
     playHaptic('Success');
     if (kind === 'all') {
-      // révoquer TOUTES les sessions inclut la courante côté Go : on repart propre.
       await signOutAll();
       return;
     }
@@ -253,6 +261,7 @@ export default function SecuritySettingsRoute() {
     <SettingsScreenShell
       title={t('settings.security', 'Sécurité')}
       subtitle={t('settings.security_subtitle', 'Protégez votre compte et contrôlez vos accès')}
+      keyboardAware
     >
       {message ? (
         <View style={styles.message}>
@@ -287,23 +296,22 @@ export default function SecuritySettingsRoute() {
               />
             ) : (
               <View style={styles.enrollWrap}>
-                <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                <NativeText variant="footnote" tone="secondary">
                   {t(
                     'settings.mfa_scan',
                     'Scannez ce QR code avec votre application d’authentification.'
                   )}
-                </ThemedText>
-                {/* QR TOTP (SVG fourni par GoTrue) : rendu natif via react-native-svg. */}
+                </NativeText>
                 <QrCodeView qr={enrollment.qr} />
                 <View
                   style={[
                     styles.secretBox,
-                    { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+                    { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
                   ]}
                 >
-                  <ThemedText type="small" style={styles.secretText}>
+                  <NativeText variant="footnote" style={styles.secretText}>
                     {enrollment.secret}
-                  </ThemedText>
+                  </NativeText>
                 </View>
                 <View style={styles.codeRow}>
                   <NativeTextField
@@ -346,19 +354,17 @@ export default function SecuritySettingsRoute() {
                   key={`${identity.provider}-${identity.id}`}
                   style={[
                     styles.chip,
-                    { borderColor: theme.border, backgroundColor: theme.backgroundElement },
+                    { borderColor: palette.border, backgroundColor: palette.surfaceElevated },
                   ]}
                 >
-                  <ThemedText type="small" style={styles.chipText}>
-                    {identity.provider}
-                  </ThemedText>
+                  <NativeText variant="footnoteStrong">{identity.provider}</NativeText>
                 </View>
               ))}
             </View>
           ) : (
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+            <NativeText variant="footnote" tone="secondary">
               {t('settings.providers_empty', 'Aucun fournisseur lié (mot de passe uniquement).')}
-            </ThemedText>
+            </NativeText>
           )}
           <SettingsFootnote>
             {t(
@@ -378,21 +384,21 @@ export default function SecuritySettingsRoute() {
                   {index > 0 ? <SettingsRowSeparator /> : null}
                   <View style={styles.sessionRow}>
                     <View style={styles.sessionBody}>
-                      <ThemedText type="smallBold" numberOfLines={1}>
+                      <NativeText variant="footnoteStrong" numberOfLines={1}>
                         {session.clientId || t('settings.session_unknown', 'Appareil inconnu')}
-                      </ThemedText>
-                      <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                      </NativeText>
+                      <NativeText variant="footnote" tone="secondary">
                         {session.current
                           ? t('settings.session_current', 'Cette session')
                           : t('settings.session_created', 'Créée le {date}', {
-                              date: formatDate(session.createdAt),
+                              date: formatDate(session.createdAt, undefined, locale),
                             })}
-                      </ThemedText>
+                      </NativeText>
                     </View>
                     {session.current ? (
-                      <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                      <NativeText variant="footnoteStrong" tone="brand">
                         {t('settings.current', 'Actif')}
-                      </ThemedText>
+                      </NativeText>
                     ) : (
                       <NativeButton
                         label={t('settings.session_revoke', 'Révoquer')}
@@ -402,9 +408,11 @@ export default function SecuritySettingsRoute() {
                             const res = await apiClient.revokeSession(session.id);
                             setBusy(false);
                             if (!res.ok) {
+                              playHaptic('Error');
                               Toast.show(res.error, 'error');
                               return;
                             }
+                            playHaptic('Light');
                             await queryClient.invalidateQueries({
                               queryKey: ['settings', 'sessions'],
                             });
@@ -412,7 +420,7 @@ export default function SecuritySettingsRoute() {
                         }}
                         variant="ghost"
                         size="sm"
-                        textStyle={{ color: theme.destructive }}
+                        textStyle={{ color: palette.destructive }}
                       />
                     )}
                   </View>
@@ -454,7 +462,7 @@ export default function SecuritySettingsRoute() {
 const styles = StyleSheet.create({
   message: {
     paddingHorizontal: Spacing.three,
-    paddingVertical: 12,
+    paddingVertical: 4,
   },
   flex: { flex: 1 },
   enrollWrap: {
@@ -465,7 +473,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     padding: Spacing.three,
     borderRadius: 16,
-    backgroundColor: '#ffffff',
   },
   qrImage: {
     width: 208,
@@ -481,9 +488,7 @@ const styles = StyleSheet.create({
   },
   secretText: {
     fontFamily: 'monospace',
-    fontSize: 13,
     lineHeight: 18,
-    flexWrap: 'wrap',
   },
   codeRow: {
     flexDirection: 'row',
@@ -507,9 +512,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
-  },
-  chipText: {
-    fontWeight: '600',
   },
   sessionRow: {
     flexDirection: 'row',

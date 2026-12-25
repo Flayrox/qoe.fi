@@ -1,22 +1,24 @@
 import { router } from 'expo-router';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LogoSymbol } from '@qoe/brand/native';
 import {
   NativeButton,
   NativeCard,
   NativeInlineMessage,
-  NativeScreen,
   NativeText,
   NativeTextField,
   useNativeTheme,
 } from '@/components/ui';
+import { NativeKeyboardAwareScrollView } from '@/components/ui/keyboard';
+import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
-import { Spacing } from '@/constants/theme';
 
 type Mode = 'signin' | 'signup';
 
@@ -52,11 +54,10 @@ function unexpectedError(): string {
 export function LoginScreen() {
   const { signIn, signUp, signInWithMagicLink, signInWithOAuth } = useAuth();
   const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
 
   const [mode, setMode] = useState<Mode>('signin');
   const [fullName, setFullName] = useState('');
-  // Aucun identifiant de démonstration pré-rempli : un build de preview
-  // (__DEV__ vrai) ne doit pas exposer un compte ou un mot de passe réel.
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -73,6 +74,7 @@ export function LoginScreen() {
 
   function switchMode(next: Mode) {
     if (anyBusy) return;
+    playHaptic('Selection');
     setMode(next);
     setFieldErrors({});
     setError(null);
@@ -125,14 +127,14 @@ export function LoginScreen() {
       const message = t('login.error_email_required', 'Entrez votre adresse email d’abord');
       setFieldErrors({ email: message });
       setError(null);
-      playHaptic('Heavy');
+      playHaptic('Error');
       return;
     }
     if (!isValidEmail(trimmedEmail)) {
       const message = t('login.error_email_invalid', 'Adresse email invalide.');
       setFieldErrors({ email: message });
       setError(null);
-      playHaptic('Heavy');
+      playHaptic('Error');
       return;
     }
     setResetting(true);
@@ -150,7 +152,7 @@ export function LoginScreen() {
               )
             : t('login.reset_error', 'Envoi impossible pour le moment. Réessayez.')
         );
-        playHaptic('Heavy');
+        playHaptic('Error');
       } else {
         playHaptic('Success');
         setNotice(
@@ -166,7 +168,7 @@ export function LoginScreen() {
           ? t('login.error_network', 'Connexion impossible : vérifiez votre réseau puis réessayez.')
           : unexpectedError()
       );
-      playHaptic('Heavy');
+      playHaptic('Error');
     } finally {
       setResetting(false);
     }
@@ -182,7 +184,7 @@ export function LoginScreen() {
           : t('login.error_email_required', 'Entrez votre adresse email.'),
       });
       setError(null);
-      playHaptic('Heavy');
+      playHaptic('Error');
       return;
     }
     setMagicBusy(true);
@@ -193,7 +195,7 @@ export function LoginScreen() {
       const result = await signInWithMagicLink(trimmedEmail);
       if (result.error) {
         setError(result.error);
-        playHaptic('Heavy');
+        playHaptic('Error');
       } else {
         playHaptic('Success');
         setNotice(
@@ -209,7 +211,7 @@ export function LoginScreen() {
           ? t('login.error_network', 'Connexion impossible : vérifiez votre réseau puis réessayez.')
           : unexpectedError()
       );
-      playHaptic('Heavy');
+      playHaptic('Error');
     } finally {
       setMagicBusy(false);
     }
@@ -225,7 +227,7 @@ export function LoginScreen() {
       const result = await signInWithOAuth(provider);
       if (result.error) {
         setError(result.error);
-        playHaptic('Heavy');
+        playHaptic('Error');
       } else {
         playHaptic('Success');
       }
@@ -235,7 +237,7 @@ export function LoginScreen() {
           ? t('login.error_network', 'Connexion impossible : vérifiez votre réseau puis réessayez.')
           : unexpectedError()
       );
-      playHaptic('Heavy');
+      playHaptic('Error');
     } finally {
       setOauthBusy(null);
     }
@@ -248,7 +250,7 @@ export function LoginScreen() {
     if (Object.keys(nextErrors).length > 0) {
       setError(t('login.error_fix_fields', 'Vérifiez les champs signalés puis réessayez.'));
       setNotice(null);
-      playHaptic('Heavy');
+      playHaptic('Error');
       return;
     }
     setSubmitting(true);
@@ -263,7 +265,7 @@ export function LoginScreen() {
 
       if (result.error) {
         setError(result.error);
-        playHaptic('Heavy');
+        playHaptic('Error');
       } else if (result.needsConfirmation) {
         playHaptic('Success');
         setNotice(
@@ -281,16 +283,21 @@ export function LoginScreen() {
           ? t('login.error_network', 'Connexion impossible : vérifiez votre réseau puis réessayez.')
           : unexpectedError()
       );
-      playHaptic('Heavy');
+      playHaptic('Error');
     } finally {
       setSubmitting(false);
     }
   }
 
+  const PasswordIcon = showPassword ? EyeOff : Eye;
   const passwordToggle = (
     <Pressable
-      onPress={() => setShowPassword((current) => !current)}
+      onPress={() => {
+        playHaptic('Selection');
+        setShowPassword((current) => !current);
+      }}
       hitSlop={10}
+      style={styles.passwordToggle}
       accessibilityRole="button"
       accessibilityLabel={
         showPassword
@@ -298,6 +305,7 @@ export function LoginScreen() {
           : t('login.show_password', 'Afficher le mot de passe')
       }
     >
+      <PasswordIcon size={16} color={palette.primary} strokeWidth={2} />
       <NativeText variant="caption" tone="brand">
         {showPassword
           ? t('login.hide_password_short', 'Masquer')
@@ -308,16 +316,19 @@ export function LoginScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
-      <NativeScreen
-        scroll
-        edges={['top', 'bottom']}
-        contentContainerStyle={styles.screen}
-        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
+      <NativeKeyboardAwareScrollView
+        style={styles.container}
+        contentContainerStyle={[
+          styles.screen,
+          {
+            paddingTop: Math.max(insets.top, 24) + Spacing.three,
+            paddingBottom: Math.max(insets.bottom, 24) + Spacing.three,
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.centered}
-        >
+        <View style={styles.centered}>
           <View style={styles.header}>
             <View
               style={[
@@ -522,8 +533,8 @@ export function LoginScreen() {
               fullWidth
             />
           </NativeCard>
-        </KeyboardAvoidingView>
-      </NativeScreen>
+        </View>
+      </NativeKeyboardAwareScrollView>
     </View>
   );
 }
@@ -546,7 +557,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.four,
   },
   centered: {
     width: '100%',
@@ -561,6 +571,11 @@ const styles = StyleSheet.create({
   form: {
     gap: Spacing.md,
     width: '100%',
+  },
+  passwordToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   submit: {
     marginTop: Spacing.xs,

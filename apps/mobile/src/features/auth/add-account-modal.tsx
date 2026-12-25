@@ -1,19 +1,20 @@
 import { router } from 'expo-router';
+import { Eye, EyeOff, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+  NativeButton,
   NativeCard,
   NativeIconButton,
   NativeInlineMessage,
   NativePageHeader,
-  NativeButton,
-  NativeScreen,
   NativeText,
   NativeTextField,
   useNativeTheme,
 } from '@/components/ui';
+import { NativeKeyboardAwareScrollView } from '@/components/ui/keyboard';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { playHaptic } from '@/lib/haptics';
@@ -57,6 +58,7 @@ export function AddAccountModal({
 }: AddAccountModalProps) {
   const { signInSecondary, signUp } = useAuth();
   const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
 
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
   const [fullName, setFullName] = useState('');
@@ -132,7 +134,7 @@ export function AddAccountModal({
     if (Object.keys(nextErrors).length > 0) {
       setError(t('login.error_fix_fields', 'Vérifiez les champs signalés puis réessayez.'));
       setNotice(null);
-      playHaptic('Heavy');
+      playHaptic('Error');
       return;
     }
     setSubmitting(true);
@@ -147,7 +149,7 @@ export function AddAccountModal({
         : await signInSecondary(trimmedEmail, password);
 
       if (result.error) {
-        playHaptic('Heavy');
+        playHaptic('Error');
         setError(result.error);
       } else if (result.needsConfirmation) {
         playHaptic('Success');
@@ -162,7 +164,7 @@ export function AddAccountModal({
         shouldClose = true;
       }
     } catch (err) {
-      playHaptic('Heavy');
+      playHaptic('Error');
       setError(
         isNetworkError(err instanceof Error ? err.message : undefined)
           ? t('login.error_network', 'Connexion impossible : vérifiez votre réseau puis réessayez.')
@@ -176,6 +178,7 @@ export function AddAccountModal({
 
   function switchMode() {
     if (submitting) return;
+    playHaptic('Selection');
     setMode(isSignup ? 'signin' : 'signup');
     setFieldErrors({});
     setError(null);
@@ -183,10 +186,15 @@ export function AddAccountModal({
     setShowPassword(false);
   }
 
+  const PasswordIcon = showPassword ? EyeOff : Eye;
   const passwordToggle = (
     <Pressable
-      onPress={() => setShowPassword((current) => !current)}
+      onPress={() => {
+        playHaptic('Selection');
+        setShowPassword((current) => !current);
+      }}
       hitSlop={10}
+      style={styles.passwordToggle}
       accessibilityRole="button"
       accessibilityLabel={
         showPassword
@@ -194,6 +202,7 @@ export function AddAccountModal({
           : t('login.show_password', 'Afficher le mot de passe')
       }
     >
+      <PasswordIcon size={16} color={palette.primary} strokeWidth={2} />
       <NativeText variant="caption" tone="brand">
         {showPassword
           ? t('login.hide_password_short', 'Masquer')
@@ -210,11 +219,17 @@ export function AddAccountModal({
       onRequestClose={handleClose}
     >
       <View style={[styles.container, { backgroundColor: palette.background }]}>
-        <NativeScreen
-          scroll
-          edges={['top', 'bottom']}
-          contentContainerStyle={styles.screen}
-          scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
+        <NativeKeyboardAwareScrollView
+          style={styles.container}
+          contentContainerStyle={[
+            styles.screen,
+            {
+              paddingTop: Math.max(insets.top, 12),
+              paddingBottom: Math.max(insets.bottom, 20),
+            },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          bottomOffset={24}
         >
           <NativePageHeader
             title={
@@ -228,22 +243,12 @@ export function AddAccountModal({
                 accessibilityLabel={t('common.close', 'Fermer')}
                 variant="filled"
                 size="sm"
-                icon={
-                  <SymbolView
-                    name={{ ios: 'xmark', android: 'close', web: 'close' }}
-                    size={18}
-                    tintColor={palette.text}
-                    weight="medium"
-                  />
-                }
+                icon={<X size={18} color={palette.text} strokeWidth={2} />}
               />
             }
           />
 
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.body}
-          >
+          <View style={styles.body}>
             <NativeCard variant="outlined" padding="md" style={styles.form}>
               {isSignup ? (
                 <NativeTextField
@@ -379,8 +384,8 @@ export function AddAccountModal({
                 fullWidth
               />
             </NativeCard>
-          </KeyboardAvoidingView>
-        </NativeScreen>
+          </View>
+        </NativeKeyboardAwareScrollView>
       </View>
     </Modal>
   );
@@ -399,6 +404,11 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: Spacing.md,
+  },
+  passwordToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   legalBlock: {
     gap: Spacing.xs,

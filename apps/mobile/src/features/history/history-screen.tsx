@@ -1,39 +1,44 @@
 // =====================================================================
 // 🕘 HistoryScreen — Historique de lecture (parité web /v1/me/reading-history)
 // =====================================================================
-// Sessions des 14 derniers jours, DÉJÀ dédupliquées par article côté Go
-// (DISTINCT ON articleId, la plus récente, triée DESC, max 100) : le mobile
-// n'a qu'à afficher. Tap sur une ligne → ouvre l'article correspondant.
+// Sessions des 14 derniers jours, déjà dédupliquées par article côté Go.
+// Rendu éditorial compact (`NativeEditorialCard variant="compact"`),
+// horodatage `@qoe/formatters` à la locale active, 100 % Lucide.
 // =====================================================================
 
-import { useQuery } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
+import { History } from 'lucide-react-native';
 import { useMemo } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { timeAgoCompact } from '@qoe/formatters';
+import { getI18n } from '@qoe/i18n/core';
+import type { ReadingHistoryItem } from '@qoe/sdk/mobile';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
   NativeBadge,
-  NativeCard,
+  NativeEditorialCard,
   NativeEmptyState,
   NativeErrorState,
   NativeLoadingState,
-  NativeScreen,
   NativeText,
   useNativeTheme,
 } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { SUB_HEADER_OFFSET } from '@/features/settings/settings-ui';
 import { apiClient } from '@/lib/api';
-import { formatDate } from '@qoe/formatters';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import type { ReadingHistoryItem } from '@qoe/sdk/mobile';
 
 const HISTORY_DAYS = 14;
 
 export function HistoryScreen() {
   const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
+  const locale = getI18n().locale || 'fr';
 
   const query = useQuery({
     queryKey: ['history'],
@@ -47,62 +52,64 @@ export function HistoryScreen() {
   const sessions = useMemo(() => query.data?.sessions ?? [], [query.data]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
       <CustomSubHeader
         title={t('history.title', 'Historique')}
         subtitle={t('history.period', '14 derniers jours')}
       />
 
-      <NativeScreen edges={['bottom']} contentContainerStyle={styles.safe}>
+      <View style={[styles.body, { paddingTop: insets.top + SUB_HEADER_OFFSET }]}>
         {query.isPending ? (
-          <NativeLoadingState label={t('common.loading', 'Chargement...')} />
+          <View style={styles.stateWrap}>
+            <NativeLoadingState label={t('common.loading', 'Chargement...')} />
+          </View>
         ) : query.isError ? (
-          <NativeErrorState
-            message={t('history.error', 'Impossible de charger l’historique')}
-            onRetry={() => void query.refetch()}
-            retryLabel={t('common.retry', 'Réessayer')}
-          />
+          <View style={styles.stateWrap}>
+            <NativeErrorState
+              message={t('history.error', 'Impossible de charger l’historique')}
+              onRetry={() => void query.refetch()}
+              retryLabel={t('common.retry', 'Réessayer')}
+            />
+          </View>
         ) : (
           <FlashList<ReadingHistoryItem>
             data={sessions}
             keyExtractor={(item) => item.id}
-            renderItem={({ item }) => <HistoryRow item={item} />}
+            renderItem={({ item }) => <HistoryRow item={item} locale={locale} />}
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
             ListHeaderComponent={
               sessions.length > 0 ? (
-                <NativeText variant="footnote" tone="secondary" style={styles.count}>
-                  {t('history.articles_count', '{count} articles', {
-                    count: sessions.length,
-                  })}
-                </NativeText>
+                <View style={[styles.countBar, { borderBottomColor: palette.border }]}>
+                  <NativeText variant="footnote" tone="secondary" tabularNums>
+                    {t('history.articles_count', '{count} articles', {
+                      count: sessions.length,
+                    })}
+                  </NativeText>
+                </View>
               ) : null
             }
             ListEmptyComponent={
-              <NativeEmptyState
-                icon={
-                  <SymbolView
-                    name={{ ios: 'clock', android: 'history', web: 'history' }}
-                    size={30}
-                    tintColor={palette.textSecondary}
-                  />
-                }
-                message={t('history.empty', 'Aucune lecture ces 14 derniers jours.')}
-              />
+              <View style={styles.emptyWrap}>
+                <NativeEmptyState
+                  icon={<History size={30} color={palette.textTertiary} strokeWidth={1.75} />}
+                  message={t('history.empty', 'Aucune lecture ces 14 derniers jours.')}
+                />
+              </View>
             }
-            contentContainerStyle={styles.content}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 32 }}
           />
         )}
-      </NativeScreen>
+      </View>
     </View>
   );
 }
 
-function HistoryRow({ item }: { item: ReadingHistoryItem }) {
+function HistoryRow({ item, locale }: { item: ReadingHistoryItem; locale: string }) {
   const { palette } = useNativeTheme();
   const article = item.article;
-  const open = () =>
+  const open = () => {
+    playHaptic('Selection');
     router.push({
       pathname: '/article/[slug]',
       params: {
@@ -110,71 +117,70 @@ function HistoryRow({ item }: { item: ReadingHistoryItem }) {
         publisherId: article.publisher?.id ?? '',
       },
     });
+  };
 
   return (
-    <NativeCard variant="outlined" padding="sm" onPress={open} accessibilityLabel={article.title}>
-      <View style={styles.rowInner}>
-        {article.imageUrl ? (
-          <Image source={{ uri: article.imageUrl }} style={styles.thumb} />
-        ) : (
-          <View style={[styles.thumb, { backgroundColor: palette.backgroundElement }]} />
-        )}
-        <View style={styles.rowBody}>
-          <NativeText variant="callout" numberOfLines={1}>
-            {article.title}
-          </NativeText>
-          <NativeText variant="caption" tone="secondary" numberOfLines={1}>
-            {article.publisher?.name ? `${article.publisher.name} · ` : ''}
-            {t('history.minutes', '{minutes} min', {
-              minutes: article.readingTime,
-            })}
-            {' · '}
-            {formatDate(
-              item.createdAt,
-              { day: '2-digit', month: '2-digit', year: 'numeric' },
-              'fr-FR'
-            )}
-          </NativeText>
-          <View style={styles.badgesRow}>
-            <NativeBadge label={item.source} tone="brand" />
-            <NativeBadge label={item.status} tone="neutral" />
-            <NativeText variant="caption" tone="secondary">
-              {t('history.engagement', '{depth}% • {seconds}s', {
-                depth: item.scrollDepth,
-                seconds: item.dwellSeconds,
-              })}
-            </NativeText>
-          </View>
-        </View>
+    <View style={[styles.rowWrap, { borderBottomColor: palette.border }]}>
+      <NativeEditorialCard
+        variant="compact"
+        title={article.title}
+        coverUrl={article.imageUrl}
+        publication={
+          article.publisher ? { name: article.publisher.name, slug: article.publisher.slug } : null
+        }
+        readingTimeLabel={t('history.minutes', '{minutes} min', {
+          minutes: article.readingTime,
+        })}
+        publishedAtLabel={timeAgoCompact(item.createdAt, { locale })}
+        recyclingKey={item.id}
+        onPress={open}
+        accessibilityLabel={article.title}
+        style={styles.cardNoBorder}
+      />
+      <View style={styles.badgesRow}>
+        <NativeBadge label={item.source} tone="brand" size="sm" />
+        <NativeBadge label={item.status} tone="neutral" size="sm" />
+        <NativeText variant="caption" tone="secondary" tabularNums>
+          {t('history.engagement', '{depth}% • {seconds}s', {
+            depth: item.scrollDepth,
+            seconds: item.dwellSeconds,
+          })}
+        </NativeText>
       </View>
-    </NativeCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  safe: { flex: 1, paddingTop: 105 },
-  content: {
-    padding: Spacing.three,
-    paddingBottom: Spacing.lg,
-    flexGrow: 1,
+  body: { flex: 1 },
+  stateWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 16,
   },
-  count: {
-    marginBottom: Spacing.two,
+  emptyWrap: {
+    paddingVertical: 48,
+    paddingHorizontal: 16,
   },
-  separator: { height: Spacing.two },
-  rowInner: { flexDirection: 'row', gap: Spacing.three },
-  thumb: {
-    width: 80,
-    height: 56,
-    borderRadius: 8,
+  countBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  rowBody: { flex: 1, minWidth: 0, gap: Spacing.one },
+  rowWrap: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  cardNoBorder: {
+    borderBottomWidth: 0,
+    paddingBottom: 6,
+  },
   badgesRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: Spacing.two,
-    marginTop: 2,
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
   },
 });

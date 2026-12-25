@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { StyleSheet } from 'react-native';
+import { CheckCircle2, Loader, WifiOff } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { NativeText, useNativeTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { getApiBaseUrl } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 /**
  * Carte de démonstration : prouve que l'app mobile atteint l'API Go
@@ -12,6 +13,7 @@ import { getApiBaseUrl } from '@/lib/api';
  * exige un JWT — la carte reflète la connectivité, pas l'auth.
  */
 export function ApiStatus() {
+  const { palette } = useNativeTheme();
   const { isPending, isError } = useQuery({
     queryKey: ['api', 'health'],
     queryFn: async () => {
@@ -23,28 +25,47 @@ export function ApiStatus() {
     },
   });
 
-  let label: string;
-  if (isPending) {
-    label = 'API qoefi · connexion…';
-  } else if (isError) {
-    label = 'API qoefi · indisponible';
-  } else {
-    label = 'API qoefi · connectée';
-  }
+  const label = isPending
+    ? t('api_status.connecting', 'API qoefi · connexion…')
+    : isError
+      ? t('api_status.unavailable', 'API qoefi · indisponible')
+      : t('api_status.connected', 'API qoefi · connectée');
+
+  const Icon = isPending ? Loader : isError ? WifiOff : CheckCircle2;
+  const iconColor = isPending
+    ? palette.textSecondary
+    : isError
+      ? palette.destructive
+      : palette.success;
 
   return (
-    <ThemedView type="backgroundElement" style={styles.container}>
-      <ThemedText type="small">{label}</ThemedText>
-    </ThemedView>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
+      ]}
+    >
+      <Icon size={14} color={iconColor} strokeWidth={2} />
+      <NativeText
+        variant="footnote"
+        tone={isError ? 'danger' : isPending ? 'secondary' : 'success'}
+      >
+        {label}
+      </NativeText>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     alignSelf: 'stretch',
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
     borderRadius: Spacing.two,
+    borderWidth: StyleSheet.hairlineWidth,
   },
 });

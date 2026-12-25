@@ -18,17 +18,15 @@ import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { NativeText } from '@/components/ui';
 import { SettingsActionRow, SettingsFootnote } from '@/features/settings/settings-ui';
-import { useTheme } from '@/hooks/use-theme';
-import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
+import { t } from '@/lib/i18n';
 
 /** Vérification/application en arrière-plan (monté dans AppProviders). */
 export function UpdateBackgroundCheck() {
   const { isUpdatePending } = Updates.useUpdates();
 
-  // Update déjà téléchargé (check ON_LOAD) → on l'applique tout de suite.
   useEffect(() => {
     if (isUpdatePending) {
       Updates.reloadAsync().catch(() => {
@@ -37,8 +35,6 @@ export function UpdateBackgroundCheck() {
     }
   }, [isUpdatePending]);
 
-  // Re-vérifie une fois après le démarrage : couvre le cas où un update a
-  // été publié pendant que l'app était ouverte (check ON_LOAD déjà passé).
   useEffect(() => {
     const timer = setTimeout(() => {
       Updates.checkForUpdateAsync()
@@ -61,7 +57,6 @@ type CheckState = 'idle' | 'checking' | 'downloading';
 
 /** Rangée « Vérifier les mises à jour » (écran Réglages). */
 export function UpdateCheckRow() {
-  const theme = useTheme();
   const [state, setState] = useState<CheckState>('idle');
   const [message, setMessage] = useState<{ kind: 'ok' | 'err' | 'info'; text: string } | null>(
     null
@@ -88,9 +83,9 @@ export function UpdateCheckRow() {
       setState('downloading');
       await Updates.fetchUpdateAsync();
       playHaptic('Success');
-      // Le reload applique l'update : l'app redémarre proprement.
       await Updates.reloadAsync();
     } catch {
+      playHaptic('Error');
       setState('idle');
       setMessage({
         kind: 'err',
@@ -121,22 +116,13 @@ export function UpdateCheckRow() {
         onPress={() => void runCheck()}
       />
       {message ? (
-        <ThemedText
-          type="small"
-          style={[
-            styles.message,
-            {
-              color:
-                message.kind === 'ok'
-                  ? theme.success
-                  : message.kind === 'err'
-                    ? theme.destructive
-                    : theme.textSecondary,
-            },
-          ]}
+        <NativeText
+          variant="footnote"
+          tone={message.kind === 'ok' ? 'success' : message.kind === 'err' ? 'danger' : 'secondary'}
+          style={styles.message}
         >
           {message.text}
-        </ThemedText>
+        </NativeText>
       ) : null}
       <SettingsFootnote>
         {[

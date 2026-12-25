@@ -6,8 +6,8 @@
 // au prochain rendu.
 // =====================================================================
 
+import { CheckCircle2 } from 'lucide-react-native';
 import { View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
 
 import { NativeListRow, NativeListSeparator, useNativeTheme } from '@/components/ui';
 import { useAppLanguage, type AppLanguage } from '@/context/language-provider';
@@ -15,14 +15,14 @@ import { SettingsScreenShell, SettingsSection } from '@/features/settings/settin
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
-const languages: { value: AppLanguage; label: string; native: string }[] = [
-  { value: 'fr', label: t('settings.lang_fr', 'Français'), native: 'Français' },
-  { value: 'en', label: t('settings.lang_en', 'Anglais'), native: 'English' },
-];
-
 export default function LanguageSettingsRoute() {
   const { palette } = useNativeTheme();
   const { language, setLanguage } = useAppLanguage();
+
+  const languages: { value: AppLanguage; label: string; native: string }[] = [
+    { value: 'fr', label: t('settings.lang_fr', 'Français'), native: 'Français' },
+    { value: 'en', label: t('settings.lang_en', 'Anglais'), native: 'English' },
+  ];
 
   return (
     <SettingsScreenShell
@@ -43,21 +43,12 @@ export default function LanguageSettingsRoute() {
                   showChevron={false}
                   onPress={() => {
                     if (selected) return;
-                    playHaptic('Light');
+                    playHaptic('Selection');
                     setLanguage(lang.value);
                   }}
                   right={
                     selected ? (
-                      <SymbolView
-                        name={{
-                          ios: 'checkmark.circle.fill',
-                          android: 'check_circle',
-                          web: 'check_circle',
-                        }}
-                        size={22}
-                        tintColor={palette.primary}
-                        weight="medium"
-                      />
+                      <CheckCircle2 size={22} color={palette.primary} strokeWidth={2} />
                     ) : undefined
                   }
                 />
