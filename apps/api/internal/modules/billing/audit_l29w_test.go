@@ -40,7 +40,7 @@ func TestAuditL29W_TierOutageIsNotNotFound(t *testing.T) {
 	t.Cleanup(stripeSrv.Close)
 
 	h := NewHandler(nil, "whsec")
-	h.SetBilling(svc, NewStripeClient("sk_test", stripeSrv.URL), "price_plus", "http://localhost:3000")
+	h.SetBilling(svc, NewStripeClient("sk_test", stripeSrv.URL), "price_plus", "http://localhost:3000", "http://studio.localhost:3000")
 
 	body := `{"plan":"publication","publisherId":"pub_1","tierId":"tier_1"}`
 	req := httptest.NewRequest(http.MethodPost, "/v1/billing/checkout", strings.NewReader(body))

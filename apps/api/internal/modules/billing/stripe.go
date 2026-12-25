@@ -181,6 +181,72 @@ func (c *StripeClient) GetPrice(ctx context.Context, priceID string) (Price, err
 	return out, nil
 }
 
+// AccountStatus : état d'onboarding d'un compte Stripe Connect (lecture
+// seule, pour afficher au créateur ce qui reste à faire).
+type AccountStatus struct {
+	ID               string `json:"id"`
+	DetailsSubmitted bool   `json:"details_submitted"`
+	ChargesEnabled   bool   `json:"charges_enabled"`
+	PayoutsEnabled   bool   `json:"payouts_enabled"`
+	Requirements     struct {
+		CurrentlyDue   []string `json:"currently_due"`
+		DisabledReason string   `json:"disabled_reason"`
+	} `json:"requirements"`
+}
+
+// GetAccount relit l'état du compte Connect du créateur.
+func (c *StripeClient) GetAccount(ctx context.Context, accountID string) (AccountStatus, error) {
+	if !c.Configured() {
+		return AccountStatus{}, ErrNotConfigured
+	}
+	accountID = strings.TrimSpace(accountID)
+	if accountID == "" {
+		return AccountStatus{}, fmt.Errorf("stripe: compte connect manquant")
+	}
+	var out AccountStatus
+	if err := c.get(ctx, "/v1/accounts/"+url.PathEscape(accountID), &out); err != nil {
+		return AccountStatus{}, err
+	}
+	if out.Requirements.CurrentlyDue == nil {
+		out.Requirements.CurrentlyDue = []string{}
+	}
+	return out, nil
+}
+
+// CreatePrice crée sur le compte plateforme le tarif récurrent EUR d'une
+// formule. Le produit est créé à la volée (product_data) : aucun tarif n'est
+// saisi à la main par le créateur.
+func (c *StripeClient) CreatePrice(ctx context.Context, name string, cents int, interval string, metadata map[string]string) (Price, error) {
+	if !c.Configured() {
+		return Price{}, ErrNotConfigured
+	}
+	name = strings.TrimSpace(name)
+	if name == "" || cents <= 0 {
+		return Price{}, fmt.Errorf("stripe: tarif invalide")
+	}
+	if interval != "year" {
+		interval = "month"
+	}
+	form := url.Values{}
+	form.Set("currency", "eur")
+	form.Set("unit_amount", strconv.Itoa(cents))
+	form.Set("recurring[interval]", interval)
+	form.Set("product_data[name]", name)
+	for k, v := range metadata {
+		if strings.TrimSpace(v) != "" {
+			form.Set("metadata["+k+"]", v)
+		}
+	}
+	var out Price
+	if err := c.post(ctx, "/v1/prices", form, &out); err != nil {
+		return Price{}, err
+	}
+	if strings.TrimSpace(out.ID) == "" {
+		return Price{}, fmt.Errorf("stripe: tarif créé sans id")
+	}
+	return out, nil
+}
+
 // Charge : sous-ensemble de l'objet Charge Stripe utile au rapprochement d'un
 // litige (client et metadata posés au Checkout).
 type Charge struct {

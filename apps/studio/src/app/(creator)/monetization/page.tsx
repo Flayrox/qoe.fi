@@ -11,7 +11,7 @@ import { redirect } from 'next/navigation';
 import { getLanguage } from '@qoe/i18n/server';
 import type { Metadata } from 'next';
 import { requireUser } from '@qoe/auth/current-user';
-import { getCreatorTiersAction } from '@qoe/sdk';
+import { getCreatorTiersAction, getStripeConnectStatusAction } from '@qoe/sdk';
 import { getActiveWorkspace } from '@/lib/active-workspace';
 import { StudioHeader, StudioPage } from '@/components/studio-page';
 
@@ -30,13 +30,21 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function MonetizationPage() {
+export default async function MonetizationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ connect?: string }>;
+}) {
   const user = await requireUser();
   if (!user) {
     redirect('/login');
   }
+  const { connect } = await searchParams;
   const workspace = await getActiveWorkspace(user.id);
-  const res = await getCreatorTiersAction({ publisherId: workspace.publisherId });
+  const [res, connectRes] = await Promise.all([
+    getCreatorTiersAction({ publisherId: workspace.publisherId }),
+    getStripeConnectStatusAction({ publisherId: workspace.publisherId }),
+  ]);
   const tiers = res.ok ? res.data.tiers : [];
 
   return (
@@ -49,6 +57,8 @@ export default async function MonetizationPage() {
         publisherId={workspace.publisherId}
         initialTiers={tiers}
         initialError={res.ok ? null : t`Formules momentanément indisponibles.`}
+        initialConnectStatus={connectRes.ok ? connectRes.data : null}
+        connectReturn={connect}
       />
     </StudioPage>
   );

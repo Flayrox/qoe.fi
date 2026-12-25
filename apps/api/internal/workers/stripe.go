@@ -465,9 +465,12 @@ func (s *StripeWorker) handleCheckoutCompleted(ctx context.Context, data map[str
 		if err != nil || !ok {
 			return err
 		}
-		amount := intVal(obj["amount_total"])
+		// LTV et crédit du créateur sont comptabilisés UNE seule fois, par
+		// invoice.payment_succeeded : la session Checkout et la première
+		// facture arrivent toutes deux pour le premier paiement. Ici on pose
+		// seulement le droit (Subscriber premium) sans montant.
 		if _, err := s.q.UpsertSubscriberPayment(ctx, db.UpsertSubscriberPaymentParams{
-			Email: email, PublisherId: publisherID, LtvCents: int32(amount),
+			Email: email, PublisherId: publisherID, LtvCents: 0,
 		}); err != nil {
 			return fmt.Errorf("upsert subscriber: %w", err)
 		}

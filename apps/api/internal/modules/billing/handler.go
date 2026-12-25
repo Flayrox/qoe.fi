@@ -29,6 +29,7 @@ type Handler struct {
 	stripe        *StripeClient
 	plusPriceID   string
 	returnBaseURL string
+	studioBaseURL string
 }
 
 func NewHandler(client *asynq.Client, webhookSecret string) *Handler {

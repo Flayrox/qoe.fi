@@ -8,7 +8,13 @@
 // =====================================================================
 
 import { useState, useTransition } from 'react';
-import { createCreatorTierAction, openBillingPortalAction, type BillingTier } from '@qoe/sdk';
+import {
+  createCreatorTierAction,
+  openBillingPortalAction,
+  startStripeConnectAction,
+  type BillingTier,
+  type StripeConnectStatus,
+} from '@qoe/sdk';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
@@ -17,6 +23,9 @@ interface MonetizationClientProps {
   publisherId: string;
   initialTiers: BillingTier[];
   initialError?: string | null;
+  initialConnectStatus?: StripeConnectStatus | null;
+  /** Retour du parcours hébergé Stripe Connect (?connect=return|refresh). */
+  connectReturn?: string;
 }
 
 function formatEuro(cents: number): string {
@@ -27,16 +36,29 @@ export function MonetizationClient({
   publisherId,
   initialTiers,
   initialError = null,
+  initialConnectStatus = null,
+  connectReturn,
 }: MonetizationClientProps) {
   const [tiers, setTiers] = useState<BillingTier[]>(initialTiers);
-  const [error, setError] = useState<string | null>(initialError);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [connectStatus, setConnectStatus] = useState<StripeConnectStatus | null>(
+    initialConnectStatus
+  );
+  const [error, setError] = useState<string | null>(
+    connectReturn === 'refresh'
+      ? t`Le lien d’inscription Stripe a expiré. Relancez la connexion pour continuer.`
+      : initialError
+  );
+  const [notice, setNotice] = useState<string | null>(
+    connectReturn === 'return'
+      ? t`Retour de Stripe. Vérifiez ci-dessous si votre compte est prêt à encaisser.`
+      : null
+  );
   const [isPending, startTransition] = useTransition();
+  const [connectPending, startConnectTransition] = useTransition();
 
   const [name, setName] = useState('');
   const [priceEuro, setPriceEuro] = useState('5');
   const [description, setDescription] = useState('');
-  const [stripePriceId, setStripePriceId] = useState('');
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -55,7 +77,6 @@ export function MonetizationClient({
         name: name.trim(),
         description: description.trim(),
         monthlyPriceCents: cents,
-        stripePriceIdMonthly: stripePriceId.trim(),
       });
       if (!res.ok) {
         setError(res.ok ? null : (res.error?.message ?? t`Création impossible.`));
@@ -64,8 +85,20 @@ export function MonetizationClient({
       setTiers((current) => [...current, res.data]);
       setName('');
       setDescription('');
-      setStripePriceId('');
       setNotice(t`Formule créée.`);
+    });
+  };
+
+  const startConnect = () => {
+    setError(null);
+    setNotice(null);
+    startConnectTransition(async () => {
+      const res = await startStripeConnectAction({ publisherId });
+      if (!res.ok) {
+        setError(t`Connexion Stripe indisponible pour le moment.`);
+        return;
+      }
+      window.location.href = res.data.url;
     });
   };
 
@@ -86,14 +119,89 @@ export function MonetizationClient({
     });
   };
 
+  const connectReady =
+    connectStatus?.connected === true &&
+    connectStatus.detailsSubmitted &&
+    connectStatus.chargesEnabled &&
+    connectStatus.payoutsEnabled;
+  const connectNeedsOnboarding = connectStatus?.connected === true && !connectReady;
+
   return (
     <div className="space-y-8">
       <section className="rounded-2xl border border-border/60 bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
+            <h2 className="text-sm font-semibold text-foreground">{t`Compte Stripe`}</h2>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+              {t`Pour encaisser les abonnements, Stripe doit vérifier votre identité et votre compte bancaire. qoe.fi ne voit ni ne stocke aucune donnée bancaire : l’inscription se fait chez Stripe.`}
+            </p>
+          </div>
+          {connectStatus?.connected ? (
+            <span
+              className={`rounded-full px-2 py-0.5 type-size-micro font-semibold ${
+                connectReady ? 'bg-success/10 text-success-text' : 'bg-muted text-muted-foreground'
+              }`}
+            >
+              {connectReady ? t`Compte actif` : t`À terminer`}
+            </span>
+          ) : (
+            <span className="rounded-full bg-muted px-2 py-0.5 type-size-micro font-semibold text-muted-foreground">
+              {t`Non connecté`}
+            </span>
+          )}
+        </div>
+
+        {connectStatus === null ? (
+          <p className="mt-4 text-xs text-muted-foreground">
+            {t`État du compte Stripe momentanément indisponible.`}
+          </p>
+        ) : !connectStatus.configured ? (
+          <p className="mt-4 rounded-xl border border-border/60 bg-muted/40 p-3 text-xs text-muted-foreground">
+            {t`Stripe n’est pas configuré sur cet environnement : la connexion et les paiements sont désactivés.`}
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {connectReady ? (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {t`Votre compte Stripe est actif : vos lecteurs peuvent s’abonner et vous recevez chaque paiement moins la commission qoe.fi (10 %, ou 5 % avec l’offre Pro).`}
+              </p>
+            ) : connectNeedsOnboarding ? (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {t`Votre compte Stripe est créé mais l’inscription n’est pas terminée. Stripe demande encore des informations (identité, coordonnées bancaires) avant d’activer les paiements.`}
+                {connectStatus.requirementsDue.length > 0 &&
+                  ` ${t`Éléments demandés par Stripe : ${connectStatus.requirementsDue.length}.`}`}
+              </p>
+            ) : (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {t`Aucun compte Stripe n’est relié à cette publication. Connectez-le pour pouvoir proposer des abonnements payants ; sans lui, le paiement est refusé proprement.`}
+              </p>
+            )}
+            {!connectReady && (
+              <Button
+                size="auto"
+                spacing="md"
+                variant="outline"
+                onClick={startConnect}
+                disabled={connectPending}
+                className="rounded-xl py-2 text-xs font-semibold text-foreground hover:bg-muted leading-[16px] justify-normal inline-block"
+              >
+                {connectPending
+                  ? t`Ouverture de Stripe…`
+                  : connectNeedsOnboarding
+                    ? t`Reprendre l’inscription Stripe`
+                    : t`Connecter Stripe`}
+              </Button>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-border/60 bg-card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
             <h2 className="text-sm font-semibold text-foreground">{t`Formules`}</h2>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {t`Ces formules apparaissent sur le paywall de votre publication. Chaque formule doit être reliée à un tarif Stripe pour être payable ; ce tarif est vérifié et doit débiter exactement le montant affiché, en euros, chaque mois.`}
+              {t`Ces formules apparaissent sur le paywall de votre publication. Le tarif Stripe mensuel en euros est créé automatiquement et vérifié : il débite exactement le montant affiché.`}
             </p>
           </div>
           <Button
@@ -195,21 +303,6 @@ export function MonetizationClient({
               placeholder={t`Accès aux archives et aux articles réservés.`}
               className="mt-1 w-full rounded-xl border border-border bg-background py-2 text-sm leading-[20px]"
             />
-          </label>
-
-          <label className="text-xs font-medium text-foreground sm:col-span-2">
-            {t`Tarif Stripe mensuel (price_…)`}
-            <Input
-              size="auto"
-              spacing="md"
-              value={stripePriceId}
-              onChange={(event) => setStripePriceId(event.target.value)}
-              placeholder="price_1P…"
-              className="mt-1 w-full rounded-xl border border-border bg-background py-2 font-mono text-sm leading-[20px]"
-            />
-            <span className="mt-1 block font-normal text-muted-foreground">
-              {t`Créez le prix dans Stripe, puis collez son identifiant : sans lui, la formule reste affichée mais non payable.`}
-            </span>
           </label>
 
           <div className="sm:col-span-2">

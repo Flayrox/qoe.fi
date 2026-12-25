@@ -67,6 +67,27 @@ export const startSubscriptionCheckoutAction = safeAction<StartCheckoutInput, { 
     })
 );
 
+export interface StripeConnectStatus {
+  connected: boolean;
+  /** Stripe est-il configuré côté serveur (clé présente). */
+  configured: boolean;
+  stripeAccountId: string;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  detailsSubmitted: boolean;
+  requirementsDue: string[];
+}
+
+/** État du compte Stripe Connect de la publication (lecture seule). */
+export const getStripeConnectStatusAction = safeAction<
+  { publisherId: string },
+  StripeConnectStatus
+>(async ({ publisherId }) =>
+  goFetch<StripeConnectStatus>(
+    `/v1/billing/connect/status?publisherId=${encodeURIComponent(publisherId)}`
+  )
+);
+
 /** Ouvre le parcours d'onboarding Stripe Connect pour une publication. */
 export const startStripeConnectAction = safeAction<
   { publisherId: string },

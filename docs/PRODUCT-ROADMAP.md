@@ -107,6 +107,13 @@ Vérifications : `go build ./...`, `go test ./internal/modules/billing
 - Le portail ne retrouve le client que via un abonnement existant : prévoir un
   vrai lien `User → stripeCustomerId` en phase 2.
 
+### 2026-12-24 — paiements mode test : litiges, Connect, abonnements créateur (lot 2)
+
+- **Litiges Stripe** : migration `00112_stripe_disputes.sql` (table `StripeDispute`), worker `charge.dispute.created/updated/closed` (coupure des seuls octrois Plus Stripe, dossier conservé), alerte tableau de bord admin, panneau `/admin/subscriptions` avec dossier de preuve copiable et marquage réglé audité. Vérifié sur un vrai litige de test (`charge.dispute.created`, 399 cts) : ligne créée, Plus Stripe coupé, octroi manuel intact, preuve servie par l'API admin.
+- **Abonnements créateur** : création automatique du tarif Stripe mensuel EUR dans `POST /v1/billing/tiers` (relu/vérifié), `GET /v1/billing/connect/status`, URLs de retour Connect vers le studio (`BILLING_STUDIO_BASE_URL`), panneau Connect et boutons d'onboarding dans Studio `/monetization`. Checkout créateur : refus `CONNECT_REQUIRED` sans compte Connect, puis session avec destination + commission 10 %/5 % ; chaque paiement n'est compté qu'une fois (LTV + portefeuille net de commission). Vérifié en mode test avec une formule à 5 €/mois, un paiement Checkout réel (carte test) et les événements réels traités par le worker (abonné premium relié, 450 cts nets par paiement de 500 cts).
+- **Limite documentée** : la clé restreinte de test n'a pas `connected_account_write` ; l'onboarding Connect réel (KYC/IBAN) reste à faire par le créateur chez Stripe. Résumé et actions mode réel : [PAYMENTS-READY.md](PAYMENTS-READY.md).
+- **Vérifications** : `go build ./...`, `go test ./internal/modules/billing`, `go test ./internal/workers -run TestStripe`, Studio vitest ciblé + `tsc --noEmit`, tests admin ciblés.
+
 ### 2026-11-15 — lot 3 : commentaires au cœur + modération (livré)
 
 - `apps/core/src/components/social/ArticleComments.tsx` : discussion sous
@@ -268,7 +275,7 @@ relire — à construire **dans `modules/newsletters`**, pas ailleurs.
 
 | #   | Chantier     | État                                                                                                                   | Prochaine étape                               |
 | --- | ------------ | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| 1   | Encaissement | socle + commission 5 % + portail + tarifs vérifiés + annuel + route Connect livrés (migrations 00091/00093 appliquées) | UI bouton Connect + test Stripe mode test     |
+| 1   | Encaissement | socle + commission 5 % + portail + tarifs vérifiés + annuel + Connect (UI + statut) + litiges + abonnements créateur testés en mode test (migrations 00091/00093/00112 appliquées) | passage réel : voir [PAYMENTS-READY.md](PAYMENTS-READY.md) |
 | 2   | Digest       | brouillon newsletter (agent newsletter) ; mon doublon retiré                                                           | cadence récurrente dans `modules/newsletters` |
 | 3   | Commentaires | core + modération Studio livrés                                                                                        | pagination, signalements                      |
 | 4   | Livres       | compilation EPUB livrée                                                                                                | persistance + vente                           |

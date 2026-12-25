@@ -27,6 +27,8 @@ var (
 	ErrForbidden = errors.New("publication non autorisée")
 	// ErrInvalidTier : formule incomplète (nom, prix, tarif Stripe).
 	ErrInvalidTier = errors.New("formule invalide")
+	// ErrPriceCreationFailed : le tarif Stripe de la formule n'a pas pu être créé.
+	ErrPriceCreationFailed = errors.New("création du tarif Stripe impossible")
 )
 
 // Tier est une formule d'abonnement d'une publication.

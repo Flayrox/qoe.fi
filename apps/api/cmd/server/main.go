@@ -128,6 +128,7 @@ func run(ctx context.Context) error {
 		StripeSecretKey:        cfg.StripeSecretKey,
 		StripePlusPriceID:      cfg.StripePlusPriceID,
 		BillingReturnBaseURL:   cfg.BillingReturnBaseURL,
+		BillingStudioBaseURL:   cfg.BillingStudioBaseURL,
 		InternalSecret:         cfg.InternalSecret,
 		DevtoolsDevOnly:        cfg.DevtoolsDevOnly,
 		UmamiAPIURL:            cfg.UmamiAPIURL,
@@ -207,6 +208,7 @@ type RouterDeps struct {
 	StripeSecretKey      string
 	StripePlusPriceID    string
 	BillingReturnBaseURL string
+	BillingStudioBaseURL string
 	InternalSecret       string
 	// DevtoolsDevOnly active le panneau de dev par secret partagé (hors prod).
 	DevtoolsDevOnly  bool
@@ -380,6 +382,7 @@ func newRouter(d RouterDeps) *chi.Mux {
 		billing.NewStripeClient(d.StripeSecretKey, ""),
 		d.StripePlusPriceID,
 		d.BillingReturnBaseURL,
+		d.BillingStudioBaseURL,
 	)
 	billingHandler.Register(r)
 

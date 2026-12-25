@@ -21,14 +21,19 @@ import (
 
 // SetBilling branche le service et le client Stripe (nil = 503 explicite).
 // plusPriceID est le tarif Stripe du bundle lecteur Qoefi Plus ;
-// returnBaseURL est l'origine vers laquelle Stripe renvoie le navigateur.
-func (h *Handler) SetBilling(svc *Service, stripe *StripeClient, plusPriceID, returnBaseURL string) {
+// returnBaseURL est l'origine vers laquelle Stripe renvoie le navigateur
+// après un paiement ; studioBaseURL celle du studio après l'onboarding Connect.
+func (h *Handler) SetBilling(svc *Service, stripe *StripeClient, plusPriceID, returnBaseURL, studioBaseURL string) {
 	h.svc = svc
 	h.stripe = stripe
 	h.plusPriceID = strings.TrimSpace(plusPriceID)
 	h.returnBaseURL = strings.TrimSuffix(strings.TrimSpace(returnBaseURL), "/")
 	if h.returnBaseURL == "" {
 		h.returnBaseURL = "http://localhost:3000"
+	}
+	h.studioBaseURL = strings.TrimSuffix(strings.TrimSpace(studioBaseURL), "/")
+	if h.studioBaseURL == "" {
+		h.studioBaseURL = h.returnBaseURL
 	}
 }
 
@@ -39,6 +44,7 @@ func (h *Handler) RegisterProtected(r chi.Router) {
 	r.Post("/v1/billing/portal", h.portal)
 	r.Post("/v1/billing/tiers", h.createTier)
 	r.Post("/v1/billing/connect", h.connectOnboarding)
+	r.Get("/v1/billing/connect/status", h.connectStatus)
 }
 
 // GET /v1/billing/tiers?publisherId=… — public (affiché sur le paywall).
@@ -96,6 +102,30 @@ func (h *Handler) validateTierPrices(ctx context.Context, in CreateTierInput) er
 		}
 	}
 	return nil
+}
+
+// fillMissingTierPrice crée le tarif Stripe mensuel d'une formule quand le
+// créateur ne fournit aucun identifiant (et aucune formule annuelle). Sans
+// Stripe configuré, la formule reste créable mais non payable (comportement
+// historique) ; avec Stripe, un échec de création est une erreur explicite.
+func (h *Handler) fillMissingTierPrice(ctx context.Context, in CreateTierInput) (CreateTierInput, error) {
+	if strings.TrimSpace(in.StripePriceIDMonthly) != "" || strings.TrimSpace(in.StripePriceIDYearly) != "" {
+		return in, nil
+	}
+	if strings.TrimSpace(in.Name) == "" || in.MonthlyPriceCents <= 0 {
+		return in, nil
+	}
+	if h.stripe == nil || !h.stripe.Configured() {
+		return in, nil
+	}
+	price, err := h.stripe.CreatePrice(ctx, in.Name, in.MonthlyPriceCents, "month", map[string]string{
+		"plan": "publication",
+	})
+	if err != nil {
+		return in, fmt.Errorf("%w: %v", ErrPriceCreationFailed, err)
+	}
+	in.StripePriceIDMonthly = price.ID
+	return in, nil
 }
 
 // commissionPercent centralise le barème (une seule définition, testée).
@@ -338,6 +368,16 @@ func (h *Handler) createTier(w http.ResponseWriter, r *http.Request) {
 		response.Forbidden(w, "publication non autorisée")
 		return
 	}
+	in, err = h.fillMissingTierPrice(r.Context(), in)
+	if err != nil {
+		if errors.Is(err, ErrPriceCreationFailed) {
+			log.Printf("[billing] création tarif Stripe: %v", err)
+			response.Error(w, http.StatusServiceUnavailable, "création du tarif Stripe indisponible")
+			return
+		}
+		response.Internal(w)
+		return
+	}
 	if err := h.validateTierPrices(r.Context(), in); err != nil {
 		switch {
 		case errors.Is(err, ErrNotConfigured):
@@ -428,7 +468,7 @@ func (h *Handler) connectOnboarding(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	base := strings.TrimSuffix(strings.TrimSpace(h.returnBaseURL), "/")
+	base := strings.TrimSuffix(strings.TrimSpace(h.studioBaseURL), "/")
 	if base == "" {
 		base = "http://localhost:3000"
 	}
@@ -447,4 +487,64 @@ func (h *Handler) connectOnboarding(w http.ResponseWriter, r *http.Request) {
 		"url":             url,
 		"stripeAccountId": accountID,
 	})
+}
+
+// GET /v1/billing/connect/status — état Connect de la publication (le
+// créateur voit s'il peut encaisser ou ce que Stripe attend encore).
+func (h *Handler) connectStatus(w http.ResponseWriter, r *http.Request) {
+	userID, _ := middleware.UserID(r.Context())
+	if userID == "" {
+		response.Unauthorized(w, "Authentification requise")
+		return
+	}
+	publisherID := strings.TrimSpace(r.URL.Query().Get("publisherId"))
+	if publisherID == "" {
+		response.BadRequest(w, "publisherId requis")
+		return
+	}
+	ok, err := h.svc.CanManagePublisher(r.Context(), userID, publisherID)
+	if err != nil {
+		response.Internal(w)
+		return
+	}
+	if !ok {
+		response.Forbidden(w, "publication non autorisée")
+		return
+	}
+	out := map[string]any{
+		"connected":        false,
+		"configured":       h.stripe != nil && h.stripe.Configured(),
+		"stripeAccountId":  "",
+		"chargesEnabled":   false,
+		"payoutsEnabled":   false,
+		"detailsSubmitted": false,
+		"requirementsDue":  []string{},
+	}
+	accountID, err := h.svc.PublisherStripeAccount(r.Context(), publisherID)
+	if err != nil {
+		log.Printf("[billing] compte Connect de %s: %v", publisherID, err)
+		response.Internal(w)
+		return
+	}
+	if accountID == "" {
+		response.OK(w, out)
+		return
+	}
+	out["connected"] = true
+	out["stripeAccountId"] = accountID
+	if h.stripe == nil || !h.stripe.Configured() {
+		response.OK(w, out)
+		return
+	}
+	acct, err := h.stripe.GetAccount(r.Context(), accountID)
+	if err != nil {
+		log.Printf("[billing] statut compte Connect %s: %v", accountID, err)
+		response.Error(w, http.StatusServiceUnavailable, "statut Stripe indisponible")
+		return
+	}
+	out["chargesEnabled"] = acct.ChargesEnabled
+	out["payoutsEnabled"] = acct.PayoutsEnabled
+	out["detailsSubmitted"] = acct.DetailsSubmitted
+	out["requirementsDue"] = acct.Requirements.CurrentlyDue
+	response.OK(w, out)
 }
