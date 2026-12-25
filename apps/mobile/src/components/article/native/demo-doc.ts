@@ -2,8 +2,8 @@
 // 📄 demo-doc.ts — « Article témoin » partagé iOS ↔ Android (tranches 3/4)
 // =====================================================================
 // Un document canonique réaliste (multi-blocs, styles inline, spans
-// officiels) utilisé par les écrans spike iOS et Android comme référence
-// de parité visuelle, et par les tests purs du pipeline natif.
+// officiels) utilisé par les tests purs du pipeline natif comme référence
+// de parité visuelle iOS ↔ Android.
 //
 // Construction assistée : le texte canonique plat (doc.text = fenêtres
 // jointes par UN espace, règle du corpus Go) et les offsets de segments
