@@ -86,6 +86,7 @@ function RootNavigator() {
       <Stack.Screen name="studio/revenue" />
       <Stack.Screen name="studio/media" />
       <Stack.Screen name="studio/media-create" />
+      <Stack.Screen name="studio/media-admin" />
       <Stack.Screen name="studio/settings" />
       <Stack.Screen name="settings/index" />
       <Stack.Screen name="settings/account" />

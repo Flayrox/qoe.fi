@@ -128,6 +128,15 @@ const SHORTCUTS: { key: string; label: string; description: string; href: Href }
     href: '/studio/revenue' as Href,
   },
   {
+    key: 'team',
+    label: t('studio.shortcut_team', 'Équipe, clés & audit'),
+    description: t(
+      'studio.shortcut_team_desc',
+      'Membres, invitations, clés API et journal d’activité'
+    ),
+    href: '/studio/media-admin' as Href,
+  },
+  {
     key: 'media',
     label: t('studio.media_title', 'Médias'),
     description: t('studio.shortcut_media_desc', 'Médiathèque et envois d’images'),
