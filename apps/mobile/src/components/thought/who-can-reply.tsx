@@ -1,19 +1,20 @@
 // =====================================================================
-// 🗣️ WhoCanReply — Restriction de réponse (port de
-//    .reference/bluesky/src/components/WhoCanReply.tsx)
-// =====================================================================
-// Badge « Seuls les comptes mentionnés peuvent répondre » / « Tout le
-// monde peut répondre » + picker pour le composer (threadgate).
+// 🗣️ WhoCanReply — Restriction de réponse (100 % Lucide, NativeSheet)
 // =====================================================================
 
+import { AtSign, Ban, Check, Globe, MessageCircle, Users, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-
-import { ActionSheet, type ActionSheetItem } from '@/components/ui/action-sheet';
-import { ThemedText } from '@/components/themed-text';
-import { useTheme } from '@/hooks/use-theme';
+import {
+  NATIVE_RADII,
+  NativeSheet,
+  NativeText,
+  useNativeTheme,
+  type NativeSheetItem,
+} from '@/components/ui';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
 export type ReplyRestriction = 'everyone' | 'followed' | 'mentioned' | 'nobody';
@@ -25,25 +26,24 @@ const LABELS: Record<ReplyRestriction, string> = {
   nobody: t('reply.nobody', 'Personne ne peut répondre'),
 };
 
+const ICONS: Record<ReplyRestriction, LucideIcon> = {
+  everyone: Globe,
+  followed: Users,
+  mentioned: AtSign,
+  nobody: Ban,
+};
+
 /** Badge « restriction de réponse » affiché sous un post. */
 export function WhoCanReplyBadge({ restriction }: { restriction: string }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   if (!restriction || restriction === 'everyone') return null;
+
   return (
     <View style={styles.badgeRow}>
-      <SymbolView
-        name={{
-          ios: 'bubble.left.and.exclamationmark.bubble.right',
-          android: 'forum',
-          web: 'forum',
-        }}
-        size={12}
-        tintColor={theme.textSecondary}
-        weight="regular"
-      />
-      <ThemedText type="small" style={{ color: theme.textSecondary }}>
+      <MessageCircle size={12} color={palette.textSecondary} strokeWidth={1.9} />
+      <NativeText variant="caption" tone="secondary">
         {LABELS[restriction as ReplyRestriction] ?? LABELS.everyone}
-      </ThemedText>
+      </NativeText>
     </View>
   );
 }
@@ -56,47 +56,60 @@ export function WhoCanReplyPicker({
   value: ReplyRestriction;
   onChange: (v: ReplyRestriction) => void;
 }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
 
-  const icons: Record<ReplyRestriction, SymbolViewProps['name']> = {
-    everyone: { ios: 'globe', android: 'public', web: 'public' },
-    followed: { ios: 'person.2', android: 'group', web: 'group' },
-    mentioned: { ios: 'at', android: 'alternate_email', web: 'alternate_email' },
-    nobody: { ios: 'nosign', android: 'block', web: 'block' },
-  };
+  const ActiveIcon = ICONS[value] ?? Globe;
 
-  const items: ActionSheetItem[] = (Object.keys(LABELS) as ReplyRestriction[]).map((key) => ({
-    key,
-    label: LABELS[key],
-    icon: icons[key],
-    onPress: () => {
-      onChange(key);
-      setOpen(false);
-    },
-  }));
+  const items: NativeSheetItem[] = (Object.keys(LABELS) as ReplyRestriction[]).map((key) => {
+    const Icon = ICONS[key];
+    const selected = key === value;
+    return {
+      key,
+      label: LABELS[key],
+      icon: (
+        <Icon size={18} color={selected ? palette.primary : palette.text} strokeWidth={1.9} />
+      ),
+      right: selected ? <Check size={18} color={palette.primary} strokeWidth={2.2} /> : undefined,
+      onPress: () => {
+        playHaptic('Selection');
+        onChange(key);
+        setOpen(false);
+      },
+    };
+  });
 
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={styles.pickerBtn} hitSlop={8}>
-        <SymbolView
-          name={
-            value === 'everyone'
-              ? { ios: 'globe', android: 'public', web: 'public' }
-              : { ios: 'person.2', android: 'group', web: 'group' }
-          }
-          size={16}
-          tintColor={theme.primary}
-          weight="regular"
-        />
-        <ThemedText type="small" style={{ color: theme.primary }}>
+      <Pressable
+        onPress={() => {
+          playHaptic('Light');
+          setOpen(true);
+        }}
+        style={[
+          styles.pickerBtn,
+          {
+            borderColor: palette.border,
+            backgroundColor: palette.surfaceElevated,
+          },
+        ]}
+        hitSlop={8}
+        accessibilityRole="button"
+      >
+        <ActiveIcon size={15} color={palette.primary} strokeWidth={2} />
+        <NativeText variant="caption" tone="brand" numberOfLines={1}>
           {LABELS[value]}
-        </ThemedText>
+        </NativeText>
       </Pressable>
-      <ActionSheet
+
+      <NativeSheet
         visible={open}
         title={t('reply.who', 'Qui peut répondre ?')}
         groups={[{ items }]}
+        bottomInset={insets.bottom}
+        cancelLabel={t('common.cancel', 'Annuler')}
+        closeAccessibilityLabel={t('common.close', 'Fermer')}
         onClose={() => setOpen(false)}
       />
     </>
@@ -107,8 +120,8 @@ const styles = StyleSheet.create({
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 2,
+    gap: 5,
+    paddingTop: 4,
   },
   pickerBtn: {
     flexDirection: 'row',
@@ -116,8 +129,8 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 6,
     paddingHorizontal: 10,
-    borderRadius: 999,
+    borderRadius: NATIVE_RADII.pill,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(0,0,0,0.1)',
   },
 });

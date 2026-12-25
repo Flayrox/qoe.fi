@@ -1,18 +1,14 @@
-import { SymbolView } from 'expo-symbols';
+// =====================================================================
+// ↩️ RepliedTo — Ligne « En réponse à @x » (100 % Lucide)
+// =====================================================================
+
 import { router } from 'expo-router';
+import { CornerDownRight } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { NativeText, useNativeTheme } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
-import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/lib/i18n';
-
-// =====================================================================
-// ↩️ RepliedTo — ligne « En réponse à @x » (port Bluesky PostRepliedTo)
-// =====================================================================
-// Bluesky : flèche coudée `ArrowCornerDownRight` (xs) + texte muted
-// « Replied to X » / « Replied to you » sur une seule ligne.
-// =====================================================================
 
 export function RepliedTo({
   handle,
@@ -25,7 +21,7 @@ export function RepliedTo({
   isBlocked?: boolean;
   isNotFound?: boolean;
 }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const { session } = useAuth();
   const currentUserId = session?.user?.id;
 
@@ -42,31 +38,31 @@ export function RepliedTo({
   let labelNode = null;
   if (isBlocked) {
     labelNode = (
-      <ThemedText type="small" style={{ color: theme.textSecondary }}>
+      <NativeText variant="caption" tone="secondary" numberOfLines={1}>
         {t('feed.replied_blocked', 'En réponse à une pensée masquée')}
-      </ThemedText>
+      </NativeText>
     );
   } else if (isNotFound) {
     labelNode = (
-      <ThemedText type="small" style={{ color: theme.textSecondary }}>
+      <NativeText variant="caption" tone="secondary" numberOfLines={1}>
         {t('feed.replied_unknown', 'En réponse à une pensée')}
-      </ThemedText>
+      </NativeText>
     );
   } else if (isMe) {
     labelNode = (
-      <ThemedText type="small" style={{ color: theme.textSecondary }}>
+      <NativeText variant="caption" tone="secondary" numberOfLines={1}>
         {t('feed.replied_to_you', 'En réponse à votre pensée')}
-      </ThemedText>
+      </NativeText>
     );
   } else if (handle) {
     labelNode = (
       <Pressable onPress={openProfile} hitSlop={4}>
-        <ThemedText type="small" numberOfLines={1} style={{ color: theme.textSecondary }}>
+        <NativeText variant="caption" tone="secondary" numberOfLines={1}>
           {t('feed.in_reply_to', 'En réponse à')}{' '}
-          <ThemedText type="small" style={[styles.strong, { color: theme.textSecondary }]}>
+          <NativeText variant="caption" tone="secondary" style={styles.strong}>
             @{handle}
-          </ThemedText>
-        </ThemedText>
+          </NativeText>
+        </NativeText>
       </Pressable>
     );
   } else {
@@ -75,15 +71,10 @@ export function RepliedTo({
 
   return (
     <View style={styles.row}>
-      <SymbolView
-        name={{
-          ios: 'arrow.turn.down.right',
-          android: 'subdirectory_arrow_right',
-          web: 'subdirectory_arrow_right',
-        }}
-        size={12}
-        tintColor={theme.textSecondary}
-        weight="medium"
+      <CornerDownRight
+        size={12.5}
+        color={palette.textSecondary}
+        strokeWidth={2}
         style={styles.icon}
       />
       <View style={styles.labelContainer}>{labelNode}</View>
@@ -95,8 +86,8 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingBottom: 2,
+    gap: 5,
+    paddingBottom: 1,
   },
   icon: {
     marginTop: -1,

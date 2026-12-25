@@ -1,55 +1,53 @@
 // =====================================================================
-// 🔗 ExternalEmbed — Carte de lien (port de
-//    .reference/bluesky/src/components/Post/Embed/ExternalEmbed)
-// =====================================================================
-// Affiche une carte tappable pour la première URL détectée dans le texte :
-// domaine + URL tronquée. (La résolution de titre/description/OG-image
-// n'est pas faite côté Go — extension future.)
+// 🔗 ExternalEmbed — Carte de lien (100 % Lucide, tokens v2)
 // =====================================================================
 
 import * as WebBrowser from 'expo-web-browser';
-import { StyleSheet, View, Pressable } from 'react-native';
+import { ExternalLink, Globe } from 'lucide-react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { SymbolView } from 'expo-symbols';
-
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import {
+  NATIVE_RADII,
+  NativeText,
+  concentricRadius,
+  useNativeTheme,
+} from '@/components/ui';
 import { extractFirstUrl, hostOf } from '@/lib/link-extract';
 
 export { extractFirstUrl };
 
+const CARD_PADDING = 10;
+
 export function ExternalEmbed({ url }: { url: string }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const host = hostOf(url);
 
   return (
     <Pressable
       onPress={() => void WebBrowser.openBrowserAsync(url)}
-      style={[styles.card, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}
+      accessibilityRole="link"
+      accessibilityLabel={host}
+      style={({ pressed }) => [
+        styles.card,
+        {
+          borderColor: palette.border,
+          backgroundColor: palette.surfaceElevated,
+        },
+        pressed ? { opacity: 0.72 } : null,
+      ]}
     >
-      <View style={[styles.favicon, { backgroundColor: theme.backgroundSelected }]}>
-        <SymbolView
-          name={{ ios: 'globe', android: 'public', web: 'public' }}
-          size={18}
-          tintColor={theme.textSecondary}
-          weight="regular"
-        />
+      <View style={[styles.favicon, { backgroundColor: palette.surfaceSelected }]}>
+        <Globe size={18} color={palette.textSecondary} strokeWidth={1.85} />
       </View>
       <View style={styles.meta}>
-        <ThemedText type="small" numberOfLines={1} style={{ fontWeight: '700' }}>
+        <NativeText variant="footnoteStrong" numberOfLines={1}>
           {host}
-        </ThemedText>
-        <ThemedText type="small" numberOfLines={1} style={{ color: theme.textSecondary }}>
+        </NativeText>
+        <NativeText variant="caption" tone="secondary" numberOfLines={1}>
           {url}
-        </ThemedText>
+        </NativeText>
       </View>
-      <SymbolView
-        name={{ ios: 'arrow.up.right.square', android: 'open_in_new', web: 'open_in_new' }}
-        size={16}
-        tintColor={theme.textSecondary}
-        weight="regular"
-      />
+      <ExternalLink size={16} color={palette.textTertiary} strokeWidth={1.85} />
     </Pressable>
   );
 }
@@ -65,21 +63,25 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: 10,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
-    padding: Spacing.two,
-    marginTop: Spacing.two,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    padding: CARD_PADDING,
+    marginTop: 8,
   },
   favicon: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
+    width: 38,
+    height: 38,
+    borderRadius: concentricRadius(NATIVE_RADII.md, CARD_PADDING),
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   meta: {
     flex: 1,
     minWidth: 0,
+    gap: 1,
   },
 });

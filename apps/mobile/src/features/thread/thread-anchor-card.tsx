@@ -1,29 +1,34 @@
 // =====================================================================
-// 🎯 ThreadAnchorCard — Le post focus d'un fil (Proportions Twitter / X)
-// =====================================================================
-// Header auteur (Avatar 44px + Nom raffiné semi-bold/Handle + Suivre),
-// Traduction orange/vermillon aérée, Corps de texte 18px, Date Twitter,
-// et barre d'actions 5 icônes.
+// 🎯 ThreadAnchorCard — Post focus d'un fil (v2, 0 hex, 0 double badge)
 // =====================================================================
 
+import { formatPostDetailDateLocalized } from '@qoe/formatters';
+import { getI18n } from '@qoe/i18n/core';
+import { getPostShadow, updatePostShadow } from '@qoe/sdk/mobile';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Ionicons } from '@expo/vector-icons';
+import { BarChart2, Globe } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Avatar } from '@/components/thought/avatar';
-import { resolveDisplay } from '@/components/thought/normalize';
+import { resolveDisplay, type NormalizedThought } from '@/components/thought/normalize';
 import { PostContent } from '@/components/thought/post-content';
+import { ThoughtStatsSheet } from '@/components/thought/post-menu';
 import { ThoughtActions } from '@/components/thought/thought-actions';
-import { ThreadFollowButton } from '@/features/thread/thread-follow-button';
-import { formatPostDetailDate } from '@/lib/format';
+import {
+  NATIVE_RADII,
+  NativeAvatar,
+  NativeText,
+  NativeUserHandle,
+  useNativeTheme,
+} from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
+import { ThreadFollowButton } from '@/features/thread/thread-follow-button';
 import { useMe } from '@/hooks/use-me';
-import { useTheme } from '@/hooks/use-theme';
+import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import type { NormalizedThought } from '@/components/thought/normalize';
-import { OUTER_SPACE, REPLY_LINE_WIDTH, LINEAR_AVI_WIDTH } from './thread-post';
+import { LINEAR_AVI_WIDTH, OUTER_SPACE, REPLY_LINE_WIDTH } from './thread-post';
 
 export function ThreadAnchorCard({
   post,
@@ -34,11 +39,13 @@ export function ThreadAnchorCard({
   showParentLine?: boolean;
   onReply?: (postId: string) => void;
 }) {
-  const theme = useTheme();
-  const { display } = resolveDisplay(post);
+  const { palette } = useNativeTheme();
+  const locale = getI18n().locale || 'fr';
+  const { display, quoted } = resolveDisplay(post);
   const { data: me } = useMe();
   const { session } = useAuth();
   const user = session?.user;
+  const [statsOpen, setStatsOpen] = useState(false);
 
   const openProfile = () => {
     const username = display.author.username || display.author.id;
@@ -57,81 +64,129 @@ export function ThreadAnchorCard({
         display.author.username.toLowerCase());
 
   const onTranslate = () => {
+    playHaptic('Light');
     void WebBrowser.openBrowserAsync(
       `https://translate.google.com/?sl=auto&tl=fr&text=${encodeURIComponent(display.content.slice(0, 900))}`
     );
   };
 
+  const handleDoubleTapLike = () => {
+    const current = getPostShadow(display.id);
+    if (current?.liked ?? display.liked) return;
+    updatePostShadow(display.id, { liked: true });
+    void apiClient.toggleLike(display.id).then((res) => {
+      if (res.ok) {
+        updatePostShadow(display.id, { liked: Boolean(res.data?.liked) });
+      } else {
+        updatePostShadow(display.id, { liked: false });
+      }
+    });
+  };
+
   return (
-    <View style={styles.container}>
-      {/* Ligne de parent (si ancêtres au-dessus) */}
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: palette.background,
+          borderBottomColor: palette.border,
+        },
+      ]}
+    >
+      {/* Connecteur montant uniquement si vrai parent au-dessus */}
       {showParentLine ? (
         <View style={styles.parentLineRow}>
-          <View style={{ width: LINEAR_AVI_WIDTH }}>
-            <View style={[styles.parentLine, { backgroundColor: theme.border }]} />
+          <View style={styles.parentLineCol}>
+            <View style={[styles.parentLine, { backgroundColor: palette.borderStrong }]} />
           </View>
         </View>
       ) : null}
 
-      {/* ─── 1. En-tête Auteur : Avatar 44px + Nom fin semi-bold / Handle + Suivre ─── */}
+      {/* En-tête auteur unifié (zéro double badge certifié) */}
       <View style={styles.headerRow}>
-        <Pressable onPress={openProfile} style={styles.authorTouchArea}>
-          <Avatar
-            user={{
-              name: display.author.name,
-              username: display.author.username,
-              logoUrl: display.author.logoUrl,
-            }}
-            sizeNumber={44}
-            showCertified={display.author.isCertified}
+        <Pressable onPress={openProfile} style={styles.authorTouchArea} accessibilityRole="button">
+          <NativeAvatar
+            user={display.author}
+            size="md"
+            recyclingKey={display.author.logoUrl ?? display.author.id}
           />
-          <View style={styles.authorBlock}>
-            <ThemedText style={styles.displayName} numberOfLines={1}>
-              {display.author.name || display.author.username || '?'}
-            </ThemedText>
-            {display.author.username ? (
-              <ThemedText style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
-                @{display.author.username}
-              </ThemedText>
-            ) : null}
-          </View>
+          <NativeUserHandle
+            user={display.author}
+            size="md"
+            handle="below"
+            style={styles.authorHandle}
+          />
         </Pressable>
 
-        {/* Côté droit : Bouton Suivre si autre utilisateur */}
-        {!isOwn && display.author.username ? (
+        {isOwn ? (
+          <Pressable
+            onPress={() => {
+              playHaptic('Light');
+              setStatsOpen(true);
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('post.stats', 'Voir les statistiques')}
+            style={({ pressed }) => [
+              styles.statsPill,
+              {
+                backgroundColor: palette.surfaceElevated,
+                borderColor: palette.border,
+              },
+              pressed ? { opacity: 0.7 } : null,
+            ]}
+          >
+            <BarChart2 size={14} color={palette.textSecondary} strokeWidth={2} />
+            <NativeText variant="caption" tone="secondary">
+              {t('post.stats_short', 'Stats')}
+            </NativeText>
+          </Pressable>
+        ) : display.author.username ? (
           <View style={styles.headerRight}>
             <ThreadFollowButton authorId={display.author.id} username={display.author.username} />
           </View>
         ) : null}
       </View>
 
-      {/* ─── 2. Traduire la pensée (Orange / Vermillon aéré) ─── */}
+      {/* Traduction */}
       <Pressable onPress={onTranslate} style={styles.translateRow} hitSlop={6}>
-        <Ionicons name="globe-outline" size={13} color="#EE4B2B" />
-        <ThemedText style={styles.translateText}>
+        <Globe size={13.5} color={palette.primary} strokeWidth={2} />
+        <NativeText variant="caption" tone="brand" style={styles.translateText}>
           {t('post.show_translation', 'Traduire la pensée')}
-        </ThemedText>
+        </NativeText>
       </Pressable>
 
-      {/* ─── 3. Corps du texte en pleine largeur (18px) ─── */}
+      {/* Corps du post focus */}
       <View style={styles.bodyContent}>
-        <PostContent post={display} quoted={resolveDisplay(post).quoted} big truncate={false} />
+        <PostContent
+          post={display}
+          quoted={quoted}
+          big
+          truncate={false}
+          onDoubleTapLike={handleDoubleTapLike}
+        />
       </View>
 
-      {/* ─── 4. Date & Heure format Twitter : 18:19 · 18/08/2026 ─── */}
+      {/* Date & heure localisées */}
       <View style={styles.dateRow}>
-        <ThemedText style={[styles.dateText, { color: theme.textSecondary }]}>
-          {formatPostDetailDate(display.createdAt)}
-        </ThemedText>
+        <NativeText variant="footnote" tone="secondary">
+          {formatPostDetailDateLocalized(display.createdAt, locale)}
+        </NativeText>
       </View>
 
-      {/* ─── 5. Ligne de séparation supérieure ─── */}
-      <View style={[styles.hairline, { backgroundColor: theme.border }]} />
+      {/* Séparateur hairline */}
+      <View style={[styles.hairline, { backgroundColor: palette.border }]} />
 
-      {/* ─── 6. Barre d'actions Twitter (5 icônes spacieuses) ─── */}
+      {/* Barre d'actions unifiée */}
       <View style={styles.controlsRow}>
         <ThoughtActions post={display} size="lg" onReply={onReply} />
       </View>
+
+      <ThoughtStatsSheet
+        post={display}
+        visible={statsOpen}
+        onClose={() => setStatsOpen(false)}
+      />
     </View>
   );
 }
@@ -140,50 +195,53 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: OUTER_SPACE,
     paddingTop: 4,
+    paddingBottom: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   parentLineRow: {
     flexDirection: 'row',
     height: 12,
-    marginTop: 2,
     marginBottom: 4,
+  },
+  parentLineCol: {
+    width: LINEAR_AVI_WIDTH,
+    alignItems: 'center',
   },
   parentLine: {
     width: REPLY_LINE_WIDTH,
     flex: 1,
-    marginLeft: 'auto',
-    marginRight: 'auto',
     borderRadius: 1,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
   },
   authorTouchArea: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
+    gap: 10,
     flex: 1,
     minWidth: 0,
   },
-  authorBlock: {
+  authorHandle: {
     flex: 1,
     minWidth: 0,
-    justifyContent: 'center',
-  },
-  displayName: {
-    fontSize: 16.5,
-    fontWeight: '600',
-    letterSpacing: -0.3,
-  },
-  handle: {
-    fontSize: 14.5,
-    marginTop: 1,
   },
   headerRight: {
     alignItems: 'flex-end',
     justifyContent: 'center',
-    marginLeft: 8,
+  },
+  statsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: NATIVE_RADII.pill,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
   },
   translateRow: {
     flexDirection: 'row',
@@ -191,10 +249,9 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 10,
     marginBottom: 6,
+    alignSelf: 'flex-start',
   },
   translateText: {
-    color: '#EE4B2B',
-    fontSize: 13,
     fontWeight: '500',
   },
   bodyContent: {
@@ -205,11 +262,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
     marginBottom: 12,
   },
-  dateText: {
-    fontSize: 14,
-  },
   controlsRow: {
-    paddingTop: 8,
+    paddingTop: 4,
     paddingBottom: 2,
   },
   hairline: {

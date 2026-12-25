@@ -1,43 +1,34 @@
 // =====================================================================
-// 💬 ThreadReplyComposer — Réponse à une pensée (verre liquide morphant)
+// 💬 ThreadReplyComposer — Réponse à une pensée (GlassComposer v2)
 // =====================================================================
-// Wrapper dédié du GlassComposer partagé (components/composer) : envoie
-// une réponse via createThought(parentId) puis invalide les caches.
-// Le visuel et la physique (morph 50→120, avatar qui se rétracte,
-// suivi du clavier, reduceMotion) vivent dans GlassComposer.
+// Ne détourne plus l'avatar vers le Drawer (retour UX P0).
 // =====================================================================
 
+import { feedKeys } from '@qoe/sdk/mobile';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { GlassComposer } from '@/components/composer/glass-composer';
-import { Avatar } from '@/components/thought/avatar';
-import { useDrawer } from '@/components/drawer/drawer-context';
+import { NativeAvatar } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useMe } from '@/hooks/use-me';
 import { apiClient } from '@/lib/api';
-import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { feedKeys } from '@qoe/sdk/mobile';
 
 export function ThreadReplyComposer({
   postId,
   replyingTo,
-  parentContent,
 }: {
-  /** ID de la pensée à laquelle on répond */
   postId: string;
-  /** Auteur de la pensée ciblée */
   replyingTo?: string | null;
-  /** Contenu de la pensée ciblée */
   parentContent?: string | null;
 }) {
   const queryClient = useQueryClient();
-  const { openDrawer } = useDrawer();
-
   const { session } = useAuth();
   const { data: me } = useMe();
   const user = session?.user;
+
   const userAvatarProps = {
+    id: me?.id ?? user?.id,
     name: me?.name || (user?.user_metadata?.full_name as string) || 'Utilisateur',
     username: me?.username || (user?.user_metadata?.username as string) || 'user',
     logoUrl: me?.logoUrl || (user?.user_metadata?.avatar_url as string | undefined),
@@ -52,7 +43,6 @@ export function ThreadReplyComposer({
       throw new Error(res.error || t('compose.error', "Impossible d'envoyer la réponse"));
     }
 
-    // Actualisation des données
     await queryClient.invalidateQueries({ queryKey: feedKeys.all });
     await queryClient.invalidateQueries({ queryKey: feedKeys.thread(postId) });
   };
@@ -65,12 +55,7 @@ export function ThreadReplyComposer({
           : t('thread.write_reply', 'Écrire votre réponse…')
       }
       onSubmit={handleSubmit}
-      avatar={<Avatar user={userAvatarProps} sizeNumber={32} />}
-      onAvatarPress={() => {
-        playHaptic('Light');
-        openDrawer();
-      }}
-      avatarAccessibilityLabel={t('common.menu', 'Menu')}
+      avatar={<NativeAvatar user={userAvatarProps} size="sm" />}
     />
   );
 }

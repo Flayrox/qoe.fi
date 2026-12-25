@@ -1,19 +1,12 @@
-import { SymbolView } from 'expo-symbols';
+// =====================================================================
+// 🔁 RepostBanner — Bannière « X a repartagé » (100 % Lucide)
+// =====================================================================
+
+import { Repeat2 } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { NativeText, useNativeTheme } from '@/components/ui';
 import { t } from '@/lib/i18n';
-
-// =====================================================================
-// 🔁 RepostBanner — bannière « X a repartagé » (port de
-//    .reference/bluesky/src/view/com/posts/PostFeedReason.tsx, cas ReasonRepost)
-// =====================================================================
-// Bluesky : icône repost 13×13 + « Reposted by X » en text_contrast_medium,
-// cliquable (ouvre le profil du repartageur). Ici : SF Symbol repeat +
-// « X a repartagé », aligné sous l'avatar (paddingLeft 44).
-// =====================================================================
 
 export function RepostBanner({
   username,
@@ -24,26 +17,18 @@ export function RepostBanner({
   name?: string | null;
   onPress?: () => void;
 }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const label = name || username || '…';
+
   return (
     <View style={styles.row}>
-      <SymbolView
-        name={{ ios: 'arrow.2.squarepath', android: 'repeat', web: 'repeat' }}
-        size={13}
-        tintColor={theme.textSecondary}
-        weight="regular"
-      />
-      <ThemedText
-        type="small"
-        numberOfLines={1}
-        style={[styles.label, { color: theme.textSecondary }]}
-      >
-        <ThemedText type="small" style={styles.strong} onPress={onPress}>
+      <Repeat2 size={13} color={palette.textSecondary} strokeWidth={2} />
+      <NativeText variant="caption" tone="secondary" numberOfLines={1} style={styles.label}>
+        <NativeText variant="caption" tone="secondary" style={styles.strong} onPress={onPress}>
           {label}
-        </ThemedText>{' '}
+        </NativeText>{' '}
         {t('feed.reposted', 'a repartagé')}
-      </ThemedText>
+      </NativeText>
     </View>
   );
 }
@@ -52,7 +37,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one,
+    gap: 6,
   },
   label: {
     flexShrink: 1,

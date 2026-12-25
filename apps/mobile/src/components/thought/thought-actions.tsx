@@ -1,25 +1,42 @@
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+// =====================================================================
+// ⚡ ThoughtActions — Barre d'engagement unifiée (NativeActionBar)
+// =====================================================================
+// - 100 % Lucide via `NativeActionBar` (tokens `engagementLike` vermillon,
+//   `engagementRepost`, `engagementBookmark`, compteurs `tabular-nums`).
+// - Ressort `SPRING_ELASTIC` sur Like (respecte `useReduceMotion()`).
+// - Menu léger `NativeDropdownMenu` sur Repost (`Repartager` / `Citer`)
+//   au lieu d'un `ActionSheet` plein écran.
+// =====================================================================
 
-import { ThemedText } from '@/components/themed-text';
+import { formatCompactCount } from '@qoe/formatters';
+import { getI18n } from '@qoe/i18n/core';
+import { updatePostShadow, usePostShadow, type ApiResult, type PostShadow } from '@qoe/sdk/mobile';
+import { router } from 'expo-router';
+import { Heart, Quote, Repeat2 } from 'lucide-react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+
 import { ShareMenuButton } from '@/components/thought/share-menu';
-import { ActionSheet } from '@/components/ui/action-sheet';
-import type { ActionSheetGroup } from '@/components/ui/action-sheet';
+import {
+  NativeActionBar,
+  NativeDropdownMenu,
+  type NativeMenuAction,
+  useNativeTheme,
+} from '@/components/ui';
 import { Toast } from '@/components/ui/toast';
-import { useTheme } from '@/hooks/use-theme';
+import { useReduceMotion } from '@/hooks/use-user-settings';
 import { apiClient } from '@/lib/api';
-import { formatCount } from '@/lib/format';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { updatePostShadow, usePostShadow, type ApiResult, type PostShadow } from '@qoe/sdk/mobile';
-
-// =====================================================================
-// ⚡ ThoughtActions — Barre d'actions Twitter / X (5 icônes vectorielles)
-// =====================================================================
-// Reply, Repost, Like, Bookmark, Share avec icônes vectorielles ultra-nettes.
-// =====================================================================
+import { SPRING_ELASTIC, TIMING_MICRO } from '@/lib/motion';
 
 export interface ThoughtActionsPost {
   id: string;
@@ -43,27 +60,46 @@ export function ThoughtActions({
   size?: 'sm' | 'md' | 'lg';
   onReply?: (postId: string) => void;
 }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
+  const reduceMotion = useReduceMotion();
   const shadow = usePostShadow(post as ThoughtActionsPost & { id?: string });
   const [busy, setBusy] = useState<null | 'like' | 'repost' | 'bookmark'>(null);
-  const [repostMenu, setRepostMenu] = useState(false);
 
-  const liked = !!shadow.liked;
-  const reposted = !!shadow.reposted;
-  const bookmarked = !!(shadow as any).bookmarked;
+  const likeBurstScale = useSharedValue(0);
+  const likeBurstOpacity = useSharedValue(0);
+
+  const liked = Boolean(shadow.liked);
+  const reposted = Boolean(shadow.reposted);
+  const bookmarked = Boolean((shadow as { bookmarked?: boolean }).bookmarked);
 
   const likeCount = shadow.likeCount ?? 0;
   const repostCount = shadow.repostCount ?? 0;
   const replyCount = shadow.replyCount ?? 0;
-  const bookmarkCount = (shadow as any).bookmarkCount ?? 0;
+  const bookmarkCount = (shadow as { bookmarkCount?: number }).bookmarkCount ?? 0;
 
-  const iconSize = size === 'lg' ? 20 : size === 'sm' ? 16 : 18;
-  const labelSize = size === 'lg' ? 13 : 12;
+  const locale = getI18n().locale || 'fr';
+  const iconSize = size === 'lg' ? 20 : size === 'sm' ? 17 : 18;
+
+  const animateLikeBurst = () => {
+    if (reduceMotion) return;
+    likeBurstOpacity.value = 1;
+    likeBurstScale.value = 0.6;
+    likeBurstScale.value = withSequence(
+      withSpring(1.38, SPRING_ELASTIC),
+      withSpring(1.0, SPRING_ELASTIC)
+    );
+    likeBurstOpacity.value = withDelay(180, withTiming(0, TIMING_MICRO));
+  };
+
+  const likeBurstStyle = useAnimatedStyle(() => ({
+    opacity: likeBurstOpacity.value,
+    transform: [{ scale: likeBurstScale.value }],
+  }));
 
   async function runToggle(
     kind: 'like' | 'repost' | 'bookmark',
     next: boolean,
-    api: () => Promise<ApiResult<any>>
+    api: () => Promise<ApiResult<{ liked?: boolean; reposted?: boolean; bookmarked?: boolean }>>
   ) {
     const patch: PostShadow =
       kind === 'like'
@@ -74,17 +110,17 @@ export function ThoughtActions({
 
     updatePostShadow(post.id, patch);
     setBusy(kind);
-    playHaptic('Light');
+    playHaptic(next ? 'ToggleOn' : 'ToggleOff');
 
     try {
       const res = await api();
       if (res.ok) {
         const confirmed: PostShadow =
           kind === 'like'
-            ? { liked: !!res.data?.liked }
+            ? { liked: Boolean(res.data?.liked) }
             : kind === 'repost'
-              ? { reposted: !!res.data?.reposted }
-              : { bookmarked: !!res.data?.bookmarked };
+              ? { reposted: Boolean(res.data?.reposted) }
+              : { bookmarked: Boolean(res.data?.bookmarked) };
         updatePostShadow(post.id, confirmed);
       } else {
         updatePostShadow(
@@ -104,16 +140,13 @@ export function ThoughtActions({
 
   const handleLike = () => {
     if (busy) return;
-    void runToggle('like', !liked, () => apiClient.toggleLike(post.id));
-  };
-
-  const handleRepost = () => {
-    if (busy) return;
-    setRepostMenu(true);
+    const next = !liked;
+    if (next) animateLikeBurst();
+    void runToggle('like', next, () => apiClient.toggleLike(post.id));
   };
 
   const runRepost = () => {
-    setRepostMenu(false);
+    if (busy) return;
     void runToggle('repost', !reposted, () => apiClient.toggleRepost(post.id));
   };
 
@@ -134,6 +167,7 @@ export function ThoughtActions({
   };
 
   const handleReply = () => {
+    playHaptic('Light');
     if (onReply) {
       onReply(post.id);
       return;
@@ -146,7 +180,7 @@ export function ThoughtActions({
   };
 
   const handleQuote = () => {
-    setRepostMenu(false);
+    playHaptic('Light');
     const handle = post.author?.username || post.author?.subdomain || undefined;
     router.push({
       pathname: '/compose',
@@ -158,27 +192,34 @@ export function ThoughtActions({
     });
   };
 
-  const repostGroups: ActionSheetGroup[] = [
+  const repostActions: NativeMenuAction[] = [
     {
-      items: [
-        {
-          key: 'repost',
-          label: reposted
-            ? t('feed.remove_repost', 'Retirer le repost')
-            : t('feed.repost', 'Repartager'),
-          icon: { ios: 'arrow.2.squarepath', android: 'repeat', web: 'repeat' },
-          onPress: runRepost,
-          disabled: busy !== null,
-        },
-        {
-          key: 'quote',
-          label: t('feed.quote_post', 'Citer la pensée'),
-          icon: { ios: 'text.quote', android: 'format_quote', web: 'format_quote' },
-          onPress: handleQuote,
-        },
-      ],
+      id: 'repost',
+      title: reposted
+        ? t('feed.remove_repost', 'Retirer le repartage')
+        : t('feed.repost', 'Repartager'),
+      icon: Repeat2,
+      sfSymbol: 'arrow.2.squarepath',
+      selected: reposted,
+      disabled: busy !== null,
+    },
+    {
+      id: 'quote',
+      title: t('feed.quote_post', 'Citer la pensée'),
+      icon: Quote,
+      sfSymbol: 'text.quote',
     },
   ];
+
+  const handleRepostAction = (actionId: string) => {
+    if (actionId === 'repost') {
+      runRepost();
+      return;
+    }
+    if (actionId === 'quote') {
+      handleQuote();
+    }
+  };
 
   const authorHandle = (
     post.author?.username ||
@@ -189,139 +230,103 @@ export function ThoughtActions({
   const shareUrl = `https://qoe.fi/${authorHandle}/thought/${post.id}`;
 
   return (
-    <View style={styles.row}>
-      {/* 1. Reply (Bulle Twitter) */}
-      <Pressable
-        onPress={handleReply}
-        hitSlop={8}
-        style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-        accessibilityLabel={t('feed.reply', 'Répondre')}
-      >
-        <Ionicons name="chatbubble-outline" size={iconSize} color={theme.textSecondary} />
-        {replyCount > 0 ? (
-          <ThemedText
-            type="small"
-            style={[styles.count, { color: theme.textSecondary, fontSize: labelSize }]}
-          >
-            {formatCount(replyCount)}
-          </ThemedText>
-        ) : null}
-      </Pressable>
-
-      {/* 2. Repost (Flèches cycle Twitter) */}
-      <Pressable
-        onPress={handleRepost}
-        onLongPress={handleQuote}
-        delayLongPress={350}
-        hitSlop={8}
-        style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-        accessibilityLabel={t('feed.repost', 'Repartager')}
-      >
-        <Ionicons
-          name="repeat"
-          size={iconSize + 2}
-          color={reposted ? '#00BA7C' : theme.textSecondary}
-        />
-        {repostCount > 0 ? (
-          <ThemedText
-            type="small"
-            style={[
-              styles.count,
-              { color: reposted ? '#00BA7C' : theme.textSecondary, fontSize: labelSize },
-            ]}
-          >
-            {formatCount(repostCount)}
-          </ThemedText>
-        ) : null}
-      </Pressable>
-
-      <ActionSheet
-        visible={repostMenu}
-        title={t('feed.repost_menu', 'Repartager ou citer')}
-        groups={repostGroups}
-        onClose={() => setRepostMenu(false)}
+    <View style={styles.wrap}>
+      <NativeActionBar
+        replyCount={replyCount}
+        repostCount={repostCount}
+        likeCount={likeCount}
+        bookmarkCount={bookmarkCount}
+        liked={liked}
+        reposted={reposted}
+        bookmarked={bookmarked}
+        onReply={handleReply}
+        onLike={handleLike}
+        onBookmark={handleBookmark}
+        shareSlot={<ShareMenuButton url={shareUrl} size={iconSize} />}
+        showBookmark
+        showShare
+        size={size}
+        locale={locale}
+        formatCount={(count) => formatCompactCount(count, { locale })}
+        labels={{
+          reply: t('feed.reply', 'Répondre'),
+          repost: t('feed.repost', 'Repartager'),
+          like: t('feed.like', 'J’aime'),
+          bookmark: t('post.bookmark', 'Enregistrer'),
+          share: t('share.share', 'Partager'),
+        }}
       />
 
-      {/* 3. Like (Cœur Twitter) */}
-      <Pressable
-        onPress={handleLike}
-        hitSlop={8}
-        style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-        accessibilityLabel={t('feed.like', 'J’aime')}
-      >
-        <Ionicons
-          name={liked ? 'heart' : 'heart-outline'}
-          size={iconSize + 1}
-          color={liked ? '#F91880' : theme.textSecondary}
-        />
-        {likeCount > 0 ? (
-          <ThemedText
-            type="small"
-            style={[
-              styles.count,
-              { color: liked ? '#F91880' : theme.textSecondary, fontSize: labelSize },
-            ]}
-          >
-            {formatCount(likeCount)}
-          </ThemedText>
-        ) : null}
-      </Pressable>
+      {/* Superposition transparente alignée sur `space-between` :
+          slot 2 → menu natif léger Repartager / Citer (zéro ActionSheet),
+          slot 3 → impulsion SPRING_ELASTIC du cœur Like. */}
+      <View style={styles.overlayRow} pointerEvents="box-none">
+        <View style={styles.overlaySpacer} pointerEvents="none" />
 
-      {/* 4. Bookmark (Signet Twitter) */}
-      <Pressable
-        onPress={handleBookmark}
-        hitSlop={8}
-        style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-        accessibilityLabel={t('post.bookmark', 'Enregistrer')}
-      >
-        <Ionicons
-          name={bookmarked ? 'bookmark' : 'bookmark-outline'}
-          size={iconSize}
-          color={bookmarked ? '#1D9BF0' : theme.textSecondary}
-        />
-        {bookmarkCount > 0 ? (
-          <ThemedText
-            type="small"
-            style={[
-              styles.count,
-              { color: bookmarked ? '#1D9BF0' : theme.textSecondary, fontSize: labelSize },
-            ]}
+        <View style={styles.overlaySlot} pointerEvents="box-none">
+          <NativeDropdownMenu
+            actions={repostActions}
+            onSelect={handleRepostAction}
+            disabled={busy !== null}
           >
-            {formatCount(bookmarkCount)}
-          </ThemedText>
-        ) : null}
-      </Pressable>
+            <View
+              style={styles.repostHitBox}
+              accessibilityRole="button"
+              accessibilityLabel={t('feed.repost', 'Repartager')}
+              accessibilityState={{ selected: reposted }}
+            />
+          </NativeDropdownMenu>
+        </View>
 
-      {/* 5. Share (Partage Twitter) */}
-      <View style={styles.action}>
-        <ShareMenuButton url={shareUrl} />
+        <View style={styles.overlaySlot} pointerEvents="none">
+          <Animated.View style={[styles.likeBurst, likeBurstStyle]}>
+            <Heart
+              size={iconSize + 2}
+              color={palette.engagementLike}
+              fill={palette.engagementLike}
+              strokeWidth={2.2}
+            />
+          </Animated.View>
+        </View>
+
+        <View style={styles.overlaySpacer} pointerEvents="none" />
+        <View style={styles.overlaySpacer} pointerEvents="none" />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
+  wrap: {
+    position: 'relative',
+    width: '100%',
+  },
+  overlayRow: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    width: '100%',
-    paddingHorizontal: 14,
-    paddingVertical: 2,
   },
-  action: {
-    flexDirection: 'row',
+  overlaySpacer: {
+    width: 32,
+    height: 36,
+  },
+  overlaySlot: {
+    width: 48,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    minHeight: 32,
-    paddingHorizontal: 4,
   },
-  pressed: {
-    opacity: 0.6,
+  repostHitBox: {
+    width: 48,
+    height: 36,
   },
-  count: {
-    fontWeight: '500',
-    lineHeight: 18,
+  likeBurst: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

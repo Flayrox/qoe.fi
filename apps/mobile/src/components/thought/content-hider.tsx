@@ -1,18 +1,13 @@
 // =====================================================================
-// 🙈 ContentHider — Masque le contenu sensible/masqué (port de
-//    .reference/bluesky/src/components/moderation/ContentHider.tsx)
-// =====================================================================
-// Si un post est masqué par l'auteur (`isHiddenByAuthor`), on affiche un
-// bandeau flouté avec un bouton « Afficher » au lieu du contenu.
+// 🙈 ContentHider — Masque le contenu sensible/masqué (100 % Lucide)
 // =====================================================================
 
+import { EyeOff } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { SymbolView } from 'expo-symbols';
-
-import { ThemedText } from '@/components/themed-text';
-import { useTheme } from '@/hooks/use-theme';
+import { NATIVE_RADII, NativeText, useNativeTheme } from '@/components/ui';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
 export function ContentHider({
@@ -24,7 +19,7 @@ export function ContentHider({
   reason?: string;
   children: ReactNode;
 }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const [revealed, setRevealed] = useState(false);
 
   if (!hidden || revealed) {
@@ -32,22 +27,32 @@ export function ContentHider({
   }
 
   return (
-    <View style={[styles.wrap, { borderColor: theme.border }]}>
+    <View
+      style={[
+        styles.wrap,
+        {
+          borderColor: palette.border,
+          backgroundColor: palette.surfaceElevated,
+        },
+      ]}
+    >
       <View style={styles.iconRow}>
-        <SymbolView
-          name={{ ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' }}
-          size={18}
-          tintColor={theme.textSecondary}
-          weight="regular"
-        />
-        <ThemedText type="small" style={{ color: theme.textSecondary }}>
+        <EyeOff size={16} color={palette.textSecondary} strokeWidth={1.9} />
+        <NativeText variant="caption" tone="secondary" style={styles.reason}>
           {reason ?? t('post.hidden_reason', 'Contenu masqué par l’auteur')}
-        </ThemedText>
+        </NativeText>
       </View>
-      <Pressable onPress={() => setRevealed(true)} hitSlop={8}>
-        <ThemedText type="small" style={{ color: theme.primary, fontWeight: '600' }}>
+      <Pressable
+        onPress={() => {
+          playHaptic('Light');
+          setRevealed(true);
+        }}
+        hitSlop={8}
+        accessibilityRole="button"
+      >
+        <NativeText variant="caption" tone="brand" style={styles.reveal}>
           {t('post.reveal', 'Afficher')}
-        </ThemedText>
+        </NativeText>
       </Pressable>
     </View>
   );
@@ -58,16 +63,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
     paddingVertical: 10,
     paddingHorizontal: 12,
-    marginTop: 8,
+    marginTop: 6,
   },
   iconRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flex: 1,
+    minWidth: 0,
+  },
+  reason: {
     flexShrink: 1,
+  },
+  reveal: {
+    fontWeight: '600',
   },
 });

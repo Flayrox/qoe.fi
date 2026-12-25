@@ -1,19 +1,18 @@
 // =====================================================================
 // ✍️ RichText — Rendu de texte avec liens / mentions / hashtags détectés
-//    (port de .reference/bluesky/src/components/RichText.tsx)
 // =====================================================================
 // Segmente le texte en tokens : URL → lien (expo-web-browser),
-// @mention → profil, #tag → recherche. Le reste est du texte brut.
+// @mention → profil, #tag → recherche. Couleur de base `palette.text`
+// (contrasté sur OLED sombre & clair) et liens `palette.link` (0 hex).
 // =====================================================================
 
+import { MENTION_REGEX, TAG_REGEX, URL_REGEX, segmentText } from '@qoe/social';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useMemo } from 'react';
 import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 
-import { useTheme } from '@/hooks/use-theme';
-
-import { segmentText, URL_REGEX, MENTION_REGEX, TAG_REGEX } from '@qoe/social';
+import { useNativeTheme } from '@/components/ui';
 
 export function RichText({
   value,
@@ -28,7 +27,7 @@ export function RichText({
   authorHandle?: string | null;
   onLinkPress?: (url: string) => void;
 }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const segments = useMemo(() => segmentText(value || ''), [value]);
 
   const openLink = (url: string) => {
@@ -44,16 +43,15 @@ export function RichText({
   };
 
   const openTag = (tag: string) => {
-    // Pas de route tag dédiée : on ouvre l'explorer (recherche à venir).
     router.push({ pathname: '/(tabs)/explore', params: { q: tag } });
   };
 
   return (
-    <Text style={style} numberOfLines={numberOfLines}>
+    <Text style={[{ color: palette.text }, style]} numberOfLines={numberOfLines}>
       {segments.map((seg, i) => {
         if (seg.kind === 'link') {
           return (
-            <Text key={i} style={styles.link} onPress={() => openLink(seg.url)}>
+            <Text key={i} style={{ color: palette.link }} onPress={() => openLink(seg.url)}>
               {seg.value}
             </Text>
           );
@@ -63,7 +61,7 @@ export function RichText({
           return (
             <Text
               key={i}
-              style={[styles.mention, { color: isSelf ? theme.textSecondary : theme.primary }]}
+              style={[styles.mention, { color: isSelf ? palette.textSecondary : palette.primary }]}
               onPress={() => openMention(seg.handle)}
             >
               {seg.value}
@@ -72,7 +70,7 @@ export function RichText({
         }
         if (seg.kind === 'tag') {
           return (
-            <Text key={i} style={styles.link} onPress={() => openTag(seg.tag)}>
+            <Text key={i} style={{ color: palette.link }} onPress={() => openTag(seg.tag)}>
               {seg.value}
             </Text>
           );
@@ -84,14 +82,9 @@ export function RichText({
 }
 
 const styles = StyleSheet.create({
-  link: {
-    color: '#0b6bcb',
-    textDecorationLine: 'underline',
-  },
   mention: {
     fontWeight: '600',
   },
 });
 
-// Ré-export pour les tests / réutilisation.
 export { URL_REGEX, MENTION_REGEX, TAG_REGEX, segmentText };

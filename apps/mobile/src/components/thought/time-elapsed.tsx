@@ -1,45 +1,31 @@
 // =====================================================================
-// 🕐 TimeElapsed — temps relatif + bascule date absolue au tap
-//    (port de .reference/bluesky/src/view/com/util/TimeElapsed.tsx +
-//    PostMeta : le timestamp devient « niceDate » quand on appuie)
+// 🕐 TimeElapsed — Adaptateur vers NativeTimestamp (format compact + tap)
 // =====================================================================
 
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { getI18n } from '@qoe/i18n/core';
+import { niceDate, timeAgoCompact } from '@qoe/formatters';
 
-import { ThemedText } from '@/components/themed-text';
-import { niceDate, timeAgo } from '@/lib/format';
+import { NativeTimestamp } from '@/components/ui';
 
-export function TimeElapsed({ timestamp, onPress }: { timestamp: string; onPress?: () => void }) {
-  const [showAbsolute, setShowAbsolute] = useState(false);
-  // Re-render chaque minute (tick) pour rafraîchir « 5m » → « 6m ».
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const label = showAbsolute ? niceDate(timestamp) : timeAgo(timestamp, now);
+export function TimeElapsed({
+  timestamp,
+  dot = false,
+  onPress,
+}: {
+  timestamp: string;
+  dot?: boolean;
+  onPress?: () => void;
+}) {
+  const locale = getI18n().locale || 'fr';
 
   return (
-    <Pressable
-      onPress={() => {
-        setShowAbsolute((v) => !v);
-        onPress?.();
-      }}
-      hitSlop={8}
-      accessibilityLabel={niceDate(timestamp)}
-    >
-      <ThemedText type="small" style={styles.time} suppressHighlighting={false}>
-        {label}
-      </ThemedText>
-    </Pressable>
+    <NativeTimestamp
+      timestamp={timestamp}
+      dot={dot}
+      locale={locale}
+      formatRelative={(value, now, loc) => timeAgoCompact(value, { locale: loc, now })}
+      formatAbsolute={(value) => niceDate(value)}
+      onPress={onPress}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  time: {
-    opacity: 0.6,
-  },
-});

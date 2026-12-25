@@ -1,34 +1,33 @@
+// =====================================================================
+// 🧑 ThoughtHeader — Ligne d'identité unique (`Nom ✓ @handle · 2h`)
+// =====================================================================
+
+import { niceDate, timeAgoCompact } from '@qoe/formatters';
+import { getI18n } from '@qoe/i18n/core';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Avatar, type AvatarUser } from '@/components/thought/avatar';
-import { TimeElapsed } from '@/components/thought/time-elapsed';
-import { NativeUserHandle } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
-
-// =====================================================================
-// 🧑 ThoughtHeader — Ligne d'auteur d'une carte pensée.
-// Avatar (pressable → profil) + identité unifiée (nom, badge vérifié,
-// handle gris) + temps relatif.
-// =====================================================================
+import {
+  NativeAvatar,
+  NativeTimestamp,
+  NativeUserHandle,
+  type NativeAvatarUser,
+} from '@/components/ui';
 
 export function ThoughtHeader({
   author,
   createdAt,
   size = 'md',
-  showAvatar = true,
+  showAvatar = false,
   onPressProfile,
 }: {
-  author: AvatarUser & { username?: string | null; id?: string; isCertified?: boolean };
+  author: NativeAvatarUser & { id?: string; username?: string | null; isCertified?: boolean };
   createdAt: string;
-  /** Force la taille d'affichage (sm pour les cartes compactes). */
   size?: 'sm' | 'md';
-  /** L'avatar est rendu dans la colonne de gauche de ThoughtCard — on peut
-   *  le masquer ici pour éviter un double affichage (fix bug « photo 2× »). */
   showAvatar?: boolean;
   onPressProfile?: (username: string) => void;
 }) {
-  const avatarSize = size === 'sm' ? 'sm' : 'md';
+  const locale = getI18n().locale || 'fr';
 
   const openProfile = () => {
     const username = author?.username || author?.id;
@@ -44,26 +43,38 @@ export function ThoughtHeader({
     <View style={styles.row}>
       {showAvatar ? (
         <Pressable onPress={openProfile} hitSlop={6}>
-          <Avatar user={author} size={avatarSize} />
+          <NativeAvatar
+            user={author}
+            size={size === 'sm' ? 'sm' : 'feed'}
+            recyclingKey={author.logoUrl ?? author.id}
+          />
         </Pressable>
       ) : null}
-      <Pressable onPress={openProfile} style={styles.meta} hitSlop={6}>
-        <NativeUserHandle
-          user={{
-            id: author?.id,
-            name: author?.name,
-            username: author?.username,
-            logoUrl: author?.logoUrl,
-            isCertified: author?.isCertified,
-            type: author?.type,
-          }}
-          size={size === 'sm' ? 'xs' : 'sm'}
-          handle="inline"
-          numberOfLines={1}
-          style={styles.identity}
-        />
-        <TimeElapsed timestamp={createdAt} />
-      </Pressable>
+
+      <NativeUserHandle
+        user={{
+          id: author?.id,
+          name: author?.name,
+          username: author?.username,
+          logoUrl: author?.logoUrl,
+          isCertified: author?.isCertified,
+          type: author?.type,
+        }}
+        size={size === 'sm' ? 'feed' : 'md'}
+        handle="inline"
+        numberOfLines={1}
+        onPress={openProfile}
+        timestamp={
+          <NativeTimestamp
+            timestamp={createdAt}
+            dot
+            locale={locale}
+            formatRelative={(value, now, loc) => timeAgoCompact(value, { locale: loc, now })}
+            formatAbsolute={(value) => niceDate(value)}
+          />
+        }
+        style={styles.identity}
+      />
     </View>
   );
 }
@@ -72,13 +83,11 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-  },
-  meta: {
-    flex: 1,
+    gap: 8,
     minWidth: 0,
   },
   identity: {
-    alignItems: 'center',
+    flex: 1,
+    minWidth: 0,
   },
 });

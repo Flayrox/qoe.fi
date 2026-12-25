@@ -1,31 +1,21 @@
+// =====================================================================
+// 📰 QuotedArticleCard — Carte « article cité » du feed (tokens v2)
+// =====================================================================
+
 import { router } from 'expo-router';
-import { ArrowUpRight, Lock } from 'lucide-react-native';
+import { ArrowUpRight, Crown } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { NATIVE_RADII, NativeText, useNativeTheme } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import type { NormalizedQuotedArticle } from './normalize';
 
-// =====================================================================
-// 📰 QuotedArticleCard — Carte « article cité » du feed (port mobile de
-//    packages/ui/social/QuotedArticleCard.tsx)
-// =====================================================================
-// Affiche l'article cité par une pensée avec le CONTEXTE DU PASSAGE résolu
-// par le serveur (tranche 6-a) : avant / passage surligné / après — plus
-// aucun strip HTML ni recherche d'extrait côté client.
-// Tap → le lecteur mobile, avec les offsets du passage (deep-link 6-b,
-// consommés par le lecteur à la tranche 6-d).
-// =====================================================================
-
 export function QuotedArticleCard({ article }: { article: NormalizedQuotedArticle | null }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   if (!article) return null;
 
   const domain = article.publisher?.subdomain || article.publisher?.customDomain;
   const displayDomain = (domain || article.publisher?.slug || 'qoefi').replace(/^https?:\/\//, '');
-
   const context = article.quoteContext;
 
   const openArticle = () => {
@@ -39,8 +29,6 @@ export function QuotedArticleCard({ article }: { article: NormalizedQuotedArticl
       slug: article.slug,
       publisherId: article.publisher.id,
     };
-    // 🔦 Deep-link prêt (tranche 6-b) : le lecteur mettra le passage en
-    // avant quand le câblage mobile (6-d) sera en place.
     if (context && typeof context.start === 'number' && typeof context.end === 'number') {
       params.hlStart = String(context.start);
       params.hlEnd = String(context.end);
@@ -52,73 +40,77 @@ export function QuotedArticleCard({ article }: { article: NormalizedQuotedArticl
   return (
     <Pressable
       onPress={openArticle}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.card,
-        { borderColor: theme.border, backgroundColor: theme.backgroundSelected },
-        pressed && styles.pressed,
+        {
+          borderColor: palette.border,
+          backgroundColor: palette.surfaceElevated,
+        },
+        pressed ? { opacity: 0.74 } : null,
       ]}
     >
       {/* Liseré latéral discret */}
-      <View style={[styles.accent, { backgroundColor: theme.primary }]} />
+      <View style={[styles.accent, { backgroundColor: palette.primary }]} />
 
       {/* Domaine + type + premium */}
       <View style={styles.headerRow}>
-        <ThemedText type="smallBold" numberOfLines={1} style={styles.domain}>
+        <NativeText variant="caption" numberOfLines={1} style={styles.domain}>
           {displayDomain}
-        </ThemedText>
-        <ThemedText type="small" style={{ color: theme.textSecondary }}>
+        </NativeText>
+        <NativeText variant="caption" tone="secondary">
           · {t('quote.article', 'Article')}
-        </ThemedText>
+        </NativeText>
         {article.isPremium ? (
-          <View style={[styles.premiumBadge, { borderColor: theme.primary }]}>
-            <Lock size={9} color={theme.primary} />
-            <ThemedText type="small" style={[styles.premiumLabel, { color: theme.primary }]}>
+          <View style={[styles.premiumBadge, { backgroundColor: palette.primarySoft }]}>
+            <Crown size={10} color={palette.primary} strokeWidth={2.2} />
+            <NativeText variant="micro" tone="brand" scale={false}>
               {t('quote.premium', 'Premium')}
-            </ThemedText>
+            </NativeText>
           </View>
         ) : null}
         <View style={styles.spacer} />
-        <ArrowUpRight size={13} color={theme.textSecondary} />
+        <ArrowUpRight size={14} color={palette.textSecondary} strokeWidth={2} />
       </View>
 
-      {/* Titre */}
-      <ThemedText numberOfLines={2} style={styles.title}>
+      {/* Titre éditorial Newsreader */}
+      <NativeText variant="editorialSubtitle" numberOfLines={2}>
         {article.title}
-      </ThemedText>
+      </NativeText>
 
       {/* Passage cité (contexte serveur) */}
       {context?.highlight ? (
-        <View style={[styles.quote, { borderLeftColor: theme.primary }]}>
-          <ThemedText type="small" style={styles.quoteText} numberOfLines={4}>
+        <View style={[styles.quote, { borderLeftColor: palette.primary }]}>
+          <NativeText variant="caption" numberOfLines={4} style={styles.quoteText}>
             {context.before ? (
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              <NativeText variant="caption" tone="secondary">
                 {context.before}{' '}
-              </ThemedText>
+              </NativeText>
             ) : null}
-            <ThemedText type="small" style={[styles.highlight, { color: theme.primary }]}>
+            <NativeText variant="caption" tone="brand" style={styles.highlight}>
               {context.highlight}
-            </ThemedText>
+            </NativeText>
             {context.after ? (
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              <NativeText variant="caption" tone="secondary">
                 {' '}
                 {context.after}
-              </ThemedText>
+              </NativeText>
             ) : null}
-          </ThemedText>
+          </NativeText>
         </View>
       ) : null}
 
       {/* Footer */}
-      <View style={[styles.footerRow, { borderTopColor: theme.border }]}>
-        <ThemedText type="small" style={{ color: theme.textSecondary }} numberOfLines={1}>
+      <View style={[styles.footerRow, { borderTopColor: palette.border }]}>
+        <NativeText variant="caption" tone="secondary" numberOfLines={1} style={styles.byText}>
           {t('quote.by', 'Par')}{' '}
-          <ThemedText type="smallBold" style={{ color: theme.text }}>
+          <NativeText variant="caption" style={styles.authorName}>
             {article.author?.name || article.author?.username || t('quote.author', 'Auteur')}
-          </ThemedText>
-        </ThemedText>
-        <ThemedText type="small" style={{ color: theme.primary }}>
+          </NativeText>
+        </NativeText>
+        <NativeText variant="caption" tone="brand" style={styles.readLink}>
           {t('quote.read_article', "Lire l'article")}
-        </ThemedText>
+        </NativeText>
       </View>
     </Pressable>
   );
@@ -126,21 +118,20 @@ export function QuotedArticleCard({ article }: { article: NormalizedQuotedArticl
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: Spacing.two,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    padding: Spacing.two + Spacing.one,
-    marginTop: Spacing.two,
-    gap: Spacing.one,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    marginTop: 8,
+    gap: 6,
     overflow: 'hidden',
     position: 'relative',
   },
-  pressed: {
-    opacity: 0.7,
-  },
   accent: {
     position: 'absolute',
-    top: Spacing.two,
-    bottom: Spacing.two,
+    top: 10,
+    bottom: 10,
     left: 0,
     width: 3,
     borderTopRightRadius: 2,
@@ -149,36 +140,27 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one,
+    gap: 5,
   },
   domain: {
     maxWidth: '55%',
+    fontWeight: '600',
   },
   premiumBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-  },
-  premiumLabel: {
-    fontSize: 10,
-    lineHeight: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
+    borderRadius: NATIVE_RADII.pill,
+    borderCurve: 'continuous',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
   },
   spacer: {
     flex: 1,
   },
-  title: {
-    lineHeight: 20,
-  },
   quote: {
     borderLeftWidth: 2,
-    paddingLeft: Spacing.two,
+    paddingLeft: 8,
     paddingVertical: 1,
   },
   quoteText: {
@@ -191,9 +173,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.two,
-    paddingTop: Spacing.one,
+    gap: 8,
+    paddingTop: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'transparent',
+  },
+  byText: {
+    flexShrink: 1,
+  },
+  authorName: {
+    fontWeight: '600',
+  },
+  readLink: {
+    fontWeight: '600',
+    flexShrink: 0,
   },
 });

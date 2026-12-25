@@ -1,67 +1,80 @@
+// =====================================================================
+// 💬 QuotedThoughtCard — Carte « pensée citée » (NativeAvatar + Handle)
+// =====================================================================
+
+import { getI18n } from '@qoe/i18n/core';
+import { timeAgoCompact } from '@qoe/formatters';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import {
+  NATIVE_RADII,
+  NativeAvatar,
+  NativeText,
+  NativeUserHandle,
+  concentricRadius,
+  useNativeTheme,
+} from '@/components/ui';
 import type { NormalizedThought } from './normalize';
 
-// =====================================================================
-// 💬 QuotedThoughtCard — Carte « pensée citée » (port de
-//    packages/ui/social/QuotedThoughtCard.tsx)
-// =====================================================================
-// Affichée DANS un post de citation : l'auteur + le contenu de la pensée
-// d'origine, dans une carte bordée. Tap → ouvre le fil de la pensée citée.
-// =====================================================================
+const CARD_PADDING = 10;
 
 export function QuotedThoughtCard({ post }: { post: NormalizedThought | null }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   if (!post) return null;
+
+  const locale = getI18n().locale || 'fr';
+  const relDate = timeAgoCompact(post.createdAt, { locale });
 
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/thought/[id]', params: { id: post.id } })}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.card,
-        { borderColor: theme.border, backgroundColor: theme.backgroundSelected },
-        pressed && styles.pressed,
+        {
+          borderColor: palette.border,
+          backgroundColor: palette.surfaceElevated,
+        },
+        pressed ? { opacity: 0.75 } : null,
       ]}
     >
-      {/* Auteur */}
+      {/* Auteur unifié (1 ligne) */}
       <View style={styles.headerRow}>
-        {post.author.logoUrl ? (
-          <Image source={{ uri: post.author.logoUrl }} style={styles.avatar} contentFit="cover" />
-        ) : (
-          <ThemedView type="backgroundSelected" style={[styles.avatar, styles.avatarFallback]}>
-            <ThemedText style={styles.avatarInitial}>
-              {(post.author.name || post.author.username || '?').charAt(0).toUpperCase()}
-            </ThemedText>
-          </ThemedView>
-        )}
-        <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
-          {post.author.name || post.author.username || '…'}
-        </ThemedText>
-        {post.author.username ? (
-          <ThemedText type="small" numberOfLines={1} style={{ color: theme.textSecondary }}>
-            @{post.author.username}
-          </ThemedText>
-        ) : null}
+        <NativeAvatar
+          user={post.author}
+          size="2xs"
+          recyclingKey={post.author.logoUrl ?? post.author.id}
+        />
+        <NativeUserHandle
+          user={post.author}
+          size="xs"
+          handle="inline"
+          timestamp={relDate}
+          style={styles.identity}
+        />
       </View>
 
       {/* Contenu */}
       {post.content ? (
-        <ThemedText style={styles.body} numberOfLines={6}>
+        <NativeText variant="footnote" numberOfLines={6} style={styles.body}>
           {post.content}
-        </ThemedText>
+        </NativeText>
       ) : null}
 
       {/* Image éventuelle */}
       {post.imageUrl ? (
         <Image
           source={{ uri: post.imageUrl }}
-          style={[styles.image, { backgroundColor: theme.backgroundSelected }]}
+          recyclingKey={post.id}
+          style={[
+            styles.image,
+            {
+              backgroundColor: palette.surfaceSelected,
+              borderColor: palette.border,
+            },
+          ]}
           contentFit="cover"
           transition={150}
         />
@@ -72,44 +85,32 @@ export function QuotedThoughtCard({ post }: { post: NormalizedThought | null }) 
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: Spacing.two,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    padding: Spacing.two,
-    marginTop: Spacing.two,
-    gap: Spacing.one,
-  },
-  pressed: {
-    opacity: 0.7,
+    padding: CARD_PADDING,
+    marginTop: 8,
+    gap: 6,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one,
+    gap: 6,
+    minWidth: 0,
   },
-  avatar: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-  },
-  avatarFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarInitial: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  name: {
-    flexShrink: 1,
+  identity: {
+    flex: 1,
+    minWidth: 0,
   },
   body: {
-    fontSize: 14,
     lineHeight: 19,
   },
   image: {
     width: '100%',
     aspectRatio: 16 / 9,
-    borderRadius: Spacing.one,
-    marginTop: Spacing.one,
+    borderRadius: concentricRadius(NATIVE_RADII.md, CARD_PADDING),
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    marginTop: 2,
   },
 });

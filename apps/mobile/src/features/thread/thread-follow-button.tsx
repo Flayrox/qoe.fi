@@ -1,28 +1,23 @@
 // =====================================================================
 // ➕ ThreadFollowButton — Bouton « Suivre » du post focus d'un fil
-//    (port de .reference/bluesky/.../ThreadItemAnchorFollowButton.tsx)
-// =====================================================================
-// Résout la publication de l'auteur par son handle (GET /v1/users/{handle})
-// pour obtenir le publisherId + l'état `isFollowing`, puis toggle le suivi
-// (POST /v1/users/{publisherId}/follow). Masqué pour ses propres posts.
 // =====================================================================
 
+import { userKeys } from '@qoe/sdk/mobile';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+
 import { NativeButton } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useMe } from '@/hooks/use-me';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { userKeys } from '@qoe/sdk/mobile';
 
 export function ThreadFollowButton({
   authorId,
   username,
 }: {
-  /** userId de l'auteur (pour masquer le bouton sur ses propres posts). */
   authorId: string;
-  /** Handle de l'auteur (résolution publication → publisherId). */
   username: string;
 }) {
   const queryClient = useQueryClient();
@@ -40,10 +35,9 @@ export function ThreadFollowButton({
       if (!res.ok) return null;
       return res.data;
     },
-    enabled: !!username,
+    enabled: Boolean(username),
   });
 
-  // Détection si c'est mon propre compte (par ID ou par username)
   const isOwn =
     (me?.id && authorId && me.id === authorId) ||
     (user?.id && authorId && user.id === authorId) ||
@@ -52,15 +46,16 @@ export function ThreadFollowButton({
       username &&
       (user.user_metadata.username as string).toLowerCase() === username.toLowerCase());
 
-  if (isOwn) return null;
-  if (!username || !profile) return null;
+  if (isOwn || !username || !profile) return null;
 
   const isFollowing = followingOverride ?? profile.isFollowing ?? false;
 
   const toggle = async () => {
     if (busy) return;
+    const next = !isFollowing;
     setBusy(true);
-    setFollowingOverride(!isFollowing);
+    setFollowingOverride(next);
+    playHaptic(next ? 'ToggleOn' : 'ToggleOff');
     try {
       const res = await apiClient.toggleFollowUser(profile.id);
       if (res.ok) {

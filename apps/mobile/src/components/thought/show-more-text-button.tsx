@@ -1,18 +1,11 @@
+// =====================================================================
+// 🔽 ShowMoreTextButton — Bouton « Voir plus / Voir moins »
+// =====================================================================
+
 import { Pressable, StyleSheet } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { useTheme } from '@/hooks/use-theme';
+import { NativeText } from '@/components/ui';
 import { t } from '@/lib/i18n';
-
-// =====================================================================
-// 🔽 ShowMoreTextButton — bouton « Voir plus / Voir moins » (port de
-//    .reference/bluesky/src/components/Post/ShowMoreTextButton.tsx)
-// =====================================================================
-// Bluesky tronque les posts longs à MAX_POST_LINES (25) et affiche un lien
-// « Show more ». Ici : texte link (couleur primaire), souligné au press,
-// opacity 0.6 pressé, LayoutAnimation côté Bluesky est remplacé par le
-// re-render React simple (le contenu se déplie instantanément).
-// =====================================================================
 
 export function ShowMoreTextButton({
   expanded,
@@ -21,16 +14,16 @@ export function ShowMoreTextButton({
   expanded: boolean;
   onPress: () => void;
 }) {
-  const theme = useTheme();
   return (
-    <Pressable onPress={onPress} hitSlop={10} style={styles.selfStart}>
+    <Pressable onPress={onPress} hitSlop={10} style={styles.selfStart} accessibilityRole="button">
       {({ pressed }) => (
-        <ThemedText
-          type="small"
-          style={[styles.text, { color: theme.primary }, pressed && styles.pressed]}
+        <NativeText
+          variant="footnoteStrong"
+          tone="brand"
+          style={[styles.text, pressed ? styles.pressed : null]}
         >
           {expanded ? t('feed.show_less', 'Voir moins') : t('feed.show_more', 'Voir plus')}
-        </ThemedText>
+        </NativeText>
       )}
     </Pressable>
   );
@@ -39,12 +32,12 @@ export function ShowMoreTextButton({
 const styles = StyleSheet.create({
   selfStart: {
     alignSelf: 'flex-start',
+    marginTop: 4,
   },
   text: {
     fontWeight: '600',
   },
   pressed: {
     opacity: 0.6,
-    textDecorationLine: 'underline',
   },
 });
