@@ -18,6 +18,7 @@ import {
 } from '../actions';
 import { SafeAvatar } from '@qoe/ui';
 import { t } from '@lingui/core/macro';
+import { ROLE_LABELS } from '../media-studio-logic';
 import { Button } from '@qoe/ui/button';
 import { DescriptionList } from '@qoe/ui/description-list';
 
@@ -85,16 +86,9 @@ export default function MediaJoinPage() {
   };
 
   const roleLabel = (role: string) => {
-    switch (role.toLowerCase()) {
-      case 'admin':
-        return t`Administrateur`;
-      case 'editor':
-        return t`Éditeur`;
-      case 'writer':
-        return t`Rédacteur`;
-      default:
-        return t`Membre`;
-    }
+    const id = role.toLowerCase();
+    if (id === 'admin') return t`Administrateur`;
+    return ROLE_LABELS[id]?.() ?? t`Membre`;
   };
 
   const formatExpiry = (dateStr: string | null | undefined) => {

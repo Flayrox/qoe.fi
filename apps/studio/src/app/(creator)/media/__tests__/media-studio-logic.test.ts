@@ -7,10 +7,11 @@
 // =====================================================================
 
 import { describe, expect, it } from 'vitest';
-import { ALL_MEDIA_PERMISSIONS } from '@qoe/auth/media';
+import { ALL_MEDIA_PERMISSIONS, MEDIA_ROLE_PERMISSIONS } from '@qoe/auth/media';
 
 import {
   ASSIGNABLE_ROLES,
+  PERMISSION_LABELS,
   ROLE_DEFAULT_PERMS,
   describeAuditEntry,
   effectivePermissions,
@@ -229,6 +230,14 @@ describe('permissions', () => {
   it('donne toutes les permissions au propriétaire', () => {
     expect(ROLE_DEFAULT_PERMS.owner).toEqual(ALL_MEDIA_PERMISSIONS);
     expect(ASSIGNABLE_ROLES).toEqual(['editor', 'writer', 'viewer']);
+  });
+
+  it('reprend la matrice unique de @qoe/auth/media (viewer en lecture seule)', () => {
+    expect(ROLE_DEFAULT_PERMS).toEqual(MEDIA_ROLE_PERMISSIONS);
+    expect(ROLE_DEFAULT_PERMS.viewer).toEqual([]);
+    for (const perm of ALL_MEDIA_PERMISSIONS) {
+      expect(PERMISSION_LABELS[perm], `libellé manquant pour ${perm}`).toBeTruthy();
+    }
   });
 
   it('ajoute une permission absente', () => {

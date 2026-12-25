@@ -70,6 +70,7 @@ import {
 } from '@/lib/admin-legal-actions';
 import { attemptWithStepUp } from '@/lib/authz-feedback';
 import { requestLegalPublishApprovalAction } from '@/lib/admin-approval-actions';
+import { formatDateTime as formatLocalizedDateTime } from '@qoe/formatters';
 
 // Écrire dans le corpus juridique exige une preuve forte récente (N2) : quand
 // le garde refuse, la vérification d'un facteur s'ouvre ici et l'action est
@@ -109,16 +110,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 function formatDate(value?: string): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
+  return formatLocalizedDateTime(value, undefined, 'fr-FR') || '—';
 }
 
 function inputClass(extra = '') {

@@ -4,8 +4,9 @@
 
 import { z } from 'zod';
 import { multiLineText, singleLineText, usernameSchema } from './common';
+import { CONTENT_LIMITS } from './limits';
 
-const MAX_URL_LENGTH = 2000;
+const MAX_URL_LENGTH = CONTENT_LIMITS.MAX_URL_LENGTH;
 
 /**
  * 🔗 URL d'image de profil : `http(s)` uniquement, sans espace ni antislash
@@ -34,10 +35,10 @@ function httpUrlSchema(label: string) {
  * 👤 Schéma de mise à jour du profil utilisateur.
  */
 export const updateProfileSchema = z.object({
-  name: singleLineText('Le nom', 120, 2),
+  name: singleLineText('Le nom', CONTENT_LIMITS.MAX_PROFILE_NAME_LENGTH, 2),
   // Même schéma que partout ailleurs : une seule règle, alignée sur Go.
   username: usernameSchema,
-  heroText: multiLineText('La bio', 1000).nullable().optional(),
+  heroText: multiLineText('La bio', CONTENT_LIMITS.MAX_BIO_LENGTH).nullable().optional(),
   logoUrl: httpUrlSchema('du logo').nullable().optional(),
   headerImageUrl: httpUrlSchema("d'en-tête").nullable().optional(),
 });

@@ -17,6 +17,7 @@ export {
   niceDateShort,
   formatPostDetailDate,
   formatDate,
+  formatDateTime,
   DEFAULT_DATE_OPTIONS,
   formatTransactionDate,
   timeAgo,

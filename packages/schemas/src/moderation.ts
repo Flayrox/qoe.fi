@@ -4,6 +4,7 @@
 
 import { z } from 'zod';
 import { idSchema, multiLineText } from './common';
+import { CONTENT_LIMITS } from './limits';
 
 /**
  * 🚨 Schéma de création d'un signalement de modération.
@@ -13,7 +14,7 @@ export const createReportSchema = z.object({
   targetId: idSchema,
   targetType: z.enum(['thought', 'article', 'user', 'comment']).default('thought'),
   reason: z.enum(['spam', 'harassment', 'hate_speech', 'misleading', 'other']).default('spam'),
-  details: multiLineText('Les détails', 500)
+  details: multiLineText('Les détails', CONTENT_LIMITS.MAX_REPORT_DETAILS_LENGTH)
     .nullable()
     .optional()
     // Une chaîne vide n'est pas un détail : on la ramène à `undefined`.

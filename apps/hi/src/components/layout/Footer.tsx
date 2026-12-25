@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { t } from '@lingui/core/macro';
 import { getLanguage } from '@qoe/i18n/server';
 import { headers } from 'next/headers';
-import { URLS, getMonorepoUrl } from '@qoe/config';
+import { LANGUAGE_LABELS, URLS, getMonorepoUrl } from '@qoe/config';
 import { cn } from '@qoe/utils';
 import { isFilledString, isRecord, parseJsonArray } from '@/lib/config-json';
 
@@ -23,10 +23,8 @@ interface FooterProps {
   locale?: string;
 }
 
-// Endonymes : le nom d'une langue s'écrit dans cette langue, jamais traduit.
-// C'est la seule copie du footer qui ne passe pas par Lingui (un francophone
-// doit retrouver « Français » même quand l'interface est en anglais).
-const LANGUAGE_LABELS = { fr: 'Français', en: 'English' } as const;
+// Les endonymes viennent de @qoe/config (LANGUAGE_LABELS) : une seule table
+// pour toutes les langues supportées, jamais traduite par Lingui.
 
 // Garde de forme : la config vient de la console, en JSON libre.
 function isFooterSection(value: unknown): value is FooterSection {

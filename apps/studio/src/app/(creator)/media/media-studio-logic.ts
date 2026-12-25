@@ -7,7 +7,7 @@
 // =====================================================================
 
 import { t } from '@lingui/core/macro';
-import { ALL_MEDIA_PERMISSIONS, MEDIA_ROLES } from '@qoe/auth/media';
+import { MEDIA_ROLE_PERMISSIONS, MEDIA_ROLES } from '@qoe/auth/media';
 import { formatDate } from '@qoe/formatters';
 
 /** Membre suffisant pour calculer ses permissions effectives. */
@@ -44,23 +44,13 @@ export const PERMISSION_LABELS: Record<string, () => string> = {
   'media:create_articles': () => t`Écrire`,
   'media:edit_own': () => t`Éditer ses écrits`,
   'api_keys:manage': () => t`Gérer les clés API`,
+  'subscribers:import_request': () => t`Importer`,
 };
 
+// Une seule matrice rôles → permissions : celle de @qoe/auth/media (parité Go).
+// Ne pas recopier les listes ici : elles avaient divergé (viewer).
 export const ROLE_DEFAULT_PERMS: Record<string, string[]> = {
-  owner: [...ALL_MEDIA_PERMISSIONS],
-  editor: [
-    'media:manage_categories',
-    'media:manage_newsletter',
-    'media:publish:any',
-    'media:edit:any',
-    'media:delete:any',
-    'media:review',
-    'media:view_analytics',
-    'media:create_articles',
-    'media:edit_own',
-  ],
-  writer: ['media:create_articles', 'media:edit_own'],
-  viewer: ['media:view_analytics'],
+  ...MEDIA_ROLE_PERMISSIONS,
 };
 
 export const AUDIT_CATEGORIES: Array<{ id: string; label: () => string }> = [

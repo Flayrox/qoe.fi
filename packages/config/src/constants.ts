@@ -2,6 +2,7 @@
 // 🔢 CONSTANTES MÉTIER — Partagées par toutes les apps/packages
 // =====================================================================
 
+import { CONTENT_LIMITS } from '@qoe/schemas';
 import { resolveAppUrl, type AppService } from './domain-hub';
 
 /**
@@ -97,10 +98,10 @@ export type WalletTransactionType =
 export const LIMITS = {
   // Articles
   MAX_ARTICLES_PER_CREATOR: 10_000,
-  MAX_ARTICLE_LENGTH: 500_000, // caractères
+  MAX_ARTICLE_LENGTH: CONTENT_LIMITS.MAX_ARTICLE_LENGTH,
   // Posts
-  MAX_POST_LENGTH: 10_000,
-  MAX_TAGS_PER_POST: 10,
+  MAX_POST_LENGTH: CONTENT_LIMITS.MAX_POST_LENGTH,
+  MAX_TAGS_PER_POST: CONTENT_LIMITS.MAX_TAGS_PER_POST,
   // Follows
   MAX_FOLLOWING: 5_000,
   // Subscribers
@@ -108,8 +109,8 @@ export const LIMITS = {
   // Uploads
   MAX_UPLOAD_SIZE_MB: 10,
   // Pagination
-  DEFAULT_PAGE_SIZE: 20,
-  MAX_PAGE_SIZE: 100,
+  DEFAULT_PAGE_SIZE: CONTENT_LIMITS.DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE: CONTENT_LIMITS.MAX_PAGE_SIZE,
 } as const;
 
 export type MonorepoApp =
@@ -188,3 +189,9 @@ export type Language = (typeof LANGUAGES)[keyof typeof LANGUAGES];
 
 export const ALL_LANGUAGES: Language[] = Object.values(LANGUAGES);
 export const DEFAULT_LANGUAGE: Language = LANGUAGES.FR;
+
+/** Endonymes : le nom d'une langue s'écrit dans cette langue, jamais traduit. */
+export const LANGUAGE_LABELS: Record<Language, string> = {
+  [LANGUAGES.FR]: 'Français',
+  [LANGUAGES.EN]: 'English',
+};

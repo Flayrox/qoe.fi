@@ -2,6 +2,8 @@
 // 📦 @qoe/schemas — Schémas de validation Zod universels (web & mobile)
 // =====================================================================
 
+export { CONTENT_LIMITS } from './limits';
+
 export {
   MAX_EMAIL_LENGTH,
   MAX_ID_LENGTH,

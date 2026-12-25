@@ -7,8 +7,10 @@
 // `limit=NaN` en 400 opaque. On normalise donc ici, à un seul endroit.
 // =====================================================================
 
-export const DEFAULT_PAGE_SIZE = 20;
-export const MAX_PAGE_SIZE = 100;
+import { LIMITS } from '@qoe/config';
+
+export const DEFAULT_PAGE_SIZE = LIMITS.DEFAULT_PAGE_SIZE;
+export const MAX_PAGE_SIZE = LIMITS.MAX_PAGE_SIZE;
 
 /** Entier utilisable ou `undefined` (rejette NaN, Infinity, fractions < 1). */
 function toInteger(value: number | undefined): number | undefined {

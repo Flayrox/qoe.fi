@@ -1,7 +1,7 @@
+// Code généré par scripts/sync-disposable-domains.mjs depuis
+// packages/moderation/src/email/disposable-domains.ts — ne pas éditer à la main.
 package emailguard
 
-// Liste reprise de packages/moderation/src/email/disposable-domains.ts.
-// Toute évolution de la liste TS doit être reportée ici (parité testée).
 var disposableDomains = map[string]struct{}{
 	"10minmail.com": {},
 	"10minutemail.com": {},

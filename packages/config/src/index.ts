@@ -12,6 +12,7 @@ export * from './surfaces';
 export * from './schemas';
 export * from './tenant';
 export * from './legal';
+export * from './content-limits';
 export * from './domain-hub';
 export { getLandingAppUrl, getMainAppUrl } from './domain-hub';
 export { env, parseEnv } from './env';

@@ -3,19 +3,20 @@
 // =====================================================================
 
 import { z } from 'zod';
+import { CONTENT_LIMITS } from './limits';
 
 /** Longueur maximale d'un slug (même borne que `@qoe/utils/slugify`). */
-export const MAX_SLUG_LENGTH = 96;
+export const MAX_SLUG_LENGTH = CONTENT_LIMITS.MAX_SLUG_LENGTH;
 
 /** Longueur maximale d'un identifiant opaque (UUID texte, slug court, cuid). */
-export const MAX_ID_LENGTH = 64;
+export const MAX_ID_LENGTH = CONTENT_LIMITS.MAX_ID_LENGTH;
 
 /** Longueur maximale d'une adresse e-mail (RFC 5321 §4.5.3.1.3). */
-export const MAX_EMAIL_LENGTH = 254;
+export const MAX_EMAIL_LENGTH = CONTENT_LIMITS.MAX_EMAIL_LENGTH;
 
 /** Nom d'utilisateur : bornes identiques à `identifier.ValidUsername` (Go). */
-export const USERNAME_MIN_LENGTH = 3;
-export const USERNAME_MAX_LENGTH = 24;
+export const USERNAME_MIN_LENGTH = CONTENT_LIMITS.USERNAME_MIN_LENGTH;
+export const USERNAME_MAX_LENGTH = CONTENT_LIMITS.USERNAME_MAX_LENGTH;
 
 // Caractères qui cassent un journal, une ligne de CSV ou l'affichage d'un nom :
 // C0 (hors \t et \n), DEL, retours de ligne Unicode et marques bidi (U+202E

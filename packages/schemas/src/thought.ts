@@ -4,12 +4,13 @@
 
 import { z } from 'zod';
 import { hasForbiddenMultiLineChars, idSchema, multiLineText, singleLineText } from './common';
+import { CONTENT_LIMITS } from './limits';
 
-const MAX_CONTENT_LENGTH = 10_000;
-const MAX_TAG_LENGTH = 40;
-const MAX_TAGS = 10;
-const MAX_IMAGES_PER_POST = 8;
-const MAX_IMAGE_PAYLOAD_LENGTH = 2000;
+const MAX_CONTENT_LENGTH = CONTENT_LIMITS.MAX_POST_LENGTH;
+const MAX_TAG_LENGTH = CONTENT_LIMITS.MAX_TAG_LENGTH;
+const MAX_TAGS = CONTENT_LIMITS.MAX_TAGS_PER_POST;
+const MAX_IMAGES_PER_POST = CONTENT_LIMITS.MAX_IMAGES_PER_POST;
+const MAX_IMAGE_PAYLOAD_LENGTH = CONTENT_LIMITS.MAX_IMAGE_PAYLOAD_LENGTH;
 
 /**
  * 🔒 Une URL d'image est rendue telle quelle dans `<img src>` : seuls
@@ -117,7 +118,9 @@ export const createThoughtSchema = z
     visibility: z.enum(['public', 'followers', 'subscribers', 'private']).default('public'),
     isDraft: z.boolean().default(false),
     scheduledAt: scheduledAtSchema,
-    triggerWarning: singleLineText('Le trigger warning', 120).nullable().optional(),
+    triggerWarning: singleLineText('Le trigger warning', CONTENT_LIMITS.MAX_TRIGGER_WARNING_LENGTH)
+      .nullable()
+      .optional(),
     repostId: idSchema.nullable().optional(),
     parentId: idSchema.nullable().optional(),
   })

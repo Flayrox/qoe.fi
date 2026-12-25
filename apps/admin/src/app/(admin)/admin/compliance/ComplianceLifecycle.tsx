@@ -17,26 +17,17 @@ import { dismissLegalReviewAction, runLegalLifecycleAction } from '@/lib/admin-l
 import { ExportForm } from './ExportForm';
 import { Button } from '@qoe/ui/button';
 import { Input } from '@qoe/ui/input';
-import { formatDate as formatLocalizedDate } from '@qoe/formatters';
+import { formatDateTime as formatLocalizedDateTime } from '@qoe/formatters';
 
 function formatDate(value?: string) {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return formatLocalizedDate(date, { day: '2-digit', month: 'short', year: 'numeric' });
+  return (
+    formatLocalizedDateTime(value, { day: '2-digit', month: 'short', year: 'numeric' }, 'fr-FR') ||
+    '—'
+  );
 }
 
 function formatDateTime(value?: string) {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatLocalizedDateTime(value, undefined, 'fr-FR') || '—';
 }
 
 const REVIEW_STATUS: Record<string, { label: string; className: string }> = {

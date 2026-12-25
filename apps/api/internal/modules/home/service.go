@@ -70,6 +70,32 @@ func isPublicSystemConfigKey(key string) bool {
 	return false
 }
 
+// ContentLimitsPayload expose les bornes métier de contenu (source Go :
+// internal/antispam) pour que les clients n'aient pas à les recopier.
+type ContentLimitsPayload struct {
+	MaxThoughtRunes      int `json:"maxThoughtRunes"`
+	MaxThoughtTags       int `json:"maxThoughtTags"`
+	MaxTagRunes          int `json:"maxTagRunes"`
+	MaxCommentRunes      int `json:"maxCommentRunes"`
+	MaxDMRunes           int `json:"maxDMRunes"`
+	MaxArticleTitleRunes int `json:"maxArticleTitleRunes"`
+	MaxArticleBodyBytes  int `json:"maxArticleBodyBytes"`
+}
+
+// PublicContentLimits construit la charge CONTENT_LIMITS depuis les constantes
+// uniques d'antispam.
+func PublicContentLimits() ContentLimitsPayload {
+	return ContentLimitsPayload{
+		MaxThoughtRunes:      antispam.MaxThoughtRunes,
+		MaxThoughtTags:       antispam.MaxThoughtTags,
+		MaxTagRunes:          antispam.MaxTagRunes,
+		MaxCommentRunes:      antispam.MaxCommentRunes,
+		MaxDMRunes:           antispam.MaxDMRunes,
+		MaxArticleTitleRunes: antispam.MaxArticleTitleRunes,
+		MaxArticleBodyBytes:  antispam.MaxArticleBodyBytes,
+	}
+}
+
 // GetSystemConfig renvoie uniquement les clés publiques. Avant, la requête
 // servait **toute** la table à `/v1/home/config` (endpoint public) : flags
 // d'exploitation, clés d'admin, anciens consentements… Le Scan est aussi
@@ -92,6 +118,9 @@ func (s *Service) GetSystemConfig(ctx context.Context) (SystemConfig, error) {
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
+	}
+	if encoded, err := json.Marshal(PublicContentLimits()); err == nil {
+		m["CONTENT_LIMITS"] = string(encoded)
 	}
 	return m, nil
 }

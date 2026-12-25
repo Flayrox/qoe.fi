@@ -195,3 +195,39 @@ export function formatTransactionDate(
 
   return formatter.format(date);
 }
+
+const dateTimeCache = new Map<string, Intl.DateTimeFormat | null>();
+const DATE_TIME_CACHE_LIMIT = 64;
+
+/**
+ * Date et heure locales (ex. « 17 août 2026, 14:32 ») avec options
+ * personnalisables. Une entrée vide ou invalide rend une chaîne vide :
+ * l'appelant décide du tiret ou du libellé de repli.
+ */
+export function formatDateTime(
+  input: string | Date | null | undefined,
+  options: Intl.DateTimeFormatOptions = {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  },
+  locale = 'fr-FR'
+): string {
+  if (input === null || input === undefined || input === '') return '';
+  const date = parseDate(input);
+  if (!date) return '';
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let formatter = dateTimeCache.get(key);
+  if (formatter === undefined) {
+    try {
+      formatter = new Intl.DateTimeFormat(locale, options);
+    } catch {
+      formatter = null;
+    }
+    if (dateTimeCache.size >= DATE_TIME_CACHE_LIMIT) dateTimeCache.clear();
+    dateTimeCache.set(key, formatter);
+  }
+  return formatter ? formatter.format(date) : '';
+}
