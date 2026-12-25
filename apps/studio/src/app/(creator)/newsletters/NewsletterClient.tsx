@@ -13,6 +13,7 @@ import {
   Mail,
   Monitor,
   MoreHorizontal,
+  MousePointerClick,
   Pencil,
   Plus,
   RotateCcw,
@@ -51,9 +52,11 @@ import {
   createDigestAction,
   createNewsletterAction,
   deleteNewsletterAction,
+  getNewsletterClickStatsAction,
   listNewslettersAction,
   sendNewsletterAction,
   updateNewsletterAction,
+  type NewsletterClickStats,
   type NewsletterIssue,
 } from './actions';
 import {
@@ -68,6 +71,8 @@ import { formatDate } from '@qoe/formatters';
 
 interface NewsletterClientProps {
   initialIssues: NewsletterIssue[];
+  /** Clics suivis (sans pixel) : absents si la lecture a échoué. */
+  initialClickStats?: NewsletterClickStats | null;
   publisherId: string;
   publisherName: string;
   initialEmailSettings: PublisherEmailSettings | null;
@@ -173,6 +178,7 @@ function ProBadge() {
 
 export function NewsletterClient({
   initialIssues,
+  initialClickStats = null,
   publisherId,
   publisherName,
   initialEmailSettings,
@@ -183,6 +189,7 @@ export function NewsletterClient({
 }: NewsletterClientProps) {
   const [activeSection, setActiveSection] = useState<Section>('config');
   const [issues, setIssues] = useState<NewsletterIssue[]>(initialIssues);
+  const [clickStats, setClickStats] = useState<NewsletterClickStats | null>(initialClickStats);
 
   // ─── Configuration ───
   const initialSettings: PublisherEmailSettings = initialEmailSettings ?? {
@@ -227,8 +234,13 @@ export function NewsletterClient({
   const sortedIssues = sortRows(issues, sortDescriptor, ISSUE_SORT);
   const hasSettingsChanges = JSON.stringify(settings) !== JSON.stringify(savedSettings);
 
+  const refreshClickStats = async () => {
+    const res = await getNewsletterClickStatsAction();
+    if (res.success) setClickStats(res.stats);
+  };
+
   const refreshIssues = async () => {
-    const res = await listNewslettersAction();
+    const [res] = await Promise.all([listNewslettersAction(), refreshClickStats()]);
     if (res.success) setIssues(res.items);
   };
 
@@ -1075,6 +1087,108 @@ export function NewsletterClient({
               </span>
             </span>
           </div>
+
+          <section
+            className="rounded-xl border border-border/60 bg-card p-4"
+            data-testid="newsletter-click-stats"
+            aria-label={t`Clics dans les e-mails`}
+          >
+            <header className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                <MousePointerClick className="h-4 w-4 text-primary" />
+                {t`Clics dans les e-mails`}
+              </h2>
+              <Badge variant="soft" tone="neutral" size="xs">
+                {t`Sans pixel d'ouverture`}
+              </Badge>
+            </header>
+            <p className="mt-1 type-size-xs leading-relaxed text-muted-foreground">
+              {t`Seuls les clics sur les liens des newsletters et des parutions d'articles sont comptés. Aucun pixel d'ouverture n'est utilisé ; le lien de désinscription reste direct.`}
+            </p>
+
+            {clickStats === null ? (
+              <p className="mt-3 type-size-xs text-muted-foreground">
+                {t`Statistiques de clics indisponibles pour le moment.`}
+              </p>
+            ) : (
+              <div className="mt-3 space-y-4">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted-foreground">
+                  <span>
+                    {t`Clics`} :{' '}
+                    <span className="font-medium text-foreground tabular-nums">
+                      {clickStats.clicks.toLocaleString('fr-FR')}
+                    </span>
+                  </span>
+                  <span>
+                    {t`Lecteurs ayant cliqué`} :{' '}
+                    <span className="font-medium text-foreground tabular-nums">
+                      {clickStats.uniqueRecipients.toLocaleString('fr-FR')}
+                    </span>
+                  </span>
+                </div>
+
+                {clickStats.messages.length > 0 && (
+                  <div>
+                    <h3 className="type-size-micro font-semibold tracking-wider text-muted-foreground uppercase">
+                      {t`Par e-mail envoyé`}
+                    </h3>
+                    <ul className="mt-1 divide-y divide-border/60">
+                      {clickStats.messages.slice(0, 5).map((message) => (
+                        <li
+                          key={`${message.messageType}-${message.messageId}`}
+                          className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs"
+                        >
+                          <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                            {message.title || message.messageId}
+                          </span>
+                          <span className="type-size-micro text-muted-foreground">
+                            {message.messageType === 'article_release'
+                              ? t`Parution d'article`
+                              : t`Newsletter`}
+                          </span>
+                          <span className="text-muted-foreground tabular-nums">
+                            {t`${message.clicks.toLocaleString('fr-FR')} clics · ${message.uniqueRecipients.toLocaleString('fr-FR')} lecteurs`}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {clickStats.links.length > 0 && (
+                  <div>
+                    <h3 className="type-size-micro font-semibold tracking-wider text-muted-foreground uppercase">
+                      {t`Liens les plus cliqués`}
+                    </h3>
+                    <ul className="mt-1 divide-y divide-border/60">
+                      {clickStats.links.slice(0, 5).map((link) => (
+                        <li
+                          key={link.url}
+                          className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs"
+                        >
+                          <span
+                            className="min-w-0 flex-1 truncate text-muted-foreground"
+                            title={link.url}
+                          >
+                            {link.url}
+                          </span>
+                          <span className="text-muted-foreground tabular-nums">
+                            {t`${link.clicks.toLocaleString('fr-FR')} clics · ${link.uniqueRecipients.toLocaleString('fr-FR')} lecteurs`}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {clickStats.clicks === 0 && (
+                  <p className="type-size-xs text-muted-foreground">
+                    {t`Aucun clic enregistré pour le moment.`}
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
 
           {issues.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border p-8 text-center">

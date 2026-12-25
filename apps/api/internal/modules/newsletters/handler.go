@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/qoefi/api/internal/abuse"
 	"github.com/qoefi/api/internal/authz"
+	"github.com/qoefi/api/internal/emailtrack"
 	"github.com/qoefi/api/internal/middleware"
 	"github.com/qoefi/api/internal/modules/articles"
 	"github.com/qoefi/api/internal/publicurl"
@@ -54,6 +55,9 @@ func (h *Handler) SetSendRateLimit(rc *redis.Client, window time.Duration, max i
 // par le flag `authz-enforce` (observation par défaut).
 func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/newsletters", h.list)
+	// Statistiques de clics des e-mails de la publication (newsletters et
+	// parutions d'articles) : le créateur ne voit que sa publication.
+	r.Get("/v1/newsletters/stats", h.clickStats)
 	// Abonnement du compte connecté, sans ressaisir d'adresse (fiche 01 §2).
 	// JWT Supabase exigé : une clé API n'a pas d'adresse vérifiée et ne peut
 	// pas s'abonner « comme » un compte (vérifié via les claims, absents pour
@@ -81,6 +85,9 @@ func (h *Handler) Register(r chi.Router) {
 // RegisterPublic monte le désabonnement (GET pour lien web et POST pour RFC 8058 one-click)
 // et la confirmation double opt-in (GET lien email, POST re-soumission).
 func (h *Handler) RegisterPublic(r chi.Router) {
+	// Redirecteur interne des liens suivis : jeton opaque, destination lue en
+	// base uniquement (302). Aucun pixel d'ouverture n'est utilisé.
+	r.Get("/v1/email/click/{token}", h.trackClick)
 	r.Get("/v1/newsletters/unsubscribe", h.unsubscribe)
 	r.Post("/v1/newsletters/unsubscribe", h.unsubscribe)
 	r.Get("/v1/newsletters/confirm", h.confirm)
@@ -336,6 +343,43 @@ func (h *Handler) send(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.OK(w, map[string]bool{"success": true})
+}
+
+// GET /v1/newsletters/stats?publisherId= — clics agrégés des e-mails de la
+// publication (totaux, liens, messages).
+func (h *Handler) clickStats(w http.ResponseWriter, r *http.Request) {
+	uid, ok := h.userID(w, r)
+	if !ok {
+		return
+	}
+	stats, err := h.svc.EmailClickStats(r.Context(), uid, r.URL.Query().Get("publisherId"))
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, stats)
+}
+
+// GET /v1/email/click/{token} — redirecteur interne des liens e-mail suivis.
+// Le jeton est opaque ; la destination est stockée en base (aucun paramètre
+// d'URL accepté, pas d'open redirect). Le compteur est incrémenté avant le
+// 302, sans jamais bloquer la redirection si l'écriture échoue.
+func (h *Handler) trackClick(w http.ResponseWriter, r *http.Request) {
+	destination, err := h.svc.RecordEmailClick(r.Context(), chi.URLParam(r, "token"))
+	if err != nil {
+		if errors.Is(err, emailtrack.ErrLinkNotFound) {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte("Lien inconnu ou expiré."))
+			return
+		}
+		h.handleErr(w, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Location", destination)
+	w.WriteHeader(http.StatusFound)
 }
 
 // GET & POST /v1/newsletters/unsubscribe?pub=&email=&sig= — désabonnement

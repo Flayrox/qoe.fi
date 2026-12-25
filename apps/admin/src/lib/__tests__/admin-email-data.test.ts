@@ -33,6 +33,12 @@ describe('admin-email-data', () => {
       pausedSubscribers: 4,
       suppressedAddresses: 7,
       suppressedRows: 9,
+      clicks: 12,
+      clickedEmails: 5,
+      topLinks: [
+        { url: 'https://exemple.test/a', clicks: 8, uniqueRecipients: 4 },
+        { url: 'https://exemple.test/b', clicks: 4, uniqueRecipients: 3 },
+      ],
     });
     const read = await getAdminEmailHealth();
     expect(read.ok).toBe(true);
@@ -46,6 +52,12 @@ describe('admin-email-data', () => {
         pausedSubscribers: 4,
         suppressedAddresses: 7,
         suppressedRows: 9,
+        clicks: 12,
+        clickedEmails: 5,
+        topLinks: [
+          { url: 'https://exemple.test/a', clicks: 8, uniqueRecipients: 4 },
+          { url: 'https://exemple.test/b', clicks: 4, uniqueRecipients: 3 },
+        ],
       });
     }
     expect(mocks.goFetch).toHaveBeenCalledWith('/v1/admin/email-health');

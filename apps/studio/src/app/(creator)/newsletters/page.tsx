@@ -8,7 +8,12 @@
 import { redirect } from 'next/navigation';
 import { requireUser } from '@qoe/auth/current-user';
 import { getActiveWorkspace } from '@/lib/active-workspace';
-import { listNewslettersAction, NewsletterIssue } from './actions';
+import {
+  getNewsletterClickStatsAction,
+  listNewslettersAction,
+  type NewsletterClickStats,
+  type NewsletterIssue,
+} from './actions';
 import { getEmailSettingsAction, type PublisherEmailSettings } from '@/features/settings/actions';
 import { NewsletterClient } from './NewsletterClient';
 import { t } from '@lingui/core/macro';
@@ -18,12 +23,16 @@ export default async function NewslettersPage() {
   if (!user) redirect('/login');
 
   const workspace = await getActiveWorkspace(user.id);
-  const [newslettersRes, emailSettingsRes] = await Promise.all([
+  const [newslettersRes, emailSettingsRes, clickStatsRes] = await Promise.all([
     listNewslettersAction(),
     getEmailSettingsAction(workspace.publisherId).catch(() => null),
+    getNewsletterClickStatsAction().catch(() => null),
   ]);
 
   const items: NewsletterIssue[] = newslettersRes.success ? newslettersRes.items : [];
+  const clickStats: NewsletterClickStats | null = clickStatsRes?.success
+    ? clickStatsRes.stats
+    : null;
   const emailSettings: PublisherEmailSettings | null = emailSettingsRes
     ? emailSettingsRes.emailSettings
     : null;
@@ -33,6 +42,7 @@ export default async function NewslettersPage() {
   return (
     <NewsletterClient
       initialIssues={items}
+      initialClickStats={clickStats}
       publisherId={workspace.publisherId}
       publisherName={publisherName}
       initialEmailSettings={emailSettings}

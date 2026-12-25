@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -17,9 +18,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/qoefi/api/internal/comms"
 	db "github.com/qoefi/api/internal/database"
+	"github.com/qoefi/api/internal/emailtrack"
 	"github.com/qoefi/api/internal/flags"
 	"github.com/qoefi/api/internal/modules/articles"
 	"github.com/qoefi/api/internal/notifications"
+	"github.com/qoefi/api/internal/publicurl"
 	"github.com/qoefi/api/internal/queue"
 )
 
@@ -288,7 +291,7 @@ func (n *NewsletterWorker) HandleArticleRelease(ctx context.Context, t *asynq.Ta
 	link := articlePublicURL(info.Subdomain, info.CustomDomain, info.Slug)
 	sent, failed := n.sendBatch(ctx, deliveries,
 		func(email string) EmailMessage {
-			return n.buildArticleReleaseEmail(info, link, email)
+			return n.buildArticleReleaseEmailTracked(ctx, info, link, email)
 		},
 		func(ctx context.Context, email, status string, sendErr error) {
 			errText := pgtype.Text{}
@@ -401,7 +404,9 @@ func (n *NewsletterWorker) HandleNewsletterSend(ctx context.Context, t *asynq.Ta
 	}
 
 	sent, failed := n.sendBatch(ctx, deliveries,
-		func(email string) EmailMessage { return n.buildNewsletterEmail(issueWithPub, email) },
+		func(email string) EmailMessage {
+			return n.buildNewsletterEmailTracked(ctx, issueWithPub, email)
+		},
 		func(ctx context.Context, email, status string, sendErr error) {
 			errText := pgtype.Text{}
 			if sendErr != nil {
@@ -500,7 +505,26 @@ func renderEmailLayoutFor(lang, consentText, pubName, pubLogoURL, pubURL, prehea
 
 // buildNewsletterEmail enveloppe le contenu HTML du créateur dans une coquille
 // email brandée avec preheader + lien de désabonnement RFC 8058 et token HMAC.
+// Version pure (sans base) utilisée par l'aperçu local.
 func (n *NewsletterWorker) buildNewsletterEmail(issue db.GetNewsletterIssueWithPublisherRow, email string) EmailMessage {
+	return n.composeNewsletterEmail(issue, issue.Html, email)
+}
+
+// buildNewsletterEmailTracked réécrit les liens du corps de la newsletter vers
+// le redirecteur interne (/v1/email/click/{token}) avant l'envoi réel. Seul le
+// corps du créateur est concerné : le pied de page (désinscription, support)
+// reste direct.
+func (n *NewsletterWorker) buildNewsletterEmailTracked(ctx context.Context, issue db.GetNewsletterIssueWithPublisherRow, email string) EmailMessage {
+	body := issue.Html
+	if n.pool != nil {
+		body, _ = emailtrack.TrackHTMLText(ctx, n.pool,
+			emailtrack.MessageRef{Type: emailtrack.TypeNewsletterIssue, ID: issue.ID, PublisherID: issue.PublisherId},
+			email, publicurl.Base(), body, "", nil)
+	}
+	return n.composeNewsletterEmail(issue, body, email)
+}
+
+func (n *NewsletterWorker) composeNewsletterEmail(issue db.GetNewsletterIssueWithPublisherRow, bodyHTML, email string) EmailMessage {
 	pubName := issue.PublisherName
 	logoURL := ""
 	if issue.PublisherLogoUrl.Valid {
@@ -514,10 +538,10 @@ func (n *NewsletterWorker) buildNewsletterEmail(issue db.GetNewsletterIssueWithP
 		preview = issue.PreviewText.String
 	}
 	if preview == "" {
-		preview = articles.TruncateRunes(stripHTML(issue.Html), 140)
+		preview = articles.TruncateRunes(stripHTML(bodyHTML), 140)
 	}
 
-	html := renderEmailLayout(pubName, logoURL, pubURL, preview, issue.Subject, issue.Html, unsub, pubURL)
+	html := renderEmailLayout(pubName, logoURL, pubURL, preview, issue.Subject, bodyHTML, unsub, pubURL)
 
 	senderEmail := strings.TrimSpace(n.from)
 	if senderEmail == "" {
@@ -557,6 +581,38 @@ func (n *NewsletterWorker) buildArticleReleaseEmail(info db.GetArticleReleaseInf
 		MessageType:     "newsletter.article_published",
 		PublisherID:     info.PublisherId,
 	}
+}
+
+// buildArticleReleaseEmailTracked réécrit les liens de la parution (article,
+// contenu, « Afficher dans le navigateur ») vers le redirecteur interne. Le
+// pied de page (désinscription, support, racine de la publication) reste
+// direct : ces destinations ne sont jamais suivies.
+func (n *NewsletterWorker) buildArticleReleaseEmailTracked(ctx context.Context, info db.GetArticleReleaseInfoRow, link, email string) EmailMessage {
+	msg := n.buildArticleReleaseEmail(info, link, email)
+	if n.pool == nil {
+		return msg
+	}
+	pubURL := publicationPublicURL(info.Subdomain, info.CustomDomain)
+	readerBase := publicurl.Reader()
+	skip := func(dest string) bool {
+		u, err := url.Parse(dest)
+		if err != nil {
+			return true
+		}
+		trimmed := strings.TrimRight(dest, "/")
+		root := u.Scheme + "://" + u.Host
+		if trimmed == strings.TrimRight(pubURL, "/") || root == strings.TrimRight(readerBase, "/") {
+			return true
+		}
+		if trimmed == strings.TrimRight(readerBase, "/")+"/support" {
+			return true
+		}
+		return false
+	}
+	msg.HTML, msg.Text = emailtrack.TrackHTMLText(ctx, n.pool,
+		emailtrack.MessageRef{Type: emailtrack.TypeArticleRelease, ID: info.ID, PublisherID: info.PublisherId},
+		email, publicurl.Base(), msg.HTML, msg.Text, skip)
+	return msg
 }
 
 // articlePublicURL construit l'URL publique d'un article (délègue à articles).

@@ -247,6 +247,13 @@ msgstr "{0} clé"
 msgid "{0} clés"
 msgstr "{0} clés"
 
+#. placeholder {0}: link.clicks.toLocaleString('fr-FR')
+#. placeholder {0}: message.clicks.toLocaleString('fr-FR')
+#. placeholder {1}: link.uniqueRecipients.toLocaleString('fr-FR')
+#. placeholder {1}: message.uniqueRecipients.toLocaleString('fr-FR')
+msgid "{0} clics · {1} lecteurs"
+msgstr "{0} clics · {1} lecteurs"
+
 #. placeholder {0}: billing.subscriptions.length
 msgid "{0} créateur(s) soutenu(s)"
 msgstr "{0} créateur(s) soutenu(s)"
@@ -1427,6 +1434,9 @@ msgstr "Afficher sur mon profil"
 msgid "Afficher tous les articles"
 msgstr "Afficher tous les articles"
 
+msgid "Âge minimum"
+msgstr "Âge minimum"
+
 msgid "Agenda"
 msgstr "Agenda"
 
@@ -2208,6 +2218,9 @@ msgstr "Aucun calque ne correspond."
 
 msgid "Aucun centre d'intérêt défini."
 msgstr "Aucun centre d'intérêt défini."
+
+msgid "Aucun clic enregistré pour le moment."
+msgstr "Aucun clic enregistré pour le moment."
 
 msgid "Aucun commentaire pour l’instant. Ouvrez la discussion."
 msgstr "Aucun commentaire pour l’instant. Ouvrez la discussion."
@@ -3587,6 +3600,12 @@ msgstr "Clés, webhooks et applications OAuth de {0}."
 msgid "Clés, webhooks et applications OAuth de votre espace."
 msgstr "Clés, webhooks et applications OAuth de votre espace."
 
+msgid "Clics"
+msgstr "Clics"
+
+msgid "Clics dans les e-mails"
+msgstr "Clics dans les e-mails"
+
 msgid "Client ID"
 msgstr "Client ID"
 
@@ -3974,6 +3993,9 @@ msgstr "Consentement accepté"
 msgid "Consentements"
 msgstr "Consentements"
 
+msgid "Conservation des données"
+msgstr "Conservation des données"
+
 msgid "Console"
 msgstr "Console"
 
@@ -4015,6 +4037,9 @@ msgstr "Contenu du fil vide ou images uniquement"
 
 msgid "Contenu du message"
 msgstr "Contenu du message"
+
+msgid "Contenu et modération"
+msgstr "Contenu et modération"
 
 msgid "Contenu inapproprié ou explicite"
 msgstr "Contenu inapproprié ou explicite"
@@ -7939,6 +7964,9 @@ msgstr "Lecteurs"
 msgid "Lecteurs abonnés à votre publication ("
 msgstr "Lecteurs abonnés à votre publication ("
 
+msgid "Lecteurs ayant cliqué"
+msgstr "Lecteurs ayant cliqué"
+
 msgid "lecteurs uniques"
 msgstr "lecteurs uniques"
 
@@ -8252,6 +8280,9 @@ msgstr "Liens externes du menu"
 
 msgid "Liens légaux"
 msgstr "Liens légaux"
+
+msgid "Liens les plus cliqués"
+msgstr "Liens les plus cliqués"
 
 msgid "Liens personnalisés & Contact Email"
 msgstr "Liens personnalisés & Contact Email"
@@ -9654,6 +9685,9 @@ msgstr "Par canal"
 msgid "Par défaut"
 msgstr "Par défaut"
 
+msgid "Par e-mail envoyé"
+msgstr "Par e-mail envoyé"
+
 msgid "Paragraphe"
 msgstr "Paragraphe"
 
@@ -9748,6 +9782,9 @@ msgstr "Partagez votre réflexion sur cet écrit..."
 
 msgid "Partiellement captive (relation abonné détenue par Substack)"
 msgstr "Partiellement captive (relation abonné détenue par Substack)"
+
+msgid "Parution d'article"
+msgstr "Parution d'article"
 
 msgid "Parutions de l'année {year}"
 msgstr "Parutions de l'année {year}"
@@ -11731,6 +11768,9 @@ msgstr "sans créer de compte"
 msgid "Sans défaut"
 msgstr "Sans défaut"
 
+msgid "Sans pixel d'ouverture"
+msgstr "Sans pixel d'ouverture"
+
 msgid "Sans titre"
 msgstr "Sans titre"
 
@@ -12003,6 +12043,9 @@ msgstr "Seuls les abonnés à @{authorHandle} peuvent répondre."
 msgid "Seuls les abonnés à cet auteur peuvent répondre."
 msgstr "Seuls les abonnés à cet auteur peuvent répondre."
 
+msgid "Seuls les clics sur les liens des newsletters et des parutions d'articles sont comptés. Aucun pixel d'ouverture n'est utilisé ; le lien de désinscription reste direct."
+msgstr "Seuls les clics sur les liens des newsletters et des parutions d'articles sont comptés. Aucun pixel d'ouverture n'est utilisé ; le lien de désinscription reste direct."
+
 msgid "Seuls les paramètres que vous changez ici seront appliqués. Le contenu n'est jamais modifié."
 msgstr "Seuls les paramètres que vous changez ici seront appliqués. Le contenu n'est jamais modifié."
 
@@ -12017,6 +12060,9 @@ msgstr "Siège / Rédaction"
 
 msgid "Signalement"
 msgstr "Signalement"
+
+msgid "Signalement & recours"
+msgstr "Signalement & recours"
 
 msgid "Signalement envoyé"
 msgstr "Signalement envoyé"
@@ -12251,6 +12297,12 @@ msgstr "Statistiques d’audience momentanément indisponibles"
 msgid "Statistiques de cet article"
 msgstr "Statistiques de cet article"
 
+msgid "Statistiques de clics indisponibles"
+msgstr "Statistiques de clics indisponibles"
+
+msgid "Statistiques de clics indisponibles pour le moment."
+msgstr "Statistiques de clics indisponibles pour le moment."
+
 msgid "Statistiques non configurées"
 msgstr "Statistiques non configurées"
 
@@ -12375,6 +12427,9 @@ msgstr "Sujets tendance"
 
 msgid "Support"
 msgstr "Support"
+
+msgid "Suppression & portabilité"
+msgstr "Suppression & portabilité"
 
 msgid "Suppression en attente"
 msgstr "Suppression en attente"

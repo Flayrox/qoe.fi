@@ -30,6 +30,35 @@ async function getContext() {
   return { user, publisherId: workspace.publisherId, workspaceName: workspace.name };
 }
 
+export interface EmailLinkStat {
+  url: string;
+  clicks: number;
+  uniqueRecipients: number;
+}
+
+export interface EmailMessageStat {
+  messageType: string;
+  messageId: string;
+  title: string;
+  clicks: number;
+  uniqueRecipients: number;
+}
+
+export interface NewsletterClickStats {
+  clicks: number;
+  uniqueRecipients: number;
+  links: EmailLinkStat[];
+  messages: EmailMessageStat[];
+}
+
+function toNumber(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function toText(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
 export interface NewsletterIssue {
   id: string;
   publisherId: string;
@@ -54,6 +83,46 @@ export async function listNewslettersAction() {
     return { success: true as const, items: res.items ?? [] };
   } catch (err) {
     return failure(err, t`Erreur serveur`);
+  }
+}
+
+export async function getNewsletterClickStatsAction(): Promise<
+  | {
+      success: true;
+      stats: NewsletterClickStats;
+    }
+  | { success: false; error: string; code?: string }
+> {
+  const { publisherId } = await getContext();
+  try {
+    const raw = await goFetch<Partial<NewsletterClickStats>>(
+      `/v1/newsletters/stats?publisherId=${encodeURIComponent(publisherId)}`
+    );
+    return {
+      success: true as const,
+      stats: {
+        clicks: toNumber(raw.clicks),
+        uniqueRecipients: toNumber(raw.uniqueRecipients),
+        links: Array.isArray(raw.links)
+          ? raw.links.map((link) => ({
+              url: toText(link?.url),
+              clicks: toNumber(link?.clicks),
+              uniqueRecipients: toNumber(link?.uniqueRecipients),
+            }))
+          : [],
+        messages: Array.isArray(raw.messages)
+          ? raw.messages.map((message) => ({
+              messageType: toText(message?.messageType),
+              messageId: toText(message?.messageId),
+              title: toText(message?.title),
+              clicks: toNumber(message?.clicks),
+              uniqueRecipients: toNumber(message?.uniqueRecipients),
+            }))
+          : [],
+      },
+    };
+  } catch (err) {
+    return failure(err, t`Statistiques de clics indisponibles`);
   }
 }
 

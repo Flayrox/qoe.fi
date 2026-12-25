@@ -99,6 +99,7 @@ GET /v1/articles/{param}/comments
 GET /v1/articles/{param}/similar
 GET /v1/articles/{param}/document
 GET /v1/articles/{param}/highlights
+GET /v1/email/click/{param}
 GET /v1/newsletters/unsubscribe
 POST /v1/newsletters/unsubscribe
 GET /v1/newsletters/confirm

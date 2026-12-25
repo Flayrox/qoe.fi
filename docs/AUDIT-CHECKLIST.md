@@ -9865,7 +9865,19 @@ ouverte, identifiant lisible dans l'URL.
 suivi individuel = information claire + opt-out ; événements bruts 90 jours,
 agrégats conservés ; pas de profilage hors plateforme.
 
-Statut : `bloqué (produit)` — à planifier après l'audit, pas pendant.
+**Mise à jour 2026-12-25 — phase 1 livrée sans pixel.** Les clics sont suivis
+via `GET /v1/email/click/{token}` (jeton opaque, destination stockée en base),
+comptés par lien et par e-mail dans `EmailTrackedLink`/`EmailClick`, exposés au
+créateur (`GET /v1/newsletters/stats`, studio `/newsletters`) et à l'admin
+(`GET /v1/admin/email-health`, console `/admin/email-health`). La désinscription
+à un clic RFC 8058 reste directe et hors suivi. Aucun pixel d'ouverture, aucun
+suivi des e-mails sensibles. Restent ouverts : filtrage des préchargements de
+liens (scanners), opt-out par destinataire, vue nominative par abonné,
+rollup/purge 90 jours, attribution revenu/cohortes/A-B. Détail et preuves :
+`docs/EMAIL-TRACKING.md`.
+
+Statut : phase 1 clics **faite** (2026-12-25) ; suite **reportée** (ouvertures
+abandonnées pour la vie privée, pas de pixel) — voir `docs/EMAIL-TRACKING.md`.
 
 ## Fiche L22j — Lot Lingui studio (2026-11-23)
 
@@ -10086,7 +10098,7 @@ implicite. Les lots web/Go sont clos (L01→L22, L23→L29, L30→L39) ; **L40**
 
 | #         | Motif                                                                                                     | Débloqué par                                                                                                                                                                    |
 | --------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R49       | tracking e-mail (clics signés, ouvertures estimées)                                                       | décision produit écrite (annexe R49), puis lot **L40**                                                                                                                          |
+| R49       | tracking e-mail : clics **livrés le 2026-12-25** sans pixel (`docs/EMAIL-TRACKING.md`) ; reste filtrage bots, opt-out, rollup/purge, attribution | décision produit écrite (annexe R49) ; phase 1 faite, suite à planifier après l'audit                                                                                          |
 | R134      | pagination des commentaires : `LIMIT`/curseur sqlc + nouvelle forme de réponse + adaptation de 3 surfaces | **absorbé et livré par L42** (`docs/CONTENT-GRAPH-PLAN.md`) : pagination par curseur `(createdAt, id)` sur `rootId`/`parentId`, prouvée en dry-run transactionnel le 2026-11-24 |
 | R139      | undo Stage non groupé                                                                                     | **Stage en pause totale** (section dédiée)                                                                                                                                      |
 | L26       | mobile                                                                                                    | pause par `AGENTS.md`, reprise en fin de campagne sur demande explicite                                                                                                         |

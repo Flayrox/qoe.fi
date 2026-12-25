@@ -28,6 +28,15 @@ export interface EmailHealthSummary {
   pausedSubscribers: number;
   suppressedAddresses: number;
   suppressedRows: number;
+  clicks: number;
+  clickedEmails: number;
+  topLinks: EmailTopLink[];
+}
+
+export interface EmailTopLink {
+  url: string;
+  clicks: number;
+  uniqueRecipients: number;
 }
 
 export interface EmailSuppressionItem {
@@ -79,6 +88,15 @@ export async function getAdminEmailHealth(): Promise<Read<EmailHealthSummary>> {
       pausedSubscribers: toNumber(raw.pausedSubscribers),
       suppressedAddresses: toNumber(raw.suppressedAddresses),
       suppressedRows: toNumber(raw.suppressedRows),
+      clicks: toNumber(raw.clicks),
+      clickedEmails: toNumber(raw.clickedEmails),
+      topLinks: Array.isArray(raw.topLinks)
+        ? raw.topLinks.map((link) => ({
+            url: toText(link?.url),
+            clicks: toNumber(link?.clicks),
+            uniqueRecipients: toNumber(link?.uniqueRecipients),
+          }))
+        : [],
     };
   });
 }

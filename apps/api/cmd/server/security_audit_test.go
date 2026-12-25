@@ -56,6 +56,7 @@ var publicRouteAllowlist = map[string]string{
 	"POST /v1/legal/cookie-consent": "Dépôt de consentement cookies anonyme",
 
 	// ─── Newsletters publiques (désabonnement one-click RFC 8058 & confirm) ──
+	"GET /v1/email/click/{token}":      "Redirecteur interne des liens e-mail suivis (jeton opaque, destination stockée en base)",
 	"GET /v1/newsletters/confirm":      "Confirmation d'inscription newsletter (clic email)",
 	"POST /v1/newsletters/confirm":     "Confirmation d'inscription newsletter",
 	"GET /v1/newsletters/keep":         "Lien signé « Rester abonné » d'un rappel d'inactivité (clic navigateur, signature HMAC vérifiée)",

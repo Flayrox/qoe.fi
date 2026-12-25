@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/hibiken/asynq"
+	"github.com/qoefi/api/internal/emailtrack"
 	"github.com/qoefi/api/internal/flags"
 	"github.com/qoefi/api/internal/queue"
 )
@@ -337,8 +338,19 @@ func TestArticleRelease_Fanout(t *testing.T) {
 	if !strings.Contains(fake.sent[0].HTML, "Un long contenu public.") {
 		t.Fatal("extrait de l'article absent de l'email")
 	}
-	if !strings.Contains(fake.sent[0].HTML, "https://release-pub.qoe.fi/grand-reportage") {
-		t.Fatalf("lien public absent : %q", fake.sent[0].HTML)
+	// Le lien de l'article passe par le redirecteur interne sans pixel ; sa
+	// destination stockée reste l'URL publique de l'article.
+	idx := strings.Index(fake.sent[0].HTML, emailtrack.ClickPathPrefix)
+	if idx < 0 {
+		t.Fatalf("lien public suivi absent : %q", fake.sent[0].HTML)
+	}
+	token := fake.sent[0].HTML[idx+len(emailtrack.ClickPathPrefix):]
+	if end := strings.IndexAny(token, "\"' <"); end >= 0 {
+		token = token[:end]
+	}
+	dest, err := emailtrack.RecordClick(ctx, poolTest, token)
+	if err != nil || dest != "https://release-pub.qoe.fi/grand-reportage" {
+		t.Fatalf("destination du lien = %q (err=%v), attendu l'article public", dest, err)
 	}
 	if !strings.Contains(fake.sent[0].HTML, "Se désabonner") {
 		t.Fatal("lien de désabonnement absent")

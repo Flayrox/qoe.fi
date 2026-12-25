@@ -11,7 +11,8 @@ package admin
 //     nombre d'envois enregistrés sur la même fenêtre ;
 //   - Subscriber : abonnés actuellement en pause ;
 //   - EmailSuppression : adresses en liste de suppression.
-// Aucun appel externe, aucune nouvelle table.
+// Clics suivis : EmailTrackedLink et EmailClick (sans pixel, sans IP).
+// Aucun appel externe.
 // =====================================================================
 
 import (
@@ -25,6 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/qoefi/api/internal/adminauthz"
+	"github.com/qoefi/api/internal/emailtrack"
 )
 
 const (
@@ -66,6 +68,12 @@ type EmailHealthSummary struct {
 	PausedSubscribers   int64   `json:"pausedSubscribers"`
 	SuppressedAddresses int64   `json:"suppressedAddresses"`
 	SuppressedRows      int64   `json:"suppressedRows"`
+	// Clics suivis (newsletters et parutions d'articles, sans pixel) sur la
+	// même fenêtre : clics totaux, destinataires distincts ayant cliqué et
+	// liens les plus cliqués.
+	Clicks        int64                 `json:"clicks"`
+	ClickedEmails int64                 `json:"clickedEmails"`
+	TopLinks      []emailtrack.LinkStat `json:"topLinks"`
 }
 
 // EmailSuppressionItem est une ligne de la liste de suppression.
@@ -159,6 +167,11 @@ func (s *Service) GetEmailHealth(ctx context.Context) (*EmailHealthSummary, erro
 		return nil, err
 	}
 
+	clickStats, err := emailtrack.GlobalClickStats(ctx, s.pool, since, 10)
+	if err != nil {
+		return nil, err
+	}
+
 	bounceRate, complaintRate := computeEmailHealthRates(delivered, hardBounces, softBounces, complaints)
 	return &EmailHealthSummary{
 		WindowDays:          EmailHealthWindowDays,
@@ -177,6 +190,9 @@ func (s *Service) GetEmailHealth(ctx context.Context) (*EmailHealthSummary, erro
 		PausedSubscribers:   paused,
 		SuppressedAddresses: suppressedAddresses,
 		SuppressedRows:      suppressedRows,
+		Clicks:              clickStats.Clicks,
+		ClickedEmails:       clickStats.UniqueRecipients,
+		TopLinks:            clickStats.TopLinks,
 	}, nil
 }
 

@@ -44,6 +44,12 @@ const HEALTH: EmailHealthSummary = {
   pausedSubscribers: 17,
   suppressedAddresses: 9,
   suppressedRows: 12,
+  clicks: 48,
+  clickedEmails: 21,
+  topLinks: [
+    { url: 'https://lagazette.qoe.fi/article-test', clicks: 30, uniqueRecipients: 14 },
+    { url: 'https://lagazette.qoe.fi/', clicks: 18, uniqueRecipients: 9 },
+  ],
 };
 
 const ITEM: EmailSuppressionItem = {
@@ -85,6 +91,12 @@ describe('EmailHealthConsole', () => {
     expect(screen.getByTestId('email-health-complaints').textContent).toContain('3');
     expect(screen.getByTestId('email-health-paused').textContent).toContain('17');
     expect(screen.getByTestId('email-health-suppressed').textContent).toContain('9');
+    expect(screen.getByTestId('email-health-clicks').textContent).toContain('48');
+    expect(screen.getByTestId('email-health-clickers').textContent).toContain('21');
+    expect(screen.getByTestId('email-click-links').textContent).toContain(
+      'https://lagazette.qoe.fi/article-test'
+    );
+    expect(screen.getByTestId('email-click-links').textContent).toContain('30 clics');
     expect(screen.getByTestId('email-health-alert').textContent).toContain(
       'Seuils de délivrabilité dépassés'
     );

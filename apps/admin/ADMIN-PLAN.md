@@ -312,10 +312,13 @@ _(vide pour l'instant)_
 
 - `GET /v1/admin/email-health` (`admin.deliveries.read`) et
   `GET /v1/admin/email-health/suppressions` : envois enregistrés sur 30 jours,
-  rebonds durs/mous, plaintes, abonnés en pause, adresses et lignes en liste de
-  suppression. Les chiffres viennent des tables existantes (journaux de
-  livraison, `EmailDeliverabilityEvent`, `Subscriber`, `EmailSuppression`) :
-  aucune source externe, aucune migration.
+  rebonds durs/mous, plaintes, clics suivis et lecteurs distincts, liens les
+  plus cliqués, abonnés en pause, adresses et lignes en liste de suppression.
+  Les chiffres viennent des tables internes (journaux de livraison,
+  `EmailDeliverabilityEvent`, `EmailClick`, `Subscriber`, `EmailSuppression`) :
+  aucune source externe, aucun pixel d'ouverture. Le suivi des clics (jeton
+  opaque, redirecteur interne `/v1/email/click/{token}`) est décrit dans
+  `docs/EMAIL-TRACKING.md` (migration `00119_email_tracking.sql`).
 - Taux sur les événements de délivrabilité ; seuils : rebond > 2 % vigilance,
   > 5 % critique ; plainte > 0,1 % vigilance, > 0,3 % critique. La surface SLO
   > `email_deliverability` (5e surface de `GET /v1/admin/slo`) produit les
@@ -328,12 +331,13 @@ _(vide pour l'instant)_
   audit `email.suppression.remove` avec l’avant/après.
 - UI `/admin/email-health` (surface manifeste `admin.email-health`, label
   « Santé des e-mails », entrée de nav après « Notifications & livraisons ») :
-  tuiles, taux et seuils, alerte, liste filtrable, retrait motivé ligne par
-  ligne avec `useStaffAction` (step-up N2), lecture seule sans
+  tuiles (dont « Clics suivis » et « Lecteurs ayant cliqué »), taux et seuils,
+  alerte, section « Liens les plus cliqués », liste filtrable, retrait motivé
+  ligne par ligne avec `useStaffAction` (step-up N2), lecture seule sans
   `admin.subscriptions.write`, message explicite si une lecture échoue (jamais de
   zéros inventés).
-- Preuves : tests Go `email_health_test.go`, `service_slo_test.go`,
-  `routes_test.go`, manifeste de couverture ; tests Vitest
-  `email-health-console.test.tsx`, `DashboardAlerts.test.tsx`,
-  `AdminSidebar.test.tsx` (34 entrées) ; typecheck, ESLint, `ui:audit`,
-  `next build`.
+- Preuves : tests Go `email_health_test.go`, `email_health_clicks_test.go`,
+  `service_slo_test.go`, `routes_test.go`, manifeste de couverture ; tests
+  Vitest `email-health-console.test.tsx`, `admin-email-data.test.ts`,
+  `DashboardAlerts.test.tsx`, `AdminSidebar.test.tsx` (34 entrées) ; typecheck,
+  ESLint, `ui:audit`, `next build`.

@@ -860,6 +860,19 @@ type EbookNote struct {
 	UpdatedAt    pgtype.Timestamp `json:"updatedAt"`
 }
 
+type EmailClick struct {
+	ID             string           `json:"id"`
+	LinkId         string           `json:"linkId"`
+	Email          string           `json:"email"`
+	MessageType    string           `json:"messageType"`
+	MessageId      string           `json:"messageId"`
+	PublisherId    string           `json:"publisherId"`
+	DestinationUrl string           `json:"destinationUrl"`
+	Clicks         int32            `json:"clicks"`
+	FirstClickedAt pgtype.Timestamp `json:"firstClickedAt"`
+	LastClickedAt  pgtype.Timestamp `json:"lastClickedAt"`
+}
+
 type EmailDeliverabilityEvent struct {
 	ID              string           `json:"id"`
 	Email           string           `json:"email"`
@@ -879,6 +892,18 @@ type EmailSuppression struct {
 	Reason      string           `json:"reason"`
 	Source      pgtype.Text      `json:"source"`
 	CreatedAt   pgtype.Timestamp `json:"createdAt"`
+}
+
+type EmailTrackedLink struct {
+	ID             string           `json:"id"`
+	Token          string           `json:"token"`
+	MessageType    string           `json:"messageType"`
+	MessageId      string           `json:"messageId"`
+	PublisherId    string           `json:"publisherId"`
+	Email          string           `json:"email"`
+	UrlHash        string           `json:"urlHash"`
+	DestinationUrl string           `json:"destinationUrl"`
+	CreatedAt      pgtype.Timestamp `json:"createdAt"`
 }
 
 type FeatureFlag struct {

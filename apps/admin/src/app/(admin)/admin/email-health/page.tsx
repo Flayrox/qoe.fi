@@ -21,8 +21,8 @@ export default async function AdminEmailHealthPage() {
           Santé des e-mails
         </h1>
         <p className="type-size-sm text-muted-foreground">
-          Envois, rebonds durs et mous, plaintes, abonnés en pause et liste de suppression — à
-          partir des données déjà stockées, sans source externe.
+          Envois, rebonds durs et mous, plaintes, clics suivis, abonnés en pause et liste de
+          suppression — à partir des données déjà stockées, sans source externe ni pixel.
         </p>
       </div>
 

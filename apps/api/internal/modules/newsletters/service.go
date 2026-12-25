@@ -21,6 +21,7 @@ import (
 	"github.com/qoefi/api/internal/abuse"
 	"github.com/qoefi/api/internal/antispam"
 	db "github.com/qoefi/api/internal/database"
+	"github.com/qoefi/api/internal/emailtrack"
 	"github.com/qoefi/api/internal/modules/articles"
 	"github.com/qoefi/api/internal/queue"
 	"github.com/qoefi/api/internal/subscriptions"
@@ -91,6 +92,41 @@ func (s *Service) SetPool(p subscriptions.HasDB) { s.pool = p }
 
 func NewService(q newsletterQuerier, ac *asynq.Client) *Service {
 	return &Service{q: q, ac: ac}
+}
+
+// trackingDB rend la surface de base du suivi des clics quand le pool branché
+// la satisfait (pgxpool en production et dans les tests d'intégration).
+func (s *Service) trackingDB() (emailtrack.DBTX, bool) {
+	if s.pool == nil {
+		return nil, false
+	}
+	db, ok := s.pool.(emailtrack.DBTX)
+	return db, ok
+}
+
+// EmailClickStats agrège les clics des e-mails de la publication du créateur
+// (newsletters et parutions d'articles) : totaux, liens et messages.
+func (s *Service) EmailClickStats(ctx context.Context, userID, publisherID string) (emailtrack.PublisherStats, error) {
+	var empty emailtrack.PublisherStats
+	pubID, err := s.resolvePublisher(ctx, userID, publisherID)
+	if err != nil {
+		return empty, err
+	}
+	db, ok := s.trackingDB()
+	if !ok {
+		return empty, errors.New("base de données indisponible")
+	}
+	return emailtrack.PublisherClickStats(ctx, db, pubID)
+}
+
+// RecordEmailClick résout un jeton de lien suivi et incrémente son compteur.
+// La destination vient uniquement de la base (jamais de la requête).
+func (s *Service) RecordEmailClick(ctx context.Context, token string) (string, error) {
+	db, ok := s.trackingDB()
+	if !ok {
+		return "", errors.New("base de données indisponible")
+	}
+	return emailtrack.RecordClick(ctx, db, token)
 }
 
 // Issue est une newsletter (brouillon, en cours ou envoyée).

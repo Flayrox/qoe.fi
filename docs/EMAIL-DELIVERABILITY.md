@@ -6,7 +6,8 @@ fournisseur d'e-mail. **Aucune action DNS ou serveur de production n'est faite
 par le dépôt** : tout ce qui est chez l'hébergeur est listé ici, prêt à copier.
 
 Dernière mise à jour : 2026-12-25 (migrations `00113_email_deliverability.sql`,
-`00114_notification_email_master.sql`, `00115_newsletter_inactivity.sql`).
+`00114_notification_email_master.sql`, `00115_newsletter_inactivity.sql`,
+`00119_email_tracking.sql`).
 
 ---
 
@@ -124,8 +125,12 @@ PROCESSING → SENT/FAILED`, et `SKIPPED` quand le destinataire a coupé les
 
 ### Politique des abonnés inactifs (sans suivi d'ouverture)
 
-Aucun pixel d'ouverture ni tracking de clic n'est utilisé. L'activité est
-calculée à partir de signaux réellement disponibles :
+Aucun pixel d'ouverture n'est utilisé. Les clics des newsletters et des
+parutions d'articles sont suivis sans pixel via le redirecteur interne
+(`/v1/email/click/{token}`, jeton opaque, destination en base) — voir
+`docs/EMAIL-TRACKING.md`. La politique d'inactivité ci-dessous n'utilise
+toujours pas ce signal : l'activité est calculée à partir de signaux
+réellement disponibles :
 
 - `Subscriber.lastActivityAt` (désinscription, maintien d'abonnement,
   réactivation admin), `confirmedAt` et `createdAt` de l'abonnement ;
@@ -445,6 +450,12 @@ cd apps/api && go test ./cmd/server -run 'TestAPISurface|TestSecurityAudit'
   abonné sans compte qui ne clique jamais sera rappelé puis mis en pause,
   même s'il lit ses e-mails. La réactivation admin et le bouton « Rester
   abonné·e » permettent de rattraper le cas.
+- **Suivi des clics** : seuls les liens du corps des newsletters et des
+  parutions d'articles passent par le redirecteur interne (comptage par lien
+  et par e-mail, sans IP ni user-agent, liens de désinscription/confirmation
+  exclus). Pas de pixel d'ouverture, pas de filtrage des préchargements de
+  liens, pas d'attribution revenu : détail et reste dans
+  `docs/EMAIL-TRACKING.md`.
 - **Modèles GoTrue** : `docker/gotrue-templates/` n'est actif que si
   GoTrue/Supabase pointe vers ces fichiers (blocs `[auth.email.template.*]`
   commentés par défaut dans `supabase/config.toml`). Les 12 gabarits sont

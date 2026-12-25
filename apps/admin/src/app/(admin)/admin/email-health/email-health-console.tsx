@@ -170,7 +170,7 @@ export function EmailHealthConsole({
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <MetricTile
               testId="email-health-sent"
               label="Envois enregistrés"
@@ -207,6 +207,18 @@ export function EmailHealthConsole({
               value={health.suppressedAddresses}
               hint={`${health.suppressedRows} entrée(s) en liste`}
             />
+            <MetricTile
+              testId="email-health-clicks"
+              label="Clics suivis"
+              value={health.clicks}
+              hint={`${health.windowDays} jours · sans pixel`}
+            />
+            <MetricTile
+              testId="email-health-clickers"
+              label="Lecteurs ayant cliqué"
+              value={health.clickedEmails}
+              hint="Destinataires distincts"
+            />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -227,6 +239,44 @@ export function EmailHealthConsole({
           </div>
 
           <EmailThresholdAlert health={health} />
+
+          <section
+            id="email-click-links"
+            className="space-y-2 rounded-lg border border-border bg-card p-4"
+            data-testid="email-click-links"
+          >
+            <h2 className="text-sm font-semibold text-foreground">Liens les plus cliqués</h2>
+            <p className="type-size-xs text-muted-foreground leading-relaxed">
+              Clics enregistrés sur les liens des newsletters et parutions d’articles. Aucun pixel
+              d’ouverture n’est utilisé ; la destination est stockée côté serveur et les liens de
+              désinscription ne sont jamais suivis.
+            </p>
+            {health.topLinks.length === 0 ? (
+              <p className="type-size-xs text-muted-foreground">
+                Aucun clic suivi enregistré sur la fenêtre.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border" data-testid="email-click-links-list">
+                {health.topLinks.map((link) => (
+                  <li
+                    key={link.url}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                  >
+                    <span
+                      className="min-w-0 flex-1 truncate text-xs text-foreground"
+                      title={link.url}
+                    >
+                      {link.url}
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {link.clicks} clic{link.clicks === 1 ? '' : 's'} · {link.uniqueRecipients}{' '}
+                      lecteur{link.uniqueRecipients === 1 ? '' : 's'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </>
       )}
 

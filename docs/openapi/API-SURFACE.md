@@ -24,15 +24,15 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 
 | Classe | Opérations | Chemins | Documentées | Hors contrat |
 | --- | ---: | ---: | ---: | ---: |
-| API publique ouverte | 78 | 71 | 26 | 52 |
+| API publique ouverte | 79 | 72 | 26 | 53 |
 | API publique — API Créateurs | 48 | 39 | 48 | 0 |
-| API interne — première partie | 245 | 210 | 107 | 138 |
+| API interne — première partie | 246 | 211 | 107 | 139 |
 | Exploitation — console d'administration | 169 | 140 | 0 | 169 |
 | Outillage interne — devtools | 13 | 13 | 0 | 13 |
 | Infrastructure — sondes, événements, webhooks entrants | 12 | 12 | 6 | 6 |
-| **Total** | **565** | — | **187** | **378** |
+| **Total** | **567** | — | **187** | **380** |
 
-## API publique ouverte (78 opérations)
+## API publique ouverte (79 opérations)
 
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |
@@ -50,6 +50,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `GET` | `/v1/auth/registration-status` | anonyme (JWT optionnel) | — |
 | `GET` | `/v1/billing/tiers` | anonyme (JWT optionnel) | — |
 | `GET` | `/v1/discover` | anonyme (JWT optionnel) | — |
+| `GET` | `/v1/email/click/{token}` | anonyme (JWT optionnel) | — |
 | `GET` | `/v1/features/unsubscribe` | anonyme (JWT optionnel) | — |
 | `GET` | `/v1/feed/articles` | anonyme (JWT optionnel) | app |
 | `GET` | `/v1/feed/personalized` | anonyme (JWT optionnel) | — |
@@ -168,7 +169,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/webhooks/{id}/test` | JWT ou clé API | créateurs |
 | `POST` | `/v1/webhooks/{id}/toggle` | JWT ou clé API | créateurs |
 
-## API interne — première partie (245 opérations)
+## API interne — première partie (246 opérations)
 
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |
@@ -269,6 +270,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `GET` | `/v1/media/{id}/audit` | JWT ou clé API | — |
 | `GET` | `/v1/media/{id}/links` | JWT ou clé API | — |
 | `GET` | `/v1/newsletters` | JWT ou clé API | — |
+| `GET` | `/v1/newsletters/stats` | JWT ou clé API | — |
 | `GET` | `/v1/notifications/` | JWT ou clé API | app |
 | `GET` | `/v1/notifications/preferences` | JWT ou clé API | app |
 | `GET` | `/v1/notifications/unread-count` | JWT ou clé API | app |

@@ -32,6 +32,14 @@ Hors modèles qoe.fi : les reçus et e-mails de paiement Stripe sont émis par
 Stripe. Les notifications in-app ne génèrent pas d’e-mail en dehors de
 `NotificationDelivery`.
 
+**Suivi des clics (sans pixel).** Au moment de l'envoi réel, les liens http(s)
+du corps des newsletters (modèle 3) et des parutions d'articles (modèle 4) sont
+réécrits vers le redirecteur interne `/v1/email/click/{token}` (jeton opaque,
+destination stockée en base). Les liens de désinscription, de confirmation, de
+maintien, le pied de page plateforme et tous les autres modèles (transactionnel,
+sécurité, légal, import, staff, bienvenue, rappels) restent directs et ne sont
+jamais suivis. Détail : `docs/EMAIL-TRACKING.md`.
+
 ## Corrections appliquées
 
 - **Coquille commune** (`modules/articles/email.go`, reprise par

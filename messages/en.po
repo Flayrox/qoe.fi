@@ -247,6 +247,13 @@ msgstr "{0} key"
 msgid "{0} clés"
 msgstr "{0} keys"
 
+#. placeholder {0}: link.clicks.toLocaleString('fr-FR')
+#. placeholder {0}: message.clicks.toLocaleString('fr-FR')
+#. placeholder {1}: link.uniqueRecipients.toLocaleString('fr-FR')
+#. placeholder {1}: message.uniqueRecipients.toLocaleString('fr-FR')
+msgid "{0} clics · {1} lecteurs"
+msgstr "{0} clicks · {1} readers"
+
 #. placeholder {0}: billing.subscriptions.length
 msgid "{0} créateur(s) soutenu(s)"
 msgstr "{0} creator(s) supported"
@@ -1428,6 +1435,9 @@ msgstr "Show on my profile"
 msgid "Afficher tous les articles"
 msgstr "Show all articles"
 
+msgid "Âge minimum"
+msgstr "Minimum age"
+
 msgid "Agenda"
 msgstr "Calendar"
 
@@ -2209,6 +2219,9 @@ msgstr "No layer matches."
 
 msgid "Aucun centre d'intérêt défini."
 msgstr "No interests defined."
+
+msgid "Aucun clic enregistré pour le moment."
+msgstr "No clicks recorded yet."
 
 msgid "Aucun commentaire pour l’instant. Ouvrez la discussion."
 msgstr "No comments yet. Open the discussion."
@@ -3588,6 +3601,12 @@ msgstr "Keys, webhooks and OAuth applications for {0}."
 msgid "Clés, webhooks et applications OAuth de votre espace."
 msgstr "Keys, webhooks and OAuth applications for your workspace."
 
+msgid "Clics"
+msgstr "Clicks"
+
+msgid "Clics dans les e-mails"
+msgstr "Email clicks"
+
 msgid "Client ID"
 msgstr "Client ID"
 
@@ -3975,6 +3994,9 @@ msgstr "Consent accepted"
 msgid "Consentements"
 msgstr "Consents"
 
+msgid "Conservation des données"
+msgstr "Data retention"
+
 msgid "Console"
 msgstr "Console"
 
@@ -4016,6 +4038,9 @@ msgstr "Thread content is empty or images only"
 
 msgid "Contenu du message"
 msgstr "Message content"
+
+msgid "Contenu et modération"
+msgstr "Content and moderation"
 
 msgid "Contenu inapproprié ou explicite"
 msgstr "Inappropriate or explicit content"
@@ -7940,6 +7965,9 @@ msgstr "Readers"
 msgid "Lecteurs abonnés à votre publication ("
 msgstr "Readers subscribed to your publication ("
 
+msgid "Lecteurs ayant cliqué"
+msgstr "Readers who clicked"
+
 msgid "lecteurs uniques"
 msgstr "unique readers"
 
@@ -8253,6 +8281,9 @@ msgstr "Menu external links"
 
 msgid "Liens légaux"
 msgstr "Legal links"
+
+msgid "Liens les plus cliqués"
+msgstr "Most clicked links"
 
 msgid "Liens personnalisés & Contact Email"
 msgstr "Custom links & Contact email"
@@ -9655,6 +9686,9 @@ msgstr "By channel"
 msgid "Par défaut"
 msgstr "Default"
 
+msgid "Par e-mail envoyé"
+msgstr "By email sent"
+
 msgid "Paragraphe"
 msgstr "Paragraph"
 
@@ -9749,6 +9783,9 @@ msgstr "Share your thoughts on this post..."
 
 msgid "Partiellement captive (relation abonné détenue par Substack)"
 msgstr "Partially captive (subscriber relationship owned by Substack)"
+
+msgid "Parution d'article"
+msgstr "Article release"
 
 msgid "Parutions de l'année {year}"
 msgstr "Issues from {year}"
@@ -11732,6 +11769,9 @@ msgstr "without creating an account"
 msgid "Sans défaut"
 msgstr "No issues"
 
+msgid "Sans pixel d'ouverture"
+msgstr "No open pixel"
+
 msgid "Sans titre"
 msgstr "Untitled"
 
@@ -12004,6 +12044,9 @@ msgstr "Only subscribers to @{authorHandle} can reply."
 msgid "Seuls les abonnés à cet auteur peuvent répondre."
 msgstr "Only subscribers to this author can reply."
 
+msgid "Seuls les clics sur les liens des newsletters et des parutions d'articles sont comptés. Aucun pixel d'ouverture n'est utilisé ; le lien de désinscription reste direct."
+msgstr "Only clicks on links in newsletters and article releases are counted. No open pixel is used; the unsubscribe link stays direct."
+
 msgid "Seuls les paramètres que vous changez ici seront appliqués. Le contenu n'est jamais modifié."
 msgstr "Only the settings you change here will be applied. The content is never modified."
 
@@ -12018,6 +12061,9 @@ msgstr "Office / Newsroom"
 
 msgid "Signalement"
 msgstr "Report"
+
+msgid "Signalement & recours"
+msgstr "Reporting & appeals"
 
 msgid "Signalement envoyé"
 msgstr "Report Submitted"
@@ -12252,6 +12298,12 @@ msgstr "Audience statistics temporarily unavailable"
 msgid "Statistiques de cet article"
 msgstr "Statistics for this post"
 
+msgid "Statistiques de clics indisponibles"
+msgstr "Click statistics unavailable"
+
+msgid "Statistiques de clics indisponibles pour le moment."
+msgstr "Click statistics are unavailable right now."
+
 msgid "Statistiques non configurées"
 msgstr "Statistics not configured"
 
@@ -12376,6 +12428,9 @@ msgstr "Trending topics"
 
 msgid "Support"
 msgstr "Support"
+
+msgid "Suppression & portabilité"
+msgstr "Deletion & portability"
 
 msgid "Suppression en attente"
 msgstr "Deletion pending"
