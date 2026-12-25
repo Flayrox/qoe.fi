@@ -92,6 +92,18 @@ export const PLATFORM_SURFACES: readonly SurfaceDescriptor[] = [
     showInCmdK: true,
   },
   {
+    id: 'studio.agenda',
+    scope: 'studio',
+    path: routes.studio.agenda(),
+    iconName: 'CalendarDays',
+    defaultLabel: 'Agenda',
+    section: 'creation',
+    keywords: ['agenda', 'calendrier', 'planning', 'programmation', 'échéances', 'idees'],
+    hotkey: 'g e',
+    showInSidebar: true,
+    showInCmdK: true,
+  },
+  {
     id: 'studio.notifications',
     scope: 'studio',
     path: routes.studio.notifications(),

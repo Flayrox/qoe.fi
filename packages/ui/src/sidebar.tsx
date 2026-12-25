@@ -44,6 +44,7 @@ import {
   ExternalLink,
   LayoutDashboard,
   BookOpen,
+  CalendarDays,
   X,
 } from 'lucide-react';
 import { t } from '@lingui/core/macro';
@@ -72,6 +73,7 @@ const iconRegistry: Record<
   Compass,
   CircleUserRound,
   Crown,
+  CalendarDays,
 };
 
 /* ─────────────────────────────────────────────

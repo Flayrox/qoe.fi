@@ -77,6 +77,7 @@ describe('getSidebarSurfaces', () => {
     expect(getSidebarSurfaces('studio').map((s) => s.id)).toEqual([
       'studio.home',
       'studio.articles',
+      'studio.agenda',
       'studio.notifications',
       'studio.media',
       'studio.newsletters',
@@ -125,6 +126,7 @@ describe('getSidebarSurfaces', () => {
     expect(ids).toEqual([
       'studio.home',
       'studio.articles',
+      'studio.agenda',
       'studio.notifications',
       'studio.media',
       'studio.books',

@@ -17,6 +17,7 @@ const studioRoutes = {
     new: () => '/articles/new',
     edit: (id: string) => `/articles/${encodeURIComponent(id)}`,
   },
+  agenda: () => '/agenda',
   analytics: () => '/analytics',
   audience: () => '/audience',
   monetization: () => '/monetization',

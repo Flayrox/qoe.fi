@@ -21,7 +21,8 @@
     "./changelog": "./src/changelog.ts",
     "./announcement": "./src/announcement.ts",
     "./service-status": "./src/service-status.ts",
-    "./welcome": "./src/welcome.ts"
+    "./welcome": "./src/welcome.ts",
+    "./agenda": "./src/agenda.ts"
   },
   "scripts": {
     "lint": "eslint .",

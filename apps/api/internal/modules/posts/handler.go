@@ -101,6 +101,7 @@ func (h *Handler) Register(r chi.Router) {
 // création/suppression, likes/reposts/réponses, signets, épingles, sondages, modération.
 func (h *Handler) RegisterProtected(r chi.Router) {
 	r.Post("/v1/posts", h.create)
+	r.Post("/v1/posts/{id}/schedule", h.schedule)
 	r.Delete("/v1/posts/{id}", h.delete)
 	r.Post("/v1/posts/{id}/like", h.toggleLike)
 	r.Post("/v1/posts/{id}/repost", h.toggleRepost)

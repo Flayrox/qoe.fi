@@ -47,6 +47,7 @@ export function ArticleListRow({
   onReview,
   onDelete,
   onOpenDiff,
+  onSchedule,
 }: {
   article: ArticleWithCategory;
   columns: ListColumnPrefs;
@@ -65,6 +66,8 @@ export function ArticleListRow({
   onReview: (article: ArticleWithCategory, approve: boolean) => void;
   onDelete: (article: ArticleWithCategory) => void;
   onOpenDiff?: (article: ArticleWithCategory) => void;
+  /** Ouvre le dialogue de programmation (brouillons et articles programmés). */
+  onSchedule?: (article: ArticleWithCategory) => void;
 }) {
   const interactionsCount =
     (article._count?.bookmarks || 0) +
@@ -94,6 +97,12 @@ export function ArticleListRow({
   };
 
   const diffLabel = t`Comparer les versions (Diff)` as string;
+  const canSchedule = Boolean(
+    onSchedule &&
+    article.status !== 'PUBLISHED' &&
+    !article.published &&
+    (article.status === 'DRAFT' || article.status === 'SCHEDULED' || Boolean(article.scheduledAt))
+  );
 
   // Le menu d'actions est un vrai menu react-aria (`Dropdown`) : flèches,
   // Échap, clic extérieur et retour du focus viennent du moteur, pas d'un
@@ -107,6 +116,17 @@ export function ArticleListRow({
             icon: <Icon name="git-compare" />,
             iconClassName: 'text-highlight',
             onAction: () => onOpenDiff(article),
+          },
+        ]
+      : []),
+    ...(canSchedule && onSchedule
+      ? [
+          {
+            id: 'schedule',
+            label: article.scheduledAt ? t`Modifier la programmation` : t`Programmer…`,
+            icon: <Icon name="calendar-clock" />,
+            iconClassName: 'text-primary',
+            onAction: () => onSchedule(article),
           },
         ]
       : []),
@@ -405,6 +425,19 @@ export function ArticleListRow({
           className="text-highlight opacity-80 hover:opacity-100 group-hover:opacity-100 focus:opacity-100"
         >
           <Icon name="git-compare" />
+        </IconButton>
+      ) : null}
+      {canSchedule && onSchedule ? (
+        <IconButton
+          label={article.scheduledAt ? t`Modifier la programmation` : t`Programmer`}
+          size="xs"
+          onClick={(event) => {
+            event.stopPropagation();
+            onSchedule(article);
+          }}
+          className="text-muted-foreground opacity-60 group-hover:opacity-100 hover:opacity-100 focus:opacity-100"
+        >
+          <Icon name="calendar-clock" />
         </IconButton>
       ) : null}
       <IconButton

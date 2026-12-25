@@ -233,6 +233,35 @@ export const settingsTree: SettingsNode = {
       ],
     },
     {
+      id: 'agenda',
+      titleKey: 'dashboard.settings.agenda_title',
+      label: () => t`Agenda`,
+      path: '#agenda',
+      children: [
+        {
+          id: 'agenda-timezone',
+          titleKey: 'dashboard.settings.agenda_timezone',
+          label: () => t`Fuseau horaire`,
+          hash: '#agenda',
+          keywordsKey: ['agenda', 'fuseau', 'horaire', 'timezone', 'heure', 'calendrier'],
+        },
+        {
+          id: 'agenda-week-start',
+          titleKey: 'dashboard.settings.agenda_week_start',
+          label: () => t`Début de la semaine`,
+          hash: '#agenda',
+          keywordsKey: ['agenda', 'semaine', 'lundi', 'dimanche', 'samedi', 'calendrier'],
+        },
+        {
+          id: 'agenda-default-view',
+          titleKey: 'dashboard.settings.agenda_default_view',
+          label: () => t`Affichage par défaut`,
+          hash: '#agenda',
+          keywordsKey: ['agenda', 'affichage', 'vue', 'mois', 'semaine', 'calendrier'],
+        },
+      ],
+    },
+    {
       id: 'seo',
       titleKey: 'dashboard.settings.seo_title',
       label: () => t`SEO & Réseaux`,

@@ -29,6 +29,7 @@ import { goFetch } from '../utils/go-client';
 import type { MeProfileDTO } from '../auth';
 
 import { safeAction } from '../utils/safe-action';
+import { revalidatePath } from 'next/cache';
 import { getActiveWorkspaceContext } from '../workspace';
 import type {
   FeedSlice as ApiFeedSlice,
@@ -1169,3 +1170,20 @@ export const resolveProfileAction = safeAction<string, ProfileResolvePayload>(
   },
   { requireAuth: false }
 );
+
+/**
+ * 🗓️ Programme une pensée (date future RFC3339) ou la repasse en brouillon
+ * (`scheduledAt: null`). La pensée programmée quitte les brouillons et le fil
+ * la publie automatiquement à l'échéance (filtre serveur `scheduledAt <= now()`).
+ */
+export const schedulePostAction = safeAction<
+  { id: string; scheduledAt?: string | null },
+  { postId: string; scheduled: boolean; scheduledAt: string | null }
+>(async ({ id, scheduledAt = null }) => {
+  const res = await goFetch<{ postId: string; scheduled: boolean; scheduledAt: string | null }>(
+    `/v1/posts/${encodeURIComponent(id)}/schedule`,
+    { method: 'POST', body: { scheduledAt } }
+  );
+  revalidatePath('/agenda');
+  return res;
+});

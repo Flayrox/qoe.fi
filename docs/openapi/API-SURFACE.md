@@ -26,11 +26,11 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | --- | ---: | ---: | ---: | ---: |
 | API publique ouverte | 78 | 71 | 26 | 52 |
 | API publique — API Créateurs | 48 | 39 | 48 | 0 |
-| API interne — première partie | 238 | 205 | 107 | 131 |
+| API interne — première partie | 245 | 210 | 107 | 138 |
 | Exploitation — console d'administration | 166 | 137 | 0 | 166 |
 | Outillage interne — devtools | 13 | 13 | 0 | 13 |
 | Infrastructure — sondes, événements, webhooks entrants | 12 | 12 | 6 | 6 |
-| **Total** | **555** | — | **187** | **368** |
+| **Total** | **562** | — | **187** | **375** |
 
 ## API publique ouverte (78 opérations)
 
@@ -168,10 +168,11 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/webhooks/{id}/test` | JWT ou clé API | créateurs |
 | `POST` | `/v1/webhooks/{id}/toggle` | JWT ou clé API | créateurs |
 
-## API interne — première partie (238 opérations)
+## API interne — première partie (245 opérations)
 
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |
+| `DELETE` | `/v1/agenda/entries/{id}` | JWT ou clé API | — |
 | `DELETE` | `/v1/collaborations/{articleId}/contributors/{contributorId}` | JWT ou clé API | — |
 | `DELETE` | `/v1/creator/recommendations/{recommendedId}` | JWT ou clé API | — |
 | `DELETE` | `/v1/highlights/comments/{commentId}` | JWT ou clé API | app |
@@ -190,6 +191,8 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `DELETE` | `/v1/oauth/clients/{id}` | JWT ou clé API | app |
 | `DELETE` | `/v1/posts/{id}` | JWT ou clé API | app |
 | `DELETE` | `/v1/settings/api-keys/{id}` | JWT ou clé API | app |
+| `GET` | `/v1/agenda` | JWT ou clé API | — |
+| `GET` | `/v1/agenda/preferences` | JWT ou clé API | — |
 | `GET` | `/v1/ai/usage` | JWT ou clé API | — |
 | `GET` | `/v1/analytics/audience/insights` | JWT ou clé API | — |
 | `GET` | `/v1/analytics/audience/subscribers` | JWT ou clé API | — |
@@ -283,6 +286,8 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `GET` | `/v1/support/tickets/{id}` | JWT ou clé API | — |
 | `GET` | `/v1/users/me` | JWT ou clé API | app |
 | `GET` | `/v1/workspaces/active` | JWT ou clé API | — |
+| `PATCH` | `/v1/agenda/entries/{id}` | JWT ou clé API | — |
+| `PATCH` | `/v1/agenda/preferences` | JWT ou clé API | — |
 | `PATCH` | `/v1/articles/{id}/download` | JWT ou clé API | — |
 | `PATCH` | `/v1/highlights/{id}` | JWT ou clé API | — |
 | `PATCH` | `/v1/me/ebooks/{id}/notes/{noteId}` | JWT ou clé API | app |
@@ -303,6 +308,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `PATCH` | `/v1/settings/publisher` | JWT ou clé API | — |
 | `PATCH` | `/v1/settings/publisher/download-default` | JWT ou clé API | — |
 | `PATCH` | `/v1/settings/site-layout` | JWT ou clé API | — |
+| `POST` | `/v1/agenda/entries` | JWT ou clé API | — |
 | `POST` | `/v1/ai/editor` | JWT ou clé API | — |
 | `POST` | `/v1/ai/explain` | JWT ou clé API | — |
 | `POST` | `/v1/ai/summarize` | JWT ou clé API | — |
@@ -390,6 +396,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/posts/{id}/poll/vote` | JWT ou clé API | app |
 | `POST` | `/v1/posts/{id}/reply` | JWT ou clé API | app |
 | `POST` | `/v1/posts/{id}/repost` | JWT ou clé API | app |
+| `POST` | `/v1/posts/{id}/schedule` | JWT ou clé API | — |
 | `POST` | `/v1/reports` | JWT ou clé API | app |
 | `POST` | `/v1/settings/api-application` | JWT ou clé API | app |
 | `POST` | `/v1/settings/api-keys/{id}/rotate` | JWT ou clé API | — |
@@ -411,7 +418,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `PUT` | `/v1/settings/navigation` | JWT ou clé API | app |
 | `PUT` | `/v1/settings/social` | JWT ou clé API | app |
 
-## Exploitation — console d'administration (166 opérations)
+## Exploitation — console d'administration (169 opérations)
 
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |

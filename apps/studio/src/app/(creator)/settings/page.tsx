@@ -8,6 +8,8 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@qoe/supabase/server';
 import { goFetch } from '@qoe/sdk/actions/utils/go-client';
+import { getAgendaPreferencesAction } from '@qoe/sdk/actions/agenda';
+import { normalizeAgendaPreferences } from '@qoe/config';
 import { getActiveWorkspace } from '@/lib/active-workspace';
 import SettingsView from '@/features/settings/settings';
 import type { CreatorProfile } from '@/features/settings/types';
@@ -110,6 +112,21 @@ export default async function CreatorSettingsPage() {
     );
   }
 
+  // Préférences d'agenda enregistrées côté serveur (fuseau, début de
+  // semaine, vue par défaut) pour la publication active.
+  let agendaPreferences = normalizeAgendaPreferences({ publisherId: workspace.publisherId });
+  try {
+    const agendaRes = await getAgendaPreferencesAction({ publisherId: workspace.publisherId });
+    if (agendaRes.ok) {
+      agendaPreferences = normalizeAgendaPreferences({
+        ...agendaRes.data,
+        publisherId: workspace.publisherId,
+      });
+    }
+  } catch {
+    // Préférences indisponibles : les valeurs par défaut de @qoe/config prennent le relais.
+  }
+
   const owner = publisher.user;
   const isMedia = workspace.type === 'MEDIA';
 
@@ -175,7 +192,11 @@ export default async function CreatorSettingsPage() {
 
   return (
     <StudioPage className="space-y-10">
-      <SettingsView initialCreator={initialCreatorData} publisherId={publisher.id} />
+      <SettingsView
+        initialCreator={initialCreatorData}
+        publisherId={publisher.id}
+        initialAgendaPreferences={agendaPreferences}
+      />
 
       <StudioSection title={t`Notifications de lancement`}>
         <FeatureConsents />

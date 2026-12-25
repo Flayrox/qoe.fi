@@ -32,6 +32,7 @@ import (
 	authmw "github.com/qoefi/api/internal/middleware"
 	"github.com/qoefi/api/internal/moderation"
 	"github.com/qoefi/api/internal/modules/admin"
+	"github.com/qoefi/api/internal/modules/agenda"
 	aimod "github.com/qoefi/api/internal/modules/ai"
 	"github.com/qoefi/api/internal/modules/analytics"
 	"github.com/qoefi/api/internal/modules/appeals"
@@ -634,6 +635,11 @@ func newRouter(d RouterDeps) *chi.Mux {
 		)
 
 		settingsHandler.RegisterProtected(protected)
+
+		// Agenda éditorial : préférences serveur, idées/échéances et lecture
+		// agrégée des articles, pensées et entrées datées.
+		agendaHandler := agenda.NewHandler(agenda.NewService(pool))
+		agendaHandler.RegisterProtected(protected)
 
 		workspacesHandler := workspaces.NewHandler(workspaces.NewService(pool))
 		workspacesHandler.Register(protected)

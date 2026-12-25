@@ -15,12 +15,13 @@ import { toast } from '@qoe/ui/toast';
 import { Badge } from '@qoe/ui/badge';
 import { Button } from '@qoe/ui/button';
 import { Tab, TabList, Tabs } from '@qoe/ui/tabs';
-import { resolveAppUrl } from '@qoe/config';
+import { normalizeAgendaPreferences, resolveAppUrl, type AgendaPreferences } from '@qoe/config';
 import {
   ExternalLink,
   Check,
   Loader2,
   Palette,
+  CalendarDays,
   Search,
   Globe,
   Compass,
@@ -44,22 +45,45 @@ import { SeoTab } from './tabs/seo';
 import { DomainTab } from './tabs/domain';
 import { NavigationTab } from './tabs/navigation';
 import { CollaborationTab } from './tabs/collaboration';
+import { AgendaTab } from './tabs/agenda';
 import { ImportTab } from './tabs/import';
 
 export interface SettingsProps {
   initialCreator: CreatorProfile;
   publisherId?: string;
+  initialAgendaPreferences?: AgendaPreferences;
 }
 
 export type TabType =
-  'general' | 'recommendations' | 'collaboration' | 'import' | 'domain' | 'navigation' | 'seo';
+  | 'general'
+  | 'agenda'
+  | 'recommendations'
+  | 'collaboration'
+  | 'import'
+  | 'domain'
+  | 'navigation'
+  | 'seo';
 
-export default function SettingsView({ initialCreator, publisherId }: SettingsProps) {
+export default function SettingsView({
+  initialCreator,
+  publisherId,
+  initialAgendaPreferences,
+}: SettingsProps) {
   // ── 💾 STATE MANAGEMENT ──
   const [original, setOriginal] = useState<CreatorProfile>(initialCreator);
   const [current, setCurrent] = useState<CreatorProfile>(initialCreator);
   const isMediaWorkspace = initialCreator.isMedia ?? false;
   const [activeTab, setActiveTab] = useState<TabType>('general');
+  const [agendaPreferences, setAgendaPreferences] = useState<AgendaPreferences>(() =>
+    normalizeAgendaPreferences(
+      initialAgendaPreferences
+        ? {
+            ...initialAgendaPreferences,
+            publisherId: initialAgendaPreferences.publisherId ?? publisherId ?? initialCreator.id,
+          }
+        : { publisherId: publisherId ?? initialCreator.id }
+    )
+  );
   const [isSaving, setIsSaving] = useState(false);
   /** Minuteurs du défilement d'ancre : annulés au démontage comme entre deux sauts. */
   const hashTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
@@ -76,7 +100,7 @@ export default function SettingsView({ initialCreator, publisherId }: SettingsPr
       if (!hash) return;
 
       const tabMatch = hash.match(
-        /^#(general|recommendations|collaboration|import|domain|navigation|seo)/
+        /^#(general|agenda|recommendations|collaboration|import|domain|navigation|seo)/
       );
       if (tabMatch) {
         setActiveTab(tabMatch[1] as TabType);
@@ -337,6 +361,7 @@ export default function SettingsView({ initialCreator, publisherId }: SettingsPr
 
   const TABS = [
     { id: 'general' as const, label: t`Identité & Design`, icon: Palette },
+    { id: 'agenda' as const, label: t`Agenda`, icon: CalendarDays },
     { id: 'recommendations' as const, label: t`Recommandations`, icon: Users },
     { id: 'collaboration' as const, label: t`Collaboration`, icon: UserPlus },
     { id: 'import' as const, label: t`Importer`, icon: Upload },
@@ -454,6 +479,22 @@ export default function SettingsView({ initialCreator, publisherId }: SettingsPr
               transition={{ duration: 0.15 }}
             >
               <GeneralTab current={current} setCurrent={setCurrent} />
+            </motion.div>
+          )}
+
+          {activeTab === 'agenda' && (
+            <motion.div
+              key="tab-agenda"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+            >
+              <AgendaTab
+                publisherId={publisherId ?? agendaPreferences.publisherId ?? current.id}
+                initialPreferences={agendaPreferences}
+                onSaved={setAgendaPreferences}
+              />
             </motion.div>
           )}
 

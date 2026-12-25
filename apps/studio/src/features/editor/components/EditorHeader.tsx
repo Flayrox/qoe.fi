@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   BarChart3,
   CalendarClock,
+  CalendarDays,
   Check,
   CheckCircle2,
   Clock,
@@ -24,6 +25,7 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { cn } from '@qoe/utils';
+import { routes } from '@qoe/config';
 import { t } from '@lingui/core/macro';
 import { Button } from '@qoe/ui/button';
 import { Tooltip } from '@qoe/ui/tooltip';
@@ -333,6 +335,20 @@ export function EditorHeader(props: EditorHeaderProps) {
               className={scheduledAt ? 'bg-highlight/10 text-highlight' : undefined}
             >
               <CalendarClock />
+            </Button>
+          </Tooltip>
+
+          <Tooltip content={t`Ouvrir l'agenda`}>
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              shape="icon"
+              aria-label={t`Ouvrir l'agenda`}
+            >
+              <a href={routes.studio.agenda()}>
+                <CalendarDays />
+              </a>
             </Button>
           </Tooltip>
 

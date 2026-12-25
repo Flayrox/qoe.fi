@@ -27,6 +27,7 @@ import {
   Bell,
   Code,
   Compass,
+  CalendarDays,
 } from 'lucide-react';
 
 // Icônes et sections résolues depuis le manifeste de surfaces : aucune route
@@ -44,6 +45,7 @@ const SURFACE_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   Code,
   Settings,
   Compass,
+  CalendarDays,
 };
 
 // ⚠️ Les libellés sont résolus au rendu, jamais à l'évaluation du module :

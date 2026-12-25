@@ -82,6 +82,8 @@ import { ArticleBulkTransferDialog } from './components/article-bulk-transfer-di
 import { ArticleListRow } from './components/article-list-row';
 import { ArticleSettingsSheet } from './components/article-settings-sheet';
 import { ArticleDiffModal } from '@/features/editor/components/ArticleDiffModal';
+import { SchedulePublicationDialog } from '@/features/agenda/components/SchedulePublicationDialog';
+import { browserTimezone } from '@/features/agenda/lib/schedule';
 import { ConfirmDialog, type ConfirmAction } from '@qoe/ui/confirm-dialog';
 import type {
   AccessFilter,
@@ -212,6 +214,7 @@ export function ArticlesClient({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [settingsArticleId, setSettingsArticleId] = useState<string | null>(null);
+  const [scheduleArticle, setScheduleArticle] = useState<ArticleWithCategory | null>(null);
   const [bulkSettingsOpen, setBulkSettingsOpen] = useState(false);
   const [bulkTransferOpen, setBulkTransferOpen] = useState(false);
 
@@ -1461,6 +1464,7 @@ export function ArticlesClient({
                     }
                     onDelete={(article) => requestDeleteArticle(article.id, article.title)}
                     onOpenDiff={handleOpenDiff}
+                    onSchedule={canPublish ? setScheduleArticle : undefined}
                   />
                 ))}
               </section>
@@ -2225,6 +2229,25 @@ export function ArticlesClient({
           setSelectedIds(new Set());
           await refreshArticles();
         }}
+      />
+
+      <SchedulePublicationDialog
+        open={Boolean(scheduleArticle)}
+        onOpenChange={(open) => {
+          if (!open) setScheduleArticle(null);
+        }}
+        kind="article"
+        itemId={scheduleArticle?.id ?? ''}
+        title={scheduleArticle?.title ?? ''}
+        currentScheduledAt={
+          typeof scheduleArticle?.scheduledAt === 'string'
+            ? scheduleArticle.scheduledAt
+            : scheduleArticle?.scheduledAt instanceof Date
+              ? scheduleArticle.scheduledAt.toISOString()
+              : null
+        }
+        timezone={browserTimezone()}
+        onChanged={() => refreshArticles()}
       />
 
       <ConfirmDialog action={confirmAction} onClose={() => setConfirmAction(null)} />

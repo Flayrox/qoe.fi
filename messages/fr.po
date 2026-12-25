@@ -259,6 +259,10 @@ msgstr "{0} écrits"
 msgid "{0} éditeurs"
 msgstr "{0} éditeurs"
 
+#. placeholder {0}: selectedItems.length
+msgid "{0} élément(s)"
+msgstr "{0} élément(s)"
+
 #. placeholder {0}: density.length
 msgid "{0} hauteurs, lues par les contrôles"
 msgstr "{0} hauteurs, lues par les contrôles"
@@ -426,6 +430,13 @@ msgstr "{count} brouillons en attente"
 msgid "{creditsCount} crédit(s) • {debitsCount} débit(s)"
 msgstr "{creditsCount} crédit(s) • {debitsCount} débit(s)"
 
+#. placeholder {0}: items.length
+msgid "{dayLabel}, {0} élément(s)"
+msgstr "{dayLabel}, {0} élément(s)"
+
+msgid "{dayLabel}, rien de prévu"
+msgstr "{dayLabel}, rien de prévu"
+
 #. placeholder {0}: days > 1 ? 's' : ''
 msgid "{days}j restant{0}"
 msgstr "{days}j restant{0}"
@@ -591,6 +602,10 @@ msgstr "⇧0"
 
 msgid "+"
 msgstr "+"
+
+#. placeholder {0}: items.length - maxVisibleItems
+msgid "+ {0} autre(s)"
+msgstr "+ {0} autre(s)"
 
 msgid "+ Ajouter une image de couverture (ou glisser-déposer)"
 msgstr "+ Ajouter une image de couverture (ou glisser-déposer)"
@@ -933,6 +948,9 @@ msgstr "a soumis un article pour revue dans le Média"
 msgid "a supprimé l'article « {title} »"
 msgstr "a supprimé l'article « {title} »"
 
+msgid "À terminer"
+msgstr "À terminer"
+
 msgid "à tout moment pour afficher cette aide."
 msgstr "à tout moment pour afficher cette aide."
 
@@ -1197,6 +1215,9 @@ msgstr "Activer la bannière globale"
 msgid "Activer la barre de recherche"
 msgstr "Activer la barre de recherche"
 
+msgid "Activez ou coupez tous les e-mails de notification. Les préférences par catégorie ci-dessous ne s'appliquent que si les e-mails sont activés ; les e-mails de sécurité et les avis légaux restent envoyés."
+msgstr "Activez ou coupez tous les e-mails de notification. Les préférences par catégorie ci-dessous ne s'appliquent que si les e-mails sont activés ; les e-mails de sécurité et les avis légaux restent envoyés."
+
 msgid "Activez votre accès développeur"
 msgstr "Activez votre accès développeur"
 
@@ -1266,6 +1287,15 @@ msgstr "Aéré"
 
 msgid "Affichage"
 msgstr "Affichage"
+
+msgid "Affichage de l'agenda"
+msgstr "Affichage de l'agenda"
+
+msgid "Affichage par défaut"
+msgstr "Affichage par défaut"
+
+msgid "Affichage par défaut de l'agenda"
+msgstr "Affichage par défaut de l'agenda"
 
 msgid "Affichage sur le site"
 msgstr "Affichage sur le site"
@@ -1397,6 +1427,12 @@ msgstr "Afficher sur mon profil"
 msgid "Afficher tous les articles"
 msgstr "Afficher tous les articles"
 
+msgid "Agenda"
+msgstr "Agenda"
+
+msgid "Agenda éditorial"
+msgstr "Agenda éditorial"
+
 msgid "Agrandir"
 msgstr "Agrandir"
 
@@ -1508,6 +1544,9 @@ msgstr "Ajouter une autre pensée à ce fil..."
 
 msgid "Ajouter une colonne"
 msgstr "Ajouter une colonne"
+
+msgid "Ajouter une date"
+msgstr "Ajouter une date"
 
 msgid "Ajouter une description alternative"
 msgstr "Ajouter une description alternative"
@@ -2182,6 +2221,9 @@ msgstr "Aucun commentaire sur cet article."
 msgid "Aucun composant ne correspond."
 msgstr "Aucun composant ne correspond."
 
+msgid "Aucun compte Stripe n’est relié à cette publication. Connectez-le pour pouvoir proposer des abonnements payants ; sans lui, le paiement est refusé proprement."
+msgstr "Aucun compte Stripe n’est relié à cette publication. Connectez-le pour pouvoir proposer des abonnements payants ; sans lui, le paiement est refusé proprement."
+
 msgid "Aucun contenu programmé."
 msgstr "Aucun contenu programmé."
 
@@ -2202,6 +2244,9 @@ msgstr "Aucun écrit publié"
 
 msgid "Aucun élément actif dans la barre de navigation. Activez des rubriques ou des pages ci-dessous."
 msgstr "Aucun élément actif dans la barre de navigation. Activez des rubriques ou des pages ci-dessous."
+
+msgid "Aucun élément daté pour cette publication. Ajoutez une idée ou une échéance, ou programmez un article."
+msgstr "Aucun élément daté pour cette publication. Ajoutez une idée ou une échéance, ou programmez un article."
 
 msgid "Aucun élément de lecture configuré."
 msgstr "Aucun élément de lecture configuré."
@@ -2245,6 +2290,9 @@ msgstr "Aucun lien d'invitation généré pour ce Média."
 msgid "Aucun lien personnalisé ni email de contact configuré."
 msgstr "Aucun lien personnalisé ni email de contact configuré."
 
+msgid "Aucun litige en cours."
+msgstr "Aucun litige en cours."
+
 msgid "Aucun livre pour l'instant"
 msgstr "Aucun livre pour l'instant"
 
@@ -2268,6 +2316,9 @@ msgstr "Aucun point traité ne correspond — décrivez votre cas ci-dessous."
 
 msgid "Aucun recours"
 msgstr "Aucun recours"
+
+msgid "Aucun remboursement pour l’instant."
+msgstr "Aucun remboursement pour l’instant."
 
 msgid "Aucun résultat"
 msgstr "Aucun résultat"
@@ -2304,6 +2355,9 @@ msgstr "Aucun surlignage à exporter"
 
 msgid "Aucun texte à lire trouvé sur cette page."
 msgstr "Aucun texte à lire trouvé sur cette page."
+
+msgid "Aucun versement programmé pour l’instant. Stripe verse les montants disponibles selon le calendrier ci-dessus."
+msgstr "Aucun versement programmé pour l’instant. Stripe verse les montants disponibles selon le calendrier ci-dessus."
 
 msgid "Aucun visuel : publiez un article avec image."
 msgstr "Aucun visuel : publiez un article avec image."
@@ -2496,6 +2550,9 @@ msgstr "Audience totale"
 
 msgid "Audio Lectures"
 msgstr "Audio Lectures"
+
+msgid "Aujourd'hui"
+msgstr "Aujourd'hui"
 
 msgid "Aujourd'hui, l'abondance est le problème. Nous ne manquons pas d'informations — nous manquons de distance."
 msgstr "Aujourd'hui, l'abondance est le problème. Nous ne manquons pas d'informations — nous manquons de distance."
@@ -2833,6 +2890,9 @@ msgstr "Brouillon supprimé."
 msgid "Brouillons"
 msgstr "Brouillons"
 
+msgid "Brouillons, publications, idées et échéances de votre publication, réunis au même endroit."
+msgstr "Brouillons, publications, idées et échéances de votre publication, réunis au même endroit."
+
 msgid "Build an EPUB book from your articles."
 msgstr "Build an EPUB book from your articles."
 
@@ -2844,6 +2904,10 @@ msgstr "Cadre"
 
 msgid "Calendrier des écrits"
 msgstr "Calendrier des écrits"
+
+#. placeholder {0}: scheduleLabel(earnings.payoutSchedule)
+msgid "Calendrier Stripe : {0}."
+msgstr "Calendrier Stripe : {0}."
 
 msgid "Calques"
 msgstr "Calques"
@@ -2972,6 +3036,9 @@ msgstr "Ce que l’accès débloque"
 msgid "Ce que nous choisissons d'héberger dit ce que nous choisissons de défendre."
 msgstr "Ce que nous choisissons d'héberger dit ce que nous choisissons de défendre."
 
+msgid "Ce que vous avez gagné avec vos abonnements, ce que Stripe garde avant le versement, et les remboursements ou litiges en cours. Stripe verse l’argent sur votre compte bancaire selon votre calendrier de versement."
+msgstr "Ce que vous avez gagné avec vos abonnements, ce que Stripe garde avant le versement, et les remboursements ou litiges en cours. Stripe verse l’argent sur votre compte bancaire selon votre calendrier de versement."
+
 msgid "Ce qui crée le réseau reste gratuit : lire, publier, suivre, commenter, collections de base et réglages essentiels ne passeront jamais en payant."
 msgstr "Ce qui crée le réseau reste gratuit : lire, publier, suivre, commenter, collections de base et réglages essentiels ne passeront jamais en payant."
 
@@ -3026,11 +3093,17 @@ msgstr "Ces clés agissent au nom de {mediaName} : automatiser des publications,
 msgid "Ces concepts défilent horizontalement en arrière-plan de la section."
 msgstr "Ces concepts défilent horizontalement en arrière-plan de la section."
 
-msgid "Ces formules apparaissent sur le paywall de votre publication. Chaque formule doit être reliée à un tarif Stripe pour être payable ; ce tarif est vérifié et doit débiter exactement le montant affiché, en euros, chaque mois."
-msgstr "Ces formules apparaissent sur le paywall de votre publication. Chaque formule doit être reliée à un tarif Stripe pour être payable ; ce tarif est vérifié et doit débiter exactement le montant affiché, en euros, chaque mois."
+#~ msgid "Ces formules apparaissent sur le paywall de votre publication. Chaque formule doit être reliée à un tarif Stripe pour être payable ; ce tarif est vérifié et doit débiter exactement le montant affiché, en euros, chaque mois."
+#~ msgstr "Ces formules apparaissent sur le paywall de votre publication. Chaque formule doit être reliée à un tarif Stripe pour être payable ; ce tarif est vérifié et doit débiter exactement le montant affiché, en euros, chaque mois."
+
+msgid "Ces formules apparaissent sur le paywall de votre publication. Le tarif Stripe mensuel en euros est créé automatiquement et vérifié : il débite exactement le montant affiché."
+msgstr "Ces formules apparaissent sur le paywall de votre publication. Le tarif Stripe mensuel en euros est créé automatiquement et vérifié : il débite exactement le montant affiché."
 
 msgid "Ces médias vous attendent : l'acceptation active votre rôle (une vérification renforcée peut être demandée)."
 msgstr "Ces médias vous attendent : l'acceptation active votre rôle (une vérification renforcée peut être demandée)."
+
+msgid "Ces réglages sont enregistrés côté serveur pour cette publication. Vous pouvez aussi basculer entre la vue Mois et la vue Semaine directement depuis l'agenda."
+msgstr "Ces réglages sont enregistrés côté serveur pour cette publication. Vous pouvez aussi basculer entre la vue Mois et la vue Semaine directement depuis l'agenda."
 
 msgid "Cet aperçu est local (titre + extrait). Pour recevoir un vrai test dans votre boîte : Réglages → Emails & Abonnés → « Envoyer un test à mon adresse »."
 msgstr "Cet aperçu est local (titre + extrait). Pour recevoir un vrai test dans votre boîte : Réglages → Emails & Abonnés → « Envoyer un test à mon adresse »."
@@ -3101,14 +3174,20 @@ msgstr "Cette catégorie possède déjà des sous-catégories et doit rester une
 msgid "Cette demande de connexion ne peut pas être traitée."
 msgstr "Cette demande de connexion ne peut pas être traitée."
 
+msgid "Cette entrée sera retirée définitivement de l'agenda."
+msgstr "Cette entrée sera retirée définitivement de l'agenda."
+
+msgid "Cette heure n'existe pas dans ce fuseau (changement d'heure). Choisissez une autre heure."
+msgstr "Cette heure n'existe pas dans ce fuseau (changement d'heure). Choisissez une autre heure."
+
 msgid "Cette page du Studio qoefi est introuvable ou a été déplacée."
 msgstr "Cette page du Studio qoefi est introuvable ou a été déplacée."
 
 msgid "Cette page utilise encore l'ancienne version. Rechargez pour continuer sans erreur."
 msgstr "Cette page utilise encore l'ancienne version. Rechargez pour continuer sans erreur."
 
-msgid "Cette page vérifie l’état de l’API au moment où vous l’ouvrez. Les incidents en cours sont aussi annoncés en haut des pages."
-msgstr "Cette page vérifie l’état de l’API au moment où vous l’ouvrez. Les incidents en cours sont aussi annoncés en haut des pages."
+#~ msgid "Cette page vérifie l’état de l’API au moment où vous l’ouvrez. Les incidents en cours sont aussi annoncés en haut des pages."
+#~ msgstr "Cette page vérifie l’état de l’API au moment où vous l’ouvrez. Les incidents en cours sont aussi annoncés en haut des pages."
 
 msgid "Cette pensée a été supprimée par son auteur."
 msgstr "Cette pensée a été supprimée par son auteur."
@@ -3353,6 +3432,12 @@ msgstr "Choisissez une date : l'article sera publié automatiquement à ce momen
 msgid "Choisissez une date de programmation."
 msgstr "Choisissez une date de programmation."
 
+msgid "Choisissez une date et une heure dans le futur."
+msgstr "Choisissez une date et une heure dans le futur."
+
+msgid "Choisissez une date et une heure."
+msgstr "Choisissez une date et une heure."
+
 msgid "Choisissez une image déjà envoyée sur votre compte. Elle sera reprise sans nouvel upload."
 msgstr "Choisissez une image déjà envoyée sur votre compte. Elle sera reprise sans nouvel upload."
 
@@ -3535,8 +3620,8 @@ msgstr "Cliquez sur un univers pour débloquer des sujets d'exploration plus poi
 msgid "Clos"
 msgstr "Clos"
 
-msgid "Close modal"
-msgstr "Close modal"
+#~ msgid "Close modal"
+#~ msgstr "Close modal"
 
 msgid "Co-auteur"
 msgstr "Co-auteur"
@@ -3625,6 +3710,9 @@ msgstr "Commentaires d’articles"
 msgid "Commenter"
 msgstr "Commenter"
 
+msgid "Commission qoe.fi : 10 % (5 % avec Pro)"
+msgstr "Commission qoe.fi : 10 % (5 % avec Pro)"
+
 msgid "Commission sur vos revenus"
 msgstr "Commission sur vos revenus"
 
@@ -3706,6 +3794,9 @@ msgstr "Compte"
 msgid "Compte & sécurité"
 msgstr "Compte & sécurité"
 
+msgid "Compte actif"
+msgstr "Compte actif"
+
 msgid "compte certifié"
 msgstr "compte certifié"
 
@@ -3723,6 +3814,9 @@ msgstr "Compte privé"
 
 msgid "Compte restreint"
 msgstr "Compte restreint"
+
+msgid "Compte Stripe"
+msgstr "Compte Stripe"
 
 msgid "Comptes suivis"
 msgstr "Comptes suivis"
@@ -3820,6 +3914,12 @@ msgstr "Connecté en tant que "
 msgid "Connectée avec"
 msgstr "Connectée avec"
 
+msgid "Connecter Stripe"
+msgstr "Connecter Stripe"
+
+msgid "Connectez votre compte Stripe ci-dessous pour recevoir vos gains. Sans compte connecté, aucun versement n’est possible."
+msgstr "Connectez votre compte Stripe ci-dessous pour recevoir vos gains. Sans compte connecté, aucun versement n’est possible."
+
 msgid "Connectez-vous"
 msgstr "Connectez-vous"
 
@@ -3861,6 +3961,9 @@ msgstr "Connexion de co-édition interrompue."
 
 msgid "Connexion sécurisée · OpenID Connect"
 msgstr "Connexion sécurisée · OpenID Connect"
+
+msgid "Connexion Stripe indisponible pour le moment."
+msgstr "Connexion Stripe indisponible pour le moment."
 
 msgid "Connexion…"
 msgstr "Connexion…"
@@ -4245,8 +4348,8 @@ msgstr "Créer, modifier et publier des contenus"
 msgid "Créez des applications OAuth 2.1 / OpenID Connect pour \"Se connecter avec qoefi\"."
 msgstr "Créez des applications OAuth 2.1 / OpenID Connect pour \"Se connecter avec qoefi\"."
 
-msgid "Créez le prix dans Stripe, puis collez son identifiant : sans lui, la formule reste affichée mais non payable."
-msgstr "Créez le prix dans Stripe, puis collez son identifiant : sans lui, la formule reste affichée mais non payable."
+#~ msgid "Créez le prix dans Stripe, puis collez son identifiant : sans lui, la formule reste affichée mais non payable."
+#~ msgstr "Créez le prix dans Stripe, puis collez son identifiant : sans lui, la formule reste affichée mais non payable."
 
 msgid "Créez un endpoint HTTPS pour synchroniser automatiquement vos articles et abonnés avec vos applications."
 msgstr "Créez un endpoint HTTPS pour synchroniser automatiquement vos articles et abonnés avec vos applications."
@@ -4296,6 +4399,9 @@ msgstr "Dans le menu"
 msgid "Dans un monde saturé de stimuli, la lecture souveraine n'est pas un acte de consommation, mais une forme de résistance. C'est ici, dans ce Sanctuaire Elfique, que l'esprit retrouve sa trajectoire originelle, loin des algorithmes de capture de l'attention."
 msgstr "Dans un monde saturé de stimuli, la lecture souveraine n'est pas un acte de consommation, mais une forme de résistance. C'est ici, dans ce Sanctuaire Elfique, que l'esprit retrouve sa trajectoire originelle, loin des algorithmes de capture de l'attention."
 
+msgid "Dans une semaine 9 h"
+msgstr "Dans une semaine 9 h"
+
 msgid "Dashboard éditorial"
 msgstr "Dashboard éditorial"
 
@@ -4316,6 +4422,9 @@ msgstr "Date d'arrivée"
 
 msgid "Date de publication"
 msgstr "Date de publication"
+
+msgid "Date ou heure invalide."
+msgstr "Date ou heure invalide."
 
 msgid "De :"
 msgstr "De :"
@@ -4346,6 +4455,9 @@ msgstr "Débloquer {who}"
 
 msgid "Débloquer cet article"
 msgstr "Débloquer cet article"
+
+msgid "Début de la semaine"
+msgstr "Début de la semaine"
 
 msgid "Décentraliser la presse : protocoles et souveraineté"
 msgstr "Décentraliser la presse : protocoles et souveraineté"
@@ -4640,7 +4752,7 @@ msgstr "Dernier article publié"
 msgid "Dernier brouillon"
 msgstr "Dernier brouillon"
 
-#. placeholder {0}: new Date(emailSentAt).toLocaleDateString()
+#. placeholder {0}: formatDate(emailSentAt)
 msgid "Dernier envoi le {0} ({emailSentCount} abonnés)."
 msgstr "Dernier envoi le {0} ({emailSentCount} abonnés)."
 
@@ -4753,6 +4865,9 @@ msgstr "Desktop"
 msgid "Destinataires"
 msgstr "Destinataires"
 
+msgid "Détail des revenus momentanément indisponible."
+msgstr "Détail des revenus momentanément indisponible."
+
 msgid "Détails complémentaires (optionnel)..."
 msgstr "Détails complémentaires (optionnel)..."
 
@@ -4795,6 +4910,9 @@ msgstr "Diffusion sur"
 msgid "Digest généré : relisez-le avant l'envoi."
 msgstr "Digest généré : relisez-le avant l'envoi."
 
+msgid "Dimanche"
+msgstr "Dimanche"
+
 msgid "Dimension"
 msgstr "Dimension"
 
@@ -4810,14 +4928,17 @@ msgstr "Discussion"
 msgid "display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0.75rem;margin:2rem 0;"
 msgstr "display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0.75rem;margin:2rem 0;"
 
-msgid "Disponibilité de qoefi"
-msgstr "Disponibilité de qoefi"
+#~ msgid "Disponibilité de qoefi"
+#~ msgstr "Disponibilité de qoefi"
 
 msgid "Disponible"
 msgstr "Disponible"
 
 msgid "Disponible dès que des visites sont enregistrées"
 msgstr "Disponible dès que des visites sont enregistrées"
+
+msgid "Disponible sur Stripe"
+msgstr "Disponible sur Stripe"
 
 msgid "Disposition"
 msgstr "Disposition"
@@ -4933,6 +5054,9 @@ msgstr "E-mail *"
 msgid "E-mails"
 msgstr "E-mails"
 
+msgid "E-mails de notification"
+msgstr "E-mails de notification"
+
 msgid "E-mails soignés, sujets et textes par défaut localisés."
 msgstr "E-mails soignés, sujets et textes par défaut localisés."
 
@@ -4944,6 +5068,18 @@ msgstr "Écartez en 1 clic les thèmes qui polluent votre réflexion. Zéro brui
 
 msgid "Échap"
 msgstr "Échap"
+
+msgid "Échéance"
+msgstr "Échéance"
+
+msgid "Échéance : {formattedDate}"
+msgstr "Échéance : {formattedDate}"
+
+msgid "Échéance ajoutée"
+msgstr "Échéance ajoutée"
+
+msgid "Échéance sans date"
+msgstr "Échéance sans date"
 
 msgid "Échec"
 msgstr "Échec"
@@ -5260,6 +5396,13 @@ msgstr "Effectuez les ajustements demandés ci-dessous, puis soumettez à nouvea
 msgid "Élément ·"
 msgstr "Élément ·"
 
+#. placeholder {0}: connectStatus.requirementsDue.length
+msgid "Éléments demandés par Stripe : {0}."
+msgstr "Éléments demandés par Stripe : {0}."
+
+msgid "Éléments du jour sélectionné"
+msgstr "Éléments du jour sélectionné"
+
 msgid "Elle s'affiche tout en haut de l'écran sur le site public."
 msgstr "Elle s'affiche tout en haut de l'écran sur le site public."
 
@@ -5325,6 +5468,9 @@ msgstr "En attente de revue"
 
 msgid "En attente de validation par le comité éditorial."
 msgstr "En attente de validation par le comité éditorial."
+
+msgid "En attente de versement"
+msgstr "En attente de versement"
 
 msgid "En attente du consentement du contributeur"
 msgstr "En attente du consentement du contributeur"
@@ -5435,6 +5581,9 @@ msgstr "Enregistrement du brouillon de fil..."
 msgid "Enregistrement impossible"
 msgstr "Enregistrement impossible"
 
+msgid "Enregistrement impossible."
+msgstr "Enregistrement impossible."
+
 msgid "Enregistrement..."
 msgstr "Enregistrement..."
 
@@ -5474,6 +5623,9 @@ msgstr "Enregistrer le brouillon de fil"
 msgid "Enregistrer le Webhook"
 msgstr "Enregistrer le Webhook"
 
+msgid "Enregistrer les préférences"
+msgstr "Enregistrer les préférences"
+
 msgid "Enregistrer les réglages"
 msgstr "Enregistrer les réglages"
 
@@ -5500,6 +5652,12 @@ msgstr "Enrôlement impossible pour le moment."
 
 msgid "Entrée"
 msgstr "Entrée"
+
+msgid "Entrée mise à jour"
+msgstr "Entrée mise à jour"
+
+msgid "Entrée supprimée"
+msgstr "Entrée supprimée"
 
 msgid "Entrez l'URL HTTPS publique de votre serveur qui traitera les requêtes POST."
 msgstr "Entrez l'URL HTTPS publique de votre serveur qui traitera les requêtes POST."
@@ -5868,6 +6026,9 @@ msgstr "Étape {step}/4"
 msgid "État"
 msgstr "État"
 
+msgid "État du compte Stripe momentanément indisponible."
+msgstr "État du compte Stripe momentanément indisponible."
+
 msgid "État du service"
 msgstr "État du service"
 
@@ -6195,6 +6356,9 @@ msgstr "Fit"
 msgid "Fixe"
 msgstr "Fixe"
 
+msgid "Fixez une échéance pour ne rien manquer."
+msgstr "Fixez une échéance pour ne rien manquer."
+
 msgid "Flèches : déplacer · +/− : zoom · R : pivoter · 0 : réinitialiser"
 msgstr "Flèches : déplacer · +/− : zoom · R : pivoter · 0 : réinitialiser"
 
@@ -6222,6 +6386,9 @@ msgstr "Fond"
 msgid "Fondations"
 msgstr "Fondations"
 
+msgid "Fonds en cours de validation par Stripe avant le prochain versement."
+msgstr "Fonds en cours de validation par Stripe avant le prochain versement."
+
 msgid "Format"
 msgstr "Format"
 
@@ -6245,6 +6412,9 @@ msgstr "Format panoramique"
 
 msgid "Formater en mailto:"
 msgstr "Formater en mailto:"
+
+msgid "Formats de récit"
+msgstr "Formats de récit"
 
 msgid "Formulaire email."
 msgstr "Formulaire email."
@@ -6275,6 +6445,9 @@ msgstr "Français"
 
 msgid "France"
 msgstr "France"
+
+msgid "Fuseau horaire"
+msgstr "Fuseau horaire"
 
 msgid "Galerie"
 msgstr "Galerie"
@@ -6498,6 +6671,12 @@ msgstr "Hetzner, en Allemagne. Scaleway, en France. OVH, à Roubaix. Des datacen
 msgid "Heure"
 msgstr "Heure"
 
+msgid "Heure locale ({timezone})."
+msgstr "Heure locale ({timezone})."
+
+msgid "Heure locale ({timezone}). La publication part automatiquement à cet instant."
+msgstr "Heure locale ({timezone}). La publication part automatiquement à cet instant."
+
 msgid "Heures de lecture"
 msgstr "Heures de lecture"
 
@@ -6564,6 +6743,12 @@ msgstr "IA momentanément indisponible — réessayez plus tard."
 msgid "IDE FORMATS"
 msgstr "IDE FORMATS"
 
+msgid "Idée"
+msgstr "Idée"
+
+msgid "Idée ajoutée"
+msgstr "Idée ajoutée"
+
 msgid "Identifiant"
 msgstr "Identifiant"
 
@@ -6623,6 +6808,9 @@ msgstr "Il manque l'éditeur concerné. Revenez sur le site du créateur et rée
 
 msgid "Il sera immédiatement retiré du site public et repassera en brouillon. Le contenu est conservé."
 msgstr "Il sera immédiatement retiré du site public et repassera en brouillon. Le contenu est conservé."
+
+msgid "Il y a dans le vide une forme d'intelligence que nos écrans ont oubliée. Écrire, c'est d'abord creuser — ôter le superflu jusqu'à ce que la phrase respire d'elle-même, sans soutien artificiel."
+msgstr "Il y a dans le vide une forme d'intelligence que nos écrans ont oubliée. Écrire, c'est d'abord creuser — ôter le superflu jusqu'à ce que la phrase respire d'elle-même, sans soutien artificiel."
 
 msgid "Il y a dans le vide une forme d'intelligence que nos écrans ont oubliée. Écrire, c'est d'abord creuser — ôter le superflu jusqu'à ce que la phrase respire d'elle-même, sans soutien artificiel.\n"
 "\n"
@@ -6761,11 +6949,17 @@ msgstr "Impossible d'enregistrer l'annotation."
 msgid "Impossible d’enregistrer la demande."
 msgstr "Impossible d’enregistrer la demande."
 
+msgid "Impossible d'enregistrer la préférence d'affichage."
+msgstr "Impossible d'enregistrer la préférence d'affichage."
+
 msgid "Impossible d’enregistrer le consentement."
 msgstr "Impossible d’enregistrer le consentement."
 
 msgid "Impossible d'enregistrer le surlignage."
 msgstr "Impossible d'enregistrer le surlignage."
+
+msgid "Impossible d'enregistrer les préférences de l'agenda."
+msgstr "Impossible d'enregistrer les préférences de l'agenda."
 
 msgid "Impossible d'enregistrer vos langues de lecture."
 msgstr "Impossible d'enregistrer vos langues de lecture."
@@ -6784,6 +6978,12 @@ msgstr "Impossible de changer le mot de passe."
 
 msgid "Impossible de charger cette conversation."
 msgstr "Impossible de charger cette conversation."
+
+msgid "Impossible de charger cette publication."
+msgstr "Impossible de charger cette publication."
+
+msgid "Impossible de charger l'agenda."
+msgstr "Impossible de charger l'agenda."
 
 msgid "Impossible de charger l'article. Vérifiez votre connexion puis réessayez."
 msgstr "Impossible de charger l'article. Vérifiez votre connexion puis réessayez."
@@ -6964,6 +7164,9 @@ msgstr "Impossible de rejoindre le média."
 
 msgid "Impossible de repartager la pensée."
 msgstr "Impossible de repartager la pensée."
+
+msgid "Impossible de repasser cet élément en brouillon."
+msgstr "Impossible de repasser cet élément en brouillon."
 
 msgid "Impossible de reposter cet article"
 msgstr "Impossible de reposter cet article"
@@ -7275,8 +7478,8 @@ msgstr "L'ancien secret cesse immédiatement de fonctionner."
 msgid "L'ancien secret est désormais révoqué. Copiez cette nouvelle clé secrète dès maintenant : elle ne sera plus jamais réaffichée."
 msgstr "L'ancien secret est désormais révoqué. Copiez cette nouvelle clé secrète dès maintenant : elle ne sera plus jamais réaffichée."
 
-msgid "L’API et les pages publiques fonctionnent normalement. Aucun incident n’est en cours."
-msgstr "L’API et les pages publiques fonctionnent normalement. Aucun incident n’est en cours."
+#~ msgid "L’API et les pages publiques fonctionnent normalement. Aucun incident n’est en cours."
+#~ msgstr "L’API et les pages publiques fonctionnent normalement. Aucun incident n’est en cours."
 
 msgid "L'architecture du silence"
 msgstr "L'architecture du silence"
@@ -7289,6 +7492,9 @@ msgstr "L'archive est passive. Elle conserve sans digérer. Elle accumule sans c
 
 msgid "L'archive ne pense pas"
 msgstr "L'archive ne pense pas"
+
+msgid "L'article « {title} » partira automatiquement à la date choisie."
+msgstr "L'article « {title} » partira automatiquement à la date choisie."
 
 msgid "L'article est devenu visible publiquement."
 msgstr "L'article est devenu visible publiquement."
@@ -7416,6 +7622,9 @@ msgstr "La mémoire est active. Elle transforme. Elle reconstruit. Elle donne du
 
 msgid "La note n’a pas pu être enregistrée."
 msgstr "La note n’a pas pu être enregistrée."
+
+msgid "La pensée « {title} » sera publiée automatiquement à la date choisie."
+msgstr "La pensée « {title} » sera publiée automatiquement à la date choisie."
 
 msgid "La personne retrouve la demande ici et choisit de l’accepter ou de la refuser."
 msgstr "La personne retrouve la demande ici et choisit de l’accepter ou de la refuser."
@@ -7589,6 +7798,9 @@ msgstr "Le journalisme d'enquête à l'ère du numérique"
 msgid "Le lien d'abonnement figure en bas de chaque article."
 msgstr "Le lien d'abonnement figure en bas de chaque article."
 
+msgid "Le lien d’inscription Stripe a expiré. Relancez la connexion pour continuer."
+msgstr "Le lien d’inscription Stripe a expiré. Relancez la connexion pour continuer."
+
 msgid "Le lien que vous avez suivi est incorrect ou l'écrit a été retiré par "
 msgstr "Le lien que vous avez suivi est incorrect ou l'écrit a été retiré par "
 
@@ -7691,8 +7903,14 @@ msgstr "Le texte fait l’annotation : sans lui, il ne reste qu’un surlignage.
 msgid "Le titre de l'article est requis avant d'enregistrer."
 msgstr "Le titre de l'article est requis avant d'enregistrer."
 
+msgid "Le titre est obligatoire."
+msgstr "Le titre est obligatoire."
+
 msgid "Le titre est requis avant de publier."
 msgstr "Le titre est requis avant de publier."
+
+msgid "Le titre ne doit pas dépasser 200 caractères."
+msgstr "Le titre ne doit pas dépasser 200 caractères."
 
 msgid "lecteur"
 msgstr "lecteur"
@@ -7763,6 +7981,9 @@ msgstr "Lectures complètes ("
 msgid "Légende"
 msgstr "Légende"
 
+msgid "Légende des états"
+msgstr "Légende des états"
+
 msgid "Légende et crédit de l'image"
 msgstr "Légende et crédit de l'image"
 
@@ -7817,6 +8038,9 @@ msgstr "Les commentaires ont été désactivés par l'auteur sur cet écrit."
 msgid "Les comptes privés doivent approuver chaque nouvelle demande avant de partager leur contenu."
 msgstr "Les comptes privés doivent approuver chaque nouvelle demande avant de partager leur contenu."
 
+msgid "Les dates et heures de l'agenda — et les programmations créées depuis l'agenda — suivent ce fuseau."
+msgstr "Les dates et heures de l'agenda — et les programmations créées depuis l'agenda — suivent ce fuseau."
+
 msgid "Les défauts sont cumulés par article ; ouvrez un écrit pour le corriger en contexte."
 msgstr "Les défauts sont cumulés par article ; ouvrez un écrit pour le corriger en contexte."
 
@@ -7867,6 +8091,9 @@ msgstr "Les modifications de navigation non enregistrées seront perdues."
 
 msgid "Les mots de passe ne correspondent pas."
 msgstr "Les mots de passe ne correspondent pas."
+
+msgid "Les notes ne doivent pas dépasser 2000 caractères."
+msgstr "Les notes ne doivent pas dépasser 2000 caractères."
 
 msgid "Les parutions d'articles et les messages directs apparaîtront ici."
 msgstr "Les parutions d'articles et les messages directs apparaîtront ici."
@@ -8113,6 +8340,9 @@ msgstr "Liste numérotée"
 msgid "Listes"
 msgstr "Listes"
 
+msgid "Litiges"
+msgstr "Litiges"
+
 msgid "Livre emporté (lisible sans réseau)."
 msgstr "Livre emporté (lisible sans réseau)."
 
@@ -8172,6 +8402,9 @@ msgstr "lu"
 
 msgid "Lu par 14,000 abonnés"
 msgstr "Lu par 14,000 abonnés"
+
+msgid "Lundi"
+msgstr "Lundi"
 
 msgid "Lundi 9 h"
 msgstr "Lundi 9 h"
@@ -8474,6 +8707,9 @@ msgstr "min de lecture"
 msgid "Mis à jour"
 msgstr "Mis à jour"
 
+msgid "Mis à jour le {formattedDate}"
+msgstr "Mis à jour le {formattedDate}"
+
 msgid "Mise à jour le"
 msgstr "Mise à jour le"
 
@@ -8583,6 +8819,12 @@ msgstr "Modifier dans l'éditeur"
 msgid "Modifier l'annotation"
 msgstr "Modifier l'annotation"
 
+msgid "Modifier l'échéance"
+msgstr "Modifier l'échéance"
+
+msgid "Modifier l'idée"
+msgstr "Modifier l'idée"
+
 msgid "Modifier la catégorie"
 msgstr "Modifier la catégorie"
 
@@ -8591,6 +8833,9 @@ msgstr "Modifier la note"
 
 msgid "Modifier la note d'auteur"
 msgstr "Modifier la note d'auteur"
+
+msgid "Modifier la programmation"
+msgstr "Modifier la programmation"
 
 msgid "Modifier le lien"
 msgstr "Modifier le lien"
@@ -8618,6 +8863,9 @@ msgstr "Modifier votre réflexion..."
 
 msgid "Moins de 18 ans"
 msgstr "Moins de 18 ans"
+
+msgid "Mois"
+msgstr "Mois"
 
 msgid "Mon Espace"
 msgstr "Mon Espace"
@@ -8767,6 +9015,9 @@ msgstr "Ne plus suivre {0}"
 msgid "Ne suit personne pour le moment."
 msgstr "Ne suit personne pour le moment."
 
+msgid "Net de commission, après remboursements et litiges."
+msgstr "Net de commission, après remboursements et litiges."
+
 msgid "Newsletter"
 msgstr "Newsletter"
 
@@ -8899,6 +9150,9 @@ msgstr "Non catégorisé"
 msgid "Non cité"
 msgstr "Non cité"
 
+msgid "Non connecté"
+msgstr "Non connecté"
+
 msgid "Non défini"
 msgstr "Non défini"
 
@@ -8966,6 +9220,9 @@ msgstr "Notes et sources"
 
 msgid "Notes exportées en Markdown (.md)"
 msgstr "Notes exportées en Markdown (.md)"
+
+msgid "Notez une idée pour la retrouver dans votre agenda."
+msgstr "Notez une idée pour la retrouver dans votre agenda."
 
 msgid "Notifications"
 msgstr "Notifications"
@@ -9060,8 +9317,14 @@ msgstr "Nouvelle clé Média générée."
 msgid "Nouvelle connexion détectée"
 msgstr "Nouvelle connexion détectée"
 
+msgid "Nouvelle échéance"
+msgstr "Nouvelle échéance"
+
 msgid "Nouvelle formule"
 msgstr "Nouvelle formule"
+
+msgid "Nouvelle idée"
+msgstr "Nouvelle idée"
 
 msgid "Nouvelle pensée"
 msgstr "Nouvelle pensée"
@@ -9160,6 +9423,9 @@ msgstr "Option {0}"
 msgid "Option/Alt+clic pour modifier"
 msgstr "Option/Alt+clic pour modifier"
 
+msgid "Optionnel : détails, liens, angles à explorer."
+msgstr "Optionnel : détails, liens, angles à explorer."
+
 msgid "Options"
 msgstr "Options"
 
@@ -9218,6 +9484,9 @@ msgstr "Ouvert — en attente"
 msgid "Ouvert — en attente de revue"
 msgstr "Ouvert — en attente de revue"
 
+msgid "Ouverture de Stripe…"
+msgstr "Ouverture de Stripe…"
+
 msgid "Ouverture impossible (un dossier est peut-être déjà ouvert pour ce motif)."
 msgstr "Ouverture impossible (un dossier est peut-être déjà ouvert pour ce motif)."
 
@@ -9238,6 +9507,12 @@ msgstr "Ouvrir cette modale d'aide des raccourcis"
 
 msgid "Ouvrir dans une nouvelle page"
 msgstr "Ouvrir dans une nouvelle page"
+
+msgid "Ouvrir l'agenda"
+msgstr "Ouvrir l'agenda"
+
+msgid "Ouvrir l'article"
+msgstr "Ouvrir l'article"
 
 msgid "Ouvrir l’article"
 msgstr "Ouvrir l’article"
@@ -9286,6 +9561,9 @@ msgstr "Ouvrir les paramètres de publication"
 
 msgid "Ouvrir ma version personnelle"
 msgstr "Ouvrir ma version personnelle"
+
+msgid "Ouvrir mon tableau de bord Stripe"
+msgstr "Ouvrir mon tableau de bord Stripe"
 
 msgid "Ouvrir ou fermer l'espace de débat."
 msgstr "Ouvrir ou fermer l'espace de débat."
@@ -9552,6 +9830,9 @@ msgstr "peaufine actuellement cet écrit. Il sera disponible en lecture dès sa 
 msgid "Pendant des siècles, la rareté de l'écrit était une contrainte naturelle. Copier un manuscrit prenait des mois. Lire était un acte rare, presque sacré."
 msgstr "Pendant des siècles, la rareté de l'écrit était une contrainte naturelle. Copier un manuscrit prenait des mois. Lire était un acte rare, presque sacré."
 
+msgid "Pensée"
+msgstr "Pensée"
+
 msgid "Pensée désépinglée du profil."
 msgstr "Pensée désépinglée du profil."
 
@@ -9603,6 +9884,12 @@ msgstr "Période de collecte"
 
 msgid "Période des vues"
 msgstr "Période des vues"
+
+msgid "Période précédente"
+msgstr "Période précédente"
+
+msgid "Période suivante"
+msgstr "Période suivante"
 
 msgid "Permalien"
 msgstr "Permalien"
@@ -9885,6 +10172,9 @@ msgstr "Pour"
 msgid "Pour ceux qui veulent se cultiver"
 msgstr "Pour ceux qui veulent se cultiver"
 
+msgid "Pour encaisser les abonnements, Stripe doit vérifier votre identité et votre compte bancaire. qoe.fi ne voit ni ne stocke aucune donnée bancaire : l’inscription se fait chez Stripe."
+msgstr "Pour encaisser les abonnements, Stripe doit vérifier votre identité et votre compte bancaire. qoe.fi ne voit ni ne stocke aucune donnée bancaire : l’inscription se fait chez Stripe."
+
 msgid "Pour les"
 msgstr "Pour les"
 
@@ -9933,6 +10223,9 @@ msgstr "Préférence non enregistrée :"
 msgid "Préférences de consentement enregistrées."
 msgstr "Préférences de consentement enregistrées."
 
+msgid "Préférences de l'agenda enregistrées"
+msgstr "Préférences de l'agenda enregistrées"
+
 msgid "Préférences de Notifications"
 msgstr "Préférences de Notifications"
 
@@ -9941,6 +10234,9 @@ msgstr "Préférences visuelles"
 
 msgid "Premier brouillon de cet article."
 msgstr "Premier brouillon de cet article."
+
+msgid "Premier jour affiché dans la grille du mois et dans la vue liste de la semaine."
+msgstr "Premier jour affiché dans la grille du mois et dans la vue liste de la semaine."
 
 msgid "Premium"
 msgstr "Premium"
@@ -9990,6 +10286,9 @@ msgstr "Préservez votre attention (Filtre Zen)"
 #~ msgid "Presse-papiers indisponible"
 #~ msgstr "Presse-papiers indisponible"
 
+msgid "Prêt à être versé sur votre compte bancaire."
+msgstr "Prêt à être versé sur votre compte bancaire."
+
 msgid "Prêt à lancer ton espace ?"
 msgstr "Prêt à lancer ton espace ?"
 
@@ -10027,6 +10326,9 @@ msgstr "Prix mensuel (€)"
 
 msgid "Pro"
 msgstr "Pro"
+
+msgid "Prochains versements"
+msgstr "Prochains versements"
 
 #. placeholder {0}: semanticItems.length
 msgid "Proches par le sens ({0})"
@@ -10087,6 +10389,12 @@ msgstr "Programmé"
 msgid "Programmé · {scheduleLabel}"
 msgstr "Programmé · {scheduleLabel}"
 
+msgid "Programmé pour le {currentLabel}"
+msgstr "Programmé pour le {currentLabel}"
+
+msgid "Programmé pour le {formattedDate}"
+msgstr "Programmé pour le {formattedDate}"
+
 msgid "Programmée"
 msgstr "Programmée"
 
@@ -10095,6 +10403,9 @@ msgstr "Programmer"
 
 msgid "Programmer la publication"
 msgstr "Programmer la publication"
+
+msgid "Programmer…"
+msgstr "Programmer…"
 
 msgid "Programmés"
 msgstr "Programmés"
@@ -10132,6 +10443,9 @@ msgstr "Proposez « Se connecter avec qoefi » via OAuth 2.1 / OpenID Connect."
 msgid "Propriétaire"
 msgstr "Propriétaire"
 
+msgid "Propriété des données"
+msgstr "Propriété des données"
+
 msgid "Props"
 msgstr "Props"
 
@@ -10165,6 +10479,9 @@ msgstr "Publication impossible"
 msgid "Publication impossible."
 msgstr "Publication impossible."
 
+msgid "Publication programmée"
+msgstr "Publication programmée"
+
 msgid "publics"
 msgstr "publics"
 
@@ -10185,6 +10502,9 @@ msgstr "Publié dans"
 
 msgid "Publie l'article sur votre site sans envoyer de notification par email."
 msgstr "Publie l'article sur votre site sans envoyer de notification par email."
+
+msgid "Publié le {formattedDate}"
+msgstr "Publié le {formattedDate}"
 
 msgid "Publie sur votre site et expédie la newsletter par e-mail à tous vos abonnés actifs."
 msgstr "Publie sur votre site et expédie la newsletter par e-mail à tous vos abonnés actifs."
@@ -10319,8 +10639,8 @@ msgstr "qoefi est en ligne ! Rejoignez-nous."
 msgid "Qoefi n'a pas pu joindre son backend. Vous êtes toujours connecté : rien n'a été perdu, réessayez dans un instant."
 msgstr "Qoefi n'a pas pu joindre son backend. Vous êtes toujours connecté : rien n'a été perdu, réessayez dans un instant."
 
-msgid "Qoefi n’a pas pu joindre son serveur à l’instant. Réessayez dans quelques minutes ; si le problème persiste, signalez-le au support."
-msgstr "Qoefi n’a pas pu joindre son serveur à l’instant. Réessayez dans quelques minutes ; si le problème persiste, signalez-le au support."
+#~ msgid "Qoefi n’a pas pu joindre son serveur à l’instant. Réessayez dans quelques minutes ; si le problème persiste, signalez-le au support."
+#~ msgstr "Qoefi n’a pas pu joindre son serveur à l’instant. Réessayez dans quelques minutes ; si le problème persiste, signalez-le au support."
 
 msgid "Qoefi n'a pas pu joindre son serveur. Rien n'est perdu : réessayez dans un instant ou signalez-nous le problème."
 msgstr "Qoefi n'a pas pu joindre son serveur. Rien n'est perdu : réessayez dans un instant ou signalez-nous le problème."
@@ -10342,6 +10662,9 @@ msgstr "que vous suivez a repartagé"
 
 msgid "Quelle est votre pensée du jour ?"
 msgstr "Quelle est votre pensée du jour ?"
+
+msgid "Quelques notes…"
+msgstr "Quelques notes…"
 
 msgid "Quels types d'analyses recherchez-vous ?"
 msgstr "Quels types d'analyses recherchez-vous ?"
@@ -10489,6 +10812,9 @@ msgstr "Recevez les événements de votre site web en temps réel."
 
 msgid "Recevez les prochaines parutions directement dans votre boîte mail."
 msgstr "Recevez les prochaines parutions directement dans votre boîte mail."
+
+msgid "Recevoir les e-mails de notification"
+msgstr "Recevoir les e-mails de notification"
 
 msgid "Recevoir par e-mail"
 msgstr "Recevoir par e-mail"
@@ -10718,6 +11044,9 @@ msgstr "Réglages d'accessibilité et de lecture"
 msgid "Réglages dans l'inspecteur droit."
 msgstr "Réglages dans l'inspecteur droit."
 
+msgid "Réglages de l'agenda"
+msgstr "Réglages de l'agenda"
+
 msgid "Réglages de lecture"
 msgstr "Réglages de lecture"
 
@@ -10802,6 +11131,9 @@ msgstr "Rejoindre qoefi"
 msgid "relative h-8 w-8 shrink-0 flex items-center justify-center rounded-[10px] font-sans"
 msgstr "relative h-8 w-8 shrink-0 flex items-center justify-center rounded-[10px] font-sans"
 
+msgid "Remboursements"
+msgstr "Remboursements"
+
 msgid "Remplace le nom texte dans l’en-tête du site. Laissez vide pour garder le nom."
 msgstr "Remplace le nom texte dans l’en-tête du site. Laissez vide pour garder le nom."
 
@@ -10853,6 +11185,12 @@ msgstr "Repartages / Reposts"
 msgid "Répartition technique et géographique de vos lecteurs"
 msgstr "Répartition technique et géographique de vos lecteurs"
 
+msgid "Repassé en brouillon"
+msgstr "Repassé en brouillon"
+
+msgid "Repasser en brouillon"
+msgstr "Repasser en brouillon"
+
 msgid "Repérez ce qui affaiblit vos articles publiés, puis corrigez au bon endroit."
 msgstr "Repérez ce qui affaiblit vos articles publiés, puis corrigez au bon endroit."
 
@@ -10868,6 +11206,9 @@ msgstr "Répondre à {0}..."
 
 msgid "Répondre à la pensée active"
 msgstr "Répondre à la pensée active"
+
+msgid "Répondre au litige dans Stripe"
+msgstr "Répondre au litige dans Stripe"
 
 msgid "Répondre, {repliesCount} réponses"
 msgstr "Répondre, {repliesCount} réponses"
@@ -10916,6 +11257,9 @@ msgstr "reposts"
 
 msgid "Reprendre"
 msgstr "Reprendre"
+
+msgid "Reprendre l’inscription Stripe"
+msgstr "Reprendre l’inscription Stripe"
 
 msgid "Reprendre la lecture"
 msgstr "Reprendre la lecture"
@@ -11149,6 +11493,9 @@ msgstr "Retour au feed"
 msgid "Retour aux articles"
 msgstr "Retour aux articles"
 
+msgid "Retour de Stripe. Vérifiez ci-dessous si votre compte est prêt à encaisser."
+msgstr "Retour de Stripe. Vérifiez ci-dessous si votre compte est prêt à encaisser."
+
 msgid "Retourner au blog de {displayName}"
 msgstr "Retourner au blog de {displayName}"
 
@@ -11193,6 +11540,9 @@ msgstr "Revenu LTV Cumulé"
 msgid "Revenu mensuel"
 msgstr "Revenu mensuel"
 
+msgid "Revenus"
+msgstr "Revenus"
+
 msgid "Revenus (MRR)"
 msgstr "Revenus (MRR)"
 
@@ -11234,6 +11584,9 @@ msgstr "Rien à corriger sur ce critère"
 
 msgid "Rien à signaler"
 msgstr "Rien à signaler"
+
+msgid "Rien de prévu ce jour."
+msgstr "Rien de prévu ce jour."
 
 msgid "Rien n'a été inscrit. Vous pouvez fermer cette fenêtre."
 msgstr "Rien n'a été inscrit. Vous pouvez fermer cette fenêtre."
@@ -11353,6 +11706,9 @@ msgstr "Saisissez un code pour confirmer ce facteur resté non vérifié."
 
 msgid "Saisissez votre mot de passe actuel pour confirmer."
 msgstr "Saisissez votre mot de passe actuel pour confirmer."
+
+msgid "Samedi"
+msgstr "Samedi"
 
 msgid "Sanctuaire configuré à {progressPercent}%"
 msgstr "Sanctuaire configuré à {progressPercent}%"
@@ -11556,6 +11912,9 @@ msgstr "Sélectionnez une conversation — ou lancez-en une nouvelle avec le bou
 msgid "Sélectionnez une image pour renseigner sa légende."
 msgstr "Sélectionnez une image pour renseigner sa légende."
 
+msgid "Semaine"
+msgstr "Semaine"
+
 msgid "Sémantique"
 msgstr "Sémantique"
 
@@ -11593,14 +11952,14 @@ msgstr "Serif"
 msgid "Serré"
 msgstr "Serré"
 
-msgid "Service dégradé"
-msgstr "Service dégradé"
+#~ msgid "Service dégradé"
+#~ msgstr "Service dégradé"
 
 msgid "Service indisponible pour le moment — réessayez dans un instant."
 msgstr "Service indisponible pour le moment — réessayez dans un instant."
 
-msgid "Service momentanément indisponible"
-msgstr "Service momentanément indisponible"
+#~ msgid "Service momentanément indisponible"
+#~ msgstr "Service momentanément indisponible"
 
 msgid "Ses sous-catégories seront conservées et promues en catégories principales."
 msgstr "Ses sous-catégories seront conservées et promues en catégories principales."
@@ -11841,8 +12200,8 @@ msgstr "Soutien Lecteur"
 msgid "Souveraineté"
 msgstr "Souveraineté"
 
-msgid "Souveraineté des données"
-msgstr "Souveraineté des données"
+#~ msgid "Souveraineté des données"
+#~ msgstr "Souveraineté des données"
 
 msgid "Souveraineté ou Intermédiation ?"
 msgstr "Souveraineté ou Intermédiation ?"
@@ -11918,6 +12277,9 @@ msgstr "Stockez ce secret côté serveur uniquement (variables d'environnement).
 
 msgid "Stockez cette clé dans les variables d’environnement de votre serveur. Ne l’exposez jamais dans du JavaScript public."
 msgstr "Stockez cette clé dans les variables d’environnement de votre serveur. Ne l’exposez jamais dans du JavaScript public."
+
+msgid "Stripe n’est pas configuré sur cet environnement : la connexion et les paiements sont désactivés."
+msgstr "Stripe n’est pas configuré sur cet environnement : la connexion et les paiements sont désactivés."
 
 msgid "Structure de la timeline de lecture"
 msgstr "Structure de la timeline de lecture"
@@ -12008,8 +12370,8 @@ msgstr "Sujets d'exploration"
 msgid "Sujets tendance"
 msgstr "Sujets tendance"
 
-msgid "Super administrateur"
-msgstr "Super administrateur"
+#~ msgid "Super administrateur"
+#~ msgstr "Super administrateur"
 
 msgid "Support"
 msgstr "Support"
@@ -12031,6 +12393,10 @@ msgstr "Suppression refusée"
 
 msgid "Supprimer"
 msgstr "Supprimer"
+
+#. placeholder {0}: item.title
+msgid "Supprimer « {0} » ?"
+msgstr "Supprimer « {0} » ?"
 
 msgid "Supprimer (⌫)"
 msgstr "Supprimer (⌫)"
@@ -12283,8 +12649,8 @@ msgstr "Tapez {confirmToken} pour autoriser ce second envoi :"
 msgid "Tarif Stripe manquant"
 msgstr "Tarif Stripe manquant"
 
-msgid "Tarif Stripe mensuel (price_…)"
-msgstr "Tarif Stripe mensuel (price_…)"
+#~ msgid "Tarif Stripe mensuel (price_…)"
+#~ msgstr "Tarif Stripe mensuel (price_…)"
 
 msgid "Taux d'ouverture"
 msgstr "Taux d'ouverture"
@@ -12444,9 +12810,15 @@ msgstr "Titre de conviction bas de page ({0})"
 msgid "Titre de l'article"
 msgstr "Titre de l'article"
 
+msgid "Titre de l'échéance"
+msgstr "Titre de l'échéance"
+
 #. placeholder {0}: activeLang.toUpperCase()
 msgid "Titre de l'éditeur simulé ({0})"
 msgstr "Titre de l'éditeur simulé ({0})"
+
+msgid "Titre de l'idée"
+msgstr "Titre de l'idée"
 
 msgid "Titre de votre article..."
 msgstr "Titre de votre article..."
@@ -12507,6 +12879,9 @@ msgstr "Top pays (plateforme)"
 msgid "Total Abonnés"
 msgstr "Total Abonnés"
 
+msgid "Total gagné"
+msgstr "Total gagné"
+
 msgid "Total période"
 msgstr "Total période"
 
@@ -12540,8 +12915,8 @@ msgstr "Tous les profils pris en charge sont renseignés."
 msgid "Tous les résultats"
 msgstr "Tous les résultats"
 
-msgid "Tous les services répondent"
-msgstr "Tous les services répondent"
+#~ msgid "Tous les services répondent"
+#~ msgstr "Tous les services répondent"
 
 msgid "Tous les tokens et consentements associés seront révoqués."
 msgstr "Tous les tokens et consentements associés seront révoqués."
@@ -12563,6 +12938,9 @@ msgstr "Tout ce qui fait vivre le réseau : publier, envoyer, grandir."
 
 msgid "Tout ce qui suit reste masqué pour les lecteurs non abonnés."
 msgstr "Tout ce qui suit reste masqué pour les lecteurs non abonnés."
+
+msgid "Tout couper"
+msgstr "Tout couper"
 
 msgid "Tout désélectionner"
 msgstr "Tout désélectionner"
@@ -12724,6 +13102,9 @@ msgstr "Type"
 msgid "Type d'aperçu"
 msgstr "Type d'aperçu"
 
+msgid "Type d'entrée"
+msgstr "Type d'entrée"
+
 msgid "Type d’importation"
 msgstr "Type d’importation"
 
@@ -12825,6 +13206,15 @@ msgstr "Un lien public aide l’équipe à comprendre le contexte."
 
 msgid "Un lien vient de partir vers {email} — cliquez dessus pour activer l'abonnement à {displayName}."
 msgstr "Un lien vient de partir vers {email} — cliquez dessus pour activer l'abonnement à {displayName}."
+
+#. placeholder {0}: freeze.reason || 'inconnu'
+#. placeholder {1}: formatDay(freeze.frozenAt)
+msgid "Un litige bancaire (motif : {0}, ouvert le {1}) a mis vos versements en pause. Ils reprendront automatiquement si le litige est réglé en votre faveur."
+msgstr "Un litige bancaire (motif : {0}, ouvert le {1}) a mis vos versements en pause. Ils reprendront automatiquement si le litige est réglé en votre faveur."
+
+#. placeholder {0}: formatDay(freeze.frozenAt)
+msgid "Un litige bancaire a été signalé le {0}. La demande de pause des versements n’a pas pu être appliquée par Stripe : l’équipe qoe.fi est alertée et va vérifier votre compte."
+msgstr "Un litige bancaire a été signalé le {0}. La demande de pause des versements n’a pas pu être appliquée par Stripe : l’équipe qoe.fi est alertée et va vérifier votre compte."
 
 msgid "Un membre"
 msgstr "Un membre"
@@ -12949,8 +13339,8 @@ msgstr "Une nouvelle version a été déployée. La page va se recharger pour sy
 msgid "Une nouvelle version est disponible"
 msgstr "Une nouvelle version est disponible"
 
-msgid "Une partie du service répond lentement ou incomplètement. Les pages publiques restent accessibles ; réessayez dans quelques instants."
-msgstr "Une partie du service répond lentement ou incomplètement. Les pages publiques restent accessibles ; réessayez dans quelques instants."
+#~ msgid "Une partie du service répond lentement ou incomplètement. Les pages publiques restent accessibles ; réessayez dans quelques instants."
+#~ msgstr "Une partie du service répond lentement ou incomplètement. Les pages publiques restent accessibles ; réessayez dans quelques instants."
 
 msgid "Une phrase affichée sous le nom."
 msgstr "Une phrase affichée sous le nom."
@@ -13131,6 +13521,9 @@ msgstr "Verrouiller"
 msgid "Vers une presse souveraine"
 msgstr "Vers une presse souveraine"
 
+msgid "Versements en pause"
+msgstr "Versements en pause"
+
 msgid "Version"
 msgstr "Version"
 
@@ -13252,8 +13645,14 @@ msgstr "Voir"
 msgid "Voir & laisser un commentaire"
 msgstr "Voir & laisser un commentaire"
 
+msgid "Voir dans le mois"
+msgstr "Voir dans le mois"
+
 msgid "Voir et rédiger un commentaire"
 msgstr "Voir et rédiger un commentaire"
+
+msgid "Voir la démonstration animée"
+msgstr "Voir la démonstration animée"
 
 msgid "Voir la publication"
 msgstr "Voir la publication"
@@ -13410,6 +13809,12 @@ msgstr "Votre compte {email} est déjà inscrit à cette newsletter."
 
 msgid "Votre compte n'est pas membre de l'équipe de ce média."
 msgstr "Votre compte n'est pas membre de l'équipe de ce média."
+
+msgid "Votre compte Stripe est actif : vos lecteurs peuvent s’abonner et vous recevez chaque paiement moins la commission qoe.fi (10 %, ou 5 % avec l’offre Pro)."
+msgstr "Votre compte Stripe est actif : vos lecteurs peuvent s’abonner et vous recevez chaque paiement moins la commission qoe.fi (10 %, ou 5 % avec l’offre Pro)."
+
+msgid "Votre compte Stripe est créé mais l’inscription n’est pas terminée. Stripe demande encore des informations (identité, coordonnées bancaires) avant d’activer les paiements."
+msgstr "Votre compte Stripe est créé mais l’inscription n’est pas terminée. Stripe demande encore des informations (identité, coordonnées bancaires) avant d’activer les paiements."
 
 msgid "Votre compte, votre espace, vos règles."
 msgstr "Votre compte, votre espace, vos règles."
@@ -13642,6 +14047,9 @@ msgstr "Vue en grille bento"
 msgid "Vue en liste haute densité"
 msgstr "Vue en liste haute densité"
 
+msgid "Vue ouverte quand vous arrivez sur l'agenda."
+msgstr "Vue ouverte quand vous arrivez sur l'agenda."
+
 msgid "Vue unifiée"
 msgstr "Vue unifiée"
 
@@ -13737,15 +14145,3 @@ msgstr "Zoom précis"
 
 msgid "Zoomer (+)"
 msgstr "Zoomer (+)"
-
-msgid "E-mails de notification"
-msgstr "E-mails de notification"
-
-msgid "Recevoir les e-mails de notification"
-msgstr "Recevoir les e-mails de notification"
-
-msgid "Tout couper"
-msgstr "Tout couper"
-
-msgid "Activez ou coupez tous les e-mails de notification. Les préférences par catégorie ci-dessous ne s'appliquent que si les e-mails sont activés ; les e-mails de sécurité et les avis légaux restent envoyés."
-msgstr "Activez ou coupez tous les e-mails de notification. Les préférences par catégorie ci-dessous ne s'appliquent que si les e-mails sont activés ; les e-mails de sécurité et les avis légaux restent envoyés."

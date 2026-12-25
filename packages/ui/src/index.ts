@@ -31,6 +31,20 @@ export {
   type SectionHeaderLevel,
 } from './primitives/section-header/section-header';
 export { Callout, type CalloutProps, type CalloutTone } from './primitives/callout/callout';
+
+// 🗓️ Agenda éditorial (composants partagés)
+export {
+  AgendaStateBadge,
+  AGENDA_STATE_META,
+  agendaStateLabel,
+  agendaKindLabel,
+  type AgendaStateBadgeProps,
+  type AgendaStateMeta,
+} from './agenda/agenda-state-badge';
+export { AgendaItemButton, type AgendaItemButtonProps } from './agenda/agenda-item-button';
+export { AgendaMonthGrid, type AgendaMonthGridProps } from './agenda/agenda-month-grid';
+export { AgendaWeekList, type AgendaWeekListProps } from './agenda/agenda-week-list';
+export { formatAgendaItemTime } from './agenda/agenda-format';
 export {
   ConfirmDialog,
   type ConfirmAction,
