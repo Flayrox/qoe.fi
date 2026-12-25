@@ -1,10 +1,10 @@
 // =====================================================================
 // ⚙️ StudioSettingsScreen — réglages de la publication (mobile)
 // =====================================================================
-// GET/PATCH /v1/settings/publisher?publisherId= : profil, SEO, sous-domaine,
-// navigation (liens + pages + catégories via siteOptions) et réseaux sociaux.
-// Domaine personnalisé : PATCH /v1/media/{id}/settings pour un média ;
-// lecture seule (CNAME cname.qoe.fi) pour un profil personnel, comme sur le web.
+// GET/PATCH /v1/settings/publisher?publisherId= : profil, thème avancé, SEO,
+// sous-domaine, domaine personnalisé, navigation (liens + pages + catégories
+// via siteOptions) et réseaux sociaux. Le domaine personnalisé est éditable
+// pour un média comme pour un profil personnel (CNAME cname.qoe.fi).
 // =====================================================================
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
+  ActionSheet,
   NativeButton,
   NativeCard,
   NativeEmptyState,
@@ -24,6 +25,7 @@ import {
   NativeListSeparator,
   NativeLoadingState,
   NativeScreen,
+  NativeSelectRow,
   NativeText,
   NativeTextField,
   NativeToggleRow,
@@ -31,10 +33,40 @@ import {
   useNativeTheme,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { useStudioWorkspace, type StudioWorkspaceType } from '@/features/studio/studio-context';
+import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import type { StudioPublisherSettings } from '@qoe/sdk/mobile';
+
+type ThemePicker = 'font' | 'layout' | 'theme' | null;
+
+const FONT_OPTIONS = [
+  { id: 'sans', label: 'Inter (Sans-serif)' },
+  { id: 'outfit', label: 'Outfit (Moderne)' },
+  { id: 'space-grotesk', label: 'Space Grotesk (Tech)' },
+  { id: 'serif', label: 'Playfair Display (Serif)' },
+] as const;
+
+const LAYOUT_OPTIONS = [
+  { id: 'minimal', labelKey: 'studio.settings_layout_minimal', fallback: 'Minimal' },
+  { id: 'magazine', labelKey: 'studio.settings_layout_magazine', fallback: 'Magazine' },
+  { id: 'brutalist', labelKey: 'studio.settings_layout_brutalist', fallback: 'Brutaliste' },
+] as const;
+
+const THEME_OPTIONS = [
+  { id: 'system', labelKey: 'studio.settings_theme_system', fallback: 'Système' },
+  { id: 'light', labelKey: 'studio.settings_theme_light', fallback: 'Clair' },
+  { id: 'dark', labelKey: 'studio.settings_theme_dark', fallback: 'Sombre' },
+] as const;
+
+const ACCENT_SWATCHES = [
+  { key: 'studio.settings_color_vermilion', fallback: 'Vermillon', hex: '#EE4B2B' },
+  { key: 'studio.settings_color_emerald', fallback: 'Émeraude', hex: '#10B981' },
+  { key: 'studio.settings_color_royal', fallback: 'Bleu royal', hex: '#3B82F6' },
+  { key: 'studio.settings_color_orchid', fallback: 'Orchidée', hex: '#D946EF' },
+  { key: 'studio.settings_color_amber', fallback: 'Ambre', hex: '#F59E0B' },
+  { key: 'studio.settings_color_charcoal', fallback: 'Anthracite', hex: '#3F3F46' },
+] as const;
 
 const SOCIAL_PLATFORMS = [
   { id: 'twitter', label: 'X (Twitter)' },
@@ -81,6 +113,10 @@ interface SettingsForm {
   footerText: string;
   supportUrl: string;
   accentColor: string;
+  headerImageUrl: string;
+  fontFamily: string;
+  layoutStyle: string;
+  themeMode: string;
   allowIndexing: boolean;
 }
 
@@ -108,19 +144,32 @@ function formFromSettings(settings: StudioPublisherSettings): SettingsForm {
     footerText: settings.footerText ?? '',
     supportUrl: settings.supportUrl ?? '',
     accentColor: settings.accentColor ?? '',
+    headerImageUrl: settings.headerImageUrl ?? '',
+    fontFamily: settings.fontFamily ?? '',
+    layoutStyle: settings.layoutStyle ?? '',
+    themeMode: settings.themeMode ?? '',
     allowIndexing: settings.allowIndexing ?? true,
   };
 }
 
-function SettingsContent({
-  publisherId,
-  workspaceType,
-  mediaId,
-}: {
-  publisherId: string;
-  workspaceType: StudioWorkspaceType;
-  mediaId: string | null;
-}) {
+function fontLabel(id: string): string {
+  return FONT_OPTIONS.find((option) => option.id === id)?.label ?? id;
+}
+
+function layoutLabel(id: string): string {
+  if (!id) return t('studio.settings_layout_default', 'Par défaut');
+  const option = LAYOUT_OPTIONS.find((item) => item.id === id);
+  return option ? t(option.labelKey, option.fallback) : id;
+}
+
+function themeLabel(id: string): string {
+  if (!id) return t('studio.settings_theme_default', 'Par défaut');
+  const option = THEME_OPTIONS.find((item) => item.id === id);
+  return option ? t(option.labelKey, option.fallback) : id;
+}
+
+function SettingsContent({ publisherId }: { publisherId: string }) {
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<SettingsForm | null>(null);
   const [navigation, setNavigation] = useState<NavLinkDraft[]>([]);
@@ -129,6 +178,7 @@ function SettingsContent({
   const [subdomain, setSubdomain] = useState('');
   const [customDomain, setCustomDomain] = useState('');
   const [subdomainCheck, setSubdomainCheck] = useState<SubdomainCheckState>({ state: 'idle' });
+  const [themePicker, setThemePicker] = useState<ThemePicker>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
 
@@ -335,6 +385,29 @@ function SettingsContent({
       return;
     }
 
+    const trimmedAccent = form.accentColor.trim();
+    if (trimmedAccent && !/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(trimmedAccent)) {
+      setMessage({
+        tone: 'danger',
+        text: t(
+          'studio.settings_accent_invalid',
+          'Couleur d’accent invalide : utilisez #RRGGBB (ou #RGB / #RRGGBBAA).'
+        ),
+      });
+      return;
+    }
+    const trimmedHeaderImage = form.headerImageUrl.trim();
+    if (trimmedHeaderImage && !/^https?:\/\//i.test(trimmedHeaderImage)) {
+      setMessage({
+        tone: 'danger',
+        text: t(
+          'studio.settings_header_image_invalid',
+          'L’image d’en-tête doit être une URL http(s)://.'
+        ),
+      });
+      return;
+    }
+
     const trimmedSubdomain = subdomain.trim().toLowerCase();
     if (trimmedSubdomain && !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(trimmedSubdomain)) {
       setMessage({
@@ -356,14 +429,13 @@ function SettingsContent({
       return;
     }
 
-    const isMedia = workspaceType === 'MEDIA' && Boolean(mediaId);
-    const trimmedCustomDomain = customDomain.trim().toLowerCase();
+    const trimmedCustomDomain = customDomain.trim().toLowerCase().replace(/\.$/, '');
     if (
-      isMedia &&
       trimmedCustomDomain &&
-      !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(
-        trimmedCustomDomain
-      )
+      (trimmedCustomDomain.length > 253 ||
+        !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(
+          trimmedCustomDomain
+        ))
     ) {
       setMessage({
         tone: 'danger',
@@ -433,7 +505,11 @@ function SettingsContent({
       footerText: form.footerText.trim(),
       allowIndexing: form.allowIndexing,
       supportUrl: trimmedSupport || null,
-      accentColor: form.accentColor.trim().toUpperCase() || null,
+      accentColor: trimmedAccent.toUpperCase() || null,
+      headerImageUrl: trimmedHeaderImage || null,
+      fontFamily: form.fontFamily.trim() || null,
+      layoutStyle: form.layoutStyle.trim() || null,
+      themeMode: form.themeMode.trim() || null,
       siteOptions,
     };
     const payload: Parameters<typeof apiClient.updatePublisherSettings>[0] = {
@@ -449,6 +525,10 @@ function SettingsContent({
     if (JSON.stringify(normalizedSocial) !== JSON.stringify(savedSocial)) {
       payload.socialLinks = normalizedSocial;
     }
+    const savedCustomDomain = (saved.customDomain ?? '').trim().toLowerCase();
+    if (trimmedCustomDomain !== savedCustomDomain) {
+      payload.customDomain = trimmedCustomDomain || null;
+    }
 
     setSaving(true);
     setMessage(null);
@@ -459,25 +539,7 @@ function SettingsContent({
       Toast.show(res.error, 'error');
       return;
     }
-    let latest = res.data;
-
-    const savedCustomDomain = (saved.customDomain ?? '').trim().toLowerCase();
-    if (isMedia && mediaId && trimmedCustomDomain !== savedCustomDomain) {
-      const mediaRes = await apiClient.updateMediaSettings(mediaId, {
-        customDomain: trimmedCustomDomain || null,
-      });
-      if (!mediaRes.ok) {
-        setSaving(false);
-        setMessage({ tone: 'danger', text: mediaRes.error });
-        Toast.show(mediaRes.error, 'error');
-        await queryClient.invalidateQueries({ queryKey: ['studio', 'settings', publisherId] });
-        return;
-      }
-      latest = {
-        ...latest,
-        customDomain: mediaRes.data.publisher.customDomain ?? null,
-      };
-    }
+    const latest = res.data;
 
     setSaving(false);
     setForm(formFromSettings(latest));
@@ -533,7 +595,6 @@ function SettingsContent({
   }
 
   const domain = settings.customDomain || settings.subdomain || settings.slug;
-  const isMedia = workspaceType === 'MEDIA' && Boolean(mediaId);
   const showHomeInNav = siteOptions.showHomeInNav !== false;
   const showAboutInNav = siteOptions.showAboutInNav !== false;
   const showThoughtsInNav = siteOptions.showThoughtsInNav !== false;
@@ -602,12 +663,96 @@ function SettingsContent({
           keyboardType="url"
           editable={!saving}
         />
+      </NativeCard>
+
+      <NativeCard variant="outlined" padding="md" style={styles.formCard}>
+        <NativeText variant="heading">
+          {t('studio.settings_theme_title', 'Thème avancé du site')}
+        </NativeText>
         <NativeTextField
           label={t('studio.settings_accent', 'Couleur d’accent (hex)')}
+          description={t(
+            'studio.settings_accent_help',
+            'Format #RRGGBB, #RGB ou #RRGGBBAA. Vide = couleur par défaut.'
+          )}
           value={form.accentColor}
           onChangeText={(value) => update('accentColor', value)}
           placeholder="#208AEF"
           autoCapitalize="characters"
+          autoCorrect={false}
+          editable={!saving}
+        />
+        <View style={styles.swatchRow}>
+          <View
+            accessibilityLabel={t(
+              'studio.settings_accent_preview',
+              'Aperçu de la couleur d’accent'
+            )}
+            style={[
+              styles.swatchPreview,
+              {
+                backgroundColor: /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(
+                  form.accentColor.trim()
+                )
+                  ? form.accentColor.trim()
+                  : palette.backgroundElement,
+                borderColor: palette.border,
+              },
+            ]}
+          />
+          {ACCENT_SWATCHES.map((swatch) => (
+            <NativeButton
+              key={swatch.hex}
+              label={t(swatch.key, swatch.fallback)}
+              accessibilityLabel={t('studio.settings_accent_swatch', 'Couleur {name}', {
+                name: t(swatch.key, swatch.fallback),
+              })}
+              size="sm"
+              variant="outline"
+              onPress={() => update('accentColor', swatch.hex)}
+              disabled={saving}
+            />
+          ))}
+        </View>
+        <NativeSelectRow
+          label={t('studio.settings_font_family', 'Police')}
+          description={t('studio.settings_font_family_help', 'Police utilisée sur le site public.')}
+          valueLabel={fontLabel(form.fontFamily || 'sans')}
+          onPress={() => setThemePicker('font')}
+          disabled={saving}
+        />
+        <NativeSelectRow
+          label={t('studio.settings_layout_style', 'Mise en page')}
+          description={t(
+            'studio.settings_layout_style_help',
+            'Disposition générale des pages du site.'
+          )}
+          valueLabel={layoutLabel(form.layoutStyle)}
+          onPress={() => setThemePicker('layout')}
+          disabled={saving}
+        />
+        <NativeSelectRow
+          label={t('studio.settings_theme_mode', 'Mode de thème')}
+          description={t(
+            'studio.settings_theme_mode_help',
+            'Clair, sombre ou selon les préférences du visiteur.'
+          )}
+          valueLabel={themeLabel(form.themeMode || 'system')}
+          onPress={() => setThemePicker('theme')}
+          disabled={saving}
+        />
+        <NativeTextField
+          label={t('studio.settings_header_image', 'Image d’en-tête (URL)')}
+          description={t(
+            'studio.settings_header_image_help',
+            'URL http(s) de l’image affichée en haut du site. Vide = aucune image.'
+          )}
+          value={form.headerImageUrl}
+          onChangeText={(value) => update('headerImageUrl', value)}
+          placeholder="https://…"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
           editable={!saving}
         />
       </NativeCard>
@@ -851,42 +996,30 @@ function SettingsContent({
             }
           />
         ) : null}
-        {isMedia ? (
-          <NativeTextField
-            label={t('studio.settings_custom_domain', 'Domaine personnalisé')}
-            value={customDomain}
-            onChangeText={(value) => {
-              setCustomDomain(value.toLowerCase().replace(/\s+/g, ''));
-              setMessage(null);
-            }}
-            placeholder="monmedia.fr"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            editable={!saving}
-            description={t(
-              'studio.settings_custom_domain_hint',
-              'Pointez un enregistrement CNAME vers cname.qoe.fi, puis saisissez le domaine.'
-            )}
-          />
-        ) : (
-          <>
-            <NativeListRow
-              label={t('studio.settings_custom_domain', 'Domaine personnalisé')}
-              description={
-                settings.customDomain || t('studio.settings_custom_domain_none', 'Non configuré')
-              }
-              accessibilityLabel={t('studio.settings_custom_domain', 'Domaine personnalisé')}
-            />
-            <NativeInlineMessage
-              tone="info"
-              message={t(
-                'studio.settings_custom_domain_personal',
-                'Domaine personnalisé bientôt disponible pour les profils personnels. Enregistrement CNAME : cname.qoe.fi.'
-              )}
-            />
-          </>
-        )}
+        <NativeTextField
+          label={t('studio.settings_custom_domain', 'Domaine personnalisé')}
+          value={customDomain}
+          onChangeText={(value) => {
+            setCustomDomain(value.toLowerCase().replace(/\s+/g, ''));
+            setMessage(null);
+          }}
+          placeholder="monmedia.fr"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          editable={!saving}
+          description={t(
+            'studio.settings_custom_domain_hint',
+            'Pointez un enregistrement CNAME vers cname.qoe.fi, puis saisissez le domaine. Vide = aucun domaine personnalisé.'
+          )}
+        />
+        <NativeInlineMessage
+          tone="info"
+          message={t(
+            'studio.settings_custom_domain_personal',
+            'Domaine personnalisé disponible pour les médias et les profils personnels. Enregistrement CNAME : cname.qoe.fi.'
+          )}
+        />
       </NativeCard>
 
       {message ? <NativeInlineMessage message={message.text} tone={message.tone} /> : null}
@@ -915,8 +1048,50 @@ function SettingsContent({
       <NativeInlineMessage
         message={t(
           'studio.settings_footnote',
-          'Le thème avancé et les réglages fins du site restent sur le studio web.'
+          'Les réglages du site (thème avancé, domaine, navigation et réseaux) sont enregistrés ici et s’appliquent au site public.'
         )}
+      />
+      <ActionSheet
+        visible={themePicker !== null}
+        title={
+          themePicker === 'font'
+            ? t('studio.settings_font_family', 'Police')
+            : themePicker === 'layout'
+              ? t('studio.settings_layout_style', 'Mise en page')
+              : t('studio.settings_theme_mode', 'Mode de thème')
+        }
+        onClose={() => setThemePicker(null)}
+        groups={[
+          {
+            items:
+              themePicker === 'font'
+                ? FONT_OPTIONS.map((option) => ({
+                    key: option.id,
+                    label: option.label,
+                    onPress: () => {
+                      update('fontFamily', option.id);
+                      setThemePicker(null);
+                    },
+                  }))
+                : themePicker === 'layout'
+                  ? LAYOUT_OPTIONS.map((option) => ({
+                      key: option.id,
+                      label: t(option.labelKey, option.fallback),
+                      onPress: () => {
+                        update('layoutStyle', option.id);
+                        setThemePicker(null);
+                      },
+                    }))
+                  : THEME_OPTIONS.map((option) => ({
+                      key: option.id,
+                      label: t(option.labelKey, option.fallback),
+                      onPress: () => {
+                        update('themeMode', option.id);
+                        setThemePicker(null);
+                      },
+                    })),
+          },
+        ]}
       />
     </>
   );
@@ -924,8 +1099,7 @@ function SettingsContent({
 
 export function StudioSettingsScreen() {
   const { palette } = useNativeTheme();
-  const { publisherId, workspaceType, mediaId, isCreator, isLoading, refetch } =
-    useStudioWorkspace();
+  const { publisherId, isCreator, isLoading, refetch } = useStudioWorkspace();
   const allowed = Boolean(publisherId) && isCreator;
 
   return (
@@ -955,13 +1129,7 @@ export function StudioSettingsScreen() {
           )}
         />
       ) : null}
-      {allowed && publisherId ? (
-        <SettingsContent
-          publisherId={publisherId}
-          workspaceType={workspaceType}
-          mediaId={mediaId}
-        />
-      ) : null}
+      {allowed && publisherId ? <SettingsContent publisherId={publisherId} /> : null}
     </StudioShell>
   );
 }
@@ -992,5 +1160,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.xs,
+  },
+  swatchRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  swatchPreview: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
   },
 });
