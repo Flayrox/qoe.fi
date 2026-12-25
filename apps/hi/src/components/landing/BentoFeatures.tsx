@@ -1,7 +1,4 @@
-'use client';
-
 import React from 'react';
-import { motion } from 'framer-motion';
 import { t } from '@lingui/core/macro';
 import { Wallet, Compass, BookOpen, ShieldCheck, Zap } from 'lucide-react';
 
@@ -53,39 +50,23 @@ export const BentoFeatures = ({ config }: BentoFeaturesProps) => {
     <section className="py-32 px-6 bg-background border-y border-border/30">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-24">
-          <motion.span
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="font-sans type-size-xs tracking-[0.4em] text-muted-foreground uppercase font-semibold mb-6 block"
-          >
+          <span className="font-sans type-size-xs tracking-[0.4em] text-muted-foreground uppercase font-semibold mb-6 block">
             {t`L'infrastructure de l'esprit`}
-          </motion.span>
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
-            className="font-classical text-4xl md:text-6xl text-foreground font-medium tracking-tight"
-          >
+          </span>
+          <h2 className="font-classical text-4xl md:text-6xl text-foreground font-medium tracking-tight">
             {t`Une ingénierie de la conscience.`}
-          </motion.h2>
+          </h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {features.map((feature, index) => (
-            <motion.div
+          {features.map((feature) => (
+            <div
               key={feature.id}
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              whileInView={{ opacity: 1, scale: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.1 }}
-              whileHover={{ y: -5 }}
               className={`group relative overflow-hidden rounded-[2.5rem] p-8 md:p-12 bg-card/60 backdrop-blur-2xl border border-border/40 hover:border-primary/40 transition-all duration-500 shadow-sm ${feature.size}`}
             >
               <div className="relative z-raised flex flex-col h-full">
                 <div className="w-12 h-12 rounded-2xl bg-muted border border-border/40 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-all duration-500">
-                  <feature.icon className="w-6 h-6" />
+                  <feature.icon className="w-6 h-6" aria-hidden />
                 </div>
 
                 <h3 className="font-classical text-2xl md:text-3xl text-foreground mb-6 group-hover:translate-x-2 transition-transform duration-500">
@@ -102,11 +83,14 @@ export const BentoFeatures = ({ config }: BentoFeaturesProps) => {
                     <span className="type-size-micro font-sans text-muted-foreground uppercase tracking-widest">
                       {feature.id}
                     </span>
-                    <Zap className="w-4 h-4 text-muted-foreground/40 group-hover:text-foreground group-hover:rotate-12 transition-all" />
+                    <Zap
+                      className="w-4 h-4 text-muted-foreground/40 group-hover:text-foreground group-hover:rotate-12 transition-all"
+                      aria-hidden
+                    />
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

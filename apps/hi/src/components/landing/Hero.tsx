@@ -16,10 +16,8 @@ import { t } from '@lingui/core/macro';
 import { LogoSymbol } from '@qoe/ui';
 import { useI18n } from '@qoe/i18n';
 import { ArrowUpRight } from 'lucide-react';
-import Link from 'next/link';
 import Image from 'next/image';
 import { cn } from '@qoe/utils';
-import { useAppUrls } from '@qoe/ui/app-urls';
 import { isFilledString, isRecord, parseJsonArray } from '@/lib/config-json';
 import { Button } from '@qoe/ui/button';
 
@@ -260,6 +258,9 @@ function MacDot({
       spacing="free"
       variant="ghost"
       title={label}
+      aria-label={label}
+      tabIndex={onClick ? undefined : -1}
+      aria-hidden={onClick ? undefined : true}
       onClick={onClick}
       className={cn(
         'gap-1.5',
@@ -270,6 +271,7 @@ function MacDot({
     >
       {pulsing && (
         <span
+          aria-hidden
           className="absolute inset-0 rounded-full animate-ping opacity-60"
           style={{ background: bg }}
         />
@@ -382,7 +384,6 @@ function PlateauPreview({
 
   const isEngagedRef = useRef(false);
   const [isEngaged, setIsEngaged] = useState(false);
-  const urls = useAppUrls();
   // Mémorise quelle carte était active au moment précis où le scroll s'amorce
   const [scrollOrigin, setScrollOrigin] = useState<'writer' | 'reader'>('writer');
 
@@ -528,6 +529,7 @@ function PlateauPreview({
                 <MacDot bg="#F5BF4F" label={t`Réduire`} />
                 <MacDot bg="#62C554" label={t`Plein écran`} />
                 <motion.span
+                  aria-hidden
                   animate={{ opacity: showChrome ? 1 : 0 }}
                   transition={{ duration: 0.2, delay: 0.05 }}
                   className="ml-2 type-size-micro text-muted-foreground select-none"
@@ -551,7 +553,11 @@ function PlateauPreview({
 
             {/* Disposition canonique desktop : un seul panneau blanc affiché au repos avec fondu propre, morph UNIQUEMENT au scroll */}
             {isWide ? (
-              <div className="relative w-full h-full select-none">
+              <div
+                className="relative w-full h-full select-none"
+                aria-hidden="true"
+                data-decorative-preview
+              >
                 {/* ── ZONE & LIBELLÉ ÉDITEUR (gauche) ── */}
                 <div
                   onMouseEnter={() => !isEngaged && setActive('writer')}
@@ -635,12 +641,9 @@ function PlateauPreview({
                         <span className="type-size-micro text-muted-foreground">
                           {t`${typedBody.split(' ').filter(Boolean).length.toString()} mots`}
                         </span>
-                        <Link
-                          href={urls.STUDIO}
-                          className="inline-flex items-center gap-1 bg-[#EE4B2B] hover:bg-[#d63d20] text-on-media type-size-micro font-semibold px-3 py-1.5 rounded-md transition-colors"
-                        >
-                          {t`Publier`} <ArrowUpRight className="w-3 h-3" />
-                        </Link>
+                        <span className="inline-flex items-center gap-1 bg-[#EE4B2B] text-on-media type-size-micro font-semibold px-3 py-1.5 rounded-md">
+                          {t`Publier`} <ArrowUpRight className="w-3 h-3" aria-hidden />
+                        </span>
                       </div>
                     </div>
                     <div className="flex-1 overflow-hidden px-8 md:px-12 py-7 flex flex-col gap-4">
@@ -696,12 +699,10 @@ function PlateauPreview({
                       <p className="type-size-micro text-[#EE4B2B] font-semibold tracking-widest uppercase">
                         {t`qoefi — Lecture`}
                       </p>
-                      <Link
-                        href={`${urls.APP}/home`}
-                        className="inline-flex items-center gap-1 type-size-micro text-muted-foreground hover:text-[#EE4B2B] font-medium transition-colors"
-                      >
-                        {t`Explorer le flux (/home)`} <ArrowUpRight className="w-3 h-3" />
-                      </Link>
+                      <span className="inline-flex items-center gap-1 type-size-micro text-muted-foreground font-medium">
+                        {t`Explorer le flux (/home)`}{' '}
+                        <ArrowUpRight className="w-3 h-3" aria-hidden />
+                      </span>
                     </div>
                     <div className="relative flex-1 overflow-hidden">
                       <div className="absolute top-0 inset-x-0 h-6 bg-gradient-to-b from-paper to-transparent z-raised pointer-events-none" />
@@ -718,16 +719,15 @@ function PlateauPreview({
               <motion.div
                 style={{ opacity: mobileFade }}
                 className="w-full h-full rounded-[36px] flex flex-col overflow-hidden p-2 gap-2"
+                aria-hidden="true"
+                data-decorative-preview
               >
                 <div className="relative rounded-[28px] overflow-hidden min-h-[320px] bg-paper flex flex-col">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
                     <span className="type-size-micro text-muted-foreground">{t`Brouillon`}</span>
-                    <Link
-                      href={urls.STUDIO}
-                      className="bg-[#EE4B2B] text-on-media type-size-micro font-semibold px-2.5 py-1 rounded-md"
-                    >
+                    <span className="bg-[#EE4B2B] text-on-media type-size-micro font-semibold px-2.5 py-1 rounded-md">
                       {t`Publier`}
-                    </Link>
+                    </span>
                   </div>
                   <div className="p-4 flex-1">
                     <div className="text-xl font-bold text-foreground mb-2">{editorTitle}</div>
@@ -945,8 +945,9 @@ export const Hero = ({ config }: HeroProps) => {
                     exit={{ opacity: 0, y: 4 }}
                     transition={{ duration: 0.2 }}
                     className="relative z-raised absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 type-size-micro text-muted-foreground select-none pointer-events-none"
+                    aria-hidden
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#EE4B2B]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#EE4B2B]" aria-hidden />
                     {t`Cliquez × pour découvrir les publications`}
                   </motion.div>
                 )}

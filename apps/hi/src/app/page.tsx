@@ -6,7 +6,8 @@ import { headers } from 'next/headers';
 import { getLanguage } from '@qoe/i18n/server';
 import { getMonorepoUrl } from '@qoe/config';
 import { WelcomeGate } from '@qoe/ui';
-import { Hero } from '@/components/landing/Hero';
+import { HeroStatic } from '@/components/landing/HeroStatic';
+import { HeroExperience } from '@/components/landing/HeroExperience';
 import { Marquee } from '@/components/landing/Marquee';
 import { BentoFeatures } from '@/components/landing/BentoFeatures';
 import { FormatPreview } from '@/components/landing/FormatPreview';
@@ -50,6 +51,7 @@ export default async function StartLanding() {
   const requestHeaders = await headers();
   const host = requestHeaders.get('x-forwarded-host') || requestHeaders.get('host') || undefined;
   const feedHref = `${getMonorepoUrl('feed', host)}/home`;
+  const studioHref = getMonorepoUrl('studio', host);
   const locale = await getLanguage();
   const pageTitle =
     locale === 'en'
@@ -60,7 +62,12 @@ export default async function StartLanding() {
     <main className="min-h-screen bg-background text-foreground">
       <h1 className="sr-only">{pageTitle}</h1>
       <WelcomeGate feedHref={feedHref} locale={locale} />
-      <Hero config={config} />
+      <HeroExperience
+        config={config}
+        fallback={
+          <HeroStatic config={config} locale={locale} feedHref={feedHref} studioHref={studioHref} />
+        }
+      />
 
       <Marquee />
 
@@ -78,7 +85,7 @@ export default async function StartLanding() {
 
       <FeaturedPublishers config={config} articles={[]} />
 
-      <CTA config={config} />
+      <CTA config={config} locale={locale} feedHref={feedHref} />
 
       <Footer config={config} />
     </main>

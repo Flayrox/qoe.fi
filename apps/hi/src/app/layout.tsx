@@ -15,6 +15,7 @@ import {
   DevtoolsPanel,
   InvertedCurveBanner,
   OfflineNotice,
+  ServiceWorkerRegistrar,
   SkipLink,
   ThemeProvider,
   ThemeSeedScript,
@@ -40,10 +41,17 @@ import {
 
 // CSS global unifié — source unique dans @qoe/theme
 import '@qoe/theme/styles';
+import './landing.css';
 
+// ⚡ Seule la police du corps principal est préchargée : Inter (footer) et
+// JetBrains Mono (aperçus techniques) se chargent à la demande.
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
-const inter = Inter({ variable: '--font-body', subsets: ['latin'] });
-const jetbrainsMono = JetBrains_Mono({ variable: '--font-mono', subsets: ['latin'] });
+const inter = Inter({ variable: '--font-body', subsets: ['latin'], preload: false });
+const jetbrainsMono = JetBrains_Mono({
+  variable: '--font-mono',
+  subsets: ['latin'],
+  preload: false,
+});
 
 const landingUrl = (process.env.NEXT_PUBLIC_LANDING_URL || 'https://hi.qoe.fi').replace(/\/$/, '');
 
@@ -256,6 +264,11 @@ export default async function RootLayout({
           </I18nClientProvider>
           <CookieConsentBanner locale={locale} />
           <OfflineNotice locale={locale} />
+          <ServiceWorkerRegistrar
+            enabled={
+              process.env.NODE_ENV === 'production' || process.env.NEXT_PUBLIC_ENABLE_SW === '1'
+            }
+          />
         </ThemeProvider>
 
         <AnalyticsGate />

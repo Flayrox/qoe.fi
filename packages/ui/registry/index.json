@@ -6675,7 +6675,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 2879,
+        "js": 3262,
         "css": 0
       },
       "usages": 0,
@@ -6683,7 +6683,7 @@
         "path": "apps/hi/src/app/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "826288c583b47f679d914ce7605f5a6be24b3049108794b7b6dce63d0ecf09be"
+        "sha256": "f3abb57132c15fd1325c79dbf5e99c587ccf274855979c54e2d820a4ceada642"
       },
       "examples": [],
       "route": "/"
@@ -11055,6 +11055,38 @@
           "text": "          {activeTab === 'bookmarks' && (\n            <>\n              <TagGroup\n                aria-label={t`Durée de lecture`}\n                selectionMode=\"single\"\n                disallowEmptySelection\n                size=\"xs\"\n                selectedKeys={new Set([timeFilter])}\n                onSelectionChange={(keys) => {"
         }
       ]
+    },
+    {
+      "id": "tenants-hors-ligne",
+      "kind": "screen",
+      "category": "tenants",
+      "status": "beta",
+      "title": "/hors-ligne",
+      "summary": "page publique quand le réseau du visiteur est coupé",
+      "rules": [],
+      "a11y": null,
+      "aliases": [],
+      "related": [],
+      "path": "apps/tenants/src/app/hors-ligne/page.tsx",
+      "files": ["apps/tenants/src/app/hors-ligne/page.tsx"],
+      "import": null,
+      "specifiers": [],
+      "exports": ["OfflinePage", "dynamic", "generateMetadata"],
+      "props": [],
+      "tokens": [],
+      "weight": {
+        "js": 1305,
+        "css": 0
+      },
+      "usages": 0,
+      "source": {
+        "path": "apps/tenants/src/app/hors-ligne/page.tsx",
+        "startLine": 1,
+        "endLine": 33,
+        "sha256": "59e728922a38b217e0be23a4efd48d359eadcb7410c73556deef337396b115c8"
+      },
+      "examples": [],
+      "route": "/hors-ligne"
     },
     {
       "id": "tenants-maintenance",

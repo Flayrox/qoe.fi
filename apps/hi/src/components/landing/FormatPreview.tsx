@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { t } from '@lingui/core/macro';
 import { FileText, Mail, Volume2, BarChart2, Zap, Circle, Maximize2, Terminal } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
@@ -75,8 +74,6 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
 
   return (
     <section className="py-32 px-6 bg-background relative overflow-hidden" id="formats">
-      {/* Decorative halos removed */}
-
       <div className="max-w-6xl mx-auto relative z-raised space-y-20">
         {/* Title block */}
         <div className="text-center space-y-4">
@@ -94,18 +91,26 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
           <div className="w-full md:w-64 border-r border-border/40 bg-muted/20 flex flex-col">
             {/* Header window controls */}
             <div className="px-6 py-4 border-b border-border/40 flex items-center gap-2">
-              <Circle className="w-3.5 h-3.5 fill-destructive/80 text-transparent" />
-              <Circle className="w-3.5 h-3.5 fill-highlight/80 text-transparent" />
-              <Circle className="w-3.5 h-3.5 fill-success/80 text-transparent" />
-              <span className="type-size-micro text-muted-foreground uppercase tracking-wider ml-4">
+              <Circle className="w-3.5 h-3.5 fill-destructive/80 text-transparent" aria-hidden />
+              <Circle className="w-3.5 h-3.5 fill-highlight/80 text-transparent" aria-hidden />
+              <Circle className="w-3.5 h-3.5 fill-success/80 text-transparent" aria-hidden />
+              <span
+                className="type-size-micro text-muted-foreground uppercase tracking-wider ml-4"
+                aria-hidden
+              >
                 {t`IDE FORMATS`}
               </span>
             </div>
 
             {/* Selection list */}
-            <div className="flex-1 p-4 space-y-2 overflow-y-auto">
+            <div
+              className="flex-1 p-4 space-y-2 overflow-y-auto"
+              role="group"
+              aria-label={t`Formats de récit`}
+            >
               {formats.map((f) => {
                 const Icon = f.icon;
+                const selected = activeFormat === f.id;
                 return (
                   // spacing="free" : rangée de liste, gap 12 px hors échelle.
                   <Button
@@ -115,14 +120,15 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
                     iconSize="md"
                     variant="ghost"
                     block
+                    aria-pressed={selected}
                     onClick={() => setActiveFormat(f.id)}
                     className={`w-full items-center gap-3 rounded-lg px-4 py-3.5 text-left text-xs font-medium tracking-wide hover:bg-transparent ${
-                      activeFormat === f.id
+                      selected
                         ? 'bg-card border border-border/40 text-foreground font-bold shadow-md'
                         : 'text-muted-foreground hover:text-foreground'
                     } leading-[16px] justify-normal `}
                   >
-                    <Icon className={f.color} />
+                    <Icon className={f.color} aria-hidden />
                     <span>{f.label}</span>
                   </Button>
                 );
@@ -130,14 +136,21 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
             </div>
 
             {/* Sidebar Footer */}
-            <div className="p-4 border-t border-border/40 bg-muted/40 type-size-micro text-muted-foreground flex items-center gap-2">
+            <div
+              className="p-4 border-t border-border/40 bg-muted/40 type-size-micro text-muted-foreground flex items-center gap-2"
+              aria-hidden
+            >
               <Terminal className="w-3.5 h-3.5 text-primary" />
               <span>{t`v1.0.2 prêt`}</span>
             </div>
           </div>
 
-          {/* Right panel: Editor Workspace view */}
-          <div className="flex-1 flex flex-col bg-card relative">
+          {/* Right panel: Editor Workspace view — aperçu purement décoratif */}
+          <div
+            className="flex-1 flex flex-col bg-card relative"
+            aria-hidden="true"
+            data-decorative-preview
+          >
             <div className="px-6 py-4 border-b border-border/40 flex items-center justify-between bg-muted/10">
               <div className="flex items-center gap-2 type-size-micro text-muted-foreground">
                 <span>src</span>
@@ -149,39 +162,33 @@ export const FormatPreview = ({ config }: FormatPreviewProps) => {
               <Maximize2 className="w-3.5 h-3.5 text-muted-foreground" />
             </div>
 
-            {/* Display Pane with animation */}
+            {/* Display Pane */}
             <div className="flex-1 p-8 md:p-12 overflow-y-auto custom-scrollbar flex items-center justify-center">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={current.id}
-                  initial={{ opacity: 0, x: 20, filter: 'blur(10px)' }}
-                  animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-                  exit={{ opacity: 0, x: -20, filter: 'blur(10px)' }}
-                  transition={{ duration: 0.4 }}
-                  className="w-full max-w-lg space-y-6"
+              <div
+                key={current.id}
+                className="w-full max-w-lg space-y-6 animate-in fade-in-0 duration-300"
+              >
+                <span
+                  className={`px-3 py-1 rounded-lg type-size-micro font-bold uppercase tracking-wider border ${current.color} ${current.bg}`}
                 >
-                  <span
-                    className={`px-3 py-1 rounded-lg type-size-micro font-bold uppercase tracking-wider border ${current.color} ${current.bg}`}
-                  >
-                    {current.content.badge}
+                  {current.content.badge}
+                </span>
+
+                <h3 className="font-sans text-3xl md:text-4xl text-foreground font-semibold leading-tight">
+                  {current.content.title}
+                </h3>
+
+                <p className="font-sans text-lg text-foreground/80 leading-relaxed border-l-2 border-border/80 pl-4 py-1">
+                  {current.content.preview}
+                </p>
+
+                <div className="pt-4 flex items-center justify-between type-size-micro text-muted-foreground uppercase tracking-wider border-t border-border/40">
+                  <span>{current.content.meta}</span>
+                  <span className="flex items-center gap-1 text-primary animate-pulse">
+                    <Zap className="w-3.5 h-3.5" /> {t`EN DIRECT`}
                   </span>
-
-                  <h3 className="font-sans text-3xl md:text-4xl text-foreground font-semibold leading-tight">
-                    {current.content.title}
-                  </h3>
-
-                  <p className="font-sans text-lg text-foreground/80 leading-relaxed border-l-2 border-border/80 pl-4 py-1">
-                    {current.content.preview}
-                  </p>
-
-                  <div className="pt-4 flex items-center justify-between type-size-micro text-muted-foreground uppercase tracking-wider border-t border-border/40">
-                    <span>{current.content.meta}</span>
-                    <span className="flex items-center gap-1 text-primary animate-pulse">
-                      <Zap className="w-3.5 h-3.5" /> {t`EN DIRECT`}
-                    </span>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
+                </div>
+              </div>
             </div>
           </div>
         </div>

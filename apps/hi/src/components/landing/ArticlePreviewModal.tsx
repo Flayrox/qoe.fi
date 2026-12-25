@@ -57,10 +57,10 @@ export const ArticlePreviewModal = ({ article, onClose }: ArticlePreviewModalPro
             size="sm"
             shape="icon"
             onClick={onClose}
-            aria-label={t`Close modal`}
+            aria-label={t`Fermer`}
             className="rounded-full"
           >
-            <X />
+            <X aria-hidden />
           </Button>
         </div>
 
@@ -70,11 +70,10 @@ export const ArticlePreviewModal = ({ article, onClose }: ArticlePreviewModalPro
           <div className="max-w-2xl mx-auto text-center space-y-6">
             <div className="flex items-center justify-center gap-6 type-size-micro font-mono text-muted-foreground uppercase tracking-widest">
               <span className="flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5" />{' '}
-                {formatDate(article.createdAt)}
+                <Calendar className="w-3.5 h-3.5" aria-hidden /> {formatDate(article.createdAt)}
               </span>
               <span className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" /> {t`5 min read`}
+                <Clock className="w-3.5 h-3.5" aria-hidden /> {t`5 min read`}
               </span>
             </div>
 
@@ -112,7 +111,7 @@ export const ArticlePreviewModal = ({ article, onClose }: ArticlePreviewModalPro
 
             {/* Premium Callout Block */}
             <div className="p-8 rounded-[2rem] bg-primary/5 border border-primary/20 flex gap-4 my-10 items-start">
-              <AlertCircle className="w-6 h-6 text-primary shrink-0 mt-1" />
+              <AlertCircle className="w-6 h-6 text-primary shrink-0 mt-1" aria-hidden />
               <div className="font-sans text-sm space-y-2">
                 <h4 className="font-bold text-primary">{t`Note de la rédaction`}</h4>
                 <p className="text-muted-foreground leading-relaxed">
@@ -131,10 +130,10 @@ export const ArticlePreviewModal = ({ article, onClose }: ArticlePreviewModalPro
         <DialogFooter className="px-8 py-5 border-t border-border/40 bg-card flex sm:flex-row items-center justify-between z-raised">
           <div className="flex items-center gap-3">
             <Button variant="outline" size="sm">
-              <Share2 /> {t`Partager`}
+              <Share2 aria-hidden /> {t`Partager`}
             </Button>
             <Button variant="outline" size="sm">
-              <Bookmark /> {t`Sauvegarder`}
+              <Bookmark aria-hidden /> {t`Sauvegarder`}
             </Button>
           </div>
 

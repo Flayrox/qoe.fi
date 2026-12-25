@@ -1,0 +1,18 @@
+/* =====================================================================
+   apps/hi — animations de la vitrine (CSS pur, sans framer-motion)
+   ===================================================================== */
+
+@keyframes landing-word-lane {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.landing-word-lane {
+  animation-name: landing-word-lane;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}

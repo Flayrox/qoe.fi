@@ -390,6 +390,10 @@ export {
   type WelcomeGateProps,
   type WelcomeDonePayload,
 } from './welcome/WelcomeFlow';
+export {
+  ServiceWorkerRegistrar,
+  type ServiceWorkerRegistrarProps,
+} from './pwa/ServiceWorkerRegistrar';
 
 // ♿ Lien d'évitement clavier partagé
 export { SkipLink, type SkipLinkProps } from './a11y/SkipLink';

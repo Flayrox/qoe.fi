@@ -32,6 +32,7 @@ export async function proxy(request: NextRequest) {
   // (sinon elle tombe sur le 404 global à cause du filtre d'extensions).
   const isTenantFeed = pathname === '/rss.xml';
   if (
+    pathname === '/hors-ligne' ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
     pathname.startsWith('/auth/sso') ||

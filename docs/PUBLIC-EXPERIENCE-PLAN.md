@@ -5,20 +5,20 @@ Dernière mise à jour : décembre 2026.
 
 ## Diagnostic
 
-| Sujet | Ce qui existe déjà | Ce qui manquait |
-| --- | --- | --- |
-| Bannière d'annonce en haut des pages | `packages/ui/src/notifications/InvertedCurveBanner.tsx`, annonce globale servie par `apps/api/internal/modules/home` et éditée dans `apps/admin` (`BroadcastAnnouncementConsole`) | Pas de date de publication, pas de lien vers un détail, fermeture peu claire, couleurs codées en dur, absente sur `hi` et `tenants` |
-| Page publique « Quoi de neuf » | Aucune | Historique des versions lisible par tous, sur `hi` et `core` |
-| Première visite / onboarding | `/onboarding` dans `core`, choix des thèmes et centres d'intérêt dans les réglages | Pas de parcours d'accueil guidé depuis la page publique (fait : `WelcomeGate`, voir ci-dessous) |
-| États vides et chargement | `EmptyState` partagé, squelettes et états de chargement dans la plupart des écrans | Recherche, notifications et fil sans action de sortie ; textes peu utiles |
-| Pages d'erreur | `error.tsx` sur `core`, `not-found.tsx` sur `core`, `hi`, `studio`, `tenants` | Pas de frontière d'erreur sur `hi` et `tenants`, pas de lien de signalement |
-| Maintenance / hors ligne | `offline-store` dans `core`, pages d'erreur génériques | Pages publiques `/hors-ligne` et `/maintenance` + bandeau hors ligne (fait : voir ci-dessous) |
-| E-mails transactionnels | Gabarits et envois dans `apps/api/internal/comms` et `workers` | Ton et cohérence à revoir (hors périmètre de cette passe) |
-| Statut public et incident | Sonde `/healthz` de l'API | Page `/statut` sur `hi` et `core`, incident global relié à `/statut` (fait : voir ci-dessous) |
-| Cookies et traceurs | Bannière de consentement sur `core`, `studio`, `hi` et `tenants` | Vérification des traceurs réellement chargés (hors périmètre) ; la bannière `tenants` est montée dans le layout des publications et préférences accessibles via `LegalFooterLinks` |
-| SEO et partage | `metadata`, Open Graph sur `core`, sitemaps `core`/`hi`, `robots.txt` | « Quoi de neuf » et `statut` absents des sitemaps et des liens de pied de page |
-| Accessibilité et performances | Anneau de focus partagé, audit UI (`pnpm ui:audit`), `arch:audit` | Passe faite (focus global, lien d'évitement, contrastes CTA, un seul `h1`, images OG par défaut, polices dédoublonnées) ; reste détaillé en fin de document |
-| Signaler un bug | `/support` sur `core`, `hi` et `tenants` | Aucun lien direct depuis les pages d'erreur |
+| Sujet                                | Ce qui existe déjà                                                                                                                                                                | Ce qui manquait                                                                                                                                                                    |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bannière d'annonce en haut des pages | `packages/ui/src/notifications/InvertedCurveBanner.tsx`, annonce globale servie par `apps/api/internal/modules/home` et éditée dans `apps/admin` (`BroadcastAnnouncementConsole`) | Pas de date de publication, pas de lien vers un détail, fermeture peu claire, couleurs codées en dur, absente sur `hi` et `tenants`                                                |
+| Page publique « Quoi de neuf »       | Aucune                                                                                                                                                                            | Historique des versions lisible par tous, sur `hi` et `core`                                                                                                                       |
+| Première visite / onboarding         | `/onboarding` dans `core`, choix des thèmes et centres d'intérêt dans les réglages                                                                                                | Pas de parcours d'accueil guidé depuis la page publique (fait : `WelcomeGate`, voir ci-dessous)                                                                                    |
+| États vides et chargement            | `EmptyState` partagé, squelettes et états de chargement dans la plupart des écrans                                                                                                | Recherche, notifications et fil sans action de sortie ; textes peu utiles                                                                                                          |
+| Pages d'erreur                       | `error.tsx` sur `core`, `not-found.tsx` sur `core`, `hi`, `studio`, `tenants`                                                                                                     | Pas de frontière d'erreur sur `hi` et `tenants`, pas de lien de signalement                                                                                                        |
+| Maintenance / hors ligne             | `offline-store` dans `core`, pages d'erreur génériques                                                                                                                            | Pages publiques `/hors-ligne` et `/maintenance` + bandeau hors ligne (fait : voir ci-dessous)                                                                                      |
+| E-mails transactionnels              | Gabarits et envois dans `apps/api/internal/comms` et `workers`                                                                                                                    | Ton et cohérence à revoir (hors périmètre de cette passe)                                                                                                                          |
+| Statut public et incident            | Sonde `/healthz` de l'API                                                                                                                                                         | Page `/statut` sur `hi` et `core`, incident global relié à `/statut` (fait : voir ci-dessous)                                                                                      |
+| Cookies et traceurs                  | Bannière de consentement sur `core`, `studio`, `hi` et `tenants`                                                                                                                  | Vérification des traceurs réellement chargés (hors périmètre) ; la bannière `tenants` est montée dans le layout des publications et préférences accessibles via `LegalFooterLinks` |
+| SEO et partage                       | `metadata`, Open Graph sur `core`, sitemaps `core`/`hi`, `robots.txt`                                                                                                             | « Quoi de neuf » et `statut` absents des sitemaps et des liens de pied de page                                                                                                     |
+| Accessibilité et performances        | Anneau de focus partagé, audit UI (`pnpm ui:audit`), `arch:audit`                                                                                                                 | Passe faite (focus global, lien d'évitement, contrastes CTA, un seul `h1`, images OG par défaut, polices dédoublonnées) ; reste détaillé en fin de document                        |
+| Signaler un bug                      | `/support` sur `core`, `hi` et `tenants`                                                                                                                                          | Aucun lien direct depuis les pages d'erreur                                                                                                                                        |
 
 ## Construit
 
@@ -73,8 +73,57 @@ Ce qui demande plus de travail (noté, non fait ici) :
 - `tenants` charge encore `Newsreader`, `Outfit` et `Space_Grotesk` en plus de `Inter`, `Geist` et `JetBrains Mono` ; vérifier les polices réellement utilisées par les thèmes de publication avant d'en retirer.
 - Les aperçus animés décoratifs (`Hero`, `FeaturedPublishers`) ne sont pas `aria-hidden` en entier : les lecteurs d'écran parcourent encore leur contenu de démonstration.
 - Pas de test automatisé des contrastes ni de Lighthouse/Core Web Vitals en CI ; à brancher sur les pages publiques.
-- Pas de pages ``/hors-ligne`` servie par un service worker : elle existe comme route publique et via le bandeau, mais la consultation hors réseau d'une page déjà ouverte dépend du cache navigateur.
+- Pas de pages `/hors-ligne` servie par un service worker : elle existe comme route publique et via le bandeau, mais la consultation hors réseau d'une page déjà ouverte dépend du cache navigateur.
 - Les images de partage des pages `core` (articles, profils) ne retombent sur l'image par défaut que si la page ne définit pas son propre `openGraph` ; homogénéiser au cas par cas.
+
+## Troisième passe (décembre 2026) — légèreté, accessibilité, hors réseau, parcours visiteur
+
+### 1. Accueil allégé et mesures
+
+- `framer-motion` retiré des sections hors `Hero` : `BentoFeatures`, `ComparisonTable`, `TrustedCreators`, `CTA` sont des composants serveur ; `FormatPreview`, `CreatorHub`, `ProductPreview`, `FeaturedPublishers` sont des composants clients sans framer (animation des mots en CSS dans `apps/hi/src/app/landing.css`). `Hero` n'est plus chargé au démarrage : `HeroStatic` (serveur, image Sahara en `preload`) s'affiche d'abord ; le bouton « Voir la démonstration animée » charge `Hero` à la demande via `HeroExperience` (`next/dynamic`). `ArticlePreviewModal` passe aussi en `next/dynamic`. Sur `hi`, `Inter` et `JetBrains_Mono` passent en `preload: false` (seule Geist est préchargée).
+- Mesure locale Chrome (3 runs, médiane, 1366×900, `qoe_welcome_v1` terminé), build de production, avant/après :
+
+| Indicateur                                           | Avant                  | Après                  | Écart                                             |
+| ---------------------------------------------------- | ---------------------- | ---------------------- | ------------------------------------------------- |
+| LCP                                                  | 1028 ms                | 596 ms                 | -42 %                                             |
+| CLS                                                  | 0                      | 0                      | stable                                            |
+| TBT (long tasks)                                     | 0 ms                   | 0 ms                   | stable                                            |
+| Interaction (clic onglet « Newsletters », proxy INP) | 23 ms                  | 29 ms                  | sous 200 ms                                       |
+| DCL                                                  | 757 ms                 | 553 ms                 | -204 ms                                           |
+| Load                                                 | 1074 ms                | 627 ms                 | -417 ms                                           |
+| JS transféré                                         | 589,5 Ko (19 fichiers) | 527,2 Ko (20 fichiers) | -62,3 Ko (-10,6 %)                                |
+| JS décodé                                            | 1714 Ko                | 1523,8 Ko              | -190,2 Ko                                         |
+| Total transféré                                      | 933,3 Ko               | 875,4 Ko               | -57,9 Ko                                          |
+| Requêtes                                             | 27                     | 29                     | +2 (service worker actif : `/sw.js` et pré-cache) |
+
+Détail après : CSS 46,5 Ko, polices 116,1 Ko, image de héros 56,3 Ko. Le chunk `framer-motion` (environ 150 Ko) n'est plus chargé au démarrage.
+Lecture Core Web Vitals (laboratoire local, pas de données terrain) : LCP bon (< 2,5 s), CLS bon (< 0,1), TBT 0 ms et interaction 29 ms compatibles avec un INP bon (< 200 ms). Pas de Lighthouse ni de RUM en CI à ce stade.
+
+### 2. Polices de `tenants`
+
+- `Inter` (`--font-body`) retirée du layout `tenants` : aucune référence publique ni CSS.
+- Conservées car réellement utilisées : `Geist` (`font-sans`), `Newsreader` (`.article-prose`), `Outfit` et `Space_Grotesk` (choix `publisher.fontFamily`, résolu par `resolveFontFamily` / `var(--font-*)`), `JetBrains_Mono` (blocs de code).
+
+### 3. Accessibilité des aperçus décoratifs
+
+- Plateaux et aperçus de démonstration passés en `aria-hidden="true"` avec `data-decorative-preview` (Hero statique et animé, `FormatPreview`, `ProductPreview`, `CreatorHub`).
+- Liens factices du plateau `Hero` remplacés par des `<span>` ; onglets avec `aria-pressed`/`role="group"` et libellés ; icônes décoratives en `aria-hidden` ; pistes du `Marquee` et des mots de `FeaturedPublishers` masquées ; modale d'article : bouton « Fermer » nommé ; `MacDot` décoratif non focusable.
+- `pnpm ui:audit` : couches `z-*` revenues au plafond (20/20) ; seul reste un `<button>` natif dans `NotificationSettingsForm` (autre agent).
+
+### 4. Page hors ligne et service worker
+
+- `apps/{hi,core,tenants}/public/sw.js` identiques : cache `qoe-offline-v1`, pré-cache de `/hors-ligne` + CSS/JS/polices découverts dans le HTML/CSS, navigation réseau d'abord avec repli `/hors-ligne` uniquement sur échec réseau (aucun HTML de navigation mis en cache, aucun rechargement forcé), assets statiques cache d'abord, nettoyage des anciens caches `qoe-offline-*`, `skipWaiting` + `clients.claim`.
+- Enregistrement par `ServiceWorkerRegistrar` (`packages/ui/src/pwa/`) en production ou avec `NEXT_PUBLIC_ENABLE_SW=1` (désactivé en dev pour le HMR).
+- Headers `/sw.js` : `Cache-Control: no-cache, no-store, must-revalidate` et `Service-Worker-Allowed: /` sur les trois apps.
+- `tenants` : route `/hors-ligne` (`OfflineView`, sans base ni API) et exclusion dans `src/proxy.ts` avant la réécriture tenant.
+- Vérifié en navigateur sur les builds de production des trois apps : `/sw.js` 200 avec les bons headers, SW actif et scope `/`, cache `qoe-offline-v1` contenant `/hors-ligne` et les assets (37 entrées sur `hi`, 43 sur `tenants`, 46 sur `core`) mais pas le HTML de `/`, navigation inconnue hors réseau → page « Vous n’êtes pas connecté à Internet », retour en ligne → la route inconnue répond normalement (404 réseau, pas la page hors ligne). `core` a été testé sur `lvh.me` avec l'origine déclarée sûre par Chrome (HTTP local).
+
+### 5. Tests e2e des parcours visiteur
+
+- Nouveau spec `e2e/public-visitor-journeys.spec.ts` (projet Playwright `public-web`, 8 cas) : accueil guidé de première visite + persistance `qoe_welcome_v1` ; inscription (validation locale du mot de passe puis appel Supabase intercepté avec nom/pseudo) ; connexion (erreur d'identifiants puis succès et redirection) ; recherche depuis `/search` ; lecture de l'article seedé + abonnement à la newsletter de sa publication (double opt-in) ; `/quoi-de-neuf` ; `/statut` ; `/hors-ligne` + `/sw.js` et ses headers.
+- Auth Supabase mockée au niveau réseau (`page.route` + CORS) pour ne pas dépendre de GoTrue ; lecture, recherche et abonnement passent par l'API Go réelle et une base de test seedée isolée (`qoe_e2e_visitor_test` sur le cluster local 55432).
+- `pnpm e2e --project=public-web e2e/public-visitor-journeys.spec.ts --reporter=list` : **8/8 verts** (35,7 s) avec l'API Go locale, `core` en `next dev` et le relais GoTrue Hetzner pour le préflight.
+- Limites connues : l'index Meilisearch n'est pas monté par le harnais e2e ; le test de recherche accepte donc le résultat seedé ou l'état vide « Aucun résultat pour « souveraineté » » (les onglets de résultats sont vérifiés dans les deux cas). Redis est absent en local (fail-open, avertissement non bloquant).
 
 ## Vérifications
 
@@ -93,12 +142,25 @@ Ce qui demande plus de travail (noté, non fait ici) :
 - `guard:i18n` et `guard:legal-consent` verts.
 - `ui:audit` et `arch:audit` : en échec sur des modifications d'autres agents en cours (`NotificationSettingsForm` bouton natif ; migrations `00114` / `00115`), hors de ce chantier.
 
+### Vérifications de la troisième passe
+
+- `pnpm typecheck` : 25/25 paquets verts. `pnpm lint` : 25/25 paquets verts (1 avertissement préexistant dans `apps/studio/src/app/(creator)/monetization/monetization-client.tsx`).
+- Builds Next.js de production : `@qoe/hi`, `@qoe/core`, `@qoe/tenants` verts.
+- Tests ciblés : `@qoe/hi` 22 tests (dont 11 SW VM + landing/config/footer), `@qoe/tenants` 4 tests (layout consentement, proxy maintenance), `@qoe/ui` 13 tests (welcome-flow, service-views) — tous verts.
+- Service worker vérifié en vrai navigateur sur les builds de prod `hi`, `core` et `tenants` (voir ci-dessus) ; 11 tests VM du SW couvrent les trois copies.
+- `pnpm guard:legal-consent`, `pnpm guard:article-links` verts. `guard:i18n` : `apps/tenants/src` et `apps/core/src` à 0 ; le garde global échoue sur 6 copies françaises dans `apps/studio/src/app/(creator)/monetization/monetization-client.tsx` (autre agent, hors périmètre). `apps/hi/src` n'est pas une zone du garde global (3 copies préexistantes : `page.tsx` title/`statut/loading.tsx`).
+- `ui:pack --check` : en échec sur les modifications d'autres agents (`admin-admin-email-health`, `studio-agenda` manquantes ; entrées `articles-client`, `button`, etc. périmées) ; nos deux entrées (`marketing-root`, `tenants-hors-ligne`) sont enregistrées dans `packages/ui/registry/index.json` (diff limité à ces entrées).
+- `ui:audit` : en échec uniquement sur 1 `<button>` natif dans `apps/core/src/components/notifications/NotificationSettingsForm.tsx` (autre agent) ; z-* à 20/20.
+- `arch:audit` : en échec sur les migrations d'autres agents (`00114_notification_email_master.sql` sans Down ; `00115_newsletter_inactivity.sql` index sans CONCURRENTLY).
+
 ## Comment voir
 
 - `/quoi-de-neuf` sur `hi` et `core` : historique des nouveautés.
 - `/statut` sur `hi` et `core` : état public du service et incident actif.
 - Accueil guidé : ouvrir `/` sur `hi` ou `/home` sur `core` en navigation privée (ou effacer `qoe_welcome_v1` dans le stockage local).
-- Maintenance : lancer une app avec `QOE_MAINTENANCE_MODE=1 QOE_MAINTENANCE_MESSAGE="Mise à jour en cours"` puis ouvrir une page ; `/statut` reste accessible. Hors ligne : couper le réseau dans les outils du navigateur, le bandeau apparaît ; `/hors-ligne` est la page dédiée.
+- Accueil allégé : ouvrir `/` sur `hi` en build de production ; le plateau statique s'affiche, « Voir la démonstration animée » charge la version animée.
+- Hors ligne : en build de production, ouvrir une page publique puis couper le réseau ; une navigation échoue vers `/hors-ligne`. En dev, lancer avec `NEXT_PUBLIC_ENABLE_SW=1` pour activer le service worker.
+- Maintenance : lancer une app avec `QOE_MAINTENANCE_MODE=1 QOE_MAINTENANCE_MESSAGE="Mise à jour en cours"` puis ouvrir une page ; `/statut` reste accessible. Le bandeau hors ligne apparaît aussi quand le réseau est coupé.
 - Bannière : publier une annonce dans la console admin (type Alerte / Urgent pour un incident), ou consulter le rendu existant sur `core`, `hi`, `tenants`.
 - États vides : recherche sans résultat sur `core/search`, notifications sans contenu sur `core/notifications`.
 
@@ -106,5 +168,6 @@ Ce qui demande plus de travail (noté, non fait ici) :
 
 - Relecture du ton et de la cohérence des e-mails transactionnels.
 - Vérification des traceurs réellement chargés sur `tenants` (la bannière et le consentement sont en place).
-- Audit d'accessibilité et de performance détaillé ci-dessus : alléger la landing, auditer les polices `tenants`, masquer les aperçus décoratifs aux lecteurs d'écran, ajouter contrastes / Core Web Vitals en CI.
-- Tests de bout en bout des parcours visiteur (non présents dans le dépôt à ce jour).
+- Ajouter contrastes, Lighthouse et Core Web Vitals en CI (les mesures de cette passe sont locales, médiane de 3 runs, sans données terrain RUM).
+- Faire tourner le test de recherche e2e contre un index Meilisearch seedé (aujourd'hui l'état vide est accepté faute d'index dans le harnais).
+- Faire passer `ui:pack --check`, `ui:audit`, `arch:audit` et `guard:i18n` au vert après les modifications des autres agents en cours (entrées de registre, `NotificationSettingsForm`, migrations `00114`/`00115`, `monetization-client.tsx`).

@@ -14,7 +14,14 @@ import { I18nClientProvider } from '@qoe/i18n/provider';
 import { getStaticTranslations, getLanguage, initI18n } from '@qoe/i18n/server';
 import { TooltipProvider } from '@qoe/ui/ui/tooltip';
 import { Toaster } from '@qoe/ui/toast';
-import { CookieConsentBanner, JsonLd, buildWebSiteSchema, OfflineNotice, SkipLink } from '@qoe/ui';
+import {
+  CookieConsentBanner,
+  JsonLd,
+  buildWebSiteSchema,
+  OfflineNotice,
+  ServiceWorkerRegistrar,
+  SkipLink,
+} from '@qoe/ui';
 import { AnalyticsGate } from '@/components/AnalyticsGate';
 import { cn } from '@qoe/utils';
 import {
@@ -258,6 +265,11 @@ export default async function RootLayout({
         <AnalyticsGate />
         <CookieConsentBanner locale={locale} />
         <OfflineNotice locale={locale} />
+        <ServiceWorkerRegistrar
+          enabled={
+            process.env.NODE_ENV === 'production' || process.env.NEXT_PUBLIC_ENABLE_SW === '1'
+          }
+        />
       </body>
     </html>
   );

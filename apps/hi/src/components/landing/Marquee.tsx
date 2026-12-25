@@ -26,7 +26,7 @@ export const Marquee = () => {
           {t`La confiance de voix indépendantes partout en Europe`}
         </span>
       </div>
-      <div className="flex w-[200%] animate-marquee">
+      <div className="flex w-[200%] animate-marquee" aria-hidden="true">
         <div className="flex justify-around w-1/2 gap-12">
           {marquee.map((brand, i) => (
             <span

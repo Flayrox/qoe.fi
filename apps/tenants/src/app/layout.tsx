@@ -3,7 +3,7 @@
 // =====================================================================
 
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono, Geist, Newsreader, Outfit, Space_Grotesk } from 'next/font/google';
+import { JetBrains_Mono, Geist, Newsreader, Outfit, Space_Grotesk } from 'next/font/google';
 import { I18nClientProvider } from '@qoe/i18n/provider';
 import { getStaticTranslations, getLanguage, initI18n } from '@qoe/i18n/server';
 import { cn } from '@qoe/utils';
@@ -13,6 +13,7 @@ import {
   ThemeSeedScript,
   GlobalAuthModalProvider,
   OfflineNotice,
+  ServiceWorkerRegistrar,
   SkipLink,
 } from '@qoe/ui';
 import { getCurrentUser } from '@qoe/auth';
@@ -38,8 +39,15 @@ import {
 import '@qoe/theme/styles';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
-const inter = Inter({ variable: '--font-body', subsets: ['latin'] });
 const jetbrainsMono = JetBrains_Mono({ variable: '--font-mono', subsets: ['latin'] });
+// Polices réellement utilisées sur les tenants :
+// - Newsreader (`--font-serif`) : corps d'article (`.article-prose`)
+// - Outfit / Space Grotesk : choix de police d'une publication
+//   (`publisher.fontFamily`, résolu par `resolveFontFamily` / `var(--font-*)`)
+// - JetBrains Mono : blocs de code des articles
+// - Geist : police d'interface (`--font-sans`)
+// Inter (`--font-body`) n'est référencée par aucun composant public ni CSS
+// des tenants : retirée du chargement.
 const newsreader = Newsreader({
   subsets: ['latin'],
   variable: '--font-serif',
@@ -120,7 +128,6 @@ export default async function RootLayout({
       lang={locale}
       className={cn(
         geist.variable,
-        inter.variable,
         jetbrainsMono.variable,
         newsreader.variable,
         outfit.variable,
@@ -132,7 +139,7 @@ export default async function RootLayout({
         <ThemeSeedScript />
       </head>
       <body
-        className={`${inter.variable} ${jetbrainsMono.variable} ${newsreader.variable} ${outfit.variable} ${spaceGrotesk.variable} antialiased`}
+        className={`${jetbrainsMono.variable} ${newsreader.variable} ${outfit.variable} ${spaceGrotesk.variable} antialiased`}
         style={{ '--font-classical': 'var(--font-sans)' } as React.CSSProperties}
         suppressHydrationWarning
       >
@@ -149,6 +156,11 @@ export default async function RootLayout({
             </GlobalAuthModalProvider>
           </I18nClientProvider>
           <OfflineNotice locale={locale} />
+          <ServiceWorkerRegistrar
+            enabled={
+              process.env.NODE_ENV === 'production' || process.env.NEXT_PUBLIC_ENABLE_SW === '1'
+            }
+          />
         </ThemeProvider>
       </body>
     </html>

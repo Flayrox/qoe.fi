@@ -1,12 +1,20 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { motion, useAnimationFrame } from 'framer-motion';
+import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { t } from '@lingui/core/macro';
 import { useI18n } from '@qoe/i18n';
 import { formatDate as formatLocalizedDate } from '@qoe/formatters';
 import { ArrowUpRight } from 'lucide-react';
-import { ArticlePreviewModal, type Article } from './ArticlePreviewModal';
+import type { Article } from './ArticlePreviewModal';
+
+// 🪶 La modale d'article (dialogue, assainissement HTML, dates localisées)
+// n'est téléchargée qu'à l'ouverture d'un aperçu : elle ne pèse plus sur le
+// chargement initial de la vitrine.
+const ArticlePreviewModal = dynamic(
+  () => import('./ArticlePreviewModal').then((mod) => mod.ArticlePreviewModal),
+  { ssr: false }
+);
 
 interface FeaturedPublishersProps {
   articles: Article[];
@@ -67,54 +75,51 @@ const BACKGROUND_WORDS = [
   'Psychanalyse',
 ];
 
-// A single lane scrolling at a given speed and direction
+// A single lane scrolling with CSS (plus de boucle rAF/framer-motion).
 function WordLane({
   words,
   direction,
-  speed,
+  duration,
   y,
 }: {
   words: string[];
   direction: 1 | -1;
-  speed: number;
+  duration: number;
   y: string;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const posRef = useRef(direction === 1 ? 0 : -200);
-
-  useAnimationFrame((_, delta) => {
-    if (!containerRef.current) return;
-    posRef.current += direction * speed * delta * 0.001;
-    const half = containerRef.current.scrollWidth / 2;
-    if (posRef.current > half) posRef.current -= half;
-    if (posRef.current < -half) posRef.current += half;
-    containerRef.current.style.transform = `translateX(${posRef.current}px)`;
-  });
-
-  // Calculate random stable opacities per word
-  const items = React.useMemo(() => {
-    return words.map((word) => ({
-      word,
-      opacity: 0.08 + Math.random() * 0.07,
-    }));
-  }, [words]);
-
-  const doubled = [...items, ...items];
+  const items = words.map((word, i) => ({
+    word,
+    opacity: 0.08 + ((i * 3) % 8) * 0.01,
+  }));
 
   return (
-    <div className="absolute w-full overflow-hidden pointer-events-none" style={{ top: y }}>
-      <div ref={containerRef} className="flex gap-8 will-change-transform whitespace-nowrap">
-        {doubled.map((item, i) => (
-          <span
-            key={i}
-            className="text-sm font-semibold tracking-wide select-none"
-            style={{
-              color: 'white',
-              opacity: item.opacity,
-            }}
-          >
-            {item.word}
-          </span>
+    <div
+      className="absolute w-full overflow-hidden pointer-events-none"
+      style={{ top: y }}
+      aria-hidden="true"
+    >
+      <div
+        className="landing-word-lane flex w-max will-change-transform"
+        style={{
+          animationDuration: `${duration}s`,
+          animationDirection: direction === 1 ? 'normal' : 'reverse',
+        }}
+      >
+        {[0, 1].map((group) => (
+          <div key={group} className="flex gap-8 pr-8 whitespace-nowrap">
+            {items.map((item, i) => (
+              <span
+                key={i}
+                className="text-sm font-semibold tracking-wide select-none"
+                style={{
+                  color: 'white',
+                  opacity: item.opacity,
+                }}
+              >
+                {item.word}
+              </span>
+            ))}
+          </div>
         ))}
       </div>
     </div>
@@ -237,13 +242,13 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
       className="relative overflow-hidden bg-brand-vivid text-brand-vivid-foreground py-24 px-6"
       id="featured"
     >
-      {/* ── Floating intellectual words (background) ─── */}
+      {/* ── Floating intellectual words (background purely decorative) ─── */}
       {lanes && (
-        <div className="absolute inset-0 overflow-hidden" aria-hidden>
-          <WordLane words={lanes.lane1} direction={1} speed={22} y="6%" />
-          <WordLane words={lanes.lane2} direction={-1} speed={16} y="24%" />
-          <WordLane words={lanes.lane3} direction={1} speed={19} y="54%" />
-          <WordLane words={lanes.lane4} direction={-1} speed={14} y="78%" />
+        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+          <WordLane words={lanes.lane1} direction={1} duration={72} y="6%" />
+          <WordLane words={lanes.lane2} direction={-1} duration={100} y="24%" />
+          <WordLane words={lanes.lane3} direction={1} duration={84} y="54%" />
+          <WordLane words={lanes.lane4} direction={-1} duration={114} y="78%" />
           {/* Center radial mask to fade words near the articles */}
           <CenterFadeMask />
         </div>
@@ -253,33 +258,17 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
       <div className="relative z-sticky max-w-3xl mx-auto">
         {/* Header */}
         <div className="mb-12">
-          <motion.p
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="type-size-micro tracking-[0.3em] text-brand-vivid-foreground/80 uppercase font-semibold mb-3"
-          >
+          <p className="type-size-micro tracking-[0.3em] text-brand-vivid-foreground/80 uppercase font-semibold mb-3">
             {tagline}
-          </motion.p>
-          <motion.h2
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-3xl font-bold tracking-tight"
-          >
-            {title}
-          </motion.h2>
+          </p>
+          <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
         </div>
 
         {/* Article rows — white cards on orange */}
         <div className="flex flex-col gap-3">
-          {displayArticles.map((article, index) => (
-            <motion.div
+          {displayArticles.map((article) => (
+            <div
               key={article.id}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.07, duration: 0.5 }}
               role="button"
               tabIndex={0}
               aria-haspopup="dialog"
@@ -310,8 +299,11 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
                   {article.author.name} · {formatDate(article.createdAt)}
                 </p>
               </div>
-              <ArrowUpRight className="w-4 h-4 text-muted-foreground flex-shrink-0 group-hover:text-[#EE4B2B] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200" />
-            </motion.div>
+              <ArrowUpRight
+                className="w-4 h-4 text-muted-foreground flex-shrink-0 group-hover:text-[#EE4B2B] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200"
+                aria-hidden
+              />
+            </div>
           ))}
         </div>
       </div>
