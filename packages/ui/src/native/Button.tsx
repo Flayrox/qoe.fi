@@ -18,7 +18,7 @@ import {
 
 import { NativeText } from './Text';
 import { useNativeTheme, type NativePalette } from './theme';
-import { NATIVE_RADII, NATIVE_TOUCH } from './tokens';
+import { NATIVE_MOTION, NATIVE_RADII, NATIVE_SHADOWS, NATIVE_TOUCH } from './tokens';
 
 export type NativeButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
 export type NativeButtonSize = 'sm' | 'md' | 'lg';
@@ -170,6 +170,10 @@ export function NativeButton({
           borderWidth: appearance.borderWidth,
           opacity: appearance.opacity,
         },
+        variant === 'primary' && !blocked
+          ? [styles.primaryShadow, { shadowColor: palette.shadow }]
+          : null,
+        pressed || nativePressed ? { transform: [{ scale: NATIVE_MOTION.pressedScale }] } : null,
         fullWidth ? styles.fullWidth : null,
         style,
       ]}
@@ -180,7 +184,7 @@ export function NativeButton({
         icon
       ) : null}
       <NativeText
-        variant={size === 'sm' ? 'footnoteStrong' : size === 'lg' ? 'bodyStrong' : 'footnoteStrong'}
+        variant={size === 'sm' ? 'footnoteStrong' : size === 'lg' ? 'bodyStrong' : 'callout'}
         style={[{ color: appearance.textColor }, textStyle]}
         numberOfLines={1}
       >
@@ -236,8 +240,8 @@ export function getIconButtonAppearance(
 
   switch (variant) {
     case 'glass':
-      backgroundColor = pressed ? palette.backgroundSelected : palette.scrim;
-      borderColor = palette.border;
+      backgroundColor = pressed ? palette.backgroundSelected : palette.glass;
+      borderColor = palette.glassBorder;
       borderWidth = StyleSheet.hairlineWidth;
       break;
     case 'filled':
@@ -314,6 +318,7 @@ export function NativeIconButton({
             borderWidth: appearance.borderWidth,
             opacity: appearance.opacity,
           },
+          pressed || nativePressed ? { transform: [{ scale: NATIVE_MOTION.pressedScale }] } : null,
           style,
         ];
       }}
@@ -360,6 +365,7 @@ export function NativeFAB({
           backgroundColor: pressed || nativePressed ? palette.primaryPressed : palette.primary,
           opacity: blocked ? 0.45 : 1,
           shadowColor: palette.shadow,
+          transform: [{ scale: pressed || nativePressed ? 0.96 : 1 }],
         },
         style,
       ]}
@@ -380,6 +386,12 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     width: '100%',
   },
+  primaryShadow: {
+    shadowOpacity: NATIVE_SHADOWS.soft.shadowOpacity + 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 3,
+  },
   iconButton: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -390,9 +402,9 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    shadowOpacity: NATIVE_SHADOWS.raised.shadowOpacity,
+    shadowRadius: NATIVE_SHADOWS.raised.shadowRadius,
+    shadowOffset: NATIVE_SHADOWS.raised.shadowOffset,
+    elevation: NATIVE_SHADOWS.raised.elevation,
   },
 });

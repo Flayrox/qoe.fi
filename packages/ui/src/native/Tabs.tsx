@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 
 import { NativeText } from './Text';
 import { useNativeTheme } from './theme';
-import { NATIVE_RADII } from './tokens';
+import { NATIVE_RADII, NATIVE_SHADOWS } from './tokens';
 
 export interface NativeSegmentedOption<K extends string = string> {
   key: K;
@@ -65,11 +65,15 @@ export function NativeSegmentedControl<K extends string = string>({
             style={({ pressed: nativePressed }) => [
               underline ? styles.underlineItem : styles.pillItem,
               active && !underline
-                ? { backgroundColor: palette.primary }
+                ? [
+                    styles.pillActive,
+                    { backgroundColor: palette.primary, shadowColor: palette.shadow },
+                  ]
                 : pressed || nativePressed
-                  ? { backgroundColor: palette.backgroundSelected }
+                  ? { backgroundColor: palette.scrim }
                   : null,
               underline && active ? { borderBottomColor: palette.primary } : null,
+              underline && pressed ? { opacity: 0.6 } : null,
               blocked ? { opacity: 0.45 } : null,
             ]}
           >
@@ -92,17 +96,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    padding: 3,
+    padding: 4,
     borderRadius: NATIVE_RADII.pill,
-    gap: 3,
+    gap: 4,
   },
   pillItem: {
     borderRadius: NATIVE_RADII.pill,
-    paddingHorizontal: 14,
+    paddingHorizontal: 15,
     paddingVertical: 7,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 32,
+    minHeight: 34,
+  },
+  pillActive: {
+    shadowOpacity: NATIVE_SHADOWS.soft.shadowOpacity + 0.04,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+    transform: [{ scale: 1 }],
   },
   underlineTrack: {
     flexDirection: 'row',
@@ -111,8 +122,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   underlineItem: {
+    flex: 1,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderBottomWidth: 2,
     borderBottomColor: 'transparent',
     alignItems: 'center',

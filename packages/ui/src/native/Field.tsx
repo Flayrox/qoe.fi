@@ -8,6 +8,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   StyleSheet,
   TextInput,
   View,
@@ -16,6 +17,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { X } from 'lucide-react-native';
 
 import { NativeText } from './Text';
 import { useNativeTheme } from './theme';
@@ -88,7 +90,7 @@ export function NativeTextField({
           editable={!blocked}
           multiline={multiline}
           placeholder={placeholder}
-          placeholderTextColor={palette.textSecondary}
+          placeholderTextColor={palette.textTertiary}
           selectionColor={palette.primary}
           onFocus={(event) => {
             setIsFocused(true);
@@ -176,16 +178,15 @@ export function NativeSearchField({
       testID={testID}
       rightSlot={
         value.length > 0 && !loading ? (
-          <NativeText
-            variant="footnoteStrong"
-            tone="tertiary"
+          <Pressable
+            onPress={() => onChangeText('')}
+            hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={clearAccessibilityLabel}
-            onPress={() => onChangeText('')}
-            style={{ color: palette.textTertiary }}
+            style={({ pressed }) => (pressed ? { opacity: 0.6 } : null)}
           >
-            ×
-          </NativeText>
+            <X size={16} color={palette.textTertiary} strokeWidth={2.2} />
+          </Pressable>
         ) : undefined
       }
     />
@@ -201,7 +202,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: NATIVE_RADII.md,
-    paddingHorizontal: NATIVE_SPACING.sm + 4,
+    paddingHorizontal: NATIVE_SPACING.sm + 6,
   },
   multilineWrap: {
     alignItems: 'flex-start',

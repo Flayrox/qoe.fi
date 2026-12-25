@@ -17,6 +17,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Check, ChevronRight, ChevronsUpDown } from 'lucide-react-native';
 
 import { NativeCard, NativeDivider } from './Card';
 import { NativeText } from './Text';
@@ -36,7 +37,7 @@ export function NativeListSection({ title, footnote, children, style }: NativeLi
     <View style={[styles.section, style]}>
       {title ? (
         <NativeText
-          variant="micro"
+          variant="overline"
           tone="secondary"
           style={[styles.sectionTitle, { color: palette.textSecondary }]}
         >
@@ -71,6 +72,8 @@ export function NativeListSeparator({
 
 export interface NativeListRowProps {
   label: string;
+  /** Contenu riche à la place du libellé texte (ex. `NativeUserHandle`). */
+  titleNode?: ReactNode;
   description?: string;
   leading?: ReactNode;
   icon?: ReactNode;
@@ -92,6 +95,7 @@ export interface NativeListRowProps {
 
 export function NativeListRow({
   label,
+  titleNode,
   description,
   leading,
   icon,
@@ -123,14 +127,18 @@ export function NativeListRow({
         </View>
       ) : null}
       <View style={styles.body}>
-        <NativeText
-          variant="callout"
-          tone={destructive ? 'danger' : 'default'}
-          numberOfLines={2}
-          style={labelStyle}
-        >
-          {label}
-        </NativeText>
+        {titleNode !== undefined ? (
+          titleNode
+        ) : (
+          <NativeText
+            variant="callout"
+            tone={destructive ? 'danger' : 'default'}
+            numberOfLines={2}
+            style={labelStyle}
+          >
+            {label}
+          </NativeText>
+        )}
         {description ? (
           <NativeText variant="caption" tone="secondary" numberOfLines={3} style={descriptionStyle}>
             {description}
@@ -142,20 +150,16 @@ export function NativeListRow({
       ) : right !== undefined ? (
         right
       ) : showChevron && onPress ? (
-        <NativeText variant="subheading" tone="tertiary" style={styles.chevron}>
-          ›
-        </NativeText>
+        <ChevronRight size={18} color={palette.textTertiary} strokeWidth={2} />
       ) : selected ? (
-        <NativeText variant="bodyStrong" tone="brand">
-          ✓
-        </NativeText>
+        <Check size={18} color={palette.primary} strokeWidth={2.4} />
       ) : null}
     </>
   );
 
   const rowStyle = [
     styles.row,
-    { backgroundColor: pressed ? palette.backgroundSelected : 'transparent' },
+    { backgroundColor: pressed ? palette.scrim : 'transparent' },
     blocked ? { opacity: 0.45 } : null,
     style,
   ];
@@ -179,7 +183,7 @@ export function NativeListRow({
       style={({ pressed: nativePressed }) => [
         styles.row,
         {
-          backgroundColor: pressed || nativePressed ? palette.backgroundSelected : 'transparent',
+          backgroundColor: pressed || nativePressed ? palette.scrim : 'transparent',
         },
         blocked ? { opacity: 0.45 } : null,
         style,
@@ -275,12 +279,10 @@ export function NativeSelectRow({
       testID={testID}
       right={
         <View style={styles.selectRight}>
-          <NativeText variant="caption" tone="secondary" numberOfLines={1}>
+          <NativeText variant="footnote" tone="secondary" numberOfLines={1}>
             {valueLabel}
           </NativeText>
-          <NativeText variant="caption" tone="tertiary" style={{ color: palette.textTertiary }}>
-            ⌄
-          </NativeText>
+          <ChevronsUpDown size={14} color={palette.textTertiary} strokeWidth={2} />
         </View>
       }
     />
@@ -354,8 +356,7 @@ const styles = StyleSheet.create({
     gap: NATIVE_SPACING.sm,
   },
   sectionTitle: {
-    marginLeft: NATIVE_SPACING.sm,
-    letterSpacing: 0.6,
+    marginLeft: NATIVE_SPACING.xs,
   },
   sectionCard: {
     overflow: 'hidden',
@@ -367,18 +368,18 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: NATIVE_SPACING.md,
+    gap: 12,
     paddingHorizontal: NATIVE_SPACING.md,
     paddingVertical: 12,
-    minHeight: 52,
+    minHeight: 54,
   },
   leading: {
     flexShrink: 0,
   },
   iconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: NATIVE_RADII.sm + 2,
+    width: 36,
+    height: 36,
+    borderRadius: NATIVE_RADII.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -386,9 +387,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     gap: 2,
-  },
-  chevron: {
-    lineHeight: 22,
   },
   selectRight: {
     flexDirection: 'row',

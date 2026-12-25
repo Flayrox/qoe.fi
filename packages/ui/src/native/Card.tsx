@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useNativeTheme } from './theme';
-import { NATIVE_RADII, NATIVE_SPACING } from './tokens';
+import { NATIVE_MOTION, NATIVE_RADII, NATIVE_SHADOWS, NATIVE_SPACING } from './tokens';
 
 export type NativeCardVariant = 'outlined' | 'filled' | 'elevated' | 'plain';
 export type NativeCardPadding = 'none' | 'sm' | 'md' | 'lg';
@@ -56,15 +56,15 @@ export function NativeCard({
             ? 'transparent'
             : palette.card,
       borderWidth: variant === 'outlined' || variant === 'elevated' ? StyleSheet.hairlineWidth : 0,
-      borderColor: variant === 'outlined' ? palette.border : palette.borderStrong,
+      borderColor: variant === 'outlined' ? palette.border : 'transparent',
     },
     variant === 'elevated'
       ? {
           shadowColor: palette.shadow,
-          shadowOpacity: 0.08,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: 4 },
-          elevation: 2,
+          shadowOpacity: NATIVE_SHADOWS.soft.shadowOpacity,
+          shadowRadius: NATIVE_SHADOWS.soft.shadowRadius,
+          shadowOffset: NATIVE_SHADOWS.soft.shadowOffset,
+          elevation: NATIVE_SHADOWS.soft.elevation,
         }
       : null,
     style,
@@ -88,7 +88,12 @@ export function NativeCard({
       testID={testID}
       style={({ pressed: nativePressed }) => [
         base,
-        pressed || nativePressed ? { backgroundColor: palette.backgroundSelected } : null,
+        pressed || nativePressed
+          ? {
+              opacity: NATIVE_MOTION.pressedOpacity,
+              transform: [{ scale: NATIVE_MOTION.pressedScale }],
+            }
+          : null,
         disabled ? { opacity: 0.45 } : null,
       ]}
     >

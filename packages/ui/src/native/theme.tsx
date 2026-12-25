@@ -3,9 +3,11 @@
 // ═══════════════════════════════════════════════════════════════════
 // S'appuie uniquement sur `@qoe/theme/native` (mêmes jetons que le web).
 // Le provider mobile transmet le thème effectif, le contraste renforcé,
-// l'échelle de texte et « réduire les animations ». Un provider imbriqué
-// (labo UI) peut forcer clair/sombre et une taille de texte sans toucher
-// aux réglages de l'app.
+// l'échelle de texte, « réduire les animations » et le contexte d'accent :
+//   - `reader` : vermillon de marque (fil, profil, lecture) ;
+//   - `studio` : indigo dédié (mode studio, comme une autre app).
+// Un provider imbriqué (`NativeAccentProvider`) change l'accent d'un
+// sous-arbre entier sans toucher aux réglages de l'app.
 // ═══════════════════════════════════════════════════════════════════
 
 import { createContext, useContext, useMemo, type PropsWithChildren } from 'react';
@@ -15,6 +17,7 @@ import { nativeTokens } from '@qoe/theme/native';
 
 export type NativeScheme = 'light' | 'dark';
 export type NativeThemeMode = NativeScheme | 'system';
+export type NativeAccentContext = 'reader' | 'studio';
 
 export interface NativePalette {
   text: string;
@@ -27,6 +30,8 @@ export interface NativePalette {
   sidebar: string;
   primary: string;
   primaryPressed: string;
+  /** Fond teinté de l'accent courant (pastilles, badges, états vides). */
+  primarySoft: string;
   onPrimary: string;
   link: string;
   border: string;
@@ -45,11 +50,17 @@ export interface NativePalette {
   shadow: string;
   skeleton: string;
   scrim: string;
+  /** Fond translucide des barres flottantes en verre. */
+  glass: string;
+  /** Filet fin des surfaces en verre. */
+  glassBorder: string;
 }
 
 export interface NativeThemeValue {
   scheme: NativeScheme;
   palette: NativePalette;
+  /** Contexte d'accent actif (lecture ou studio). */
+  accent: NativeAccentContext;
   highContrast: boolean;
   fontScale: number;
   reduceMotion: boolean;
@@ -59,6 +70,21 @@ export interface NativeThemeValue {
 
 const MIN_SCALE = 0.8;
 const MAX_SCALE = 1.6;
+
+const STUDIO_ACCENT = {
+  light: {
+    primary: '#4f46e5',
+    pressed: '#4338ca',
+    soft: 'rgba(79, 70, 229, 0.10)',
+    onPrimary: '#ffffff',
+  },
+  dark: {
+    primary: '#818cf8',
+    pressed: '#6366f1',
+    soft: 'rgba(129, 140, 248, 0.18)',
+    onPrimary: '#0b0b12',
+  },
+} as const;
 
 /** Convertit le pourcentage serveur (ou une valeur absente) en facteur sûr. */
 export function normalizeFontScale(percent: number | null | undefined): number {
@@ -73,7 +99,11 @@ export function scaleFontSize(size: number, scale: number): number {
   return Math.round(size * scale * 10) / 10;
 }
 
-export function buildNativePalette(scheme: NativeScheme, highContrast = false): NativePalette {
+export function buildNativePalette(
+  scheme: NativeScheme,
+  highContrast = false,
+  accent: NativeAccentContext = 'reader'
+): NativePalette {
   const t = nativeTokens[scheme];
   const palette: NativePalette = {
     text: t.foreground,
@@ -88,6 +118,7 @@ export function buildNativePalette(scheme: NativeScheme, highContrast = false): 
     sidebar: t.background,
     primary: t.primary,
     primaryPressed: t.vermillion['600'],
+    primarySoft: scheme === 'dark' ? 'rgba(238, 75, 43, 0.18)' : 'rgba(238, 75, 43, 0.10)',
     onPrimary: t.primaryForeground,
     link: t.primary,
     border: t.border,
@@ -106,7 +137,20 @@ export function buildNativePalette(scheme: NativeScheme, highContrast = false): 
     shadow: '#000000',
     skeleton: t.surface3,
     scrim: scheme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+    glass: scheme === 'dark' ? 'rgba(18, 18, 22, 0.68)' : 'rgba(255, 255, 255, 0.72)',
+    glassBorder: scheme === 'dark' ? 'rgba(255, 255, 255, 0.10)' : 'rgba(0, 0, 0, 0.08)',
   };
+
+  // Accent studio : l'app de gestion a sa propre couleur, indépendante de la
+  // marque vermillon de la lecture.
+  if (accent === 'studio') {
+    const studio = STUDIO_ACCENT[scheme];
+    palette.primary = studio.primary;
+    palette.primaryPressed = studio.pressed;
+    palette.primarySoft = studio.soft;
+    palette.onPrimary = studio.onPrimary;
+    palette.link = studio.primary;
+  }
 
   if (!highContrast) return palette;
 
@@ -139,6 +183,7 @@ export interface ResolveNativeThemeOptions {
   highContrast?: boolean;
   fontScale?: number;
   reduceMotion?: boolean;
+  accent?: NativeAccentContext;
 }
 
 export function resolveNativeTheme({
@@ -147,12 +192,14 @@ export function resolveNativeTheme({
   highContrast = false,
   fontScale = 1,
   reduceMotion = false,
+  accent = 'reader',
 }: ResolveNativeThemeOptions = {}): NativeThemeValue {
   const scheme: NativeScheme = mode === 'system' ? systemScheme : mode;
   const safeScale = Number.isFinite(fontScale) && fontScale > 0 ? fontScale : 1;
   return {
     scheme,
-    palette: buildNativePalette(scheme, highContrast),
+    palette: buildNativePalette(scheme, highContrast, accent),
+    accent,
     highContrast,
     fontScale: safeScale,
     reduceMotion,
@@ -169,6 +216,7 @@ export interface NativeUIProviderProps {
   /** Pourcentage (90, 100, 110, 125) ou facteur déjà normalisé ? Non : facteur sûr. */
   fontScale?: number;
   reduceMotion?: boolean;
+  accent?: NativeAccentContext;
 }
 
 export function NativeUIProvider({
@@ -176,6 +224,7 @@ export function NativeUIProvider({
   highContrast = false,
   fontScale = 1,
   reduceMotion = false,
+  accent = 'reader',
   children,
 }: PropsWithChildren<NativeUIProviderProps>) {
   const system = useRNColorScheme();
@@ -188,10 +237,31 @@ export function NativeUIProvider({
         highContrast,
         fontScale,
         reduceMotion,
+        accent,
       }),
-    [mode, systemScheme, highContrast, fontScale, reduceMotion]
+    [mode, systemScheme, highContrast, fontScale, reduceMotion, accent]
   );
 
+  return <NativeThemeContext.Provider value={value}>{children}</NativeThemeContext.Provider>;
+}
+
+/**
+ * Change le contexte d'accent d'un sous-arbre (ex. tout le studio passe en
+ * indigo) en conservant le schéma, l'échelle de texte et le contraste.
+ */
+export function NativeAccentProvider({
+  accent,
+  children,
+}: PropsWithChildren<{ accent: NativeAccentContext }>) {
+  const parent = useNativeTheme();
+  const value = useMemo<NativeThemeValue>(
+    () => ({
+      ...parent,
+      accent,
+      palette: buildNativePalette(parent.scheme, parent.highContrast, accent),
+    }),
+    [parent, accent]
+  );
   return <NativeThemeContext.Provider value={value}>{children}</NativeThemeContext.Provider>;
 }
 

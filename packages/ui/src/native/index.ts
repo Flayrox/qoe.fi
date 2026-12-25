@@ -17,4 +17,5 @@ export * from './List';
 export * from './Screen';
 export * from './Feedback';
 export * from './Avatar';
+export * from './Identity';
 export * from './Tabs';

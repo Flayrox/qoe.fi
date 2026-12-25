@@ -57,12 +57,17 @@ export function NativeEmptyState({
   return (
     <View style={[styles.emptyWrap, compact ? styles.emptyCompact : null, style]} testID={testID}>
       {icon ? (
-        <View style={[styles.emptyIcon, { backgroundColor: palette.backgroundElement }]}>
+        <View
+          style={[
+            styles.emptyIcon,
+            { backgroundColor: palette.primarySoft, borderColor: palette.border },
+          ]}
+        >
           {icon}
         </View>
       ) : null}
       {title ? (
-        <NativeText variant="subheading" align="center">
+        <NativeText variant="heading" align="center">
           {title}
         </NativeText>
       ) : null}
@@ -258,6 +263,7 @@ export function NativeBadge({
 }: NativeBadgeProps) {
   const { palette } = useNativeTheme();
   const colors = getBadgeColors(tone, palette);
+  const outlined = tone === 'outline' || tone === 'neutral';
   return (
     <View
       testID={testID}
@@ -266,8 +272,8 @@ export function NativeBadge({
         size === 'md' ? styles.badgeMd : styles.badgeSm,
         {
           backgroundColor: colors.backgroundColor,
-          borderWidth: tone === 'outline' ? StyleSheet.hairlineWidth : 0,
-          borderColor: palette.borderStrong,
+          borderWidth: outlined ? StyleSheet.hairlineWidth : 0,
+          borderColor: tone === 'outline' ? palette.borderStrong : palette.border,
         },
         style,
       ]}
@@ -451,7 +457,7 @@ export function SkeletonText({
 }
 
 export function SkeletonCircle({
-  size = 42,
+  size = 44,
   style,
 }: {
   size?: number;
@@ -514,9 +520,10 @@ const styles = StyleSheet.create({
     paddingVertical: NATIVE_SPACING.lg,
   },
   emptyIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: NATIVE_SPACING.sm,
@@ -592,9 +599,9 @@ const styles = StyleSheet.create({
   },
   toast: {
     maxWidth: 480,
-    borderRadius: NATIVE_RADII.pill,
+    borderRadius: NATIVE_RADII.lg,
     paddingVertical: 12,
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     borderLeftWidth: 4,
     flexDirection: 'row',
     alignItems: 'center',

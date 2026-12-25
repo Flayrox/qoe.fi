@@ -74,20 +74,34 @@ export function NativeScreen({
 export interface NativePageHeaderProps {
   title: string;
   subtitle?: string;
+  /** Sur-titre discret au-dessus du grand titre (section, espace). */
+  eyebrow?: string;
   right?: ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
 
-export function NativePageHeader({ title, subtitle, right, style, testID }: NativePageHeaderProps) {
+export function NativePageHeader({
+  title,
+  subtitle,
+  eyebrow,
+  right,
+  style,
+  testID,
+}: NativePageHeaderProps) {
   return (
     <View style={[styles.header, style]} testID={testID}>
       <View style={styles.headerText}>
-        <NativeText variant="title" numberOfLines={1} accessibilityRole="header">
+        {eyebrow ? (
+          <NativeText variant="overline" tone="brand" numberOfLines={1}>
+            {eyebrow.toLocaleUpperCase('fr-FR')}
+          </NativeText>
+        ) : null}
+        <NativeText variant="display" numberOfLines={2} accessibilityRole="header">
           {title}
         </NativeText>
         {subtitle ? (
-          <NativeText variant="caption" tone="secondary" numberOfLines={2}>
+          <NativeText variant="footnote" tone="secondary" numberOfLines={2}>
             {subtitle}
           </NativeText>
         ) : null}
@@ -100,12 +114,12 @@ export function NativePageHeader({ title, subtitle, right, style, testID }: Nati
 const styles = {
   header: {
     flexDirection: 'row' as const,
-    alignItems: 'center' as const,
+    alignItems: 'flex-end' as const,
     justifyContent: 'space-between' as const,
     gap: NATIVE_SPACING.md,
     paddingHorizontal: NATIVE_SPACING.md,
     paddingTop: NATIVE_SPACING.md,
-    paddingBottom: NATIVE_SPACING.sm,
+    paddingBottom: NATIVE_SPACING.md,
   },
   headerText: {
     flex: 1,
