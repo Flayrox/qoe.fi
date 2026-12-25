@@ -9,6 +9,7 @@ import {
 } from '@qoe/sdk/mobile';
 import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
+import * as WebBrowser from 'expo-web-browser';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -20,11 +21,14 @@ import { ArticleCard } from '@/components/article/article-card';
 import {
   Avatar,
   NativeButton,
+  NativeCard,
   NativeEmptyState,
   NativeIconButton,
+  NativeInlineMessage,
   NativeLoadingState,
   NativeSegmentedControl,
   NativeText,
+  Toast,
   useNativeTheme,
 } from '@/components/ui';
 import { ThemedView } from '@/components/themed-view';
@@ -103,6 +107,71 @@ export function ProfileScreen({
     },
     enabled: !!resolvedUsername,
   });
+
+  const handle = profile ? profile.subdomain || profile.slug : '';
+  const isOwn = Boolean(
+    profile &&
+    me &&
+    ((!!me.id && (me.id === profile.id || me.id === profile.ownerUserId)) ||
+      (!!me.publisherId && me.publisherId === profile.id) ||
+      (!!me.username &&
+        (me.username.toLowerCase() === handle.toLowerCase() ||
+          me.username.toLowerCase() === (profile.slug || '').toLowerCase())))
+  );
+
+  // Formules payantes de la publication (GET /v1/billing/tiers) — affichées
+  // uniquement sur le profil d'une autre publication.
+  const tiersQuery = useQuery({
+    queryKey: [...userKeys.all, 'tiers', profile?.id ?? ''],
+    queryFn: async () => {
+      if (!profile) return [];
+      const res = await apiClient.getBillingTiers(profile.id);
+      if (!res.ok) throw new Error(res.error);
+      return res.data.tiers ?? [];
+    },
+    enabled: Boolean(profile?.id) && Boolean(me) && !isOwn,
+    staleTime: 300_000,
+  });
+  const tiers = tiersQuery.data ?? [];
+  const [subscribing, setSubscribing] = useState<string | null>(null);
+  const [subscribeError, setSubscribeError] = useState<string | null>(null);
+
+  const subscribe = async (tierId: string, interval: 'month' | 'year') => {
+    if (!profile || subscribing) return;
+    const key = `${tierId}:${interval}`;
+    setSubscribing(key);
+    setSubscribeError(null);
+    try {
+      const res = await apiClient.startCheckout({
+        plan: 'publication',
+        publisherId: profile.id,
+        tierId,
+        interval,
+      });
+      if (!res.ok) {
+        const message =
+          res.status === 503
+            ? t('profile.subscription_unavailable', 'Paiement indisponible pour le moment.')
+            : res.error;
+        setSubscribeError(message);
+        Toast.show(message, 'error');
+        return;
+      }
+      if (res.data.url) {
+        await WebBrowser.openBrowserAsync(res.data.url);
+      } else {
+        const message = t('profile.subscription_error', 'Impossible de démarrer l’abonnement.');
+        setSubscribeError(message);
+        Toast.show(message, 'error');
+      }
+    } catch {
+      const message = t('profile.subscription_error', 'Impossible de démarrer l’abonnement.');
+      setSubscribeError(message);
+      Toast.show(message, 'error');
+    } finally {
+      setSubscribing(null);
+    }
+  };
 
   // Synchronise l'état initial depuis la réponse du profil (isFollowing).
   useEffect(() => {
@@ -247,13 +316,6 @@ export function ProfileScreen({
     );
   }
 
-  const handle = profile.subdomain || profile.slug;
-  const isOwn =
-    (!!me?.id && (me.id === profile.id || me.id === profile.ownerUserId)) ||
-    (!!me?.publisherId && me.publisherId === profile.id) ||
-    (!!me?.username &&
-      (me.username.toLowerCase() === handle.toLowerCase() ||
-        me.username.toLowerCase() === (profile.slug || '').toLowerCase()));
   const isFollowing = following ?? profile.isFollowing ?? false;
   const followersTotal = followersCount ?? profile._count?.followers ?? 0;
 
@@ -479,6 +541,89 @@ export function ProfileScreen({
                 </View>
               </View>
 
+              {/* Abonnement payant aux formules de la publication */}
+              {!isOwn ? (
+                tiersQuery.isPending && Boolean(me) ? (
+                  <View style={styles.subscribeWrap}>
+                    <NativeLoadingState inline />
+                  </View>
+                ) : tiersQuery.isError ? (
+                  <View style={styles.subscribeWrap}>
+                    <NativeInlineMessage
+                      message={t(
+                        'profile.subscription_load_error',
+                        'Impossible de charger les formules d’abonnement.'
+                      )}
+                      tone="danger"
+                    />
+                    <NativeButton
+                      label={t('common.retry', 'Réessayer')}
+                      onPress={() => void tiersQuery.refetch()}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  </View>
+                ) : tiers.length > 0 ? (
+                  <View style={styles.subscribeWrap}>
+                    <NativeCard variant="outlined" padding="md" style={styles.subscribeCard}>
+                      <NativeText variant="heading">
+                        {t('profile.subscribe_title', 'S’abonner')}
+                      </NativeText>
+                      {subscribeError ? (
+                        <NativeInlineMessage message={subscribeError} tone="danger" />
+                      ) : null}
+                      {tiers.map((tier) => {
+                        const monthlyPrice = (tier.monthlyPriceCents / 100).toFixed(2);
+                        const yearlyPrice = tier.yearlyPriceCents
+                          ? (tier.yearlyPriceCents / 100).toFixed(2)
+                          : null;
+                        return (
+                          <View
+                            key={tier.id}
+                            style={[styles.tierRow, { borderColor: theme.border }]}
+                          >
+                            <NativeText variant="bodyStrong">{tier.name}</NativeText>
+                            {tier.description ? (
+                              <NativeText variant="caption" tone="secondary">
+                                {tier.description}
+                              </NativeText>
+                            ) : null}
+                            <View style={styles.tierActions}>
+                              <NativeButton
+                                label={t('profile.subscribe_monthly', '{price} € / mois', {
+                                  price: monthlyPrice,
+                                })}
+                                onPress={() => void subscribe(tier.id, 'month')}
+                                loading={subscribing === `${tier.id}:month`}
+                                disabled={
+                                  subscribing !== null && subscribing !== `${tier.id}:month`
+                                }
+                                variant="primary"
+                                size="sm"
+                              />
+                              {yearlyPrice ? (
+                                <NativeButton
+                                  label={t('profile.subscribe_yearly', '{price} € / an', {
+                                    price: yearlyPrice,
+                                  })}
+                                  onPress={() => void subscribe(tier.id, 'year')}
+                                  loading={subscribing === `${tier.id}:year`}
+                                  disabled={
+                                    subscribing !== null && subscribing !== `${tier.id}:year`
+                                  }
+                                  variant="outline"
+                                  size="sm"
+                                />
+                              ) : null}
+                            </View>
+                          </View>
+                        );
+                      })}
+                    </NativeCard>
+                  </View>
+                ) : null
+              ) : null}
+
               {/* Onglets Pensées / Articles (parité web) */}
               <View style={styles.tabsWrap}>
                 <NativeSegmentedControl
@@ -637,6 +782,25 @@ const styles = StyleSheet.create({
   tabsWrap: {
     marginTop: Spacing.three,
     paddingHorizontal: Spacing.three,
+  },
+  subscribeWrap: {
+    marginTop: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    gap: Spacing.xs,
+  },
+  subscribeCard: {
+    gap: Spacing.sm,
+  },
+  tierRow: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: Spacing.sm,
+    gap: Spacing.xs,
+  },
+  tierActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+    marginTop: Spacing.xs,
   },
   empty: {
     flex: 1,

@@ -1,5 +1,6 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 
 import {
@@ -9,6 +10,7 @@ import {
   NativePageHeader,
   NativeButton,
   NativeScreen,
+  NativeText,
   NativeTextField,
   useNativeTheme,
 } from '@/components/ui';
@@ -174,6 +176,49 @@ export function AddAccountModal({
                 fullWidth
               />
 
+              {isSignup ? (
+                <View style={styles.legalBlock}>
+                  <NativeText variant="caption" tone="secondary" align="center">
+                    {t('login.terms_prefix', 'En créant un compte, vous acceptez les')}
+                  </NativeText>
+                  <View style={styles.legalLinks}>
+                    <Pressable
+                      onPress={() => {
+                        handleClose();
+                        router.push('/legal');
+                      }}
+                      accessibilityRole="link"
+                      accessibilityLabel={t(
+                        'login.terms_link_a11y',
+                        'Lire les Conditions générales d’utilisation'
+                      )}
+                    >
+                      <NativeText variant="caption" tone="brand" style={styles.legalLink}>
+                        {t('login.terms_link', 'Conditions générales d’utilisation')}
+                      </NativeText>
+                    </Pressable>
+                    <NativeText variant="caption" tone="secondary">
+                      {t('login.terms_and', 'et la')}
+                    </NativeText>
+                    <Pressable
+                      onPress={() => {
+                        handleClose();
+                        router.push('/legal');
+                      }}
+                      accessibilityRole="link"
+                      accessibilityLabel={t(
+                        'login.privacy_link_a11y',
+                        'Lire la Politique de confidentialité'
+                      )}
+                    >
+                      <NativeText variant="caption" tone="brand" style={styles.legalLink}>
+                        {t('login.privacy_link', 'Politique de confidentialité')}
+                      </NativeText>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : null}
+
               <NativeButton
                 label={
                   isSignup
@@ -211,5 +256,19 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: Spacing.md,
+  },
+  legalBlock: {
+    gap: Spacing.xs,
+    alignItems: 'center',
+  },
+  legalLinks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  legalLink: {
+    textDecorationLine: 'underline',
   },
 });

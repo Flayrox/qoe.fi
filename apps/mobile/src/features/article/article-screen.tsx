@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
+import * as WebBrowser from 'expo-web-browser';
 import { Bookmark, Crown } from 'lucide-react-native';
 import Animated, {
   runOnUI,
@@ -12,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { ArticleBody } from '@/components/article/ArticleBody';
+import { ArticleAnnotations } from '@/features/article/article-annotations';
 import { ArticleComments } from '@/features/article/article-comments';
 import { useArticleAnalytics } from '@/features/article/use-article-analytics';
 import { HighlightActionsPopover } from '@/components/article/highlight-actions-popover';
@@ -27,7 +29,9 @@ import {
   NativeDivider,
   NativeErrorState,
   NativeIconButton,
+  NativeInlineMessage,
   NativeLoadingState,
+  NativeSegmentedControl,
   NativeText,
   ReportSheet,
   useNativeTheme,
@@ -126,6 +130,61 @@ export function ArticleScreen({
       return res.data;
     },
   });
+
+  // Paywall : formules publiques de la publication, chargées uniquement si
+  // l'article est verrouillé (aucune requête inutile sur un article libre).
+  const articleLocked = Boolean(data && (data.isTruncated || !data.accessGranted));
+  const tiersQuery = useQuery({
+    queryKey: ['billing-tiers', publisherId],
+    queryFn: async () => {
+      const res = await apiClient.getBillingTiers(publisherId);
+      if (!res.ok) {
+        throw new Error(
+          res.error || t('article.subscribe_error', 'Paiement indisponible pour le moment.')
+        );
+      }
+      return res.data.tiers ?? [];
+    },
+    enabled: articleLocked && Boolean(publisherId),
+    staleTime: 300_000,
+  });
+  const [subscribeOpen, setSubscribeOpen] = useState(false);
+  const [billingInterval, setBillingInterval] = useState<'month' | 'year'>('month');
+  const [checkoutBusy, setCheckoutBusy] = useState<string | null>(null);
+  const [subscribeError, setSubscribeError] = useState<string | null>(null);
+
+  // Stripe Checkout dans le navigateur (jamais d'achat in-app) : même
+  // contrat que le web — formule de la publication, sinon repli Qoe Plus.
+  const openCheckout = async (tierId?: string) => {
+    if (checkoutBusy) return;
+    setSubscribeError(null);
+    setCheckoutBusy(tierId ?? 'plus');
+    try {
+      const res = tierId
+        ? await apiClient.startCheckout({
+            plan: 'publication',
+            publisherId,
+            tierId,
+            interval: billingInterval,
+          })
+        : await apiClient.startCheckout({ plan: 'plus' });
+      if (!res.ok) {
+        setSubscribeError(
+          res.error || t('article.subscribe_error', 'Paiement indisponible pour le moment.')
+        );
+        return;
+      }
+      if (!res.data?.url) {
+        setSubscribeError(t('article.subscribe_error', 'Paiement indisponible pour le moment.'));
+        return;
+      }
+      await WebBrowser.openBrowserAsync(res.data.url);
+    } catch {
+      setSubscribeError(t('article.subscribe_error', 'Paiement indisponible pour le moment.'));
+    } finally {
+      setCheckoutBusy(null);
+    }
+  };
 
   // Passage sélectionné par appui long (popover Surligner/Citer/Annoter/Copier).
   const [selection, setSelection] = useState<SelectionInfo | null>(null);
@@ -283,6 +342,15 @@ export function ArticleScreen({
   }
 
   const isLocked = data.isTruncated || !data.accessGranted;
+  // Le Go expose `allowPublicAnnotations` sur la réponse article ; le type
+  // SDK public ne le déclare pas encore (champ additif lu sans le réécrire).
+  const articleAllowsPublicAnnotations =
+    (data as typeof data & { allowPublicAnnotations?: boolean }).allowPublicAnnotations !== false;
+  const tiers = tiersQuery.data ?? [];
+  const hasYearlyTier = tiers.some(
+    (tier) => typeof tier.yearlyPriceCents === 'number' && tier.yearlyPriceCents > 0
+  );
+  const formatPrice = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
   const authorName = data.author?.name || data.author?.username || data.publisher?.name || 'Auteur';
   const dateLabel = formatDate(
     data.createdAt,
@@ -408,6 +476,7 @@ export function ArticleScreen({
                   <SelectionPopover
                     selection={selection}
                     articleId={data.id}
+                    allowPublicAnnotations={articleAllowsPublicAnnotations}
                     onClose={() => setSelection(null)}
                   />
                 ) : null}
@@ -416,6 +485,7 @@ export function ArticleScreen({
                     highlight={highlightTap.highlight}
                     articleId={data.id}
                     point={highlightTap.point}
+                    allowPublicAnnotations={articleAllowsPublicAnnotations}
                     onClose={() => setHighlightTap(null)}
                   />
                 ) : null}
@@ -426,6 +496,15 @@ export function ArticleScreen({
           {/* 💬 Discussion de l'article (commentaires + réponses) */}
           {!isLocked && data.id ? (
             <ArticleComments articleId={data.id} currentUserId={myId ?? null} />
+          ) : null}
+
+          {/* ✍️ Annotations publiques (surlignages + notes + réponses) */}
+          {!isLocked && data.id ? (
+            <ArticleAnnotations
+              articleId={data.id}
+              currentUserId={myId ?? null}
+              allowPublicAnnotations={articleAllowsPublicAnnotations}
+            />
           ) : null}
 
           {/* 🧠 À lire aussi — recommandations sémantiques (pgvector) */}
@@ -448,7 +527,103 @@ export function ArticleScreen({
                 variant="primary"
                 size="md"
                 style={styles.subscribeButton}
+                onPress={() => {
+                  setSubscribeError(null);
+                  setSubscribeOpen((value) => !value);
+                }}
+                disabled={checkoutBusy !== null}
               />
+              {subscribeOpen ? (
+                <View style={styles.subscribePanel}>
+                  {tiersQuery.isPending ? (
+                    <NativeLoadingState
+                      label={t('article.subscribe_loading', 'Chargement des formules…')}
+                      inline
+                      size="small"
+                    />
+                  ) : tiers.length > 0 ? (
+                    <>
+                      {hasYearlyTier ? (
+                        <NativeSegmentedControl
+                          options={[
+                            { key: 'month', label: t('article.billing_monthly', 'Mensuel') },
+                            { key: 'year', label: t('article.billing_yearly', 'Annuel') },
+                          ]}
+                          value={billingInterval}
+                          onChange={setBillingInterval}
+                        />
+                      ) : null}
+                      {tiers.map((tier) => {
+                        const priceCents =
+                          billingInterval === 'year'
+                            ? tier.yearlyPriceCents
+                            : tier.monthlyPriceCents;
+                        const available = typeof priceCents === 'number' && priceCents > 0;
+                        return (
+                          <NativeCard
+                            key={tier.id}
+                            variant="filled"
+                            padding="md"
+                            style={styles.tierCard}
+                          >
+                            <NativeText variant="bodyStrong">{tier.name}</NativeText>
+                            {tier.description ? (
+                              <NativeText variant="footnote" tone="secondary">
+                                {tier.description}
+                              </NativeText>
+                            ) : null}
+                            <NativeText variant="footnoteStrong">
+                              {available
+                                ? `${formatPrice(priceCents as number)} ${
+                                    billingInterval === 'year'
+                                      ? t('article.per_year', '/ an')
+                                      : t('article.per_month', '/ mois')
+                                  }`
+                                : t(
+                                    'article.tier_unavailable',
+                                    'Tarif indisponible pour cette cadence'
+                                  )}
+                            </NativeText>
+                            <NativeButton
+                              label={t('article.subscribe_tier', 'S’abonner')}
+                              onPress={() => void openCheckout(tier.id)}
+                              variant="primary"
+                              size="sm"
+                              loading={checkoutBusy === tier.id}
+                              disabled={!available || checkoutBusy !== null}
+                              accessibilityLabel={t(
+                                'article.subscribe_tier_aria',
+                                'S’abonner à la formule {name}',
+                                { name: tier.name }
+                              )}
+                            />
+                          </NativeCard>
+                        );
+                      })}
+                    </>
+                  ) : (
+                    <>
+                      <NativeText variant="footnote" tone="secondary" align="center">
+                        {t(
+                          'article.subscribe_plus_hint',
+                          'Cette publication n’a pas de formule active. Vous pouvez soutenir Qoe avec Plus.'
+                        )}
+                      </NativeText>
+                      <NativeButton
+                        label={t('article.subscribe_plus', 'S’abonner à Qoe Plus')}
+                        onPress={() => void openCheckout()}
+                        variant="primary"
+                        size="md"
+                        loading={checkoutBusy === 'plus'}
+                        disabled={checkoutBusy !== null}
+                      />
+                    </>
+                  )}
+                  {subscribeError ? (
+                    <NativeInlineMessage message={subscribeError} tone="danger" />
+                  ) : null}
+                </View>
+              ) : null}
             </NativeCard>
           ) : null}
         </View>
@@ -515,5 +690,13 @@ const styles = StyleSheet.create({
   subscribeButton: {
     marginTop: Spacing.two,
     minWidth: 200,
+  },
+  subscribePanel: {
+    alignSelf: 'stretch',
+    gap: Spacing.two,
+    marginTop: Spacing.two,
+  },
+  tierCard: {
+    gap: 4,
   },
 });

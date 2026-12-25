@@ -16,18 +16,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { MessageSquare, X } from 'lucide-react-native';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Alert, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { GlassComposer } from '@/components/composer/glass-composer';
 import { ThemedText } from '@/components/themed-text';
+import { NativeSpinner } from '@/components/ui';
 import { Toast } from '@/components/ui/toast';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -51,11 +45,13 @@ export function HighlightActionsPopover({
   articleId,
   point,
   onClose,
+  allowPublicAnnotations = true,
 }: {
   highlight: HighlightLike;
   articleId: string;
   point: { x: number; y: number };
   onClose: () => void;
+  allowPublicAnnotations?: boolean;
 }) {
   const theme = useTheme();
   const queryClient = useQueryClient();
@@ -69,6 +65,8 @@ export function HighlightActionsPopover({
   const mine = highlight.readerId != null && highlight.readerId === myId;
   const isPending = highlight.pending === true;
   const hasNote = Boolean(highlight.note?.trim());
+  const isPublic = highlight.isPublic === true;
+  const canToggleVisibility = mine && !isPending && Boolean(highlight.id);
 
   const isAbove = point.y >= 40;
   const pillTop = isAbove
@@ -127,6 +125,48 @@ export function HighlightActionsPopover({
         return;
       }
       invalidateLibrary();
+    })();
+  };
+
+  /** Bascule public/privé d'un de ses surlignages (PATCH /v1/highlights/{id}). */
+  const toggleVisibility = () => {
+    if (busy || !highlight.id) return;
+    const id = highlight.id;
+    const nextPublic = !isPublic;
+    if (nextPublic && !allowPublicAnnotations) {
+      Toast.show(
+        t(
+          'annotations.public_disabled',
+          'Les annotations publiques sont désactivées pour cet article.'
+        ),
+        'error'
+      );
+      return;
+    }
+    setBusy(true);
+    void (async () => {
+      const res = await apiClient.updateHighlight(id, { isPublic: nextPublic });
+      if (!res.ok) {
+        Toast.show(res.error || t('highlights.error', 'Impossible de mettre à jour'), 'error');
+        setBusy(false);
+        return;
+      }
+      const apply = (old: Highlight[] | undefined) =>
+        (old ?? []).map((item) =>
+          item.id === id ? { ...item, isPublic: res.data.isPublic } : item
+        );
+      queryClient.setQueryData<Highlight[]>(['highlights', articleId], apply);
+      queryClient.setQueryData<Highlight[]>(['article-annotations', articleId], apply);
+      void queryClient.invalidateQueries({ queryKey: ['article-annotations', articleId] });
+      invalidateLibrary();
+      Toast.show(
+        nextPublic
+          ? t('annotations.made_public', 'Annotation rendue publique')
+          : t('annotations.made_private', 'Annotation rendue privée'),
+        'success'
+      );
+      setBusy(false);
+      onClose();
     })();
   };
 
@@ -229,6 +269,10 @@ export function HighlightActionsPopover({
             containerWidth={containerWidth}
             busy={busy}
             mine={mine}
+            isPublic={isPublic}
+            canToggleVisibility={canToggleVisibility}
+            canMakePublic={allowPublicAnnotations}
+            onToggleVisibility={toggleVisibility}
             onAnnotate={() => {
               playHaptic('Light');
               setMode('annotate');
@@ -282,6 +326,10 @@ function HighlightCallout({
   containerWidth,
   busy,
   mine,
+  isPublic,
+  canToggleVisibility,
+  canMakePublic,
+  onToggleVisibility,
   onAnnotate,
   onQuote,
   onDelete,
@@ -291,6 +339,10 @@ function HighlightCallout({
   containerWidth: number;
   busy: boolean;
   mine: boolean;
+  isPublic: boolean;
+  canToggleVisibility: boolean;
+  canMakePublic: boolean;
+  onToggleVisibility: () => void;
   onAnnotate: () => void;
   onQuote: () => void;
   onDelete: () => void;
@@ -332,7 +384,7 @@ function HighlightCallout({
         }}
       >
         {busy ? (
-          <ActivityIndicator color={textColor} size="small" style={styles.busySpinner} />
+          <NativeSpinner color={textColor} size="small" style={styles.busySpinner} />
         ) : (
           <>
             {mine ? (
@@ -342,6 +394,22 @@ function HighlightCallout({
                   onPress={onAnnotate}
                   textColor={textColor}
                   pressedBg={pressedBg}
+                />
+                <View style={[styles.appleSeparator, { backgroundColor: separatorColor }]} />
+              </>
+            ) : null}
+            {canToggleVisibility ? (
+              <>
+                <AppleActionItem
+                  label={
+                    isPublic
+                      ? t('annotations.make_private', 'Rendre privée')
+                      : t('annotations.make_public', 'Rendre publique')
+                  }
+                  onPress={onToggleVisibility}
+                  textColor={textColor}
+                  pressedBg={pressedBg}
+                  disabled={!isPublic && !canMakePublic}
                 />
                 <View style={[styles.appleSeparator, { backgroundColor: separatorColor }]} />
               </>
@@ -378,19 +446,30 @@ function AppleActionItem({
   onPress,
   textColor,
   pressedBg,
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
   textColor: string;
   pressedBg: string;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       onPress={() => {
+        if (disabled) return;
         playHaptic('Light');
         onPress();
       }}
-      style={({ pressed }) => [styles.appleItem, pressed && { backgroundColor: pressedBg }]}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        styles.appleItem,
+        pressed && !disabled && { backgroundColor: pressedBg },
+        disabled && { opacity: 0.4 },
+      ]}
     >
       <ThemedText style={[styles.appleItemText, { color: textColor }]}>{label}</ThemedText>
     </Pressable>

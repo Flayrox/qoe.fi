@@ -36,6 +36,7 @@ export const DEFAULT_PRODUCTION_UPLOAD_URL = 'https://qoe.fi/api/upload';
 export const DEFAULT_DEV_UPLOAD_URL = 'http://lvh.me:15402/api/upload';
 
 export type ProfileImageKind = 'avatars' | 'banners';
+export type ImageUploadFolder = 'avatars' | 'banners' | 'articles' | 'thoughts';
 
 export interface PickedImage {
   uri: string;
@@ -155,6 +156,15 @@ export async function uploadProfileImage(
   image: PickedImage,
   folder: ProfileImageKind
 ): Promise<string> {
+  return uploadImage(image, folder);
+}
+
+/**
+ * Envoie une image vers un dossier autorisé de la route modérée
+ * (`/api/upload` : avatars, bannières, articles, pensées). Même validation
+ * et même modération que le web ; aucun envoi direct au stockage.
+ */
+export async function uploadImage(image: PickedImage, folder: ImageUploadFolder): Promise<string> {
   if (image.fileSize && image.fileSize > MAX_UPLOAD_BYTES) {
     throw new Error('Image trop volumineuse. Taille maximale : 12 Mo.');
   }

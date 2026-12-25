@@ -118,6 +118,22 @@ export function LibraryScreen() {
             onEndReachedThreshold={0.4}
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
+            ListHeaderComponent={
+              <NativeCard
+                variant="filled"
+                padding="md"
+                onPress={() => router.push('/ebooks')}
+                accessibilityLabel={t('library.ebooks_entry', 'Mes livres EPUB')}
+                style={styles.ebooksEntry}
+              >
+                <NativeText variant="bodyStrong">
+                  {t('library.ebooks_title', 'Mes livres')}
+                </NativeText>
+                <NativeText variant="caption" tone="secondary" style={styles.ebooksDesc}>
+                  {t('library.ebooks_desc', 'Lisez, progressez et exportez vos EPUB personnels')}
+                </NativeText>
+              </NativeCard>
+            }
             ListEmptyComponent={
               <NativeEmptyState
                 message={
@@ -231,4 +247,11 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   separator: { height: Spacing.two },
+  ebooksEntry: {
+    marginBottom: Spacing.two,
+    gap: 2,
+  },
+  ebooksDesc: {
+    marginTop: 2,
+  },
 });

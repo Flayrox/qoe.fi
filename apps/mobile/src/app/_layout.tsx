@@ -12,6 +12,7 @@ import { LoginScreen } from '@/features/auth/login-screen';
 import { useAnalyticsTracking } from '@/hooks/use-analytics-tracking';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { flushPendingHighlights, loadPendingHighlights } from '@/lib/highlight-queue';
+import { registerPushNotifications } from '@/lib/push-notifications';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -38,6 +39,13 @@ function RootNavigator() {
     return () => sub.remove();
   }, [isLoading, session]);
 
+  // 🔔 Notifications push natives : demande la permission et déclare le
+  // jeton Expo à l'API (idempotent, no-op sur le web et sans projectId EAS).
+  useEffect(() => {
+    if (isLoading || !session) return;
+    void registerPushNotifications();
+  }, [isLoading, session]);
+
   // Pendant le chargement de la session, on laisse le splash couvrir l'écran.
   if (isLoading) {
     return null;
@@ -61,9 +69,21 @@ function RootNavigator() {
       <Stack.Screen name="user/[username]/follow" />
       <Stack.Screen name="article/[slug]" />
       <Stack.Screen name="library" />
+      <Stack.Screen name="ebooks/index" />
+      <Stack.Screen name="ebooks/[id]" />
       <Stack.Screen name="history" />
       <Stack.Screen name="notifications" />
       <Stack.Screen name="compose" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="studio/index" />
+      <Stack.Screen name="studio/articles/index" />
+      <Stack.Screen name="studio/articles/new" />
+      <Stack.Screen name="studio/articles/[id]" />
+      <Stack.Screen name="studio/agenda" />
+      <Stack.Screen name="studio/comments" />
+      <Stack.Screen name="studio/audience" />
+      <Stack.Screen name="studio/revenue" />
+      <Stack.Screen name="studio/media" />
+      <Stack.Screen name="studio/settings" />
       <Stack.Screen name="settings/index" />
       <Stack.Screen name="settings/account" />
       <Stack.Screen name="settings/accounts" />

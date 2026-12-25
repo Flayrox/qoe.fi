@@ -1,5 +1,6 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import {
   NativeButton,
@@ -18,7 +19,7 @@ import { Spacing } from '@/constants/theme';
 type Mode = 'signin' | 'signup';
 
 export function LoginScreen() {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, signInWithMagicLink, signInWithOAuth } = useAuth();
   const { palette } = useNativeTheme();
 
   const [mode, setMode] = useState<Mode>('signin');
@@ -31,6 +32,8 @@ export function LoginScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [magicBusy, setMagicBusy] = useState(false);
+  const [oauthBusy, setOauthBusy] = useState<'google' | 'apple' | null>(null);
 
   const isSignup = mode === 'signup';
 
@@ -66,6 +69,41 @@ export function LoginScreen() {
     } finally {
       setResetting(false);
     }
+  }
+
+  async function handleMagicLink() {
+    if (!email.trim()) {
+      setError(t('login.error_email_required', 'Entrez votre adresse email d’abord'));
+      return;
+    }
+    if (magicBusy) return;
+    setMagicBusy(true);
+    setError(null);
+    setNotice(null);
+    const result = await signInWithMagicLink(email.trim());
+    if (result.error) {
+      setError(result.error);
+    } else {
+      setNotice(
+        t(
+          'login.magic_sent',
+          'Si un compte existe pour cet email, un lien de connexion a été envoyé.'
+        )
+      );
+    }
+    setMagicBusy(false);
+  }
+
+  async function handleOAuth(provider: 'google' | 'apple') {
+    if (oauthBusy) return;
+    setOauthBusy(provider);
+    setError(null);
+    setNotice(null);
+    const result = await signInWithOAuth(provider);
+    if (result.error) {
+      setError(result.error);
+    }
+    setOauthBusy(null);
   }
 
   async function handleSubmit() {
@@ -176,6 +214,81 @@ export function LoginScreen() {
               style={styles.submit}
             />
 
+            {!isSignup ? (
+              <NativeButton
+                label={t('login.magic_button', 'Recevoir un lien de connexion')}
+                onPress={() => void handleMagicLink()}
+                loading={magicBusy}
+                variant="outline"
+                size="md"
+                fullWidth
+              />
+            ) : null}
+
+            <View style={styles.dividerRow}>
+              <View style={[styles.dividerLine, { backgroundColor: palette.border }]} />
+              <NativeText variant="caption" tone="secondary">
+                {t('login.or', 'ou')}
+              </NativeText>
+              <View style={[styles.dividerLine, { backgroundColor: palette.border }]} />
+            </View>
+
+            <NativeButton
+              label={t('login.oauth_google', 'Continuer avec Google')}
+              onPress={() => void handleOAuth('google')}
+              loading={oauthBusy === 'google'}
+              disabled={oauthBusy !== null && oauthBusy !== 'google'}
+              variant="outline"
+              size="md"
+              fullWidth
+            />
+            <NativeButton
+              label={t('login.oauth_apple', 'Continuer avec Apple')}
+              onPress={() => void handleOAuth('apple')}
+              loading={oauthBusy === 'apple'}
+              disabled={oauthBusy !== null && oauthBusy !== 'apple'}
+              variant="outline"
+              size="md"
+              fullWidth
+            />
+
+            {isSignup ? (
+              <View style={styles.legalBlock}>
+                <NativeText variant="caption" tone="secondary" align="center">
+                  {t('login.terms_prefix', 'En créant un compte, vous acceptez les')}
+                </NativeText>
+                <View style={styles.legalLinks}>
+                  <Pressable
+                    onPress={() => router.push('/legal')}
+                    accessibilityRole="link"
+                    accessibilityLabel={t(
+                      'login.terms_link_a11y',
+                      'Lire les Conditions générales d’utilisation'
+                    )}
+                  >
+                    <NativeText variant="caption" tone="brand" style={styles.legalLink}>
+                      {t('login.terms_link', 'Conditions générales d’utilisation')}
+                    </NativeText>
+                  </Pressable>
+                  <NativeText variant="caption" tone="secondary">
+                    {t('login.terms_and', 'et la')}
+                  </NativeText>
+                  <Pressable
+                    onPress={() => router.push('/legal')}
+                    accessibilityRole="link"
+                    accessibilityLabel={t(
+                      'login.privacy_link_a11y',
+                      'Lire la Politique de confidentialité'
+                    )}
+                  >
+                    <NativeText variant="caption" tone="brand" style={styles.legalLink}>
+                      {t('login.privacy_link', 'Politique de confidentialité')}
+                    </NativeText>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+
             <NativeButton
               label={
                 isSignup
@@ -222,5 +335,28 @@ const styles = StyleSheet.create({
   },
   forgot: {
     alignSelf: 'flex-end',
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  dividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+  },
+  legalBlock: {
+    gap: Spacing.xs,
+    alignItems: 'center',
+  },
+  legalLinks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  legalLink: {
+    textDecorationLine: 'underline',
   },
 });

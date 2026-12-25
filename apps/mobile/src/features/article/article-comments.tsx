@@ -7,8 +7,9 @@
 // =====================================================================
 
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { Heart } from 'lucide-react-native';
 
 import {
   Avatar,
@@ -20,6 +21,7 @@ import {
   NativeText,
   NativeTextField,
   ReportSheet,
+  Toast,
   useNativeTheme,
   NATIVE_SPACING,
 } from '@/components/ui';
@@ -181,12 +183,23 @@ function CommentNode({
   onChanged: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { palette } = useNativeTheme();
   const [open, setOpen] = useState(false);
   const [replying, setReplying] = useState(false);
   const [replyText, setReplyText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  // ⚠️ Le serveur renvoie `likeCount` mais pas d'état `liked` pour un
+  // commentaire : on garde donc un état optimiste local, et on recharge le
+  // fil après le toggle pour lire le compteur autoritaire.
+  const [liked, setLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState(comment.likeCount ?? 0);
+  const [liking, setLiking] = useState(false);
+
+  useEffect(() => {
+    setLikeCount(comment.likeCount ?? 0);
+  }, [comment.likeCount]);
 
   const replies = useInfiniteQuery({
     queryKey: ['comment-replies', comment.id],
@@ -235,6 +248,36 @@ function CommentNode({
       setError(t('comments.reply_error', 'Réponse impossible.'));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const toggleCommentLike = async () => {
+    if (liking) return;
+    if (!currentUserId) {
+      Toast.show(t('comments.login_to_like', 'Connectez-vous pour aimer un commentaire.'), 'info');
+      return;
+    }
+    const nextLiked = !liked;
+    setLiking(true);
+    setError(null);
+    setLiked(nextLiked);
+    setLikeCount((value) => Math.max(0, value + (nextLiked ? 1 : -1)));
+    try {
+      const res = await apiClient.toggleLike(comment.id);
+      if (!res.ok) {
+        setLiked(!nextLiked);
+        setLikeCount(comment.likeCount ?? 0);
+        setError(res.error || t('comments.like_error', 'Action impossible.'));
+        return;
+      }
+      setLiked(res.data.liked);
+      reloadAll();
+    } catch {
+      setLiked(!nextLiked);
+      setLikeCount(comment.likeCount ?? 0);
+      setError(t('comments.like_error', 'Action impossible.'));
+    } finally {
+      setLiking(false);
     }
   };
 
@@ -323,6 +366,31 @@ function CommentNode({
                 onPress={() => setOpen((value) => !value)}
                 variant="ghost"
                 size="sm"
+              />
+            ) : null}
+            {!isTombstone ? (
+              <NativeButton
+                label={likeCount > 0 ? `${likeCount}` : t('comments.like', 'J’aime')}
+                onPress={() => void toggleCommentLike()}
+                variant={liked ? 'primary' : 'ghost'}
+                size="sm"
+                loading={liking}
+                accessibilityLabel={
+                  liked
+                    ? t('comments.like_active_aria', 'Retirer votre j’aime ({count})', {
+                        count: likeCount,
+                      })
+                    : t('comments.like_aria', 'Aimer ce commentaire ({count})', {
+                        count: likeCount,
+                      })
+                }
+                icon={
+                  <Heart
+                    size={14}
+                    color={liked ? palette.onPrimary : palette.primary}
+                    fill={liked ? palette.onPrimary : 'transparent'}
+                  />
+                }
               />
             ) : null}
             {!isTombstone ? (

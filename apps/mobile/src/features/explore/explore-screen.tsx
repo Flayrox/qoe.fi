@@ -7,13 +7,14 @@
 // Tous les éléments viennent de la couche partagée (@qoe/ui/native).
 // =====================================================================
 
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
+  NativeButton,
   NativeDivider,
   NativeEmptyState,
   NativeErrorState,
@@ -73,6 +74,44 @@ export function ExploreScreen() {
     enabled: !hasQuery,
   });
 
+  // Tendances (sans requête) : GET /v1/feed/trending — pensées engagées sur
+  // 7 jours. Aucun endpoint dédié aux hashtags : on les dérive des tags des
+  // pensées tendance (affichés comme tels, sans prétendre à un classement serveur).
+  const trendingQuery = useQuery({
+    queryKey: ['feed', 'trending', 20],
+    queryFn: async () => {
+      const res = await apiClient.getTrendingFeed({ limit: 20 });
+      if (!res.ok) throw new Error(res.error);
+      return res.data.items ?? [];
+    },
+    enabled: !hasQuery,
+    staleTime: 60_000,
+  });
+
+  const trendingPosts = useMemo(
+    () => (trendingQuery.data ?? []).map((slice) => slice.targetPost).filter(Boolean),
+    [trendingQuery.data]
+  );
+
+  const trendingTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    const addTag = (raw: string) => {
+      const tag = raw.replace(/^#/, '').trim();
+      if (!tag) return;
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    };
+    for (const post of trendingPosts) {
+      for (const tag of post.tags ?? []) addTag(tag);
+      for (const match of post.content.matchAll(/#([\p{L}\p{N}_]{2,40})/gu)) {
+        addTag(match[1]);
+      }
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 8)
+      .map(([tag]) => tag);
+  }, [trendingPosts]);
+
   const articlesQuery = useQuery({
     queryKey: ['search', 'articles', debounced],
     queryFn: async () => {
@@ -83,15 +122,25 @@ export function ExploreScreen() {
     enabled: hasQuery && tab === 'articles',
   });
 
-  const thoughtsQuery = useQuery({
+  const thoughtsQuery = useInfiniteQuery({
     queryKey: ['search', 'thoughts', debounced],
-    queryFn: async () => {
-      const res = await apiClient.searchThoughts(debounced, { limit: 30 });
+    queryFn: async ({ pageParam }: { pageParam: string | undefined }) => {
+      const res = await apiClient.searchThoughts(debounced, {
+        limit: 30,
+        ...(pageParam ? { cursor: pageParam } : {}),
+      });
       if (!res.ok) throw new Error(res.error);
-      return res.data.thoughts ?? [];
+      return res.data;
     },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: hasQuery && tab === 'thoughts',
   });
+
+  const thoughtHits = useMemo(
+    () => thoughtsQuery.data?.pages.flatMap((page) => page.thoughts ?? []) ?? [],
+    [thoughtsQuery.data]
+  );
 
   const usersQuery = useQuery({
     queryKey: ['search', 'users', debounced],
@@ -136,9 +185,30 @@ export function ExploreScreen() {
     });
   };
 
-  const activeQuery =
-    tab === 'articles' ? articlesQuery : tab === 'thoughts' ? thoughtsQuery : usersQuery;
-  const isSearching = hasQuery && activeQuery.isFetching;
+  const activeIsPending =
+    tab === 'articles'
+      ? articlesQuery.isPending
+      : tab === 'thoughts'
+        ? thoughtsQuery.isPending
+        : usersQuery.isPending;
+  const activeIsError =
+    tab === 'articles'
+      ? articlesQuery.isError
+      : tab === 'thoughts'
+        ? thoughtsQuery.isError
+        : usersQuery.isError;
+  const activeIsFetching =
+    tab === 'articles'
+      ? articlesQuery.isFetching
+      : tab === 'thoughts'
+        ? thoughtsQuery.isFetching
+        : usersQuery.isFetching;
+  const refetchActive = () => {
+    if (tab === 'articles') void articlesQuery.refetch();
+    else if (tab === 'thoughts') void thoughtsQuery.refetch();
+    else void usersQuery.refetch();
+  };
+  const isSearching = hasQuery && activeIsFetching;
 
   return (
     <NativeScreen edges={['top']}>
@@ -171,83 +241,138 @@ export function ExploreScreen() {
       ) : null}
 
       {!hasQuery ? (
-        discover.isPending ? (
+        trendingQuery.isPending && discover.isPending ? (
           <NativeLoadingState label={t('common.loading', 'Chargement...')} />
-        ) : discover.isError ? (
-          <NativeErrorState
-            message={t('explore.discover_error', 'Découverte indisponible')}
-            onRetry={() => void discover.refetch()}
-            retryLabel={t('common.retry', 'Réessayer')}
-          />
-        ) : (discover.data ?? []).length === 0 ? (
-          <NativeEmptyState
-            icon={
-              <SymbolView
-                name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
-                size={32}
-                tintColor={palette.textSecondary}
-                weight="regular"
-              />
-            }
-            message={t('explore.hint', 'Recherchez des articles, pensées et comptes sur Qoe.')}
-          />
         ) : (
           <ScrollView contentContainerStyle={styles.results} keyboardShouldPersistTaps="handled">
-            {(discover.data ?? []).map((shelf) => (
-              <View key={`${shelf.kind}-${shelf.id}`} style={styles.shelf}>
+            {trendingPosts.length > 0 ? (
+              <View style={styles.shelf}>
                 <NativeText variant="subheading" style={styles.shelfTitle}>
-                  {shelf.title}
+                  {t('explore.trending_title', 'Tendances')}
                 </NativeText>
-                {(shelf.articles ?? []).slice(0, 5).map((article, index) => (
-                  <View key={article.id}>
+                {trendingPosts.map((post, index) => (
+                  <View key={post.id}>
                     {index > 0 ? <NativeDivider inset={16} /> : null}
                     <NativeListRow
-                      label={article.title}
-                      description={article.publisher?.name || article.author?.name || undefined}
-                      onPress={() =>
-                        openArticle({
-                          slug: article.slug,
-                          publisherId: article.publisher?.id,
-                        })
-                      }
-                      showChevron={false}
-                      right={chevron}
-                    />
-                  </View>
-                ))}
-                {(shelf.creators ?? []).slice(0, 5).map((creator, index) => (
-                  <View key={creator.id}>
-                    {(shelf.articles?.length ?? 0) > 0 || index > 0 ? (
-                      <NativeDivider inset={16} />
-                    ) : null}
-                    <NativeListRow
-                      label={creator.name || `@${creator.username}`}
-                      description={`@${creator.username}${
-                        creator.subscribersCount > 0
-                          ? ` · ${creator.subscribersCount} ${t('profile.subscribers', 'abonnés')}`
-                          : ''
+                      label={post.content}
+                      description={`@${post.author?.username || post.author?.name || 'qoe'}${
+                        post.likeCount > 0 ? ` · ${post.likeCount} j’aime` : ''
                       }`}
                       onPress={() =>
-                        router.push({
-                          pathname: '/user/[username]',
-                          params: { username: creator.username },
-                        })
+                        router.push({ pathname: '/thought/[id]', params: { id: post.id } })
                       }
                       showChevron={false}
                       right={chevron}
                     />
                   </View>
                 ))}
+                {trendingTags.length > 0 ? (
+                  <View style={styles.tagsWrap}>
+                    {trendingTags.map((tag) => (
+                      <NativeButton
+                        key={tag}
+                        label={`#${tag}`}
+                        onPress={() => setInput(tag)}
+                        variant="secondary"
+                        size="sm"
+                        accessibilityLabel={t(
+                          'explore.trending_tag',
+                          'Rechercher le hashtag {tag}',
+                          { tag }
+                        )}
+                      />
+                    ))}
+                  </View>
+                ) : null}
+                {trendingTags.length > 0 ? (
+                  <NativeText variant="caption" tone="secondary" style={styles.trendingNote}>
+                    {t('explore.trending_note', 'Hashtags dérivés des pensées tendance.')}
+                  </NativeText>
+                ) : null}
               </View>
-            ))}
+            ) : null}
+            {discover.isPending ? (
+              <NativeLoadingState label={t('common.loading', 'Chargement...')} />
+            ) : discover.isError ? (
+              <NativeErrorState
+                message={t('explore.discover_error', 'Découverte indisponible')}
+                onRetry={() => void discover.refetch()}
+                retryLabel={t('common.retry', 'Réessayer')}
+              />
+            ) : (discover.data ?? []).length === 0 ? (
+              trendingPosts.length === 0 ? (
+                <NativeEmptyState
+                  icon={
+                    <SymbolView
+                      name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+                      size={32}
+                      tintColor={palette.textSecondary}
+                      weight="regular"
+                    />
+                  }
+                  message={t(
+                    'explore.hint',
+                    'Recherchez des articles, pensées et comptes sur Qoe.'
+                  )}
+                />
+              ) : null
+            ) : (
+              (discover.data ?? []).map((shelf) => (
+                <View key={`${shelf.kind}-${shelf.id}`} style={styles.shelf}>
+                  <NativeText variant="subheading" style={styles.shelfTitle}>
+                    {shelf.title}
+                  </NativeText>
+                  {(shelf.articles ?? []).slice(0, 5).map((article, index) => (
+                    <View key={article.id}>
+                      {index > 0 ? <NativeDivider inset={16} /> : null}
+                      <NativeListRow
+                        label={article.title}
+                        description={article.publisher?.name || article.author?.name || undefined}
+                        onPress={() =>
+                          openArticle({
+                            slug: article.slug,
+                            publisherId: article.publisher?.id,
+                          })
+                        }
+                        showChevron={false}
+                        right={chevron}
+                      />
+                    </View>
+                  ))}
+                  {(shelf.creators ?? []).slice(0, 5).map((creator, index) => (
+                    <View key={creator.id}>
+                      {(shelf.articles?.length ?? 0) > 0 || index > 0 ? (
+                        <NativeDivider inset={16} />
+                      ) : null}
+                      <NativeListRow
+                        label={creator.name || `@${creator.username}`}
+                        description={`@${creator.username}${
+                          creator.subscribersCount > 0
+                            ? ` · ${creator.subscribersCount} ${t('profile.subscribers', 'abonnés')}`
+                            : ''
+                        }`}
+                        onPress={() =>
+                          router.push({
+                            pathname: '/user/[username]',
+                            params: { username: creator.username },
+                          })
+                        }
+                        showChevron={false}
+                        right={chevron}
+                      />
+                    </View>
+                  ))}
+                </View>
+              ))
+            )}
           </ScrollView>
         )
-      ) : activeQuery.isPending ? (
+      ) : activeIsPending ? (
         <NativeLoadingState label={t('common.loading', 'Chargement...')} />
-      ) : activeQuery.isError ? (
+      ) : activeIsError ? (
         <NativeErrorState
           message={t('explore.error', 'Recherche indisponible')}
-          onRetry={() => void activeQuery.refetch()}
+          onRetry={refetchActive}
           retryLabel={t('common.retry', 'Réessayer')}
         />
       ) : tab === 'articles' ? (
@@ -277,14 +402,14 @@ export function ExploreScreen() {
           </ScrollView>
         )
       ) : tab === 'thoughts' ? (
-        (thoughtsQuery.data ?? []).length === 0 ? (
+        thoughtHits.length === 0 ? (
           <NativeEmptyState
             icon={searchOffIcon}
             message={t('explore.no_thoughts', 'Aucune pensée trouvée pour cette recherche.')}
           />
         ) : (
           <ScrollView contentContainerStyle={styles.results} keyboardShouldPersistTaps="handled">
-            {(thoughtsQuery.data ?? []).map((hit, index) => (
+            {thoughtHits.map((hit, index) => (
               <View key={hit.id}>
                 {index > 0 ? <NativeDivider inset={16} /> : null}
                 <NativeListRow
@@ -298,6 +423,22 @@ export function ExploreScreen() {
                 />
               </View>
             ))}
+            {thoughtsQuery.hasNextPage ? (
+              <NativeButton
+                label={
+                  thoughtsQuery.isFetchingNextPage
+                    ? t('explore.loading_more', 'Chargement…')
+                    : t('explore.load_more', 'Charger plus')
+                }
+                onPress={() => void thoughtsQuery.fetchNextPage()}
+                loading={thoughtsQuery.isFetchingNextPage}
+                variant="ghost"
+                size="sm"
+                fullWidth
+                accessibilityLabel={t('explore.load_more', 'Charger plus')}
+                style={styles.loadMore}
+              />
+            ) : null}
           </ScrollView>
         )
       ) : (usersQuery.data ?? []).length === 0 ? (
@@ -351,5 +492,20 @@ const styles = StyleSheet.create({
   shelfTitle: {
     paddingHorizontal: 16,
     paddingBottom: 6,
+  },
+  tagsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  trendingNote: {
+    paddingHorizontal: 16,
+    paddingTop: 6,
+  },
+  loadMore: {
+    marginTop: 12,
+    marginHorizontal: 16,
   },
 });

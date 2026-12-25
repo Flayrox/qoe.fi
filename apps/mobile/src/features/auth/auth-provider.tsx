@@ -1,4 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import {
   createContext,
   useCallback,
@@ -8,6 +10,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
+import { Platform } from 'react-native';
 
 import {
   clearAllStoredAccounts,
@@ -35,6 +38,8 @@ interface AuthContextValue {
   savedAccounts: StoredAccount[];
   signIn: (email: string, password: string) => Promise<AuthResult>;
   signInSecondary: (email: string, password: string) => Promise<AuthResult>;
+  signInWithMagicLink: (email: string) => Promise<AuthResult>;
+  signInWithOAuth: (provider: 'google' | 'apple') => Promise<AuthResult>;
   signUp: (email: string, password: string, fullName?: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
   signOutAll: () => Promise<void>;
@@ -50,6 +55,76 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Adresse de retour : origine web en web, deep link `qoe://` en natif. */
+function getAuthRedirectUrl(): string {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    return window.location.origin;
+  }
+  return Linking.createURL('/');
+}
+
+/** Traduit les erreurs Supabase en messages français compréhensibles. */
+function mapAuthError(message: string | undefined, provider?: 'google' | 'apple'): string {
+  const lower = (message ?? '').toLowerCase();
+  if (
+    lower.includes('provider is not enabled') ||
+    lower.includes('unsupported provider') ||
+    lower.includes('not enabled')
+  ) {
+    const name =
+      provider === 'apple' ? 'Apple' : provider === 'google' ? 'Google' : 'Ce fournisseur';
+    return `${name} n’est pas disponible pour le moment. Utilisez un autre moyen de connexion.`;
+  }
+  if (lower.includes('failed to fetch') || lower.includes('network') || lower.includes('fetch')) {
+    return 'Connexion impossible : vérifiez votre réseau puis réessayez.';
+  }
+  return message?.trim() || 'Une erreur est survenue. Réessayez.';
+}
+
+function parseSessionParams(url: string): {
+  accessToken?: string;
+  refreshToken?: string;
+  code?: string;
+} {
+  const params = new URLSearchParams();
+  const hashIndex = url.indexOf('#');
+  const queryIndex = url.indexOf('?');
+  if (queryIndex >= 0) {
+    const queryEnd = hashIndex > queryIndex ? hashIndex : url.length;
+    const query = url.slice(queryIndex + 1, queryEnd);
+    new URLSearchParams(query).forEach((value, key) => params.set(key, value));
+  }
+  if (hashIndex >= 0) {
+    new URLSearchParams(url.slice(hashIndex + 1)).forEach((value, key) => params.set(key, value));
+  }
+  return {
+    accessToken: params.get('access_token') ?? undefined,
+    refreshToken: params.get('refresh_token') ?? undefined,
+    code: params.get('code') ?? undefined,
+  };
+}
+
+function urlHasAuthParams(url: string): boolean {
+  const { accessToken, refreshToken, code } = parseSessionParams(url);
+  return Boolean((accessToken && refreshToken) || code);
+}
+
+async function completeSessionFromUrl(url: string): Promise<string | null> {
+  const { accessToken, refreshToken, code } = parseSessionParams(url);
+  if (accessToken && refreshToken) {
+    const { error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+    return error ? mapAuthError(error.message) : null;
+  }
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    return error ? mapAuthError(error.message) : null;
+  }
+  return 'Lien de connexion invalide ou expiré.';
+}
+
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -64,6 +139,30 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     let active = true;
+
+    // Retour de magic link / OAuth : les jetons arrivent dans le fragment ou la
+    // query (implicit) ou via un code PKCE. `detectSessionInUrl` est désactivé
+    // sur ce client (stockage sécurisé), donc on complète la session nous-mêmes.
+    const handleIncomingUrl = (url: string | null) => {
+      if (!url || !urlHasAuthParams(url)) return;
+      void completeSessionFromUrl(url).then((urlError) => {
+        if (!active) return;
+        if (urlError) console.warn('[auth] lien de connexion:', urlError);
+      });
+    };
+
+    let urlSubscription: { remove: () => void } | undefined;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const href = window.location.href;
+      if (urlHasAuthParams(href)) {
+        void completeSessionFromUrl(href).finally(() => {
+          window.history.replaceState(null, '', window.location.pathname);
+        });
+      }
+    } else {
+      void Linking.getInitialURL().then(handleIncomingUrl);
+      urlSubscription = Linking.addEventListener('url', ({ url }) => handleIncomingUrl(url));
+    }
 
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
@@ -92,6 +191,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
     return () => {
       active = false;
+      urlSubscription?.remove();
       subscription.subscription.unsubscribe();
     };
   }, []);
@@ -126,6 +226,56 @@ export function AuthProvider({ children }: PropsWithChildren) {
     },
     []
   );
+
+  const signInWithMagicLink = useCallback(async (email: string): Promise<AuthResult> => {
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: getAuthRedirectUrl() },
+      });
+      if (error) return { error: mapAuthError(error.message) };
+      return { error: null };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : undefined;
+      return { error: mapAuthError(message) };
+    }
+  }, []);
+
+  const signInWithOAuth = useCallback(async (provider: 'google' | 'apple'): Promise<AuthResult> => {
+    const redirectTo = getAuthRedirectUrl();
+    try {
+      if (Platform.OS === 'web') {
+        // Le navigateur est redirigé vers le fournisseur puis revient sur
+        // l'origine : au retour, l'effet de démarrage complète la session.
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo },
+        });
+        if (error) return { error: mapAuthError(error.message, provider) };
+        return { error: null };
+      }
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo, skipBrowserRedirect: true },
+      });
+      if (error) return { error: mapAuthError(error.message, provider) };
+      if (!data?.url) {
+        return { error: 'Connexion indisponible pour le moment. Réessayez plus tard.' };
+      }
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (result.type !== 'success' || !result.url) {
+        return { error: 'Connexion annulée.' };
+      }
+      const sessionError = await completeSessionFromUrl(result.url);
+      if (sessionError) return { error: sessionError };
+      trackAnalyticsEvent(EVENTS.LOGIN_COMPLETED, { method: 'oauth' });
+      return { error: null };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : undefined;
+      return { error: mapAuthError(message, provider) };
+    }
+  }, []);
 
   const signUp = useCallback(
     async (email: string, password: string, fullName?: string): Promise<AuthResult> => {
@@ -280,6 +430,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       savedAccounts,
       signIn,
       signInSecondary,
+      signInWithMagicLink,
+      signInWithOAuth,
       signUp,
       signOut,
       signOutAll,
@@ -293,6 +445,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       savedAccounts,
       signIn,
       signInSecondary,
+      signInWithMagicLink,
+      signInWithOAuth,
       signUp,
       signOut,
       signOutAll,

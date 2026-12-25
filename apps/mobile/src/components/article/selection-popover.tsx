@@ -21,6 +21,7 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { GlassComposer } from '@/components/composer/glass-composer';
 import { ThemedText } from '@/components/themed-text';
+import { NativeSegmentedControl } from '@/components/ui';
 import { Toast } from '@/components/ui/toast';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
@@ -29,6 +30,7 @@ import { playHaptic } from '@/lib/haptics';
 import { enqueueHighlightCreate, flushPendingHighlights } from '@/lib/highlight-queue';
 import { t } from '@/lib/i18n';
 import { feedKeys } from '@qoe/sdk/mobile';
+import type { Highlight } from '@qoe/sdk/mobile';
 import type { SelectionInfo } from '@/components/article/html-blocks';
 
 type PopoverMode = 'toolbar' | 'quote' | 'note';
@@ -41,15 +43,18 @@ export function SelectionPopover({
   selection,
   articleId,
   onClose,
+  allowPublicAnnotations = true,
 }: {
   selection: SelectionInfo;
   articleId: string;
   onClose: () => void;
+  allowPublicAnnotations?: boolean;
 }) {
   const queryClient = useQueryClient();
   const { width: windowWidth } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(() => Math.max(0, windowWidth - 32));
   const [mode, setMode] = useState<PopoverMode>('toolbar');
+  const [visibility, setVisibility] = useState<'private' | 'public'>('private');
 
   // Flip intelligent style Apple : si le texte sélectionné est tout en haut
   // (ligne 0, < 40px), on place le menu en-dessous de la ligne avec pointe vers
@@ -59,15 +64,17 @@ export function SelectionPopover({
     ? Math.max(8, Math.round(selection.y - LINE_HEIGHT / 2 - POPOVER_HEIGHT - CARET_HEIGHT - 6))
     : Math.max(8, Math.round(selection.y + LINE_HEIGHT / 2 + 6));
 
+  const showVisibility = mode === 'note' && allowPublicAnnotations;
   const composerTop =
-    selection.y >= 180
-      ? Math.max(8, Math.round(selection.y - 170))
+    selection.y >= (showVisibility ? 224 : 180)
+      ? Math.max(8, Math.round(selection.y - (showVisibility ? 214 : 170)))
       : Math.max(8, Math.round(selection.y + 24));
 
   const top = mode === 'toolbar' ? toolbarTop : composerTop;
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['highlights', articleId] });
+    void queryClient.invalidateQueries({ queryKey: ['article-annotations', articleId] });
     void queryClient.invalidateQueries({ queryKey: ['library', 'highlights'] });
     void queryClient.invalidateQueries({ queryKey: feedKeys.all });
   };
@@ -100,13 +107,50 @@ export function SelectionPopover({
     onClose();
   };
 
-  /** Annoter : surlignage avec note — INSTANTANÉ (local + synchro différée). */
+  /**
+   * Annoter : note privée (instantanée, file locale + synchro différée) ou
+   * annotation publique (envoi direct : le serveur vérifie l'ancrage du
+   * passage et `allowPublicAnnotations`, l'erreur éventuelle est affichée).
+   */
   const handleSubmitNote = async (note: string) => {
+    const trimmed = note.trim();
+    if (visibility === 'public') {
+      if (!allowPublicAnnotations) {
+        throw new Error(
+          t(
+            'annotations.public_disabled',
+            'Les annotations publiques sont désactivées pour cet article.'
+          )
+        );
+      }
+      if (!trimmed) {
+        throw new Error(
+          t('annotations.public_note_required', 'Écrivez une note pour publier une annotation.')
+        );
+      }
+      const res = await apiClient.createHighlight(articleId, {
+        text: selection.text,
+        note: trimmed,
+        isPublic: true,
+        quoteOrdinal: selection.index,
+      });
+      if (!res.ok) {
+        throw new Error(res.error || t('article.selection_error', "Impossible d'envoyer"));
+      }
+      invalidate();
+      queryClient.setQueryData<Highlight[]>(['highlights', articleId], (old) => [
+        ...(old ?? []).filter((item) => item.id !== res.data.id),
+        res.data,
+      ]);
+      Toast.show(t('annotations.public_note_done', 'Annotation publiée'), 'success');
+      onClose();
+      return;
+    }
     try {
       await enqueueHighlightCreate({
         articleId,
         text: selection.text,
-        note: note.trim(),
+        note: trimmed,
         quoteOrdinal: selection.index,
         isPublic: false,
       });
@@ -165,6 +209,18 @@ export function SelectionPopover({
           collapsable={false}
           onStartShouldSetResponder={() => true}
         >
+          {showVisibility ? (
+            <View style={styles.visibilityRow}>
+              <NativeSegmentedControl
+                options={[
+                  { key: 'private', label: t('annotations.visibility_private', 'Privée') },
+                  { key: 'public', label: t('annotations.visibility_public', 'Publique') },
+                ]}
+                value={visibility}
+                onChange={setVisibility}
+              />
+            </View>
+          ) : null}
           <GlassComposer
             position="floating"
             initialExpanded
@@ -391,6 +447,10 @@ const styles = StyleSheet.create({
   composerWrap: {
     width: '100%',
     minHeight: 50,
+  },
+  visibilityRow: {
+    alignSelf: 'flex-start',
+    marginBottom: 8,
   },
   appleContainer: {
     position: 'relative',
