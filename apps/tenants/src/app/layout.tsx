@@ -7,7 +7,14 @@ import { Inter, JetBrains_Mono, Geist, Newsreader, Outfit, Space_Grotesk } from 
 import { I18nClientProvider } from '@qoe/i18n/provider';
 import { getStaticTranslations, getLanguage, initI18n } from '@qoe/i18n/server';
 import { cn } from '@qoe/utils';
-import { DevtoolsPanel, ThemeProvider, ThemeSeedScript, GlobalAuthModalProvider } from '@qoe/ui';
+import {
+  DevtoolsPanel,
+  ThemeProvider,
+  ThemeSeedScript,
+  GlobalAuthModalProvider,
+  OfflineNotice,
+  SkipLink,
+} from '@qoe/ui';
 import { getCurrentUser } from '@qoe/auth';
 import { resolveTenantMetadataBase } from '../lib/metadata-base';
 import {
@@ -32,7 +39,6 @@ import '@qoe/theme/styles';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
 const inter = Inter({ variable: '--font-body', subsets: ['latin'] });
-const displayFont = Geist({ variable: '--font-classical', subsets: ['latin'] });
 const jetbrainsMono = JetBrains_Mono({ variable: '--font-mono', subsets: ['latin'] });
 const newsreader = Newsreader({
   subsets: ['latin'],
@@ -112,12 +118,9 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      data-scroll-behavior="smooth"
       className={cn(
-        'scroll-smooth',
         geist.variable,
         inter.variable,
-        displayFont.variable,
         jetbrainsMono.variable,
         newsreader.variable,
         outfit.variable,
@@ -129,18 +132,23 @@ export default async function RootLayout({
         <ThemeSeedScript />
       </head>
       <body
-        className={`${inter.variable} ${displayFont.variable} ${jetbrainsMono.variable} ${newsreader.variable} ${outfit.variable} ${spaceGrotesk.variable} antialiased`}
+        className={`${inter.variable} ${jetbrainsMono.variable} ${newsreader.variable} ${outfit.variable} ${spaceGrotesk.variable} antialiased`}
+        style={{ '--font-classical': 'var(--font-sans)' } as React.CSSProperties}
         suppressHydrationWarning
       >
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <I18nClientProvider language={locale} staticData={staticData}>
             <GlobalAuthModalProvider isAuthenticated={!!currentUser}>
-              {children}
+              <SkipLink />
+              <div id="contenu-principal" tabIndex={-1} className="outline-none">
+                {children}
+              </div>
               {process.env.NODE_ENV === 'development' && (
                 <DevtoolsPanel actions={devtoolsActions} />
               )}
             </GlobalAuthModalProvider>
           </I18nClientProvider>
+          <OfflineNotice locale={locale} />
         </ThemeProvider>
       </body>
     </html>

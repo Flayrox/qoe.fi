@@ -10,12 +10,29 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@qoe/supabase/middleware';
 import { getSafeRedirectUrl, isCrossOriginServerAction } from '@qoe/utils';
+import {
+  MAINTENANCE_PATH,
+  isMaintenanceModeEnabled,
+  shouldBypassMaintenance,
+} from '@qoe/config/service-status';
 
 export async function proxy(request: NextRequest) {
   // 0. Server actions : refus explicite d'une origine tierce avant toute
   //    lecture de session (voir packages/utils/server-action-origin).
   if (isCrossOriginServerAction(request)) {
     return new NextResponse(null, { status: 403 });
+  }
+
+  // 0.5 Maintenance pilotée par variable d'environnement : les pages utiles
+  // (statut, légal, support, assets, auth, API) restent accessibles.
+  if (isMaintenanceModeEnabled() && !shouldBypassMaintenance(request.nextUrl.pathname)) {
+    const maintenanceUrl = request.nextUrl.clone();
+    maintenanceUrl.pathname = MAINTENANCE_PATH;
+    maintenanceUrl.search = '';
+    return NextResponse.rewrite(maintenanceUrl, {
+      status: 503,
+      headers: { 'Retry-After': '3600' },
+    });
   }
 
   const host = request.headers.get('host') || '';

@@ -99,7 +99,7 @@ export default async function LegalDocumentPage({ params }: PageProps) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16 lg:px-10">
+    <main className="mx-auto max-w-6xl px-6 py-16 lg:px-10">
       <JsonLd data={jsonLd} />
 
       <Link
@@ -236,6 +236,6 @@ export default async function LegalDocumentPage({ params }: PageProps) {
           )}
         </article>
       </div>
-    </div>
+    </main>
   );
 }

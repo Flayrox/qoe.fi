@@ -39,10 +39,7 @@ export const CTA = ({ config }: CTAProps) => {
     t`Gratuit · Aucune carte bancaire requise · Données hébergées en Europe`;
 
   return (
-    <section
-      className="relative overflow-hidden py-32 px-6 flex flex-col items-center text-center"
-      style={{ background: '#F97316' }}
-    >
+    <section className="relative overflow-hidden bg-brand-vivid text-brand-vivid-foreground py-32 px-6 flex flex-col items-center text-center">
       {/* Grain texture overlay */}
       <div
         className="absolute inset-0 opacity-[0.04] pointer-events-none"
@@ -57,7 +54,7 @@ export const CTA = ({ config }: CTAProps) => {
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          className="type-size-micro tracking-[0.3em] text-on-media/60 uppercase font-semibold mb-8"
+          className="type-size-micro tracking-[0.3em] text-brand-vivid-foreground/80 uppercase font-semibold mb-8"
         >
           {eyebrow}
         </motion.p>
@@ -68,7 +65,7 @@ export const CTA = ({ config }: CTAProps) => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="text-4xl md:text-6xl font-bold text-on-media tracking-tight leading-tight mb-6"
+          className="text-4xl md:text-6xl font-bold tracking-tight leading-tight mb-6"
         >
           {headline}
         </motion.h2>
@@ -79,7 +76,7 @@ export const CTA = ({ config }: CTAProps) => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-          className="text-on-media/70 text-base md:text-lg leading-relaxed mb-12 max-w-xl mx-auto"
+          className="text-brand-vivid-foreground/90 text-base md:text-lg leading-relaxed mb-12 max-w-xl mx-auto"
         >
           {subline}
         </motion.p>
@@ -94,14 +91,14 @@ export const CTA = ({ config }: CTAProps) => {
         >
           <Link
             href={`${urls.APP}/home`}
-            className="inline-flex items-center gap-2 bg-paper text-[#EE4B2B] font-semibold px-7 py-3.5 rounded-xl hover:bg-muted transition-colors shadow-lg text-sm"
+            className="inline-flex items-center gap-2 bg-paper text-foreground font-semibold px-7 py-3.5 rounded-xl hover:bg-muted transition-colors shadow-lg text-sm"
           >
             {btnPrimary}
             <ArrowUpRight className="w-4 h-4" />
           </Link>
           <Link
             href={`${urls.APP}/home`}
-            className="inline-flex items-center gap-2 text-on-media/80 hover:text-on-media font-medium px-7 py-3.5 rounded-xl border border-on-media/20 hover:border-on-media/40 transition-all text-sm"
+            className="inline-flex items-center gap-2 text-brand-vivid-foreground/90 hover:bg-brand-vivid-foreground/10 font-medium px-7 py-3.5 rounded-xl border border-brand-vivid-foreground/30 hover:border-brand-vivid-foreground/60 transition-all text-sm"
           >
             {btnSecondary}
           </Link>
@@ -113,7 +110,7 @@ export const CTA = ({ config }: CTAProps) => {
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
           transition={{ delay: 0.4 }}
-          className="mt-10 type-size-xs text-on-media/40"
+          className="mt-10 type-size-xs text-brand-vivid-foreground/80"
         >
           {socialProof}
         </motion.p>

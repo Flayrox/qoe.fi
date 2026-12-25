@@ -77,9 +77,9 @@ export const ArticlePreviewModal = ({ article, onClose }: ArticlePreviewModalPro
               </span>
             </div>
 
-            <h1 className="font-classical text-4xl md:text-5xl lg:text-6xl text-foreground leading-[1.1] tracking-tight">
+            <h2 className="font-classical text-4xl md:text-5xl lg:text-6xl text-foreground leading-[1.1] tracking-tight">
               {article.title}
-            </h1>
+            </h2>
 
             <div className="flex items-center justify-center gap-3 pt-4">
               <SafeAvatar

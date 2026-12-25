@@ -41,5 +41,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function WhatsNewPage() {
   const locale = await getLanguage();
-  return <WhatsNewView locale={locale} homeHref="/home" supportHref="/support" />;
+  return (
+    <WhatsNewView
+      locale={locale}
+      homeHref="/home"
+      supportHref="/support"
+      mainId="contenu-principal"
+    />
+  );
 }

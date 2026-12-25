@@ -14,7 +14,7 @@ import { I18nClientProvider } from '@qoe/i18n/provider';
 import { getStaticTranslations, getLanguage, initI18n } from '@qoe/i18n/server';
 import { TooltipProvider } from '@qoe/ui/ui/tooltip';
 import { Toaster } from '@qoe/ui/toast';
-import { CookieConsentBanner, JsonLd, buildWebSiteSchema } from '@qoe/ui';
+import { CookieConsentBanner, JsonLd, buildWebSiteSchema, OfflineNotice, SkipLink } from '@qoe/ui';
 import { AnalyticsGate } from '@/components/AnalyticsGate';
 import { cn } from '@qoe/utils';
 import {
@@ -24,6 +24,7 @@ import {
   GlobalAuthModalProvider,
   InvertedCurveBanner,
 } from '@qoe/ui';
+import { parsePublicAnnouncement, resolveAnnouncementLink } from '@qoe/config/announcement';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { StaleServerActionBanner } from '@/components/StaleServerActionBanner';
 import { ReadingPreferencesProvider } from '@/components/providers/ReadingPreferencesProvider';
@@ -53,10 +54,11 @@ import '@qoe/theme/styles';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
 const inter = Inter({ variable: '--font-body', subsets: ['latin'] });
-const displayFont = Geist({ variable: '--font-classical', subsets: ['latin'] });
 const jetbrainsMono = JetBrains_Mono({ variable: '--font-mono', subsets: ['latin'] });
 
 const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://qoe.fi').replace(/\/$/, '');
+const landingUrl = (process.env.NEXT_PUBLIC_LANDING_URL || 'https://hi.qoe.fi').replace(/\/$/, '');
+const defaultOgImage = `${landingUrl}/sahara-4-3.jpeg`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLanguage();
@@ -108,6 +110,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: 'qoefi',
       title,
       description,
+      images: [{ url: defaultOgImage, width: 1200, height: 900, alt: title }],
     },
     twitter: {
       card: 'summary_large_image',
@@ -115,6 +118,7 @@ export async function generateMetadata(): Promise<Metadata> {
       creator: '@qoefi',
       title,
       description,
+      images: [defaultOgImage],
     },
     verification: {
       google: '5G2LP8qdCURCY_GzijCkVe7CaXxsEDGr73pl_II-0fM',
@@ -157,17 +161,12 @@ export default async function RootLayout({
     '/v1/placements?slot=global.notch'
   ).catch(() => null);
 
-  // 📣 Annonce globale de repli si aucun placement dédié n'est configuré
-  const globalAnnouncement = !notchPlacement
-    ? await goFetch<{
-        id: string;
-        message: string;
-        type?: 'promo' | 'info' | 'warning' | 'critical';
-        linkUrl?: string;
-        linkText?: string;
-        publishedAt?: string;
-      } | null>('/v1/home/announcement').catch(() => null)
-    : null;
+  // 📣 Annonce globale de repli si aucun placement dédié n'est configuré.
+  // Lecture défensive partagée : un lien dangereux ou une charge malformée
+  // ne casse jamais le rendu.
+  const globalAnnouncement = parsePublicAnnouncement(
+    !notchPlacement ? await goFetch<unknown>('/v1/home/announcement').catch(() => null) : null
+  );
 
   const devtoolsActions = {
     getDevtoolsData,
@@ -190,8 +189,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      data-scroll-behavior="smooth"
-      className={cn('scroll-smooth', 'font-sans', geist.variable)}
+      className={cn('font-sans', geist.variable)}
       data-qoe-reduce-motion={accountSettings?.reduceMotion ? 'true' : 'false'}
       data-qoe-high-contrast={accountSettings?.highContrast ? 'true' : 'false'}
       suppressHydrationWarning
@@ -210,8 +208,13 @@ export default async function RootLayout({
         <ThemeSeedScript />
       </head>
       <body
-        className={`${inter.variable} ${displayFont.variable} ${jetbrainsMono.variable} antialiased`}
-        style={{ fontSize: `${accountSettings?.fontScale ?? 100}%` }}
+        className={`${inter.variable} ${jetbrainsMono.variable} antialiased`}
+        style={
+          {
+            fontSize: `${accountSettings?.fontScale ?? 100}%`,
+            '--font-classical': 'var(--font-sans)',
+          } as React.CSSProperties
+        }
         suppressHydrationWarning
       >
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
@@ -220,6 +223,7 @@ export default async function RootLayout({
               <ReadingPreferencesProvider initial={accountSettings}>
                 <GlobalAuthModalProvider isAuthenticated={!!currentUser}>
                   <TooltipProvider>
+                    <SkipLink />
                     {notchPlacement ? (
                       <InAppPlacement slot="global.notch" initialPlacement={notchPlacement} />
                     ) : globalAnnouncement ? (
@@ -227,11 +231,11 @@ export default async function RootLayout({
                         id={globalAnnouncement.id}
                         message={globalAnnouncement.message}
                         type={globalAnnouncement.type}
-                        linkUrl={globalAnnouncement.linkUrl || '/quoi-de-neuf'}
-                        linkText={
-                          globalAnnouncement.linkText ||
-                          (locale === 'en' ? "What's new" : 'Quoi de neuf')
-                        }
+                        linkUrl={resolveAnnouncementLink({
+                          type: globalAnnouncement.type,
+                          linkUrl: globalAnnouncement.linkUrl,
+                        })}
+                        linkText={globalAnnouncement.linkText}
                         publishedAt={globalAnnouncement.publishedAt}
                         locale={locale === 'en' ? 'en' : 'fr'}
                       />
@@ -253,6 +257,7 @@ export default async function RootLayout({
             bannière de choix (refus aussi simple qu'acceptation). */}
         <AnalyticsGate />
         <CookieConsentBanner locale={locale} />
+        <OfflineNotice locale={locale} />
       </body>
     </html>
   );

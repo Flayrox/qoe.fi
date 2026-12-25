@@ -37,7 +37,11 @@ export default async function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-12">
+    <main
+      id="contenu-principal"
+      tabIndex={-1}
+      className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-12 outline-none"
+    >
       <Suspense fallback={<LoginFormFallback />}>
         <LoginForm consentDocuments={consentDocuments} locale={locale} />
       </Suspense>

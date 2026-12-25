@@ -659,9 +659,9 @@ function PlateauPreview({
                           </span>
                         ))}
                       </motion.div>
-                      <h1 className="text-xl md:text-2xl font-bold text-foreground leading-tight tracking-tight mt-1">
+                      <div className="text-xl md:text-2xl font-bold text-foreground leading-tight tracking-tight mt-1">
                         {editorTitle}
-                      </h1>
+                      </div>
                       <p className="text-xs md:text-sm text-muted-foreground leading-relaxed min-h-[5rem] max-w-xl whitespace-pre-line">
                         {typedBody}
                         <span className="inline-block w-[2px] h-[1em] bg-[#EE4B2B] align-middle ml-0.5 animate-pulse" />
@@ -730,7 +730,7 @@ function PlateauPreview({
                     </Link>
                   </div>
                   <div className="p-4 flex-1">
-                    <h1 className="text-xl font-bold text-foreground mb-2">{editorTitle}</h1>
+                    <div className="text-xl font-bold text-foreground mb-2">{editorTitle}</div>
                     <p className="text-xs text-muted-foreground line-clamp-6">{editorBody}</p>
                   </div>
                 </div>
@@ -893,6 +893,7 @@ export const Hero = ({ config }: HeroProps) => {
                 src="/sahara-4-3.jpeg"
                 alt=""
                 fill
+                preload
                 sizes="100vw"
                 className="object-cover object-[50%_70%]"
               />

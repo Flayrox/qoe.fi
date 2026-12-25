@@ -14,11 +14,13 @@ import {
   CookieConsentBanner,
   DevtoolsPanel,
   InvertedCurveBanner,
+  OfflineNotice,
+  SkipLink,
   ThemeProvider,
   ThemeSeedScript,
 } from '@qoe/ui';
 import { JsonLd } from '@qoe/ui';
-import { fetchPublicAnnouncement } from '@qoe/config/announcement';
+import { fetchPublicAnnouncement, resolveAnnouncementLink } from '@qoe/config/announcement';
 import {
   getDevtoolsData,
   getEmbeddingDiagnosticAction,
@@ -41,7 +43,6 @@ import '@qoe/theme/styles';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
 const inter = Inter({ variable: '--font-body', subsets: ['latin'] });
-const displayFont = Geist({ variable: '--font-classical', subsets: ['latin'] });
 const jetbrainsMono = JetBrains_Mono({ variable: '--font-mono', subsets: ['latin'] });
 
 const landingUrl = (process.env.NEXT_PUBLIC_LANDING_URL || 'https://hi.qoe.fi').replace(/\/$/, '');
@@ -164,7 +165,6 @@ export default async function RootLayout({
   // Annonce globale publique (API Go). Panne ou absence → pas de bandeau,
   // la vitrine reste intacte.
   const announcement = await fetchPublicAnnouncement();
-  const isEn = locale === 'en';
 
   const devtoolsActions = {
     getDevtoolsData,
@@ -223,31 +223,39 @@ export default async function RootLayout({
         <ThemeSeedScript />
       </head>
       <body
-        className={`${inter.variable} ${displayFont.variable} ${jetbrainsMono.variable} antialiased`}
+        className={`${inter.variable} ${jetbrainsMono.variable} antialiased`}
+        style={{ '--font-classical': 'var(--font-sans)' } as React.CSSProperties}
         suppressHydrationWarning
       >
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <I18nClientProvider language={locale} staticData={staticData}>
             <AppUrlsProvider host={ssrHost}>
+              <SkipLink />
               {announcement && (
                 <InvertedCurveBanner
                   id={announcement.id}
                   message={announcement.message}
                   type={announcement.type}
-                  linkUrl={announcement.linkUrl || '/quoi-de-neuf'}
-                  linkText={announcement.linkText || (isEn ? "What's new" : 'Quoi de neuf')}
+                  linkUrl={resolveAnnouncementLink({
+                    type: announcement.type,
+                    linkUrl: announcement.linkUrl,
+                  })}
+                  linkText={announcement.linkText}
                   publishedAt={announcement.publishedAt}
-                  locale={isEn ? 'en' : 'fr'}
+                  locale={locale === 'en' ? 'en' : 'fr'}
                   placement="inline"
                 />
               )}
-              {children}
+              <div id="contenu-principal" tabIndex={-1} className="outline-none">
+                {children}
+              </div>
               {process.env.NODE_ENV === 'development' && (
                 <DevtoolsPanel actions={devtoolsActions} />
               )}
             </AppUrlsProvider>
           </I18nClientProvider>
           <CookieConsentBanner locale={locale} />
+          <OfflineNotice locale={locale} />
         </ThemeProvider>
 
         <AnalyticsGate />

@@ -39,11 +39,14 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description,
       url: `${landingUrl}/support`,
+      siteName: 'qoefi',
+      images: [{ url: `${landingUrl}/sahara-4-3.jpeg`, width: 1200, height: 900, alt: title }],
     },
     twitter: {
-      card: 'summary',
+      card: 'summary_large_image',
       title,
       description,
+      images: [`${landingUrl}/sahara-4-3.jpeg`],
     },
   };
 }

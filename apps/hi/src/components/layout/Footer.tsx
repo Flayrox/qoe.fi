@@ -136,9 +136,9 @@ export const Footer = async ({ config, locale }: FooterProps) => {
         {/* Dynamic Link columns */}
         {footerSections.map((section, idx) => (
           <div key={idx} className="flex flex-col gap-3">
-            <h4 className="font-sans type-size-xs font-semibold tracking-wider text-muted-foreground uppercase mb-2">
+            <h2 className="font-sans type-size-xs font-semibold tracking-wider text-muted-foreground uppercase mb-2">
               {section.title}
-            </h4>
+            </h2>
             {section.links?.map((link, linkIdx) => {
               const isExt = link.isExternal || link.href?.startsWith('http');
               return (

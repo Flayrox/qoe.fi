@@ -10,7 +10,7 @@ import {
   type OnboardingCreator,
 } from '@qoe/ui';
 import { getLanguage } from '@qoe/i18n/server';
-import { fetchPublicAnnouncement } from '@qoe/config/announcement';
+import { fetchPublicAnnouncement, resolveAnnouncementLink } from '@qoe/config/announcement';
 import { getLandingAppUrl } from '@qoe/config';
 import { completeOnboarding } from './onboarding-actions';
 import { fetchTenantPublisher } from '@/lib/tenant-data';
@@ -36,11 +36,12 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
 
   const umamiWebsiteId = publisher.umamiWebsiteId || process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
   const locale = await getLanguage();
-  const isEn = locale === 'en';
 
   // Annonce globale publique : visible aussi sur les publications. Le détail
-  // vit sur la vitrine (`/quoi-de-neuf` n'existe pas sur un domaine tenant).
+  // vit sur la vitrine (`/quoi-de-neuf` et `/statut` n'existent pas sur un
+  // domaine tenant) : les liens par défaut y sont résolus en absolu.
   const announcement = await fetchPublicAnnouncement();
+  const landingUrl = getLandingAppUrl();
 
   // Onboarding en popup : si l'utilisateur est connecté mais n'a pas terminé
   // l'onboarding, on l'affiche sur n'importe quelle page tenant (pas de redirect
@@ -84,10 +85,14 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
           id={announcement.id}
           message={announcement.message}
           type={announcement.type}
-          linkUrl={announcement.linkUrl || `${getLandingAppUrl()}/quoi-de-neuf`}
-          linkText={announcement.linkText || (isEn ? "What's new" : 'Quoi de neuf')}
+          linkUrl={resolveAnnouncementLink({
+            type: announcement.type,
+            linkUrl: announcement.linkUrl,
+            landingUrl,
+          })}
+          linkText={announcement.linkText}
           publishedAt={announcement.publishedAt}
-          locale={isEn ? 'en' : 'fr'}
+          locale={locale === 'en' ? 'en' : 'fr'}
           placement="inline"
         />
       )}

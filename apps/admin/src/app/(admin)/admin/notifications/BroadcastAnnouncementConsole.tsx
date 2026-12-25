@@ -77,6 +77,21 @@ export function BroadcastAnnouncementConsole({
     handleSave(next);
   };
 
+  // Alerte / urgent = incident en cours : le bandeau pointe par défaut vers
+  // la page publique /statut (qui affiche aussi l'annonce). On ne remplace le
+  // lien ou son libellé que s'ils sont encore les valeurs par défaut, pour ne
+  // jamais écraser un lien saisi à la main.
+  const handleTypeChange = (nextType: AnnouncementType) => {
+    setType(nextType);
+    const incident = nextType === 'warning' || nextType === 'critical';
+    if (!linkUrl.trim() || linkUrl === '/quoi-de-neuf' || linkUrl === '/statut') {
+      setLinkUrl(incident ? '/statut' : '/quoi-de-neuf');
+    }
+    if (!linkText.trim() || linkText === 'Quoi de neuf' || linkText === 'État du service') {
+      setLinkText(incident ? 'État du service' : 'Quoi de neuf');
+    }
+  };
+
   return (
     <div className="space-y-4 rounded-lg border border-border bg-card p-4">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/40 pb-5">
@@ -167,7 +182,7 @@ export function BroadcastAnnouncementConsole({
                 label="Type d'annonce"
                 hideLabel
                 value={type}
-                onValueChange={(value) => setType(value as AnnouncementType)}
+                onValueChange={(value) => handleTypeChange(value as AnnouncementType)}
                 options={[
                   { id: 'promo', label: 'Promo' },
                   { id: 'info', label: 'Info' },
@@ -201,8 +216,11 @@ export function BroadcastAnnouncementConsole({
                 size="sm"
                 value={linkUrl}
                 onChange={(e) => setLinkUrl(e.target.value)}
-                placeholder="Ex: /quoi-de-neuf ou https://..."
+                placeholder="Ex: /quoi-de-neuf, /statut ou https://..."
               />
+              <p className="mt-1 type-size-micro text-muted-foreground">
+                Alerte / Urgent : incident affiché aussi sur /statut (lien par défaut).
+              </p>
             </div>
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1.5">

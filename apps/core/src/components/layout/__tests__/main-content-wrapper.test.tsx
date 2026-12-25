@@ -1,27 +1,18 @@
 // @vitest-environment jsdom
-// L20c8 — MainContentWrapper : aucun lien d'évitement et `<main>` sans `id`.
-// La sidebar (9 entrées) et l'en-tête mobile précèdent le contenu sur CHAQUE
-// page : au clavier, il faut les retraverser à chaque navigation (WCAG 2.4.1).
+// MainContentWrapper : le lien d'évitement est rendu une seule fois dans le
+// layout racine (`<SkipLink />`), et `<main>` reste la cible focalisable.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-
-const { tCalls } = vi.hoisted(() => ({ tCalls: [] as string[] }));
+import { fileURLToPath } from 'node:url';
 
 vi.mock('@lingui/core/macro', () => ({
-  t: (strings: TemplateStringsArray | string, ...values: unknown[]) => {
-    const message = Array.isArray(strings)
-      ? strings.reduce((res, str, i) => res + str + (values[i] ?? ''), '')
-      : String(strings);
-    tCalls.push(message);
-    return `[${message}]`;
-  },
+  t: (strings: TemplateStringsArray | string) => String(strings),
 }));
 
-import { MainContentWrapper } from '../MainContentWrapper';
-import { fileURLToPath } from 'node:url';
+import { MAIN_CONTENT_ID, MainContentWrapper } from '../MainContentWrapper';
 
 // Ancrage indépendant du cwd : `pnpm test:coverage` tourne depuis la racine du
 // monorepo et `turbo run test` depuis `apps/core` — `CORE_DIR` ne pointe
@@ -30,31 +21,32 @@ const CORE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
 afterEach(() => {
   cleanup();
-  tCalls.length = 0;
 });
 
 describe('MainContentWrapper — lien d’évitement', () => {
-  it('offre un lien vers le contenu et cible un `<main>` focalisable', () => {
+  it('expose un `<main>` focalisable cible du lien racine, sans doublon de lien', () => {
     render(
       <MainContentWrapper>
         <p>contenu</p>
       </MainContentWrapper>
     );
 
-    const skip = screen.getByRole('link', { name: /Aller au contenu principal/ });
     const main = screen.getByRole('main');
-    const target = skip.getAttribute('href')?.replace('#', '');
-    expect(target).toBeTruthy();
-    expect(main.id).toBe(target);
+    expect(main.id).toBe(MAIN_CONTENT_ID);
     expect(main.getAttribute('tabindex')).toBe('-1');
+    // Le lien d'évitement vit dans le layout racine : un seul par page.
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('garde de source : le lien reste le premier élément focusable', () => {
-    const source = readFileSync(
+  it('garde de source : le layout racine rend le lien avant le contenu', () => {
+    const layoutSource = readFileSync(resolve(CORE_DIR, 'src/app/layout.tsx'), 'utf-8');
+    expect(layoutSource).toContain('<SkipLink />');
+    expect(layoutSource.indexOf('<SkipLink />')).toBeLessThan(layoutSource.indexOf('{children}'));
+
+    const wrapperSource = readFileSync(
       resolve(CORE_DIR, 'src/components/layout/MainContentWrapper.tsx'),
       'utf-8'
     );
-    expect(source).toContain("from '@lingui/core/macro'");
-    expect(source.indexOf('href="#')).toBeLessThan(source.indexOf('<main'));
+    expect(wrapperSource).not.toContain('href="#');
   });
 });

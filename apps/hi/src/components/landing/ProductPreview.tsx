@@ -158,11 +158,11 @@ export const ProductPreview = ({ config }: ProductPreviewProps) => {
                     <Coffee className="w-4 h-4" />
                   </div>
 
-                  <h1
+                  <div
                     className={`font-classical leading-tight mb-12 tracking-tight ${fontSize === 'text-base' ? 'text-3xl' : fontSize === 'text-lg' ? 'text-4xl' : 'text-5xl'}`}
                   >
                     {previewTitle}
-                  </h1>
+                  </div>
 
                   <div
                     className={`leading-relaxed ${fontSize} ${readingMode === 'dyslexia' ? 'font-sans font-medium' : 'font-classical'}`}

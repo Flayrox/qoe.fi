@@ -126,7 +126,8 @@ function CenterFadeMask() {
     <div
       className="absolute inset-0 pointer-events-none z-raised"
       style={{
-        background: 'radial-gradient(ellipse 55% 60% at 50% 50%, #F97316 60%, transparent 100%)',
+        background:
+          'radial-gradient(ellipse 55% 60% at 50% 50%, var(--brand-vivid) 60%, transparent 100%)',
       }}
     />
   );
@@ -232,13 +233,12 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
 
   return (
     <section
-      className="relative overflow-hidden py-24 px-6"
-      style={{ background: '#F97316' }}
+      className="relative overflow-hidden bg-brand-vivid text-brand-vivid-foreground py-24 px-6"
       id="featured"
     >
       {/* ── Floating intellectual words (background) ─── */}
       {lanes && (
-        <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden" aria-hidden>
           <WordLane words={lanes.lane1} direction={1} speed={22} y="6%" />
           <WordLane words={lanes.lane2} direction={-1} speed={16} y="24%" />
           <WordLane words={lanes.lane3} direction={1} speed={19} y="54%" />
@@ -256,7 +256,7 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            className="type-size-micro tracking-[0.3em] text-on-media/60 uppercase font-semibold mb-3"
+            className="type-size-micro tracking-[0.3em] text-brand-vivid-foreground/80 uppercase font-semibold mb-3"
           >
             {tagline}
           </motion.p>
@@ -264,7 +264,7 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-3xl font-bold text-on-media tracking-tight"
+            className="text-3xl font-bold tracking-tight"
           >
             {title}
           </motion.h2>
@@ -279,8 +279,17 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.07, duration: 0.5 }}
+              role="button"
+              tabIndex={0}
+              aria-haspopup="dialog"
               onClick={() => setSelectedArticle(article)}
-              className="group bg-paper rounded-2xl px-7 py-5 cursor-pointer hover:shadow-lg transition-all duration-300 flex items-center justify-between gap-4"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setSelectedArticle(article);
+                }
+              }}
+              className="group bg-paper text-foreground rounded-2xl px-7 py-5 cursor-pointer hover:shadow-lg focus-visible:ring-2 focus-visible:ring-brand-vivid-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-brand-vivid transition-all duration-300 flex items-center justify-between gap-4"
             >
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2.5 mb-1.5">

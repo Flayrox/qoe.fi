@@ -2,6 +2,10 @@
 // 🏝️ /start — Landing marketing qoefi (version simplifiée pour typecheck)
 // =====================================================================
 
+import { headers } from 'next/headers';
+import { getLanguage } from '@qoe/i18n/server';
+import { getMonorepoUrl } from '@qoe/config';
+import { WelcomeGate } from '@qoe/ui';
 import { Hero } from '@/components/landing/Hero';
 import { Marquee } from '@/components/landing/Marquee';
 import { BentoFeatures } from '@/components/landing/BentoFeatures';
@@ -43,9 +47,19 @@ export default async function StartLanding() {
   } catch {
     config = {};
   }
+  const requestHeaders = await headers();
+  const host = requestHeaders.get('x-forwarded-host') || requestHeaders.get('host') || undefined;
+  const feedHref = `${getMonorepoUrl('feed', host)}/home`;
+  const locale = await getLanguage();
+  const pageTitle =
+    locale === 'en'
+      ? 'qoefi — The Independent Creator & Media Platform'
+      : 'qoefi — L’infrastructure pour les créateurs et médias indépendants';
 
   return (
     <main className="min-h-screen bg-background text-foreground">
+      <h1 className="sr-only">{pageTitle}</h1>
+      <WelcomeGate feedHref={feedHref} locale={locale} />
       <Hero config={config} />
 
       <Marquee />

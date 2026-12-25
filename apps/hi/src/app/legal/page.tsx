@@ -37,13 +37,23 @@ export async function generateMetadata(): Promise<Metadata> {
         ? 'Règles du service, politique de confidentialité, RGPD et engagements de la plateforme qoefi.'
         : 'Terms of service, privacy policy, GDPR compliance and commitments of the qoefi platform.',
       url: `${LANDING_URL}/legal`,
+      siteName: 'qoefi',
+      images: [
+        {
+          url: `${LANDING_URL}/sahara-4-3.jpeg`,
+          width: 1200,
+          height: 900,
+          alt: isFr ? 'Informations légales | qoefi' : 'Legal Information | qoefi',
+        },
+      ],
     },
     twitter: {
-      card: 'summary',
+      card: 'summary_large_image',
       title: isFr ? 'Informations légales | qoefi' : 'Legal Information | qoefi',
       description: isFr
         ? 'Règles du service et conformité légale de la plateforme qoefi.'
         : 'Terms of service and legal compliance for the qoefi platform.',
+      images: [`${LANDING_URL}/sahara-4-3.jpeg`],
     },
   };
 }
@@ -62,7 +72,7 @@ export default async function LegalIndexPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-16 lg:px-10">
+    <main className="mx-auto max-w-5xl px-6 py-16 lg:px-10">
       <header>
         <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{t`Informations légales`}</h1>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -128,6 +138,6 @@ export default async function LegalIndexPage() {
           <CookiePreferencesButton label={t`Gérer mes cookies`} />
         </div>
       </section>
-    </div>
+    </main>
   );
 }

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sourceCommit": "6f8f2f662ca6282c43714fa383b4f3a352181dc7",
+  "sourceCommit": "23d3259969a300cdd5c019f4147f6f3a5267d239",
   "foundations": {
     "tokens": [
       {
@@ -1705,7 +1705,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 10064,
+        "js": 10118,
         "css": 0
       },
       "usages": 0,
@@ -1713,7 +1713,7 @@
         "path": "apps/admin/src/app/(admin)/admin/access/decisions/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "38cafe5a4f7af5819870572512ff98ba6ab2619880c73e6c786d4bd213c5cd2e"
+        "sha256": "3df078647d3978f1052f5a85d9609b94ef2df4dca14d75da4a6efbec74a6a998"
       },
       "examples": [],
       "route": "/admin/access/decisions"
@@ -1737,7 +1737,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 6258,
+        "js": 6310,
         "css": 0
       },
       "usages": 0,
@@ -1745,7 +1745,7 @@
         "path": "apps/admin/src/app/(admin)/admin/access/people/[userID]/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "de09fa7ccbd221deeb5aae064dd86844351e47fb51ca144cf36c005933d547f7"
+        "sha256": "a75fb4073c2740920a03cbe42b10542ddb333d309aa4df33da7ee6a548182120"
       },
       "examples": [],
       "route": "/admin/access/people/[userID]"
@@ -2537,7 +2537,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 2918,
+        "js": 3375,
         "css": 0
       },
       "usages": 0,
@@ -2545,7 +2545,7 @@
         "path": "apps/admin/src/app/(admin)/admin/subscriptions/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "d7d1771e5ddecc7335b804fdbbb33fed1668574d518c92b0b881038aaf6c7009"
+        "sha256": "cd0d8f68cc518814b5aa6da9f96ce753650cb1ba79c82fcfa250a68aaefc32a4"
       },
       "examples": [],
       "route": "/admin/subscriptions"
@@ -3492,8 +3492,8 @@
         {
           "id": "badge-usage",
           "path": "apps/admin/src/app/(admin)/admin/access/components/access-grants-table.tsx",
-          "startLine": 116,
-          "endLine": 124,
+          "startLine": 118,
+          "endLine": 126,
           "sha256": "7600bb36ce1d82bc35f8f7e007540fe8729d4cd6a7d605ad65c6c090208deb53",
           "text": "                  <TableCell>{fmt(grant.expiresAt)}</TableCell>\n                  <TableCell>\n                    <Badge\n                      variant=\"soft\"\n                      tone={grant.state === 'active' ? 'vivid' : 'neutral'}\n                      size=\"xs\"\n                    >\n                      {grant.state === 'active' ? 'actif' : 'échu'}\n                    </Badge>"
         }
@@ -3869,7 +3869,7 @@
         "js": 5166,
         "css": 0
       },
-      "usages": 190,
+      "usages": 192,
       "source": {
         "path": "packages/ui/src/primitives/button/button.tsx",
         "startLine": 1,
@@ -4247,8 +4247,8 @@
         {
           "id": "checkbox-usage",
           "path": "apps/admin/src/app/(admin)/admin/access/decisions/page.tsx",
-          "startLine": 109,
-          "endLine": 117,
+          "startLine": 110,
+          "endLine": 118,
           "sha256": "bf0f0e4c64218ee76fad6815959997cafebee5b5b17cf29b1c9a5e6e83da5a39",
           "text": "          {/* Une case ne s'envoie que cochée : c'est donc l'état « tout\n              afficher » qu'elle transporte. */}\n          <CheckboxInput\n            name=\"denied\"\n            value=\"all\"\n            defaultChecked={!onlyDenied}\n            className=\"rounded border-border\"\n          />\n          Toutes les décisions (accords compris)"
         }
@@ -4712,7 +4712,7 @@
       "props": [],
       "tokens": ["--border-subtle", "z-critical"],
       "weight": {
-        "js": 24692,
+        "js": 24679,
         "css": 0
       },
       "usages": 1,
@@ -4720,7 +4720,7 @@
         "path": "apps/core/src/app/(reader)/home/components/composer/ComposerToolbar.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "701e7ef9c59e18df2d82382b7552986ac34e24dcea2fcc82a128dfd1f98c52b8"
+        "sha256": "8a31dc657757f7d6f529d207020c6f3edbfc505d13ebb2038cefb56b41661c2c"
       },
       "examples": [],
       "area": "composition"
@@ -4766,7 +4766,7 @@
         "js": 14293,
         "css": 0
       },
-      "usages": 17,
+      "usages": 18,
       "source": {
         "path": "packages/ui/src/primitives/confirm-dialog/confirm-dialog.tsx",
         "startLine": 1,
@@ -5082,8 +5082,8 @@
         {
           "id": "description-list-usage",
           "path": "apps/studio/src/app/(creator)/media/join/page.tsx",
-          "startLine": 207,
-          "endLine": 215,
+          "startLine": 201,
+          "endLine": 209,
           "sha256": "19b68f7248dc7045f2db933681bb39eed85e1fbb4045c5ed0fb5dcdc38be84e2",
           "text": "          </div>\n\n          <DescriptionList\n            layout=\"stacked\"\n            columns={2}\n            className=\"pt-3 border-t border-border/30\"\n            items={[\n              {\n                id: 'role',"
         }
@@ -5906,8 +5906,8 @@
         {
           "id": "empty-state-usage",
           "path": "apps/admin/src/app/(admin)/admin/incidents/components/incidents-queue.tsx",
-          "startLine": 234,
-          "endLine": 242,
+          "startLine": 235,
+          "endLine": 243,
           "sha256": "a5af9107b19137209b3a60983e15702e9d41464fe2b9785d55a7f7c8b38dfa66",
           "text": "\n      {items.length === 0 && !showNew ? (\n        <EmptyState\n          icon={<Icon name=\"shield-check\" size=\"lg\" />}\n          title=\"Aucun incident\"\n          description=\"Les attaques confirmées se tiennent ici : portée, mesures, suivi.\"\n        />\n      ) : (\n        <div className=\"space-y-3\">"
         }
@@ -6345,7 +6345,7 @@
         "js": 2776,
         "css": 0
       },
-      "usages": 105,
+      "usages": 106,
       "source": {
         "path": "packages/ui/src/primitives/input/input.tsx",
         "startLine": 1,
@@ -6484,7 +6484,7 @@
       "props": [],
       "tokens": ["--primary", "--tenant-accent", "z-raised"],
       "weight": {
-        "js": 21563,
+        "js": 21593,
         "css": 0
       },
       "usages": 0,
@@ -6492,9 +6492,41 @@
         "path": "packages/ui/src/templates/blocks/LeadStoryBlock.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "f6b5f0d86b10ed6fef6fc69d5bb17165c313490372bfa1cb83f5a591eed755ed"
+        "sha256": "3965ea586c69ef02d0cf386d409f31ecd77222b8eedd25c7a73ff641ab7f3315"
       },
       "examples": []
+    },
+    {
+      "id": "marketing-hors-ligne",
+      "kind": "screen",
+      "category": "marketing",
+      "status": "beta",
+      "title": "/hors-ligne",
+      "summary": "page publique quand le réseau du visiteur est coupé",
+      "rules": [],
+      "a11y": null,
+      "aliases": [],
+      "related": [],
+      "path": "apps/hi/src/app/hors-ligne/page.tsx",
+      "files": ["apps/hi/src/app/hors-ligne/page.tsx"],
+      "import": null,
+      "specifiers": [],
+      "exports": ["OfflinePage", "generateMetadata"],
+      "props": [],
+      "tokens": [],
+      "weight": {
+        "js": 933,
+        "css": 0
+      },
+      "usages": 0,
+      "source": {
+        "path": "apps/hi/src/app/hors-ligne/page.tsx",
+        "startLine": 1,
+        "endLine": 24,
+        "sha256": "37f26a1703c84c6c033a466fc8f526b61795d846c32af8b4b74c1e9a642a27c1"
+      },
+      "examples": [],
+      "route": "/hors-ligne"
     },
     {
       "id": "marketing-legal",
@@ -6515,7 +6547,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 6096,
+        "js": 6555,
         "css": 0
       },
       "usages": 0,
@@ -6523,7 +6555,7 @@
         "path": "apps/hi/src/app/legal/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "2d96f66483614957ab148f5e7b49335e3bdbeea4343f7282b32fc0eb718d7867"
+        "sha256": "b568311d32ebc211904e591f6328a5369237d92f7cbea65c0f36d7e2e2a73a85"
       },
       "examples": [],
       "route": "/legal"
@@ -6547,7 +6579,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 10215,
+        "js": 10291,
         "css": 0
       },
       "usages": 0,
@@ -6555,10 +6587,42 @@
         "path": "apps/hi/src/app/legal/[slug]/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "57e095490d36068803fce83607eece88bc67a4129a415f0bd27419b85de0f031"
+        "sha256": "b7b5a014cae014933b2a1081dca7494507cc9d1c1f468d54b4e96fcacd9f9294"
       },
       "examples": [],
       "route": "/legal/[slug]"
+    },
+    {
+      "id": "marketing-maintenance",
+      "kind": "screen",
+      "category": "marketing",
+      "status": "beta",
+      "title": "/maintenance",
+      "summary": "page publique de maintenance (pilotée par env)",
+      "rules": [],
+      "a11y": null,
+      "aliases": [],
+      "related": [],
+      "path": "apps/hi/src/app/maintenance/page.tsx",
+      "files": ["apps/hi/src/app/maintenance/page.tsx"],
+      "import": null,
+      "specifiers": [],
+      "exports": ["MaintenancePage", "dynamic", "generateMetadata"],
+      "props": [],
+      "tokens": [],
+      "weight": {
+        "js": 1456,
+        "css": 0
+      },
+      "usages": 0,
+      "source": {
+        "path": "apps/hi/src/app/maintenance/page.tsx",
+        "startLine": 1,
+        "endLine": 40,
+        "sha256": "d1fc022bca51cd36da06d2ae5459a165909ab1610cea39332c3ff0878ce075ad"
+      },
+      "examples": [],
+      "route": "/maintenance"
     },
     {
       "id": "marketing-quoi-de-neuf",
@@ -6579,7 +6643,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 1618,
+        "js": 1775,
         "css": 0
       },
       "usages": 0,
@@ -6587,7 +6651,7 @@
         "path": "apps/hi/src/app/quoi-de-neuf/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "556f8f5777cad4ac0c9370e72f3072dddb2caa9439ec277537ef221b936fdad3"
+        "sha256": "7d33fdc32fdab64c24a0491537b1c937f2bfadb43a58208650523a27e3848294"
       },
       "examples": [],
       "route": "/quoi-de-neuf"
@@ -6611,7 +6675,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 2178,
+        "js": 2879,
         "css": 0
       },
       "usages": 0,
@@ -6619,7 +6683,7 @@
         "path": "apps/hi/src/app/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "584beaec9ee0a7a25d64ff7e80e6887799bb7a1dc2b9128eab2de35a567d63ac"
+        "sha256": "826288c583b47f679d914ce7605f5a6be24b3049108794b7b6dce63d0ecf09be"
       },
       "examples": [],
       "route": "/"
@@ -6643,7 +6707,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 4499,
+        "js": 2173,
         "css": 0
       },
       "usages": 0,
@@ -6651,7 +6715,7 @@
         "path": "apps/hi/src/app/statut/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "8d2a270d7619098cc4e33e3e0ca0e322bc2d98fd69af064a870eaa7692b9a19e"
+        "sha256": "9a212b4160a191b1a4b57adf2c59b17d73054cf3f9ac30fff187cda650a24df5"
       },
       "examples": [],
       "route": "/statut"
@@ -6675,7 +6739,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 3208,
+        "js": 3390,
         "css": 0
       },
       "usages": 0,
@@ -7306,7 +7370,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 25209,
+        "js": 25236,
         "css": 0
       },
       "usages": 1,
@@ -7314,7 +7378,7 @@
         "path": "apps/studio/src/features/editor/components/PublishModal.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "b1401dd652707a5377e5d868fe4fda389ab0344fab9c30b1fb59d548951c9b21"
+        "sha256": "e1070f85feba0e29573c503347178aca2a46748d1b432e47a419e502dbc7c43a"
       },
       "examples": [],
       "area": "cms"
@@ -7711,18 +7775,50 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 247,
+        "js": 576,
         "css": 0
       },
       "usages": 0,
       "source": {
         "path": "apps/core/src/app/(reader)/home/page.tsx",
         "startLine": 1,
-        "endLine": 8,
-        "sha256": "da6c4d456f645a609236fc543cd836fda9baa2294526f1aa8576fd65ed35e07d"
+        "endLine": 16,
+        "sha256": "2cf547327bccce0be26f37d1a5c8f4fc5176c2c20399adca05f3e235e99a4657"
       },
       "examples": [],
       "route": "/home"
+    },
+    {
+      "id": "reader-hors-ligne",
+      "kind": "screen",
+      "category": "reader",
+      "status": "beta",
+      "title": "/hors-ligne",
+      "summary": "page publique quand le réseau du visiteur est coupé",
+      "rules": [],
+      "a11y": null,
+      "aliases": [],
+      "related": [],
+      "path": "apps/core/src/app/hors-ligne/page.tsx",
+      "files": ["apps/core/src/app/hors-ligne/page.tsx"],
+      "import": null,
+      "specifiers": [],
+      "exports": ["OfflinePage", "generateMetadata"],
+      "props": [],
+      "tokens": [],
+      "weight": {
+        "js": 974,
+        "css": 0
+      },
+      "usages": 0,
+      "source": {
+        "path": "apps/core/src/app/hors-ligne/page.tsx",
+        "startLine": 1,
+        "endLine": 26,
+        "sha256": "7fb60c90bbad516298deefdb67f4804581c784ee37bc17edd7c691fa688e1ba1"
+      },
+      "examples": [],
+      "route": "/hors-ligne"
     },
     {
       "id": "reader-l-code",
@@ -7903,7 +7999,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 1839,
+        "js": 1912,
         "css": 0
       },
       "usages": 0,
@@ -7911,10 +8007,42 @@
         "path": "apps/core/src/app/login/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "6aba9e01b5ae5f6056f9f3d4d2b01ffa3e8127994189a456a09d7af93f0f5518"
+        "sha256": "670e8c9a43bcfb136c974e8999c3c0ff624d874e157fe5385c491123a20b5139"
       },
       "examples": [],
       "route": "/login"
+    },
+    {
+      "id": "reader-maintenance",
+      "kind": "screen",
+      "category": "reader",
+      "status": "beta",
+      "title": "/maintenance",
+      "summary": "page publique de maintenance (lecteur)",
+      "rules": [],
+      "a11y": null,
+      "aliases": [],
+      "related": [],
+      "path": "apps/core/src/app/maintenance/page.tsx",
+      "files": ["apps/core/src/app/maintenance/page.tsx"],
+      "import": null,
+      "specifiers": [],
+      "exports": ["MaintenancePage", "dynamic", "generateMetadata"],
+      "props": [],
+      "tokens": [],
+      "weight": {
+        "js": 1226,
+        "css": 0
+      },
+      "usages": 0,
+      "source": {
+        "path": "apps/core/src/app/maintenance/page.tsx",
+        "startLine": 1,
+        "endLine": 38,
+        "sha256": "9b4a9f181b2fec5dd2c9822dff4695f43e66d2faa75595cb66e8f885b79d7b9a"
+      },
+      "examples": [],
+      "route": "/maintenance"
     },
     {
       "id": "reader-messages",
@@ -8095,7 +8223,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 1672,
+        "js": 1737,
         "css": 0
       },
       "usages": 0,
@@ -8299,6 +8427,38 @@
       },
       "examples": [],
       "route": "/settings/subscriptions"
+    },
+    {
+      "id": "reader-statut",
+      "kind": "screen",
+      "category": "reader",
+      "status": "beta",
+      "title": "/statut",
+      "summary": "état public du service (lecteur)",
+      "rules": [],
+      "a11y": null,
+      "aliases": [],
+      "related": [],
+      "path": "apps/core/src/app/statut/page.tsx",
+      "files": ["apps/core/src/app/statut/page.tsx"],
+      "import": null,
+      "specifiers": [],
+      "exports": ["StatusPage", "dynamic", "generateMetadata"],
+      "props": [],
+      "tokens": [],
+      "weight": {
+        "js": 2290,
+        "css": 0
+      },
+      "usages": 0,
+      "source": {
+        "path": "apps/core/src/app/statut/page.tsx",
+        "startLine": 1,
+        "endLine": 40,
+        "sha256": "d927e00b6f2f8ff8c46982545e4460fc6ba3ec21a2e9c6cf54b6e9217a553118"
+      },
+      "examples": [],
+      "route": "/statut"
     },
     {
       "id": "reader-subscribe-with-qoefi",
@@ -8916,7 +9076,7 @@
       "props": [],
       "tokens": ["z-overlay"],
       "weight": {
-        "js": 56167,
+        "js": 56183,
         "css": 0
       },
       "usages": 1,
@@ -8924,7 +9084,7 @@
         "path": "apps/core/src/app/(reader)/settings/SettingsPageClient.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "1bff4f388c5e693fa4b9421e252c4925ae5f10d3a48796860f39f22652ad3a28"
+        "sha256": "4011f7edc121739eaed954a1af6604e8f686560770e3f9ad997fb28a7bc99fc4"
       },
       "examples": [],
       "area": "settings"
@@ -9163,8 +9323,8 @@
         {
           "id": "stat-usage",
           "path": "apps/admin/src/app/(admin)/admin/incidents/components/incidents-queue.tsx",
-          "startLine": 131,
-          "endLine": 139,
+          "startLine": 132,
+          "endLine": 140,
           "sha256": "72d700d6ae960e8054e97f9e0c60899a0891c74a1d253122034b510a7ced114c",
           "text": "          />\n          <div className=\"grid grid-cols-2 gap-2 md:grid-cols-4\">\n            <Stat\n              label=\"Dossiers ouverts\"\n              value={metrics.openQueue}\n              emphasis\n              icon={<Icon name=\"circle-alert\" />}\n            />\n            <Stat label=\"Revues humaines\" value={metrics.humanReviews} icon={<Icon name=\"eye\" />} />"
         }
@@ -9616,7 +9776,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 10270,
+        "js": 10088,
         "css": 0
       },
       "usages": 0,
@@ -9624,7 +9784,7 @@
         "path": "apps/studio/src/app/(creator)/collaborate/join/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "962ad1f2634d9abff685637b73f77bc696a37246ee2acf2a7cc62f06af2291d7"
+        "sha256": "3dcac2fae9ad5522f191d8b202ef4621c06fc81713b8d9ccfa905b3ee80fbb05"
       },
       "examples": [],
       "route": "/collaborate/join"
@@ -9872,7 +10032,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 9737,
+        "js": 9694,
         "css": 0
       },
       "usages": 0,
@@ -9880,7 +10040,7 @@
         "path": "apps/studio/src/app/(creator)/media/join/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "99fc0df22bc035ef01e65dbae41fdeb2049980ffa52b43d5b6ad545d473d537d"
+        "sha256": "cee5e9919cb03d39958ad83ca72672bb073e51c4ca78435a0578a1b33f4ddb55"
       },
       "examples": [],
       "route": "/media/join"
@@ -9904,7 +10064,7 @@
       "props": [],
       "tokens": [],
       "weight": {
-        "js": 2323,
+        "js": 2680,
         "css": 0
       },
       "usages": 0,
@@ -9912,7 +10072,7 @@
         "path": "apps/studio/src/app/(creator)/monetization/page.tsx",
         "startLine": 1,
         "endLine": 40,
-        "sha256": "2e0bc39a0a6cf9fea616b21602fa91356b32a0f61f93b9ed9046105a09a98886"
+        "sha256": "d4d0bb047f332029f1c7227042fbb490a90a6f32cdd66acdaa9f08d835925372"
       },
       "examples": [],
       "route": "/monetization"
@@ -10493,8 +10653,8 @@
         {
           "id": "table-usage",
           "path": "apps/admin/src/app/(admin)/admin/access/components/access-grants-table.tsx",
-          "startLine": 80,
-          "endLine": 88,
+          "startLine": 82,
+          "endLine": 90,
           "sha256": "793bcbbdde2113ab2b88640de7c67f81d732cdc24b4326d4b1ca56fc63c0ff52",
           "text": "        />\n      ) : (\n        <Table aria-label=\"Attributions de rôles\" size=\"md\" data-testid=\"access-grants-table\">\n          <TableHeader>\n            <TableColumn isRowHeader>Personne</TableColumn>\n            <TableColumn>Rôle</TableColumn>\n            <TableColumn>Attribué le</TableColumn>\n            <TableColumn>Échéance</TableColumn>\n            <TableColumn>État</TableColumn>"
         }
@@ -10895,6 +11055,38 @@
           "text": "          {activeTab === 'bookmarks' && (\n            <>\n              <TagGroup\n                aria-label={t`Durée de lecture`}\n                selectionMode=\"single\"\n                disallowEmptySelection\n                size=\"xs\"\n                selectedKeys={new Set([timeFilter])}\n                onSelectionChange={(keys) => {"
         }
       ]
+    },
+    {
+      "id": "tenants-maintenance",
+      "kind": "screen",
+      "category": "tenants",
+      "status": "beta",
+      "title": "/maintenance",
+      "summary": "page stable de maintenance (apps/tenants)",
+      "rules": [],
+      "a11y": null,
+      "aliases": [],
+      "related": [],
+      "path": "apps/tenants/src/app/maintenance/page.tsx",
+      "files": ["apps/tenants/src/app/maintenance/page.tsx"],
+      "import": null,
+      "specifiers": [],
+      "exports": ["MaintenancePage", "dynamic", "generateMetadata"],
+      "props": [],
+      "tokens": [],
+      "weight": {
+        "js": 1608,
+        "css": 0
+      },
+      "usages": 0,
+      "source": {
+        "path": "apps/tenants/src/app/maintenance/page.tsx",
+        "startLine": 1,
+        "endLine": 40,
+        "sha256": "15272da12e25091a23cd701d86a465d513d3b14d51a76502df64584ba001b318"
+      },
+      "examples": [],
+      "route": "/maintenance"
     },
     {
       "id": "tenants-root",
@@ -11520,7 +11712,7 @@
         "js": 3203,
         "css": 0
       },
-      "usages": 74,
+      "usages": 75,
       "source": {
         "path": "packages/ui/src/primitives/toast/toast.tsx",
         "startLine": 1,
@@ -11812,8 +12004,8 @@
         {
           "id": "tooltip-usage",
           "path": "apps/core/src/app/(reader)/home/components/composer/ComposerToolbar.tsx",
-          "startLine": 309,
-          "endLine": 317,
+          "startLine": 310,
+          "endLine": 318,
           "sha256": "502969b3bfab448ecba3ea48ab3d0e18877021fc85a63ae5ee7b23c5d072cf5f",
           "text": "          </label>\n\n          <Tooltip content={t`Ajouter un sondage`}>\n            <Button\n              size=\"md\"\n              variant=\"ghost\"\n              shape=\"icon\"\n              iconSize=\"md\"\n              onClick={onTogglePollEditor}"
         }

@@ -5,10 +5,27 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@qoe/supabase/middleware';
 import { parseTenantHost, getMainAppUrl } from '@qoe/config';
+import {
+  MAINTENANCE_PATH,
+  isMaintenanceModeEnabled,
+  shouldBypassMaintenance,
+} from '@qoe/config/service-status';
 
 export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const pathname = url.pathname;
+
+  // 0. Maintenance pilotée par variable d'environnement : toutes les pages
+  // (publications comprises) renvoient la page stable /maintenance, sauf les
+  // pages utiles et les assets (bypass dans shouldBypassMaintenance).
+  if (isMaintenanceModeEnabled() && !shouldBypassMaintenance(pathname)) {
+    url.pathname = MAINTENANCE_PATH;
+    url.search = '';
+    return NextResponse.rewrite(url, {
+      status: 503,
+      headers: { 'Retry-After': '3600' },
+    });
+  }
 
   // 1. Skip Next.js internals, API, static files, already-rewritten tenant routes and SSO auth routes.
   // `/rss.xml` est une route tenant : elle doit être réécrite comme le reste du site
