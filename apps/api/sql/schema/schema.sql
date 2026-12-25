@@ -2165,6 +2165,7 @@ CREATE TABLE "Message" (
     "conversationId" TEXT NOT NULL,
     "senderId" UUID NOT NULL,
     "content" TEXT NOT NULL,
+    "attachmentUrl" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Message_pkey" PRIMARY KEY ("id")

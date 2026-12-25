@@ -63,3 +63,25 @@ UPDATE "Post"
 SET "deletedAt" = now(),
     "updatedAt" = now()
 WHERE id = $1 AND "deletedAt" IS NULL;
+
+-- name: GetArticleCommentForModeration :one
+-- Cible de masquage : uniquement un commentaire d'article vivant.
+SELECT id, "rootArticleId" AS article_id, "isHiddenByModerator" AS hidden
+FROM "Post"
+WHERE id = $1 AND "deletedAt" IS NULL AND "rootArticleId" IS NOT NULL;
+
+-- name: HideArticleComment :execrows
+-- Masquage modération/auteur : le filtre de visibilité des fils rend la
+-- ligne en tombstone (structure et replyCount conservés, contenu masqué).
+UPDATE "Post"
+SET "isHiddenByModerator" = true,
+    "hiddenByModeratorAt" = now(),
+    "updatedAt" = now()
+WHERE id = $1 AND "deletedAt" IS NULL AND "rootArticleId" IS NOT NULL;
+
+-- name: UnhideArticleComment :execrows
+UPDATE "Post"
+SET "isHiddenByModerator" = false,
+    "hiddenByModeratorAt" = NULL,
+    "updatedAt" = now()
+WHERE id = $1 AND "deletedAt" IS NULL AND "rootArticleId" IS NOT NULL;

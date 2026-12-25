@@ -161,6 +161,8 @@ func (h *Handler) RegisterProtected(r chi.Router, requireScope func(string) func
 	r.With(requireScope(middleware.ScopeWrite)).Delete("/v1/articles/{id}", h.delete)
 	r.With(requireScope(middleware.ScopeWrite)).Post("/v1/articles/{id}/comments", h.createComment)
 	r.With(requireScope(middleware.ScopeWrite)).Delete("/v1/articles/comments/{commentId}", h.deleteComment)
+	r.With(requireScope(middleware.ScopeWrite)).Post("/v1/articles/comments/{commentId}/hide", h.hideComment)
+	r.With(requireScope(middleware.ScopeWrite)).Delete("/v1/articles/comments/{commentId}/hide", h.unhideComment)
 }
 
 // GET /v1/articles/{slug} — double mode :
@@ -1267,6 +1269,38 @@ func (h *Handler) createComment(w http.ResponseWriter, r *http.Request) {
 	}
 	h.sec.ObserveCommentTarget(r.Context(), articleID)
 	response.Created(w, comment)
+}
+
+// POST /v1/articles/comments/{commentId}/hide — masque un commentaire
+// (auteur de l'article ou gestionnaire de la publication).
+func (h *Handler) hideComment(w http.ResponseWriter, r *http.Request) {
+	h.setCommentHidden(w, r, true)
+}
+
+// DELETE /v1/articles/comments/{commentId}/hide — restaure un commentaire masqué.
+func (h *Handler) unhideComment(w http.ResponseWriter, r *http.Request) {
+	h.setCommentHidden(w, r, false)
+}
+
+func (h *Handler) setCommentHidden(w http.ResponseWriter, r *http.Request, hidden bool) {
+	userID, _ := middleware.UserID(r.Context())
+	if userID == "" {
+		response.Unauthorized(w, "Authentification requise")
+		return
+	}
+	if err := h.svc.SetCommentHidden(r.Context(), chi.URLParam(r, "commentId"), userID, hidden); err != nil {
+		switch {
+		case errors.Is(err, errNotFound):
+			response.NotFound(w, "Commentaire introuvable")
+		case errors.Is(err, errForbidden):
+			response.Forbidden(w, "Modification interdite")
+		default:
+			log.Printf("[articles] setCommentHidden: %v", err)
+			response.Internal(w)
+		}
+		return
+	}
+	response.OK(w, map[string]any{"success": true, "hidden": hidden})
 }
 
 // DELETE /v1/articles/comments/{commentId} — supprime son commentaire (auth requise).

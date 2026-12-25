@@ -137,6 +137,52 @@ func (s *Service) ListCommentsPage(ctx context.Context, articleID, viewerID, cur
 	return posts.ReplyPageFor(ctx, s.q, posts.ReplyScopeRoots, "", "", articleID, viewerID, cursor, limit)
 }
 
+// SetCommentHidden masque ou restaure un commentaire d'article. Autorisé à
+// l'auteur de l'article ou au propriétaire/admin de sa publication ; le
+// masquage s'appuie sur isHiddenByModerator, que le filtre de visibilité des
+// fils rend en tombstone (structure et replyCount conservés, contenu masqué).
+func (s *Service) SetCommentHidden(ctx context.Context, commentID, userID string, hidden bool) error {
+	if commentID == "" || userID == "" {
+		return errNotFound
+	}
+	row, err := s.q.GetArticleCommentForModeration(ctx, commentID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
+		}
+		return err
+	}
+	if !row.ArticleID.Valid || row.ArticleID.String == "" {
+		return errNotFound
+	}
+	cfg, err := s.q.GetArticleCommentsConfig(ctx, row.ArticleID.String)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
+		}
+		return err
+	}
+	if userID != cfg.AuthorID {
+		mc, err := s.resolveMember(ctx, userID, cfg.PublisherID)
+		if err != nil || (mc.role != "owner" && mc.role != "admin") {
+			return errForbidden
+		}
+	}
+	var n int64
+	if hidden {
+		n, err = s.q.HideArticleComment(ctx, commentID)
+	} else {
+		n, err = s.q.UnhideArticleComment(ctx, commentID)
+	}
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return errNotFound
+	}
+	return nil
+}
+
 // DeleteComment transforme un commentaire en tombstone (auteur uniquement).
 // La ligne survit : les réponses gardent leur parent et le fil reste lisible,
 // mais ni le contenu ni l'auteur ne sortent plus.

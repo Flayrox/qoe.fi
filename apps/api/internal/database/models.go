@@ -1310,6 +1310,7 @@ type Message struct {
 	ConversationId string           `json:"conversationId"`
 	SenderId       pgtype.UUID      `json:"senderId"`
 	Content        string           `json:"content"`
+	AttachmentUrl  pgtype.Text      `json:"attachmentUrl"`
 	CreatedAt      pgtype.Timestamp `json:"createdAt"`
 	Seq            int64            `json:"seq"`
 }
@@ -1605,6 +1606,15 @@ type Publisher struct {
 	ApiReadOnlyReason      pgtype.Text      `json:"apiReadOnlyReason"`
 	CreatedAt              pgtype.Timestamp `json:"createdAt"`
 	UpdatedAt              pgtype.Timestamp `json:"updatedAt"`
+}
+
+type PushToken struct {
+	ID        string           `json:"id"`
+	UserId    pgtype.UUID      `json:"userId"`
+	Token     string           `json:"token"`
+	Platform  string           `json:"platform"`
+	CreatedAt pgtype.Timestamp `json:"createdAt"`
+	UpdatedAt pgtype.Timestamp `json:"updatedAt"`
 }
 
 type ReadingSession struct {

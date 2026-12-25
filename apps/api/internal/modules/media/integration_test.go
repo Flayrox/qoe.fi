@@ -160,12 +160,15 @@ func TestListWorkspaces(t *testing.T) {
 		t.Fatalf("ListWorkspaces: %v", err)
 	}
 	personal := out["personal"].(WorkspaceDTO)
-	if personal.Type != "PERSONAL" || personal.ID == "" {
+	if personal.Type != "PERSONAL" || personal.ID == "" || personal.PublisherID != personal.ID {
 		t.Fatalf("personal = %+v", personal)
 	}
 	medias := out["medias"].([]WorkspaceDTO)
 	if len(medias) != 1 || medias[0].ID != "media_001" || medias[0].Role == nil || *medias[0].Role != "owner" {
 		t.Fatalf("medias = %+v", medias)
+	}
+	if medias[0].PublisherID != "pub_media_001" {
+		t.Fatalf("publisherId média = %q, attendu pub_media_001", medias[0].PublisherID)
 	}
 }
 

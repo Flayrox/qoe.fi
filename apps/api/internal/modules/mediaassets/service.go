@@ -46,6 +46,8 @@ func invalid(format string, args ...any) error {
 var (
 	ErrThrottled     = errors.New("trop d'uploads")
 	ErrQuotaExceeded = errors.New("quota de stockage dépassé")
+	// ErrNotFound : asset inexistant ou appartenant à un autre propriétaire.
+	ErrNotFound = errors.New("média introuvable")
 )
 
 // validTargetTypes est l'allowlist des targetType MediaAsset (parité enum Prisma).
@@ -135,6 +137,15 @@ type Service struct {
 	mediaPolicy antispam.MediaPolicy
 	// uploadStatsFn permet d'injecter comptage/volume en test unitaire sans Postgres.
 	uploadStatsFn func(ctx context.Context, ownerID string) (recentCount, totalBytes int64, err error)
+	// deleter supprime l'objet storage lors d'une suppression propriétaire
+	// (optionnel : sans lui, le worker de purge s'en charge).
+	deleter StorageDeleter
+}
+
+// SetStorageDeleter branche le suppresseur d'objets storage (nil-safe).
+func (s *Service) SetStorageDeleter(d StorageDeleter) *Service {
+	s.deleter = d
+	return s
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
@@ -561,6 +572,72 @@ func (s *Service) Reconcile(ctx context.Context, referenced []string, softDelete
 // StorageDeleter supprime un objet du bucket (implémenté par supastorage.Client).
 type StorageDeleter interface {
 	Delete(ctx context.Context, bucket, path string) error
+}
+
+// DeleteByOwner supprime un asset du propriétaire (JWT). Idempotent sur un
+// asset déjà purgé ; 404 (ErrNotFound) si l'asset n'existe pas ou appartient à
+// un autre compte. L'objet storage n'est supprimé que s'il n'est référencé par
+// aucun autre asset vivant ; un échec storage laisse la ligne SOFT_DELETED
+// (purgeDueAt=now) pour que le worker retente, sans faire échouer la requête.
+func (s *Service) DeleteByOwner(ctx context.Context, ownerID, id string) error {
+	ownerID = strings.TrimSpace(ownerID)
+	id = strings.TrimSpace(id)
+	if ownerID == "" {
+		return invalid("propriétaire requis")
+	}
+	if id == "" {
+		return invalid("identifiant requis")
+	}
+	if s.pool == nil || s.q == nil {
+		return errors.New("service média sans base")
+	}
+	asset, err := s.q.GetMediaAssetForOwner(ctx, db.GetMediaAssetForOwnerParams{ID: id, OwnerId: ownerID})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
+	if asset.Status == "PURGED" {
+		return nil
+	}
+	if _, err := s.q.SoftDeleteMediaAssetForOwner(ctx, db.SoftDeleteMediaAssetForOwnerParams{
+		ID: id, OwnerId: ownerID,
+	}); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
+
+	deleter := s.deleter
+	if deleter == nil {
+		return nil
+	}
+	if asset.Bucket != defaultBucket || !safeStoragePath(asset.StoragePath) {
+		return nil
+	}
+	live, err := s.q.CountOtherLiveMediaAssetsByStoragePath(ctx, db.CountOtherLiveMediaAssetsByStoragePathParams{
+		Bucket: asset.Bucket, StoragePath: asset.StoragePath, ID: asset.ID,
+	})
+	if err != nil {
+		log.Printf("[mediaassets] suppression: comptage storage partagé id=%s: %v", asset.ID, err)
+		return nil
+	}
+	if live == 0 {
+		dctx, cancel := context.WithTimeout(ctx, storageDeleteTimeout)
+		derr := deleter.Delete(dctx, asset.Bucket, asset.StoragePath)
+		cancel()
+		if derr != nil {
+			// Ligne déjà SOFT_DELETED avec purgeDueAt=now : le worker retentera.
+			log.Printf("[mediaassets] suppression storage échouée id=%s: %v", asset.ID, derr)
+			return nil
+		}
+	}
+	if err := s.q.MarkMediaAssetPurged(ctx, asset.ID); err != nil {
+		log.Printf("[mediaassets] suppression: marquage purgé id=%s: %v", asset.ID, err)
+	}
+	return nil
 }
 
 // PurgeExpired supprime définitivement les assets arrivés à échéance

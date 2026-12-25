@@ -35,5 +35,15 @@ WHERE p."isDraft" = false
     p.content ILIKE '%' || $1 || '%'
     OR EXISTS (SELECT 1 FROM unnest(p.tags) AS tag WHERE tag ILIKE $1)
   )
+  -- Filtres avancés optionnels : tag exact (insensible à la casse) et fenêtre
+  -- temporelle en jours (0 = pas de borne).
+  AND (
+    $6::text = ''
+    OR EXISTS (SELECT 1 FROM unnest(p.tags) AS tag WHERE lower(tag) = lower($6::text))
+  )
+  AND (
+    $7::int = 0
+    OR p."createdAt" >= now() - ($7::int * interval '1 day')
+  )
 ORDER BY p."createdAt" DESC, p.id DESC
 LIMIT $2 OFFSET $3;

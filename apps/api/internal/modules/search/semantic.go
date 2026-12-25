@@ -264,9 +264,20 @@ func escapeLikePattern(q string) string {
 	return likeEscaper.Replace(q)
 }
 
+// ThoughtSearchFilter porte les filtres avancés optionnels de la recherche
+// de pensées : tag exact (insensible à la casse) et fenêtre en jours.
+type ThoughtSearchFilter struct {
+	Tag       string
+	SinceDays int
+}
+
 func (s *SemanticService) SearchThoughts(
-	ctx context.Context, query string, limit, offset int, viewerID string,
+	ctx context.Context, query string, limit, offset int, viewerID string, filters ...ThoughtSearchFilter,
 ) ([]ThoughtHit, bool, error) {
+	var filter ThoughtSearchFilter
+	if len(filters) > 0 {
+		filter = filters[0]
+	}
 	// Le `#` d'un hashtag est un marqueur d'intention : le terme nu matche le
 	// contenu comme les tags (parité searchThoughts TS).
 	query = strings.TrimPrefix(strings.TrimSpace(query), "#")
@@ -302,6 +313,8 @@ func (s *SemanticService) SearchThoughts(
 		Offset:   int32(offset),
 		ViewerID: toUUID(viewerID),
 		Column5:  filtering,
+		Column6:  strings.TrimSpace(filter.Tag),
+		Column7:  int32(filter.SinceDays),
 	})
 	if err != nil {
 		return nil, false, err

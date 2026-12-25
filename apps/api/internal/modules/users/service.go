@@ -352,7 +352,20 @@ func textPtr(t pgtype.Text) *string {
 // `q` alimentait un ILIKE `%…%` de taille arbitraire (coût DB et amplification).
 var ErrSearchQueryTooLong = errors.New("recherche trop longue (80 caractères maximum)")
 
+// SearchUsersOptions borne la pagination et le filtre de la recherche de comptes.
+type SearchUsersOptions struct {
+	Limit        int
+	Offset       int
+	VerifiedOnly bool
+}
+
 func (s *Service) SearchForContributors(ctx context.Context, query string, excludeIds []string, viewerID string) ([]Contributor, error) {
+	return s.SearchUsers(ctx, query, excludeIds, viewerID, SearchUsersOptions{})
+}
+
+// SearchUsers cherche des comptes (nom/handle). Défaut compatible : 8 résultats,
+// offset 0, tous les comptes. Limite plafonnée à 50, offset borné à 10000.
+func (s *Service) SearchUsers(ctx context.Context, query string, excludeIds []string, viewerID string, opts SearchUsersOptions) ([]Contributor, error) {
 	if len(query) < 2 {
 		return []Contributor{}, nil
 	}
@@ -361,6 +374,20 @@ func (s *Service) SearchForContributors(ctx context.Context, query string, exclu
 	}
 	if len(excludeIds) > 50 {
 		excludeIds = excludeIds[:50]
+	}
+	limit := opts.Limit
+	if limit <= 0 {
+		limit = 8
+	}
+	if limit > 50 {
+		limit = 50
+	}
+	offset := opts.Offset
+	if offset < 0 {
+		offset = 0
+	}
+	if offset > 10000 {
+		offset = 10000
 	}
 	q := "%" + query + "%"
 	// Construit le tableau d'UUIDs à exclure
@@ -379,14 +406,15 @@ func (s *Service) SearchForContributors(ctx context.Context, query string, exclu
 		WHERE u."isSuspended" = false AND u."isShadowbanned" = false
 		  AND u.id != ALL($2::uuid[])
 		  AND (u.name ILIKE $1 OR u.username ILIKE $1)
+		  AND ($4::bool = false OR u."isCertified" = true)
 		  AND NOT EXISTS (
 		    SELECT 1 FROM "BlockedUser" b
 		    WHERE (b."readerId" = $3 AND b."creatorId" = u.id)
 		       OR (b."readerId" = u.id AND b."creatorId" = $3)
 		  )
-		ORDER BY u.name ASC
-		LIMIT 8
-	`, q, excludeUUIDs, toUUID(viewerID))
+		ORDER BY u.name ASC, u.id ASC
+		LIMIT $5 OFFSET $6
+	`, q, excludeUUIDs, toUUID(viewerID), opts.VerifiedOnly, limit, offset)
 	if err != nil {
 		return nil, err
 	}

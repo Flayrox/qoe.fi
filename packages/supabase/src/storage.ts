@@ -34,6 +34,7 @@ export const IMAGE_FOLDERS = {
   banners: 'banners',
   articles: 'articles',
   thoughts: 'thoughts',
+  messages: 'messages',
 } as const;
 
 export type ImageFolder = (typeof IMAGE_FOLDERS)[keyof typeof IMAGE_FOLDERS];

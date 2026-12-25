@@ -154,8 +154,26 @@ func (h *Handler) searchThoughts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	tag := strings.TrimSpace(strings.TrimPrefix(r.URL.Query().Get("tag"), "#"))
+	if len(tag) > 64 {
+		response.Error(w, http.StatusBadRequest, "Filtre de recherche invalide")
+		return
+	}
+	sinceDays := 0
+	if raw := strings.TrimSpace(r.URL.Query().Get("sinceDays")); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > 365 {
+			response.Error(w, http.StatusBadRequest, "Filtre de recherche invalide")
+			return
+		}
+		sinceDays = n
+	}
+
 	userID, _ := middleware.UserID(r.Context())
-	items, hasMore, err := h.semantic.SearchThoughts(r.Context(), query, limit, offset, userID)
+	items, hasMore, err := h.semantic.SearchThoughts(r.Context(), query, limit, offset, userID, ThoughtSearchFilter{
+		Tag:       tag,
+		SinceDays: sinceDays,
+	})
 	if err != nil {
 		log.Printf("[search] thoughts: %v", err)
 		response.Internal(w)

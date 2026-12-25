@@ -58,6 +58,20 @@ WHERE bucket = sqlc.arg(bucket)
   AND id <> sqlc.arg(id)
   AND status <> 'PURGED';
 
+-- name: GetMediaAssetForOwner :one
+-- Lecture bornée au propriétaire (suppression idempotente sans fuite d'existence).
+SELECT * FROM "MediaAsset"
+WHERE id = $1 AND "ownerId" = $2;
+
+-- name: SoftDeleteMediaAssetForOwner :one
+-- Suppression demandée par le propriétaire : sort immédiatement de la
+-- bibliothèque/quota, purge storage éligible dès maintenant (worker ou
+-- suppression immédiate quand un deleter est branché).
+UPDATE "MediaAsset"
+SET status = 'SOFT_DELETED', "purgeDueAt" = now(), "updatedAt" = now()
+WHERE id = $1 AND "ownerId" = $2 AND status <> 'PURGED'
+RETURNING id, bucket, "storagePath";
+
 -- name: MarkMediaAssetPurged :exec
 -- Purge définitive : l'objet storage a été supprimé (ou était déjà absent).
 UPDATE "MediaAsset"

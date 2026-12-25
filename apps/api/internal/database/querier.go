@@ -243,6 +243,8 @@ type Querier interface {
 	// Résout aussi les slugs personnalisés par auteur (ArticleSlug).
 	GetArticleBySlugAny(ctx context.Context, slug string) (GetArticleBySlugAnyRow, error)
 	GetArticleCommentAuthor(ctx context.Context, id string) (string, error)
+	// Cible de masquage : uniquement un commentaire d'article vivant.
+	GetArticleCommentForModeration(ctx context.Context, id string) (GetArticleCommentForModerationRow, error)
 	// =====================================================================
 	// 💬 Commentaires d'article — désormais des posts (lot L41)
 	// =====================================================================
@@ -335,6 +337,8 @@ type Querier interface {
 	// plusieurs comptes (chacun sa ligne, un seul objet storage) ; chercher le hash
 	// sans owner renvoyait l'asset d'un autre utilisateur (fuite d'id/URL/statut).
 	GetMediaAssetBySha256(ctx context.Context, arg GetMediaAssetBySha256Params) (MediaAsset, error)
+	// Lecture bornée au propriétaire (suppression idempotente sans fuite d'existence).
+	GetMediaAssetForOwner(ctx context.Context, arg GetMediaAssetForOwnerParams) (MediaAsset, error)
 	// Résout un Média depuis l'identifiant de SA publication (le profil public
 	// d'un média expose la publisherId, pas l'id du média).
 	GetMediaByPublisherID(ctx context.Context, publisherid string) (GetMediaByPublisherIDRow, error)
@@ -484,6 +488,9 @@ type Querier interface {
 	GroupUsersByLanguage(ctx context.Context, dollar_1 []pgtype.UUID) ([]GroupUsersByLanguageRow, error)
 	HasRecentUserLoginEnv(ctx context.Context, arg HasRecentUserLoginEnvParams) (bool, error)
 	HideArticleByModerator(ctx context.Context, id string) error
+	// Masquage modération/auteur : le filtre de visibilité des fils rend la
+	// ligne en tombstone (structure et replyCount conservés, contenu masqué).
+	HideArticleComment(ctx context.Context, id string) (int64, error)
 	HidePostByAuthor(ctx context.Context, arg HidePostByAuthorParams) (bool, error)
 	HidePostByModerator(ctx context.Context, id string) error
 	IncrementLikeCount(ctx context.Context, id string) error
@@ -867,6 +874,10 @@ type Querier interface {
 	// Détache les assets ATTACHED qui ne sont plus référencés nulle part
 	// (image remplacée ou ligne métier supprimée) : grâce de $2 avant purge.
 	SoftDeleteDetachedMediaAssets(ctx context.Context, arg SoftDeleteDetachedMediaAssetsParams) ([]SoftDeleteDetachedMediaAssetsRow, error)
+	// Suppression demandée par le propriétaire : sort immédiatement de la
+	// bibliothèque/quota, purge storage éligible dès maintenant (worker ou
+	// suppression immédiate quand un deleter est branché).
+	SoftDeleteMediaAssetForOwner(ctx context.Context, arg SoftDeleteMediaAssetForOwnerParams) (SoftDeleteMediaAssetForOwnerRow, error)
 	SoftDeletePost(ctx context.Context, arg SoftDeletePostParams) (string, error)
 	// Demande d'abonnement en attente (parcours invité et connecté non vérifié,
 	// fiche 01) : crée un abonné NON destinataire (receiveArticles = false,
@@ -887,6 +898,7 @@ type Querier interface {
 	TryLockArticleForEmailRelease(ctx context.Context, arg TryLockArticleForEmailReleaseParams) (string, error)
 	TryLockArticleForMajorUpdate(ctx context.Context, arg TryLockArticleForMajorUpdateParams) (string, error)
 	UnhideArticleByModerator(ctx context.Context, id string) error
+	UnhideArticleComment(ctx context.Context, id string) (int64, error)
 	UnhidePostByModerator(ctx context.Context, id string) error
 	UnpinPost(ctx context.Context, arg UnpinPostParams) (bool, error)
 	UnquarantineApiKey(ctx context.Context, id string) error

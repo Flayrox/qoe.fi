@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -163,7 +164,8 @@ func (h *Handler) sendMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Content string `json:"content"`
+		Content       string `json:"content"`
+		AttachmentURL string `json:"attachmentUrl"`
 	}
 	if !response.DecodeJSON(w, r, &in) {
 		return
@@ -172,20 +174,24 @@ func (h *Handler) sendMessage(w http.ResponseWriter, r *http.Request) {
 	if !h.sec.EnforceRateLimit(r.Context(), w, r, "dm", userID, prof.Tier, secguard.QuotasDMs) {
 		return
 	}
-	validate := func(tier trust.Tier) error {
-		return antispam.ValidateDM(in.Content, tier)
-	}
-	if h.sec != nil {
-		if !h.sec.EnforceContentWrite(r.Context(), w, userID, "dm", in.Content, prof, validate) {
+	// Un message peut ne porter qu'une pièce jointe : la validation de contenu
+	// ne s'applique que lorsque du texte est présent.
+	if strings.TrimSpace(in.Content) != "" {
+		validate := func(tier trust.Tier) error {
+			return antispam.ValidateDM(in.Content, tier)
+		}
+		if h.sec != nil {
+			if !h.sec.EnforceContentWrite(r.Context(), w, userID, "dm", in.Content, prof, validate) {
+				return
+			}
+		} else if err := validate(prof.Tier); err != nil {
+			if !secguard.WriteRejection(w, err) {
+				response.BadRequest(w, err.Error())
+			}
 			return
 		}
-	} else if err := validate(prof.Tier); err != nil {
-		if !secguard.WriteRejection(w, err) {
-			response.BadRequest(w, err.Error())
-		}
-		return
 	}
-	msg, err := h.svc.SendMessage(r.Context(), userID, chi.URLParam(r, "id"), in.Content)
+	msg, err := h.svc.SendMessageWithAttachment(r.Context(), userID, chi.URLParam(r, "id"), in.Content, in.AttachmentURL)
 	if err != nil {
 		h.writeErr(w, err)
 		return
@@ -222,6 +228,8 @@ func (h *Handler) writeErr(w http.ResponseWriter, err error) {
 		response.TooManyRequests(w, 60, antispam.CodeWriteCooldown, err.Error())
 	case errors.Is(err, ErrDuplicateMessage):
 		response.TooManyRequests(w, 5, antispam.CodeSpamDuplicate, err.Error())
+	case errors.Is(err, ErrInvalidAttachment):
+		response.BadRequest(w, "Pièce jointe invalide")
 	case err != nil && err.Error() == "message vide":
 		response.BadRequest(w, "Message vide")
 	case err != nil && err.Error() == "message trop long":

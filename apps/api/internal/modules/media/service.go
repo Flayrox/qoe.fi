@@ -179,12 +179,15 @@ func (s *Service) audit(ctx context.Context, mediaID, actorID, action string, me
 
 // WorkspaceDTO est un workspace listé (profil personnel OU média).
 type WorkspaceDTO struct {
-	ID      string  `json:"id"`
-	Name    string  `json:"name"`
-	Slug    string  `json:"slug"`
-	LogoURL *string `json:"logoUrl"`
-	Type    string  `json:"type"`
-	Role    *string `json:"role,omitempty"`
+	ID string `json:"id"`
+	// PublisherID est l'identifiant de publication à passer aux endpoints
+	// studio (articles, agenda, audience…) quand on travaille dans ce workspace.
+	PublisherID string  `json:"publisherId"`
+	Name        string  `json:"name"`
+	Slug        string  `json:"slug"`
+	LogoURL     *string `json:"logoUrl"`
+	Type        string  `json:"type"`
+	Role        *string `json:"role,omitempty"`
 }
 
 // ListWorkspaces retourne le profil personnel + les médias de l'utilisateur.
@@ -223,6 +226,7 @@ func (s *Service) ListWorkspaces(ctx context.Context, userID string) (map[string
 	case !errors.Is(err, pgx.ErrNoRows):
 		return nil, err
 	}
+	personal.PublisherID = personal.ID
 
 	rows, err := s.q.GetUserMediaMemberships(ctx, toUUID(userID))
 	if err != nil {
@@ -232,7 +236,7 @@ func (s *Service) ListWorkspaces(ctx context.Context, userID string) (map[string
 	for _, r := range rows {
 		role := r.Role
 		medias = append(medias, WorkspaceDTO{
-			ID: r.MediaID, Name: r.PublisherName, Slug: r.PublisherSlug,
+			ID: r.MediaID, PublisherID: r.PublisherID, Name: r.PublisherName, Slug: r.PublisherSlug,
 			LogoURL: textPtr(r.PublisherLogo), Type: "MEDIA", Role: &role,
 		})
 	}

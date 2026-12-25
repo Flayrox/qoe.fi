@@ -3,16 +3,16 @@
 -- plus récupération incrémentale des nouveaux messages pour le polling.
 
 -- name: InsertMessage :one
-INSERT INTO "Message" (id, "conversationId", "senderId", content)
-VALUES (gen_random_uuid()::text, $1, $2, $3)
-RETURNING id, "senderId"::text AS sender_id, content, "createdAt", seq;
+INSERT INTO "Message" (id, "conversationId", "senderId", content, "attachmentUrl")
+VALUES (gen_random_uuid()::text, $1, $2, $3, $4)
+RETURNING id, "senderId"::text AS sender_id, content, "attachmentUrl", "createdAt", seq;
 
 -- name: ListMessagesBefore :many
 -- Messages STRICTEMENT antérieurs au curseur `beforeSeq` (ordre total par
 -- `seq`, exclusif ; MaxInt64 = depuis le début), les plus récents d'abord (le
 -- service inverse pour l'affichage). Le timestamp n'est plus le curseur :
 -- deux messages de la même milliseconde sont ordonnés par seq.
-SELECT id, "senderId"::text AS sender_id, content, "createdAt", seq
+SELECT id, "senderId"::text AS sender_id, content, "attachmentUrl", "createdAt", seq
 FROM "Message"
 WHERE "conversationId" = sqlc.arg(conversationId)
   AND "seq" < sqlc.arg(beforeSeq)::bigint
@@ -22,7 +22,7 @@ LIMIT sqlc.arg(lim);
 -- name: ListMessagesAfter :many
 -- Nouveaux messages STRICTEMENT postérieurs au curseur `afterSeq` (polling),
 -- ordre ascendant prêt à être ajouté en fin de liste.
-SELECT id, "senderId"::text AS sender_id, content, "createdAt", seq
+SELECT id, "senderId"::text AS sender_id, content, "attachmentUrl", "createdAt", seq
 FROM "Message"
 WHERE "conversationId" = sqlc.arg(conversationId) AND "seq" > sqlc.arg(afterSeq)::bigint
 ORDER BY "seq" ASC

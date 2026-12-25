@@ -34,35 +34,43 @@ func (q *Queries) CursorSeqBeforeTimestamp(ctx context.Context, arg CursorSeqBef
 
 const insertMessage = `-- name: InsertMessage :one
 
-INSERT INTO "Message" (id, "conversationId", "senderId", content)
-VALUES (gen_random_uuid()::text, $1, $2, $3)
-RETURNING id, "senderId"::text AS sender_id, content, "createdAt", seq
+INSERT INTO "Message" (id, "conversationId", "senderId", content, "attachmentUrl")
+VALUES (gen_random_uuid()::text, $1, $2, $3, $4)
+RETURNING id, "senderId"::text AS sender_id, content, "attachmentUrl", "createdAt", seq
 `
 
 type InsertMessageParams struct {
 	ConversationId string      `json:"conversationId"`
 	SenderId       pgtype.UUID `json:"senderId"`
 	Content        string      `json:"content"`
+	AttachmentUrl  pgtype.Text `json:"attachmentUrl"`
 }
 
 type InsertMessageRow struct {
-	ID        string           `json:"id"`
-	SenderID  string           `json:"sender_id"`
-	Content   string           `json:"content"`
-	CreatedAt pgtype.Timestamp `json:"createdAt"`
-	Seq       int64            `json:"seq"`
+	ID            string           `json:"id"`
+	SenderID      string           `json:"sender_id"`
+	Content       string           `json:"content"`
+	AttachmentUrl pgtype.Text      `json:"attachmentUrl"`
+	CreatedAt     pgtype.Timestamp `json:"createdAt"`
+	Seq           int64            `json:"seq"`
 }
 
 // Messagerie directe : messages (tranche 1).
 // Table : Message. Pagination arrière par curseur createdAt (exclusif),
 // plus récupération incrémentale des nouveaux messages pour le polling.
 func (q *Queries) InsertMessage(ctx context.Context, arg InsertMessageParams) (InsertMessageRow, error) {
-	row := q.db.QueryRow(ctx, insertMessage, arg.ConversationId, arg.SenderId, arg.Content)
+	row := q.db.QueryRow(ctx, insertMessage,
+		arg.ConversationId,
+		arg.SenderId,
+		arg.Content,
+		arg.AttachmentUrl,
+	)
 	var i InsertMessageRow
 	err := row.Scan(
 		&i.ID,
 		&i.SenderID,
 		&i.Content,
+		&i.AttachmentUrl,
 		&i.CreatedAt,
 		&i.Seq,
 	)
@@ -70,7 +78,7 @@ func (q *Queries) InsertMessage(ctx context.Context, arg InsertMessageParams) (I
 }
 
 const listMessagesAfter = `-- name: ListMessagesAfter :many
-SELECT id, "senderId"::text AS sender_id, content, "createdAt", seq
+SELECT id, "senderId"::text AS sender_id, content, "attachmentUrl", "createdAt", seq
 FROM "Message"
 WHERE "conversationId" = $1 AND "seq" > $2::bigint
 ORDER BY "seq" ASC
@@ -84,11 +92,12 @@ type ListMessagesAfterParams struct {
 }
 
 type ListMessagesAfterRow struct {
-	ID        string           `json:"id"`
-	SenderID  string           `json:"sender_id"`
-	Content   string           `json:"content"`
-	CreatedAt pgtype.Timestamp `json:"createdAt"`
-	Seq       int64            `json:"seq"`
+	ID            string           `json:"id"`
+	SenderID      string           `json:"sender_id"`
+	Content       string           `json:"content"`
+	AttachmentUrl pgtype.Text      `json:"attachmentUrl"`
+	CreatedAt     pgtype.Timestamp `json:"createdAt"`
+	Seq           int64            `json:"seq"`
 }
 
 // Nouveaux messages STRICTEMENT postérieurs au curseur `afterSeq` (polling),
@@ -106,6 +115,7 @@ func (q *Queries) ListMessagesAfter(ctx context.Context, arg ListMessagesAfterPa
 			&i.ID,
 			&i.SenderID,
 			&i.Content,
+			&i.AttachmentUrl,
 			&i.CreatedAt,
 			&i.Seq,
 		); err != nil {
@@ -120,7 +130,7 @@ func (q *Queries) ListMessagesAfter(ctx context.Context, arg ListMessagesAfterPa
 }
 
 const listMessagesBefore = `-- name: ListMessagesBefore :many
-SELECT id, "senderId"::text AS sender_id, content, "createdAt", seq
+SELECT id, "senderId"::text AS sender_id, content, "attachmentUrl", "createdAt", seq
 FROM "Message"
 WHERE "conversationId" = $1
   AND "seq" < $2::bigint
@@ -135,11 +145,12 @@ type ListMessagesBeforeParams struct {
 }
 
 type ListMessagesBeforeRow struct {
-	ID        string           `json:"id"`
-	SenderID  string           `json:"sender_id"`
-	Content   string           `json:"content"`
-	CreatedAt pgtype.Timestamp `json:"createdAt"`
-	Seq       int64            `json:"seq"`
+	ID            string           `json:"id"`
+	SenderID      string           `json:"sender_id"`
+	Content       string           `json:"content"`
+	AttachmentUrl pgtype.Text      `json:"attachmentUrl"`
+	CreatedAt     pgtype.Timestamp `json:"createdAt"`
+	Seq           int64            `json:"seq"`
 }
 
 // Messages STRICTEMENT antérieurs au curseur `beforeSeq` (ordre total par
@@ -159,6 +170,7 @@ func (q *Queries) ListMessagesBefore(ctx context.Context, arg ListMessagesBefore
 			&i.ID,
 			&i.SenderID,
 			&i.Content,
+			&i.AttachmentUrl,
 			&i.CreatedAt,
 			&i.Seq,
 		); err != nil {

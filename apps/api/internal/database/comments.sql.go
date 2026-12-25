@@ -38,6 +38,26 @@ func (q *Queries) GetArticleCommentAuthor(ctx context.Context, id string) (strin
 	return author_id, err
 }
 
+const getArticleCommentForModeration = `-- name: GetArticleCommentForModeration :one
+SELECT id, "rootArticleId" AS article_id, "isHiddenByModerator" AS hidden
+FROM "Post"
+WHERE id = $1 AND "deletedAt" IS NULL AND "rootArticleId" IS NOT NULL
+`
+
+type GetArticleCommentForModerationRow struct {
+	ID        string      `json:"id"`
+	ArticleID pgtype.Text `json:"article_id"`
+	Hidden    bool        `json:"hidden"`
+}
+
+// Cible de masquage : uniquement un commentaire d'article vivant.
+func (q *Queries) GetArticleCommentForModeration(ctx context.Context, id string) (GetArticleCommentForModerationRow, error) {
+	row := q.db.QueryRow(ctx, getArticleCommentForModeration, id)
+	var i GetArticleCommentForModerationRow
+	err := row.Scan(&i.ID, &i.ArticleID, &i.Hidden)
+	return i, err
+}
+
 const getArticleCommentsConfig = `-- name: GetArticleCommentsConfig :one
 
 SELECT a."allowComments" AS article_allow_comments,
@@ -143,6 +163,24 @@ func (q *Queries) GetCommentWithAuthor(ctx context.Context, id string) (GetComme
 	return i, err
 }
 
+const hideArticleComment = `-- name: HideArticleComment :execrows
+UPDATE "Post"
+SET "isHiddenByModerator" = true,
+    "hiddenByModeratorAt" = now(),
+    "updatedAt" = now()
+WHERE id = $1 AND "deletedAt" IS NULL AND "rootArticleId" IS NOT NULL
+`
+
+// Masquage modération/auteur : le filtre de visibilité des fils rend la
+// ligne en tombstone (structure et replyCount conservés, contenu masqué).
+func (q *Queries) HideArticleComment(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, hideArticleComment, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertArticleCommentReply = `-- name: InsertArticleCommentReply :one
 INSERT INTO "Post" (id, "content", "authorId", "createdAt", "updatedAt",
                     "rootArticleId", "parentId", "rootId", "replyRestriction", "language")
@@ -230,4 +268,20 @@ func (q *Queries) InsertArticleCommentRoot(ctx context.Context, arg InsertArticl
 		&i.RootID,
 	)
 	return i, err
+}
+
+const unhideArticleComment = `-- name: UnhideArticleComment :execrows
+UPDATE "Post"
+SET "isHiddenByModerator" = false,
+    "hiddenByModeratorAt" = NULL,
+    "updatedAt" = now()
+WHERE id = $1 AND "deletedAt" IS NULL AND "rootArticleId" IS NOT NULL
+`
+
+func (q *Queries) UnhideArticleComment(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, unhideArticleComment, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

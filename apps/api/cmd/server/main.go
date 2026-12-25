@@ -265,6 +265,12 @@ func newRouter(d RouterDeps) *chi.Mux {
 	// Origines média autorisées pour les URLs enregistrées (fail-closed) : les
 	// URLs restent composées côté serveur, jamais par le client.
 	mediaAssetsSvc.SetMediaPolicy(antispam.NewMediaPolicy(d.MediaCDNBaseURL, d.SupabaseURL))
+	// Suppression d'un média par son propriétaire : l'objet storage est retiré
+	// immédiatement quand aucun autre asset vivant ne le partage (sinon le
+	// worker de purge s'en charge).
+	if mediaStore != nil {
+		mediaAssetsSvc.SetStorageDeleter(mediaStore)
+	}
 
 	// Feature flags serveur : une instance partagée (cache TTL 30 s) pour
 	// l'endpoint public, le journal d'audit admin et les gates de services.

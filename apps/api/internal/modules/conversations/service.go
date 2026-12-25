@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -35,6 +36,8 @@ var (
 	ErrConversationRateLimit = errors.New("Limite de création de conversations atteinte (15 max par heure). Veuillez patienter.")
 	ErrMessageRateLimit      = errors.New("Vous envoyez des messages trop rapidement. Veuillez patienter un instant.")
 	ErrDuplicateMessage      = errors.New("Message identique envoyé récemment.")
+	// ErrInvalidAttachment : URL de pièce jointe refusée (schéma, hôte, taille).
+	ErrInvalidAttachment = errors.New("pièce jointe invalide")
 )
 
 const maxContentRunes = 2000
@@ -68,10 +71,11 @@ type Conversation struct {
 
 // Message est la forme API d'un message.
 type Message struct {
-	ID        string `json:"id"`
-	SenderID  string `json:"senderId"`
-	Content   string `json:"content"`
-	CreatedAt string `json:"createdAt"`
+	ID            string  `json:"id"`
+	SenderID      string  `json:"senderId"`
+	Content       string  `json:"content"`
+	AttachmentURL *string `json:"attachmentUrl,omitempty"`
+	CreatedAt     string  `json:"createdAt"`
 	// Seq est l'ordre total d'insertion : deux messages de la même
 	// milliseconde restent ordonnés de façon stable (L46).
 	Seq int64 `json:"seq"`
@@ -361,14 +365,44 @@ func (s *Service) ListMessagesFromCursor(ctx context.Context, userID, convID str
 	return MessagePage{Messages: msgs, HasMore: hasMore, NextCursor: next}, nil
 }
 
-// SendMessage envoie un message (l'utilisateur doit être membre). Le contenu
-// est trimé ; vide ou > 2000 runes → erreur.
+// validateAttachmentURL n'accepte qu'une URL http(s) absolue bornée (pas de
+// javascript:/data:, pas d'identifiants embarqués).
+func validateAttachmentURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+	if len(raw) > 2048 {
+		return "", ErrInvalidAttachment
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || u.User != nil {
+		return "", ErrInvalidAttachment
+	}
+	if u.Scheme != "https" && u.Scheme != "http" {
+		return "", ErrInvalidAttachment
+	}
+	return raw, nil
+}
+
+// SendMessage envoie un message texte (l'utilisateur doit être membre).
 func (s *Service) SendMessage(ctx context.Context, userID, convID, content string) (*Message, error) {
+	return s.SendMessageWithAttachment(ctx, userID, convID, content, "")
+}
+
+// SendMessageWithAttachment envoie un message avec texte et/ou pièce jointe
+// (URL d'image uploadée). Le contenu est trimé ; vide avec pièce jointe est
+// autorisé, vide sans pièce jointe refusé, > 2000 runes refusé.
+func (s *Service) SendMessageWithAttachment(ctx context.Context, userID, convID, content, attachmentURL string) (*Message, error) {
 	if _, err := s.Get(ctx, userID, convID); err != nil {
 		return nil, err
 	}
 	content = strings.TrimSpace(content)
-	if content == "" {
+	attachment, err := validateAttachmentURL(attachmentURL)
+	if err != nil {
+		return nil, err
+	}
+	if content == "" && attachment == "" {
 		return nil, errors.New("message vide")
 	}
 	if utf8.RuneCountInString(content) > maxContentRunes {
@@ -387,15 +421,18 @@ func (s *Service) SendMessage(ctx context.Context, userID, convID, content strin
 		return nil, ErrMessageRateLimit
 	}
 
-	// Anti-spam doublon : message identique dans les 5 dernières secondes
+	// Anti-spam doublon : message identique (texte + pièce jointe) dans les 5
+	// dernières secondes. Sans la pièce jointe, deux images distinctes avec
+	// texte vide seraient vues comme des doublons.
 	var hasDuplicate bool
 	if err := s.pool.QueryRow(ctx, `
 		SELECT EXISTS (
 			SELECT 1 FROM "Message"
 			WHERE "conversationId" = $1 AND "senderId" = $2 AND "content" = $3
+			  AND COALESCE("attachmentUrl", '') = $4
 			  AND "createdAt" > now() - INTERVAL '5 seconds'
 		)
-	`, convID, toUUID(userID), content).Scan(&hasDuplicate); err != nil {
+	`, convID, toUUID(userID), content, attachment).Scan(&hasDuplicate); err != nil {
 		return nil, fmt.Errorf("détection de doublon: %w", err)
 	}
 	if hasDuplicate {
@@ -405,6 +442,7 @@ func (s *Service) SendMessage(ctx context.Context, userID, convID, content strin
 		ConversationId: convID,
 		SenderId:       toUUID(userID),
 		Content:        content,
+		AttachmentUrl:  pgtype.Text{String: attachment, Valid: attachment != ""},
 	})
 	if err != nil {
 		return nil, err
@@ -468,21 +506,23 @@ func conversationDetailFromRow(r *db.GetConversationForUserRow) Conversation {
 
 func messageFromRow(r *db.ListMessagesBeforeRow) Message {
 	return Message{
-		ID:        r.ID,
-		SenderID:  r.SenderID,
-		Content:   r.Content,
-		CreatedAt: r.CreatedAt.Time.Format(time.RFC3339),
-		Seq:       r.Seq,
+		ID:            r.ID,
+		SenderID:      r.SenderID,
+		Content:       r.Content,
+		AttachmentURL: textPtr(r.AttachmentUrl),
+		CreatedAt:     r.CreatedAt.Time.Format(time.RFC3339),
+		Seq:           r.Seq,
 	}
 }
 
 func messageFromInsert(r *db.InsertMessageRow) Message {
 	return Message{
-		ID:        r.ID,
-		SenderID:  r.SenderID,
-		Content:   r.Content,
-		CreatedAt: r.CreatedAt.Time.Format(time.RFC3339),
-		Seq:       r.Seq,
+		ID:            r.ID,
+		SenderID:      r.SenderID,
+		Content:       r.Content,
+		AttachmentURL: textPtr(r.AttachmentUrl),
+		CreatedAt:     r.CreatedAt.Time.Format(time.RFC3339),
+		Seq:           r.Seq,
 	}
 }
 

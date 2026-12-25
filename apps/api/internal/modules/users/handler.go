@@ -6,6 +6,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -487,7 +488,41 @@ func (h *Handler) search(w http.ResponseWriter, r *http.Request) {
 			excludeIds = append(excludeIds, v)
 		}
 	}
-	results, err := h.svc.SearchForContributors(r.Context(), query, excludeIds, viewerID)
+	limit := 8
+	if raw := strings.TrimSpace(r.URL.Query().Get("limit")); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n <= 0 {
+			response.BadRequest(w, "limit invalide")
+			return
+		}
+		limit = n
+	}
+	if limit > 50 {
+		limit = 50
+	}
+	offset := 0
+	if raw := strings.TrimSpace(r.URL.Query().Get("offset")); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 {
+			response.BadRequest(w, "offset invalide")
+			return
+		}
+		offset = n
+	}
+	verified := false
+	switch strings.ToLower(strings.TrimSpace(r.URL.Query().Get("verified"))) {
+	case "", "false", "0":
+	case "true", "1":
+		verified = true
+	default:
+		response.BadRequest(w, "verified invalide")
+		return
+	}
+	results, err := h.svc.SearchUsers(r.Context(), query, excludeIds, viewerID, SearchUsersOptions{
+		Limit:        limit,
+		Offset:       offset,
+		VerifiedOnly: verified,
+	})
 	if err != nil {
 		if errors.Is(err, ErrSearchQueryTooLong) {
 			response.BadRequest(w, err.Error())

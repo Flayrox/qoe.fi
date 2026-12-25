@@ -207,6 +207,47 @@ func (q *Queries) GetMediaAssetBySha256(ctx context.Context, arg GetMediaAssetBy
 	return i, err
 }
 
+const getMediaAssetForOwner = `-- name: GetMediaAssetForOwner :one
+SELECT id, sha256, url, "storagePath", bucket, "mimeType", width, height, "sizeBytes", blurhash, "isNsfw", "isSensitive", "safetyScores", "moderatedAt", status, "targetType", "ownerId", "attachedToId", "purgeDueAt", "deletedAt", "createdAt", "updatedAt" FROM "MediaAsset"
+WHERE id = $1 AND "ownerId" = $2
+`
+
+type GetMediaAssetForOwnerParams struct {
+	ID      string `json:"id"`
+	OwnerId string `json:"ownerId"`
+}
+
+// Lecture bornée au propriétaire (suppression idempotente sans fuite d'existence).
+func (q *Queries) GetMediaAssetForOwner(ctx context.Context, arg GetMediaAssetForOwnerParams) (MediaAsset, error) {
+	row := q.db.QueryRow(ctx, getMediaAssetForOwner, arg.ID, arg.OwnerId)
+	var i MediaAsset
+	err := row.Scan(
+		&i.ID,
+		&i.Sha256,
+		&i.Url,
+		&i.StoragePath,
+		&i.Bucket,
+		&i.MimeType,
+		&i.Width,
+		&i.Height,
+		&i.SizeBytes,
+		&i.Blurhash,
+		&i.IsNsfw,
+		&i.IsSensitive,
+		&i.SafetyScores,
+		&i.ModeratedAt,
+		&i.Status,
+		&i.TargetType,
+		&i.OwnerId,
+		&i.AttachedToId,
+		&i.PurgeDueAt,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listMediaAssetsByOwner = `-- name: ListMediaAssetsByOwner :many
 SELECT id, url, "mimeType", width, height, "sizeBytes", blurhash, status, "targetType", "createdAt"
 FROM "MediaAsset"
@@ -434,4 +475,32 @@ func (q *Queries) SoftDeleteDetachedMediaAssets(ctx context.Context, arg SoftDel
 		return nil, err
 	}
 	return items, nil
+}
+
+const softDeleteMediaAssetForOwner = `-- name: SoftDeleteMediaAssetForOwner :one
+UPDATE "MediaAsset"
+SET status = 'SOFT_DELETED', "purgeDueAt" = now(), "updatedAt" = now()
+WHERE id = $1 AND "ownerId" = $2 AND status <> 'PURGED'
+RETURNING id, bucket, "storagePath"
+`
+
+type SoftDeleteMediaAssetForOwnerParams struct {
+	ID      string `json:"id"`
+	OwnerId string `json:"ownerId"`
+}
+
+type SoftDeleteMediaAssetForOwnerRow struct {
+	ID          string `json:"id"`
+	Bucket      string `json:"bucket"`
+	StoragePath string `json:"storagePath"`
+}
+
+// Suppression demandée par le propriétaire : sort immédiatement de la
+// bibliothèque/quota, purge storage éligible dès maintenant (worker ou
+// suppression immédiate quand un deleter est branché).
+func (q *Queries) SoftDeleteMediaAssetForOwner(ctx context.Context, arg SoftDeleteMediaAssetForOwnerParams) (SoftDeleteMediaAssetForOwnerRow, error) {
+	row := q.db.QueryRow(ctx, softDeleteMediaAssetForOwner, arg.ID, arg.OwnerId)
+	var i SoftDeleteMediaAssetForOwnerRow
+	err := row.Scan(&i.ID, &i.Bucket, &i.StoragePath)
+	return i, err
 }

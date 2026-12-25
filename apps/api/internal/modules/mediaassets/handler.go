@@ -34,6 +34,25 @@ func (h *Handler) Register(r chi.Router) {
 	r.Post("/v1/media-assets/preflight", h.preflight)
 	r.Post("/v1/media-assets", h.register)
 	r.Get("/v1/media-assets", h.list)
+	r.Delete("/v1/media-assets/{id}", h.deleteAsset)
+}
+
+// DELETE /v1/media-assets/{id} — supprime un média du propriétaire (JWT).
+func (h *Handler) deleteAsset(w http.ResponseWriter, r *http.Request) {
+	userID, ok := middleware.UserID(r.Context())
+	if !ok || userID == "" {
+		response.Unauthorized(w, "Non authentifié")
+		return
+	}
+	if err := h.svc.DeleteByOwner(r.Context(), userID, chi.URLParam(r, "id")); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			response.NotFound(w, "Média introuvable")
+			return
+		}
+		h.fail(w, "delete", err)
+		return
+	}
+	response.OK(w, map[string]bool{"success": true})
 }
 
 // POST /v1/media-assets/preflight — contrôle rapide (rate limit GCRA, taille,
