@@ -14,8 +14,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Alert, AppState, StyleSheet, View } from 'react-native';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
@@ -36,6 +36,19 @@ import {
   useNativeTheme,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import {
+  articleDraftFormsEqual,
+  articleDraftKey,
+  emptyArticleDraftForm,
+  hasMeaningfulArticleDraftContent,
+  shouldRestoreArticleDraft,
+  type ArticleDraftForm,
+} from '@/features/studio/article-draft';
+import {
+  loadArticleLocalDraft,
+  removeArticleLocalDraft,
+  saveArticleLocalDraft,
+} from '@/features/studio/article-draft-storage';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
@@ -124,6 +137,26 @@ function metaFromArticle(article: StudioArticle): ArticleMeta {
   };
 }
 
+function formFromArticle(article: StudioArticle): ArticleDraftForm {
+  const scheduledAt = article.scheduledAt;
+  return {
+    title: article.title ?? '',
+    chapo: article.seoDescription ?? '',
+    content: article.content ?? '',
+    imageUrl: article.imageUrl ?? null,
+    categoryId: article.categoryId ?? article.category?.id ?? null,
+    isPremium: Boolean(article.isPremium),
+    scheduleDate: scheduledAt ? toDateInput(scheduledAt) : '',
+    scheduleTime: scheduledAt ? toTimeInput(scheduledAt) : '',
+  };
+}
+
+function looksLikeNetworkError(message: string): boolean {
+  return /(r[ée]seau|network|fetch|timeout|d[ée]lai|abort|connexion|offline|joindre|r[ée]pond|indisponible)/i.test(
+    message
+  );
+}
+
 export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
@@ -136,6 +169,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   } = useStudioWorkspace();
 
   const isNew = !articleId;
+  const draftKey = publisherId ? articleDraftKey(publisherId, articleId ?? null) : null;
   const [hydratedKey, setHydratedKey] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [chapo, setChapo] = useState('');
@@ -163,13 +197,117 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   const [discarding, setDiscarding] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [localDraftRestored, setLocalDraftRestored] = useState(false);
+  const [localDraftStatus, setLocalDraftStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>(
+    'idle'
+  );
   const busy = saving || scheduling || publishing || unpublishing || discarding || deleting;
+
+  const serverUpdatedAtRef = useRef<string | null>(null);
+  // Formulaire issu de l'hydratation/restauration : il ne doit pas déclencher
+  // une écriture locale tant que l'utilisateur ne modifie rien.
+  const suppressAutoSaveFormRef = useRef<ArticleDraftForm | null>(null);
+  const pendingDraftRef = useRef<{
+    publisherId: string;
+    articleId: string | null;
+    form: ArticleDraftForm;
+    serverUpdatedAt: string | null;
+  } | null>(null);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flushDraftRef = useRef<() => void>(() => {});
+  const mountedRef = useRef(true);
+
+  const applyFormToFields = useCallback((next: ArticleDraftForm) => {
+    setTitle(next.title);
+    setChapo(next.chapo);
+    setContent(next.content);
+    setImageUrl(next.imageUrl);
+    setCategoryId(next.categoryId);
+    setIsPremium(next.isPremium);
+    setScheduleDate(next.scheduleDate);
+    setScheduleTime(next.scheduleTime);
+  }, []);
+
+  const cancelPendingLocalDraft = useCallback(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    pendingDraftRef.current = null;
+  }, []);
+
+  const flushPendingLocalDraft = useCallback(async () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    const pending = pendingDraftRef.current;
+    pendingDraftRef.current = null;
+    if (!pending) return null;
+    try {
+      const saved = await saveArticleLocalDraft(pending);
+      if (saved && mountedRef.current) {
+        setLocalDraftStatus('saved');
+      }
+      return saved;
+    } catch {
+      if (mountedRef.current) setLocalDraftStatus('error');
+      return null;
+    }
+  }, []);
+
+  function buildCurrentForm(): ArticleDraftForm {
+    return {
+      title,
+      chapo,
+      content,
+      imageUrl,
+      categoryId,
+      isPremium,
+      scheduleDate,
+      scheduleTime,
+    };
+  }
+
+  function clearLocalDraftAfterServerSuccess() {
+    cancelPendingLocalDraft();
+    if (publisherId) {
+      void removeArticleLocalDraft(publisherId, articleId ?? null);
+    }
+    if (mountedRef.current) {
+      setLocalDraftRestored(false);
+      setLocalDraftStatus('idle');
+    }
+  }
+
+  useEffect(() => {
+    flushDraftRef.current = () => {
+      void flushPendingLocalDraft();
+    };
+  }, [flushPendingLocalDraft]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') flushDraftRef.current();
+    });
+    return () => {
+      sub.remove();
+      mountedRef.current = false;
+      // Flush la sauvegarde locale en attente avant démontage.
+      flushDraftRef.current();
+    };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       if (publisherId) {
         void queryClient.invalidateQueries({ queryKey: ['studio', 'categories', publisherId] });
       }
+      return () => {
+        // Perte de focus (retour, changement d'écran) : écrire tout de suite.
+        flushDraftRef.current();
+      };
     }, [publisherId, queryClient])
   );
 
@@ -196,31 +334,136 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   const article = articleQuery.data;
 
   function applyArticleToForm(next: StudioArticle) {
-    setTitle(next.title ?? '');
-    setChapo(next.seoDescription ?? '');
-    setContent(next.content ?? '');
-    setImageUrl(next.imageUrl ?? null);
-    setCategoryId(next.categoryId ?? next.category?.id ?? null);
-    setIsPremium(Boolean(next.isPremium));
-    if (next.scheduledAt) {
-      setScheduleDate(toDateInput(next.scheduledAt));
-      setScheduleTime(toTimeInput(next.scheduledAt));
-    } else {
-      setScheduleDate('');
-      setScheduleTime('');
-    }
+    const nextForm = formFromArticle(next);
+    suppressAutoSaveFormRef.current = nextForm;
+    applyFormToFields(nextForm);
     setMeta(metaFromArticle(next));
-    setHydratedKey(next.id);
+    serverUpdatedAtRef.current = next.updatedAt ?? null;
+    cancelPendingLocalDraft();
+    if (publisherId) {
+      void removeArticleLocalDraft(publisherId, next.id);
+      if (articleId && articleId !== next.id) {
+        void removeArticleLocalDraft(publisherId, articleId);
+      }
+      setHydratedKey(articleDraftKey(publisherId, next.id));
+    }
+    setLocalDraftRestored(false);
+    setLocalDraftStatus('idle');
   }
 
+  // Hydratation du formulaire : relit le brouillon local et décide s'il est
+  // plus récent que la version serveur. Aucune écriture locale n'a lieu tant
+  // que `hydratedKey` ne correspond pas à la clé du brouillon courant.
   useEffect(() => {
-    if (!article) return;
-    if (hydratedKey !== article.id) {
-      applyArticleToForm(article);
+    if (!publisherId || !draftKey) return;
+    if (!isNew && !article) return;
+    if (hydratedKey === draftKey) {
+      if (article) setMeta(metaFromArticle(article));
       return;
     }
-    setMeta(metaFromArticle(article));
-  }, [article, hydratedKey]);
+    let cancelled = false;
+    const normalizedArticleId = articleId ?? null;
+    const serverForm = article ? formFromArticle(article) : emptyArticleDraftForm();
+    const serverUpdatedAt = article?.updatedAt ?? null;
+    void (async () => {
+      const localDraft = await loadArticleLocalDraft(publisherId, normalizedArticleId);
+      if (cancelled) return;
+      const restore = Boolean(
+        localDraft &&
+        shouldRestoreArticleDraft(localDraft, {
+          form: serverForm,
+          updatedAt: serverUpdatedAt,
+        })
+      );
+      cancelPendingLocalDraft();
+      if (restore && localDraft) {
+        suppressAutoSaveFormRef.current = localDraft.form;
+        applyFormToFields(localDraft.form);
+        serverUpdatedAtRef.current = localDraft.serverUpdatedAt ?? serverUpdatedAt;
+        setLocalDraftRestored(true);
+        setLocalDraftStatus('saved');
+      } else {
+        suppressAutoSaveFormRef.current = serverForm;
+        applyFormToFields(serverForm);
+        serverUpdatedAtRef.current = serverUpdatedAt;
+        setLocalDraftRestored(false);
+        setLocalDraftStatus('idle');
+        if (localDraft) void removeArticleLocalDraft(publisherId, normalizedArticleId);
+      }
+      if (article) setMeta(metaFromArticle(article));
+      setHydratedKey(draftKey);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    publisherId,
+    articleId,
+    draftKey,
+    isNew,
+    article,
+    hydratedKey,
+    applyFormToFields,
+    cancelPendingLocalDraft,
+  ]);
+
+  // Sauvegarde locale automatique (debounce 500 ms) de toute la saisie.
+  // Un formulaire vide n'écrase jamais un brouillon existant.
+  useEffect(() => {
+    const form: ArticleDraftForm = {
+      title,
+      chapo,
+      content,
+      imageUrl,
+      categoryId,
+      isPremium,
+      scheduleDate,
+      scheduleTime,
+    };
+    if (!publisherId || !draftKey || hydratedKey !== draftKey) return;
+    if (suppressAutoSaveFormRef.current) {
+      const suppressedForm = suppressAutoSaveFormRef.current;
+      suppressAutoSaveFormRef.current = null;
+      if (articleDraftFormsEqual(form, suppressedForm)) return;
+    }
+    if (!hasMeaningfulArticleDraftContent(form)) {
+      cancelPendingLocalDraft();
+      setLocalDraftStatus((prev) => (prev === 'saving' ? 'idle' : prev));
+      return;
+    }
+    pendingDraftRef.current = {
+      publisherId,
+      articleId: articleId ?? null,
+      form,
+      serverUpdatedAt: serverUpdatedAtRef.current,
+    };
+    setLocalDraftStatus('saving');
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(() => {
+      void flushPendingLocalDraft();
+    }, 500);
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+    };
+  }, [
+    publisherId,
+    articleId,
+    draftKey,
+    hydratedKey,
+    title,
+    chapo,
+    content,
+    imageUrl,
+    categoryId,
+    isPremium,
+    scheduleDate,
+    scheduleTime,
+    cancelPendingLocalDraft,
+    flushPendingLocalDraft,
+  ]);
 
   async function refreshAfterChange(id: string, saved?: StudioArticle) {
     if (saved && typeof saved.published === 'boolean') {
@@ -265,7 +508,8 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     return true;
   }
 
-  async function persistDraft(): Promise<string | null> {
+  async function persistDraft(options: { clearLocalDraft?: boolean } = {}): Promise<string | null> {
+    const clearLocalDraft = options.clearLocalDraft !== false;
     if (!publisherId) return null;
     if (!validateTitle()) return null;
     setSaving(true);
@@ -275,7 +519,9 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
         const res = await apiClient.updateArticle(article.id, buildPayload({ published: false }));
         if (!res.ok) throw new Error(res.error);
         const saved = res.data;
+        if (saved?.updatedAt) serverUpdatedAtRef.current = saved.updatedAt;
         await refreshAfterChange(article.id, saved && saved.id ? saved : undefined);
+        if (clearLocalDraft) clearLocalDraftAfterServerSuccess();
         return article.id;
       }
       const res = await apiClient.createArticle(
@@ -284,12 +530,40 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       if (!res.ok) throw new Error(res.error);
       const created = res.data;
       if (!created?.id) throw new Error(t('studio.error_create', 'Création impossible.'));
+      if (created.updatedAt) serverUpdatedAtRef.current = created.updatedAt;
       await queryClient.invalidateQueries({ queryKey: ['studio', 'articles', publisherId] });
+      if (clearLocalDraft) clearLocalDraftAfterServerSuccess();
       return created.id;
     } catch (err) {
+      const rawMessage =
+        err instanceof Error ? err.message : t('studio.error_save', 'Enregistrement impossible.');
       setError(
-        err instanceof Error ? err.message : t('studio.error_save', 'Enregistrement impossible.')
+        looksLikeNetworkError(rawMessage)
+          ? t(
+              'studio.error_network_draft_kept',
+              'Enregistrement impossible — brouillon conservé sur cet appareil.'
+            )
+          : rawMessage
       );
+      // Le serveur n'a pas reçu la sauvegarde : on écrit tout de suite la
+      // dernière saisie en local pour ne rien perdre même si l'app se ferme.
+      if (publisherId && draftKey) {
+        cancelPendingLocalDraft();
+        const form = buildCurrentForm();
+        if (hasMeaningfulArticleDraftContent(form)) {
+          try {
+            await saveArticleLocalDraft({
+              publisherId,
+              articleId: articleId ?? null,
+              form,
+              serverUpdatedAt: serverUpdatedAtRef.current,
+            });
+            if (mountedRef.current) setLocalDraftStatus('saved');
+          } catch {
+            if (mountedRef.current) setLocalDraftStatus('error');
+          }
+        }
+      }
       return null;
     } finally {
       setSaving(false);
@@ -324,11 +598,12 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     }
     setScheduling(true);
     try {
-      const id = await persistDraft();
+      const id = await persistDraft({ clearLocalDraft: false });
       if (!id) return;
       const res = await apiClient.scheduleArticle(id, parsed.iso);
       if (!res.ok) throw new Error(res.error);
       await refreshAfterChange(id);
+      clearLocalDraftAfterServerSuccess();
       setMeta((prev) => ({
         ...prev,
         published: false,
@@ -378,7 +653,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     try {
       let id = article?.id ?? null;
       if (!id) {
-        id = await persistDraft();
+        id = await persistDraft({ clearLocalDraft: false });
         if (!id) return;
       }
       if (meta.status === 'SCHEDULED') {
@@ -395,7 +670,9 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       );
       if (!res.ok) throw new Error(res.error);
       const saved = res.data;
+      if (saved?.updatedAt) serverUpdatedAtRef.current = saved.updatedAt;
       await refreshAfterChange(id, saved && saved.id ? saved : undefined);
+      clearLocalDraftAfterServerSuccess();
       setMeta((prev) => ({
         ...prev,
         published: true,
@@ -412,6 +689,8 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       );
       if (isNew) router.replace(`/studio/articles/${id}` as Href);
     } catch (err) {
+      // Conserve aussi la saisie en attente de debounce avant d'afficher l'erreur.
+      flushDraftRef.current();
       setError(
         err instanceof Error ? err.message : t('studio.error_publish', 'Publication impossible.')
       );
@@ -497,8 +776,25 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
         applyArticleToForm(saved);
         queryClient.setQueryData(['studio', 'article', article.id], saved);
       } else {
-        setHydratedKey(null);
+        cancelPendingLocalDraft();
+        if (publisherId) {
+          await removeArticleLocalDraft(publisherId, articleId ?? null);
+        }
         await refreshAfterChange(article.id);
+        const refreshed = queryClient.getQueryData<StudioArticle>([
+          'studio',
+          'article',
+          article.id,
+        ]);
+        if (refreshed) {
+          applyArticleToForm(refreshed);
+        } else {
+          serverUpdatedAtRef.current = null;
+          setLocalDraftRestored(false);
+          setLocalDraftStatus('idle');
+          suppressAutoSaveFormRef.current = buildCurrentForm();
+          setHydratedKey(null);
+        }
       }
       Toast.show(t('studio.discarded_ok', 'Brouillon abandonné.'), 'success');
     } catch (err) {
@@ -533,6 +829,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     try {
       const res = await apiClient.deleteArticle(article.id, publisherId);
       if (!res.ok) throw new Error(res.error);
+      clearLocalDraftAfterServerSuccess();
       await queryClient.invalidateQueries({ queryKey: ['studio', 'articles', publisherId] });
       Toast.show(t('studio.deleted_ok', 'Article supprimé.'), 'success');
       router.back();
@@ -543,6 +840,20 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     } finally {
       setDeleting(false);
     }
+  }
+
+  async function ignoreLocalDraft() {
+    if (!publisherId || busy) return;
+    cancelPendingLocalDraft();
+    await removeArticleLocalDraft(publisherId, articleId ?? null);
+    const serverForm = article ? formFromArticle(article) : emptyArticleDraftForm();
+    suppressAutoSaveFormRef.current = serverForm;
+    applyFormToFields(serverForm);
+    serverUpdatedAtRef.current = article?.updatedAt ?? null;
+    if (article) setMeta(metaFromArticle(article));
+    setLocalDraftRestored(false);
+    setLocalDraftStatus('idle');
+    Toast.show(t('studio.local_draft_ignored', 'Brouillon local ignoré.'), 'info');
   }
 
   async function pickCover() {
@@ -661,6 +972,48 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   return screen(
     <>
       {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
+      {localDraftRestored ? (
+        <View style={styles.localDraftBanner}>
+          <NativeInlineMessage
+            tone="info"
+            style={styles.localDraftBannerText}
+            message={t(
+              'studio.local_draft_restored',
+              'Brouillon local restauré — vos modifications non enregistrées ont été reprises.'
+            )}
+          />
+          <NativeButton
+            label={t('studio.local_draft_ignore', 'Ignorer')}
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            accessibilityLabel={t(
+              'studio.local_draft_ignore_aria',
+              'Ignorer le brouillon local et recharger la version serveur'
+            )}
+            onPress={() => void ignoreLocalDraft()}
+          />
+        </View>
+      ) : null}
+      {localDraftStatus === 'saving' ? (
+        <NativeText variant="caption" tone="secondary">
+          {t('studio.local_draft_saving', 'Enregistrement local…')}
+        </NativeText>
+      ) : null}
+      {localDraftStatus === 'saved' ? (
+        <NativeText variant="caption" tone="secondary">
+          {t('studio.local_draft_saved', 'Brouillon local enregistré')}
+        </NativeText>
+      ) : null}
+      {localDraftStatus === 'error' ? (
+        <NativeInlineMessage
+          tone="danger"
+          message={t(
+            'studio.local_draft_error',
+            'Sauvegarde locale impossible — copiez votre texte par précaution.'
+          )}
+        />
+      ) : null}
       {meta.published && meta.hasUnpublishedChanges ? (
         <NativeBadge
           label={t('studio.pending_changes', 'Modifications en brouillon non publiées')}
@@ -971,4 +1324,10 @@ const styles = StyleSheet.create({
   dateField: { flex: 1, minWidth: 140 },
   timeField: { width: 110 },
   actions: { gap: Spacing.sm },
+  localDraftBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  localDraftBannerText: { flex: 1 },
 });
