@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, RefreshControl, Share, StyleSheet, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import * as WebBrowser from 'expo-web-browser';
 import { Bookmark, Crown } from 'lucide-react-native';
 import Animated, {
@@ -15,6 +16,8 @@ import Animated, {
 import { ArticleBody } from '@/components/article/ArticleBody';
 import { ArticleAnnotations } from '@/features/article/article-annotations';
 import { ArticleComments } from '@/features/article/article-comments';
+import { readCachedArticle, writeCachedArticle } from '@/features/article/article-offline';
+import { buildArticleShareMessage, buildArticleShareUrl } from '@/features/article/article-share';
 import { useArticleAnalytics } from '@/features/article/use-article-analytics';
 import { HighlightActionsPopover } from '@/components/article/highlight-actions-popover';
 import type { HighlightLike, SelectionInfo } from '@/components/article/html-blocks-core';
@@ -34,6 +37,7 @@ import {
   NativeSegmentedControl,
   NativeText,
   ReportSheet,
+  Toast,
   useNativeTheme,
 } from '@/components/ui';
 import { ThemedView } from '@/components/themed-view';
@@ -43,11 +47,12 @@ import { useUserSettings } from '@/hooks/use-user-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { normalizeFontScale } from '@/lib/typography';
 import { apiClient } from '@/lib/api';
-import { formatDate } from '@qoe/formatters';
+import { formatDate, formatDateTime } from '@qoe/formatters';
+import { playHaptic } from '@/lib/haptics';
 import { flushPendingHighlights, usePendingHighlightCreates } from '@/lib/highlight-queue';
 import { toLocalHighlight } from '@/lib/highlight-queue-core';
 import { t } from '@/lib/i18n';
-import { feedKeys } from '@qoe/sdk/mobile';
+import { feedKeys, type ArticleData } from '@qoe/sdk/mobile';
 
 // =====================================================================
 // 📖 ArticleScreen — Lecteur d'article mobile (GET /v1/articles/{slug})
@@ -79,6 +84,13 @@ export function ArticleScreen({
   const { data: userSettings } = useUserSettings();
   const fontScale = normalizeFontScale(userSettings?.fontScale);
   const myId = session?.user?.id;
+  // Cache hors ligne isolé par compte : les articles mis en cache par un
+  // abonné ne sont jamais relus par un autre compte sur le même appareil.
+  const cacheScope = myId ?? 'anonymous';
+  const [cachedArticle, setCachedArticle] = useState<{
+    article: ArticleData;
+    cachedAt: number;
+  } | null>(null);
   const scrollY = useSharedValue(0);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   // Ref sur le wrapper du contenu (mesure WINDOW pour le scroll deep-link).
@@ -122,14 +134,36 @@ export function ArticleScreen({
     onScrollMetricsRef.current(event);
   };
 
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: [...feedKeys.all, 'article', slug, publisherId],
+  // Dernière version enregistrée localement : affichée immédiatement (ou en
+  // repli si le réseau échoue) sans jamais dépasser ce que le serveur a servi.
+  useEffect(() => {
+    let cancelled = false;
+    setCachedArticle(null);
+    void readCachedArticle(cacheScope, publisherId, slug).then((entry) => {
+      if (!cancelled) setCachedArticle(entry);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cacheScope, publisherId, slug]);
+
+  const {
+    data: networkData,
+    isPending,
+    isError,
+    isRefetching,
+    refetch,
+  } = useQuery({
+    queryKey: [...feedKeys.all, 'article', slug, publisherId, cacheScope],
     queryFn: async () => {
       const res = await apiClient.getArticle(slug, publisherId);
       if (!res.ok) throw new Error(res.error);
+      void writeCachedArticle(cacheScope, publisherId, slug, res.data);
       return res.data;
     },
   });
+  const data = networkData ?? cachedArticle?.article;
+  const usingOfflineCache = Boolean(cachedArticle && !networkData && isError);
 
   // Paywall : formules publiques de la publication, chargées uniquement si
   // l'article est verrouillé (aucune requête inutile sur un article libre).
@@ -313,7 +347,7 @@ export function ArticleScreen({
     };
   }, [articleId]);
 
-  if (isPending) {
+  if (!data && isPending) {
     return (
       <ThemedView style={styles.container}>
         <CustomSubHeader title={t('article.title', 'Article')} />
@@ -325,7 +359,7 @@ export function ArticleScreen({
     );
   }
 
-  if (isError || !data) {
+  if (!data) {
     return (
       <ThemedView style={styles.container}>
         <CustomSubHeader title={t('article.title', 'Article')} />
@@ -342,6 +376,62 @@ export function ArticleScreen({
   }
 
   const isLocked = data.isTruncated || !data.accessGranted;
+  // Le SDK public ne déclare pas encore customDomain sur publisher alors que
+  // le Go le renvoie : on l'accepte sans réécrire le contrat.
+  const publisherForShare = data.publisher as
+    (NonNullable<ArticleData['publisher']> & { customDomain?: string | null }) | null;
+  const articleShareUrl = buildArticleShareUrl({
+    slug: data.slug || slug,
+    title: data.title,
+    canonicalUrl: data.canonicalUrl,
+    publisher: publisherForShare,
+    originPublisher: data.originPublisher,
+  });
+
+  const toggleBookmark = (withHaptic = true) => {
+    if (withHaptic) playHaptic('Light');
+    bookmark.mutate(data.id);
+  };
+
+  const handleShare = async () => {
+    playHaptic('Light');
+    try {
+      if (Platform.OS === 'web') {
+        const webNavigator =
+          typeof navigator !== 'undefined'
+            ? (navigator as unknown as {
+                share?: (payload: { title?: string; url?: string }) => Promise<void>;
+              })
+            : undefined;
+        if (webNavigator?.share) {
+          await webNavigator.share({ title: data.title, url: articleShareUrl });
+          return;
+        }
+        await Clipboard.setStringAsync(articleShareUrl);
+        Toast.show(t('article.link_copied', 'Lien copié.'), 'success');
+        return;
+      }
+      await Share.share(
+        Platform.OS === 'ios'
+          ? { title: data.title, url: articleShareUrl }
+          : { title: data.title, message: buildArticleShareMessage(data.title, articleShareUrl) }
+      );
+    } catch (err) {
+      const name = (err as { name?: string } | null)?.name;
+      if (name === 'AbortError' || name === 'ShareCanceledError') return;
+      Toast.show(t('article.share_error', 'Partage impossible pour le moment.'), 'error');
+    }
+  };
+
+  const handleCopyLink = async () => {
+    playHaptic('Light');
+    try {
+      await Clipboard.setStringAsync(articleShareUrl);
+      Toast.show(t('article.link_copied', 'Lien copié.'), 'success');
+    } catch {
+      Toast.show(t('article.copy_error', 'Copie impossible pour le moment.'), 'error');
+    }
+  };
   // Le Go expose `allowPublicAnnotations` sur la réponse article ; le type
   // SDK public ne le déclare pas encore (champ additif lu sans le réécrire).
   const articleAllowsPublicAnnotations =
@@ -371,8 +461,12 @@ export function ArticleScreen({
           <LiquidElasticButton
             size={42}
             borderRadius={21}
-            onPress={() => bookmark.mutate(data.id)}
-            accessibilityLabel={t('article.bookmark', 'Sauvegarder')}
+            onPress={() => toggleBookmark(false)}
+            accessibilityLabel={
+              bookmarked
+                ? t('article.bookmark_remove', 'Retirer des signets')
+                : t('article.bookmark', 'Sauvegarder')
+            }
             icon={
               <Ionicons
                 name={bookmarked ? 'bookmark' : 'bookmark-outline'}
@@ -390,10 +484,56 @@ export function ArticleScreen({
         onScroll={onScrollHandler}
         scrollEventThrottle={16}
         scrollEnabled={!scrollLock}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => {
+              playHaptic('Light');
+              void refetch();
+            }}
+            tintColor={theme.primary}
+            colors={[theme.primary]}
+          />
+        }
       >
         {/* Wrapper de contenu (ref pour la mesure window du deep-link 6-d) :
             le gap inter-enfants vit ici (un seul enfant dans la ScrollView). */}
         <View ref={contentRef} style={styles.contentInner} collapsable={false}>
+          {usingOfflineCache && cachedArticle ? (
+            <NativeCard
+              variant="outlined"
+              padding="sm"
+              style={styles.offlineBanner}
+              accessibilityLabel={t('article.offline_title', 'Version hors ligne')}
+            >
+              <View style={styles.offlineBannerText} accessible accessibilityLiveRegion="polite">
+                <NativeText variant="footnoteStrong">
+                  {t('article.offline_title', 'Version hors ligne')}
+                </NativeText>
+                <NativeText variant="caption" tone="secondary">
+                  {t('article.offline_cached_at', 'Dernière version enregistrée le {date}.', {
+                    date: formatDateTime(new Date(cachedArticle.cachedAt).toISOString()),
+                  })}
+                </NativeText>
+              </View>
+              <NativeButton
+                label={t('common.retry', 'Réessayer')}
+                variant="secondary"
+                size="sm"
+                loading={isRefetching}
+                disabled={isRefetching}
+                onPress={() => {
+                  playHaptic('Light');
+                  void refetch();
+                }}
+                accessibilityLabel={t(
+                  'article.offline_retry',
+                  'Réessayer de charger l’article en ligne'
+                )}
+              />
+            </NativeCard>
+          ) : null}
+
           {/* Meta (même hiérarchie que l'écran principal web) */}
           <View style={styles.byline}>
             <NativeText variant="footnote" tone="secondary">
@@ -426,31 +566,53 @@ export function ArticleScreen({
               />
             ) : null}
 
-            {/* Signaler l'article */}
-            <NativeIconButton
-              onPress={() => setReportOpen(true)}
-              accessibilityLabel={t('article.report', 'Signaler l’article')}
-              variant="plain"
-              size="sm"
-              style={styles.reportButton}
-              icon={<Ionicons name="flag-outline" size={18} color={palette.textSecondary} />}
-            />
+            <View style={styles.metaActions}>
+              {/* Partager l'article (feuille système) */}
+              <NativeIconButton
+                onPress={() => void handleShare()}
+                accessibilityLabel={t('article.share', 'Partager l’article')}
+                variant="plain"
+                size="sm"
+                icon={<Ionicons name="share-outline" size={18} color={palette.textSecondary} />}
+              />
 
-            {/* Bookmark (sauvegarder l'article) */}
-            <NativeIconButton
-              onPress={() => bookmark.mutate(data.id)}
-              accessibilityLabel={t('article.bookmark', 'Sauvegarder')}
-              variant="plain"
-              size="sm"
-              style={styles.bookmarkButton}
-              icon={
-                <Bookmark
-                  size={18}
-                  color={bookmarked ? palette.primary : palette.textSecondary}
-                  fill={bookmarked ? palette.primary : 'transparent'}
-                />
-              }
-            />
+              {/* Copier le lien public */}
+              <NativeIconButton
+                onPress={() => void handleCopyLink()}
+                accessibilityLabel={t('article.copy_link', 'Copier le lien de l’article')}
+                variant="plain"
+                size="sm"
+                icon={<Ionicons name="link-outline" size={18} color={palette.textSecondary} />}
+              />
+
+              {/* Signaler l'article */}
+              <NativeIconButton
+                onPress={() => setReportOpen(true)}
+                accessibilityLabel={t('article.report', 'Signaler l’article')}
+                variant="plain"
+                size="sm"
+                icon={<Ionicons name="flag-outline" size={18} color={palette.textSecondary} />}
+              />
+
+              {/* Bookmark (sauvegarder l'article) */}
+              <NativeIconButton
+                onPress={() => toggleBookmark()}
+                accessibilityLabel={
+                  bookmarked
+                    ? t('article.bookmark_remove', 'Retirer des signets')
+                    : t('article.bookmark', 'Sauvegarder')
+                }
+                variant="plain"
+                size="sm"
+                icon={
+                  <Bookmark
+                    size={18}
+                    color={bookmarked ? palette.primary : palette.textSecondary}
+                    fill={bookmarked ? palette.primary : 'transparent'}
+                  />
+                }
+              />
+            </View>
           </View>
 
           {/* Séparateur sous l'en-tête (comme le web) */}
@@ -670,11 +832,20 @@ const styles = StyleSheet.create({
   headerDivider: {
     marginTop: Spacing.three,
   },
-  bookmarkButton: {
+  metaActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
     marginLeft: 'auto',
   },
-  reportButton: {
-    marginLeft: 0,
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  offlineBannerText: {
+    flex: 1,
+    gap: 2,
   },
   body: {
     marginTop: Spacing.two,
