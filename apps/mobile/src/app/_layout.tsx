@@ -1,8 +1,17 @@
+import {
+  Newsreader_400Regular,
+  Newsreader_400Regular_Italic,
+  Newsreader_500Medium,
+  Newsreader_600SemiBold,
+  Newsreader_700Bold,
+  useFonts,
+} from '@expo-google-fonts/newsreader';
 import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { Fragment, useEffect, type PropsWithChildren } from 'react';
+import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AppProviders } from '@/components/providers/app-providers';
@@ -17,11 +26,18 @@ import { registerPushNotifications } from '@/lib/push-notifications';
 
 SplashScreen.preventAutoHideAsync();
 
+function RootKeyboardProvider({ children }: PropsWithChildren) {
+  if (Platform.OS === 'web') {
+    return <Fragment>{children}</Fragment>;
+  }
+  return <KeyboardProvider>{children}</KeyboardProvider>;
+}
+
 // ─────────────────────────────────────────────────────────────────────
 // Navigateur racine : un Stack qui contient
-//   - `(tabs)`  : le deck (drawer façon X) + les onglets natifs (Feed/Explore)
-//   - `thought/[id]`, `user/[username]`, `article/[slug]`, `compose` :
-//     écrans poussés par-dessus les onglets (avec header natif).
+//   - `(tabs)`  : le deck (drawer unique façon X) + les onglets natifs
+//   - `messages`, `thought/[id]`, `user/[username]`, `article/[slug]`,
+//     `compose`, `studio`, `settings/*` : écrans poussés par-dessus les onglets.
 // Sans session → écran de connexion plein écran.
 // ─────────────────────────────────────────────────────────────────────
 function RootNavigator() {
@@ -64,6 +80,7 @@ function RootNavigator() {
       }}
     >
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="messages" />
       <Stack.Screen name="thought/[id]" />
       <Stack.Screen name="post/[id]/[kind]" />
       <Stack.Screen name="user/[username]" />
@@ -73,7 +90,6 @@ function RootNavigator() {
       <Stack.Screen name="ebooks/index" />
       <Stack.Screen name="ebooks/[id]" />
       <Stack.Screen name="history" />
-      <Stack.Screen name="notifications" />
       <Stack.Screen name="compose" options={{ presentation: 'modal' }} />
       <Stack.Screen name="studio" />
       <Stack.Screen name="settings/index" />
@@ -109,11 +125,22 @@ function RootWithTheme() {
 }
 
 export default function RootLayout() {
+  // Chargement non-bloquant des 5 graisses éditoriales Newsreader (natif + web).
+  useFonts({
+    Newsreader_400Regular,
+    Newsreader_400Regular_Italic,
+    Newsreader_500Medium,
+    Newsreader_600SemiBold,
+    Newsreader_700Bold,
+  });
+
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemePreferenceProvider>
-        <RootWithTheme />
-      </ThemePreferenceProvider>
-    </GestureHandlerRootView>
+    <RootKeyboardProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <ThemePreferenceProvider>
+          <RootWithTheme />
+        </ThemePreferenceProvider>
+      </GestureHandlerRootView>
+    </RootKeyboardProvider>
   );
 }

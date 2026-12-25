@@ -1,15 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
-import { StyleProp, ViewStyle } from 'react-native';
-import type { LiquidGlassViewProps, GlassVariant } from 'react-native-liquid-glassmorphism';
+import type { ReactNode } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
+import type { NativeGlassViewProps } from '@qoe/ui/native';
 
-export type { LiquidGlassViewProps, GlassVariant };
-
-export type IconName = keyof typeof Ionicons.glyphMap;
+export type GlassVariant = NonNullable<NativeGlassViewProps['variant']>;
+export type LiquidGlassViewProps = NativeGlassViewProps;
 
 export interface TabIconConfig {
-  active: IconName;
-  inactive: IconName;
-  customRender?: (props: { isFocused: boolean; color: string; size: number }) => React.ReactNode;
+  customRender?: (props: { isFocused: boolean; color: string; size: number }) => ReactNode;
 }
 
 export interface NavigationRoute {
@@ -26,7 +23,7 @@ export interface NavigationState {
 export interface NavigationHelpers {
   navigate: (name: string, params?: object) => void;
   goBack?: () => void;
-  emit?: (options: any) => any;
+  emit?: (options: { type: 'tabPress'; target?: string; canPreventDefault: true }) => unknown;
 }
 
 export type TabBarColorScheme = 'auto' | 'light' | 'dark';
@@ -34,17 +31,16 @@ export type TabBarColorScheme = 'auto' | 'light' | 'dark';
 export interface LiquidTabBarProps {
   state: NavigationState;
   navigation: NavigationHelpers;
-  descriptors?: Record<string, any>;
+  descriptors?: Record<string, unknown>;
   insets?: { top: number; right: number; bottom: number; left: number };
   colorScheme?: TabBarColorScheme;
   variant?: GlassVariant;
   iconsMap?: Record<string, TabIconConfig>;
-  glassProps?: Partial<LiquidGlassViewProps>;
+  glassProps?: Partial<NativeGlassViewProps>;
   activeTintColor?: string;
   inactiveTintColor?: string;
   glassTintColor?: string;
   bottomOffset?: number;
   maxWidth?: number;
   containerStyle?: StyleProp<ViewStyle>;
-  onProfilePress?: () => void;
 }

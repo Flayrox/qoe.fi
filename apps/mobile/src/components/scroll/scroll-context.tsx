@@ -1,23 +1,27 @@
-import React, { createContext, useContext } from 'react';
+import { usePathname } from 'expo-router';
+import React, { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import {
   useSharedValue,
   type SharedValue,
   useAnimatedScrollHandler,
 } from 'react-native-reanimated';
-import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+
+type AnimatedScrollHandler = ReturnType<typeof useAnimatedScrollHandler>;
 
 interface ScrollContextType {
   scrollY: SharedValue<number>;
   isScrollingDown: SharedValue<boolean>;
   isDragging: SharedValue<boolean>;
   hasTriggeredCompact: SharedValue<boolean>;
-  onScrollHandler: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  onScrollHandler: AnimatedScrollHandler;
   forceExpandTabBar: () => void;
+  resetScroll: () => void;
 }
 
 const ScrollContext = createContext<ScrollContextType | null>(null);
 
 export function ScrollProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const scrollY = useSharedValue(0);
   const isScrollingDown = useSharedValue(false);
   const isDragging = useSharedValue(false);
@@ -63,48 +67,69 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     },
   });
 
-  const forceExpandTabBar = () => {
+  const forceExpandTabBar = useCallback(() => {
     'worklet';
     isScrollingDown.value = false;
     hasTriggeredCompact.value = false;
     isDragging.value = false;
-  };
+  }, [isScrollingDown, hasTriggeredCompact, isDragging]);
 
-  return (
-    <ScrollContext.Provider
-      value={{
-        scrollY,
-        isScrollingDown,
-        isDragging,
-        hasTriggeredCompact,
-        onScrollHandler: onScrollHandler as any,
-        forceExpandTabBar,
-      }}
-    >
-      {children}
-    </ScrollContext.Provider>
+  const resetScroll = useCallback(() => {
+    scrollY.value = 0;
+    lastScrollY.value = 0;
+    isScrollingDown.value = false;
+    hasTriggeredCompact.value = false;
+    isDragging.value = false;
+  }, [scrollY, lastScrollY, isScrollingDown, hasTriggeredCompact, isDragging]);
+
+  // Réinitialise l'état de scroll à chaque changement d'onglet actif pour
+  // éviter toute fuite d'état compact/masqué entre onglets.
+  useEffect(() => {
+    resetScroll();
+  }, [pathname, resetScroll]);
+
+  const value = useMemo<ScrollContextType>(
+    () => ({
+      scrollY,
+      isScrollingDown,
+      isDragging,
+      hasTriggeredCompact,
+      onScrollHandler,
+      forceExpandTabBar,
+      resetScroll,
+    }),
+    [
+      scrollY,
+      isScrollingDown,
+      isDragging,
+      hasTriggeredCompact,
+      onScrollHandler,
+      forceExpandTabBar,
+      resetScroll,
+    ]
   );
+
+  return <ScrollContext.Provider value={value}>{children}</ScrollContext.Provider>;
 }
 
 export function useScrollCoordination() {
   // ⚠️ Rules of Hooks : tous les hooks DOIVENT être appelés avant tout
-  // retour conditionnel (l'ordre d'appel doit être identique à chaque
-  // rendu). Les shared values de secours sont donc créées inconditionnel-
-  // lement, et le fallback ne fait que les renvoyer.
+  // retour conditionnel.
   const ctx = useContext(ScrollContext);
   const dummyY = useSharedValue(0);
   const dummyDown = useSharedValue(false);
   const dummyDrag = useSharedValue(false);
   const dummyCompact = useSharedValue(false);
+  const dummyHandler = useAnimatedScrollHandler({});
   if (!ctx) {
-    // Fallback gracieux si utilisé hors provider.
     return {
       scrollY: dummyY,
       isScrollingDown: dummyDown,
       isDragging: dummyDrag,
       hasTriggeredCompact: dummyCompact,
-      onScrollHandler: () => {},
+      onScrollHandler: dummyHandler,
       forceExpandTabBar: () => {},
+      resetScroll: () => {},
     };
   }
   return ctx;

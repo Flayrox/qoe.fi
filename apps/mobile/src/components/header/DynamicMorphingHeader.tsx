@@ -1,25 +1,40 @@
-import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { routes } from '@qoe/config/routes';
+import { conversationKeys } from '@qoe/sdk/mobile';
+import { useQuery } from '@tanstack/react-query';
+import { router, type Href } from 'expo-router';
+import { Check, ChevronDown, Circle, Send } from 'lucide-react-native';
+import React, { useMemo, useState } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
+  Extrapolation,
   FadeIn,
   FadeOut,
   interpolate,
   useAnimatedStyle,
-  useSharedValue,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { Check, ChevronDown, Send } from 'lucide-react-native';
-import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
+import { useDrawer } from '@/components/drawer/drawer-context';
 import { QoeLogo } from '@/components/header/QoeLogo';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
-import { AdaptiveGlassView } from '@/components/liquid-tab-bar/AdaptiveGlassView';
+import {
+  NativeAvatar,
+  NativeGlassSurface,
+  NativeSheet,
+  NativeText,
+  Toast,
+  useNativeTheme,
+  type NativeSheetGroup,
+} from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useTheme } from '@/hooks/use-theme';
+import { useAuth } from '@/features/auth/auth-provider';
+import { useMe } from '@/hooks/use-me';
+import { useReduceMotion } from '@/hooks/use-user-settings';
+import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
 export type FeedTab = 'for_you' | 'following';
@@ -33,170 +48,280 @@ interface DynamicMorphingHeaderProps {
   onPressMessages?: () => void;
 }
 
+const HEADER_HEIGHT = 48;
+const BUTTON_SIZE = 44;
+
 export function DynamicMorphingHeader({
   activeTab,
   onSelectTab,
   scrollY,
   isScrollingDown,
-  onPressNotifications,
   onPressMessages,
 }: DynamicMorphingHeaderProps) {
-  const theme = useTheme();
-  const scheme = useColorScheme();
-  const isDark = scheme === 'dark';
+  const { palette, scheme } = useNativeTheme();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const { openDrawer } = useDrawer();
+  const { session, savedAccounts, switchAccount } = useAuth();
+  const { data: me } = useMe();
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [accountSheetOpen, setAccountSheetOpen] = useState(false);
 
-  // ⏳ Temporisation automatique fluide sans rebond
-  const autoMorph = useSharedValue(0);
+  // Vrai compteur de conversations non-lues (0 non-lu = 0 badge).
+  const { data: unreadMessages = 0 } = useQuery({
+    queryKey: conversationKeys.unreadCount(),
+    queryFn: async () => {
+      const res = await apiClient.getUnreadConversationCount();
+      return res.ok ? res.data.count : 0;
+    },
+    enabled: Boolean(session),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      autoMorph.value = withTiming(1, {
-        duration: 350,
-        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-      });
-    }, 2500);
-    return () => clearTimeout(timer);
-  }, [autoMorph]);
+  const headerTop = insets.top + 6;
+  const dropdownTop = headerTop + HEADER_HEIGHT + 8;
 
-  // ─── Style Animé pour l'Ensemble du Header (Slide Up / Down fluide sans bounce) ───
+  const user = session?.user;
+  const currentUserId = user?.id;
+  const avatarUser = useMemo(
+    () => ({
+      name:
+        me?.name ||
+        (user?.user_metadata?.full_name as string | undefined) ||
+        me?.username ||
+        user?.email?.split('@')[0] ||
+        '',
+      username:
+        me?.username ||
+        (user?.user_metadata?.username as string | undefined) ||
+        user?.email?.split('@')[0] ||
+        '',
+      logoUrl: me?.logoUrl || (user?.user_metadata?.avatar_url as string | undefined),
+    }),
+    [me, user]
+  );
+
   const headerContainerAnimatedStyle = useAnimatedStyle(() => {
     const isAtTop = scrollY.value <= 10;
     const isVisible = isAtTop || !isScrollingDown.value;
+    const moveDuration = reduceMotion ? 0 : 220;
+    const fadeDuration = reduceMotion ? 0 : 180;
 
     return {
       transform: [
         {
-          translateY: withTiming(isVisible ? 0 : -70, {
-            duration: 250,
+          translateY: withTiming(isVisible ? 0 : -(HEADER_HEIGHT + 24), {
+            duration: moveDuration,
             easing: Easing.bezier(0.25, 0.1, 0.25, 1),
           }),
         },
       ],
       opacity: withTiming(isVisible ? 1 : 0, {
-        duration: 200,
+        duration: fadeDuration,
         easing: Easing.bezier(0.25, 0.1, 0.25, 1),
       }),
     };
   });
 
-  // ─── Style Animé pour le Logo « qoefi » (Transition douce linéaire/cubique) ───
+  // Morphing piloté strictement par `scrollY` (zéro timer autoMorph, zéro pointerEvents).
   const logoAnimatedStyle = useAnimatedStyle(() => {
-    const scrollProgress = interpolate(scrollY.value, [0, 35], [0, 1], 'clamp');
-    const effectiveProgress = Math.max(scrollProgress, autoMorph.value);
-
+    const progress = interpolate(scrollY.value, [0, 36], [0, 1], Extrapolation.CLAMP);
     return {
-      opacity: interpolate(effectiveProgress, [0, 0.7], [1, 0], 'clamp'),
-      transform: [
-        {
-          translateY: interpolate(effectiveProgress, [0, 1], [0, -8], 'clamp'),
-        },
-        {
-          scale: interpolate(effectiveProgress, [0, 1], [1, 0.9], 'clamp'),
-        },
-      ],
-      pointerEvents: effectiveProgress >= 0.7 ? 'none' : 'auto',
+      opacity: interpolate(progress, [0, 0.65], [1, 0], Extrapolation.CLAMP),
+      transform: reduceMotion
+        ? []
+        : [
+            { translateY: interpolate(progress, [0, 1], [0, -6], Extrapolation.CLAMP) },
+            { scale: interpolate(progress, [0, 1], [1, 0.92], Extrapolation.CLAMP) },
+          ],
     };
   });
 
-  // ─── Style Animé pour le Sélecteur « Pour vous ⌵ » ───
   const tabsAnimatedStyle = useAnimatedStyle(() => {
-    const scrollProgress = interpolate(scrollY.value, [0, 35], [0, 1], 'clamp');
-    const effectiveProgress = Math.max(scrollProgress, autoMorph.value);
-
+    const progress = interpolate(scrollY.value, [0, 36], [0, 1], Extrapolation.CLAMP);
     return {
-      opacity: interpolate(effectiveProgress, [0.3, 1], [0, 1], 'clamp'),
-      transform: [
-        {
-          translateY: interpolate(effectiveProgress, [0, 1], [8, 0], 'clamp'),
-        },
-        {
-          scale: interpolate(effectiveProgress, [0, 1], [0.92, 1], 'clamp'),
-        },
-      ],
-      pointerEvents: effectiveProgress <= 0.3 ? 'none' : 'auto',
+      opacity: interpolate(progress, [0.35, 1], [0, 1], Extrapolation.CLAMP),
+      transform: reduceMotion
+        ? []
+        : [
+            { translateY: interpolate(progress, [0, 1], [6, 0], Extrapolation.CLAMP) },
+            { scale: interpolate(progress, [0, 1], [0.94, 1], Extrapolation.CLAMP) },
+          ],
     };
   });
 
   const toggleDropdown = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    playHaptic('Light');
     setIsDropdownOpen((prev) => !prev);
   };
 
   const handleSelectFeedOption = (tab: FeedTab) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    playHaptic('Selection');
     setIsDropdownOpen(false);
     if (tab !== activeTab) {
       onSelectTab(tab);
     }
   };
 
-  const handleLogoPress = () => {
-    autoMorph.value = withTiming(autoMorph.value >= 0.5 ? 0 : 1, {
-      duration: 300,
-      easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-    });
+  const handleAvatarPress = () => {
+    playHaptic('Light');
+    openDrawer();
   };
+
+  const handleAvatarLongPress = () => {
+    playHaptic('Rigid');
+    setAccountSheetOpen(true);
+  };
+
+  const handleMessagesPress = () => {
+    if (Platform.OS === 'web' && onPressMessages) {
+      onPressMessages();
+      return;
+    }
+    router.push(routes.mobile.messages() as Href);
+  };
+
+  const accountGroups = useMemo<NativeSheetGroup[]>(
+    () => [
+      {
+        items: savedAccounts.map((acc) => {
+          const isCurrent = acc.id === currentUserId;
+          return {
+            key: `header_acc_${acc.id}`,
+            label: acc.name || `@${acc.username}`,
+            description: `@${acc.username}`,
+            icon: isCurrent ? Check : Circle,
+            right: (
+              <NativeAvatar
+                user={{ name: acc.name, username: acc.username, logoUrl: acc.avatarUrl }}
+                size="xs"
+                ring={isCurrent ? 'selected' : 'none'}
+              />
+            ),
+            onPress: () => {
+              setAccountSheetOpen(false);
+              if (isCurrent) return;
+              playHaptic('Light');
+              void switchAccount(acc.id).then((ok) => {
+                if (!ok) {
+                  Toast.show(
+                    t('account.switch_error', 'Impossible de basculer sur ce compte'),
+                    'error'
+                  );
+                }
+              });
+            },
+          };
+        }),
+      },
+    ],
+    [savedAccounts, currentUserId, switchAccount]
+  );
 
   const currentTabLabel =
     activeTab === 'for_you'
       ? t('feed.tabs.for_you', 'Pour vous')
       : t('feed.tabs.following', 'Suivis');
 
+  const unreadLabel = unreadMessages > 99 ? '99+' : String(unreadMessages);
+
   return (
     <>
       <Animated.View
-        style={[styles.headerContainer, headerContainerAnimatedStyle]}
+        style={[styles.headerContainer, { top: headerTop }, headerContainerAnimatedStyle]}
         pointerEvents="box-none"
       >
-        {/* ─── Spacer Gauche (53px) pour équilibrer parfaitement le bouton Messages à droite ─── */}
-        <View style={styles.sideSpacer} />
+        {/* ─── Gauche : Avatar (tap → Drawer, long-press → switch compte) ─── */}
+        <View style={styles.sideSlot}>
+          <Pressable
+            onPress={handleAvatarPress}
+            onLongPress={handleAvatarLongPress}
+            delayLongPress={360}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t('nav.open_menu', 'Ouvrir le menu')}
+            accessibilityHint={t('nav.account_switch_hint', 'Appui long pour changer de compte')}
+            style={({ pressed }) => [styles.avatarTrigger, pressed && styles.pressed]}
+          >
+            <NativeAvatar user={avatarUser} size="sm" />
+          </Pressable>
+        </View>
 
-        {/* ─── Section Centrale : Morphing Logo qoefi ↔ Sélecteur « Pour vous ⌵ » ─── */}
+        {/* ─── Centre : Logo ↔ Pour vous ▾ (100 % cliquable sans pointerEvents animé) ─── */}
         <View style={styles.centerSection}>
-          {/* Logo qoefi centré au repos */}
-          <Animated.View style={[styles.absoluteCenter, logoAnimatedStyle]}>
-            <Pressable onPress={handleLogoPress} hitSlop={10}>
-              <QoeLogo height={28} color={isDark ? '#FFFFFF' : '#000000'} />
-            </Pressable>
-          </Animated.View>
+          <Pressable
+            onPress={toggleDropdown}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={currentTabLabel}
+            accessibilityState={{ expanded: isDropdownOpen }}
+            style={({ pressed }) => [styles.centerTrigger, pressed && styles.pressed]}
+          >
+            <Animated.View style={[styles.absoluteCenter, logoAnimatedStyle]} pointerEvents="none">
+              <QoeLogo height={26} color={palette.text} />
+            </Animated.View>
 
-          {/* Sélecteur Déroulant centré « Pour vous ⌵ » ou « Suivis ⌵ » */}
-          <Animated.View style={[styles.absoluteCenter, tabsAnimatedStyle]}>
-            <Pressable
-              onPress={toggleDropdown}
-              hitSlop={10}
-              style={({ pressed }) => [styles.dropdownTrigger, pressed && styles.tabPressed]}
-            >
+            <Animated.View style={[styles.absoluteCenter, tabsAnimatedStyle]} pointerEvents="none">
               <View style={styles.tabTextRow}>
-                <ThemedText style={[styles.tabText, { color: theme.text }]}>
+                <NativeText variant="heading" style={styles.tabText}>
                   {currentTabLabel}
-                </ThemedText>
+                </NativeText>
                 <ChevronDown
                   size={15}
-                  color={theme.text}
-                  strokeWidth={2.4}
+                  color={palette.text}
+                  strokeWidth={2.25}
                   style={[styles.chevronIcon, isDropdownOpen && styles.chevronIconOpen]}
                 />
               </View>
-            </Pressable>
-          </Animated.View>
+            </Animated.View>
+          </Pressable>
         </View>
 
-        {/* ─── Côté Droit : Bouton unique Messages / Direct (Liquid Glass 53px) ─── */}
-        <View style={styles.actionsRow}>
-          <LiquidElasticButton
-            size={53}
-            borderRadius={26.5}
-            onPress={onPressMessages}
-            accessibilityLabel={t('nav.messages', 'Messages')}
-            icon={<Send size={21} color={theme.text} strokeWidth={2.1} />}
-          />
+        {/* ─── Droite : Bouton verre Messages + vrai badge non-lu ─── */}
+        <View style={styles.sideSlot}>
+          <View style={styles.messagesWrap}>
+            <LiquidElasticButton
+              size={BUTTON_SIZE}
+              borderRadius={BUTTON_SIZE / 2}
+              onPress={handleMessagesPress}
+              accessibilityLabel={
+                unreadMessages > 0
+                  ? t('nav.messages_unread', 'Messages ({count} non lus)', {
+                      count: unreadMessages,
+                    })
+                  : t('nav.messages', 'Messages')
+              }
+              icon={<Send size={19} color={palette.text} strokeWidth={2} />}
+            />
+            {unreadMessages > 0 ? (
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.unreadBadge,
+                  {
+                    backgroundColor: palette.primary,
+                    borderColor: palette.background,
+                  },
+                ]}
+              >
+                <NativeText
+                  variant="micro"
+                  tone="onPrimary"
+                  tabularNums
+                  scale={false}
+                  style={styles.unreadBadgeText}
+                >
+                  {unreadLabel}
+                </NativeText>
+              </View>
+            ) : null}
+          </View>
         </View>
       </Animated.View>
 
-      {/* ─── Menu Déroulant Flottant Liquid Glass (Pop-over) ─── */}
+      {/* ─── Menu déroulant flottant Liquid Glass ancré dynamiquement ─── */}
       <Modal
         visible={isDropdownOpen}
         transparent
@@ -205,83 +330,70 @@ export function DynamicMorphingHeader({
       >
         <Pressable style={styles.modalOverlay} onPress={() => setIsDropdownOpen(false)}>
           <Animated.View
-            entering={FadeIn.duration(180)}
-            exiting={FadeOut.duration(140)}
-            style={styles.dropdownModalAnchor}
+            entering={reduceMotion ? undefined : FadeIn.duration(160)}
+            exiting={reduceMotion ? undefined : FadeOut.duration(120)}
+            style={[styles.dropdownModalAnchor, { top: dropdownTop }]}
           >
-            <AdaptiveGlassView
-              intensity={65}
+            <NativeGlassSurface
+              tier="chrome"
               borderRadius={22}
-              thickness={1.3}
-              tintColor={isDark ? 'rgba(24, 24, 30, 0.75)' : 'rgba(255, 255, 255, 0.75)'}
-              style={[
-                styles.dropdownCard,
-                {
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-                },
-              ]}
+              colorScheme={scheme}
+              style={styles.dropdownCard}
             >
-              {/* Option 1: Pour vous */}
               <Pressable
                 onPress={() => handleSelectFeedOption('for_you')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: activeTab === 'for_you' }}
                 style={({ pressed }) => [
                   styles.dropdownOption,
-                  pressed && (isDark ? styles.optionPressedDark : styles.optionPressedLight),
+                  pressed && { backgroundColor: palette.surfaceSelected },
                 ]}
               >
-                <ThemedText
-                  style={[
-                    styles.optionLabel,
-                    {
-                      color: theme.text,
-                      fontWeight: activeTab === 'for_you' ? '800' : '500',
-                    },
-                  ]}
+                <NativeText
+                  variant={activeTab === 'for_you' ? 'bodyStrong' : 'body'}
+                  tone="default"
                 >
                   {t('feed.tabs.for_you', 'Pour vous')}
-                </ThemedText>
-                {activeTab === 'for_you' && (
-                  <Check size={17} color={theme.primary} strokeWidth={2.6} />
-                )}
+                </NativeText>
+                {activeTab === 'for_you' ? (
+                  <Check size={17} color={palette.primary} strokeWidth={2.4} />
+                ) : null}
               </Pressable>
 
-              {/* Ligne séparatrice feutrée */}
-              <View
-                style={[
-                  styles.optionDivider,
-                  {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                  },
-                ]}
-              />
+              <View style={[styles.optionDivider, { backgroundColor: palette.border }]} />
 
-              {/* Option 2: Suivis */}
               <Pressable
                 onPress={() => handleSelectFeedOption('following')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: activeTab === 'following' }}
                 style={({ pressed }) => [
                   styles.dropdownOption,
-                  pressed && (isDark ? styles.optionPressedDark : styles.optionPressedLight),
+                  pressed && { backgroundColor: palette.surfaceSelected },
                 ]}
               >
-                <ThemedText
-                  style={[
-                    styles.optionLabel,
-                    {
-                      color: theme.text,
-                      fontWeight: activeTab === 'following' ? '800' : '500',
-                    },
-                  ]}
+                <NativeText
+                  variant={activeTab === 'following' ? 'bodyStrong' : 'body'}
+                  tone="default"
                 >
                   {t('feed.tabs.following', 'Suivis')}
-                </ThemedText>
-                {activeTab === 'following' && (
-                  <Check size={17} color={theme.primary} strokeWidth={2.6} />
-                )}
+                </NativeText>
+                {activeTab === 'following' ? (
+                  <Check size={17} color={palette.primary} strokeWidth={2.4} />
+                ) : null}
               </Pressable>
-            </AdaptiveGlassView>
+            </NativeGlassSurface>
           </Animated.View>
         </Pressable>
       </Modal>
+
+      {/* ─── Switcher de compte rapide au long-press sur l'avatar ─── */}
+      <NativeSheet
+        visible={accountSheetOpen}
+        onClose={() => setAccountSheetOpen(false)}
+        title={t('account.accounts_title', 'Comptes')}
+        groups={accountGroups}
+        bottomInset={insets.bottom}
+      />
     </>
   );
 }
@@ -289,23 +401,37 @@ export function DynamicMorphingHeader({
 const styles = StyleSheet.create({
   headerContainer: {
     position: 'absolute',
-    top: 50,
     left: 0,
     right: 0,
-    height: 54,
+    height: HEADER_HEIGHT,
     paddingHorizontal: Spacing.four,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     zIndex: 100,
   },
-  sideSpacer: {
-    width: 53,
-    height: 53,
+  sideSlot: {
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarTrigger: {
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
+    borderRadius: BUTTON_SIZE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   centerSection: {
     flex: 1,
-    height: 54,
+    height: HEADER_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  centerTrigger: {
+    minWidth: 140,
+    height: BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -315,20 +441,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dropdownTrigger: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
   tabTextRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
   },
   tabText: {
-    fontSize: 18,
-    letterSpacing: -0.4,
-    fontWeight: '800',
+    letterSpacing: -0.35,
   },
   chevronIcon: {
     marginTop: 1,
@@ -336,58 +455,60 @@ const styles = StyleSheet.create({
   chevronIconOpen: {
     transform: [{ rotate: '180deg' }],
   },
-  tabPressed: {
-    opacity: 0.7,
+  pressed: {
+    opacity: 0.72,
   },
-  actionsRow: {
-    width: 53,
+  messagesWrap: {
+    position: 'relative',
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Modal & Dropdown Popover
+  unreadBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -3,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  unreadBadgeText: {
+    fontSize: 10,
+    lineHeight: 12,
+    fontWeight: '700',
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'transparent',
   },
   dropdownModalAnchor: {
     position: 'absolute',
-    top: 108,
     left: 0,
     right: 0,
     alignItems: 'center',
   },
   dropdownCard: {
-    width: 210,
+    width: 212,
     paddingVertical: 6,
     paddingHorizontal: 6,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.22,
-    shadowRadius: 24,
-    elevation: 12,
   },
   dropdownOption: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     borderRadius: 16,
   },
-  optionLabel: {
-    fontSize: 15,
-    letterSpacing: -0.3,
-  },
   optionDivider: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
     marginHorizontal: 10,
     marginVertical: 2,
-  },
-  optionPressedLight: {
-    backgroundColor: 'rgba(0, 0, 0, 0.04)',
-  },
-  optionPressedDark: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
 });

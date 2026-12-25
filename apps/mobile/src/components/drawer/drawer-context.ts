@@ -7,12 +7,19 @@ export interface DrawerContextValue {
   progress?: SharedValue<number>;
 }
 
+const NOOP = () => {};
+
+const FALLBACK_DRAWER_CONTEXT: DrawerContextValue = {
+  openDrawer: NOOP,
+  closeDrawer: NOOP,
+};
+
 export const drawerController: {
   openDrawer: () => void;
   closeDrawer: () => void;
 } = {
-  openDrawer: () => {},
-  closeDrawer: () => {},
+  openDrawer: NOOP,
+  closeDrawer: NOOP,
 };
 
 export const openGlobalDrawer = () => {
@@ -25,13 +32,11 @@ export const closeGlobalDrawer = () => {
 
 export const DrawerContext = createContext<DrawerContextValue | null>(null);
 
+/**
+ * Résilient hors `AppDrawer` (ex. routes poussées dans le Stack comme `/studio/*`) :
+ * retourne un fallback no-op sûr sans jamais planter ni ouvrir un tiroir masqué.
+ */
 export function useDrawer(): DrawerContextValue {
   const context = useContext(DrawerContext);
-  if (!context) {
-    return {
-      openDrawer: openGlobalDrawer,
-      closeDrawer: closeGlobalDrawer,
-    };
-  }
-  return context;
+  return context ?? FALLBACK_DRAWER_CONTEXT;
 }

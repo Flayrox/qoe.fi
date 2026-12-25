@@ -56,4 +56,19 @@ describe('onglets Expo branchés sur le manifeste', () => {
       expect(source).not.toMatch(/\?\?\s*['"]index['"]/);
     }
   });
+
+  it('l’onglet Profil natif ouvre le vrai ProfileScreen (plus de détournement vers le Drawer)', () => {
+    expect(NATIVE).not.toContain('openDrawer');
+    expect(NATIVE).not.toContain('preventDefault');
+    expect(NATIVE).not.toContain('onProfilePress');
+  });
+
+  it('la variante web utilise @qoe/ui/native + Lucide (zéro ThemedText/SymbolView)', () => {
+    expect(WEB).toContain('NativeText');
+    expect(WEB).toContain('useNativeTheme');
+    expect(WEB).toContain('lucide-react-native');
+    expect(WEB).not.toContain('ThemedText');
+    expect(WEB).not.toContain('ThemedView');
+    expect(WEB).not.toContain('SymbolView');
+  });
 });

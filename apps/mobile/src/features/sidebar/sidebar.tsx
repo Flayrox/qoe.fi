@@ -1,13 +1,14 @@
+import { routes } from '@qoe/config/routes';
+import type { SurfaceDescriptor } from '@qoe/config/surfaces';
+import { router, usePathname, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { router, useLocalSearchParams, usePathname, type Href } from 'expo-router';
 import {
-  ArrowLeft,
   Bell,
   Bookmark,
-  BookOpen,
   ChartColumn,
-  ChevronDown,
+  Check,
   ChevronRight,
+  Circle,
   Clock,
   Compass,
   CreditCard,
@@ -16,50 +17,37 @@ import {
   Home,
   LayoutDashboard,
   LifeBuoy,
+  LogOut,
   Mail,
+  Plus,
   Search,
   Settings,
+  UserPlus,
   UserRound,
   Users,
   Wallet,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getMobileNavEntries } from '@/features/sidebar/mobile-nav';
-import { routes } from '@qoe/config/routes';
-import type { SurfaceDescriptor } from '@qoe/config/surfaces';
 import { useDrawer } from '@/components/drawer/drawer-context';
-import { ThemedText } from '@/components/themed-text';
-import { Avatar } from '@/components/thought/avatar';
-import { ActionSheet, type ActionSheetGroup } from '@/components/ui/action-sheet';
 import {
-  NativeAccentProvider,
   NativeAvatar,
-  NativeRoleBadge,
+  NativeSheet,
+  NativeText,
   NativeUserHandle,
+  Toast,
   useNativeTheme,
+  type NativeSheetGroup,
 } from '@/components/ui';
-import { Toast } from '@/components/ui/toast';
 import { Spacing } from '@/constants/theme';
 import { AddAccountModal } from '@/features/auth/add-account-modal';
 import { useAuth } from '@/features/auth/auth-provider';
+import { getMobileNavEntries } from '@/features/sidebar/mobile-nav';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
-import {
-  getStudioNavGroups,
-  getStudioNavIconKey,
-  isStudioNavItemActive,
-} from '@/features/studio/studio-nav';
-import { STUDIO_NAV_ICONS } from '@/features/studio/studio-nav-icons';
-import {
-  roleForBadge,
-  workspaceRoleLabel,
-  workspaceUser,
-} from '@/features/studio/studio-workspace-meta';
 import { useMe } from '@/hooks/use-me';
-import { useTheme } from '@/hooks/use-theme';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
@@ -95,30 +83,11 @@ const MOBILE_NAV_ICONS: Record<string, LucideIcon> = {
 };
 
 export function Sidebar() {
-  const pathname = usePathname();
-  const { isCreator } = useStudioWorkspace();
-  const isStudioRoute = pathname === '/studio' || pathname.startsWith('/studio/');
-  // Un rôle sans accès studio garde la sidebar lecteur, même sur /studio.
-  const studioMode = isStudioRoute && isCreator;
-  return (
-    <NativeAccentProvider accent={studioMode ? 'studio' : 'reader'}>
-      <SidebarContent studioMode={studioMode} />
-    </NativeAccentProvider>
-  );
-}
-
-function SidebarContent({ studioMode }: { studioMode: boolean }) {
-  const theme = useTheme();
   const { palette } = useNativeTheme();
-  const studio = useStudioWorkspace();
-  const params = useLocalSearchParams<{ tab?: string }>();
-  const activeTab = typeof params.tab === 'string' ? params.tab : null;
-  const [workspaceSheetOpen, setWorkspaceSheetOpen] = useState(false);
-  const studioGroups = studioMode ? getStudioNavGroups(studio.workspaceType) : [];
-  const currentWorkspace = studio.selectedWorkspace;
-  const workspaceRole = roleForBadge(currentWorkspace?.role);
+  const { selectedWorkspace, isCreator } = useStudioWorkspace();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { closeDrawer } = useDrawer();
   const {
     session,
@@ -131,10 +100,9 @@ function SidebarContent({ studioMode }: { studioMode: boolean }) {
   } = useAuth();
   const { data: me } = useMe();
 
-  const sidebarWidth = width * 0.72;
+  const sidebarWidth = Math.min(width * 0.78, 340);
 
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const [walletSheetOpen, setWalletSheetOpen] = useState(false);
   const [addAccountModalOpen, setAddAccountModalOpen] = useState(false);
   const [addAccountMode, setAddAccountMode] = useState<'signin' | 'signup'>('signin');
 
@@ -146,7 +114,6 @@ function SidebarContent({ studioMode }: { studioMode: boolean }) {
   const displayHandle = username || user?.email?.split('@')[0] || 'me';
   const displayName = fullName || username || user?.email?.split('@')[0] || 'Utilisateur';
 
-  // Synchroniser les métadonnées complètes du compte actuel (avatar, certif, name)
   useEffect(() => {
     if (me && session) {
       updateCurrentAccountMeta({
@@ -158,20 +125,19 @@ function SidebarContent({ studioMode }: { studioMode: boolean }) {
     }
   }, [me, session, updateCurrentAccountMeta]);
 
-  // Autres comptes enregistrés (excluant le compte actif)
   const secondaryAccounts = savedAccounts.filter((a) => a.id !== currentUserId);
-
   const followingCount = me?.stats?.followingCount ?? 0;
   const followersCount = me?.stats?.followersCount ?? 0;
-  const walletBalanceEuros = ((me?.walletBalanceCents ?? 0) / 100).toFixed(2);
+  const walletBalanceCents = me?.walletBalanceCents ?? 0;
+  const walletBalanceEuros = (walletBalanceCents / 100).toFixed(2);
 
   const openProfile = () => {
     closeDrawer();
     const target =
       me?.username ||
       me?.publisherId ||
-      user?.user_metadata?.username ||
-      (user?.email ? user.email.split('@')[0] : 'admin');
+      (user?.user_metadata?.username as string | undefined) ||
+      (user?.email ? user.email.split('@')[0] : 'me');
     const profilePath = routes.mobile.user().replace('[username]', encodeURIComponent(target));
     router.push(profilePath as Href);
   };
@@ -201,24 +167,25 @@ function SidebarContent({ studioMode }: { studioMode: boolean }) {
   };
 
   const isSuperadmin = me?.role === 'superadmin' || me?.role === 'ADMIN';
-  const isCreatorOrAdmin = isSuperadmin || me?.role === 'creator';
+  const isCreatorOrAdmin = isSuperadmin || me?.role === 'creator' || isCreator;
+
+  const activeWorkspaceSubtitle =
+    selectedWorkspace?.name ||
+    selectedWorkspace?.slug ||
+    t('studio.workspace_default', 'Ma publication');
 
   const navItems: NavItem[] = getMobileNavEntries(isCreatorOrAdmin).map(({ surface }) => ({
     key: surface.id,
     label: surface.defaultLabel,
     surface,
     icon: MOBILE_NAV_ICONS[surface.iconName] ?? LayoutDashboard,
-    badge: surface.id === 'mobile.sidebar.wallet' ? `${walletBalanceEuros} €` : undefined,
+    badge:
+      surface.id === 'mobile.sidebar.billing' && walletBalanceCents > 0
+        ? `${walletBalanceEuros} €`
+        : undefined,
     onPress: () => {
-      if (surface.id === 'mobile.sidebar.wallet') {
-        setWalletSheetOpen(true);
-        return;
-      }
+      playHaptic('Light');
       closeDrawer();
-      if (surface.id === 'mobile.sidebar.profile') {
-        openProfile();
-        return;
-      }
       if (surface.external) {
         void WebBrowser.openBrowserAsync(surface.path);
         return;
@@ -227,568 +194,338 @@ function SidebarContent({ studioMode }: { studioMode: boolean }) {
     },
   }));
 
-  const mainItems = navItems.filter((item) => item.surface.sidebarGroup !== 'bottom');
+  const creatorItems = navItems.filter((item) => item.surface.id === 'mobile.sidebar.creator');
+  const mainItems = navItems.filter(
+    (item) => item.surface.sidebarGroup !== 'bottom' && item.surface.id !== 'mobile.sidebar.creator'
+  );
   const bottomItems = navItems.filter((item) => item.surface.sidebarGroup === 'bottom');
 
-  // Groupes pour l'ActionSheet des comptes (style X)
-  const accountActionGroups: ActionSheetGroup[] = [
-    {
-      // Liste de tous les comptes enregistrés
-      items: savedAccounts.map((acc) => {
-        const isCurrent = acc.id === currentUserId;
-        return {
-          key: `acc_${acc.id}`,
-          label: `${acc.name} (@${acc.username})`,
-          icon: {
-            ios: isCurrent ? 'checkmark.circle.fill' : 'circle',
-            android: isCurrent ? 'check_circle' : 'radio_button_unchecked',
-            web: isCurrent ? 'check_circle' : 'radio_button_unchecked',
+  const accountActionGroups = useMemo<NativeSheetGroup[]>(
+    () => [
+      {
+        items: savedAccounts.map((acc) => {
+          const isCurrent = acc.id === currentUserId;
+          return {
+            key: `acc_${acc.id}`,
+            label: acc.name || `@${acc.username}`,
+            description: `@${acc.username}`,
+            icon: isCurrent ? Check : Circle,
+            right: (
+              <NativeAvatar
+                user={{ name: acc.name, username: acc.username, logoUrl: acc.avatarUrl }}
+                size="xs"
+                ring={isCurrent ? 'selected' : 'none'}
+              />
+            ),
+            onPress: () => {
+              setAccountMenuOpen(false);
+              if (!isCurrent) {
+                void handleSwitchAccount(acc.id);
+              }
+            },
+          };
+        }),
+      },
+      {
+        items: [
+          {
+            key: 'add_existing_account',
+            label: t('account.add_existing_btn', 'Ajouter un compte existant'),
+            icon: Plus,
+            onPress: () => {
+              setAccountMenuOpen(false);
+              setAddAccountMode('signin');
+              setAddAccountModalOpen(true);
+            },
           },
-          right: acc.avatarUrl ? (
-            <Avatar
-              user={{ name: acc.name, username: acc.username, logoUrl: acc.avatarUrl }}
-              sizeNumber={24}
-              showCertified={acc.isCertified}
-            />
-          ) : undefined,
-          onPress: () => {
-            setAccountMenuOpen(false);
-            if (!isCurrent) {
-              void handleSwitchAccount(acc.id);
-            }
+          {
+            key: 'create_new_account',
+            label: t('account.create_new_btn', 'Créer un nouveau compte'),
+            icon: UserPlus,
+            onPress: () => {
+              setAccountMenuOpen(false);
+              setAddAccountMode('signup');
+              setAddAccountModalOpen(true);
+            },
           },
-        };
-      }),
-    },
-    {
-      items: [
-        {
-          key: 'add_existing_account',
-          label: t('account.add_existing_btn', 'Ajouter un compte existant'),
-          icon: { ios: 'plus', android: 'add', web: 'add' },
-          onPress: () => {
-            setAccountMenuOpen(false);
-            setAddAccountMode('signin');
-            setAddAccountModalOpen(true);
+        ],
+      },
+      {
+        items: [
+          {
+            key: 'sign_out_current',
+            label: t('auth.sign_out_user', 'Se déconnecter de @{handle}', {
+              handle: displayHandle,
+            }),
+            destructive: true,
+            icon: LogOut,
+            onPress: () => {
+              setAccountMenuOpen(false);
+              if (currentUserId) {
+                void removeAccount(currentUserId);
+              } else {
+                void signOut();
+              }
+            },
           },
-        },
-        {
-          key: 'create_new_account',
-          label: t('account.create_new_btn', 'Créer un nouveau compte'),
-          icon: { ios: 'person.badge.plus', android: 'person_add', web: 'person_add' },
-          onPress: () => {
-            setAccountMenuOpen(false);
-            setAddAccountMode('signup');
-            setAddAccountModalOpen(true);
-          },
-        },
-      ],
-    },
-    {
-      items: [
-        {
-          key: 'sign_out_current',
-          label: t('auth.sign_out_user', 'Se déconnecter de @{handle}', {
-            handle: displayHandle,
-          }),
-          destructive: true,
-          icon: {
-            ios: 'rectangle.portrait.and.arrow.right',
-            android: 'logout',
-            web: 'logout',
-          } as const,
-          onPress: () => {
-            setAccountMenuOpen(false);
-            if (currentUserId) {
-              void removeAccount(currentUserId);
-            } else {
-              void signOut();
-            }
-          },
-        },
-        ...(savedAccounts.length > 1
-          ? [
-              {
-                key: 'sign_out_all',
-                label: t('auth.sign_out_all', 'Se déconnecter de tous les comptes'),
-                destructive: true,
-                icon: {
-                  ios: 'rectangle.portrait.and.arrow.right',
-                  android: 'logout',
-                  web: 'logout',
-                } as const,
-                onPress: () => {
-                  setAccountMenuOpen(false);
-                  closeDrawer();
-                  void signOutAll();
+          ...(savedAccounts.length > 1
+            ? [
+                {
+                  key: 'sign_out_all',
+                  label: t('auth.sign_out_all', 'Se déconnecter de tous les comptes'),
+                  destructive: true,
+                  icon: LogOut,
+                  onPress: () => {
+                    setAccountMenuOpen(false);
+                    closeDrawer();
+                    void signOutAll();
+                  },
                 },
-              },
-            ]
-          : []),
-      ],
-    },
-  ];
+              ]
+            : []),
+        ],
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [savedAccounts, currentUserId, displayHandle]
+  );
 
   return (
     <SafeAreaView
-      style={[styles.container, { backgroundColor: theme.sidebar, width: sidebarWidth }]}
+      style={[styles.container, { backgroundColor: palette.sidebar, width: sidebarWidth }]}
     >
-      {studioMode ? (
-        /* ─── Mode studio : même coquille, contenu et accent indigo ─── */
-        <ScrollView
-          style={styles.studioScrollView}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.studioScrollContent}
-        >
-          <View style={styles.studioBrandRow}>
-            <ThemedText style={[styles.studioBrand, { color: palette.primary }]}>
-              {t('studio.drawer_brand', 'QOE STUDIO')}
-            </ThemedText>
-          </View>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {/* ─── En-tête multi-comptes façon X (zéro double badge certifié sur l'avatar) ─── */}
+        <View style={styles.topRow}>
+          <Pressable
+            onPress={openProfile}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('tabs.profile', 'Profil')}
+          >
+            <NativeAvatar
+              user={{
+                name: displayName,
+                username: profileHandle,
+                logoUrl: me?.logoUrl || (user?.user_metadata?.avatar_url as string | undefined),
+              }}
+              size="md"
+            />
+          </Pressable>
 
-          <View style={styles.topRow}>
+          <View style={styles.accountSwitchersRow}>
+            {secondaryAccounts.slice(0, 2).map((acc) => (
+              <Pressable
+                key={acc.id}
+                onPress={() => void handleSwitchAccount(acc.id)}
+                style={({ pressed }) => [styles.secondaryAvatarWrap, pressed && styles.pressed]}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={acc.name || acc.username}
+              >
+                <NativeAvatar
+                  user={{
+                    name: acc.name,
+                    username: acc.username,
+                    logoUrl: acc.avatarUrl,
+                  }}
+                  size="sm"
+                />
+              </Pressable>
+            ))}
+
             <Pressable
-              onPress={() => setWorkspaceSheetOpen(true)}
+              onPress={() => {
+                playHaptic('Light');
+                setAccountMenuOpen(true);
+              }}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={t('studio.workspace_switch', 'Changer d’espace de travail')}
-            >
-              <NativeAvatar
-                user={workspaceUser(currentWorkspace, me?.name ?? undefined)}
-                sizeNumber={44}
-                type={currentWorkspace?.type}
-              />
-            </Pressable>
-
-            <View style={styles.accountSwitchersRow}>
-              <Pressable
-                onPress={() => {
-                  playHaptic('Light');
-                  setAccountMenuOpen(true);
-                }}
-                hitSlop={8}
-                style={({ pressed }) => [
-                  styles.optionsButton,
-                  { backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement },
-                ]}
-              >
-                <Ellipsis size={18} color={theme.text} strokeWidth={2} />
-              </Pressable>
-            </View>
-          </View>
-
-          <Pressable
-            onPress={() => setWorkspaceSheetOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel={t('studio.workspace_switch', 'Changer d’espace de travail')}
-            style={styles.studioWorkspaceRow}
-          >
-            <View style={styles.studioWorkspaceIdentity}>
-              <NativeUserHandle
-                user={workspaceUser(currentWorkspace, me?.name ?? undefined)}
-                fallbackName={
-                  currentWorkspace?.name ?? t('studio.workspace_default', 'Ma publication')
-                }
-                size="md"
-                handle="below"
-                numberOfLines={1}
-                nameStyle={styles.displayName}
-              />
-              {workspaceRole ? (
-                <View style={styles.studioRoleRow}>
-                  <NativeRoleBadge role={workspaceRole} />
-                </View>
-              ) : null}
-            </View>
-            <ChevronDown size={18} color={theme.textSecondary} strokeWidth={2} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              closeDrawer();
-              router.replace('/' as Href);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('studio.back_to_reader', 'Retour à l’app de lecture')}
-            style={({ pressed }) => [
-              styles.studioReturnRow,
-              {
-                backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            <View
-              style={[
-                styles.navIconContainer,
-                styles.studioReturnIcon,
-                { backgroundColor: palette.primarySoft },
+              accessibilityLabel={t('account.accounts_title', 'Comptes')}
+              style={({ pressed }) => [
+                styles.optionsButton,
+                {
+                  backgroundColor: pressed ? palette.surfaceSelected : palette.surfaceElevated,
+                },
               ]}
             >
-              <BookOpen size={19} color={palette.primary} strokeWidth={2} />
-            </View>
-            <View style={styles.studioReturnText}>
-              <ThemedText
-                style={[styles.studioReturnLabel, { color: theme.text }]}
-                numberOfLines={2}
-              >
-                {t('studio.back_to_reader', 'Retour à l’app de lecture')}
-              </ThemedText>
-              <ThemedText
-                style={[styles.studioReturnHint, { color: theme.textSecondary }]}
-                numberOfLines={1}
-              >
-                {t('studio.back_to_reader_hint', 'Fil, profils et articles')}
-              </ThemedText>
-            </View>
-            <ArrowLeft size={16} color={palette.textTertiary} strokeWidth={2} />
+              <Ellipsis size={18} color={palette.text} strokeWidth={2} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* ─── Identité unifiée : nom, unique badge vérifié, handle gris & rôle ─── */}
+        <View style={styles.identitySection}>
+          <NativeUserHandle
+            user={{
+              name: fullName ?? undefined,
+              username: username ?? undefined,
+              isCertified: me?.isCertified,
+            }}
+            fallbackName={displayName}
+            size="md"
+            handle="below"
+            role={isSuperadmin ? 'admin' : me?.role === 'creator' ? 'author' : null}
+            numberOfLines={1}
+            onPress={openProfile}
+            nameStyle={styles.displayName}
+          />
+        </View>
+
+        {/* ─── Compteurs façon X (`tabular-nums`) ─── */}
+        <View style={styles.statsRow}>
+          <Pressable onPress={openFollowing} hitSlop={6} style={styles.statTouch}>
+            <NativeText variant="bodyStrong" tabularNums>
+              {followingCount}
+            </NativeText>
+            <NativeText variant="caption" tone="secondary">
+              {t('profile.following_label', 'Abonnements')}
+            </NativeText>
           </Pressable>
 
-          {studioGroups.map((group) => (
-            <View key={group.key} style={styles.studioNavGroup}>
-              <ThemedText style={[styles.studioGroupTitle, { color: theme.textSecondary }]}>
-                {t(group.titleKey, group.titleFallback).toLocaleUpperCase('fr-FR')}
-              </ThemedText>
-              {group.items.map((item) => {
-                const active = isStudioNavItemActive(item.path, pathname, activeTab);
-                const Icon = STUDIO_NAV_ICONS[getStudioNavIconKey(item.iconName)];
-                return (
-                  <Pressable
-                    key={item.id}
-                    onPress={() => {
-                      closeDrawer();
-                      router.push(item.path as Href);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    accessibilityLabel={item.defaultLabel}
-                    style={({ pressed }) => [
-                      styles.navItem,
+          <Pressable onPress={openFollowers} hitSlop={6} style={styles.statTouch}>
+            <NativeText variant="bodyStrong" tabularNums>
+              {followersCount}
+            </NativeText>
+            <NativeText variant="caption" tone="secondary">
+              {t('profile.followers_label', 'Abonnés')}
+            </NativeText>
+          </Pressable>
+        </View>
+
+        {/* ─── Facette Créateur unifiée (même accent Qoe, zéro indigo) ─── */}
+        {creatorItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Pressable
+              key={item.key}
+              onPress={item.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              style={({ pressed }) => [
+                styles.creatorEntry,
+                {
+                  backgroundColor: pressed ? palette.surfaceSelected : palette.creatorSurface,
+                  borderColor: palette.creatorBorder,
+                },
+              ]}
+            >
+              <View style={[styles.creatorEntryIcon, { backgroundColor: palette.primarySoft }]}>
+                <Icon size={19} color={palette.primary} strokeWidth={2.1} />
+              </View>
+              <View style={styles.creatorEntryText}>
+                <NativeText variant="bodyStrong" numberOfLines={1}>
+                  {item.label}
+                </NativeText>
+                <NativeText variant="caption" tone="secondary" numberOfLines={1}>
+                  {activeWorkspaceSubtitle}
+                </NativeText>
+              </View>
+              <ChevronRight size={17} color={palette.textTertiary} strokeWidth={2.1} />
+            </Pressable>
+          );
+        })}
+
+        {/* ─── Navigation principale : Bibliothèque, Historique, Abonnements & Portefeuille ─── */}
+        <View style={styles.mainNav}>
+          {mainItems.map((item) => {
+            const isActive = pathname === item.surface.path;
+            const Icon = item.icon;
+            return (
+              <Pressable
+                key={item.key}
+                onPress={item.onPress}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={item.label}
+                style={({ pressed }) => [
+                  styles.navItem,
+                  {
+                    backgroundColor: isActive
+                      ? palette.primarySoft
+                      : pressed
+                        ? palette.surfaceSelected
+                        : 'transparent',
+                  },
+                ]}
+              >
+                <View style={styles.navIconContainer}>
+                  <Icon
+                    size={21}
+                    color={isActive ? palette.primary : palette.text}
+                    strokeWidth={isActive ? 2.25 : 1.85}
+                  />
+                </View>
+                <NativeText
+                  variant={isActive ? 'heading' : 'subheading'}
+                  tone={isActive ? 'brand' : 'default'}
+                  numberOfLines={1}
+                  style={styles.navLabel}
+                >
+                  {item.label}
+                </NativeText>
+                {item.badge ? (
+                  <View
+                    style={[
+                      styles.walletBadge,
                       {
-                        backgroundColor: active
-                          ? palette.primarySoft
-                          : pressed
-                            ? theme.backgroundSelected
-                            : 'transparent',
+                        backgroundColor: palette.surfaceElevated,
+                        borderColor: palette.border,
                       },
                     ]}
                   >
-                    <View style={styles.navIconContainer}>
-                      <Icon
-                        size={21}
-                        color={active ? palette.primary : theme.text}
-                        strokeWidth={active ? 2.3 : 1.9}
-                      />
-                    </View>
-                    <ThemedText
-                      style={[
-                        styles.navLabel,
-                        styles.studioNavLabel,
-                        { color: active ? palette.primary : theme.text },
-                        active && styles.navLabelActive,
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {item.defaultLabel}
-                    </ThemedText>
-                    {active ? (
-                      <View
-                        style={[styles.studioActiveDot, { backgroundColor: palette.primary }]}
-                      />
-                    ) : null}
-                  </Pressable>
-                );
-              })}
-            </View>
-          ))}
-        </ScrollView>
-      ) : (
-        <>
-          {/* ─── En-tête : Avatar principal + Mini-avatars des autres comptes & bouton ⋯ (façon X) ─── */}
-          <View style={styles.topRow}>
-            <Pressable onPress={openProfile} hitSlop={8}>
-              <Avatar
-                user={{
-                  name: displayName,
-                  username: profileHandle,
-                  logoUrl: me?.logoUrl || (user?.user_metadata?.avatar_url as string | undefined),
-                }}
-                sizeNumber={44}
-                showCertified={me?.isCertified}
-              />
-            </Pressable>
-
-            {/* Switchers rapides des comptes secondaires + Bouton menu ⋯ */}
-            <View style={styles.accountSwitchersRow}>
-              {secondaryAccounts.slice(0, 2).map((acc) => (
-                <Pressable
-                  key={acc.id}
-                  onPress={() => handleSwitchAccount(acc.id)}
-                  style={({ pressed }) => [
-                    styles.secondaryAvatarWrap,
-                    { opacity: pressed ? 0.6 : 1 },
-                  ]}
-                  hitSlop={6}
-                >
-                  <Avatar
-                    user={{
-                      name: acc.name,
-                      username: acc.username,
-                      logoUrl: acc.avatarUrl,
-                    }}
-                    sizeNumber={32}
-                    showCertified={acc.isCertified}
-                  />
-                </Pressable>
-              ))}
-
-              {/* Bouton Options / Gestion des comptes ⋯ */}
-              <Pressable
-                onPress={() => {
-                  playHaptic('Light');
-                  setAccountMenuOpen(true);
-                }}
-                hitSlop={8}
-                style={({ pressed }) => [
-                  styles.optionsButton,
-                  { backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement },
-                ]}
-              >
-                <Ellipsis size={18} color={theme.text} strokeWidth={2} />
+                    <NativeText variant="micro" tone="secondary" tabularNums>
+                      {item.badge}
+                    </NativeText>
+                  </View>
+                ) : null}
               </Pressable>
-            </View>
-          </View>
+            );
+          })}
+        </View>
 
-          {/* ─── Identité unifiée : nom, badge vérifié, handle gris & rôle ─── */}
-          <View style={styles.identitySection}>
-            <NativeUserHandle
-              user={{
-                name: fullName ?? undefined,
-                username: username ?? undefined,
-                isCertified: me?.isCertified,
-              }}
-              fallbackName={displayName}
-              size="md"
-              handle="below"
-              role={isSuperadmin ? 'admin' : me?.role === 'creator' ? 'author' : null}
-              numberOfLines={1}
-              onPress={openProfile}
-              nameStyle={styles.displayName}
-            />
-          </View>
+        {/* ─── Séparateur Hairline ─── */}
+        <View style={[styles.divider, { backgroundColor: palette.border }]} />
 
-          {/* ─── Compteurs façon X : nombre en gras, libellé gris ─── */}
-          <View style={styles.statsRow}>
-            <Pressable onPress={openFollowing} hitSlop={6} style={styles.statTouch}>
-              <ThemedText style={styles.statNumber}>{followingCount}</ThemedText>
-              <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
-                {t('profile.following_label', 'Abonnements')}
-              </ThemedText>
-            </Pressable>
-
-            <Pressable onPress={openFollowers} hitSlop={6} style={styles.statTouch}>
-              <ThemedText style={styles.statNumber}>{followersCount}</ThemedText>
-              <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
-                {t('profile.followers_label', 'Abonnés')}
-              </ThemedText>
-            </Pressable>
-          </View>
-
-          {/* ─── Entrée Studio : une autre app, accent indigo dédié ─── */}
-          {mainItems
-            .filter((item) => item.surface.id === 'mobile.sidebar.creator')
-            .map((item) => (
+        {/* ─── Section basse : Paramètres & Aide, support & recours ─── */}
+        <View style={styles.bottomNav}>
+          {bottomItems.map((item) => {
+            const Icon = item.icon;
+            return (
               <Pressable
                 key={item.key}
                 onPress={item.onPress}
                 accessibilityRole="button"
                 accessibilityLabel={item.label}
                 style={({ pressed }) => [
-                  styles.studioEntry,
+                  styles.bottomNavItem,
                   {
-                    backgroundColor: pressed
-                      ? 'rgba(99, 102, 241, 0.20)'
-                      : 'rgba(99, 102, 241, 0.12)',
-                    borderColor: 'rgba(99, 102, 241, 0.24)',
+                    backgroundColor: pressed ? palette.surfaceSelected : 'transparent',
                   },
                 ]}
               >
-                <View style={styles.studioEntryIcon}>
-                  <LayoutDashboard size={20} color="#6366f1" strokeWidth={2.2} />
+                <View style={styles.navIconContainer}>
+                  <Icon size={20} color={palette.textSecondary} strokeWidth={1.85} />
                 </View>
-                <View style={styles.studioEntryText}>
-                  <ThemedText
-                    style={[styles.studioEntryLabel, { color: theme.text }]}
-                    numberOfLines={1}
-                  >
-                    {item.label}
-                  </ThemedText>
-                  <ThemedText
-                    style={[styles.studioEntryHint, { color: theme.textSecondary }]}
-                    numberOfLines={1}
-                  >
-                    {t('sidebar.studio_entry_hint', 'Gérer la publication')}
-                  </ThemedText>
-                </View>
-                <ChevronRight size={17} color="#6366f1" strokeWidth={2.2} />
+                <NativeText variant="body" numberOfLines={1} style={styles.bottomNavLabel}>
+                  {item.label}
+                </NativeText>
               </Pressable>
-            ))}
+            );
+          })}
+        </View>
+      </ScrollView>
 
-          {/* ─── Menu Principal : Profil, Bibliothèque, Portefeuille ─── */}
-          <View style={styles.mainNav}>
-            {mainItems
-              .filter((item) => item.surface.id !== 'mobile.sidebar.creator')
-              .map((item) => {
-                const isActive = pathname === item.surface.path;
-                const Icon = item.icon;
-                return (
-                  <Pressable
-                    key={item.key}
-                    onPress={item.onPress}
-                    style={({ pressed }) => [
-                      styles.navItem,
-                      {
-                        backgroundColor: isActive
-                          ? palette.primarySoft
-                          : pressed
-                            ? theme.backgroundSelected
-                            : 'transparent',
-                        opacity: pressed ? 0.8 : 1,
-                      },
-                    ]}
-                  >
-                    <View style={styles.navIconContainer}>
-                      <Icon
-                        size={22}
-                        color={isActive ? theme.primary : theme.text}
-                        strokeWidth={isActive ? 2.3 : 1.9}
-                      />
-                    </View>
-                    <ThemedText
-                      style={[
-                        styles.navLabel,
-                        { color: isActive ? theme.primary : theme.text },
-                        isActive && styles.navLabelActive,
-                      ]}
-                    >
-                      {item.label}
-                    </ThemedText>
-                    {item.badge ? (
-                      <View
-                        style={[
-                          styles.walletBadge,
-                          {
-                            backgroundColor: theme.backgroundElement,
-                            borderColor: theme.border,
-                          },
-                        ]}
-                      >
-                        <ThemedText
-                          style={[styles.walletBadgeText, { color: theme.textSecondary }]}
-                        >
-                          {item.badge}
-                        </ThemedText>
-                      </View>
-                    ) : null}
-                  </Pressable>
-                );
-              })}
-          </View>
-
-          {/* ─── Séparateur Hairline ─── */}
-          <View style={[styles.divider, { backgroundColor: theme.border }]} />
-
-          {/* ─── Section Basse : Paramètres & Support ─── */}
-          <View style={styles.bottomNav}>
-            {bottomItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Pressable
-                  key={item.key}
-                  onPress={item.onPress}
-                  style={({ pressed }) => [
-                    styles.bottomNavItem,
-                    {
-                      backgroundColor: pressed ? theme.backgroundSelected : 'transparent',
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <View style={styles.navIconContainer}>
-                    <Icon size={21} color={theme.textSecondary} strokeWidth={1.9} />
-                  </View>
-                  <ThemedText style={[styles.bottomNavLabel, { color: theme.text }]}>
-                    {item.label}
-                  </ThemedText>
-                </Pressable>
-              );
-            })}
-          </View>
-        </>
-      )}
-
-      {/* ─── ActionSheet : Gestion de comptes façon X ─── */}
-      <ActionSheet
+      {/* ─── NativeSheet : Gestion multi-comptes (100 % Lucide) ─── */}
+      <NativeSheet
         visible={accountMenuOpen}
         title={t('account.accounts_title', 'Comptes')}
         onClose={() => setAccountMenuOpen(false)}
         groups={accountActionGroups}
+        bottomInset={insets.bottom}
       />
 
-      {/* ─── ActionSheet : Portefeuille ─── */}
-      <ActionSheet
-        visible={walletSheetOpen}
-        title={t('wallet.title', 'Portefeuille Qoe')}
-        onClose={() => setWalletSheetOpen(false)}
-        groups={[
-          {
-            items: [
-              {
-                key: 'balance',
-                label: `${t('wallet.current_balance', 'Solde disponible')} : ${walletBalanceEuros} €`,
-                icon: { ios: 'banknote', android: 'payments', web: 'payments' },
-                onPress: () => {},
-              },
-              {
-                key: 'history',
-                label: t('wallet.earnings_history', 'Historique & Rémunération créateur'),
-                icon: { ios: 'clock.arrow.circlepath', android: 'history', web: 'history' },
-                onPress: () => {
-                  setWalletSheetOpen(false);
-                  closeDrawer();
-                  void WebBrowser.openBrowserAsync('https://qoe.fi/dashboard/wallet');
-                },
-              },
-            ],
-          },
-        ]}
-      />
-
-      {/* ─── ActionSheet : Sélecteur d'espace de travail (mode studio) ─── */}
-      <ActionSheet
-        visible={workspaceSheetOpen}
-        title={t('studio.workspace_title', 'Espace de travail')}
-        onClose={() => setWorkspaceSheetOpen(false)}
-        groups={[
-          {
-            items: studio.workspaces.map((workspace) => ({
-              key: workspace.id,
-              label:
-                (workspace.name ||
-                  workspace.slug ||
-                  t('studio.workspace_default', 'Ma publication')) +
-                (workspace.type === 'MEDIA' ? ` · ${workspaceRoleLabel(workspace.role)}` : ''),
-              icon: { ios: 'building.2', android: 'business', web: 'business' } as const,
-              onPress: () => {
-                studio.selectWorkspace(workspace.id);
-                setWorkspaceSheetOpen(false);
-              },
-            })),
-          },
-        ]}
-      />
-
-      {/* ─── Modale d'ajout de compte existant / création ─── */}
+      {/* ─── Modale d'ajout / création de compte ─── */}
       <AddAccountModal
         visible={addAccountModalOpen}
         initialMode={addAccountMode}
@@ -801,8 +538,11 @@ function SidebarContent({ studioMode }: { studioMode: boolean }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: 22,
+    paddingHorizontal: 20,
     paddingTop: Spacing.two,
+  },
+  scrollContent: {
+    paddingBottom: 28,
   },
   topRow: {
     flexDirection: 'row',
@@ -819,24 +559,22 @@ const styles = StyleSheet.create({
   secondaryAvatarWrap: {
     padding: 2,
   },
+  pressed: {
+    opacity: 0.65,
+  },
   optionsButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
   identitySection: {
     marginTop: 10,
   },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
   displayName: {
-    fontSize: 21,
-    lineHeight: 26,
+    fontSize: 20,
+    lineHeight: 25,
     fontWeight: '800',
     letterSpacing: -0.3,
   },
@@ -844,53 +582,40 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 24,
-    marginTop: 16,
-    marginBottom: 12,
+    marginTop: 14,
+    marginBottom: 14,
   },
   statTouch: {
     alignItems: 'flex-start',
     gap: 1,
   },
-  statNumber: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  statLabel: {
-    fontSize: 12,
-  },
-  studioEntry: {
+  creatorEntry: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginTop: 8,
+    marginTop: 4,
+    marginBottom: 6,
     paddingHorizontal: 12,
     paddingVertical: 11,
     borderRadius: 16,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
   },
-  studioEntryIcon: {
+  creatorEntryIcon: {
     width: 36,
     height: 36,
     borderRadius: 11,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(99, 102, 241, 0.14)',
   },
-  studioEntryText: {
+  creatorEntryText: {
     flex: 1,
     minWidth: 0,
     gap: 1,
   },
-  studioEntryLabel: {
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: -0.1,
-  },
-  studioEntryHint: {
-    fontSize: 12,
-  },
   mainNav: {
-    marginTop: 14,
+    marginTop: 8,
     gap: 4,
   },
   navItem: {
@@ -899,21 +624,16 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 10,
     borderRadius: 12,
+    borderCurve: 'continuous',
     gap: 14,
   },
   navIconContainer: {
-    width: 28,
+    width: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
   navLabel: {
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: -0.2,
     flex: 1,
-  },
-  navLabelActive: {
-    fontWeight: '800',
   },
   walletBadge: {
     paddingHorizontal: 8,
@@ -921,14 +641,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  walletBadgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
   divider: {
     height: StyleSheet.hairlineWidth,
-    marginTop: 20,
-    marginBottom: 14,
+    marginTop: 18,
+    marginBottom: 12,
     marginHorizontal: 4,
   },
   bottomNav: {
@@ -940,86 +656,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: 10,
+    borderCurve: 'continuous',
     gap: 14,
   },
   bottomNavLabel: {
-    fontSize: 15,
-    fontWeight: '500',
-  },
-  studioScrollView: {
     flex: 1,
-  },
-  studioScrollContent: {
-    paddingBottom: 28,
-  },
-  studioBrandRow: {
-    paddingTop: 2,
-    paddingBottom: 2,
-  },
-  studioBrand: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-  },
-  studioWorkspaceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 8,
-  },
-  studioWorkspaceIdentity: {
-    flex: 1,
-    minWidth: 0,
-  },
-  studioRoleRow: {
-    flexDirection: 'row',
-    marginTop: 6,
-  },
-  studioReturnRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  studioReturnIcon: {
-    width: 34,
-    height: 34,
-  },
-  studioReturnText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 1,
-  },
-  studioReturnLabel: {
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: -0.1,
-    lineHeight: 19,
-  },
-  studioReturnHint: {
-    fontSize: 12,
-  },
-  studioNavGroup: {
-    marginTop: 16,
-    gap: 2,
-  },
-  studioGroupTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-    marginLeft: 10,
-    marginBottom: 4,
-  },
-  studioNavLabel: {
-    fontSize: 16,
-  },
-  studioActiveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
 });

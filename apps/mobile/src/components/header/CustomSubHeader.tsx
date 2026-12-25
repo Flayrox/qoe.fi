@@ -2,27 +2,29 @@ import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Animated, {
   Easing,
+  Extrapolation,
   interpolate,
   useAnimatedStyle,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 import { router } from 'expo-router';
-import { EdgeFadeView } from 'react-native-edge-fade';
 
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import { NativeText, useNativeTheme } from '@/components/ui';
+import { useReduceMotion } from '@/hooks/use-user-settings';
 import { t } from '@/lib/i18n';
 
 export interface CustomSubHeaderProps {
-  /** Titre central fixe (ex: "Profil", "Bibliothèque", "Notifications") */
+  /** Titre central fixe (ex: "Profil", "Bibliothèque", "Activité") */
   title?: string;
   /** Sous-titre ou handle optionnel affiché sous le titre */
   subtitle?: string;
-  /** Rendu personnalisé de la section centrale (pour morphing, dropdown, onglets, logos, etc.) */
+  /** Rendu personnalisé de la section centrale (onglets, dropdown, etc.) */
   centerComponent?: React.ReactNode;
-  /** Bouton ou élément d'action à droite (ex: menu ⋯, bouton partage, bouton marquer comme lu) */
+  /** Bouton ou élément d'action à droite (ex: menu ⋯, partage, tout marquer lu) */
   rightComponent?: React.ReactNode;
   /** Callback optionnel pour le bouton retour (défaut: router.back()) */
   onBackPress?: () => void;
@@ -32,7 +34,7 @@ export interface CustomSubHeaderProps {
   scrollY?: SharedValue<number>;
   /** SharedValue de direction de scroll si on souhaite cacher le header au scroll vers le bas */
   isScrollingDown?: SharedValue<boolean>;
-  /** Seuil de scroll à partir duquel le header s'anime (défaut: 30) */
+  /** Seuil de scroll à partir duquel le header s'anime (défaut: 35) */
   scrollThreshold?: number;
   /** Si true, le titre apparaît au scroll (ex: profil quand l'avatar quitte l'écran) */
   showTitleOnScrollOnly?: boolean;
@@ -41,8 +43,9 @@ export interface CustomSubHeaderProps {
 }
 
 /**
- * En-tête signature des écrans secondaires : retour verre à gauche, titre
- * centré (17/700) + sous-titre gris, action à droite, flou zénithal.
+ * En-tête flottant des écrans secondaires : bouton retour Liquid Glass
+ * (`NativeGlassSurface tier="chrome"` via `LiquidElasticButton`), titre centré
+ * + sous-titre, action à droite, ancré dynamiquement sur `useSafeAreaInsets().top`.
  */
 export function CustomSubHeader({
   title,
@@ -58,6 +61,10 @@ export function CustomSubHeader({
   style,
 }: CustomSubHeaderProps) {
   const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+
+  const headerTop = insets.top + 6;
 
   const containerAnimatedStyle = useAnimatedStyle(() => {
     if (!scrollY && !isScrollingDown) {
@@ -67,18 +74,20 @@ export function CustomSubHeader({
     if (isScrollingDown) {
       const isAtTop = scrollY ? scrollY.value <= 10 : true;
       const isVisible = isAtTop || !isScrollingDown.value;
+      const moveDuration = reduceMotion ? 0 : 220;
+      const fadeDuration = reduceMotion ? 0 : 180;
 
       return {
         transform: [
           {
-            translateY: withTiming(isVisible ? 0 : -65, {
-              duration: 250,
+            translateY: withTiming(isVisible ? 0 : -68, {
+              duration: moveDuration,
               easing: Easing.bezier(0.25, 0.1, 0.25, 1),
             }),
           },
         ],
         opacity: withTiming(isVisible ? 1 : 0, {
-          duration: 200,
+          duration: fadeDuration,
           easing: Easing.bezier(0.25, 0.1, 0.25, 1),
         }),
       };
@@ -96,16 +105,18 @@ export function CustomSubHeader({
       scrollY.value,
       [scrollThreshold, scrollThreshold + 40],
       [0, 1],
-      'clamp'
+      Extrapolation.CLAMP
     );
 
     return {
       opacity: progress,
-      transform: [
-        {
-          translateY: interpolate(progress, [0, 1], [6, 0], 'clamp'),
-        },
-      ],
+      transform: reduceMotion
+        ? []
+        : [
+            {
+              translateY: interpolate(progress, [0, 1], [6, 0], Extrapolation.CLAMP),
+            },
+          ],
     };
   });
 
@@ -118,81 +129,60 @@ export function CustomSubHeader({
   };
 
   return (
-    <>
-      {/* ─── Flou progressif zénithal (EdgeFadeView - Metal / AGSL) ─── */}
-      <EdgeFadeView
-        mode="blur"
-        top={108}
-        blurRadius={18}
-        curve={{ type: 'stops', values: [1, 0.7, 0.38, 0.14, 0.04, 0] }}
-        style={styles.blurBackground}
-        pointerEvents="none"
-      />
+    <Animated.View
+      style={[styles.headerContainer, { top: headerTop }, containerAnimatedStyle, style]}
+      pointerEvents="box-none"
+    >
+      {/* ─── Côté Gauche : Bouton Retour Liquid Glass ─── */}
+      <View style={styles.sideSection} pointerEvents="box-none">
+        {!hideBackButton ? (
+          <LiquidElasticButton
+            size={42}
+            borderRadius={21}
+            onPress={handleBack}
+            accessibilityLabel={t('common.back', 'Retour')}
+            icon={<ChevronLeft size={22} color={palette.text} strokeWidth={2.2} />}
+          />
+        ) : (
+          <View style={styles.sidePlaceholder} />
+        )}
+      </View>
 
-      <Animated.View
-        style={[styles.headerContainer, containerAnimatedStyle, style]}
-        pointerEvents="box-none"
-      >
-        {/* ─── Côté Gauche : Bouton Retour Liquid Glass ─── */}
-        <View style={styles.sideSection} pointerEvents="box-none">
-          {!hideBackButton ? (
-            <LiquidElasticButton
-              size={42}
-              borderRadius={21}
-              onPress={handleBack}
-              accessibilityLabel={t('common.back', 'Retour')}
-              icon={<ChevronLeft size={23} color={palette.text} strokeWidth={2.2} />}
-            />
-          ) : (
-            <View style={styles.sidePlaceholder} />
-          )}
-        </View>
-
-        {/* ─── Section Centrale : Titre / Morphing Component ─── */}
-        <View style={styles.centerSection} pointerEvents="box-none">
-          {centerComponent ? (
-            centerComponent
-          ) : title ? (
-            <Animated.View
-              style={[styles.titleWrapper, centerAnimatedStyle]}
-              pointerEvents="box-none"
-            >
-              <NativeText variant="subheading" numberOfLines={1} align="center">
-                {title}
+      {/* ─── Section Centrale : Titre / Composant personnalisé ─── */}
+      <View style={styles.centerSection} pointerEvents="box-none">
+        {centerComponent ? (
+          centerComponent
+        ) : title ? (
+          <Animated.View
+            style={[styles.titleWrapper, centerAnimatedStyle]}
+            pointerEvents="box-none"
+          >
+            <NativeText variant="subheading" numberOfLines={1} align="center">
+              {title}
+            </NativeText>
+            {subtitle ? (
+              <NativeText variant="micro" tone="secondary" numberOfLines={1} align="center">
+                {subtitle}
               </NativeText>
-              {subtitle ? (
-                <NativeText variant="micro" tone="secondary" numberOfLines={1} align="center">
-                  {subtitle}
-                </NativeText>
-              ) : null}
-            </Animated.View>
-          ) : null}
-        </View>
+            ) : null}
+          </Animated.View>
+        ) : null}
+      </View>
 
-        {/* ─── Côté Droit : Action personnalisée ─── */}
-        <View style={styles.sideSection} pointerEvents="box-none">
-          {rightComponent ? rightComponent : <View style={styles.sidePlaceholder} />}
-        </View>
-      </Animated.View>
-    </>
+      {/* ─── Côté Droit : Action personnalisée ─── */}
+      <View style={styles.sideSection} pointerEvents="box-none">
+        {rightComponent ? rightComponent : <View style={styles.sidePlaceholder} />}
+      </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  blurBackground: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 115,
-    zIndex: 90,
-  },
   headerContainer: {
     position: 'absolute',
-    top: 50,
     left: 0,
     right: 0,
-    height: 52,
+    height: 48,
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',

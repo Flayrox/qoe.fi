@@ -1,12 +1,12 @@
 import { Tabs } from 'expo-router';
 import { getMobileSurfaces, requireRouteName } from '@qoe/config/surfaces';
+
 import { LiquidTabBar } from '@/components/liquid-tab-bar';
-import { useDrawer } from '@/components/drawer/drawer-context';
 
 // 📱 Les onglets viennent du manifeste partagé : aucun `Tabs.Screen` ni libellé
-// n'est recopié ici. `showOnNative` décide de la présence d'un onglet.
+// n'est recopié ici. `showOnNative` décide de la présence d'un onglet et
+// `nativeOrder` fixe l'ordre (`Accueil · Explorer · Activité · Profil`).
 export default function AppTabs() {
-  const { openDrawer } = useDrawer();
   const tabs = getMobileSurfaces('native');
   const feed = tabs.find((surface) => surface.id === 'mobile.feed');
   if (!feed) throw new Error('Onglet mobile.feed absent du manifeste de surfaces');
@@ -15,7 +15,7 @@ export default function AppTabs() {
   return (
     <Tabs
       initialRouteName={initialRouteName}
-      tabBar={(props) => <LiquidTabBar {...props} onProfilePress={openDrawer} />}
+      tabBar={(props) => <LiquidTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
@@ -31,16 +31,6 @@ export default function AppTabs() {
           key={surface.id}
           name={requireRouteName(surface)}
           options={{ title: surface.defaultLabel }}
-          listeners={
-            surface.id === 'mobile.profile'
-              ? {
-                  tabPress: (event) => {
-                    event.preventDefault();
-                    openDrawer();
-                  },
-                }
-              : undefined
-          }
         />
       ))}
     </Tabs>
