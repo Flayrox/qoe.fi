@@ -33,6 +33,8 @@ import {
   NativeErrorState,
   NativeFAB,
   NativeFootnote,
+  NativeGlassSurface,
+  NativeGlassView,
   NativeIconButton,
   NativeInlineMessage,
   NativeListRow,
@@ -61,10 +63,12 @@ import {
   SkeletonCircle,
   SkeletonPill,
   SkeletonText,
+  NATIVE_GLASS_RECIPE,
   NATIVE_RADII,
   NATIVE_SPACING,
   NATIVE_TEXT_VARIANTS,
   NATIVE_TOUCH,
+  resolveGlassTone,
   useNativeTheme,
   type NativeBadgeTone,
   type NativeButtonVariant,
@@ -259,7 +263,7 @@ function LabBody({
   onUnderlineSegmentChange: (next: string) => void;
   activeSection: string;
 }) {
-  const { palette } = useNativeTheme();
+  const { palette, scheme } = useNativeTheme();
   const sectionTitles: Record<string, { title: string; description?: string }> = {
     controles: {
       title: 'Contrôles du labo',
@@ -868,6 +872,30 @@ function LabBody({
         <Row>
           <FAB onPress={() => {}} />
         </Row>
+
+        <NativeText variant="footnoteStrong">
+          Verre liquide partagé — même rendu que le LiquidTabBar
+        </NativeText>
+        <NativeGlassSurface borderRadius={28} colorScheme={scheme} style={styles.glassBarDemo}>
+          <NativeText variant="callout">NativeGlassSurface — barre et en-tête</NativeText>
+        </NativeGlassSurface>
+        <Row>
+          <NativeGlassView
+            borderRadius={21}
+            colorScheme={scheme}
+            intensity={NATIVE_GLASS_RECIPE.button.intensity}
+            thickness={NATIVE_GLASS_RECIPE.button.thickness}
+            edgeReflectionStrength={NATIVE_GLASS_RECIPE.button.edgeReflectionStrength}
+            tintColor={resolveGlassTone(scheme === 'dark').tintColor}
+            tilt={false}
+            style={styles.glassCircleDemo}
+          >
+            <Heart size={18} color={palette.text} />
+          </NativeGlassView>
+          <NativeText variant="caption" tone="secondary">
+            Intensité {NATIVE_GLASS_RECIPE.bar.intensity} · teinte 40 % · bordure 360° · réfraction
+          </NativeText>
+        </Row>
       </Section>
 
       <Section {...sectionTitles.identite}>
@@ -1024,5 +1052,18 @@ const styles = StyleSheet.create({
   },
   signatureCard: {
     gap: 4,
+  },
+  glassBarDemo: {
+    minHeight: 52,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  glassCircleDemo: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
 });

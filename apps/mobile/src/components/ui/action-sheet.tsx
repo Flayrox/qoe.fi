@@ -6,6 +6,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { NativeGlassSurface, useNativeTheme } from '@qoe/ui/native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -43,6 +44,7 @@ export function ActionSheet({
   showCancel?: boolean;
 }) {
   const theme = useTheme();
+  const { palette, scheme } = useNativeTheme();
   const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
@@ -132,14 +134,11 @@ export function ActionSheet({
             },
           ]}
         >
-          <View
-            style={[
-              styles.sheet,
-              {
-                backgroundColor: theme.background,
-                borderColor: theme.border,
-              },
-            ]}
+          <NativeGlassSurface
+            borderRadius={28}
+            colorScheme={scheme}
+            style={styles.sheet}
+            containerStyle={styles.sheetContainer}
           >
             {/* ─── Drag Handle supérieur façon Bluesky ─── */}
             <View style={styles.handleContainer}>
@@ -172,8 +171,11 @@ export function ActionSheet({
                   style={[
                     styles.groupCard,
                     {
-                      backgroundColor: theme.backgroundElement,
-                      borderColor: theme.border,
+                      backgroundColor:
+                        scheme === 'dark'
+                          ? 'rgba(255, 255, 255, 0.06)'
+                          : 'rgba(255, 255, 255, 0.55)',
+                      borderColor: palette.glassBorder,
                     },
                   ]}
                 >
@@ -241,7 +243,7 @@ export function ActionSheet({
                 </Pressable>
               ) : null}
             </ScrollView>
-          </View>
+          </NativeGlassSurface>
         </Animated.View>
       </View>
     </Modal>
@@ -263,17 +265,12 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: 12,
   },
+  sheetContainer: {
+    width: '100%',
+  },
   sheet: {
-    borderRadius: 24,
-    borderWidth: StyleSheet.hairlineWidth,
     paddingTop: 8,
     paddingBottom: 14,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 20,
-    elevation: 20,
-    overflow: 'hidden',
   },
   handleContainer: {
     alignItems: 'center',

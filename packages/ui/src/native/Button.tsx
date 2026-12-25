@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 
 import { NativeText } from './Text';
+import { NATIVE_GLASS_RECIPE, NativeGlassSurface, resolveGlassTone } from './Glass';
 import { useNativeTheme, type NativePalette } from './theme';
 import { NATIVE_MOTION, NATIVE_RADII, NATIVE_SHADOWS, NATIVE_TOUCH } from './tokens';
 
@@ -282,9 +283,11 @@ export function NativeIconButton({
   style,
   testID,
 }: NativeIconButtonProps) {
-  const { palette } = useNativeTheme();
+  const { palette, scheme } = useNativeTheme();
   const px = ICON_SIZES[size];
   const blocked = disabled || loading;
+  const glass = variant === 'glass';
+  const tone = resolveGlassTone(scheme === 'dark');
 
   return (
     <Pressable
@@ -313,9 +316,9 @@ export function NativeIconButton({
             width: px,
             height: px,
             borderRadius: px / 2,
-            backgroundColor: appearance.backgroundColor,
-            borderColor: appearance.borderColor,
-            borderWidth: appearance.borderWidth,
+            backgroundColor: glass ? 'transparent' : appearance.backgroundColor,
+            borderColor: glass ? 'transparent' : appearance.borderColor,
+            borderWidth: glass ? 0 : appearance.borderWidth,
             opacity: appearance.opacity,
           },
           pressed || nativePressed ? { transform: [{ scale: NATIVE_MOTION.pressedScale }] } : null,
@@ -323,7 +326,27 @@ export function NativeIconButton({
         ];
       }}
     >
-      {loading ? <ActivityIndicator size="small" color={palette.text} /> : icon}
+      {loading ? (
+        <ActivityIndicator size="small" color={palette.text} />
+      ) : glass ? (
+        <NativeGlassSurface
+          borderRadius={px / 2}
+          intensity={NATIVE_GLASS_RECIPE.button.intensity}
+          interactive={false}
+          colorScheme={scheme}
+          tintColor={tone.tintColor}
+          glassProps={{
+            thickness: NATIVE_GLASS_RECIPE.button.thickness,
+            edgeReflectionStrength: NATIVE_GLASS_RECIPE.button.edgeReflectionStrength,
+            tilt: false,
+          }}
+          style={styles.iconGlass}
+        >
+          {icon}
+        </NativeGlassSurface>
+      ) : (
+        icon
+      )}
     </Pressable>
   );
 }
@@ -393,6 +416,12 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   iconButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconGlass: {
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
   },

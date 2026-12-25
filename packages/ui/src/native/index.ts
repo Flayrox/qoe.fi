@@ -19,3 +19,4 @@ export * from './Feedback';
 export * from './Avatar';
 export * from './Identity';
 export * from './Tabs';
+export * from './Glass';

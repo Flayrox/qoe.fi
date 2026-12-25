@@ -40,6 +40,10 @@ export const UI_LAB_COMPONENTS = [
   'NATIVE_MOTION',
   'NATIVE_MAX_CONTENT_WIDTH',
   'NATIVE_TEXT_VARIANTS',
+  'NATIVE_GLASS_RECIPE',
+  'resolveGlassTone',
+  'NativeGlassView',
+  'NativeGlassSurface',
   'toneColor',
   // Texte
   'NativeText',

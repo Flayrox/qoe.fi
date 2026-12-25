@@ -2,12 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
+  Platform: { OS: 'ios' },
   Pressable: 'Pressable',
   StyleSheet: { hairlineWidth: 0.5, create: (value: unknown) => value },
   Text: 'Text',
   View: 'View',
   useColorScheme: () => 'light',
 }));
+vi.mock('expo-blur', () => ({ BlurView: 'BlurView' }));
+vi.mock('react-native-liquid-glassmorphism', () => ({ LiquidGlassView: 'LiquidGlassView' }));
 
 import { getButtonAppearance, getIconButtonAppearance } from '../Button';
 import {
