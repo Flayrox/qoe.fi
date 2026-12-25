@@ -12,23 +12,22 @@ qoe.fi agit comme **plateforme technique et mandataire d'encaissement** : il col
 
 ## 2. Répartition des revenus
 
-| Poste                                   | Créateur                          | qoe.fi                     |
-| --------------------------------------- | --------------------------------- | -------------------------- |
-| Abonnements lecteurs (revenus nets)     | **[90 %]**                        | **[10 %]**                 |
-| Contenus à l'unité / soutiens ponctuels | **[90 %]**                        | **[10 %]**                 |
-| Ventes de produits ou de services tiers | **100 %** (hors frais techniques) | frais techniques éventuels |
+| Poste                                                         | Créateur  | qoe.fi   |
+| ------------------------------------------------------------- | --------- | -------- |
+| Abonnements lecteurs (montants encaissés via Stripe)          | **90 %**  | **10 %** |
+| Abonnements lecteurs d'un créateur avec un compte Pro actif   | **95 %**  | **5 %**  |
 
-- Les **revenus nets** s'entendent après déduction des frais du prestataire de paiement (commissions Stripe) et de la TVA collectée pour le compte du créateur.
-- Les taux sont annoncés hors taxes. Un taux différent peut être négocié par contrat séparé, notamment avec les médias.
-- Si les frais de paiement rendent une transaction non viable (fractionnement, micro-montants, devise exotique), qoe.fi peut modérer la part créateur du montant concerné et en informe le créateur.
+- La commission de qoe.fi est de **10 %** des montants encaissés. Elle est réduite à **5 %** lorsque le créateur dispose d'un abonnement Pro actif au moment du paiement.
+- La commission est calculée sur les montants effectivement encaissés, hors remboursements et litiges. La TVA éventuellement due relève du créateur (voir §4).
+- Le barème est annoncé hors taxes. Un taux différent peut être négocié par contrat séparé, notamment avec les médias.
 
-## 3. Versements et seuils
+## 3. Versements
 
-- Les versements sont effectués **mensuellement** après clôture comptable du mois (période de sécurité pour couvrir les remboursements, litiges et rétrofacturations).
-- **Seuil de versement** : [SEUIL — ex. 50 €]. En dessous, le solde est reporté au mois suivant.
+- Les versements sont effectués par **Stripe Connect** (compte Express) sur le compte bancaire du créateur, selon la cadence configurée sur ce compte : par défaut **quotidienne**, elle peut être hebdomadaire, mensuelle ou manuelle.
+- La Plateforme n'applique **aucun seuil minimum de versement** : le solde disponible est versé à l'échéance de la cadence configurée. Stripe applique ses propres délais et seuils éventuels.
 - Le créateur renseigne un **compte de versement** conforme. qoe.fi ne stocke pas l'intégralité des coordonnées bancaires : elles sont gérées par Stripe Connect.
-- Les versements sont suspendus en cas de vérification de l'identité (KYC), de fraude suspectée, de litige en cours ou de non-paiement.
-- Un **relevé mensuel détaillé** est disponible dans le Studio (brut, frais, TVA, net, part plateforme, part créateur).
+- Les versements sont suspendus en cas de vérification de l'identité (KYC), de fraude suspectée, de litige en cours ou de non-paiement. En cas de litige (rétrofacturation) sur un paiement, la cadence du compte est basculée en **versement manuel** jusqu'à la résolution du litige.
+- L'écran **Revenus** du Studio présente les gains nets, le solde du portefeuille, les prochains versements, les remboursements et litiges, ainsi que l'état du gel éventuel.
 
 ## 4. Fiscalité et conformité du créateur
 

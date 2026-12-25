@@ -49,18 +49,28 @@ We do **not** collect special category data (health, origin, political opinions,
 
 ## 4. Retention periods
 
-| Data                                         | Period                                                                                                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Active account                               | for as long as the account exists                                                                                                                            |
-| Inactive account (no sign-in or publication) | deleted or anonymised after **36 months** of inactivity, following a warning email                                                                           |
-| Published content                            | until deleted by the author or the account is closed                                                                                                         |
-| Backups                                      | 30 rolling days maximum                                                                                                                                      |
-| Technical and security logs                  | 12 months                                                                                                                                                    |
-| Proof of legal consent                       | **5 years** after the end of the relationship (civil limitation period)                                                                                      |
-| Accounting and tax records                   | 10 years (legal obligation)                                                                                                                                  |
-| Reports and moderation decisions             | 3 years                                                                                                                                                      |
-| Product interests ("Notify me")              | for as long as the feature is announced; after withdrawal, only the proof of consent and withdrawal is kept, for as long as needed to demonstrate compliance |
-| Payment data                                 | per Stripe Payments Europe and accounting obligations                                                                                                        |
+The periods are detailed, together with the automatic purges, in the **Data retention policy**. In summary:
+
+| Data                                                       | Period                                                                                |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Active account                                             | for as long as the account exists                                                     |
+| Inactive account (no sign-in or publication)               | deleted or anonymised after **36 months** of inactivity, following a warning email    |
+| Published content                                          | until deleted by the author or the account is closed                                  |
+| Reading sessions and notification deliveries               | **90 days**                                                                           |
+| Feed impressions                                           | **60 days**                                                                           |
+| Product signals and telemetry                              | **180 days**                                                                          |
+| Webhook deliveries                                         | **30 days**                                                                           |
+| Anti-abuse signals                                         | **24 hours to 7 days**                                                                |
+| Orphan media                                               | **7 days** grace, then purge                                                          |
+| Backups                                                    | **30 rolling days** maximum                                                           |
+| Technical and security logs                                | **12 months**                                                                         |
+| Proof of legal acceptance                                  | **5 years** after the end of the relationship                                         |
+| Accounting and tax records                                 | **10 years** (legal obligation)                                                       |
+| Reports, moderation decisions and appeals                  | **3 years**                                                                           |
+| Processed deletion requests                                | **365 days**                                                                          |
+| Administrative audit log                                   | **5 years**                                                                           |
+| Product interests ("Notify me")                            | for as long as the feature is announced; after withdrawal, only the proof of consent and withdrawal is kept |
+| Payment data                                               | per Stripe Payments Europe and accounting obligations                                 |
 
 ## 5. Recipients and processors
 
@@ -112,13 +122,13 @@ You have the following rights:
 | **Withdrawal of consent**    | at any time, for processing that depends on it, without retroactive effect    |
 | **Post-mortem instructions** | set out what happens to your data after your death (French law)               |
 
-**How to exercise them**: write to **[DPO EMAIL]** or use the account settings (self-service export and deletion). Reply within **1 month**, extendable by 2 months for complex requests, with prior notice.
+**How to exercise them**: write to **[DPO EMAIL]** or use the account settings (self-service export and deletion). Reply within **1 month**, extendable by 2 months for complex requests, with prior notice. Account deletion and export are described on the **Account deletion and data portability** page.
 
 **Complaint**: you may contact the supervisory authority of your place of residence, in particular the **CNIL** (France) — cnil.fr — or the authority of the Member State where the establishment concerned is located.
 
 ## 9. Minors
 
-The service is not intended for people under 16. If we learn that an account was created by a minor under 16 without the authorisation of their legal representative, it is suspended and the data is deleted.
+The service is not intended for people under 16. If we learn that an account was created by a minor under 16 without the authorisation of their legal representative, it is suspended and the data is deleted. Rules applicable to minors are set out on the **Minimum age and protection of minors** page.
 
 ## 10. Cookies and trackers
 

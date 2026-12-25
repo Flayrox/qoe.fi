@@ -34,6 +34,11 @@ export const LEGAL_SLUG_MAP = {
   'acceptable-use': 'politique-utilisation-acceptable',
   subprocessors: 'sous-traitants',
   accessibility: 'engagement-accessibilite',
+  'content-moderation': 'politique-contenu-et-moderation',
+  'reporting-appeals': 'politique-signalement-recours',
+  'data-retention': 'politique-conservation-donnees',
+  'minimum-age': 'age-minimum',
+  'deletion-portability': 'politique-suppression-portabilite',
 } as const;
 
 export type LegalEnglishSlug = keyof typeof LEGAL_SLUG_MAP;
@@ -50,6 +55,11 @@ export const LEGAL_REVERSE_SLUG_MAP: Record<string, string> = {
   'politique-utilisation-acceptable': 'acceptable-use',
   'sous-traitants': 'subprocessors',
   'engagement-accessibilite': 'accessibility',
+  'politique-contenu-et-moderation': 'content-moderation',
+  'politique-signalement-recours': 'reporting-appeals',
+  'politique-conservation-donnees': 'data-retention',
+  'age-minimum': 'minimum-age',
+  'politique-suppression-portabilite': 'deletion-portability',
 };
 
 /** Lecture d'une table uniquement sur ses clés propres (pas d'héritage). */

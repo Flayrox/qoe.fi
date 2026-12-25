@@ -49,18 +49,28 @@ Nous ne collectons **pas** de données de catégories particulières (santé, or
 
 ## 4. Durées de conservation
 
-| Donnée                                         | Durée                                                                                                                                                                         |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compte actif                                   | tant que le compte existe                                                                                                                                                     |
-| Compte inactif (sans connexion ni publication) | suppression ou anonymisation après **36 mois** d'inactivité, après un email d'avertissement                                                                                   |
-| Contenus publiés                               | jusqu'à leur suppression par l'auteur ou la fermeture du compte                                                                                                               |
-| Sauvegardes                                    | 30 jours glissants maximum                                                                                                                                                    |
-| Journaux techniques et sécurité                | 12 mois                                                                                                                                                                       |
-| Preuves de consentement légal                  | **5 ans** après la fin de la relation (prescription civile)                                                                                                                   |
-| Pièces comptables et fiscales                  | 10 ans (obligation légale)                                                                                                                                                    |
-| Signalements et décisions de modération        | 3 ans                                                                                                                                                                         |
-| Intérêts produit (« Me prévenir »)             | tant que la fonctionnalité est annoncée ; après retrait, seule la preuve du consentement et du retrait est conservée, le temps nécessaire à la démonstration de la conformité |
-| Données de paiement                            | selon Stripe Payments Europe et les obligations comptables                                                                                                                    |
+Les durées sont détaillées, avec les purges automatiques, dans la **Politique de conservation des données**. En résumé :
+
+| Donnée                                              | Durée                                                                                 |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Compte actif                                        | tant que le compte existe                                                             |
+| Compte inactif (sans connexion ni publication)      | suppression ou anonymisation après **36 mois** d'inactivité, après un email d'avertissement |
+| Contenus publiés                                    | jusqu'à leur suppression par l'auteur ou la fermeture du compte                       |
+| Sessions de lecture et livraisons de notifications  | **90 jours**                                                                          |
+| Impressions du fil de lecture                       | **60 jours**                                                                          |
+| Signaux produit et télémétrie                       | **180 jours**                                                                         |
+| Traces de webhooks                                  | **30 jours**                                                                          |
+| Signaux anti-abus                                   | **24 heures à 7 jours**                                                               |
+| Médias orphelins                                    | **7 jours** de grâce, puis purge                                                      |
+| Sauvegardes                                         | **30 jours** glissants maximum                                                        |
+| Journaux techniques et de sécurité                  | **12 mois**                                                                           |
+| Preuves d'acceptation légale                        | **5 ans** après la fin de la relation                                                 |
+| Pièces comptables et fiscales                       | **10 ans** (obligation légale)                                                        |
+| Signalements, décisions de modération et recours    | **3 ans**                                                                             |
+| Demandes d'effacement traitées                      | **365 jours**                                                                         |
+| Journal d'audit administratif                       | **5 ans**                                                                             |
+| Intérêts produit (« Me prévenir »)                  | tant que la fonctionnalité est annoncée ; après retrait, seule la preuve du consentement et du retrait est conservée |
+| Données de paiement                                 | selon Stripe Payments Europe et les obligations comptables                            |
 
 ## 5. Destinataires et sous-traitants
 
@@ -112,13 +122,13 @@ Vous disposez des droits suivants :
 | **Retrait du consentement** | à tout moment, pour les traitements qui en dépendent, sans rétroactivité        |
 | **Directives post-mortem**  | définir le sort de vos données après votre décès (droit français)               |
 
-**Exercice** : écrivez à **[EMAIL DPO]** ou depuis les réglages du compte (export et suppression en libre-service). Réponse sous **1 mois**, prolongeable de 2 mois en cas de demande complexe, avec information préalable.
+**Exercice** : écrivez à **[EMAIL DPO]** ou depuis les réglages du compte (export et suppression en libre-service). Réponse sous **1 mois**, prolongeable de 2 mois en cas de demande complexe, avec information préalable. Les modalités de la suppression du compte et de l'export sont décrites dans la page **Suppression du compte et portabilité des données**.
 
 **Réclamation** : vous pouvez saisir l'autorité de contrôle de votre lieu de résidence, notamment la **CNIL** (France) — cnil.fr — ou l'autorité de l'État membre où se situe l'établissement concerné.
 
 ## 9. Mineurs
 
-Le service n'est pas destiné aux personnes de moins de 16 ans. Si nous apprenons qu'un compte a été créé par un mineur de moins de 16 ans sans autorisation du représentant légal, il est suspendu et les données sont supprimées.
+Le service n'est pas destiné aux personnes de moins de 16 ans. Si nous apprenons qu'un compte a été créé par un mineur de moins de 16 ans sans autorisation du représentant légal, il est suspendu et les données sont supprimées. Les règles applicables aux mineurs figurent dans la page **Âge minimum et protection des mineurs**.
 
 ## 10. Cookies et traceurs
 

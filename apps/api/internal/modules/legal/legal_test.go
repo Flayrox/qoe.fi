@@ -1,7 +1,7 @@
 package legal
 
 // Tests d'intégration du module légal (Postgres éphémère + migrations goose) :
-//   - seed idempotent du contenu embarqué (10 documents, versions publiées) ;
+//   - seed idempotent du contenu embarqué (15 documents, versions publiées) ;
 //   - lecture publique + repli de locale (en → fr) ;
 //   - consentement versionné idempotent et re-consentement après nouvelle version ;
 //   - publication d'une nouvelle version : l'ancienne est archivée, une seule publiée ;

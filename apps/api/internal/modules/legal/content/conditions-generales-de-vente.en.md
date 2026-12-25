@@ -12,16 +12,16 @@ The content supply contract is concluded between **the Customer and the relevant
 
 ## 2. Price and billing
 
-- Prices are displayed **inclusive of all taxes** for consumers in the European Union, in the currency announced at the time of purchase.
-- Applicable VAT is determined automatically from the Customer's country of residence (OSS rules for electronic services).
-- The creator may change prices; a change **does not affect** an ongoing subscription before its next renewal, and the Customer is informed by email **at least 30 days** in advance.
-- Billing recurs monthly or annually until cancellation.
+- Prices are displayed **inclusive of all taxes** for consumers in the European Union, in the currency announced at the time of purchase (euro).
+- Any applicable VAT depends on the creator's status and the Customer's country of residence. VAT calculation and collection are not automated by the Platform at this date: the creator remains responsible for it under the Creator agreement.
+- The creator may change prices; a change **does not affect** an ongoing subscription before its next renewal.
+- Billing recurs monthly or annually until cancellation. Payment is processed by Stripe in subscription mode.
 - If a trial period is offered, it is clearly flagged, with its duration and the price after the trial.
 
 ## 3. Payment
 
 - Payment by **bank card** through Stripe Payments Europe. No full card data is stored by qoe.fi: only the card brand, the last four digits and the expiry date are stored, by the provider.
-- On a failed payment: automatic retries, email notification, then suspension of access to paid content until the balance is settled. A single failed payment does not cancel the subscription, but a prolonged failure (**30 days**) does.
+- On a failed payment: Stripe may automatically retry the payment and the Customer is informed by email. Access to paid content is suspended until the balance is settled. A prolonged failure may lead to cancellation of the subscription by the creator or the Publisher, or by the Customer from their account.
 
 ## 4. Right of withdrawal
 
@@ -31,13 +31,15 @@ A consumer Customer has **14 days** from subscribing to withdraw, without giving
 
 ### 4.2. Digital content exception
 
-Under Article L. 221-28 of the French Consumer Code, the Customer **loses the right of withdrawal** when requesting immediate access to digital content and that content has been **supplied with their prior express agreement and express waiver** of the right of withdrawal — which the Platform collects before access is opened.
+Under Article L. 221-28 of the French Consumer Code, the Customer **loses the right of withdrawal** when requesting immediate access to digital content and that content has been **supplied with their prior express agreement and express waiver** of the right of withdrawal.
 
-The Customer is therefore invited to check the creator's identity and the description of the offer **before** confirming immediate access.
+As of today, the subscription flow does not collect a separate express waiver before access is opened. Consequently, a consumer Customer keeps the **14-day** right of withdrawal provided in 4.1, unless the law allows it to be set aside and express agreement has been collected.
+
+The Customer is invited to check the creator's identity and the description of the offer **before** confirming their subscription.
 
 ### 4.3. How to withdraw
 
-For subscriptions whose access has not yet been unlocked, withdrawal is exercised by email to [SUPPORT EMAIL] or from the customer account. Refunds are issued within **14 days** of the request, to the original payment method.
+Withdrawal is exercised by email to [SUPPORT EMAIL] or from the customer account, within **14 days**. Refunds are issued within **14 days** of the request, to the original payment method.
 
 ## 5. Term, cancellation, refunds
 
@@ -46,7 +48,8 @@ For subscriptions whose access has not yet been unlocked, withdrawal is exercise
   - prolonged technical unavailability attributable to the Platform (more than **7 consecutive days**);
   - billing error or duplicate charge;
   - statutory guarantees (lack of conformity, latent defect).
-- **Cancellation by the creator**: if a creator stops publishing paid content, the Customer is informed and refunded pro rata for the remaining period.
+- **Treated refunds**: refunds are issued by the qoe.fi team to the original payment method, through Stripe. A full refund or a dispute (chargeback) cuts access to paid content.
+- **Cancellation by the creator**: if a creator stops publishing paid content, the Customer is informed and refunded pro rata for the remaining period, the refund being handled by the qoe.fi team.
 
 ## 6. Access to content
 

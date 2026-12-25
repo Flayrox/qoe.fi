@@ -19,7 +19,7 @@ The service is provided "as is", on a best-efforts basis. The Publisher does not
 
 ## 2. Account and legal capacity
 
-- Registration is open to natural persons aged **16 or over** (or the locally applicable digital age of majority). Minors must have the authorisation of their legal representative.
+- Registration is open to natural persons aged **16 or over** (or the locally applicable digital age of majority). Minors must have the authorisation of their legal representative. The Platform does not verify age at signup: it relies on this declaration and on reports. The arrangements are set out on the **Minimum age and protection of minors** page.
 - A personal account is strictly personal. Credentials must not be shared. The User is responsible for keeping their credentials, API keys and second factor confidential.
 - Registration information must be accurate and kept up to date.
 - A media workspace is opened in the name of an entity (media outlet, company, collective). By configuring it, the User warrants that they have the authority to bind that entity.
@@ -55,11 +55,11 @@ Any content given in exchange for financial consideration, a partnership or a pr
 ## 4. Moderation and DSA compliance
 
 1. **Means**: the Platform combines assisted moderation (automatic filters, similarity detection, reports) and human moderation.
-2. **Reporting**: any User can report content from the relevant page or by email to [REPORT EMAIL]. The Publisher acknowledges receipt without delay.
-3. **Graduated measures**: depending on severity and repetition, the Publisher may issue a warning, reduce visibility, remove content, temporarily restrict or suspend the account.
+2. **Reporting**: any User can report a thought, an article, a comment or a profile through the **Report** button, or by email to [REPORT EMAIL]. The arrangements are set out on the **Reporting and appeals** page.
+3. **Graduated measures**: depending on severity and repetition, the Publisher may issue a warning, reduce visibility (including distribution limitation known as "shadowban", with a reason and a review date), remove or hide content, temporarily restrict, suspend the account, revoke API keys or freeze payouts in case of fraud or dispute.
 4. **Reasoning**: every restrictive measure is notified to the User concerned with its reason and the available appeal route.
-5. **Appeal**: the User may challenge a decision by email to [APPEAL EMAIL]. A reasoned reply is given within a reasonable time, in principle **15 working days**.
-6. **Transparency**: the Platform periodically publishes aggregated moderation statistics (number of measures, nature, appeals).
+5. **Appeal**: for a measure against an account (suspension, restriction, distribution limitation), the User files an appeal from the **Appeals** area of the application or by email to [APPEAL EMAIL]; a reasoned reply is given within a **72-hour** target timeframe and the measure is upheld or overturned. For other decisions, the appeal is filed by email to [APPEAL EMAIL], with a reasoned reply in principle within **15 working days**. Details are on the **Reporting and appeals** page.
+6. **Transparency**: the Platform periodically publishes aggregated moderation statistics (number of measures, nature, appeals), on the [TRANSPARENCY REPORT PAGE] page.
 
 ## 5. Acceptable use of the infrastructure
 
@@ -73,7 +73,7 @@ The following are prohibited without prior written authorisation:
 
 ## 6. Suspension and termination
 
-- **By the User**: at any time, from the account settings. Deleting the account leads to the deletion or anonymisation of data within the periods described in the Privacy policy.
+- **By the User**: at any time, from the account settings (Data & security section). The deletion request is confirmed by typing `DELETE`, can be cancelled before processing and is processed within a **30-day** target timeframe. It leads to the deletion or anonymisation of data within the periods described in the Privacy policy and on the **Account deletion and data portability** page. Deleting the account does not automatically cancel an ongoing paid subscription.
 - **By the Publisher**: in the event of a breach of these ToS, attempted fraud, non-payment, prolonged inactivity presenting a security risk, or a legal obligation. Except in urgent cases or manifest illegality, the User is informed beforehand.
 - **Consequences**: removal of access does not cancel amounts due or obligations arising earlier (in particular ongoing subscriptions, which end at the close of the current period for readers).
 
@@ -108,7 +108,7 @@ Nothing herein excludes the Publisher's liability in the event of wilful miscond
 
 ## 11. Personal data
 
-Processing of data is described in the **Privacy policy**. The User has rights of access, rectification, erasure, portability, restriction and objection, exercisable at [DPO EMAIL].
+Processing of data is described in the **Privacy policy**, the **Data retention policy** and the **Account deletion and data portability** page. The User has rights of access, rectification, erasure, portability, restriction and objection, exercisable at [DPO EMAIL]. Export and account deletion are also available as self-service in the account settings.
 
 ## 12. Applicable law and dispute resolution
 

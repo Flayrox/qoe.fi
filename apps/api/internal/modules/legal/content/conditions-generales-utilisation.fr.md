@@ -19,7 +19,7 @@ Le service est fourni « en l'état », dans le cadre d'une obligation de moyens
 
 ## 2. Compte et capacité juridique
 
-- L'inscription est ouverte aux personnes physiques âgées de **16 ans ou plus** (ou de la majorité numérique applicable localement). Les mineurs doivent disposer de l'autorisation de leur représentant légal.
+- L'inscription est ouverte aux personnes physiques âgées de **16 ans ou plus** (ou de la majorité numérique applicable localement). Les mineurs doivent disposer de l'autorisation de leur représentant légal. La Plateforme ne vérifie pas l'âge à l'inscription : elle s'appuie sur cette déclaration et sur les signalements. Les modalités figurent dans la page **Âge minimum et protection des mineurs**.
 - Un compte personnel est strictement personnel. Les identifiants ne doivent pas être partagés. L'Utilisateur est responsable de la confidentialité de ses identifiants, de ses clés API et de son second facteur.
 - Les informations d'inscription doivent être exactes et tenues à jour.
 - Un espace média est ouvert au nom d'une entité (média, entreprise, collectif). En le configurant, l'Utilisateur garantit disposer du pouvoir d'engager cette entité.
@@ -55,11 +55,11 @@ Tout contenu faisant l'objet d'une contrepartie financière, d'un partenariat ou
 ## 4. Modération et conformité au DSA
 
 1. **Moyens** : la Plateforme combine modération assistée (filtres automatiques, détection de similarité, signalements) et modération humaine.
-2. **Signalement** : tout Utilisateur peut signaler un contenu depuis la page concernée ou par email à [EMAIL SIGNALEMENT]. L'Éditeur accuse réception sans délai.
-3. **Mesures graduées** : selon la gravité et la récidive, l'Éditeur peut appliquer un avertissement, une réduction de visibilité, un retrait de contenu, une restriction temporaire ou une suspension du compte.
+2. **Signalement** : tout Utilisateur peut signaler une pensée, un article, un commentaire ou un profil depuis le bouton **Signaler**, ou par email à [EMAIL SIGNALEMENT]. Les modalités figurent dans la page **Signalement et recours**.
+3. **Mesures graduées** : selon la gravité et la récidive, l'Éditeur peut appliquer un avertissement, une réduction de visibilité (dont la limitation de distribution dite « shadowban », avec motif et date de réexamen), un retrait ou un masquage de contenu, une restriction temporaire, une suspension du compte, une révocation de clés API ou un gel des versements en cas de fraude ou de litige.
 4. **Motivation** : toute mesure restrictive est notifiée à l'Utilisateur concerné avec son motif et la voie de recours disponible.
-5. **Recours** : l'Utilisateur peut contester une décision par email à [EMAIL RECOURS]. Une réponse motivée est apportée dans un délai raisonnable, en principe **15 jours ouvrés**.
-6. **Transparence** : la Plateforme publie périodiquement des statistiques agrégées de modération (nombre de mesures, nature, recours).
+5. **Recours** : pour une mesure visant un compte (suspension, restriction, limitation de distribution), l'Utilisateur forme un recours depuis l'espace **Recours** de l'application ou par email à [EMAIL RECOURS] ; une réponse motivée est apportée sous un délai cible de **72 heures** et la mesure est confirmée ou annulée. Pour les autres décisions, le recours s'exerce par email à [EMAIL RECOURS], avec une réponse motivée en principe sous **15 jours ouvrés**. Le détail figure dans la page **Signalement et recours**.
+6. **Transparence** : la Plateforme publie périodiquement des statistiques agrégées de modération (nombre de mesures, nature, recours), sur la page [PAGE RAPPORTS DE TRANSPARENCE].
 
 ## 5. Utilisation acceptable de l'infrastructure
 
@@ -73,7 +73,7 @@ Sont interdits, sans autorisation écrite préalable :
 
 ## 6. Suspension et résiliation
 
-- **Par l'Utilisateur** : à tout moment, depuis les réglages du compte. La suppression du compte entraîne la suppression ou l'anonymisation des données dans les délais décrits par la Politique de confidentialité.
+- **Par l'Utilisateur** : à tout moment, depuis les réglages du compte (section Données & sécurité). La demande de suppression est confirmée en saisissant `DELETE`, peut être annulée avant traitement et est traitée sous un délai cible de **30 jours**. Elle entraîne la suppression ou l'anonymisation des données dans les délais décrits par la Politique de confidentialité et la page **Suppression du compte et portabilité des données**. La suppression du compte n'annule pas automatiquement un abonnement payant en cours.
 - **Par l'Éditeur** : en cas de violation des présentes CGU, de tentative de fraude, de non-paiement, d'inactivité prolongée présentant un risque de sécurité, ou d'obligation légale. Sauf urgence ou illicéité manifeste, l'Utilisateur est informé au préalable.
 - **Conséquences** : la suppression de l'accès n'annule pas les sommes dues ni les obligations nées antérieurement (notamment les abonnements en cours, qui sont interrompus au terme de la période en cours pour les lecteurs).
 
@@ -108,7 +108,7 @@ Rien dans les présentes n'exclut la responsabilité de l'Éditeur en cas de dol
 
 ## 11. Données personnelles
 
-Le traitement des données est décrit dans la **Politique de confidentialité**. L'Utilisateur dispose de droits d'accès, de rectification, d'effacement, de portabilité, de limitation et d'opposition, exerçables à [EMAIL DPO].
+Le traitement des données est décrit dans la **Politique de confidentialité**, la **Politique de conservation des données** et la page **Suppression du compte et portabilité des données**. L'Utilisateur dispose de droits d'accès, de rectification, d'effacement, de portabilité, de limitation et d'opposition, exerçables à [EMAIL DPO]. L'export et la suppression du compte sont aussi disponibles en libre-service dans les réglages du compte.
 
 ## 12. Droit applicable et règlement des litiges
 

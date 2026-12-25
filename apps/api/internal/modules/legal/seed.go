@@ -230,6 +230,91 @@ func seedManifest() []seedDoc {
 				},
 			},
 		},
+		{
+			Slug: "politique-contenu-et-moderation", Category: "legal", Audience: "all", SortOrder: 110,
+			Versions: []seedVersion{
+				{
+					Locale: "fr", Version: "1.0.0",
+					Title:   "Politique de contenu et de modération",
+					Summary: "Contenus interdits, signaux de modération, mesures graduées et motivation des décisions.",
+					File:    "content/politique-contenu-et-moderation.fr.md",
+				},
+				{
+					Locale: "en", Version: "1.0.0",
+					Title:   "Content and moderation policy",
+					Summary: "Prohibited content, moderation signals, graduated measures and reasoning of decisions.",
+					File:    "content/politique-contenu-et-moderation.en.md",
+				},
+			},
+		},
+		{
+			Slug: "politique-signalement-recours", Category: "legal", Audience: "all", SortOrder: 120,
+			Versions: []seedVersion{
+				{
+					Locale: "fr", Version: "1.0.0",
+					Title:   "Signalement et recours",
+					Summary: "Comment signaler un contenu ou un compte, comment un signalement est traité et comment contester une décision.",
+					File:    "content/politique-signalement-recours.fr.md",
+				},
+				{
+					Locale: "en", Version: "1.0.0",
+					Title:   "Reporting and appeals",
+					Summary: "How to report content or an account, how a report is handled and how to challenge a decision.",
+					File:    "content/politique-signalement-recours.en.md",
+				},
+			},
+		},
+		{
+			Slug: "politique-conservation-donnees", Category: "privacy", Audience: "all", SortOrder: 130,
+			Versions: []seedVersion{
+				{
+					Locale: "fr", Version: "1.0.0",
+					Title:   "Politique de conservation des données",
+					Summary: "Durées de conservation par catégorie de données, purges automatiques et abonnés inactifs.",
+					File:    "content/politique-conservation-donnees.fr.md",
+				},
+				{
+					Locale: "en", Version: "1.0.0",
+					Title:   "Data retention policy",
+					Summary: "Retention periods by data category, automatic purges and inactive subscribers.",
+					File:    "content/politique-conservation-donnees.en.md",
+				},
+			},
+		},
+		{
+			Slug: "age-minimum", Category: "legal", Audience: "all", SortOrder: 140,
+			Versions: []seedVersion{
+				{
+					Locale: "fr", Version: "1.0.0",
+					Title:   "Âge minimum et protection des mineurs",
+					Summary: "Âge minimum, mineurs de 16 à 18 ans, contenus impliquant des mineurs et comptes non conformes.",
+					File:    "content/age-minimum.fr.md",
+				},
+				{
+					Locale: "en", Version: "1.0.0",
+					Title:   "Minimum age and protection of minors",
+					Summary: "Minimum age, minors aged 16 to 18, content involving minors and non-compliant accounts.",
+					File:    "content/age-minimum.en.md",
+				},
+			},
+		},
+		{
+			Slug: "politique-suppression-portabilite", Category: "privacy", Audience: "all", SortOrder: 150,
+			Versions: []seedVersion{
+				{
+					Locale: "fr", Version: "1.0.0",
+					Title:   "Suppression du compte et portabilité des données",
+					Summary: "Supprimer son compte, ce qui est effacé ou conservé, et exporter ses données.",
+					File:    "content/politique-suppression-portabilite.fr.md",
+				},
+				{
+					Locale: "en", Version: "1.0.0",
+					Title:   "Account deletion and data portability",
+					Summary: "Deleting your account, what is erased or kept, and exporting your data.",
+					File:    "content/politique-suppression-portabilite.en.md",
+				},
+			},
+		},
 	}
 }
 

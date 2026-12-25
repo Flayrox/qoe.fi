@@ -12,23 +12,22 @@ qoe.fi acts as **technical platform and collection agent**: it collects reader p
 
 ## 2. Revenue split
 
-| Item                                      | Creator                              | qoe.fi             |
-| ----------------------------------------- | ------------------------------------ | ------------------ |
-| Reader subscriptions (net revenue)        | **[90 %]**                           | **[10 %]**         |
-| Single-purchase content / one-off support | **[90 %]**                           | **[10 %]**         |
-| Sales of third-party products or services | **100 %** (excluding technical fees) | any technical fees |
+| Item                                                            | Creator | qoe.fi   |
+| --------------------------------------------------------------- | ------- | -------- |
+| Reader subscriptions (amounts collected through Stripe)          | **90 %** | **10 %** |
+| Reader subscriptions of a creator with an active Pro account    | **95 %** | **5 %**  |
 
-- **Net revenue** means revenue after deducting payment provider fees (Stripe commissions) and VAT collected on the creator's behalf.
+- qoe.fi's fee is **10%** of amounts collected. It is reduced to **5%** when the creator has an active Pro subscription at the time of payment.
+- The fee is calculated on amounts actually collected, excluding refunds and disputes. Any VAT due is the creator's responsibility (see §4).
 - Rates are stated excluding tax. A different rate may be negotiated in a separate contract, in particular with media outlets.
-- If payment fees make a transaction unviable (splitting, micro-amounts, exotic currency), qoe.fi may moderate the creator's share of the amount concerned and will inform the creator.
 
-## 3. Payouts and thresholds
+## 3. Payouts
 
-- Payouts are made **monthly** after the month's accounts are closed (a safety period to cover refunds, disputes and chargebacks).
-- **Payout threshold**: [THRESHOLD — e.g. €50]. Below it, the balance carries over to the next month.
+- Payouts are made through **Stripe Connect** (Express account) to the creator's bank account, according to the schedule configured on that account: **daily** by default, and it can be weekly, monthly or manual.
+- The Platform applies **no minimum payout threshold**: the available balance is paid out at the next scheduled date. Stripe applies its own timing and any thresholds.
 - The creator provides a compliant **payout account**. qoe.fi does not store full banking details: they are handled by Stripe Connect.
-- Payouts are suspended during identity verification (KYC), suspected fraud, an ongoing dispute or non-payment.
-- A **detailed monthly statement** is available in the Studio (gross, fees, VAT, net, platform share, creator share).
+- Payouts are suspended during identity verification (KYC), suspected fraud, an ongoing dispute or non-payment. When a dispute (chargeback) occurs on a payment, the account schedule is switched to **manual payouts** until the dispute is resolved.
+- The **Earnings** screen in the Studio shows net earnings, wallet balance, upcoming payouts, refunds and disputes, and the status of any freeze.
 
 ## 4. Creator tax and compliance
 
