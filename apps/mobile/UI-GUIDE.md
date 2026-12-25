@@ -15,10 +15,15 @@ ou une identité : il consomme `@/components/ui`.
 - **Surfaces** : cartes `NativeCard` (rayon 20, filet `hairline`, ombre douce
   `NATIVE_SHADOWS.soft`), sections de liste dans une carte unique, fonds
   `background` (lecture) ou `sidebar` (studio).
-- **Verre dépoli** : barres flottantes (`LiquidTabBar`, en-têtes
-  `CustomSubHeader` / `DynamicMorphingHeader`) via `AdaptiveGlassView` /
-  `EdgeFadeView` ; jetons `palette.glass` et `palette.glassBorder` pour les
-  surfaces translucides.
+- **Verre liquide** : une seule source, `@qoe/ui/native` (`NativeGlassView`,
+  `NativeGlassSurface`, `NATIVE_GLASS_RECIPE`, `resolveGlassTone`), extraite
+  du `LiquidTabBar` maison avec ses paramètres réels : intensité 30, réfraction,
+  épaisseur 1,35, reflet 1,0, teinte 40 % (`rgba(20,20,26,.40)` sombre /
+  `rgba(255,255,255,.40)` clair), liseré supérieur, bordure externe 360°
+  (`rgba(255,255,255,.11)` / `rgba(0,0,0,.08)`) et ombre douce. `AdaptiveGlassView`
+  (mobile) ré-exporte `NativeGlassView` ; `NativeGlassSurface` équipe l'en-tête
+  studio, les boutons icône `glass`, les feuilles `ActionSheet` et le labo.
+  Les en-têtes de lecture gardent `EdgeFadeView` + `LiquidElasticButton` (même verre).
 - **Typographie** (`NATIVE_TEXT_VARIANTS`) : `display` 32/800, `title` 27/800,
   `heading` 20/700, `subheading` 17/600, `body` 16/400, `callout` 15/600,
   `footnote` 14/500, `footnoteStrong` 14/700, `caption` 13/400, `micro`
@@ -81,29 +86,36 @@ mêmes fonctions.
   Réglages / Support en bas. Aucun libellé ni chemin en dur : tout vient de
   `packages/config/src/surfaces-mobile.ts`.
 
-### Studio (une autre app)
+### Studio (même coquille, autre mode)
 
 - Les surfaces studio mobile vivent dans
   `packages/config/src/surfaces-mobile-studio.ts`
-  (`getStudioMobileSurfaces()`), sans toucher aux onglets ni à la sidebar
-  lecteur.
+  (`getStudioMobileSurfaces()`), sans toucher aux onglets ni aux entrées
+  lecteur du manifeste.
+- **Une seule sidebar** : le studio est monté dans
+  `apps/mobile/src/app/studio/_layout.tsx` avec le même `AppDrawer` que la
+  lecture (même geste, même animation, même deck). `features/sidebar/sidebar.tsx`
+  détecte le mode (`/studio` + accès `isCreator`) et change son contenu et son
+  accent (`NativeAccentProvider accent="studio"`), sans deuxième tiroir :
+  - Espace courant (avatar, identité unifiée, badge de rôle) + sélecteur
+    d'espace de travail (ActionSheet) ;
+  - **Retour à l'app de lecture** (vers `/`) ;
+  - Sections du studio : Pilotage (Tableau de bord), Publication (Articles,
+    Écrire un article, Agenda, Médias, Catégories), Audience (Abonnés, Revenus,
+    Modération), Organisation (Équipe, Clés API `?tab=api-keys`, Créer un média),
+    Compte (Réglages).
 - `features/studio/studio-shell.tsx` — `StudioScreenShell` : accent indigo,
-  fond `sidebar`, en-tête compact avec titre centré, **sélecteur d'espace de
-  travail** (ActionSheet) et **tiroir studio** complet :
-  - Pilotage : Tableau de bord
-  - Publication : Articles, Écrire un article, Agenda, Médias, Catégories
-  - Audience : Abonnés, Revenus, Modération
-  - Organisation : Équipe, Clés API (`?tab=api-keys`), Créer un média
-  - Compte : Réglages
-  - En tête de tiroir : espace courant (identité + rôle), **Retour à l'app de
-    lecture** (vers `/`), compte unifié en pied.
+  fond `sidebar`, en-tête flottant en verre liquide (`NativeGlassSurface`)
+  avec bouton menu (ouvre le `AppDrawer`), titre centré et sélecteur d'espace
+  de travail. Plus aucun tiroir modal local.
 - Les 12 écrans studio consomment `StudioScreenShell` ; l'éditeur d'article
   passe `backTo="/studio/articles"`.
-- Les rôles sans accès studio (`!isCreator`) ne voient pas la navigation
-  studio (le tiroir affiche un message d'accès réservé, l'écran son état vide)
-  et l'entrée studio n'apparaît pas dans la sidebar lecteur.
+- Les rôles sans accès studio (`!isCreator`) gardent la sidebar lecteur, même
+  sur `/studio` ; l'écran affiche son état d'accès réservé.
 - `studio-nav.ts` (pur, testé) regroupe les surfaces, résout l'état actif
   (y compris `?tab=`) et masque Équipe / Clés API hors espace média.
+  `studio-nav-icons.ts` et `studio-workspace-meta.ts` portent les icônes et
+  métadonnées d'affichage partagées entre sidebar et coquille.
 
 ## Écrans et composants
 
@@ -121,8 +133,9 @@ mêmes fonctions.
   `NativeLoadingState`, `NativeSpinner`, `NativeBadge`, `NativeUnreadDot`,
   `NativeInlineMessage`, `NativeToast`, squelettes.
 - `NativeSegmentedControl` (`pill`, `underline` façon X pour les profils).
-- `NativeGlass` n'existe pas dans la couche partagée : le verre natif reste
-  porté par `AdaptiveGlassView` et `LiquidElasticButton` dans `apps/mobile`.
+- `NativeGlassView`, `NativeGlassSurface`, `NATIVE_GLASS_RECIPE`,
+  `resolveGlassTone` : verre liquide partagé (source unique du rendu
+  `LiquidTabBar`).
 - `apps/mobile/src/components/ui/` — point d'entrée des écrans et adaptateurs
   (feuille d'actions, feuille de signalement, toast impératif, badges de
   marque, `FAB`, `EmptyState`, `ErrorMessage`, `ThemedText`, `Avatar`).
@@ -175,6 +188,8 @@ Le catalogue testable du labo est dans
 
 - `packages/ui/src/native/__tests__/native.test.ts` : palettes, thème résolu,
   échelle de texte, apparence des boutons.
+- `packages/ui/src/native/__tests__/glass.test.ts` : recette exacte du
+  `LiquidTabBar` (intensité, épaisseur, teinte 40 %, bordure, liseré).
 - `packages/config/src/__tests__/identity.test.ts` : règles partagées nom,
   handle, initiales, certification.
 - `packages/config/src/__tests__/studio-surfaces.test.ts` : surfaces studio

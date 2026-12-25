@@ -75,19 +75,7 @@ function RootNavigator() {
       <Stack.Screen name="history" />
       <Stack.Screen name="notifications" />
       <Stack.Screen name="compose" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="studio/index" />
-      <Stack.Screen name="studio/categories" />
-      <Stack.Screen name="studio/articles/index" />
-      <Stack.Screen name="studio/articles/new" />
-      <Stack.Screen name="studio/articles/[id]" />
-      <Stack.Screen name="studio/agenda" />
-      <Stack.Screen name="studio/comments" />
-      <Stack.Screen name="studio/audience" />
-      <Stack.Screen name="studio/revenue" />
-      <Stack.Screen name="studio/media" />
-      <Stack.Screen name="studio/media-create" />
-      <Stack.Screen name="studio/media-admin" />
-      <Stack.Screen name="studio/settings" />
+      <Stack.Screen name="studio" />
       <Stack.Screen name="settings/index" />
       <Stack.Screen name="settings/account" />
       <Stack.Screen name="settings/accounts" />
