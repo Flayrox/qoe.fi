@@ -10,17 +10,18 @@ import { useQuery } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import {
-  Avatar,
+  NativeAvatar,
   NativeBadge,
   NativeEmptyState,
   NativeErrorState,
-  NativeListRow,
   NativeListSeparator,
   NativeLoadingState,
   NativeText,
+  NativeUserHandle,
+  useNativeTheme,
 } from '@/components/ui';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
@@ -28,10 +29,6 @@ import type { Conversation } from '@qoe/sdk/mobile';
 import { conversationKeys } from '@qoe/sdk/mobile';
 
 const POLL_MS = 8000;
-
-function nameOf(c: Conversation): string {
-  return c.participant.name || c.participant.username || t('messages.user', 'Utilisateur');
-}
 
 function timeLabel(iso: string): string {
   const d = new Date(iso);
@@ -55,6 +52,7 @@ export function ConversationRow({
   conversation: Conversation;
   onPress?: (conversation: Conversation) => void;
 }) {
+  const { palette } = useNativeTheme();
   const last = conversation.lastMessage;
   const mine = last && last.senderId !== conversation.participant.id;
   const lastContent = last ? last.content || t('messages.attachment_preview', 'Image') : '';
@@ -63,41 +61,63 @@ export function ConversationRow({
       ? `${t('messages.you_prefix', 'Vous :')} ${lastContent}`
       : lastContent
     : t('messages.empty_thread', 'Nouvelle conversation');
+  const unread = conversation.unreadCount > 0;
 
   return (
-    <NativeListRow
-      label={nameOf(conversation)}
-      description={preview}
-      leading={
-        <Avatar
+    <Pressable
+      onPress={() => onPress?.(conversation)}
+      accessibilityRole="button"
+      accessibilityLabel={
+        conversation.participant.name || conversation.participant.username || undefined
+      }
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: unread ? palette.primarySoft : pressed ? palette.scrim : 'transparent' },
+      ]}
+    >
+      <NativeAvatar
+        user={{
+          name: conversation.participant.name,
+          username: conversation.participant.username,
+          logoUrl: conversation.participant.logoUrl,
+        }}
+        size="md"
+      />
+      <View style={styles.body}>
+        <NativeUserHandle
           user={{
             name: conversation.participant.name,
             username: conversation.participant.username,
-            logoUrl: conversation.participant.logoUrl,
+            isCertified: conversation.participant.isCertified,
           }}
-          size="md"
-          showCertified={conversation.participant.isCertified}
+          size="sm"
+          handle="inline"
+          numberOfLines={1}
         />
-      }
-      showChevron={false}
-      onPress={() => onPress?.(conversation)}
-      right={
-        <View style={styles.right}>
-          {last ? (
-            <NativeText variant="micro" tone="secondary">
-              {timeLabel(last.createdAt)}
-            </NativeText>
-          ) : null}
-          {conversation.unreadCount > 0 ? (
-            <NativeBadge
-              label={conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
-              tone="brand"
-              size="sm"
-            />
-          ) : null}
-        </View>
-      }
-    />
+        <NativeText
+          variant="footnote"
+          tone={unread ? 'default' : 'secondary'}
+          numberOfLines={1}
+          style={unread ? styles.unreadPreview : undefined}
+        >
+          {preview}
+        </NativeText>
+      </View>
+      <View style={styles.right}>
+        {last ? (
+          <NativeText variant="micro" tone="secondary" scale={false}>
+            {timeLabel(last.createdAt)}
+          </NativeText>
+        ) : null}
+        {unread ? (
+          <NativeBadge
+            label={conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+            tone="brand"
+            size="sm"
+          />
+        ) : null}
+      </View>
+    </Pressable>
   );
 }
 
@@ -183,8 +203,25 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingVertical: 4,
   },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    minHeight: 68,
+  },
+  body: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  unreadPreview: {
+    fontWeight: '600',
+  },
   right: {
     alignItems: 'flex-end',
-    gap: 4,
+    gap: 6,
+    flexShrink: 0,
   },
 });

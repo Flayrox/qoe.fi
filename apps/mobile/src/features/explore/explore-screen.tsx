@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
+  NativeAvatar,
   NativeButton,
   NativeDivider,
   NativeEmptyState,
@@ -25,6 +26,7 @@ import {
   NativeSearchField,
   NativeSegmentedControl,
   NativeText,
+  NativeUserHandle,
   useNativeTheme,
 } from '@/components/ui';
 import { apiClient } from '@/lib/api';
@@ -552,11 +554,34 @@ export function ExploreScreen() {
                       ) : null}
                       <NativeListRow
                         label={creator.name || `@${creator.username}`}
-                        description={`@${creator.username}${
+                        titleNode={
+                          <NativeUserHandle
+                            user={{
+                              name: creator.name,
+                              username: creator.username,
+                              isCertified: (creator as { isCertified?: boolean }).isCertified,
+                              type: 'PERSONAL',
+                            }}
+                            size="sm"
+                            handle="below"
+                            numberOfLines={1}
+                          />
+                        }
+                        description={
                           creator.subscribersCount > 0
-                            ? ` · ${creator.subscribersCount} ${t('profile.subscribers', 'abonnés')}`
-                            : ''
-                        }`}
+                            ? `${creator.subscribersCount} ${t('profile.subscribers', 'abonnés')}`
+                            : undefined
+                        }
+                        leading={
+                          <NativeAvatar
+                            user={{
+                              name: creator.name,
+                              username: creator.username,
+                              logoUrl: (creator as { logoUrl?: string | null }).logoUrl,
+                            }}
+                            size="sm"
+                          />
+                        }
                         onPress={() =>
                           router.push({
                             pathname: '/user/[username]',
@@ -680,10 +705,31 @@ export function ExploreScreen() {
               {index > 0 ? <NativeDivider inset={16} /> : null}
               <NativeListRow
                 label={hit.name || (hit.username ? `@${hit.username}` : hit.id)}
-                description={
-                  hit.username
-                    ? `@${hit.username}${hit.heroText ? ` · ${hit.heroText}` : ''}`
-                    : (hit.heroText ?? undefined)
+                titleNode={
+                  <NativeUserHandle
+                    user={{
+                      name: hit.name,
+                      username: hit.username,
+                      subdomain: hit.subdomain,
+                      isCertified: (hit as { isCertified?: boolean }).isCertified,
+                      type: (hit as { type?: string }).type,
+                    }}
+                    size="sm"
+                    handle="below"
+                    numberOfLines={1}
+                  />
+                }
+                description={hit.heroText ?? undefined}
+                leading={
+                  <NativeAvatar
+                    user={{
+                      name: hit.name,
+                      username: hit.username,
+                      logoUrl: (hit as { logoUrl?: string | null }).logoUrl,
+                      type: (hit as { type?: string }).type,
+                    }}
+                    size="sm"
+                  />
                 }
                 onPress={() => {
                   const username = hit.username || hit.slug || hit.subdomain;

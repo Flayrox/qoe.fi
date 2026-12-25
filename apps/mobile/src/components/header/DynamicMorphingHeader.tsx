@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { SymbolView } from 'expo-symbols';
+import { Check, ChevronDown, Send } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 
 import { ThemedText } from '@/components/themed-text';
@@ -173,11 +173,10 @@ export function DynamicMorphingHeader({
                 <ThemedText style={[styles.tabText, { color: theme.text }]}>
                   {currentTabLabel}
                 </ThemedText>
-                <SymbolView
-                  name={{ ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }}
-                  size={12}
-                  tintColor={theme.text}
-                  weight="bold"
+                <ChevronDown
+                  size={15}
+                  color={theme.text}
+                  strokeWidth={2.4}
                   style={[styles.chevronIcon, isDropdownOpen && styles.chevronIconOpen]}
                 />
               </View>
@@ -192,18 +191,7 @@ export function DynamicMorphingHeader({
             borderRadius={26.5}
             onPress={onPressMessages}
             accessibilityLabel={t('nav.messages', 'Messages')}
-            icon={
-              <SymbolView
-                name={{
-                  ios: 'paperplane',
-                  android: 'send',
-                  web: 'send',
-                }}
-                size={21}
-                tintColor={theme.text}
-                weight="semibold"
-              />
-            }
+            icon={<Send size={21} color={theme.text} strokeWidth={2.1} />}
           />
         </View>
       </Animated.View>
@@ -253,12 +241,7 @@ export function DynamicMorphingHeader({
                   {t('feed.tabs.for_you', 'Pour vous')}
                 </ThemedText>
                 {activeTab === 'for_you' && (
-                  <SymbolView
-                    name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-                    size={16}
-                    tintColor={theme.primary}
-                    weight="bold"
-                  />
+                  <Check size={17} color={theme.primary} strokeWidth={2.6} />
                 )}
               </Pressable>
 
@@ -292,12 +275,7 @@ export function DynamicMorphingHeader({
                   {t('feed.tabs.following', 'Suivis')}
                 </ThemedText>
                 {activeTab === 'following' && (
-                  <SymbolView
-                    name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-                    size={16}
-                    tintColor={theme.primary}
-                    weight="bold"
-                  />
+                  <Check size={17} color={theme.primary} strokeWidth={2.6} />
                 )}
               </Pressable>
             </AdaptiveGlassView>

@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
   NativeBadge,
   NativeButton,
@@ -22,11 +22,9 @@ import {
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
-  NativeScreen,
   NativeText,
   NativeTextField,
   Toast,
-  useNativeTheme,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
@@ -35,7 +33,6 @@ import { t } from '@/lib/i18n';
 import type { StudioCategory } from '@qoe/sdk/mobile';
 
 export function StudioCategoriesScreen() {
-  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const { publisherId, isCreator, isLoading, refetch } = useStudioWorkspace();
 
@@ -169,180 +166,169 @@ export function StudioCategoriesScreen() {
   const categories = categoriesQuery.data ?? [];
 
   return (
-    <View style={[styles.screen, { backgroundColor: palette.background }]}>
-      <CustomSubHeader
-        title={t('studio.categories_title', 'Catégories')}
-        subtitle={t('studio.categories_subtitle', 'Organisation des articles')}
-      />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={styles.content}
-        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
-      >
-        {isLoading ? (
-          <NativeLoadingState label={t('studio.loading', 'Chargement du studio…')} />
-        ) : !publisherId ? (
-          <NativeEmptyState
-            title={t('studio.no_workspace_title', 'Aucune publication')}
-            message={t(
-              'studio.no_workspace_message',
-              'Ce compte n’est rattaché à aucune publication. Impossible d’ouvrir le studio.'
-            )}
-            action={{
-              label: t('studio.retry', 'Réessayer'),
-              onPress: refetch,
-              variant: 'secondary',
-            }}
-          />
-        ) : !isCreator ? (
-          <NativeEmptyState
-            title={t('studio.restricted_title', 'Espace auteur')}
-            message={t(
-              'studio.restricted_message',
-              'Le studio est réservé aux comptes créateurs et administrateurs.'
-            )}
-          />
-        ) : (
-          <>
-            {formOpen ? (
-              <NativeCard variant="outlined" padding="md" style={styles.formCard}>
-                <NativeText variant="heading">
-                  {editing
-                    ? t('studio.category_edit_title', 'Modifier la catégorie')
-                    : t('studio.category_new_title', 'Nouvelle catégorie')}
-                </NativeText>
-                {formError ? <NativeInlineMessage message={formError} tone="danger" /> : null}
-                <NativeTextField
-                  label={t('studio.category_name', 'Nom')}
-                  value={name}
-                  onChangeText={setName}
-                  placeholder={t('studio.category_name_placeholder', 'Nom de la catégorie')}
-                  maxLength={80}
-                  editable={!submitting}
-                />
-                <NativeTextField
-                  label={t('studio.category_slug', 'Slug (optionnel)')}
-                  value={slug}
-                  onChangeText={setSlug}
-                  placeholder={t('studio.category_slug_placeholder', 'genere-depuis-le-nom')}
-                  maxLength={80}
-                  editable={!submitting}
-                />
-                <NativeTextField
-                  label={t('studio.category_description', 'Description (optionnelle)')}
-                  value={description}
-                  onChangeText={setDescription}
-                  placeholder={t(
-                    'studio.category_description_placeholder',
-                    'À quoi sert cette catégorie'
-                  )}
-                  multiline
-                  maxLength={500}
-                  editable={!submitting}
-                />
-                <View style={styles.row}>
-                  <NativeButton
-                    label={t('studio.category_save', 'Enregistrer')}
-                    onPress={() => void submitForm()}
-                    loading={submitting}
-                    fullWidth
-                  />
-                  <NativeButton
-                    label={t('studio.cancel', 'Annuler')}
-                    variant="ghost"
-                    onPress={closeForm}
-                    disabled={submitting}
-                    fullWidth
-                  />
-                </View>
-              </NativeCard>
-            ) : (
-              <NativeButton
-                label={t('studio.category_create', 'Nouvelle catégorie')}
-                onPress={openCreate}
-                fullWidth
+    <StudioScreenShell
+      title={t('studio.categories_title', 'Catégories')}
+      subtitle={t('studio.categories_subtitle', 'Organisation des articles')}
+    >
+      {isLoading ? (
+        <NativeLoadingState label={t('studio.loading', 'Chargement du studio…')} />
+      ) : !publisherId ? (
+        <NativeEmptyState
+          title={t('studio.no_workspace_title', 'Aucune publication')}
+          message={t(
+            'studio.no_workspace_message',
+            'Ce compte n’est rattaché à aucune publication. Impossible d’ouvrir le studio.'
+          )}
+          action={{
+            label: t('studio.retry', 'Réessayer'),
+            onPress: refetch,
+            variant: 'secondary',
+          }}
+        />
+      ) : !isCreator ? (
+        <NativeEmptyState
+          title={t('studio.restricted_title', 'Espace auteur')}
+          message={t(
+            'studio.restricted_message',
+            'Le studio est réservé aux comptes créateurs et administrateurs.'
+          )}
+        />
+      ) : (
+        <>
+          {formOpen ? (
+            <NativeCard variant="outlined" padding="md" style={styles.formCard}>
+              <NativeText variant="heading">
+                {editing
+                  ? t('studio.category_edit_title', 'Modifier la catégorie')
+                  : t('studio.category_new_title', 'Nouvelle catégorie')}
+              </NativeText>
+              {formError ? <NativeInlineMessage message={formError} tone="danger" /> : null}
+              <NativeTextField
+                label={t('studio.category_name', 'Nom')}
+                value={name}
+                onChangeText={setName}
+                placeholder={t('studio.category_name_placeholder', 'Nom de la catégorie')}
+                maxLength={80}
+                editable={!submitting}
               />
-            )}
-
-            {categoriesQuery.isPending ? (
-              <NativeLoadingState
-                label={t('studio.categories_loading', 'Chargement des catégories…')}
+              <NativeTextField
+                label={t('studio.category_slug', 'Slug (optionnel)')}
+                value={slug}
+                onChangeText={setSlug}
+                placeholder={t('studio.category_slug_placeholder', 'genere-depuis-le-nom')}
+                maxLength={80}
+                editable={!submitting}
               />
-            ) : categoriesQuery.isError ? (
-              <NativeErrorState
-                message={
-                  categoriesQuery.error instanceof Error
-                    ? categoriesQuery.error.message
-                    : t('studio.categories_error', 'Impossible de charger les catégories.')
-                }
-                onRetry={() => void categoriesQuery.refetch()}
-                retryLabel={t('studio.retry', 'Réessayer')}
-              />
-            ) : categories.length === 0 ? (
-              <NativeEmptyState
-                title={t('studio.categories_empty_title', 'Aucune catégorie')}
-                message={t(
-                  'studio.categories_empty_message',
-                  'Créez une première catégorie pour classer vos articles.'
+              <NativeTextField
+                label={t('studio.category_description', 'Description (optionnelle)')}
+                value={description}
+                onChangeText={setDescription}
+                placeholder={t(
+                  'studio.category_description_placeholder',
+                  'À quoi sert cette catégorie'
                 )}
+                multiline
+                maxLength={500}
+                editable={!submitting}
               />
-            ) : (
-              <NativeListSection
-                title={t('studio.categories_list', 'Catégories de la publication')}
-              >
-                {categories.map((category, index) => (
-                  <View key={category.id}>
-                    <NativeListRow
-                      label={category.name}
-                      description={[
-                        category.slug ? `/${category.slug}` : '',
-                        category.description ?? '',
-                        t('studio.category_articles_count', '{count} article(s)', {
-                          count: String(category.articlesCount ?? 0),
-                        }),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                      right={
-                        category.isDefault ? (
-                          <NativeBadge
-                            label={t('studio.category_default', 'Par défaut')}
-                            tone="neutral"
-                          />
-                        ) : undefined
-                      }
-                      onPress={() => openEdit(category)}
-                      accessibilityLabel={category.name}
-                    />
-                    {!category.isDefault ? (
-                      <View style={styles.rowActions}>
-                        <NativeButton
-                          label={t('studio.edit', 'Modifier')}
-                          variant="ghost"
-                          size="sm"
-                          onPress={() => openEdit(category)}
-                          disabled={deletingId === category.id}
+              <View style={styles.row}>
+                <NativeButton
+                  label={t('studio.category_save', 'Enregistrer')}
+                  onPress={() => void submitForm()}
+                  loading={submitting}
+                  fullWidth
+                />
+                <NativeButton
+                  label={t('studio.cancel', 'Annuler')}
+                  variant="ghost"
+                  onPress={closeForm}
+                  disabled={submitting}
+                  fullWidth
+                />
+              </View>
+            </NativeCard>
+          ) : (
+            <NativeButton
+              label={t('studio.category_create', 'Nouvelle catégorie')}
+              onPress={openCreate}
+              fullWidth
+            />
+          )}
+
+          {categoriesQuery.isPending ? (
+            <NativeLoadingState
+              label={t('studio.categories_loading', 'Chargement des catégories…')}
+            />
+          ) : categoriesQuery.isError ? (
+            <NativeErrorState
+              message={
+                categoriesQuery.error instanceof Error
+                  ? categoriesQuery.error.message
+                  : t('studio.categories_error', 'Impossible de charger les catégories.')
+              }
+              onRetry={() => void categoriesQuery.refetch()}
+              retryLabel={t('studio.retry', 'Réessayer')}
+            />
+          ) : categories.length === 0 ? (
+            <NativeEmptyState
+              title={t('studio.categories_empty_title', 'Aucune catégorie')}
+              message={t(
+                'studio.categories_empty_message',
+                'Créez une première catégorie pour classer vos articles.'
+              )}
+            />
+          ) : (
+            <NativeListSection title={t('studio.categories_list', 'Catégories de la publication')}>
+              {categories.map((category, index) => (
+                <View key={category.id}>
+                  <NativeListRow
+                    label={category.name}
+                    description={[
+                      category.slug ? `/${category.slug}` : '',
+                      category.description ?? '',
+                      t('studio.category_articles_count', '{count} article(s)', {
+                        count: String(category.articlesCount ?? 0),
+                      }),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    right={
+                      category.isDefault ? (
+                        <NativeBadge
+                          label={t('studio.category_default', 'Par défaut')}
+                          tone="neutral"
                         />
-                        <NativeButton
-                          label={t('studio.delete', 'Supprimer')}
-                          variant="ghost"
-                          size="sm"
-                          onPress={() => confirmDelete(category)}
-                          loading={deletingId === category.id}
-                        />
-                      </View>
-                    ) : null}
-                    {index < categories.length - 1 ? <NativeListSeparator /> : null}
-                  </View>
-                ))}
-              </NativeListSection>
-            )}
-          </>
-        )}
-      </NativeScreen>
-    </View>
+                      ) : undefined
+                    }
+                    onPress={() => openEdit(category)}
+                    accessibilityLabel={category.name}
+                  />
+                  {!category.isDefault ? (
+                    <View style={styles.rowActions}>
+                      <NativeButton
+                        label={t('studio.edit', 'Modifier')}
+                        variant="ghost"
+                        size="sm"
+                        onPress={() => openEdit(category)}
+                        disabled={deletingId === category.id}
+                      />
+                      <NativeButton
+                        label={t('studio.delete', 'Supprimer')}
+                        variant="ghost"
+                        size="sm"
+                        onPress={() => confirmDelete(category)}
+                        loading={deletingId === category.id}
+                      />
+                    </View>
+                  ) : null}
+                  {index < categories.length - 1 ? <NativeListSeparator /> : null}
+                </View>
+              ))}
+            </NativeListSection>
+          )}
+        </>
+      )}
+    </StudioScreenShell>
   );
 }
 

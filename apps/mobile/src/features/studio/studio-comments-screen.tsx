@@ -12,7 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
   NativeBadge,
   NativeButton,
@@ -24,7 +24,6 @@ import {
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
-  NativeScreen,
   NativeText,
   Toast,
   useNativeTheme,
@@ -44,22 +43,13 @@ function formatWhen(value?: string | null): string {
 }
 
 function StudioShell({ children }: { children: ReactNode }) {
-  const { palette } = useNativeTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <CustomSubHeader
-        title={t('studio.comments_title', 'Commentaires')}
-        subtitle={t('studio.comments_subtitle', 'Modération par article')}
-      />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={{ paddingTop: 115, paddingBottom: 64, gap: Spacing.md }}
-      >
-        {children}
-      </NativeScreen>
-    </View>
+    <StudioScreenShell
+      title={t('studio.comments_title', 'Modération')}
+      subtitle={t('studio.comments_subtitle', 'Modération par article')}
+    >
+      {children}
+    </StudioScreenShell>
   );
 }
 

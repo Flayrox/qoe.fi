@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useMemo } from 'react';
 import { Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Ionicons, Feather } from '@expo/vector-icons';
+import { Bell, Circle, Compass, House, Plus, Send } from 'lucide-react-native';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -97,32 +97,26 @@ function TabIcon({
       );
 
     case 'index':
-      return <Ionicons name={isFocused ? 'home' : 'home-outline'} size={25} color={color} />;
+      return (
+        <House
+          size={24}
+          color={color}
+          strokeWidth={isFocused ? 2.4 : 1.9}
+          fill={isFocused ? color : 'none'}
+        />
+      );
 
     case 'explore':
-      return (
-        <View style={styles.iconWrapper}>
-          <Image
-            source={require('@/assets/images/tabIcons/explore.png')}
-            style={[
-              styles.customTabIcon,
-              {
-                tintColor: color,
-                opacity: isFocused ? 1 : 0.78,
-              },
-            ]}
-            resizeMode="contain"
-          />
-        </View>
-      );
+      return <Compass size={24} color={color} strokeWidth={isFocused ? 2.4 : 1.9} />;
 
     case 'notifications':
       return (
         <View style={styles.iconWrapper}>
-          <Ionicons
-            name={isFocused ? 'notifications' : 'notifications-outline'}
-            size={25}
+          <Bell
+            size={24}
             color={color}
+            strokeWidth={isFocused ? 2.4 : 1.9}
+            fill={isFocused ? color : 'none'}
           />
           <View style={styles.notificationsBadgeDot} />
         </View>
@@ -131,22 +125,13 @@ function TabIcon({
     case 'messages':
       return (
         <View style={styles.iconWrapper}>
-          {isFocused ? (
-            <Ionicons name="paper-plane" size={23} color={color} />
-          ) : (
-            <Feather
-              name="send"
-              size={22}
-              color={color}
-              style={{ transform: [{ rotate: '10deg' }] }}
-            />
-          )}
+          <Send size={22} color={color} strokeWidth={isFocused ? 2.3 : 1.9} />
           <View style={styles.messagesDot} />
         </View>
       );
 
     default:
-      return <Ionicons name="ellipse-outline" size={25} color={color} />;
+      return <Circle size={23} color={color} strokeWidth={1.9} />;
   }
 }
 
@@ -984,7 +969,7 @@ export function LiquidTabBar({
                     },
                   ]}
                 />
-                <Ionicons name="add" size={26} color={resolvedActiveColor} />
+                <Plus size={26} color={resolvedActiveColor} strokeWidth={2.4} />
               </AdaptiveGlassView>
 
               {/* Bordure externe 360° du bouton rond */}

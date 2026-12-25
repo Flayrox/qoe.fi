@@ -14,7 +14,7 @@ import { View } from 'react-native';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
-  Avatar,
+  NativeAvatar,
   NativeButton,
   NativeEmptyState,
   NativeErrorState,
@@ -23,6 +23,7 @@ import {
   NativeLoadingState,
   NativeScreen,
   NativeSegmentedControl,
+  NativeUserHandle,
   useNativeTheme,
 } from '@/components/ui';
 import { useMe } from '@/hooks/use-me';
@@ -175,12 +176,22 @@ function FollowRow({
   return (
     <NativeListRow
       label={actor.name || actor.username || '?'}
-      description={actor.username ? `@${actor.username}` : undefined}
+      titleNode={
+        <NativeUserHandle
+          user={{
+            name: actor.name,
+            username: actor.username,
+            isCertified: actor.isCertified,
+          }}
+          size="sm"
+          handle="below"
+          numberOfLines={1}
+        />
+      }
       leading={
-        <Avatar
+        <NativeAvatar
           user={{ name: actor.name, username: actor.username, logoUrl: actor.logoUrl }}
           size="sm"
-          showCertified={actor.isCertified}
         />
       }
       onPress={openProfile}

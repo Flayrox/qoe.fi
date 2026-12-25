@@ -12,11 +12,11 @@
 // =====================================================================
 
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
   ActionSheet,
   NativeBadge,
@@ -27,13 +27,11 @@ import {
   NativeInlineMessage,
   NativeListSeparator,
   NativeLoadingState,
-  NativeScreen,
   NativeSearchField,
   NativeText,
   NativeTextField,
   NativeToggleRow,
   Toast,
-  useNativeTheme,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
@@ -421,23 +419,13 @@ function inviteLinkUrl(link: StudioMediaInviteLink): string {
 // ─── Coquille d'écran ────────────────────────────────────────────────
 
 function StudioShell({ children }: { children: ReactNode }) {
-  const { palette } = useNativeTheme();
   return (
-    <View style={[styles.screen, { backgroundColor: palette.background }]}>
-      <CustomSubHeader
-        title={t('studio.media_admin_title', 'Équipe & accès')}
-        subtitle={t('studio.media_admin_subtitle', 'Gestion du média')}
-      />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={styles.content}
-        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
-      >
-        {children}
-      </NativeScreen>
-    </View>
+    <StudioScreenShell
+      title={t('studio.media_admin_title', 'Équipe & accès')}
+      subtitle={t('studio.media_admin_subtitle', 'Gestion du média')}
+    >
+      {children}
+    </StudioScreenShell>
   );
 }
 
@@ -2111,7 +2099,23 @@ export function StudioMediaAdminScreen() {
   const { session } = useAuth();
   const { mediaId, workspaceType, refreshWorkspaces } = useStudioWorkspace();
   const isMediaWorkspace = workspaceType === 'MEDIA' && Boolean(mediaId);
-  const [tab, setTab] = useState<MediaAdminTab>('team');
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const requestedTab: MediaAdminTab =
+    params.tab === 'invites' || params.tab === 'api-keys' || params.tab === 'activity'
+      ? params.tab
+      : 'team';
+  const [tab, setTab] = useState<MediaAdminTab>(requestedTab);
+
+  useEffect(() => {
+    if (
+      params.tab === 'team' ||
+      params.tab === 'invites' ||
+      params.tab === 'api-keys' ||
+      params.tab === 'activity'
+    ) {
+      setTab(params.tab);
+    }
+  }, [params.tab]);
   const [refreshing, setRefreshing] = useState(false);
 
   const mediaQuery = useQuery({

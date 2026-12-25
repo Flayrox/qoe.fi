@@ -20,10 +20,12 @@ import {
   ErrorMessage,
   FAB,
   MediaBadge,
+  NativeAccentProvider,
   NativeActionRow,
   NativeAvatar,
   NativeBadge,
   NativeButton,
+  NativeRoleBadge,
   NativeCard,
   NativeDivider,
   NativeEmptyState,
@@ -50,6 +52,9 @@ import {
   NativeToggleRow,
   NativeUIProvider,
   NativeUnreadDot,
+  NativeUserHandle,
+  NativeUserIdentity,
+  NativeVerifiedBadge,
   PostFeedLoadingPlaceholder,
   UnreadDot,
   PostLoadingPlaceholder,
@@ -279,6 +284,10 @@ function LabBody({
     },
     squelettes: { title: 'Squelettes de chargement' },
     conteneurs: { title: 'Conteneurs & en-têtes' },
+    identite: {
+      title: 'Identité unifiée',
+      description: 'Nom + handle, badge vérifié, rôles, avatars et contexte studio.',
+    },
     signature: { title: 'Éléments signature conservés' },
   };
 
@@ -859,6 +868,83 @@ function LabBody({
         <Row>
           <FAB onPress={() => {}} />
         </Row>
+      </Section>
+
+      <Section {...sectionTitles.identite}>
+        <NativeText variant="footnoteStrong">
+          Avatars : image, initiales, anneau, chargement
+        </NativeText>
+        <Row>
+          <NativeAvatar
+            user={{ name: 'Camille Martin', username: 'camille' }}
+            size="sm"
+            ring="subtle"
+          />
+          <NativeAvatar
+            user={{ name: 'Camille Martin', username: 'camille' }}
+            size="md"
+            ring="accent"
+          />
+          <NativeAvatar
+            user={{ name: 'Média Clair', username: 'media-clair', isCertified: true }}
+            type="MEDIA"
+            size="md"
+            showCertified
+          />
+          <NativeAvatar user={{ name: 'Camille Martin', username: 'camille' }} size="sm" loading />
+        </Row>
+
+        <NativeText variant="footnoteStrong">Nom + handle gris tronqué + badge vérifié</NativeText>
+        <NativeCard variant="outlined" padding="md" style={{ gap: 12 }}>
+          <NativeUserHandle
+            user={{ name: 'Camille Martin', username: 'camille', isCertified: true }}
+            size="sm"
+            handle="inline"
+          />
+          <NativeUserHandle
+            user={{ name: 'Camille Martin', username: 'camille', isCertified: true }}
+            size="md"
+            handle="below"
+            role="owner"
+          />
+          <NativeUserIdentity
+            user={{
+              name: 'Média Clair',
+              username: 'media-clair',
+              isCertified: true,
+              type: 'MEDIA',
+            }}
+            size="md"
+            handle="inline"
+            role="media"
+            ring="subtle"
+          >
+            <NativeText variant="caption" tone="secondary">
+              Membre du média
+            </NativeText>
+          </NativeUserIdentity>
+        </NativeCard>
+
+        <NativeText variant="footnoteStrong">Badge vérifié & badges de rôle</NativeText>
+        <Row>
+          <NativeVerifiedBadge size={18} />
+          <NativeRoleBadge role="author" />
+          <NativeRoleBadge role="media" />
+          <NativeRoleBadge role="owner" />
+          <NativeRoleBadge role="admin" />
+          <NativeRoleBadge role="editor" />
+          <NativeRoleBadge role="writer" />
+          <NativeRoleBadge role="viewer" />
+        </Row>
+
+        <NativeText variant="footnoteStrong">Contexte accent studio (indigo)</NativeText>
+        <NativeAccentProvider accent="studio">
+          <Row>
+            <NativeButton label="Studio" size="sm" />
+            <NativeBadge label="Studio" tone="brand" />
+            <NativeRoleBadge role="owner" size="md" />
+          </Row>
+        </NativeAccentProvider>
       </Section>
 
       <Section {...sectionTitles.signature}>

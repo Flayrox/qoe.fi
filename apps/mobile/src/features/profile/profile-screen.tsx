@@ -19,7 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArticleCard } from '@/components/article/article-card';
 import {
-  Avatar,
+  NativeAvatar,
   NativeButton,
   NativeCard,
   NativeEmptyState,
@@ -28,6 +28,7 @@ import {
   NativeLoadingState,
   NativeSegmentedControl,
   NativeText,
+  NativeUserHandle,
   Toast,
   useNativeTheme,
 } from '@/components/ui';
@@ -420,17 +421,16 @@ export function ProfileScreen({
                     },
                   ]}
                 >
-                  <Avatar
+                  <NativeAvatar
                     user={{
                       name: profile.name,
                       username: handle,
                       logoUrl: profile.logoUrl,
                       type: profile.type,
                     }}
-                    sizeNumber={78}
+                    sizeNumber={82}
                     shape={profile.type === 'MEDIA' ? 'squircle' : 'circle'}
                     type={profile.type}
-                    showCertified={profile.isCertified}
                   />
                 </View>
                 <View style={styles.actionWrap}>
@@ -472,14 +472,22 @@ export function ProfileScreen({
                 </View>
               </View>
 
-              {/* Identité */}
+              {/* Identité unifiée : nom, badge vérifié, handle gris, rôle */}
               <View style={styles.identity}>
-                <NativeText variant="heading" numberOfLines={1}>
-                  {profile.name || handle}
-                </NativeText>
-                <NativeText variant="footnote" tone="secondary">
-                  @{handle}
-                </NativeText>
+                <NativeUserHandle
+                  user={{
+                    name: profile.name,
+                    username: handle,
+                    subdomain: profile.subdomain,
+                    isCertified: profile.isCertified,
+                    type: profile.type,
+                  }}
+                  size="xl"
+                  handle="below"
+                  role={profile.type === 'MEDIA' ? 'media' : null}
+                  numberOfLines={2}
+                  nameStyle={styles.profileName}
+                />
                 {profile.heroText ? (
                   <NativeText variant="footnote" tone="secondary" style={styles.bio}>
                     {profile.heroText}
@@ -495,7 +503,7 @@ export function ProfileScreen({
                   </View>
                 ) : null}
 
-                {/* Stats — abonnés/abonnements cliquables (parité Bluesky) */}
+                {/* Stats façon X : nombre en gras au-dessus, libellé gris dessous */}
                 <View style={styles.statsRow}>
                   <Pressable
                     style={styles.stat}
@@ -506,9 +514,8 @@ export function ProfileScreen({
                       })
                     }
                   >
-                    <NativeText variant="footnoteStrong">{followersTotal}</NativeText>
-                    <NativeText variant="footnote" tone="secondary">
-                      {' '}
+                    <NativeText variant="bodyStrong">{followersTotal}</NativeText>
+                    <NativeText variant="caption" tone="secondary">
                       {t('profile.followers', 'abonnés')}
                     </NativeText>
                   </Pressable>
@@ -521,20 +528,14 @@ export function ProfileScreen({
                       })
                     }
                   >
-                    <NativeText variant="footnoteStrong">
-                      {profile._count?.following ?? 0}
-                    </NativeText>
-                    <NativeText variant="footnote" tone="secondary">
-                      {' '}
+                    <NativeText variant="bodyStrong">{profile._count?.following ?? 0}</NativeText>
+                    <NativeText variant="caption" tone="secondary">
                       {t('profile.following_tab', 'abonnements')}
                     </NativeText>
                   </Pressable>
                   <View style={styles.stat}>
-                    <NativeText variant="footnoteStrong">
-                      {profile._count?.articles ?? 0}
-                    </NativeText>
-                    <NativeText variant="footnote" tone="secondary">
-                      {' '}
+                    <NativeText variant="bodyStrong">{profile._count?.articles ?? 0}</NativeText>
+                    <NativeText variant="caption" tone="secondary">
                       {t('profile.articles', 'articles')}
                     </NativeText>
                   </View>
@@ -624,9 +625,10 @@ export function ProfileScreen({
                 ) : null
               ) : null}
 
-              {/* Onglets Pensées / Articles (parité web) */}
+              {/* Onglets Pensées / Articles soulignés (façon X) */}
               <View style={styles.tabsWrap}>
                 <NativeSegmentedControl
+                  variant="underline"
                   options={[
                     { key: 'thoughts', label: t('profile.tab_thoughts', 'Pensées') },
                     { key: 'articles', label: t('profile.tab_articles', 'Articles') },
@@ -635,9 +637,6 @@ export function ProfileScreen({
                   onChange={(key) => setProfileTab(key as 'thoughts' | 'articles')}
                 />
               </View>
-
-              {/* Séparateur */}
-              <View style={[styles.divider, { backgroundColor: theme.border }]} />
             </View>
           }
           ListEmptyComponent={
@@ -731,7 +730,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-end',
     paddingHorizontal: Spacing.three,
-    marginTop: -38, // fait chevaucher harmonieusement l'avatar sur la bannière
+    marginTop: -42, // fait chevaucher harmonieusement l'avatar sur la bannière
     zIndex: 2,
   },
   profileAvatarContainer: {
@@ -757,6 +756,12 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
     gap: Spacing.one,
   },
+  profileName: {
+    fontSize: 24,
+    lineHeight: 29,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
   bio: {
     marginTop: Spacing.one,
   },
@@ -769,11 +774,13 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     gap: Spacing.four,
-    marginTop: Spacing.two,
+    marginTop: Spacing.three,
+    marginBottom: Spacing.one,
   },
   stat: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'flex-start',
+    gap: 1,
+    minWidth: 56,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
@@ -781,7 +788,6 @@ const styles = StyleSheet.create({
   },
   tabsWrap: {
     marginTop: Spacing.three,
-    paddingHorizontal: Spacing.three,
   },
   subscribeWrap: {
     marginTop: Spacing.three,

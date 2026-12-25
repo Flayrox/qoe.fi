@@ -15,7 +15,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
   NativeBadge,
   NativeButton,
@@ -27,7 +27,6 @@ import {
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
-  NativeScreen,
   NativeText,
   NativeTextField,
   Toast,
@@ -53,22 +52,13 @@ function formatDay(value?: string | null): string {
 }
 
 function StudioShell({ children }: { children: ReactNode }) {
-  const { palette } = useNativeTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <CustomSubHeader
-        title={t('studio.revenue_title', 'Revenus & versements')}
-        subtitle={t('studio.revenue_subtitle', 'Gains, Stripe et formules')}
-      />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={{ paddingTop: 115, paddingBottom: 64, gap: Spacing.md }}
-      >
-        {children}
-      </NativeScreen>
-    </View>
+    <StudioScreenShell
+      title={t('studio.revenue_title', 'Revenus')}
+      subtitle={t('studio.revenue_subtitle', 'Gains, Stripe et formules')}
+    >
+      {children}
+    </StudioScreenShell>
   );
 }
 

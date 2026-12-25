@@ -7,14 +7,12 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
+import { ChevronLeft } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { EdgeFadeView } from 'react-native-edge-fade';
 
-import { ThemedText } from '@/components/themed-text';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { NativeText, useNativeTheme } from '@/components/ui';
 import { t } from '@/lib/i18n';
 
 export interface CustomSubHeaderProps {
@@ -42,6 +40,10 @@ export interface CustomSubHeaderProps {
   style?: StyleProp<ViewStyle>;
 }
 
+/**
+ * En-tête signature des écrans secondaires : retour verre à gauche, titre
+ * centré (17/700) + sous-titre gris, action à droite, flou zénithal.
+ */
 export function CustomSubHeader({
   title,
   subtitle,
@@ -55,9 +57,8 @@ export function CustomSubHeader({
   showTitleOnScrollOnly = false,
   style,
 }: CustomSubHeaderProps) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
 
-  // Animation conditionnelle au scroll
   const containerAnimatedStyle = useAnimatedStyle(() => {
     if (!scrollY && !isScrollingDown) {
       return {};
@@ -86,7 +87,6 @@ export function CustomSubHeader({
     return {};
   });
 
-  // Animation spécifique pour le titre si showTitleOnScrollOnly est activé
   const centerAnimatedStyle = useAnimatedStyle(() => {
     if (!showTitleOnScrollOnly || !scrollY) {
       return { opacity: 1 };
@@ -141,7 +141,7 @@ export function CustomSubHeader({
               borderRadius={21}
               onPress={handleBack}
               accessibilityLabel={t('common.back', 'Retour')}
-              icon={<Ionicons name="arrow-back" size={21} color={theme.text} />}
+              icon={<ChevronLeft size={23} color={palette.text} strokeWidth={2.2} />}
             />
           ) : (
             <View style={styles.sidePlaceholder} />
@@ -157,22 +157,19 @@ export function CustomSubHeader({
               style={[styles.titleWrapper, centerAnimatedStyle]}
               pointerEvents="box-none"
             >
-              <ThemedText style={[styles.titleText, { color: theme.text }]} numberOfLines={1}>
+              <NativeText variant="subheading" numberOfLines={1} align="center">
                 {title}
-              </ThemedText>
+              </NativeText>
               {subtitle ? (
-                <ThemedText
-                  style={[styles.subtitleText, { color: theme.textSecondary }]}
-                  numberOfLines={1}
-                >
+                <NativeText variant="micro" tone="secondary" numberOfLines={1} align="center">
                   {subtitle}
-                </ThemedText>
+                </NativeText>
               ) : null}
             </Animated.View>
           ) : null}
         </View>
 
-        {/* ─── Côté Droit : Action personnalisée (Liquid Glass 42px) ─── */}
+        {/* ─── Côté Droit : Action personnalisée ─── */}
         <View style={styles.sideSection} pointerEvents="box-none">
           {rightComponent ? rightComponent : <View style={styles.sidePlaceholder} />}
         </View>
@@ -196,7 +193,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 52,
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -217,21 +214,11 @@ const styles = StyleSheet.create({
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: 8,
   },
   titleWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  titleText: {
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  subtitleText: {
-    fontSize: 12,
-    fontWeight: '500',
-    letterSpacing: -0.2,
-    marginTop: -1,
+    gap: 1,
   },
 });

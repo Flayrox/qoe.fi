@@ -89,7 +89,8 @@ function normalizeWorkspace(
 function useStudioWorkspaceState(enabled = true): StudioWorkspaceContextValue {
   const query = useMe();
   const me = query.data ?? null;
-  const personalCreator = me?.role === 'creator' || me?.role === 'ADMIN';
+  const personalCreator =
+    me?.role === 'creator' || me?.role === 'superadmin' || me?.role === 'ADMIN';
 
   const workspacesQuery = useQuery({
     queryKey: ['studio', 'workspaces', me?.id ?? 'anonymous'],

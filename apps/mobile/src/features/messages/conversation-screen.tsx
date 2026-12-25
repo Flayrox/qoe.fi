@@ -22,7 +22,7 @@ import {
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
-  Avatar,
+  NativeAvatar,
   NativeEmptyState,
   NativeErrorState,
   NativeIconButton,
@@ -32,6 +32,7 @@ import {
   NativeSpinner,
   NativeText,
   NativeTextField,
+  NativeUserHandle,
   Toast,
   useNativeTheme,
 } from '@/components/ui';
@@ -44,10 +45,6 @@ import { conversationKeys } from '@qoe/sdk/mobile';
 
 const POLL_MS = 4000;
 const PAGE_SIZE = 50;
-
-function nameOf(c: Conversation): string {
-  return c.participant.name || c.participant.username || t('messages.user', 'Utilisateur');
-}
 
 function timeLabel(iso: string): string {
   const d = new Date(iso);
@@ -256,25 +253,25 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
       <CustomSubHeader
         centerComponent={
           <View style={styles.headerCenter}>
-            <Avatar
+            <NativeAvatar
               user={{
                 name: participant.name,
                 username: participant.username,
                 logoUrl: participant.logoUrl,
               }}
-              size="xs"
-              showCertified={participant.isCertified}
+              sizeNumber={30}
             />
-            <View style={styles.headerText}>
-              <NativeText variant="footnoteStrong" numberOfLines={1}>
-                {nameOf(me)}
-              </NativeText>
-              {participant.username ? (
-                <NativeText variant="micro" tone="secondary" numberOfLines={1}>
-                  @{participant.username}
-                </NativeText>
-              ) : null}
-            </View>
+            <NativeUserHandle
+              user={{
+                name: participant.name,
+                username: participant.username,
+                isCertified: participant.isCertified,
+              }}
+              size="xs"
+              handle="below"
+              numberOfLines={1}
+              style={styles.headerText}
+            />
           </View>
         }
       />

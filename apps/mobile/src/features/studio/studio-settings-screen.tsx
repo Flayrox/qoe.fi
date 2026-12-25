@@ -12,7 +12,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
   ActionSheet,
   NativeButton,
@@ -24,7 +24,6 @@ import {
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
-  NativeScreen,
   NativeSelectRow,
   NativeText,
   NativeTextField,
@@ -85,23 +84,13 @@ function socialPlatformLabel(platform: string): string {
 }
 
 function StudioShell({ children }: { children: ReactNode }) {
-  const { palette } = useNativeTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <CustomSubHeader
-        title={t('studio.settings_title', 'Réglages')}
-        subtitle={t('studio.settings_subtitle', 'Publication')}
-      />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={{ paddingTop: 115, paddingBottom: 64, gap: Spacing.md }}
-        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
-      >
-        {children}
-      </NativeScreen>
-    </View>
+    <StudioScreenShell
+      title={t('studio.settings_title', 'Réglages')}
+      subtitle={t('studio.settings_subtitle', 'Publication')}
+    >
+      {children}
+    </StudioScreenShell>
   );
 }
 

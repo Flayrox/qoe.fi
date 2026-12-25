@@ -8,12 +8,25 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import {
+  Building2,
+  CalendarDays,
+  FileText,
+  FolderTree,
+  Images,
+  LayoutDashboard,
+  MessageSquare,
+  PenLine,
+  Settings,
+  Users,
+  UsersRound,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
-  ActionSheet,
   NativeBadge,
   NativeCard,
   NativeEmptyState,
@@ -23,8 +36,6 @@ import {
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
-  NativeScreen,
-  NativeSelectRow,
   NativeText,
   useNativeTheme,
 } from '@/components/ui';
@@ -46,31 +57,6 @@ function formatDay(value?: string | null): string {
   return formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function StudioShell({
-  title,
-  subtitle,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  children: ReactNode;
-}) {
-  const { palette } = useNativeTheme();
-  return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <CustomSubHeader title={title} subtitle={subtitle} />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={{ paddingTop: 115, paddingBottom: 64, gap: Spacing.md }}
-      >
-        {children}
-      </NativeScreen>
-    </View>
-  );
-}
-
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   const { palette } = useNativeTheme();
   return (
@@ -86,6 +72,60 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint?:
           {hint}
         </NativeText>
       ) : null}
+    </NativeCard>
+  );
+}
+
+const SHORTCUT_ICONS: Record<string, LucideIcon> = {
+  new: PenLine,
+  articles: FileText,
+  agenda: CalendarDays,
+  comments: MessageSquare,
+  audience: Users,
+  revenue: Wallet,
+  team: UsersRound,
+  media: Images,
+  categories: FolderTree,
+  'media-create': Building2,
+  settings: Settings,
+};
+
+function QuickTile({
+  label,
+  description,
+  href,
+  icon,
+  primary = false,
+}: {
+  label: string;
+  description: string;
+  href: Href;
+  icon?: LucideIcon;
+  primary?: boolean;
+}) {
+  const { palette } = useNativeTheme();
+  const Icon = icon ?? LayoutDashboard;
+  return (
+    <NativeCard
+      onPress={() => router.push(href)}
+      padding="md"
+      style={styles.tile}
+      accessibilityLabel={label}
+    >
+      <View
+        style={[
+          styles.tileIcon,
+          { backgroundColor: primary ? palette.primary : palette.primarySoft },
+        ]}
+      >
+        <Icon size={19} color={primary ? palette.onPrimary : palette.primary} strokeWidth={2} />
+      </View>
+      <NativeText variant="callout" numberOfLines={2}>
+        {label}
+      </NativeText>
+      <NativeText variant="caption" tone="secondary" numberOfLines={2}>
+        {description}
+      </NativeText>
     </NativeCard>
   );
 }
@@ -117,13 +157,13 @@ const SHORTCUTS: { key: string; label: string; description: string; href: Href }
   },
   {
     key: 'audience',
-    label: t('studio.audience_title', 'Abonnés & newsletters'),
+    label: t('studio.audience_title', 'Abonnés'),
     description: t('studio.shortcut_audience_desc', 'Abonnés, numéros et clics'),
     href: '/studio/audience' as Href,
   },
   {
     key: 'revenue',
-    label: t('studio.revenue_title', 'Revenus & versements'),
+    label: t('studio.revenue_title', 'Revenus'),
     description: t('studio.shortcut_revenue_desc', 'Gains, Stripe Connect et formules'),
     href: '/studio/revenue' as Href,
   },
@@ -236,19 +276,23 @@ function DashboardContent({
         />
       </View>
 
-      <NativeListSection title={t('studio.shortcuts_title', 'Raccourcis')}>
-        {SHORTCUTS.map((shortcut, index) => (
-          <View key={shortcut.key}>
-            <NativeListRow
-              label={shortcut.label}
-              description={shortcut.description}
-              onPress={() => router.push(shortcut.href)}
-              accessibilityLabel={shortcut.label}
-            />
-            {index < SHORTCUTS.length - 1 ? <NativeListSeparator /> : null}
-          </View>
+      <View style={styles.sectionHeading}>
+        <NativeText variant="overline" tone="secondary">
+          {t('studio.shortcuts_title', 'Raccourcis').toLocaleUpperCase('fr-FR')}
+        </NativeText>
+      </View>
+      <View style={styles.tileGrid}>
+        {SHORTCUTS.map((shortcut) => (
+          <QuickTile
+            key={shortcut.key}
+            label={shortcut.label}
+            description={shortcut.description}
+            href={shortcut.href}
+            icon={SHORTCUT_ICONS[shortcut.key]}
+            primary={shortcut.key === 'new'}
+          />
         ))}
-      </NativeListSection>
+      </View>
 
       {latest ? (
         <NativeCard variant="elevated" padding="lg">
@@ -390,69 +434,13 @@ function DashboardContent({
 
 export function StudioDashboardScreen() {
   const { palette } = useNativeTheme();
-  const {
-    me,
-    publisherId,
-    workspaceType,
-    workspaces,
-    selectedWorkspace,
-    selectWorkspace,
-    isCreator,
-    isLoading,
-    refetch,
-  } = useStudioWorkspace();
-  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const { me, publisherId, workspaceType, isCreator, isLoading, refetch } = useStudioWorkspace();
 
   return (
-    <StudioShell
-      title={t('studio.title', 'Studio Créateur')}
+    <StudioScreenShell
+      title={t('studio.title', 'Studio')}
       subtitle={me?.name ?? t('studio.subtitle', 'Tableau de bord')}
     >
-      {workspaces.length > 0 ? (
-        <NativeListSection title={t('studio.workspace_title', 'Espace de travail')}>
-          <NativeSelectRow
-            label={t('studio.workspace_label', 'Publication')}
-            description={
-              selectedWorkspace?.type === 'MEDIA'
-                ? t('studio.workspace_media', 'Média · {role}', {
-                    role: selectedWorkspace.role ?? '—',
-                  })
-                : t('studio.workspace_personal', 'Profil personnel')
-            }
-            valueLabel={
-              selectedWorkspace?.name ||
-              selectedWorkspace?.slug ||
-              t('studio.workspace_default', 'Ma publication')
-            }
-            onPress={() => setWorkspaceOpen(true)}
-            disabled={workspaces.length <= 1}
-          />
-        </NativeListSection>
-      ) : null}
-      <ActionSheet
-        visible={workspaceOpen}
-        title={t('studio.workspace_title', 'Espace de travail')}
-        onClose={() => setWorkspaceOpen(false)}
-        groups={[
-          {
-            items: workspaces.map((workspace) => ({
-              key: workspace.id,
-              label:
-                (workspace.name ||
-                  workspace.slug ||
-                  t('studio.workspace_default', 'Ma publication')) +
-                (workspace.type === 'MEDIA'
-                  ? ` · ${workspace.role ?? t('studio.workspace_media_short', 'Média')}`
-                  : ''),
-              icon: { ios: 'building.2', android: 'business', web: 'business' } as const,
-              onPress: () => {
-                selectWorkspace(workspace.id);
-                setWorkspaceOpen(false);
-              },
-            })),
-          },
-        ]}
-      />
       <NativeListSection title={t('studio.overview_title', 'Vue d’ensemble')}>
         {isLoading ? (
           <View style={{ paddingVertical: Spacing.lg }}>
@@ -493,7 +481,7 @@ export function StudioDashboardScreen() {
           'Les vues studio reprennent les endpoints du studio web. Les actions non exposées par l’API restent sur le web.'
         )}
       />
-    </StudioShell>
+    </StudioScreenShell>
   );
 }
 
@@ -507,6 +495,30 @@ const styles = StyleSheet.create({
     flexBasis: '47%',
     flexGrow: 1,
     gap: Spacing.xs,
+  },
+  sectionHeading: {
+    marginTop: Spacing.sm,
+    marginBottom: -Spacing.xs,
+    marginLeft: Spacing.xs,
+  },
+  tileGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  tile: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    gap: 6,
+    minHeight: 128,
+  },
+  tileIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
   },
   cardTitle: {
     marginTop: Spacing.xs,

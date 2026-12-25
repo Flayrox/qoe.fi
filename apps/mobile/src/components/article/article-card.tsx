@@ -1,25 +1,28 @@
+// =====================================================================
+// 🗞️ ArticleCard — Carte d'article du feed mobile (design unifié)
+// =====================================================================
+// Couverture (image d'article ou repli de marque), byline avec l'identité
+// partagée (avatar + nom + badge vérifié + handle), titre, extrait et pied
+// méta. Tap → article, byline → profil.
+// =====================================================================
+
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Crown, Timer } from 'lucide-react-native';
+import { ArrowUpRight, Crown, Timer } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Avatar } from '@/components/thought/avatar';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { LogoSymbol } from '@qoe/brand/native';
+import {
+  NativeAvatar,
+  NativeCard,
+  NativeText,
+  NativeUserHandle,
+  useNativeTheme,
+} from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { formatDate } from '@qoe/formatters';
 import type { FeedArticle } from '@qoe/sdk/mobile';
-
-// =====================================================================
-// 🗞️ ArticleCard — Carte d'article du feed mobile (port de
-//    apps/core/.../ArticleCard.tsx — l'« écran principal » web)
-// =====================================================================
-// Même design que le web : image de couverture (logo de la publication en
-// fallback), barre auteur (avatar + nom + date) superposée, titre, extrait,
-// pied (catégorie · temps de lecture · premium · signet). Tap → article.
-// =====================================================================
 
 function stripHtml(html: string): string {
   return html
@@ -29,13 +32,13 @@ function stripHtml(html: string): string {
 }
 
 export function ArticleCard({ article }: { article: FeedArticle }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
 
   const publisherName = article.publisher?.name || 'qoefi';
   const authorName = article.author?.name || publisherName;
   const handle = article.author?.username || article.publisher?.slug || 'qoefi';
-  const coverImage = article.publisher?.logoUrl || article.author?.logoUrl || null;
-  const excerpt = stripHtml(article.content || '').slice(0, 140);
+  const coverImage = article.imageUrl || null;
+  const excerpt = stripHtml(article.content || '').slice(0, 150);
   const date = formatDate(article.createdAt, { day: 'numeric', month: 'short' }, 'fr-FR');
 
   const openArticle = () => {
@@ -51,162 +54,223 @@ export function ArticleCard({ article }: { article: FeedArticle }) {
   };
 
   return (
-    <ThemedView type="card" style={[styles.card, { borderColor: theme.border }]}>
-      {/* Image de couverture + barre auteur superposée */}
-      <View style={[styles.coverWrap, { backgroundColor: theme.backgroundSelected }]}>
-        {coverImage ? (
-          <Image
-            source={{ uri: coverImage }}
-            style={styles.cover}
-            contentFit="cover"
-            transition={200}
-          />
-        ) : null}
-        <View style={styles.coverScrim} />
+    <NativeCard variant="outlined" padding="none" style={styles.card}>
+      {/* ─── Couverture + byline superposée ─── */}
+      <View style={[styles.coverWrap, { backgroundColor: palette.backgroundElement }]}>
+        <Pressable
+          onPress={openArticle}
+          style={StyleSheet.absoluteFill}
+          accessibilityRole="button"
+          accessibilityLabel={article.title}
+        >
+          {coverImage ? (
+            <Image
+              source={{ uri: coverImage }}
+              style={styles.cover}
+              contentFit="cover"
+              transition={200}
+            />
+          ) : (
+            <LinearGradient
+              colors={[palette.primarySoft, palette.backgroundElement]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.coverFallback}
+            >
+              <LogoSymbol size={40} color={palette.primary} />
+            </LinearGradient>
+          )}
+        </Pressable>
+        <LinearGradient
+          colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.72)']}
+          style={styles.coverScrim}
+          pointerEvents="none"
+        />
 
-        <View style={styles.coverBar}>
-          <Pressable onPress={openProfile} hitSlop={6}>
-            <Avatar
-              user={{ name: authorName, username: handle, logoUrl: coverImage }}
+        <View style={styles.coverBar} pointerEvents="box-none">
+          <Pressable
+            onPress={openProfile}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={authorName}
+          >
+            <NativeAvatar
+              user={{
+                name: authorName,
+                username: handle,
+                logoUrl: article.author?.logoUrl || article.publisher?.logoUrl,
+                type: article.author?.type ?? article.publisher?.type,
+              }}
               size="sm"
-              showCertified={article.author?.isCertified}
+              sizeNumber={34}
             />
           </Pressable>
-          <Pressable onPress={openProfile} style={styles.coverMeta}>
-            <ThemedText numberOfLines={1} style={styles.coverName}>
-              {authorName}
-            </ThemedText>
-            <ThemedText type="small" numberOfLines={1} style={styles.coverHandle}>
-              · {date}
-            </ThemedText>
-          </Pressable>
-          {article.isPremium ? <Crown size={15} color="#ffffff" fill="#ffffff" /> : null}
-        </View>
-      </View>
-
-      {/* Titre + extrait (tap → article) */}
-      <Pressable onPress={openArticle} style={styles.body}>
-        <ThemedText style={styles.title} numberOfLines={2}>
-          {article.title}
-        </ThemedText>
-        {excerpt ? (
-          <ThemedText type="small" numberOfLines={2} style={styles.excerpt}>
-            {excerpt}
-          </ThemedText>
-        ) : null}
-      </Pressable>
-
-      {/* Pied : catégorie · lecture · signet */}
-      <View style={[styles.footer, { borderTopColor: theme.border }]}>
-        <View style={styles.footerLeft}>
-          {article.category?.name ? (
-            <ThemedText type="small" numberOfLines={1} style={styles.category}>
-              {article.category.name}
-            </ThemedText>
-          ) : null}
-          {article.readingTime > 0 ? (
-            <View style={styles.footerMeta}>
-              <Timer size={12} color={theme.textSecondary} />
-              <ThemedText type="small" numberOfLines={1} style={{ color: theme.textSecondary }}>
-                {article.readingTime} {t('article.min_read', 'min')}
-              </ThemedText>
+          <NativeUserHandle
+            user={{
+              name: authorName,
+              username: article.author?.username ?? article.publisher?.subdomain ?? handle,
+              isCertified: article.author?.isCertified,
+              type: article.author?.type,
+            }}
+            size="sm"
+            handle="inline"
+            numberOfLines={1}
+            onPress={openProfile}
+            style={styles.coverIdentity}
+            nameStyle={styles.coverName}
+            handleStyle={styles.coverHandle}
+          />
+          {article.isPremium ? (
+            <View style={styles.premiumPill}>
+              <Crown size={12} color="#ffffff" fill="#ffffff" />
+              <NativeText variant="micro" scale={false} color="#ffffff" style={{ fontSize: 10 }}>
+                {t('article.premium_short', 'Premium')}
+              </NativeText>
             </View>
           ) : null}
         </View>
-        <Pressable onPress={openArticle} hitSlop={8}>
-          <ThemedText type="smallBold" style={{ color: theme.primary }}>
-            {t('article.read', 'Lire')} →
-          </ThemedText>
+      </View>
+
+      {/* ─── Titre + extrait ─── */}
+      <Pressable onPress={openArticle} style={styles.body}>
+        <NativeText variant="heading" numberOfLines={2} style={styles.title}>
+          {article.title}
+        </NativeText>
+        {excerpt ? (
+          <NativeText variant="footnote" tone="secondary" numberOfLines={2}>
+            {excerpt}
+          </NativeText>
+        ) : null}
+      </Pressable>
+
+      {/* ─── Pied : catégorie, lecture, date, action ─── */}
+      <View style={styles.footer}>
+        <View style={styles.footerMeta}>
+          {article.category?.name ? (
+            <NativeText variant="caption" tone="brand" numberOfLines={1} style={styles.category}>
+              {article.category.name}
+            </NativeText>
+          ) : null}
+          {article.readingTime > 0 ? (
+            <View style={styles.metaItem}>
+              <Timer size={13} color={palette.textTertiary} strokeWidth={2} />
+              <NativeText variant="caption" tone="secondary">
+                {article.readingTime} {t('article.min_read', 'min')}
+              </NativeText>
+            </View>
+          ) : null}
+          <NativeText variant="caption" tone="tertiary" numberOfLines={1}>
+            {date}
+          </NativeText>
+        </View>
+        <Pressable
+          onPress={openArticle}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('article.read', 'Lire')}
+          style={({ pressed }) => [
+            styles.readButton,
+            { backgroundColor: palette.primarySoft, opacity: pressed ? 0.65 : 1 },
+          ]}
+        >
+          <ArrowUpRight size={17} color={palette.primary} strokeWidth={2.4} />
         </Pressable>
       </View>
-    </ThemedView>
+    </NativeCard>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: Spacing.three,
-    overflow: 'hidden',
-    marginHorizontal: Spacing.three,
-    marginBottom: Spacing.two,
-    borderWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: 16,
+    marginBottom: 12,
   },
   coverWrap: {
-    height: 160,
+    height: 172,
     justifyContent: 'flex-end',
   },
   cover: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  coverFallback: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   coverScrim: {
     position: 'absolute',
-    top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.25)',
+    height: 96,
   },
   coverBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
-  coverMeta: {
+  coverIdentity: {
     flex: 1,
     minWidth: 0,
   },
   coverName: {
     color: '#ffffff',
-    fontSize: 15,
     fontWeight: '700',
   },
   coverHandle: {
-    color: 'rgba(255,255,255,0.8)',
+    color: 'rgba(255,255,255,0.82)',
   },
-  footerMeta: {
+  premiumPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(0,0,0,0.42)',
   },
   body: {
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    gap: Spacing.one,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    gap: 6,
   },
   title: {
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-  },
-  excerpt: {
-    color: 'rgba(0,0,0,0.55)',
-    lineHeight: 18,
+    letterSpacing: -0.3,
   },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.two,
-    marginHorizontal: Spacing.three,
-    marginTop: Spacing.two,
-    paddingVertical: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 14,
   },
-  footerLeft: {
+  footerMeta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    flexShrink: 1,
+    flexWrap: 'wrap',
+    gap: 10,
+    flex: 1,
+    minWidth: 0,
   },
   category: {
-    fontWeight: '600',
-    flexShrink: 1,
+    fontWeight: '700',
+  },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  readButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

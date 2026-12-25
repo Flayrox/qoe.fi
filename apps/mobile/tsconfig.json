@@ -2,8 +2,6 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    // Les tests « wiring » lisent les sources avec `node:fs` / `node:url`.
-    // TypeScript 6 n'ajoute plus les types Node implicitement.
     "types": ["node"],
     "paths": {
       "@/*": ["./src/*"],
@@ -17,6 +15,7 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "modules/**/*.ts",
-    "modules/**/*.tsx"
+    "modules/**/*.tsx",
+    ".expo/types/**/*.ts"
   ]
 }

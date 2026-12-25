@@ -1,6 +1,26 @@
 import * as WebBrowser from 'expo-web-browser';
 import { router, usePathname, type Href } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import {
+  Bell,
+  Bookmark,
+  ChartColumn,
+  ChevronRight,
+  Clock,
+  Compass,
+  CreditCard,
+  Ellipsis,
+  History,
+  Home,
+  LayoutDashboard,
+  LifeBuoy,
+  Mail,
+  Search,
+  Settings,
+  UserRound,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,7 +32,7 @@ import { useDrawer } from '@/components/drawer/drawer-context';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/thought/avatar';
 import { ActionSheet, type ActionSheetGroup } from '@/components/ui/action-sheet';
-import { CertifiedBadge } from '@/components/ui/badge';
+import { NativeUserHandle, useNativeTheme } from '@/components/ui';
 import { Toast } from '@/components/ui/toast';
 import { Spacing } from '@/constants/theme';
 import { AddAccountModal } from '@/features/auth/add-account-modal';
@@ -26,26 +46,36 @@ interface NavItem {
   key: string;
   label: string;
   surface: SurfaceDescriptor;
-  icon: SymbolViewProps['name'];
+  icon: LucideIcon;
   onPress: () => void;
   badge?: string;
 }
 
 // 🎨 Présentation uniquement : le manifeste nomme l'icône, le mobile choisit
-// son symbole natif. Aucun libellé ni chemin ne vit ici.
-const MOBILE_NAV_ICONS: Record<string, SymbolViewProps['name']> = {
-  CircleUserRound: { ios: 'person', android: 'person', web: 'person' },
-  BarChart3: { ios: 'chart.bar.xaxis', android: 'analytics', web: 'analytics' },
-  Bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
-  Bookmark: { ios: 'bookmark', android: 'bookmark', web: 'bookmark' },
-  Clock: { ios: 'clock', android: 'history', web: 'history' },
-  CreditCard: { ios: 'creditcard', android: 'credit_card', web: 'credit_card' },
-  Settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
-  LifeBuoy: { ios: 'questionmark.circle', android: 'help', web: 'help' },
+// son composant Lucide (même famille, même graisse partout). Aucun libellé ni
+// chemin de navigation ne vit ici.
+const MOBILE_NAV_ICONS: Record<string, LucideIcon> = {
+  CircleUserRound: UserRound,
+  BarChart3: ChartColumn,
+  Bell,
+  Bookmark,
+  Clock,
+  History,
+  Compass,
+  CreditCard,
+  Home,
+  LayoutDashboard,
+  Mail,
+  Search,
+  Settings,
+  Users,
+  Wallet,
+  LifeBuoy,
 };
 
 export function Sidebar() {
   const theme = useTheme();
+  const { palette } = useNativeTheme();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   const { closeDrawer } = useDrawer();
@@ -129,13 +159,14 @@ export function Sidebar() {
     }
   };
 
-  const isCreatorOrAdmin = me?.role === 'ADMIN' || me?.role === 'creator';
+  const isSuperadmin = me?.role === 'superadmin' || me?.role === 'ADMIN';
+  const isCreatorOrAdmin = isSuperadmin || me?.role === 'creator';
 
   const navItems: NavItem[] = getMobileNavEntries(isCreatorOrAdmin).map(({ surface }) => ({
     key: surface.id,
     label: surface.defaultLabel,
     surface,
-    icon: MOBILE_NAV_ICONS[surface.iconName] ?? { ios: 'circle', android: 'circle', web: 'circle' },
+    icon: MOBILE_NAV_ICONS[surface.iconName] ?? LayoutDashboard,
     badge: surface.id === 'mobile.sidebar.wallet' ? `${walletBalanceEuros} €` : undefined,
     onPress: () => {
       if (surface.id === 'mobile.sidebar.wallet') {
@@ -308,37 +339,34 @@ export function Sidebar() {
               { backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement },
             ]}
           >
-            <SymbolView
-              name={{ ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' }}
-              size={18}
-              tintColor={theme.text}
-              weight="medium"
-            />
+            <Ellipsis size={18} color={theme.text} strokeWidth={2} />
           </Pressable>
         </View>
       </View>
 
-      {/* ─── Identité : Nom, @handle & Badges ─── */}
-      <Pressable onPress={openProfile} style={styles.identitySection}>
-        <View style={styles.nameRow}>
-          <ThemedText style={styles.displayName} numberOfLines={1}>
-            {displayName}
-          </ThemedText>
-          {me?.isCertified ? (
-            <CertifiedBadge size={15} style={styles.certifiedBadgeInline} />
-          ) : null}
-        </View>
-        <ThemedText style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
-          @{displayHandle}
-        </ThemedText>
-      </Pressable>
+      {/* ─── Identité unifiée : nom, badge vérifié, handle gris & rôle ─── */}
+      <View style={styles.identitySection}>
+        <NativeUserHandle
+          user={{
+            name: fullName ?? undefined,
+            username: username ?? undefined,
+            isCertified: me?.isCertified,
+          }}
+          fallbackName={displayName}
+          size="md"
+          handle="below"
+          role={isSuperadmin ? 'admin' : me?.role === 'creator' ? 'author' : null}
+          numberOfLines={1}
+          onPress={openProfile}
+          nameStyle={styles.displayName}
+        />
+      </View>
 
-      {/* ─── Compteurs : Abonnements & Abonnés ─── */}
+      {/* ─── Compteurs façon X : nombre en gras, libellé gris ─── */}
       <View style={styles.statsRow}>
         <Pressable onPress={openFollowing} hitSlop={6} style={styles.statTouch}>
           <ThemedText style={styles.statNumber}>{followingCount}</ThemedText>
           <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
-            {' '}
             {t('profile.following_label', 'Abonnements')}
           </ThemedText>
         </Pressable>
@@ -346,63 +374,106 @@ export function Sidebar() {
         <Pressable onPress={openFollowers} hitSlop={6} style={styles.statTouch}>
           <ThemedText style={styles.statNumber}>{followersCount}</ThemedText>
           <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
-            {' '}
             {t('profile.followers_label', 'Abonnés')}
           </ThemedText>
         </Pressable>
       </View>
 
-      {/* ─── Menu Principal : Profil, Bibliothèque, Portefeuille ─── */}
-      <View style={styles.mainNav}>
-        {mainItems.map((item) => {
-          const isActive = pathname === item.surface.path;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={item.onPress}
-              style={({ pressed }) => [
-                styles.navItem,
-                {
-                  backgroundColor: pressed ? theme.backgroundSelected : 'transparent',
-                  opacity: pressed ? 0.75 : 1,
-                },
-              ]}
-            >
-              <View style={styles.navIconContainer}>
-                <SymbolView
-                  name={item.icon}
-                  size={24}
-                  tintColor={isActive ? theme.primary : theme.text}
-                  weight="medium"
-                />
-              </View>
+      {/* ─── Entrée Studio : une autre app, accent indigo dédié ─── */}
+      {mainItems
+        .filter((item) => item.surface.id === 'mobile.sidebar.creator')
+        .map((item) => (
+          <Pressable
+            key={item.key}
+            onPress={item.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={item.label}
+            style={({ pressed }) => [
+              styles.studioEntry,
+              {
+                backgroundColor: pressed ? 'rgba(99, 102, 241, 0.20)' : 'rgba(99, 102, 241, 0.12)',
+                borderColor: 'rgba(99, 102, 241, 0.24)',
+              },
+            ]}
+          >
+            <View style={styles.studioEntryIcon}>
+              <LayoutDashboard size={20} color="#6366f1" strokeWidth={2.2} />
+            </View>
+            <View style={styles.studioEntryText}>
               <ThemedText
-                style={[
-                  styles.navLabel,
-                  { color: isActive ? theme.primary : theme.text },
-                  isActive && styles.navLabelActive,
-                ]}
+                style={[styles.studioEntryLabel, { color: theme.text }]}
+                numberOfLines={1}
               >
                 {item.label}
               </ThemedText>
-              {item.badge ? (
-                <View
+              <ThemedText
+                style={[styles.studioEntryHint, { color: theme.textSecondary }]}
+                numberOfLines={1}
+              >
+                {t('sidebar.studio_entry_hint', 'Gérer la publication')}
+              </ThemedText>
+            </View>
+            <ChevronRight size={17} color="#6366f1" strokeWidth={2.2} />
+          </Pressable>
+        ))}
+
+      {/* ─── Menu Principal : Profil, Bibliothèque, Portefeuille ─── */}
+      <View style={styles.mainNav}>
+        {mainItems
+          .filter((item) => item.surface.id !== 'mobile.sidebar.creator')
+          .map((item) => {
+            const isActive = pathname === item.surface.path;
+            const Icon = item.icon;
+            return (
+              <Pressable
+                key={item.key}
+                onPress={item.onPress}
+                style={({ pressed }) => [
+                  styles.navItem,
+                  {
+                    backgroundColor: isActive
+                      ? palette.primarySoft
+                      : pressed
+                        ? theme.backgroundSelected
+                        : 'transparent',
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <View style={styles.navIconContainer}>
+                  <Icon
+                    size={22}
+                    color={isActive ? theme.primary : theme.text}
+                    strokeWidth={isActive ? 2.3 : 1.9}
+                  />
+                </View>
+                <ThemedText
                   style={[
-                    styles.walletBadge,
-                    {
-                      backgroundColor: theme.backgroundElement,
-                      borderColor: theme.border,
-                    },
+                    styles.navLabel,
+                    { color: isActive ? theme.primary : theme.text },
+                    isActive && styles.navLabelActive,
                   ]}
                 >
-                  <ThemedText style={[styles.walletBadgeText, { color: theme.textSecondary }]}>
-                    {item.badge}
-                  </ThemedText>
-                </View>
-              ) : null}
-            </Pressable>
-          );
-        })}
+                  {item.label}
+                </ThemedText>
+                {item.badge ? (
+                  <View
+                    style={[
+                      styles.walletBadge,
+                      {
+                        backgroundColor: theme.backgroundElement,
+                        borderColor: theme.border,
+                      },
+                    ]}
+                  >
+                    <ThemedText style={[styles.walletBadgeText, { color: theme.textSecondary }]}>
+                      {item.badge}
+                    </ThemedText>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
       </View>
 
       {/* ─── Séparateur Hairline ─── */}
@@ -410,31 +481,29 @@ export function Sidebar() {
 
       {/* ─── Section Basse : Paramètres & Support ─── */}
       <View style={styles.bottomNav}>
-        {bottomItems.map((item) => (
-          <Pressable
-            key={item.key}
-            onPress={item.onPress}
-            style={({ pressed }) => [
-              styles.bottomNavItem,
-              {
-                backgroundColor: pressed ? theme.backgroundSelected : 'transparent',
-                opacity: pressed ? 0.75 : 1,
-              },
-            ]}
-          >
-            <View style={styles.navIconContainer}>
-              <SymbolView
-                name={item.icon}
-                size={22}
-                tintColor={theme.textSecondary}
-                weight="regular"
-              />
-            </View>
-            <ThemedText style={[styles.bottomNavLabel, { color: theme.text }]}>
-              {item.label}
-            </ThemedText>
-          </Pressable>
-        ))}
+        {bottomItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Pressable
+              key={item.key}
+              onPress={item.onPress}
+              style={({ pressed }) => [
+                styles.bottomNavItem,
+                {
+                  backgroundColor: pressed ? theme.backgroundSelected : 'transparent',
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
+            >
+              <View style={styles.navIconContainer}>
+                <Icon size={21} color={theme.textSecondary} strokeWidth={1.9} />
+              </View>
+              <ThemedText style={[styles.bottomNavLabel, { color: theme.text }]}>
+                {item.label}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
       </View>
 
       {/* ─── ActionSheet : Gestion de comptes façon X ─── */}
@@ -521,38 +590,62 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   displayName: {
-    fontSize: 19,
+    fontSize: 21,
+    lineHeight: 26,
     fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  certifiedBadgeInline: {
-    marginLeft: 2,
-  },
-  handle: {
-    fontSize: 14,
-    marginTop: 1,
-    letterSpacing: -0.1,
+    letterSpacing: -0.3,
   },
   statsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    marginTop: 14,
-    marginBottom: 10,
+    alignItems: 'flex-start',
+    gap: 24,
+    marginTop: 16,
+    marginBottom: 12,
   },
   statTouch: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 1,
   },
   statNumber: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
   },
   statLabel: {
-    fontSize: 14,
+    fontSize: 12,
+  },
+  studioEntry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  studioEntryIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(99, 102, 241, 0.14)',
+  },
+  studioEntryText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
+  },
+  studioEntryLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: -0.1,
+  },
+  studioEntryHint: {
+    fontSize: 12,
   },
   mainNav: {
-    marginTop: 18,
+    marginTop: 14,
     gap: 4,
   },
   navItem: {

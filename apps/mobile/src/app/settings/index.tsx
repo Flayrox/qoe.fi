@@ -9,7 +9,10 @@
 
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { ChevronRight } from 'lucide-react-native';
 
+import { NativeCard, NativeUserIdentity, useNativeTheme } from '@/components/ui';
+import { useMe } from '@/hooks/use-me';
 import { UpdateCheckRow } from '@/features/updates/updates-controls';
 import { platformHostname } from '@/lib/links';
 import {
@@ -21,11 +24,41 @@ import { t } from '@/lib/i18n';
 import { getLandingAppUrl } from '@qoe/config/legal';
 
 export default function SettingsRoute() {
+  const { data: me } = useMe();
+  const { palette } = useNativeTheme();
   return (
     <SettingsScreenShell
       title={t('settings.title', 'Réglages')}
       subtitle={t('settings.subtitle', 'Compte, apparence, confidentialité')}
     >
+      {me ? (
+        <NativeCard variant="outlined" padding="none">
+          <NativeUserIdentity
+            user={{
+              id: me.id,
+              name: me.name,
+              username: me.username,
+              logoUrl: me.logoUrl,
+              isCertified: me.isCertified,
+            }}
+            size="md"
+            handle="below"
+            ring="subtle"
+            role={
+              me.role === 'superadmin' || me.role === 'ADMIN'
+                ? 'admin'
+                : me.role === 'creator'
+                  ? 'author'
+                  : null
+            }
+            onPress={() => router.push('/settings/edit-profile')}
+            accessibilityLabel={t('settings.profile', 'Profil')}
+            style={{ padding: 16 }}
+            trailing={<ChevronRight size={18} color={palette.textTertiary} strokeWidth={2} />}
+          />
+        </NativeCard>
+      ) : null}
+
       <SettingsSection title={t('settings.section_account', 'Compte')}>
         <SettingsLinkRow
           icon={{ ios: 'person.crop.circle', android: 'person', web: 'person' }}

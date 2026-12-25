@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { LogoSymbol } from '@qoe/brand/native';
 import {
   NativeButton,
   NativeCard,
@@ -318,6 +319,14 @@ export function LoginScreen() {
           style={styles.centered}
         >
           <View style={styles.header}>
+            <View
+              style={[
+                styles.brandMark,
+                { backgroundColor: palette.primarySoft, borderColor: palette.border },
+              ]}
+            >
+              <LogoSymbol size={32} color={palette.primary} />
+            </View>
             <NativeText variant="display" align="center">
               {isSignup
                 ? t('login.title_signup', 'Créer un compte')
@@ -520,6 +529,16 @@ export function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  brandMark: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 8,
+  },
   container: {
     flex: 1,
   },

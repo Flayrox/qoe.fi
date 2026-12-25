@@ -17,6 +17,7 @@ export const UI_LAB_SECTIONS = [
   'retours',
   'squelettes',
   'conteneurs',
+  'identite',
   'signature',
 ] as const;
 
@@ -26,6 +27,7 @@ export type UiLabSection = (typeof UI_LAB_SECTIONS)[number];
 export const UI_LAB_COMPONENTS = [
   // Thème & jetons
   'NativeUIProvider',
+  'NativeAccentProvider',
   'useNativeTheme',
   'buildNativePalette',
   'resolveNativeTheme',
@@ -34,6 +36,8 @@ export const UI_LAB_COMPONENTS = [
   'NATIVE_SPACING',
   'NATIVE_RADII',
   'NATIVE_TOUCH',
+  'NATIVE_SHADOWS',
+  'NATIVE_MOTION',
   'NATIVE_MAX_CONTENT_WIDTH',
   'NATIVE_TEXT_VARIANTS',
   'toneColor',
@@ -79,8 +83,13 @@ export const UI_LAB_COMPONENTS = [
   'SkeletonPill',
   'PostLoadingPlaceholder',
   'PostFeedLoadingPlaceholder',
-  // Avatar & onglets
+  // Avatar, identité & onglets
   'NativeAvatar',
+  'NATIVE_AVATAR_SIZES',
+  'NativeVerifiedBadge',
+  'NativeRoleBadge',
+  'NativeUserHandle',
+  'NativeUserIdentity',
   'NativeSegmentedControl',
 ] as const;
 

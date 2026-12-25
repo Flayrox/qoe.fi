@@ -13,6 +13,7 @@ import { Heart } from 'lucide-react-native';
 
 import {
   Avatar,
+  NativeUserHandle,
   NativeButton,
   NativeCard,
   NativeDivider,
@@ -334,9 +335,18 @@ function CommentNode({
               <View
                 style={{ flexDirection: 'row', alignItems: 'baseline', gap: NATIVE_SPACING.xs }}
               >
-                <NativeText variant="footnoteStrong" numberOfLines={1}>
-                  {authorName}
-                </NativeText>
+                <NativeUserHandle
+                  user={{
+                    name: comment.author?.name,
+                    username: comment.author?.username,
+                    isCertified: comment.author?.isCertified,
+                  }}
+                  size="xs"
+                  handle="inline"
+                  fallbackName={authorName}
+                  numberOfLines={1}
+                  style={{ flexShrink: 1 }}
+                />
                 <NativeText variant="caption" tone="secondary">
                   {formatCommentDate(comment.createdAt)}
                 </NativeText>

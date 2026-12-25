@@ -6,21 +6,22 @@
 // l'éditeur, suppression via DELETE /v1/articles/{id}.
 // =====================================================================
 
+import { SquarePen } from 'lucide-react-native';
 import type { StudioArticle } from '@qoe/sdk/mobile';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, router, type Href } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
   NativeBadge,
   NativeButton,
   NativeCard,
   NativeEmptyState,
   NativeErrorState,
+  NativeIconButton,
   NativeLoadingState,
-  NativeScreen,
   NativeSegmentedControl,
   NativeText,
   Toast,
@@ -161,21 +162,21 @@ export function StudioArticlesScreen() {
   }
 
   const screen = (children: ReactNode) => (
-    <View style={[styles.screen, { backgroundColor: palette.background }]}>
-      <CustomSubHeader
-        title={t('studio.articles_title', 'Articles')}
-        subtitle={t('studio.articles_subtitle', 'Studio créateur')}
-      />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={styles.content}
-        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
-      >
-        {children}
-      </NativeScreen>
-    </View>
+    <StudioScreenShell
+      title={t('studio.articles_title', 'Articles')}
+      subtitle={t('studio.articles_subtitle', 'Studio créateur')}
+      headerRight={
+        <NativeIconButton
+          variant="glass"
+          size="md"
+          accessibilityLabel={t('studio.new_article', 'Nouvel article')}
+          onPress={() => router.push('/studio/articles/new' as Href)}
+          icon={<SquarePen size={18} color={palette.primary} strokeWidth={2.1} />}
+        />
+      }
+    >
+      {children}
+    </StudioScreenShell>
   );
 
   if (workspaceLoading) {

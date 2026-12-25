@@ -4,7 +4,7 @@
 // Composants partagés : NativeEmptyState, NativeErrorState, NativeText.
 // =====================================================================
 
-import { SymbolView } from 'expo-symbols';
+import { CheckCircle2, Search } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { NativeEmptyState, NativeErrorState, NativeText, useNativeTheme } from '@/components/ui';
@@ -15,14 +15,7 @@ export function FeedEmptyState({ onExplore }: { onExplore: () => void }) {
   const { palette } = useNativeTheme();
   return (
     <NativeEmptyState
-      icon={
-        <SymbolView
-          name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
-          size={32}
-          tintColor={palette.textSecondary}
-          weight="regular"
-        />
-      }
+      icon={<Search size={28} color={palette.primary} strokeWidth={2} />}
       message={t(
         'feed.empty',
         'Votre fil est vide ! Suivez des publications pour voir leurs pensées.'
@@ -40,12 +33,7 @@ export function FeedEndOfFeed() {
   const { palette } = useNativeTheme();
   return (
     <View style={[styles.end, { borderTopColor: palette.border }]}>
-      <SymbolView
-        name={{ ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' }}
-        size={28}
-        tintColor={palette.textSecondary}
-        weight="regular"
-      />
+      <CheckCircle2 size={26} color={palette.textTertiary} strokeWidth={1.8} />
       <NativeText variant="footnote" tone="secondary" align="center">
         {t('feed.end_long', 'Vous avez tout vu ! Suivez plus de comptes pour enrichir votre fil.')}
       </NativeText>

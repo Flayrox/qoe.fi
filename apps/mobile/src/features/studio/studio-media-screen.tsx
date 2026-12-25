@@ -14,7 +14,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
   NativeBadge,
   NativeButton,
@@ -23,7 +23,6 @@ import {
   NativeErrorState,
   NativeInlineMessage,
   NativeLoadingState,
-  NativeScreen,
   NativeSearchField,
   NativeText,
   Toast,
@@ -56,23 +55,13 @@ function formatDay(value?: string | null): string {
 }
 
 function StudioShell({ children }: { children: ReactNode }) {
-  const { palette } = useNativeTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <CustomSubHeader
-        title={t('studio.media_title', 'Médias')}
-        subtitle={t('studio.media_subtitle', 'Médiathèque')}
-      />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={{ paddingTop: 115, paddingBottom: 64, gap: Spacing.md }}
-        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
-      >
-        {children}
-      </NativeScreen>
-    </View>
+    <StudioScreenShell
+      title={t('studio.media_title', 'Médias')}
+      subtitle={t('studio.media_subtitle', 'Médiathèque')}
+    >
+      {children}
+    </StudioScreenShell>
   );
 }
 

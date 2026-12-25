@@ -13,7 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
   NativeBadge,
   NativeButton,
@@ -25,7 +25,6 @@ import {
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
-  NativeScreen,
   NativeText,
   NativeTextField,
   Toast,
@@ -77,22 +76,13 @@ function parseScheduleInput(raw: string): string | null {
 }
 
 function StudioShell({ children }: { children: ReactNode }) {
-  const { palette } = useNativeTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <CustomSubHeader
-        title={t('studio.audience_title', 'Abonnés & newsletters')}
-        subtitle={t('studio.audience_subtitle', 'Audience et e-mails')}
-      />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={{ paddingTop: 115, paddingBottom: 64, gap: Spacing.md }}
-      >
-        {children}
-      </NativeScreen>
-    </View>
+    <StudioScreenShell
+      title={t('studio.audience_title', 'Abonnés')}
+      subtitle={t('studio.audience_subtitle', 'Audience et e-mails')}
+    >
+      {children}
+    </StudioScreenShell>
   );
 }
 

@@ -17,7 +17,7 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, AppState, StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
   ActionSheet,
   NativeBadge,
@@ -27,13 +27,11 @@ import {
   NativeErrorState,
   NativeInlineMessage,
   NativeLoadingState,
-  NativeScreen,
   NativeSelectRow,
   NativeText,
   NativeTextField,
   NativeToggleRow,
   Toast,
-  useNativeTheme,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import {
@@ -158,7 +156,6 @@ function looksLikeNetworkError(message: string): boolean {
 }
 
 export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
-  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const {
     publisherId,
@@ -906,18 +903,13 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     : t('studio.edit_article', 'Modifier l’article');
 
   const screen = (children: ReactNode) => (
-    <View style={[styles.screen, { backgroundColor: palette.background }]}>
-      <CustomSubHeader title={headerTitle} subtitle={article?.title || undefined} />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={styles.content}
-        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
-      >
-        {children}
-      </NativeScreen>
-    </View>
+    <StudioScreenShell
+      title={headerTitle}
+      subtitle={article?.title || undefined}
+      backTo={'/studio/articles' as Href}
+    >
+      {children}
+    </StudioScreenShell>
   );
 
   if (workspaceLoading) {

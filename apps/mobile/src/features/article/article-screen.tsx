@@ -26,6 +26,7 @@ import { SimilarArticles } from '@/components/article/similar-articles';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
+  NativeAvatar,
   NativeBadge,
   NativeButton,
   NativeCard,
@@ -36,6 +37,7 @@ import {
   NativeLoadingState,
   NativeSegmentedControl,
   NativeText,
+  NativeUserHandle,
   ReportSheet,
   Toast,
   useNativeTheme,
@@ -442,6 +444,11 @@ export function ArticleScreen({
   );
   const formatPrice = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
   const authorName = data.author?.name || data.author?.username || data.publisher?.name || 'Auteur';
+  // Champ additif du serveur (même source de vérité que UserIdentity web).
+  const authorCertified = Boolean(
+    (data.author as (NonNullable<typeof data.author> & { isCertified?: boolean }) | null)
+      ?.isCertified
+  );
   const dateLabel = formatDate(
     data.createdAt,
     { day: 'numeric', month: 'long', year: 'numeric' },
@@ -468,10 +475,11 @@ export function ArticleScreen({
                 : t('article.bookmark', 'Sauvegarder')
             }
             icon={
-              <Ionicons
-                name={bookmarked ? 'bookmark' : 'bookmark-outline'}
+              <Bookmark
                 size={20}
-                color={bookmarked ? theme.primary : theme.text}
+                color={bookmarked ? palette.primary : palette.text}
+                fill={bookmarked ? palette.primary : 'transparent'}
+                strokeWidth={2}
               />
             }
           />
@@ -534,16 +542,33 @@ export function ArticleScreen({
             </NativeCard>
           ) : null}
 
-          {/* Meta (même hiérarchie que l'écran principal web) */}
+          {/* Byline unifiée : avatar + nom + badge vérifié + handle + méta */}
           <View style={styles.byline}>
-            <NativeText variant="footnote" tone="secondary">
-              {t('article.by', 'Par')}{' '}
-              <NativeText variant="footnoteStrong">{authorName}</NativeText>
-              {'  '}•{'  '}
-              {data.readingTime} {t('article.min_read', 'min de lecture')}
-              {'  '}•{'  '}
-              {dateLabel}
-            </NativeText>
+            <NativeAvatar
+              user={{
+                id: data.author?.id,
+                name: authorName,
+                username: data.author?.username ?? undefined,
+                logoUrl: data.author?.logoUrl,
+              }}
+              size="sm"
+              sizeNumber={38}
+            />
+            <View style={styles.bylineText}>
+              <NativeUserHandle
+                user={{
+                  name: authorName,
+                  username: data.author?.username ?? data.publisher?.slug,
+                  isCertified: authorCertified,
+                }}
+                size="sm"
+                handle="inline"
+                numberOfLines={1}
+              />
+              <NativeText variant="caption" tone="secondary">
+                {data.readingTime} {t('article.min_read', 'min de lecture')} · {dateLabel}
+              </NativeText>
+            </View>
           </View>
 
           <NativeText variant="title">{data.title}</NativeText>
@@ -820,7 +845,15 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   byline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     marginBottom: Spacing.two,
+  },
+  bylineText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
   },
   metaRow: {
     flexDirection: 'row',

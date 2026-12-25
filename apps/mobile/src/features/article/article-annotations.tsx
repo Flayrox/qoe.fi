@@ -26,6 +26,7 @@ import {
   NativeLoadingState,
   NativeText,
   NativeTextField,
+  NativeUserHandle,
   Toast,
   useNativeTheme,
   NATIVE_SPACING,
@@ -358,9 +359,19 @@ function AnnotationCard({
           }}
           size="sm"
         />
-        <NativeText variant="footnoteStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
-          {displayName(highlight.reader)}
-        </NativeText>
+        <NativeUserHandle
+          user={{
+            id: highlight.reader?.id,
+            name: highlight.reader?.name,
+            username: highlight.reader?.username,
+            isCertified: (highlight.reader as { isCertified?: boolean } | null)?.isCertified,
+          }}
+          size="xs"
+          handle="inline"
+          fallbackName={displayName(highlight.reader)}
+          numberOfLines={1}
+          style={{ flexShrink: 1 }}
+        />
         <NativeText variant="caption" tone="secondary">
           {formatAnnotationDate(highlight.createdAt)}
         </NativeText>
@@ -574,13 +585,20 @@ function AnnotationCard({
                         gap: NATIVE_SPACING.xs,
                       }}
                     >
-                      <NativeText
-                        variant="footnoteStrong"
+                      <NativeUserHandle
+                        user={{
+                          id: comment.author?.id,
+                          name: comment.author?.name,
+                          username: comment.author?.username,
+                          isCertified: (comment.author as { isCertified?: boolean } | null)
+                            ?.isCertified,
+                        }}
+                        size="xs"
+                        handle="inline"
+                        fallbackName={displayName(comment.author)}
                         numberOfLines={1}
                         style={{ flexShrink: 1 }}
-                      >
-                        {displayName(comment.author)}
-                      </NativeText>
+                      />
                       <NativeText variant="caption" tone="secondary">
                         {formatAnnotationDate(comment.createdAt)}
                       </NativeText>

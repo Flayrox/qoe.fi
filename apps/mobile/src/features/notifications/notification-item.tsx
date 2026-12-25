@@ -1,56 +1,39 @@
 // =====================================================================
 // 🔔 NotificationItem — Une notification groupée
 // =====================================================================
-// Colonne icône (type) + avatars des expéditeurs + message + temps relatif.
-// Surligne les non-lues (fond primaire léger). Tap → ouvre la pensée/l'article.
+// Pastille de type (famille Lucide unique) + avatars empilés des expéditeurs
+// (badge vérifié unifié) + message + temps relatif. Tap → cible.
 // =====================================================================
 
 import { router } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { StyleSheet, View } from 'react-native';
+import {
+  Bell,
+  Heart,
+  MessageCircle,
+  Repeat2,
+  UserPlus,
+  Users,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Avatar, NativeListRow, NativeUnreadDot, useNativeTheme } from '@/components/ui';
+import { NativeAvatar, NativeText, NativeUnreadDot, useNativeTheme } from '@/components/ui';
 import { TimeElapsed } from '@/components/thought/time-elapsed';
 import { t } from '@/lib/i18n';
 import type { AppNotification } from '@qoe/sdk/mobile';
 
 const MAX_AUTHORS = 3;
 
-function typeIcon(type: AppNotification['type']): SymbolViewProps['name'] {
-  switch (type) {
-    case 'LIKE':
-      return { ios: 'heart.fill', android: 'favorite', web: 'favorite' };
-    case 'REPLY':
-    case 'MENTION':
-    case 'COMMENT':
-      return { ios: 'bubble.left.fill', android: 'chat_bubble', web: 'chat_bubble' };
-    case 'REPOST':
-      return { ios: 'arrow.2.squarepath', android: 'repeat', web: 'repeat' };
-    case 'FOLLOW':
-      return { ios: 'person.badge.plus', android: 'person_add', web: 'person_add' };
-    case 'MEDIA_INVITE':
-    case 'MEDIA_MEMBER_JOINED':
-      return { ios: 'person.2.fill', android: 'group', web: 'group' };
-    default:
-      return { ios: 'bell.fill', android: 'notifications', web: 'notifications' };
-  }
-}
-
-function typeColor(
-  type: AppNotification['type'],
-  theme: ReturnType<typeof useNativeTheme>['palette']
-): string {
-  switch (type) {
-    case 'LIKE':
-      return theme.primary;
-    case 'REPOST':
-      return theme.success;
-    case 'FOLLOW':
-      return theme.primary;
-    default:
-      return theme.textSecondary;
-  }
-}
+const TYPE_ICONS: Record<string, LucideIcon> = {
+  LIKE: Heart,
+  REPLY: MessageCircle,
+  MENTION: MessageCircle,
+  COMMENT: MessageCircle,
+  REPOST: Repeat2,
+  FOLLOW: UserPlus,
+  MEDIA_INVITE: Users,
+  MEDIA_MEMBER_JOINED: Users,
+};
 
 function message(n: AppNotification): string {
   const names = n.senders.slice(0, MAX_AUTHORS).map((s) => s.name || s.username || '?');
@@ -82,8 +65,8 @@ function message(n: AppNotification): string {
 
 export function NotificationItem({ notification }: { notification: AppNotification }) {
   const { palette } = useNativeTheme();
-  const icon = typeIcon(notification.type);
-  const color = typeColor(notification.type, palette);
+  const Icon = TYPE_ICONS[notification.type] ?? Bell;
+  const unread = !notification.isRead;
 
   const open = () => {
     if (notification.thoughtId) {
@@ -97,71 +80,91 @@ export function NotificationItem({ notification }: { notification: AppNotificati
   };
 
   const senders = notification.senders.slice(0, MAX_AUTHORS);
+  const label = message(notification);
 
   return (
-    <View style={styles.row}>
-      <NativeListRow
-        onPress={open}
-        showChevron={false}
-        label={message(notification)}
-        description={
-          notification.thought?.content
-            ? `« ${notification.thought.content.slice(0, 140)} »`
-            : undefined
-        }
-        leading={
-          <View style={styles.leading}>
-            <View style={styles.iconCol}>
-              <SymbolView name={icon} size={20} tintColor={color} weight="regular" />
+    <Pressable
+      onPress={open}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          backgroundColor: unread ? palette.primarySoft : pressed ? palette.scrim : 'transparent',
+        },
+      ]}
+    >
+      <View style={[styles.iconBubble, { backgroundColor: palette.primarySoft }]}>
+        <Icon size={17} color={palette.primary} strokeWidth={2.1} />
+      </View>
+
+      <View style={styles.body}>
+        <View style={styles.avatars}>
+          {senders.map((sender, index) => (
+            <View
+              key={sender.id}
+              style={[
+                styles.avatarWrap,
+                {
+                  borderColor: palette.card,
+                  marginLeft: index === 0 ? 0 : -10,
+                  zIndex: MAX_AUTHORS - index,
+                },
+              ]}
+            >
+              <NativeAvatar
+                user={{
+                  id: sender.id,
+                  name: sender.name,
+                  username: sender.username,
+                  logoUrl: sender.logoUrl,
+                  type: sender.type,
+                }}
+                size="xs"
+                sizeNumber={30}
+                showCertified={sender.isCertified}
+              />
             </View>
-            <View style={styles.avatars}>
-              {senders.map((sender, index) => (
-                <View
-                  key={sender.id}
-                  style={[
-                    styles.avatarWrap,
-                    { borderColor: palette.card, marginLeft: index === 0 ? 0 : -10 },
-                  ]}
-                >
-                  <Avatar
-                    user={{
-                      name: sender.name,
-                      username: sender.username,
-                      logoUrl: sender.logoUrl,
-                    }}
-                    size="sm"
-                  />
-                </View>
-              ))}
-            </View>
-          </View>
-        }
-        right={
-          <View style={styles.right}>
-            {!notification.isRead ? <NativeUnreadDot style={styles.dot} /> : null}
-            <View style={styles.timeWrap}>
-              <TimeElapsed timestamp={notification.createdAt} />
-            </View>
-          </View>
-        }
-        style={!notification.isRead ? { backgroundColor: palette.scrim } : undefined}
-      />
-    </View>
+          ))}
+        </View>
+        <NativeText variant="footnote" numberOfLines={3}>
+          {label}
+        </NativeText>
+        {notification.thought?.content ? (
+          <NativeText variant="caption" tone="secondary" numberOfLines={2}>
+            « {notification.thought.content.slice(0, 140)} »
+          </NativeText>
+        ) : null}
+      </View>
+
+      <View style={styles.right}>
+        {unread ? <NativeUnreadDot size={8} /> : null}
+        <TimeElapsed timestamp={notification.createdAt} />
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
-    paddingVertical: 2,
-  },
-  leading: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    alignItems: 'flex-start',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
-  iconCol: {
-    width: 24,
+  iconBubble: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  body: {
+    flex: 1,
+    minWidth: 0,
+    gap: 6,
   },
   avatars: {
     flexDirection: 'row',
@@ -170,17 +173,12 @@ const styles = StyleSheet.create({
   avatarWrap: {
     borderRadius: 999,
     borderWidth: 2,
-    overflow: 'hidden',
+    backgroundColor: 'transparent',
   },
   right: {
     alignItems: 'flex-end',
     gap: 6,
-    paddingTop: 2,
-  },
-  dot: {
-    marginRight: 2,
-  },
-  timeWrap: {
-    alignItems: 'flex-end',
+    paddingTop: 4,
+    flexShrink: 0,
   },
 });

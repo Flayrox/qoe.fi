@@ -1,83 +1,161 @@
-# Guide UI mobile
+# UI mobile qoefi — guide de la couche partagée
 
-L'interface mobile est unifiée **en elle-même** : elle ne copie pas le web, mais
-partage une seule couche de composants, de jetons et d'états. Les éléments de
-design singuliers du mobile restent à part et sont conservés.
+Tout nouveau composant mobile passe par `@qoe/ui/native` (ou, s'il est
+vraiment propre à une app, par `apps/mobile/src/components/ui`), puis par le
+labo `/dev/ui-lab`. Aucun écran ne redéfinit un bouton, une carte, une rangée
+ou une identité : il consomme `@/components/ui`.
 
-## Règle principale
+## Système visuel
 
-> **Tout nouveau composant mobile passe par la couche partagée
-> `@qoe/ui/native`, puis par le labo UI.**
+- **Couleurs** : `useNativeTheme().palette` uniquement (aucun hex dans un
+  écran). Deux contextes d'accent :
+  - `reader` (défaut) : vermillon `#ee4b2b`, surfaces blanches / `#121215`.
+  - `studio` : indigo `#4f46e5` (clair) / `#818cf8` (sombre), fond de canevas
+    `palette.sidebar`, activé par `NativeAccentProvider accent="studio"`.
+- **Surfaces** : cartes `NativeCard` (rayon 20, filet `hairline`, ombre douce
+  `NATIVE_SHADOWS.soft`), sections de liste dans une carte unique, fonds
+  `background` (lecture) ou `sidebar` (studio).
+- **Verre dépoli** : barres flottantes (`LiquidTabBar`, en-têtes
+  `CustomSubHeader` / `DynamicMorphingHeader`) via `AdaptiveGlassView` /
+  `EdgeFadeView` ; jetons `palette.glass` et `palette.glassBorder` pour les
+  surfaces translucides.
+- **Typographie** (`NATIVE_TEXT_VARIANTS`) : `display` 32/800, `title` 27/800,
+  `heading` 20/700, `subheading` 17/600, `body` 16/400, `callout` 15/600,
+  `footnote` 14/500, `footnoteStrong` 14/700, `caption` 13/400, `micro`
+  11/600, `overline` 11/700 (sections en capitales espacées). La hiérarchie
+  type d'un écran : grand titre (`NativePageHeader` ou titre d'en-tête),
+  section (`NativeListSection`), nom (700), handle gris (400), méta grise.
+- **Espacements / rayons / ombres** : `NATIVE_SPACING`, `NATIVE_RADII`
+  (8/10/14/20/26/pill), `NATIVE_TOUCH` (36/44/52), `NATIVE_SHADOWS`,
+  `NATIVE_MOTION` (échelle d'appui 0,98, opacité pressée 0,82).
+- **États pressés** : chaque `Pressable` change de fond (`palette.scrim` ou
+  `primarySoft`) et/ou d'échelle ; jamais de `opacity` seul sans retour.
+- **Icônes** : famille unique **Lucide** (`lucide-react-native`) pour la
+  navigation, les en-têtes, les actions et le studio ; même taille (17–24) et
+  même graisse (1,9 au repos / 2,2–2,4 actif). Les SymbolView historiques des
+  réglages systèmes restent acceptés, mais tout nouvel élément utilise Lucide.
+- **Boutons** : pilule primaire avec ombre douce, secondaire rempli, contour
+  fin, fantôme accent, destructif ; tailles `sm` (34), `md` (44), `lg` (52).
+- **Champs** : fond `backgroundElement`, rayon 14, focus accent 1,5 px,
+  erreur destructive, recherche avec icône et effacement `X`.
+- **États vides / erreurs** : `NativeEmptyState` (icône dans un cercle
+  `primarySoft` de 72 px, titre `heading`, message gris centré),
+  `NativeErrorState`, squelettes animés (désactivés si animations réduites).
+- **Barre d'onglets** : `LiquidTabBar` en verre, pilule active, icônes Lucide
+  (maison, boussole, cloche, envoi), bouton composer `+`, badge rouge.
 
-- Un écran n'importe ses composants que depuis `@/components/ui`.
-- Interdit dans un écran : `TextInput`, `ActivityIndicator`, `Switch`, boutons
-  `Pressable` recopiés, hex de couleur, tailles de police en dur, cartes et
-  badges locaux.
-- Les couleurs viennent des jetons `@qoe/theme/native` via `useNativeTheme()`.
-- Les espacements, rayons, tailles tactiles et variantes typographiques
-  viennent de `@qoe/ui/native` (`NATIVE_SPACING`, `NATIVE_RADII`,
-  `NATIVE_TOUCH`, `NATIVE_TEXT_VARIANTS`).
+## Identité unifiée
 
-## Où se trouve la couche
+Source de vérité : `@qoe/config/identity` (`resolveDisplayName`,
+`resolvePublicHandle`, `shouldShowPublicHandle`, `resolveInitials`,
+`isVerifiedAccount`). Le web (`UserIdentity.tsx`) et le mobile consomment les
+mêmes fonctions.
 
-- `packages/ui/src/native/` — composants génériques, exportés par
-  `@qoe/ui/native` :
-  - `theme.tsx` : `NativeUIProvider`, `useNativeTheme`, palettes
-    clair/sombre/contraste renforcé, échelle de texte (`fontScale`), animations
-    réduites. `buildNativePalette`, `resolveNativeTheme`, `normalizeFontScale`
-    et `scaleFontSize` sont des helpers purs testés.
-  - `tokens.ts` : espacements, rayons, tailles tactiles, variantes de texte.
-  - `Text.tsx` : `NativeText` (variantes, tons, alignement, italique, échelle).
-  - `Button.tsx` : `NativeButton`, `NativeIconButton`, `NativeFAB` ;
-    `getButtonAppearance` / `getIconButtonAppearance` pour les états.
-  - `Field.tsx` : `NativeTextField` (libellé, aide, erreur, focus, désactivé,
-    chargement, multiligne, slots) et `NativeSearchField`.
-  - `Card.tsx` : `NativeCard` (`outlined`, `filled`, `elevated`, `plain`,
-    pressée/désactivée) et `NativeDivider`.
-  - `List.tsx` : `NativeListSection`, `NativeListRow`, `NativeToggleRow`,
-    `NativeSelectRow`, `NativeActionRow`, `NativeListSeparator`,
-    `NativeFootnote`.
-  - `Tabs.tsx` : `NativeSegmentedControl` (`pill` / `underline`).
-  - `Screen.tsx` : `NativeScreen`, `NativePageHeader`.
-  - `Feedback.tsx` : `NativeEmptyState`, `NativeErrorBanner`,
-    `NativeErrorState`, `NativeLoadingState`, `NativeSpinner`, `NativeBadge`,
-    `NativeUnreadDot`, `NativeInlineMessage`, `NativeToast`, squelettes.
-  - `Avatar.tsx` : `NativeAvatar` (thème `@qoe/theme`, certifié, média).
+- `NativeAvatar` : image (repli initiales calculé par `resolveInitials`),
+  cercle personne / squircle média, anneau `ring` (`accent` ou `subtle`),
+  badge certifié en coin optionnel, `loading`, tailles standard
+  `NATIVE_AVATAR_SIZES` (xs 28, sm 36, md 44, lg 56, xl 80).
+- `NativeUserHandle` : nom affiché tronqué + badge vérifié (`isCertified`
+  serveur uniquement) + handle gris `@…` (masqué s'il répète le nom) +
+  badge de rôle optionnel. Modes `inline` (bylines, listes) ou `below`
+  (profils, en-têtes).
+- `NativeUserIdentity` : avatar + `NativeUserHandle` + méta libre + action
+  à droite ; un seul bloc pour listes, suggestions, conversation, réglages.
+- `NativeVerifiedBadge` : même dessin que le web (`CertifiedBadge` de
+  `@qoe/brand/native`), annoncé « Compte certifié ».
+- `NativeRoleBadge` : `author` (Auteur), `media` (Média), `owner`
+  (Propriétaire), `admin` (Administrateur), `editor` (Éditeur), `writer`
+  (Rédacteur), `viewer` (Lecteur), `member` (Membre).
+- La certification n'est jamais déduite d'un rôle ou d'un abonnement :
+  seul le booléen `isCertified` renvoyé par le serveur l'active.
+
+## Navigation
+
+### App de lecture
+
+- Barre d'onglets `LiquidTabBar` (verre, pilule active) : Profil, Explorer,
+  Feed, Activité, bouton composer `+` ; l'onglet Messages reste sur le web Expo.
+- Tiroir `features/sidebar/sidebar.tsx` : identité unifiée, compteurs façon X,
+  entrée « Studio Créateur » en carte indigo distincte (si le rôle le permet),
+  puis navigation du manifeste `getMobileNavEntries(isCreatorOrAdmin)`, et
+  Réglages / Support en bas. Aucun libellé ni chemin en dur : tout vient de
+  `packages/config/src/surfaces-mobile.ts`.
+
+### Studio (une autre app)
+
+- Les surfaces studio mobile vivent dans
+  `packages/config/src/surfaces-mobile-studio.ts`
+  (`getStudioMobileSurfaces()`), sans toucher aux onglets ni à la sidebar
+  lecteur.
+- `features/studio/studio-shell.tsx` — `StudioScreenShell` : accent indigo,
+  fond `sidebar`, en-tête compact avec titre centré, **sélecteur d'espace de
+  travail** (ActionSheet) et **tiroir studio** complet :
+  - Pilotage : Tableau de bord
+  - Publication : Articles, Écrire un article, Agenda, Médias, Catégories
+  - Audience : Abonnés, Revenus, Modération
+  - Organisation : Équipe, Clés API (`?tab=api-keys`), Créer un média
+  - Compte : Réglages
+  - En tête de tiroir : espace courant (identité + rôle), **Retour à l'app de
+    lecture** (vers `/`), compte unifié en pied.
+- Les 12 écrans studio consomment `StudioScreenShell` ; l'éditeur d'article
+  passe `backTo="/studio/articles"`.
+- Les rôles sans accès studio (`!isCreator`) ne voient pas la navigation
+  studio (le tiroir affiche un message d'accès réservé, l'écran son état vide)
+  et l'entrée studio n'apparaît pas dans la sidebar lecteur.
+- `studio-nav.ts` (pur, testé) regroupe les surfaces, résout l'état actif
+  (y compris `?tab=`) et masque Équipe / Clés API hors espace média.
+
+## Écrans et composants
+
+- `NativeText` : variantes + tons (`default`, `secondary`, `tertiary`,
+  `brand`, `danger`, `success`, `onPrimary`, `inherit`), échelle de texte.
+- `NativeButton`, `NativeIconButton`, `NativeFAB` : 5 variantes, états
+  normal / pressé / désactivé / chargement.
+- `NativeCard`, `NativeDivider` : `outlined`, `filled`, `elevated`, `plain`.
+- `NativeTextField`, `NativeSearchField` : libellé, aide, erreur, focus.
+- `NativeListSection`, `NativeListRow` (`titleNode` pour une identité riche),
+  `NativeToggleRow`, `NativeSelectRow`, `NativeActionRow`,
+  `NativeListSeparator`, `NativeFootnote`.
+- `NativeScreen`, `NativePageHeader` (grand titre + `eyebrow` + sous-titre).
+- `NativeEmptyState`, `NativeErrorBanner`, `NativeErrorState`,
+  `NativeLoadingState`, `NativeSpinner`, `NativeBadge`, `NativeUnreadDot`,
+  `NativeInlineMessage`, `NativeToast`, squelettes.
+- `NativeSegmentedControl` (`pill`, `underline` façon X pour les profils).
+- `NativeGlass` n'existe pas dans la couche partagée : le verre natif reste
+  porté par `AdaptiveGlassView` et `LiquidElasticButton` dans `apps/mobile`.
 - `apps/mobile/src/components/ui/` — point d'entrée des écrans et adaptateurs
-  mobiles (feuille d'actions, feuille de signalement `ReportSheet` construite
-  uniquement avec les primitives natives, toast impératif, badges de marque,
-  `FAB`, `EmptyState`, `ErrorMessage`, `Skeleton`, `ThemedText`, `Avatar`).
-- `apps/mobile/src/features/article/article-comments.tsx` — discussion d'article
-  (commentaires, réponses, suppression, signalement) : uniquement des
-  composants `@/components/ui`, aucun style de primitive brute.
-- `apps/mobile/src/app/legal.tsx` et `service-status.tsx` — documents légaux et
-  état du service, via les rangées et sections de `settings-ui` (donc
-  `@qoe/ui/native`). La route web Expo est `/service-status` (`/status` est
-  réservé par Metro).
+  (feuille d'actions, feuille de signalement, toast impératif, badges de
+  marque, `FAB`, `EmptyState`, `ErrorMessage`, `ThemedText`, `Avatar`).
+- Cartes et contenus : `components/article/article-card.tsx` (couverture,
+  byline unifiée, titre, extrait, méta, bouton Lire), `ThoughtHeader`,
+  `ThoughtCard`, profils, notifications, conversations, commentaires et
+  annotations consomment l'identité partagée.
+- `apps/mobile/src/features/article/article-comments.tsx` — discussion
+  d'article (commentaires, réponses, suppression, signalement) : uniquement
+  des composants `@/components/ui`.
+- `apps/mobile/src/app/legal.tsx` et `service-status.tsx` — documents légaux
+  et état du service via `settings-ui`.
 - `apps/mobile/src/components/providers/native-ui-provider.tsx` — branche le
   provider sur les réglages utilisateur (thème, contraste, taille du texte,
-  animations réduites) uniquement quand une session existe.
+  animations réduites) quand une session existe.
 
 ## États obligatoires
 
-Chaque composant interactif montre dans le labo :
-
-normal, pressé, désactivé, erreur (champs), chargement, clair, sombre et
-plusieurs tailles de texte (90 %, 100 %, 110 %, 125 %). Les props `pressed`,
-`focused`, `loading`, `disabled`, `error` servent au labo.
+Chaque composant interactif montre dans le labo : normal, pressé, désactivé,
+erreur (champs), chargement, clair, sombre et plusieurs tailles de texte
+(90 %, 100 %, 110 %, 125 %). Les props `pressed`, `focused`, `loading`,
+`disabled`, `error` servent au labo. Le labo montre aussi la section
+« Identité unifiée » (avatars, nom + handle + badge vérifié, rôles, accent
+studio).
 
 ## Éléments signature conservés
 
-Ces composants restent dans `apps/mobile` avec leur code et leur style propres,
-car ils portent l'identité mobile :
-
-- `LiquidTabBar` — barre d'onglets liquide.
-- `DynamicMorphingHeader` — en-tête qui se transforme.
+- `LiquidTabBar` — barre d'onglets liquide en verre.
+- `DynamicMorphingHeader` — en-tête qui se transforme (logo ↔ « Pour vous /
+  Suivis »).
 - `CustomSubHeader` et `LiquidElasticButton`.
 - `ActionSheet`.
 - Le moteur de lecture natif (`components/article/native/*`, `ArticleBody`).
-
-Ils peuvent utiliser les jetons et la couche UI, mais ne sont pas remplacés.
 
 ## Voir le labo UI sur un Mac
 
@@ -87,8 +165,8 @@ Ils peuvent utiliser les jetons et la couche UI, mais ne sont pas remplacés.
 3. En Expo web : ouvrir `http://localhost:8081/dev/ui-lab`.
 4. Le labo permet de basculer clair/sombre/système, contraste renforcé,
    animations réduites et tailles de texte (90/100/110/125 %).
-5. Le labo est réservé à `__DEV__` : en production, la route affiche un message
-   et l'entrée Réglages n'apparaît pas.
+5. Le labo est réservé à `__DEV__` : en production, la route affiche un
+   message et l'entrée Réglages n'apparaît pas.
 
 Le catalogue testable du labo est dans
 `apps/mobile/src/features/dev/ui-lab-catalog.ts`.
@@ -96,7 +174,13 @@ Le catalogue testable du labo est dans
 ## Tests
 
 - `packages/ui/src/native/__tests__/native.test.ts` : palettes, thème résolu,
-  échelle de texte, apparence des boutons (normal/pressé/désactivé/chargement).
+  échelle de texte, apparence des boutons.
+- `packages/config/src/__tests__/identity.test.ts` : règles partagées nom,
+  handle, initiales, certification.
+- `packages/config/src/__tests__/studio-surfaces.test.ts` : surfaces studio
+  mobile sans pollution des onglets / de la sidebar.
+- `apps/mobile/src/features/studio/studio-nav.test.ts` : groupes du tiroir
+  studio, état actif `?tab=`, rôles.
 - `apps/mobile/src/components/ui/ui-layer.wiring.test.ts` : aucun `TextInput`,
   `ActivityIndicator` ou `Switch` brut dans les écrans, aucun import du vieux
   `components/ui/button`, labo complet, règle documentée.

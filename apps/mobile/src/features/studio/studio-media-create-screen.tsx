@@ -14,14 +14,13 @@ import { router, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
   NativeButton,
   NativeCard,
   NativeEmptyState,
   NativeInlineMessage,
   NativeLoadingState,
-  NativeScreen,
   NativeText,
   NativeTextField,
   Toast,
@@ -44,23 +43,13 @@ function slugify(value: string): string {
 }
 
 function StudioShell({ children }: { children: ReactNode }) {
-  const { palette } = useNativeTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <CustomSubHeader
-        title={t('studio.media_create_title', 'Créer un média')}
-        subtitle={t('studio.media_create_subtitle', 'Nouvelle publication')}
-      />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={{ paddingTop: 115, paddingBottom: 64, gap: Spacing.md }}
-        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
-      >
-        {children}
-      </NativeScreen>
-    </View>
+    <StudioScreenShell
+      title={t('studio.media_create_title', 'Créer un média')}
+      subtitle={t('studio.media_create_subtitle', 'Nouvelle publication')}
+    >
+      {children}
+    </StudioScreenShell>
   );
 }
 

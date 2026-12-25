@@ -11,7 +11,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { StudioScreenShell } from './studio-shell';
 import {
   NativeBadge,
   NativeButton,
@@ -20,7 +20,6 @@ import {
   NativeErrorState,
   NativeInlineMessage,
   NativeLoadingState,
-  NativeScreen,
   NativeSegmentedControl,
   NativeText,
   NativeTextField,
@@ -70,23 +69,13 @@ function formatDateValue(value?: string | null): string {
 }
 
 function StudioShell({ children }: { children: React.ReactNode }) {
-  const { palette } = useNativeTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <CustomSubHeader
-        title={t('studio.agenda_title', 'Agenda')}
-        subtitle={t('studio.agenda_subtitle', 'Programmation et échéances')}
-      />
-      <NativeScreen
-        scroll
-        edges={['bottom']}
-        padded
-        contentContainerStyle={{ paddingTop: 115, paddingBottom: 64, gap: Spacing.md }}
-        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
-      >
-        {children}
-      </NativeScreen>
-    </View>
+    <StudioScreenShell
+      title={t('studio.agenda_title', 'Agenda')}
+      subtitle={t('studio.agenda_subtitle', 'Idées et échéances')}
+    >
+      {children}
+    </StudioScreenShell>
   );
 }
 
