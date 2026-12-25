@@ -41,10 +41,13 @@ export interface StudioWorkspaceItem {
 export interface StudioWorkspace {
   me: MyProfileData | null;
   publisherId: string | null;
+  /** Identifiant du média sélectionné (null pour le profil personnel). */
+  mediaId: string | null;
   workspaceType: StudioWorkspaceType;
   workspaces: StudioWorkspaceItem[];
   selectedWorkspace: StudioWorkspaceItem | null;
   selectWorkspace: (workspaceId: string) => void;
+  refreshWorkspaces: () => Promise<void>;
   isCreator: boolean;
   isLoading: boolean;
   isError: boolean;
@@ -174,17 +177,24 @@ function useStudioWorkspaceState(enabled = true): StudioWorkspaceContextValue {
 
   const publisherId = selectedWorkspace?.publisherId ?? null;
   const workspaceType: StudioWorkspaceType = selectedWorkspace?.type ?? 'PERSONAL';
+  const mediaId = workspaceType === 'MEDIA' ? (selectedWorkspace?.id ?? null) : null;
   // Un membre actif d'un média sélectionné peut ouvrir le studio de ce média.
   const mediaMember = workspaceType === 'MEDIA' && Boolean(selectedWorkspace?.role);
   const isCreator = personalCreator || mediaMember;
+  const refreshWorkspacesQuery = workspacesQuery.refetch;
+  const refreshWorkspaces = useCallback(async () => {
+    await refreshWorkspacesQuery();
+  }, [refreshWorkspacesQuery]);
 
   return {
     me,
     publisherId,
+    mediaId,
     workspaceType,
     workspaces,
     selectedWorkspace,
     selectWorkspace,
+    refreshWorkspaces,
     isCreator,
     isLoading:
       enabled && (query.isPending || (Boolean(me) && workspacesQuery.isPending && !hydrated)),

@@ -140,9 +140,15 @@ const SHORTCUTS: { key: string; label: string; description: string; href: Href }
     href: '/studio/categories' as Href,
   },
   {
+    key: 'media-create',
+    label: t('studio.shortcut_media_create', 'Créer un média'),
+    description: t('studio.shortcut_media_create_desc', 'Nouvelle publication média et réglages'),
+    href: '/studio/media-create' as Href,
+  },
+  {
     key: 'settings',
     label: t('studio.settings_title', 'Réglages'),
-    description: t('studio.shortcut_settings_desc', 'Profil et SEO de la publication'),
+    description: t('studio.shortcut_settings_desc', 'Profil, navigation, réseaux et domaine'),
     href: '/studio/settings' as Href,
   },
 ];

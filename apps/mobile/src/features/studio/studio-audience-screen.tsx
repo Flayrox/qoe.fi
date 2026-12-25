@@ -1,12 +1,12 @@
 // =====================================================================
 // 👥 StudioAudienceScreen — abonnés & newsletters (mobile)
 // =====================================================================
-// Lecture seule, avec les endpoints du studio web :
+// Mêmes endpoints que le studio web :
 //  - GET /v1/analytics/audience/subscribers?publisherId=
 //  - GET /v1/newsletters?publisherId=
 //  - GET /v1/newsletters/stats?publisherId=
-// La création et l'envoi de campagnes restent sur le studio web (actions
-// sensibles : step-up + garde d'autorisation).
+//  - POST/PATCH/DELETE /v1/newsletters… (brouillons, édition, envoi)
+//  - POST/DELETE /v1/newsletters/{id}/schedule (programmation d'envoi)
 // =====================================================================
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -47,6 +47,33 @@ function formatDay(value?: string | null): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function toLocalScheduleInput(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+/** Parse « AAAA-MM-JJ HH:MM » (heure locale) en ISO UTC ; null si invalide. */
+function parseScheduleInput(raw: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(raw.trim());
+  if (!match) return null;
+  const [, y, mo, d, h, mi] = match;
+  const date = new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), 0, 0);
+  if (Number.isNaN(date.getTime())) return null;
+  if (
+    date.getFullYear() !== Number(y) ||
+    date.getMonth() !== Number(mo) - 1 ||
+    date.getDate() !== Number(d) ||
+    date.getHours() !== Number(h) ||
+    date.getMinutes() !== Number(mi)
+  ) {
+    return null;
+  }
+  return date.toISOString();
 }
 
 function StudioShell({ children }: { children: ReactNode }) {
@@ -91,15 +118,21 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint?:
 function AudienceContent({ publisherId }: { publisherId: string }) {
   const queryClient = useQueryClient();
   const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [subject, setSubject] = useState('');
   const [previewText, setPreviewText] = useState('');
   const [html, setHtml] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [digesting, setDigesting] = useState(false);
-  const [busyIssue, setBusyIssue] = useState<{ id: string; action: 'send' | 'delete' } | null>(
-    null
-  );
+  const [busyIssue, setBusyIssue] = useState<{
+    id: string;
+    action: 'send' | 'delete' | 'cancel-schedule';
+  } | null>(null);
+  const [scheduleTargetId, setScheduleTargetId] = useState<string | null>(null);
+  const [scheduleInput, setScheduleInput] = useState('');
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const [scheduling, setScheduling] = useState(false);
 
   const refreshIssues = async () => {
     await Promise.all([
@@ -112,7 +145,16 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
     ]);
   };
 
-  const createNewsletter = async () => {
+  const resetForm = () => {
+    setSubject('');
+    setPreviewText('');
+    setHtml('');
+    setEditingId(null);
+    setFormOpen(false);
+    setFormError(null);
+  };
+
+  const saveNewsletter = async () => {
     if (creating) return;
     if (!subject.trim()) {
       setFormError(t('studio.newsletter_subject_required', 'Le sujet est requis.'));
@@ -122,30 +164,121 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
       setFormError(t('studio.newsletter_html_required', 'Le contenu est requis.'));
       return;
     }
+    const wasEditing = Boolean(editingId);
     setCreating(true);
     setFormError(null);
     try {
-      const res = await apiClient.createNewsletter({
+      const payload = {
         publisherId,
         subject: subject.trim(),
-        previewText: previewText.trim() || undefined,
+        previewText: previewText.trim(),
         html,
-      });
+      };
+      const res = editingId
+        ? await apiClient.updateNewsletter(editingId, payload)
+        : await apiClient.createNewsletter(payload);
       if (!res.ok) throw new Error(res.error);
       await refreshIssues();
-      setSubject('');
-      setPreviewText('');
-      setHtml('');
-      setFormOpen(false);
-      Toast.show(t('studio.newsletter_created', 'Brouillon de newsletter créé.'), 'success');
+      resetForm();
+      Toast.show(
+        wasEditing
+          ? t('studio.newsletter_updated', 'Brouillon mis à jour.')
+          : t('studio.newsletter_created', 'Brouillon de newsletter créé.'),
+        'success'
+      );
     } catch (err) {
       setFormError(
         err instanceof Error
           ? err.message
-          : t('studio.newsletter_create_error', 'Création impossible.')
+          : wasEditing
+            ? t('studio.newsletter_update_error', 'Mise à jour impossible.')
+            : t('studio.newsletter_create_error', 'Création impossible.')
       );
     } finally {
       setCreating(false);
+    }
+  };
+
+  const openEdit = (issue: {
+    id: string;
+    subject: string;
+    previewText: string | null;
+    html?: string;
+  }) => {
+    setEditingId(issue.id);
+    setSubject(issue.subject ?? '');
+    setPreviewText(issue.previewText ?? '');
+    setHtml(issue.html ?? '');
+    setFormError(null);
+    setFormOpen(true);
+  };
+
+  const openSchedule = (issue: { id: string; scheduledAt?: string | null }) => {
+    if (scheduleTargetId === issue.id) {
+      setScheduleTargetId(null);
+      setScheduleError(null);
+      return;
+    }
+    setScheduleTargetId(issue.id);
+    setScheduleError(null);
+    if (issue.scheduledAt) {
+      const date = new Date(issue.scheduledAt);
+      setScheduleInput(Number.isNaN(date.getTime()) ? '' : toLocalScheduleInput(date));
+    } else {
+      setScheduleInput('');
+    }
+  };
+
+  const submitSchedule = async (issueId: string) => {
+    if (scheduling) return;
+    const iso = parseScheduleInput(scheduleInput);
+    if (!iso) {
+      setScheduleError(
+        t('studio.newsletter_schedule_invalid', 'Format attendu : AAAA-MM-JJ HH:MM.')
+      );
+      return;
+    }
+    if (new Date(iso).getTime() <= Date.now()) {
+      setScheduleError(t('studio.newsletter_schedule_future', 'La date doit être dans le futur.'));
+      return;
+    }
+    setScheduling(true);
+    setScheduleError(null);
+    try {
+      const res = await apiClient.scheduleNewsletter(issueId, iso);
+      if (!res.ok) throw new Error(res.error);
+      await refreshIssues();
+      setScheduleTargetId(null);
+      Toast.show(t('studio.newsletter_scheduled', 'Envoi programmé.'), 'success');
+    } catch (err) {
+      setScheduleError(
+        err instanceof Error
+          ? err.message
+          : t('studio.newsletter_schedule_error', 'Programmation impossible.')
+      );
+    } finally {
+      setScheduling(false);
+    }
+  };
+
+  const cancelSchedule = async (issueId: string) => {
+    if (busyIssue) return;
+    setBusyIssue({ id: issueId, action: 'cancel-schedule' });
+    try {
+      const res = await apiClient.cancelNewsletterSchedule(issueId);
+      if (!res.ok) throw new Error(res.error);
+      await refreshIssues();
+      setScheduleTargetId(null);
+      Toast.show(t('studio.newsletter_schedule_cancelled', 'Programmation annulée.'), 'success');
+    } catch (err) {
+      Toast.show(
+        err instanceof Error
+          ? err.message
+          : t('studio.newsletter_schedule_cancel_error', 'Annulation impossible.'),
+        'error'
+      );
+    } finally {
+      setBusyIssue(null);
     }
   };
 
@@ -273,6 +406,8 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
   const ltvCents = subscribers
     .filter((sub) => sub.isActive)
     .reduce((sum, sub) => sum + (sub.ltvCents ?? 0), 0);
+  const scheduleIssue =
+    (newslettersQuery.data ?? []).find((issue) => issue.id === scheduleTargetId) ?? null;
 
   return (
     <>
@@ -353,8 +488,16 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
           label={t('studio.newsletter_new', 'Nouvelle newsletter')}
           size="sm"
           onPress={() => {
+            if (formOpen && !editingId) {
+              resetForm();
+              return;
+            }
+            setEditingId(null);
+            setSubject('');
+            setPreviewText('');
+            setHtml('');
             setFormError(null);
-            setFormOpen((open) => !open);
+            setFormOpen(true);
           }}
         />
         <NativeButton
@@ -370,7 +513,9 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
       {formOpen ? (
         <NativeCard variant="outlined" padding="md" style={styles.card}>
           <NativeText variant="heading">
-            {t('studio.newsletter_new_title', 'Nouveau brouillon')}
+            {editingId
+              ? t('studio.newsletter_edit_title', 'Modifier le brouillon')
+              : t('studio.newsletter_new_title', 'Nouveau brouillon')}
           </NativeText>
           {formError ? <NativeInlineMessage message={formError} tone="danger" /> : null}
           <NativeTextField
@@ -400,9 +545,13 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
           />
           <View style={styles.actionsRow}>
             <NativeButton
-              label={t('studio.newsletter_save', 'Enregistrer le brouillon')}
+              label={
+                editingId
+                  ? t('studio.newsletter_update', 'Enregistrer les modifications')
+                  : t('studio.newsletter_save', 'Enregistrer le brouillon')
+              }
               size="sm"
-              onPress={() => void createNewsletter()}
+              onPress={() => void saveNewsletter()}
               loading={creating}
             />
             <NativeButton
@@ -410,9 +559,64 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
               variant="ghost"
               size="sm"
               disabled={creating}
+              onPress={resetForm}
+            />
+          </View>
+        </NativeCard>
+      ) : null}
+
+      {scheduleIssue ? (
+        <NativeCard variant="outlined" padding="md" style={styles.card}>
+          <NativeText variant="heading">
+            {t('studio.newsletter_schedule_title', 'Programmer l’envoi')}
+          </NativeText>
+          <NativeText variant="footnote" tone="secondary">
+            {scheduleIssue.subject}
+          </NativeText>
+          {scheduleError ? <NativeInlineMessage message={scheduleError} tone="danger" /> : null}
+          <NativeTextField
+            label={t('studio.newsletter_schedule_date', 'Date et heure d’envoi')}
+            value={scheduleInput}
+            onChangeText={(value) => {
+              setScheduleInput(value);
+              setScheduleError(null);
+            }}
+            placeholder="2026-12-31 09:00"
+            autoCapitalize="none"
+            editable={!scheduling}
+            description={t(
+              'studio.newsletter_schedule_hint',
+              'Heure locale, format AAAA-MM-JJ HH:MM.'
+            )}
+          />
+          <View style={styles.actionsRow}>
+            <NativeButton
+              label={t('studio.newsletter_schedule_submit', 'Programmer')}
+              size="sm"
+              onPress={() => void submitSchedule(scheduleIssue.id)}
+              loading={scheduling}
+              disabled={Boolean(busyIssue)}
+            />
+            {scheduleIssue.scheduledAt ? (
+              <NativeButton
+                label={t('studio.newsletter_schedule_cancel', 'Annuler la programmation')}
+                size="sm"
+                variant="outline"
+                onPress={() => void cancelSchedule(scheduleIssue.id)}
+                loading={
+                  busyIssue?.id === scheduleIssue.id && busyIssue.action === 'cancel-schedule'
+                }
+                disabled={Boolean(busyIssue) || scheduling}
+              />
+            ) : null}
+            <NativeButton
+              label={t('studio.cancel', 'Annuler')}
+              variant="ghost"
+              size="sm"
+              disabled={scheduling}
               onPress={() => {
-                setFormOpen(false);
-                setFormError(null);
+                setScheduleTargetId(null);
+                setScheduleError(null);
               }}
             />
           </View>
@@ -456,6 +660,11 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
                     sent: String(issue.sentCount ?? 0),
                     total: String(issue.totalRecipients ?? 0),
                   }),
+                  (issue.status === 'DRAFT' || issue.status === 'FAILED') && issue.scheduledAt
+                    ? t('studio.newsletter_scheduled_for', 'Programmé le {date}', {
+                        date: formatDateTime(issue.scheduledAt),
+                      })
+                    : '',
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -464,24 +673,42 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
               />
               <View style={styles.issueActions}>
                 {issue.status === 'DRAFT' || issue.status === 'FAILED' ? (
-                  <NativeButton
-                    label={t('studio.newsletter_send', 'Envoyer')}
-                    size="sm"
-                    variant="outline"
-                    onPress={() => confirmSend(issue.id, issue.subject)}
-                    loading={busyIssue?.id === issue.id && busyIssue.action === 'send'}
-                    disabled={Boolean(busyIssue)}
-                  />
-                ) : null}
-                {issue.status === 'DRAFT' || issue.status === 'FAILED' ? (
-                  <NativeButton
-                    label={t('studio.delete', 'Supprimer')}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => confirmDelete(issue.id, issue.subject)}
-                    loading={busyIssue?.id === issue.id && busyIssue.action === 'delete'}
-                    disabled={Boolean(busyIssue)}
-                  />
+                  <>
+                    <NativeButton
+                      label={t('studio.edit', 'Modifier')}
+                      size="sm"
+                      variant="outline"
+                      onPress={() => openEdit(issue)}
+                      disabled={Boolean(busyIssue) || scheduling}
+                    />
+                    <NativeButton
+                      label={
+                        issue.scheduledAt
+                          ? t('studio.newsletter_reschedule', 'Reprogrammer')
+                          : t('studio.newsletter_schedule', 'Programmer')
+                      }
+                      size="sm"
+                      variant="outline"
+                      onPress={() => openSchedule(issue)}
+                      disabled={Boolean(busyIssue) || scheduling}
+                    />
+                    <NativeButton
+                      label={t('studio.newsletter_send', 'Envoyer')}
+                      size="sm"
+                      variant="outline"
+                      onPress={() => confirmSend(issue.id, issue.subject)}
+                      loading={busyIssue?.id === issue.id && busyIssue.action === 'send'}
+                      disabled={Boolean(busyIssue) || scheduling}
+                    />
+                    <NativeButton
+                      label={t('studio.delete', 'Supprimer')}
+                      size="sm"
+                      variant="ghost"
+                      onPress={() => confirmDelete(issue.id, issue.subject)}
+                      loading={busyIssue?.id === issue.id && busyIssue.action === 'delete'}
+                      disabled={Boolean(busyIssue) || scheduling}
+                    />
+                  </>
                 ) : null}
               </View>
               {index < list.length - 1 ? <NativeListSeparator /> : null}
@@ -564,7 +791,7 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
       <NativeInlineMessage
         message={t(
           'studio.audience_footnote',
-          'Création, envoi et suppression des newsletters passent par les mêmes routes que le studio web.'
+          'Création, édition, programmation, envoi et suppression passent par les mêmes routes que le studio web.'
         )}
       />
     </>
@@ -658,6 +885,7 @@ const styles = StyleSheet.create({
   },
   issueActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
     gap: Spacing.sm,
     paddingBottom: Spacing.sm,

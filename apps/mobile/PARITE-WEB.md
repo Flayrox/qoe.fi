@@ -10,28 +10,31 @@
 
 ## Ce qui a été ajouté dans cette passe
 
-- API Go : `DELETE /v1/media-assets/{id}` (propriétaire, suppression storage si seule
-  référence), `POST/DELETE /v1/articles/comments/{id}/hide` (masquage/restauration par
-  l'auteur ou le propriétaire de la publication), pièces jointes des messages
-  (`Message.attachmentUrl`, migration 00121, dossier d'upload `messages`), recherche des
-  comptes paginée + filtre certifiés, recherche des pensées filtrée par tag et période,
-  `publisherId` dans les workspaces média. Les routes catégories, formules, newsletters et
-  recours existaient déjà côté Go et sont maintenant branchées dans l'app.
-- Studio mobile : sélecteur d'espace (profil personnel + médias dont on est membre),
-  gestion des catégories (création/modification/suppression), création de formules
-  d'abonnement, création/envoi/suppression de newsletters et génération de résumé, masquage
-  et restauration des commentaires, suppression des médias.
-- Centre d'activité : filtres Toutes / Mentions / Réponses / J'aime / Collaborations.
-- Recherche : articles et pensées avec « Charger plus » complet, filtres de période
-  (24 h / 7 j / 30 j) et « Tag uniquement » pour les pensées, comptes paginés avec filtre
-  « Certifiés uniquement ».
-- Messages : envoi et affichage d'images jointes (upload modéré dans le dossier `messages`).
-- Recours de modération : écran `/settings/appeals` (liste, détail, messages, ouverture
-  d'un recours pour son compte, décision et note du staff).
-- EPUB : import d'un fichier EPUB par `expo-document-picker` et synchronisation de la
-  progression de lecture (`PATCH /v1/me/ebooks/{id}/progress`).
-- Build natif : `apps/mobile/eas.json` (profils `preview` et `production`) ; le push natif
-  attend le `projectId` EAS et les identifiants de build (voir section 18).
+- API Go — newsletters : programmation d'envoi (migration 00122 : `NewsletterIssue.scheduledAt`),
+  `POST /v1/newsletters/{id}/schedule` et `DELETE /v1/newsletters/{id}/schedule`, tâche asynq
+  différée `newsletter.send_scheduled` qui relit la base avant d'envoyer (annulation ou envoi
+  immédiat = no-op). Le studio web ne propose pas cette programmation ; l'API Go l'ajoute.
+- API Go — recherche articles : filtres `categoryId` et `language` (code 2-3 lettres), tri
+  `sort` (`relevance` par défaut, `recent`, `oldest`), et route publique
+  `GET /search/articles/categories` (catégories ayant des articles publiés, avec compteur).
+- Studio mobile — newsletters : édition d'un brouillon ou d'un envoi en échec (sujet, aperçu,
+  contenu HTML) et programmation/annulation de l'envoi (date locale `AAAA-MM-JJ HH:MM`).
+- Studio mobile — réglages de la publication : navigation (liens personnalisés avec ordre,
+  pages Accueil/Pensées/À propos, catégories visibles), réseaux sociaux (plateformes + URL),
+  sous-domaine avec vérification de disponibilité, domaine personnalisé éditable pour un
+  média (`PATCH /v1/media/{id}/settings`) et en lecture seule (CNAME `cname.qoe.fi`) pour un
+  profil personnel, comme sur le web.
+- Studio mobile — création d'une publication média (`/studio/media-create` : nom, slug, bio,
+  logo optionnel) puis bascule automatique sur le workspace créé. Les réglages navigation,
+  réseaux et domaine suivent ; l'équipe, les invitations, les clés API et l'audit média
+  restent sur le Studio web (routes API existantes, non reprises dans l'app).
+- Recherche mobile — articles : filtres par catégorie et par langue (`fr`, `en`, `es`, `de`,
+  `it`, `pt`), tri Pertinence / Récents / Anciens, bouton de réinitialisation.
+- Conservé de la passe précédente : `DELETE /v1/media-assets/{id}`, masquage/restauration des
+  commentaires d'articles, pièces jointes d'images dans les messages (migration 00121),
+  recherche des comptes paginée/certifiés et des pensées par période/tag, `publisherId` dans
+  les workspaces média, filtres du centre d'activité, recours de modération, import EPUB et
+  progression synchronisée, build natif EAS (push en attente du `projectId`).
 - Suite e2e web Expo toujours branchée en CI (job `e2e-mobile-web`).
 
 ## 1. Connexion et inscription
@@ -65,7 +68,7 @@
 | Recherche de comptes | Oui | Oui | ✅ | |
 | Recherche à onglets | Oui | Oui | ✅ | Articles / Pensées / Comptes |
 | Tendances | Oui | Oui | ✅ | `GET /v1/feed/trending` ; les hashtags sont dérivés des pensées tendance (aucun endpoint dédié côté API) |
-| Filtres avancés | Oui | Partiel | 🟡 | Pensées : période (24 h / 7 j / 30 j) et « Tag uniquement » (`tag`, `sinceDays`) ; comptes : « Certifiés uniquement » (`verified`). Pas de filtre par catégorie, langue ou tri pour les articles |
+| Filtres avancés | Oui | Oui | ✅ | Articles : catégorie (`GET /search/articles/categories`), langue (`fr`/`en`/`es`/`de`/`it`/`pt`) et tri Pertinence / Récents / Anciens ; pensées : période (24 h / 7 j / 30 j) et « Tag uniquement » (`tag`, `sinceDays`) ; comptes : « Certifiés uniquement » (`verified`). Pas de filtre de période pour les comptes |
 | Pagination des résultats de recherche | Oui | Oui | ✅ | Articles : `nextCursor` + « Charger plus » ; pensées : `nextCursor` ; comptes : `limit`/`offset` (max 50 par page) |
 
 ## 4. Lecture d'un article
@@ -117,11 +120,11 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Agenda et programmation | Oui | Oui | ✅ | `/studio/agenda` : articles programmés + idées/échéances (création, suppression), préférences en lecture |
 | Liste des articles et brouillons | Oui | Oui | ✅ | `/studio/articles` et éditeur |
 | Commentaires et modération | Oui | Oui | ✅ | `/studio/comments` : lecture par article, suppression et masquage/restauration (`hideArticleComment`, tombstones modérées) |
-| Abonnés et newsletters | Oui | Oui | ✅ | `/studio/audience` : abonnés, numéros, stats de clics, création de brouillon, génération de résumé (`digest`), envoi et suppression |
+| Abonnés et newsletters | Oui | Oui | ✅ | `/studio/audience` : abonnés, numéros, stats de clics, création de brouillon, génération de résumé (`digest`), édition d'un brouillon ou envoi en échec (sujet, aperçu, HTML), programmation/annulation de l'envoi (`POST/DELETE /v1/newsletters/{id}/schedule`), envoi et suppression. La programmation d'envoi est une nouveauté API Go absente du studio web |
 | Revenus et versements | Oui | Oui | ✅ | `/studio/revenue` : gains, versements, remboursements, litiges, gel, Stripe Connect (onboarding navigateur), formules (création + lecture), portail de facturation |
 | Médias | Oui | Oui | ✅ | `/studio/media` : liste paginée, recherche, envoi d'image, ouverture, suppression (`DELETE /v1/media-assets/{id}`, objet storage supprimé si seule référence) |
-| Réglages de la publication | Oui | Partiel | 🟡 | `/studio/settings` : profil, SEO, support, couleur, indexation (`PATCH /v1/settings/publisher`) ; navigation/réseaux sociaux/domaine personnalisé non éditables dans l'app |
-| Espace média (bascule de workspace) | Oui | Oui | ✅ | Sélecteur d'espace dans `/studio` (`GET /v1/media/workspaces`, `publisherId` du média) ; sélection persistée sur l'appareil. La création/gestion complète d'un média reste sur le Studio web |
+| Réglages de la publication | Oui | Oui | ✅ | `/studio/settings` : profil, SEO, support, couleur, indexation ; navigation (liens, pages Accueil/Pensées/À propos, catégories visibles), réseaux sociaux, sous-domaine avec vérification, domaine personnalisé (média éditable via `PATCH /v1/media/{id}/settings`, profil personnel en lecture seule avec CNAME `cname.qoe.fi`, comme sur le web). Le thème avancé (mise en page, police, image d'en-tête) reste sur le Studio web |
+| Espace média (bascule de workspace) | Oui | Oui | ✅ | Sélecteur d'espace dans `/studio` (`GET /v1/media/workspaces`, `publisherId` du média), sélection persistée sur l'appareil, et création d'une publication média dans `/studio/media-create` (`POST /v1/media` : nom, slug, bio, logo) suivie de la bascule sur le média créé. L'équipe, les invitations, les clés API et l'audit média restent sur le Studio web |
 
 ## 6. Réponses et commentaires (synthèse)
 
@@ -164,7 +167,7 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Masquer / bloquer / signaler un compte | Oui | Oui | ✅ | Appels API réels + feuille de signalement |
 | S'abonner à une offre payante / soutenir une publication | Oui | Oui | ✅ | Formules de la publication sur son profil (mensuel/annuel) et sur le paywall des articles, Qoe Plus en repli ; paiement dans le navigateur (Stripe Checkout), jamais d'achat in-app ; création de formules dans `/studio/revenue` |
 | Liste dédiée des publications suivies | Oui | Partiel | 🟡 | Accessible via l'onglet « Suivi » du fil, pas d'annuaire dédié |
-| Créer / gérer une publication média | Oui (Studio) | Non | 🔁 | Gestion côté Studio web (hors périmètre des vues studio personnelles) |
+| Créer une publication média | Oui (Studio) | Oui | ✅ | `/studio/media-create` (`POST /v1/media`) : nom, slug, bio, logo optionnel, puis bascule sur le workspace média ; réglages navigation, réseaux et domaine dans `/studio/settings` ; équipe, invitations, clés API et audit restent sur le Studio web |
 
 ## 10. Bibliothèque
 
@@ -201,7 +204,7 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Langue (FR / EN) | Oui | Oui | ✅ | |
 | Compte, mot de passe, 2FA, sessions | Oui | Oui | ✅ | |
 | Export des données, suppression du compte | Oui | Oui | ✅ | |
-| Réglages de la publication | Oui (Studio) | Partiel | 🟡 | `/studio/settings` (profil, SEO, support, couleur, indexation) ; le reste reste sur le Studio web |
+| Réglages de la publication | Oui (Studio) | Oui | ✅ | `/studio/settings` (profil, SEO, support, couleur, indexation, navigation, réseaux sociaux, sous-domaine et domaine personnalisé pour un média) ; le thème avancé reste sur le Studio web |
 
 ## 13. Signalement
 
@@ -308,19 +311,21 @@ Il reste des étapes de compte et de build que seul le propriétaire peut faire 
 1. **Push natives sur téléphone** : non testables ici ; nécessitent le `projectId` EAS, les
    identifiants FCM/APNs et un build natif (voir section 18). Expo Go ne reçoit pas les push
    distantes.
-2. **Recherche — filtres restants** : pas de filtre par catégorie, langue ou tri pour les
-   articles, ni de filtre de période pour les comptes ; les hashtags tendance restent dérivés
-   côté client (aucun endpoint dédié).
+2. **Recherche — filtre restant** : pas de filtre de période pour les comptes ; les hashtags
+   tendance restent dérivés côté client (aucun endpoint dédié). Les filtres catégorie,
+   langue et tri des articles sont branchés (API Go + app).
 3. **Messages — temps réel** : le web et le mobile utilisent le même polling ; il n'existe pas
    de websocket DM côté serveur (le `collab-server` ne sert qu'à l'édition Yjs). Les pièces
    jointes sont limitées aux images (pas de fichiers arbitraires : pas de stockage/contrôle
    antiviral défini).
-4. **Studio — réglages complets** : navigation, réseaux sociaux et domaine personnalisé de la
-   publication restent sur le Studio web (formulaire multi-blocs non repris dans l'app).
-   La création/gestion complète d'une publication média (équipe, clés API, transferts) reste
-   sur le Studio web ; l'app permet de basculer sur un média dont on est membre.
-5. **Newsletters** : pas d'édition d'un brouillon existant dans l'app (création, digest, envoi
-   et suppression sont branchés) ; les limites anti-spam/Pro de l'API s'appliquent.
+4. **Studio — équipe média et thème avancé** : la création d'un média et ses réglages
+   navigation, réseaux sociaux et domaine sont dans l'app ; la gestion de l'équipe, les
+   invitations, les clés API, l'audit média et le thème avancé du site (mise en page, police,
+   image d'en-tête) restent sur le Studio web (routes API existantes pour l'équipe/les clés/
+   l'audit, non reprises dans l'app ; aucun blocage API pour la création).
+5. **Newsletters** : édition, programmation, envoi et suppression sont branchés ; les limites
+   anti-spam et l'offre Pro de l'API s'appliquent. Le studio web ne propose pas la
+   programmation d'envoi (ajoutée côté API Go pour le mobile).
 6. **Modération** : un recours n'est possible que si une décision de modération existe pour
    le compte (l'API répond « rien à contester » sinon) ; pas de journal d'audit de modération
    in-app.

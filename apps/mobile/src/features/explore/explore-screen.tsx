@@ -41,12 +41,28 @@ type ArticleHit = {
 
 type SearchTab = 'articles' | 'thoughts' | 'users';
 type ThoughtPeriod = 0 | 1 | 7 | 30;
+type ArticleSort = 'relevance' | 'recent' | 'oldest';
 
 const THOUGHT_PERIODS: { value: ThoughtPeriod; labelKey: string; label: string }[] = [
   { value: 0, labelKey: 'explore.period_all', label: 'Tout' },
   { value: 1, labelKey: 'explore.period_day', label: '24 h' },
   { value: 7, labelKey: 'explore.period_week', label: '7 jours' },
   { value: 30, labelKey: 'explore.period_month', label: '30 jours' },
+];
+
+const ARTICLE_SORTS: { value: ArticleSort; labelKey: string; label: string }[] = [
+  { value: 'relevance', labelKey: 'explore.sort_relevance', label: 'Pertinence' },
+  { value: 'recent', labelKey: 'explore.sort_recent', label: 'Récents' },
+  { value: 'oldest', labelKey: 'explore.sort_oldest', label: 'Anciens' },
+];
+
+const ARTICLE_LANGUAGES: { code: string; labelKey: string; label: string }[] = [
+  { code: 'fr', labelKey: 'explore.lang_fr', label: 'Français' },
+  { code: 'en', labelKey: 'explore.lang_en', label: 'English' },
+  { code: 'es', labelKey: 'explore.lang_es', label: 'Español' },
+  { code: 'de', labelKey: 'explore.lang_de', label: 'Deutsch' },
+  { code: 'it', labelKey: 'explore.lang_it', label: 'Italiano' },
+  { code: 'pt', labelKey: 'explore.lang_pt', label: 'Português' },
 ];
 
 export function ExploreScreen() {
@@ -59,6 +75,9 @@ export function ExploreScreen() {
   const [thoughtSince, setThoughtSince] = useState<ThoughtPeriod>(0);
   const [tagOnly, setTagOnly] = useState(false);
   const [usersVerified, setUsersVerified] = useState(false);
+  const [articleCategoryId, setArticleCategoryId] = useState('');
+  const [articleLanguage, setArticleLanguage] = useState('');
+  const [articleSort, setArticleSort] = useState<ArticleSort>('relevance');
 
   // Lien de tag depuis une pensée : /explore?q=... préremplit la recherche.
   useEffect(() => {
@@ -128,12 +147,27 @@ export function ExploreScreen() {
       .map(([tag]) => tag);
   }, [trendingPosts]);
 
+  const searchCategoriesQuery = useQuery({
+    queryKey: ['search', 'article-categories'],
+    queryFn: async () => {
+      const res = await apiClient.getArticleSearchCategories();
+      if (!res.ok) throw new Error(res.error);
+      return res.data.categories ?? [];
+    },
+    enabled: hasQuery && tab === 'articles',
+    staleTime: 300_000,
+  });
+  const searchCategories = searchCategoriesQuery.data ?? [];
+
   const articlesQuery = useInfiniteQuery({
-    queryKey: ['search', 'articles', debounced],
+    queryKey: ['search', 'articles', debounced, articleCategoryId, articleLanguage, articleSort],
     queryFn: async ({ pageParam }: { pageParam: string | undefined }) => {
       const res = await apiClient.searchArticles(debounced, {
         limit: 20,
         ...(pageParam ? { cursor: pageParam } : {}),
+        ...(articleCategoryId ? { categoryId: articleCategoryId } : {}),
+        ...(articleLanguage ? { language: articleLanguage } : {}),
+        ...(articleSort !== 'relevance' ? { sort: articleSort } : {}),
       });
       if (!res.ok) throw new Error(res.error);
       return {
@@ -326,6 +360,89 @@ export function ExploreScreen() {
               accessibilityLabel={t('explore.filter_verified', 'Certifiés uniquement')}
             />
           </View>
+        </View>
+      ) : null}
+
+      {hasQuery && tab === 'articles' ? (
+        <View style={styles.filtersWrap}>
+          <View style={styles.filterRow}>
+            {ARTICLE_SORTS.map((option) => {
+              const label = t(option.labelKey, option.label);
+              return (
+                <NativeButton
+                  key={option.value}
+                  label={label}
+                  onPress={() => setArticleSort(option.value)}
+                  variant={articleSort === option.value ? 'primary' : 'secondary'}
+                  size="sm"
+                  accessibilityLabel={label}
+                />
+              );
+            })}
+            {articleCategoryId || articleLanguage || articleSort !== 'relevance' ? (
+              <NativeButton
+                label={t('explore.filters_reset', 'Réinitialiser')}
+                onPress={() => {
+                  setArticleCategoryId('');
+                  setArticleLanguage('');
+                  setArticleSort('relevance');
+                }}
+                variant="ghost"
+                size="sm"
+                accessibilityLabel={t('explore.filters_reset', 'Réinitialiser')}
+              />
+            ) : null}
+          </View>
+          <View style={styles.filterRow}>
+            <NativeButton
+              label={t('explore.lang_all', 'Toutes les langues')}
+              onPress={() => setArticleLanguage('')}
+              variant={articleLanguage === '' ? 'primary' : 'secondary'}
+              size="sm"
+              accessibilityLabel={t('explore.lang_all', 'Toutes les langues')}
+            />
+            {ARTICLE_LANGUAGES.map((language) => {
+              const label = t(language.labelKey, language.label);
+              return (
+                <NativeButton
+                  key={language.code}
+                  label={label}
+                  onPress={() => setArticleLanguage(language.code)}
+                  variant={articleLanguage === language.code ? 'primary' : 'secondary'}
+                  size="sm"
+                  accessibilityLabel={label}
+                />
+              );
+            })}
+          </View>
+          {searchCategories.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.categoryRow}
+            >
+              <NativeButton
+                label={t('explore.category_all', 'Toutes les catégories')}
+                onPress={() => setArticleCategoryId('')}
+                variant={articleCategoryId === '' ? 'primary' : 'secondary'}
+                size="sm"
+                accessibilityLabel={t('explore.category_all', 'Toutes les catégories')}
+              />
+              {searchCategories.map((category) => (
+                <NativeButton
+                  key={category.id}
+                  label={category.name}
+                  onPress={() => setArticleCategoryId(category.id)}
+                  variant={articleCategoryId === category.id ? 'primary' : 'secondary'}
+                  size="sm"
+                  accessibilityLabel={t('explore.category_filter_label', 'Filtrer par {category}', {
+                    category: category.name,
+                  })}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
         </View>
       ) : null}
 
@@ -615,6 +732,12 @@ const styles = StyleSheet.create({
   filterRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: 8,
+    paddingHorizontal: 16,
+    marginBottom: 8,
+  },
+  categoryRow: {
+    flexDirection: 'row',
     gap: 8,
     paddingHorizontal: 16,
   },
