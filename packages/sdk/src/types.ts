@@ -1005,6 +1005,104 @@ export interface SocialLink {
 // Legacy (web) — conservé pour compatibilité
 // ─────────────────────────────────────────────────────────────────────
 
+// ─────────────────────────────────────────────────────────────────────
+// Parité mobile : commentaires d'article, recherche, découverte,
+// consentement, demandes d'abonnement, documents légaux
+// ─────────────────────────────────────────────────────────────────────
+
+/** Auteur dénormalisé d'un commentaire (nil sur un tombstone). */
+export interface ArticleCommentAuthor {
+  id: string;
+  name: string | null;
+  username: string | null;
+  logoUrl: string | null;
+  isCertified?: boolean;
+}
+
+/** Commentaire / réponse d'article tel que rendu par l'API Go. */
+export interface ArticleCommentItem {
+  id: string;
+  parentId?: string | null;
+  rootId?: string | null;
+  content: string;
+  createdAt: string;
+  updatedAt?: string;
+  tombstone?: boolean;
+  tombstoneReason?: string;
+  why?: string;
+  replyCount?: number;
+  likeCount?: number;
+  repostCount?: number;
+  author: ArticleCommentAuthor | null;
+}
+
+/** Page de fil (commentaires de niveau 1 ou réponses d'un commentaire). */
+export interface CommentsPage {
+  items: ArticleCommentItem[];
+  nextCursor: string;
+  hasMore: boolean;
+  totalCount: number;
+}
+
+/** Choix de traceurs du lecteur (GET/PATCH /v1/settings/consent). */
+export interface ConsentPreferencesData {
+  analytics: boolean;
+  personalization: boolean;
+  marketing: boolean;
+  version: string;
+  /** Vide quand aucune décision n'a été enregistrée côté serveur. */
+  updatedAt?: string;
+}
+
+/** Demande d'abonnement en attente (compte privé). */
+export interface FollowRequestItem {
+  id: string;
+  requestId: string;
+  publisherId: string | null;
+  name: string | null;
+  username: string | null;
+  logoUrl: string | null;
+  isCertified: boolean;
+  requestedAt: string;
+}
+
+export interface FollowRequestsPage {
+  items: FollowRequestItem[];
+  hasMore: boolean;
+  nextCursor?: string | number | null;
+}
+
+/** Document légal publié (sommaire public, sans corps). */
+export interface LegalDocumentSummary {
+  id: string;
+  slug: string;
+  category: string;
+  audience: string;
+  requiresAcceptance: boolean;
+  version: string;
+  versionId: string;
+  locale: string;
+  title: string;
+  summary: string;
+  updatedAt?: string | null;
+}
+
+export interface LegalDocumentFull extends LegalDocumentSummary {
+  body: string;
+}
+
+/** Session de lecture envoyée à Go (POST /v1/tracking/reading-session). */
+export interface ReadingSessionInput {
+  articleId: string;
+  source?: 'feed' | 'subdomain' | 'public_profile' | 'direct';
+  status: 'BOUNCE' | 'SKIM' | 'READ_PARTIAL' | 'READ_COMPLETE';
+  scrollDepth?: number;
+  dwellSeconds?: number;
+  readingTimeMinutes?: number;
+  hostname?: string | null;
+  referrerUsername?: string | null;
+}
+
 export interface ThoughtData {
   /** ID UUID de la pensée (canonical id ; un repost pointe vers la pensée d'origine). */
   id: string;

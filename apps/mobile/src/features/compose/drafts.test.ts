@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { saveDraft, getDraft, listDrafts, deleteDraft, clearDrafts } from './drafts';
+import { saveDraft, getDraft, listDrafts, deleteDraft, clearDrafts, restoreDrafts } from './drafts';
 
 describe('drafts store', () => {
   beforeEach(() => {
@@ -38,5 +38,18 @@ describe('drafts store', () => {
     saveDraft({ text: 'x', parentId: 'p1' });
     deleteDraft('p1');
     expect(getDraft('p1')).toBeUndefined();
+  });
+
+  it('restaure les brouillons persistés en ignorant les entrées invalides', () => {
+    restoreDrafts([
+      { id: 'new', text: 'brouillon relu', updatedAt: 123 },
+      { id: 'vide', text: '   ', updatedAt: 456 },
+      { id: 'bad', text: 42, updatedAt: 789 },
+      null,
+      'nope',
+    ]);
+    expect(listDrafts().map((d) => d.id)).toEqual(['new']);
+    expect(getDraft('new')?.text).toBe('brouillon relu');
+    expect(getDraft('new')?.updatedAt).toBe(123);
   });
 });

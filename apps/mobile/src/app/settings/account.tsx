@@ -25,7 +25,7 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { formatDate } from '@qoe/formatters';
-import { getAccountRole } from '@qoe/config';
+import { getAccountRole } from '@qoe/config/roles';
 import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
 

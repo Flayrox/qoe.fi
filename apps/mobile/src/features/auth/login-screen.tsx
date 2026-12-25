@@ -12,6 +12,7 @@ import {
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
 import { t } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
 import { Spacing } from '@/constants/theme';
 
 type Mode = 'signin' | 'signup';
@@ -29,6 +30,7 @@ export function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const isSignup = mode === 'signup';
 
@@ -36,6 +38,34 @@ export function LoginScreen() {
     setMode(next);
     setError(null);
     setNotice(null);
+  }
+
+  async function handleForgotPassword() {
+    if (!email.trim()) {
+      setError(t('login.error_email_required', 'Entrez votre adresse email d’abord'));
+      return;
+    }
+    if (resetting) return;
+    setResetting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim());
+      if (resetError) {
+        setError(resetError.message);
+      } else {
+        setNotice(
+          t(
+            'login.reset_sent',
+            'Si un compte existe pour cet email, un lien de réinitialisation a été envoyé.'
+          )
+        );
+      }
+    } catch {
+      setError(t('login.reset_error', 'Envoi impossible pour le moment.'));
+    } finally {
+      setResetting(false);
+    }
   }
 
   async function handleSubmit() {
@@ -118,6 +148,17 @@ export function LoginScreen() {
               onSubmitEditing={handleSubmit}
             />
 
+            {!isSignup ? (
+              <NativeButton
+                label={t('login.forgot_password', 'Mot de passe oublié ?')}
+                onPress={() => void handleForgotPassword()}
+                loading={resetting}
+                variant="ghost"
+                size="sm"
+                style={styles.forgot}
+              />
+            ) : null}
+
             {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
             {notice ? <NativeInlineMessage message={notice} tone="success" /> : null}
 
@@ -178,5 +219,8 @@ const styles = StyleSheet.create({
   },
   submit: {
     marginTop: Spacing.xs,
+  },
+  forgot: {
+    alignSelf: 'flex-end',
   },
 });

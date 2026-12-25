@@ -31,7 +31,7 @@ const (
 // les précédentes origines de preview. Un navigateur envoie TOUJOURS l'origine
 // avec le port explicite (`http://lvh.me:15402`) : une allowlist d'hôtes sans
 // port ne matcherait rien.
-var devAppPorts = []int{3000, 3001, 3002, 3003, 3010, 15401, 15402, 15403, 15404, 15405, 15406, 15407}
+var devAppPorts = []int{3000, 3001, 3002, 3003, 3010, 8081, 15401, 15402, 15403, 15404, 15405, 15406, 15407}
 
 // devCorsOrigins énumère les origines de la stack de dev : hôte racine et
 // n'importe quel sous-domaine (tenants, studio, admin…) pour chaque port.

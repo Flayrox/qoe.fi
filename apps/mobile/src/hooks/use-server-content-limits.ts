@@ -10,7 +10,7 @@ import {
   DEFAULT_SERVER_CONTENT_LIMITS,
   parseServerContentLimits,
   type ServerContentLimits,
-} from '@qoe/config';
+} from '@qoe/config/content-limits';
 
 import { getApiBaseUrl } from '@/lib/api';
 

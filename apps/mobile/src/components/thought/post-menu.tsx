@@ -16,6 +16,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { ActionSheet } from '@/components/ui/action-sheet';
 import type { ActionSheetGroup } from '@/components/ui/action-sheet';
+import { ReportSheet } from '@/components/ui/report-sheet';
 import { Toast } from '@/components/ui/toast';
 import { useMe } from '@/hooks/use-me';
 import { useTheme } from '@/hooks/use-theme';
@@ -47,6 +48,7 @@ export function PostMenuButton({
 }) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const [busy, setBusy] = useState(false);
@@ -176,21 +178,9 @@ export function PostMenuButton({
     }
   };
 
-  const onReport = async () => {
+  const onReport = () => {
     setOpen(false);
-    if (busy) return;
-    setBusy(true);
-    const res = await apiClient.createReport({
-      targetId: post.id,
-      targetType: 'thought',
-      reason: 'other',
-    });
-    setBusy(false);
-    if (res.ok) {
-      Toast.show(t('post.reported', 'Signalement envoyé. Merci !'), 'success');
-    } else {
-      Toast.show(res.error, 'error');
-    }
+    setReportOpen(true);
   };
 
   const groups: ActionSheetGroup[] = [];
@@ -280,7 +270,7 @@ export function PostMenuButton({
           label: t('post.report', 'Signaler la pensée'),
           icon: ICON.warning,
           destructive: true,
-          onPress: () => void onReport(),
+          onPress: onReport,
           disabled: busy,
         },
       ],
@@ -321,6 +311,12 @@ export function PostMenuButton({
         </Pressable>
       )}
       <ActionSheet visible={open} groups={groups} onClose={() => setOpen(false)} />
+      <ReportSheet
+        visible={reportOpen}
+        targetId={post.id}
+        targetType="thought"
+        onClose={() => setReportOpen(false)}
+      />
     </>
   );
 }

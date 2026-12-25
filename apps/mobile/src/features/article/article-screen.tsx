@@ -12,6 +12,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { ArticleBody } from '@/components/article/ArticleBody';
+import { ArticleComments } from '@/features/article/article-comments';
+import { useArticleAnalytics } from '@/features/article/use-article-analytics';
 import { HighlightActionsPopover } from '@/components/article/highlight-actions-popover';
 import type { HighlightLike, SelectionInfo } from '@/components/article/html-blocks-core';
 import { SelectionPopover } from '@/components/article/selection-popover';
@@ -27,6 +29,7 @@ import {
   NativeIconButton,
   NativeLoadingState,
   NativeText,
+  ReportSheet,
   useNativeTheme,
 } from '@/components/ui';
 import { ThemedView } from '@/components/themed-view';
@@ -100,8 +103,19 @@ export function ArticleScreen({
     [scrollY, scrollRef]
   );
 
+  const onScrollMetricsRef = useRef<
+    (event: {
+      nativeEvent: {
+        contentOffset: { y: number };
+        contentSize: { height: number };
+        layoutMeasurement: { height: number };
+      };
+    }) => void
+  >(() => {});
+
   const onScrollHandler = (event: any) => {
     scrollY.value = event.nativeEvent.contentOffset.y;
+    onScrollMetricsRef.current(event);
   };
 
   const { data, isPending, isError, refetch } = useQuery({
@@ -187,9 +201,21 @@ export function ArticleScreen({
     void flushPendingHighlights();
   }, [data?.id]);
 
+  // 📊 Mesure de lecture : vue + session (Umami + Go), sans donnée personnelle.
+  const { onScrollMetrics } = useArticleAnalytics({
+    articleId: data?.id,
+    slug,
+    readingTimeMinutes: data?.readingTime ?? 5,
+    enabled: Boolean(data?.id),
+  });
+  useEffect(() => {
+    onScrollMetricsRef.current = onScrollMetrics;
+  }, [onScrollMetrics]);
+
   // État bookmark (optimiste local). Le Go ne renvoie pas l'état initial —
   // on le déduit de la bibliothèque au chargement.
   const [bookmarked, setBookmarked] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const queryClient = useQueryClient();
   const bookmark = useMutation({
     mutationFn: async (articleId: string) => {
@@ -332,6 +358,16 @@ export function ArticleScreen({
               />
             ) : null}
 
+            {/* Signaler l'article */}
+            <NativeIconButton
+              onPress={() => setReportOpen(true)}
+              accessibilityLabel={t('article.report', 'Signaler l’article')}
+              variant="plain"
+              size="sm"
+              style={styles.reportButton}
+              icon={<Ionicons name="flag-outline" size={18} color={palette.textSecondary} />}
+            />
+
             {/* Bookmark (sauvegarder l'article) */}
             <NativeIconButton
               onPress={() => bookmark.mutate(data.id)}
@@ -387,6 +423,11 @@ export function ArticleScreen({
             </View>
           ) : null}
 
+          {/* 💬 Discussion de l'article (commentaires + réponses) */}
+          {!isLocked && data.id ? (
+            <ArticleComments articleId={data.id} currentUserId={myId ?? null} />
+          ) : null}
+
           {/* 🧠 À lire aussi — recommandations sémantiques (pgvector) */}
           {data.id ? <SimilarArticles articleId={data.id} /> : null}
 
@@ -412,6 +453,12 @@ export function ArticleScreen({
           ) : null}
         </View>
       </Animated.ScrollView>
+      <ReportSheet
+        visible={reportOpen}
+        targetId={data.id}
+        targetType="article"
+        onClose={() => setReportOpen(false)}
+      />
     </ThemedView>
   );
 }
@@ -450,6 +497,9 @@ const styles = StyleSheet.create({
   },
   bookmarkButton: {
     marginLeft: 'auto',
+  },
+  reportButton: {
+    marginLeft: 0,
   },
   body: {
     marginTop: Spacing.two,

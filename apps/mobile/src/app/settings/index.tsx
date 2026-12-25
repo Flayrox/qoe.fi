@@ -8,14 +8,17 @@
 // =====================================================================
 
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 
 import { UpdateCheckRow } from '@/features/updates/updates-controls';
+import { platformHostname } from '@/lib/links';
 import {
   SettingsLinkRow,
   SettingsScreenShell,
   SettingsSection,
 } from '@/features/settings/settings-ui';
 import { t } from '@/lib/i18n';
+import { getLandingAppUrl } from '@qoe/config/legal';
 
 export default function SettingsRoute() {
   return (
@@ -87,6 +90,26 @@ export default function SettingsRoute() {
       </SettingsSection>
 
       <SettingsSection title={t('settings.about', 'À propos')}>
+        <SettingsLinkRow
+          icon={{ ios: 'doc.text', android: 'description', web: 'description' }}
+          label={t('settings.legal', 'Documents légaux')}
+          description={t('settings.legal_desc', 'Conditions, confidentialité, cookies')}
+          onPress={() => router.push('/legal')}
+        />
+        <SettingsLinkRow
+          icon={{ ios: 'waveform.path.ecg', android: 'monitor_heart', web: 'monitor_heart' }}
+          label={t('settings.status', 'État du service')}
+          description={t('settings.status_desc', 'Disponibilité de l’API et des services')}
+          onPress={() => router.push('/service-status')}
+        />
+        <SettingsLinkRow
+          icon={{ ios: 'lifepreserver', android: 'support', web: 'support' }}
+          label={t('settings.support', 'Support & recours')}
+          description={t('settings.support_desc', 'Aide, contact et procédure de recours')}
+          onPress={() =>
+            void WebBrowser.openBrowserAsync(`${getLandingAppUrl(platformHostname())}/support`)
+          }
+        />
         <UpdateCheckRow />
       </SettingsSection>
 

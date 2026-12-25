@@ -94,11 +94,40 @@ pnpm dev:mobile:ios       # ouvre le simulateur et Metro (ou pnpm dev:mobile)
 - **Reste** : builds natifs simulateur/appareil et contrôle visuel (non couverts par cette passe
   headless), puis E2E mobile et soumission stores.
 
+## Passe « parité web, analytics et E2E Expo web » (2026-12-25)
+
+- **Comparatif honnête** : `apps/mobile/PARITE-WEB.md` (écran par écran, fonction par fonction :
+  présent, à faire, ou volontairement différent avec la raison).
+- **Ajouts via `@qoe/ui/native`** : commentaires d’articles (pagination, réponses, réponse inline,
+  suppression, signalement), feuille de signalement motivé (pensées, articles, comptes,
+  commentaires), actions réelles profil (masquer/bloquer/signaler), demandes d’abonnement
+  (compte privé), onglets Pensées/Articles du profil, Explorer enrichi (découverte `/v1/discover`
+  + recherche Articles/Pensées/Comptes), brouillons persistants (AsyncStorage) avec liste et
+  suppression, mot de passe oublié, pages légales (`/legal`) et état du service
+  (`/service-status`, route `/status` réservée par Metro).
+- **Mesure d’audience** : `@qoe/analytics/native` + `src/lib/analytics.ts` ; mêmes événements
+  Umami que le web vers le proxy first-party (`https://qoe.fi/_q/api/send`), identifiant
+  d’appareil anonyme `mob-…`, chemins normalisés `/mobile/...`, données filtrées, refus de suivi
+  respecté (réglage local, consentement serveur `GET/PATCH /v1/settings/consent`, `umami.disabled`
+  et Do Not Track sur le web Expo). Session de lecture aussi envoyée à Go
+  (`/v1/tracking/reading-session`). Activation par `EXPO_PUBLIC_UMAMI_WEBSITE_ID`
+  (et `EXPO_PUBLIC_UMAMI_ENDPOINT` optionnel) ; sans ID, aucun envoi.
+- **E2E web Expo** : `pnpm e2e:mobile-web` (config `apps/mobile/playwright.config.ts`, 9 tests :
+  connexion/inscription, Explorer, profil, brouillon persistant, légal/statut, refus analytics).
+  Corrige au passage les imports racine `@qoe/config` (évaluation de `parseEnv()` côté
+  navigateur), la route `/status` et l’origine CORS `http://localhost:8081` de l’API Go.
+- **Vérifications** : typecheck/lint/tests mobile, `@qoe/analytics`, `@qoe/sdk`, `@qoe/ui`,
+  exports iOS et web, e2e web Expo.
+
 ## Reste à faire (nommé)
 
 1. **Builds natifs** : régénérer `ios/`/`android/` (ignorés) et lancer `expo run:ios`/`run:android`
    pour valider les modules natifs (patch `@bsky.app/react-native-uitextview`, module
    `article-text-view`) sur un simulateur/appareil réel, avec un run de non-régression visuel
    après l’alignement Expo 57.0.34 / React Native 0.86.3.
-2. **Écrans non couverts par la base** : livres EPUB, brouillons de composition avancés, E2E mobile
-   automatisés (Maestro/Detox), soumission stores et signature OTA.
+2. **Fonctionnalités encore hors mobile** (détail dans `PARITE-WEB.md`) : OAuth/magic link,
+   consentement CGU à l’inscription, notifications push natives, abonnements payants,
+   likes de commentaires, médias/sondages du composer, tendances de recherche, EPUB/ebooks,
+   temps réel et pièces jointes des messages, édition d’articles (Studio web).
+3. **E2E mobile** : brancher `e2e:mobile-web` dans un job CI dédié (stack Supabase/base requis
+   pour les tests connectés), puis E2E natifs (Maestro/Detox), soumission stores et signature OTA.

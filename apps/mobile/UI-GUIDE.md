@@ -44,8 +44,16 @@ design singuliers du mobile restent à part et sont conservés.
     `NativeUnreadDot`, `NativeInlineMessage`, `NativeToast`, squelettes.
   - `Avatar.tsx` : `NativeAvatar` (thème `@qoe/theme`, certifié, média).
 - `apps/mobile/src/components/ui/` — point d'entrée des écrans et adaptateurs
-  mobiles (feuille d'actions, toast impératif, badges de marque, `FAB`,
-  `EmptyState`, `ErrorMessage`, `Skeleton`, `ThemedText`, `Avatar`).
+  mobiles (feuille d'actions, feuille de signalement `ReportSheet` construite
+  uniquement avec les primitives natives, toast impératif, badges de marque,
+  `FAB`, `EmptyState`, `ErrorMessage`, `Skeleton`, `ThemedText`, `Avatar`).
+- `apps/mobile/src/features/article/article-comments.tsx` — discussion d'article
+  (commentaires, réponses, suppression, signalement) : uniquement des
+  composants `@/components/ui`, aucun style de primitive brute.
+- `apps/mobile/src/app/legal.tsx` et `service-status.tsx` — documents légaux et
+  état du service, via les rangées et sections de `settings-ui` (donc
+  `@qoe/ui/native`). La route web Expo est `/service-status` (`/status` est
+  réservé par Metro).
 - `apps/mobile/src/components/providers/native-ui-provider.tsx` — branche le
   provider sur les réglages utilisateur (thème, contraste, taille du texte,
   animations réduites) uniquement quand une session existe.

@@ -3,8 +3,8 @@
 //    .reference/bluesky/src/view/com/composer/drafts)
 // =====================================================================
 // Brouillons en mémoire (module-level) : sauvegarde/restauration d'un
-// texte en cours de frappe. ⚠️ Persistance disque volontairement omise
-// (pas d'async-storage dans le projet) — extension future.
+// texte en cours de frappe. La persistance disque est assurée par
+// `drafts-storage.ts` (AsyncStorage) qui réhydrate ce registre.
 // =====================================================================
 
 export interface Draft {
@@ -45,4 +45,28 @@ export function deleteDraft(id: string) {
 
 export function clearDrafts() {
   drafts.clear();
+}
+
+/** Remplace le registre depuis le stockage persistant (ignore les entrées invalides). */
+export function restoreDrafts(records: unknown[]) {
+  drafts.clear();
+  for (const raw of records) {
+    if (!raw || typeof raw !== 'object') continue;
+    const record = raw as Partial<Draft>;
+    if (
+      typeof record.id !== 'string' ||
+      typeof record.text !== 'string' ||
+      !record.text.trim() ||
+      typeof record.updatedAt !== 'number'
+    ) {
+      continue;
+    }
+    drafts.set(record.id, {
+      id: record.id,
+      text: record.text,
+      parentId: typeof record.parentId === 'string' ? record.parentId : undefined,
+      repostId: typeof record.repostId === 'string' ? record.repostId : undefined,
+      updatedAt: record.updatedAt,
+    });
+  }
 }

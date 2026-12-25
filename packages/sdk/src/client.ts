@@ -15,8 +15,12 @@ import type {
   DirectMessage,
   MessagePage,
   AccountSessionData,
+  ArticleCommentItem,
   ArticleData,
   ArticleFeedResult,
+  CommentsPage,
+  ConsentPreferencesData,
+  FollowRequestsPage,
   CanonicalDocument,
   BookmarkItem,
   DeletionRequestData,
@@ -25,6 +29,8 @@ import type {
   FeedResult,
   FollowPage,
   Highlight,
+  LegalDocumentFull,
+  LegalDocumentSummary,
   MyHighlight,
   MyProfileData,
   MyProfileUpdateInput,
@@ -36,6 +42,7 @@ import type {
   QuotesPage,
   ReaderProfileData,
   ReadingHistoryResult,
+  ReadingSessionInput,
   SimilarArticlesResult,
   SocialControlUser,
   Thought,
@@ -43,6 +50,8 @@ import type {
   UserSettingsData,
   UserSettingsPatch,
 } from './types';
+import type { SearchThoughtHit, SearchUserHit } from './actions/search';
+import type { DiscoverShelf } from './actions/discover';
 
 export interface QoeApiClientConfig {
   baseUrl?: string;
@@ -553,6 +562,31 @@ export class QoeApiClient {
     }>(`/search/articles?${search.toString()}`);
   }
 
+  /**
+   * GET /search/thoughts — recherche de pensées (Meilisearch sémantique).
+   * Réponse : `{ thoughts, nextCursor }`.
+   */
+  public async searchThoughts(query: string, params?: { limit?: number; cursor?: string }) {
+    const search = new URLSearchParams({ q: query });
+    if (params?.limit) search.set('limit', params.limit.toString());
+    if (params?.cursor) search.set('cursor', params.cursor);
+    return this.request<{ thoughts: SearchThoughtHit[]; nextCursor?: string | null }>(
+      `/search/thoughts?${search.toString()}`
+    );
+  }
+
+  /** GET /v1/users/search — recherche de comptes (nom / handle). */
+  public async searchUsers(query: string, params?: { limit?: number }) {
+    const search = new URLSearchParams({ q: query });
+    if (params?.limit) search.set('limit', params.limit.toString());
+    return this.request<SearchUserHit[]>(`/v1/users/search?${search.toString()}`);
+  }
+
+  /** GET /v1/discover — étagères éditoriales et algorithmiques. */
+  public async getDiscover() {
+    return this.request<{ shelves: DiscoverShelf[] }>('/v1/discover');
+  }
+
   // ─── Notifications ────────────────────────────────────────────
   /** GET /v1/notifications — liste paginée (offset via `cursor`). */
   public async getNotifications(params?: { filter?: string; cursor?: number; limit?: number }) {
@@ -625,6 +659,24 @@ export class QoeApiClient {
   /** GET /v1/settings/preferences — préférences lecteur (crée les défauts). */
   public async getUserSettings() {
     return this.request<UserSettingsData>('/v1/settings/preferences');
+  }
+
+  /** GET /v1/settings/consent — choix de traceurs du lecteur. */
+  public async getConsentPreferences() {
+    return this.request<ConsentPreferencesData>('/v1/settings/consent');
+  }
+
+  /** PATCH /v1/settings/consent — enregistre le choix de traceurs. */
+  public async updateConsentPreferences(input: {
+    analytics: boolean;
+    personalization?: boolean;
+    marketing?: boolean;
+    version?: string;
+  }) {
+    return this.request<ConsentPreferencesData>('/v1/settings/consent', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
   }
 
   /** PATCH /v1/settings/preferences — merge partiel validé par le Go. */
@@ -824,11 +876,60 @@ export class QoeApiClient {
    * ⚠️ `id` = publisherId (pas userId). Réponse `{following, followersCount}`.
    */
   public async toggleFollowUser(publisherId: string) {
-    return this.request<{ following: boolean; followersCount: number }>(
+    return this.request<{ following: boolean; requested?: boolean; followersCount: number }>(
       `/v1/users/${encodeURIComponent(publisherId)}/follow`,
       {
         method: 'POST',
       }
+    );
+  }
+
+  /** GET /v1/me/follow-requests — demandes d'abonnement en attente (compte privé). */
+  public async getFollowRequests(params?: { limit?: number; cursor?: number }) {
+    const query = new URLSearchParams();
+    if (params?.limit) query.set('limit', params.limit.toString());
+    if (params?.cursor !== undefined) query.set('cursor', params.cursor.toString());
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<FollowRequestsPage>(`/v1/me/follow-requests${qs}`);
+  }
+
+  /** POST /v1/me/follow-requests/{id}/accept — accepte une demande d'abonnement. */
+  public async acceptFollowRequest(requestId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/me/follow-requests/${encodeURIComponent(requestId)}/accept`,
+      { method: 'POST' }
+    );
+  }
+
+  /** POST /v1/me/follow-requests/{id}/reject — refuse une demande d'abonnement. */
+  public async rejectFollowRequest(requestId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/me/follow-requests/${encodeURIComponent(requestId)}/reject`,
+      { method: 'POST' }
+    );
+  }
+
+  /** POST /v1/tracking/reading-session — enregistre une session de lecture. */
+  public async recordReadingSession(input: ReadingSessionInput) {
+    return this.request<{ success: boolean; updatedCompletionRate?: number }>(
+      '/v1/tracking/reading-session',
+      { method: 'POST', body: JSON.stringify(input) }
+    );
+  }
+
+  /** GET /v1/legal — sommaire public des documents légaux publiés. */
+  public async getLegalDocuments(locale: string) {
+    const query = new URLSearchParams({ locale });
+    return this.request<{ items: LegalDocumentSummary[]; count?: number }>(
+      `/v1/legal?${query.toString()}`
+    );
+  }
+
+  /** GET /v1/legal/{slug} — document légal publié complet (markdown). */
+  public async getLegalDocument(slug: string, locale: string) {
+    const query = new URLSearchParams({ locale });
+    return this.request<LegalDocumentFull>(
+      `/v1/legal/${encodeURIComponent(slug)}?${query.toString()}`
     );
   }
 
@@ -842,6 +943,51 @@ export class QoeApiClient {
     const query = new URLSearchParams({ publisherId });
     return this.request<ArticleData>(
       `/v1/articles/${encodeURIComponent(slug)}?${query.toString()}`
+    );
+  }
+
+  /**
+   * GET /v1/articles/{id}/comments — commentaires de niveau 1 (curseur stable).
+   */
+  public async getArticleComments(articleId: string, params?: { cursor?: string; limit?: number }) {
+    const query = new URLSearchParams();
+    if (params?.cursor) query.set('cursor', params.cursor);
+    if (params?.limit) query.set('limit', params.limit.toString());
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<CommentsPage>(
+      `/v1/articles/${encodeURIComponent(articleId)}/comments${qs}`
+    );
+  }
+
+  /** POST /v1/articles/{id}/comments — ajoute un commentaire ou une réponse. */
+  public async postArticleComment(articleId: string, content: string, parentId?: string | null) {
+    return this.request<ArticleCommentItem>(
+      `/v1/articles/${encodeURIComponent(articleId)}/comments`,
+      { method: 'POST', body: JSON.stringify({ content, parentId: parentId ?? null }) }
+    );
+  }
+
+  /** DELETE /v1/articles/comments/{id} — supprime son commentaire (tombstone). */
+  public async deleteArticleComment(commentId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/articles/comments/${encodeURIComponent(commentId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  /**
+   * GET /v1/posts/{id}/replies — réponses d'un commentaire / d'une pensée.
+   * `scope=children` pour les réponses directes (curseur stable).
+   */
+  public async getPostReplies(
+    postId: string,
+    params?: { scope?: 'children' | 'thread'; cursor?: string; limit?: number }
+  ) {
+    const query = new URLSearchParams({ scope: params?.scope ?? 'children' });
+    if (params?.cursor) query.set('cursor', params.cursor);
+    if (params?.limit) query.set('limit', params.limit.toString());
+    return this.request<CommentsPage>(
+      `/v1/posts/${encodeURIComponent(postId)}/replies?${query.toString()}`
     );
   }
 

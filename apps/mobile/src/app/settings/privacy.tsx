@@ -23,6 +23,7 @@ import {
 } from '@/features/settings/settings-ui';
 import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
+import { setAnalyticsOptOut } from '@/lib/analytics';
 import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
 
@@ -50,6 +51,26 @@ export default function PrivacySettingsRoute() {
       return res.data.words;
     },
     staleTime: 60_000,
+  });
+
+  const { data: consent } = useQuery({
+    queryKey: ['settings', 'consent'],
+    queryFn: async () => {
+      const res = await apiClient.getConsentPreferences();
+      if (!res.ok) throw new Error(res.error);
+      return res.data;
+    },
+    staleTime: 60_000,
+  });
+
+  const { data: followRequests } = useQuery({
+    queryKey: ['settings', 'follow-requests'],
+    queryFn: async () => {
+      const res = await apiClient.getFollowRequests({ limit: 50 });
+      if (!res.ok) throw new Error(res.error);
+      return res.data.items;
+    },
+    staleTime: 30_000,
   });
 
   const { data: social } = useQuery({
@@ -104,6 +125,33 @@ export default function PrivacySettingsRoute() {
       return;
     }
     await queryClient.invalidateQueries({ queryKey: ['settings', 'muted-words'] });
+  };
+
+  const setAnalyticsConsent = async (next: boolean) => {
+    // Refus local immédiat (aucun envoi ne part), puis décision serveur.
+    await setAnalyticsOptOut(!next);
+    const res = await apiClient.updateConsentPreferences({
+      analytics: next,
+      personalization: consent?.personalization ?? false,
+      marketing: consent?.marketing ?? false,
+      version: consent?.version || '1',
+    });
+    if (!res.ok) {
+      Toast.show(res.error, 'error');
+      return;
+    }
+    await queryClient.invalidateQueries({ queryKey: ['settings', 'consent'] });
+  };
+
+  const answerFollowRequest = async (requestId: string, accept: boolean) => {
+    const res = accept
+      ? await apiClient.acceptFollowRequest(requestId)
+      : await apiClient.rejectFollowRequest(requestId);
+    if (!res.ok) {
+      Toast.show(res.error, 'error');
+      return;
+    }
+    await queryClient.invalidateQueries({ queryKey: ['settings', 'follow-requests'] });
   };
 
   const toggleSocial = async (kind: 'blocked' | 'muted', userId: string) => {
@@ -194,6 +242,61 @@ export default function PrivacySettingsRoute() {
           />
         </View>
       </SettingsSection>
+
+      <SettingsSection title={t('settings.analytics_section', 'Mesure d’audience')}>
+        <View>
+          <SettingsToggleRow
+            label={t('settings.analytics_label', 'Statistiques anonymes')}
+            description={t(
+              'settings.analytics_desc',
+              'Vues de pages et actions comptées sans cookie, sans donnée personnelle, avec un identifiant d’appareil anonyme. Vous pouvez refuser.'
+            )}
+            value={consent ? (consent.updatedAt ? consent.analytics : true) : true}
+            onChange={(next) => void setAnalyticsConsent(next)}
+          />
+        </View>
+        <SettingsFootnote>
+          {t(
+            'settings.analytics_footnote',
+            'Le refus coupe aussitôt tout envoi de statistiques depuis cet appareil.'
+          )}
+        </SettingsFootnote>
+      </SettingsSection>
+
+      {followRequests && followRequests.length > 0 ? (
+        <SettingsSection title={t('settings.follow_requests', 'Demandes d’abonnement')}>
+          <View>
+            {followRequests.map((request) => (
+              <View key={request.requestId} style={styles.requestRow}>
+                <View style={styles.requestText}>
+                  <NativeText variant="bodyStrong" numberOfLines={1}>
+                    {request.name || request.username || request.id}
+                  </NativeText>
+                  {request.username ? (
+                    <NativeText variant="footnote" tone="secondary">
+                      @{request.username}
+                    </NativeText>
+                  ) : null}
+                </View>
+                <View style={styles.requestActions}>
+                  <NativeButton
+                    label={t('settings.accept', 'Accepter')}
+                    onPress={() => void answerFollowRequest(request.requestId, true)}
+                    variant="primary"
+                    size="sm"
+                  />
+                  <NativeButton
+                    label={t('settings.reject', 'Refuser')}
+                    onPress={() => void answerFollowRequest(request.requestId, false)}
+                    variant="outline"
+                    size="sm"
+                  />
+                </View>
+              </View>
+            ))}
+          </View>
+        </SettingsSection>
+      ) : null}
 
       <SettingsSection title={t('settings.muted_words', 'Mots masqués')}>
         <View style={styles.mutedWrap}>
@@ -317,5 +420,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.three,
     paddingVertical: 12,
+  },
+  requestRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 12,
+  },
+  requestText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  requestActions: {
+    flexDirection: 'row',
+    gap: Spacing.one,
   },
 });

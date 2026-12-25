@@ -16,7 +16,9 @@ import {
   saveAccount,
   type StoredAccount,
 } from '@/features/auth/accounts-manager';
+import { EVENTS } from '@qoe/analytics/events';
 import { apiClient, getApiBaseUrl } from '@/lib/api';
+import { trackAnalyticsEvent } from '@/lib/analytics';
 import { queryClient } from '@/lib/query-client';
 import { setAccessToken } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -100,6 +102,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const updated = await saveAccount(data.session);
       setSavedAccounts(updated);
       queryClient.clear();
+      trackAnalyticsEvent(EVENTS.LOGIN_COMPLETED, { method: 'email' });
     }
     return { error: error?.message ?? null };
   }, []);
@@ -117,6 +120,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setSession(data.session);
         setAccessToken(data.session.access_token);
         queryClient.clear();
+        trackAnalyticsEvent(EVENTS.LOGIN_COMPLETED, { method: 'email' });
       }
       return { error: null };
     },
@@ -152,6 +156,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
         const updated = await saveAccount(data.session, { name: fullName });
         setSavedAccounts(updated);
         queryClient.clear();
+      }
+      if (!error) {
+        trackAnalyticsEvent(data.session ? EVENTS.SIGNUP_COMPLETED : EVENTS.SIGNUP_STARTED, {
+          method: 'email',
+        });
       }
       return {
         error: error?.message ?? null,
@@ -190,6 +199,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setSession(null);
     setAccessToken(null);
     queryClient.clear();
+    trackAnalyticsEvent(EVENTS.LOGOUT, {});
   }, []);
 
   const switchAccount = useCallback(async (userId: string): Promise<boolean> => {

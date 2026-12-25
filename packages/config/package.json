@@ -9,6 +9,8 @@
     ".": "./src/index.ts",
     "./env": "./src/env.ts",
     "./constants": "./src/constants.ts",
+    "./content-limits": "./src/content-limits.ts",
+    "./roles": "./src/roles.ts",
     "./features": "./src/features.ts",
     "./surfaces": "./src/surfaces.ts",
     "./routes": "./src/routes.ts",

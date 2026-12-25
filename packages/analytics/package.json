@@ -22,6 +22,10 @@
       "types": "./src/events.ts",
       "default": "./src/events.ts"
     },
+    "./native": {
+      "types": "./src/native.ts",
+      "default": "./src/native.ts"
+    },
     "./referrers": {
       "types": "./src/referrers.ts",
       "default": "./src/referrers.ts"

@@ -1,6 +1,7 @@
 import {
   type ApiResponse,
   type FeedFetcherFn,
+  type FeedArticle,
   type FeedSlice,
   feedKeys,
   useInfiniteFeed,
@@ -8,19 +9,21 @@ import {
 } from '@qoe/sdk/mobile';
 import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { router } from 'expo-router';
+import { ArticleCard } from '@/components/article/article-card';
 import {
   Avatar,
   NativeButton,
   NativeEmptyState,
   NativeIconButton,
   NativeLoadingState,
+  NativeSegmentedControl,
   NativeText,
   useNativeTheme,
 } from '@/components/ui';
@@ -75,6 +78,9 @@ export function ProfileScreen({
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const [following, setFollowing] = useState<boolean | null>(null);
+  const [followRequested, setFollowRequested] = useState(false);
+  const [followersCount, setFollowersCount] = useState<number | null>(null);
+  const [profileTab, setProfileTab] = useState<'thoughts' | 'articles'>('thoughts');
   const [followBusy, setFollowBusy] = useState(false);
   const [msgBusy, setMsgBusy] = useState(false);
   const scrollY = useSharedValue(0);
@@ -100,7 +106,10 @@ export function ProfileScreen({
 
   // Synchronise l'état initial depuis la réponse du profil (isFollowing).
   useEffect(() => {
-    if (profile) setFollowing(profile.isFollowing);
+    if (!profile) return;
+    setFollowing(profile.isFollowing);
+    setFollowRequested(Boolean(profile.followRequested));
+    setFollowersCount(profile._count?.followers ?? 0);
   }, [profile]);
 
   // Pensées publiques du profil (infini).
@@ -125,9 +134,55 @@ export function ProfileScreen({
     [postsData]
   );
 
+  // Articles publiés du profil (onglet « Articles », parité web).
+  const articlesQuery = useInfiniteQuery({
+    queryKey: [...userKeys.all, 'articles', resolvedUsername],
+    queryFn: async ({ pageParam }: { pageParam: string }) => {
+      const res = await apiClient.getProfileArticles(resolvedUsername, {
+        cursor: pageParam || undefined,
+        limit: 20,
+      });
+      if (!res.ok) throw new Error(res.error);
+      return res.data;
+    },
+    initialPageParam: '',
+    getNextPageParam: (lastPage) =>
+      lastPage.hasMore && lastPage.nextCursor ? lastPage.nextCursor : undefined,
+    enabled: !!resolvedUsername && profileTab === 'articles',
+  });
+
+  const articleItems = useMemo(
+    () => articlesQuery.data?.pages.flatMap((page) => page.items ?? []) ?? [],
+    [articlesQuery.data]
+  );
+
+  type ProfileRow =
+    { kind: 'thought'; slice: FeedSlice } | { kind: 'article'; article: FeedArticle };
+
+  const rows = useMemo<ProfileRow[]>(() => {
+    if (profileTab === 'articles') {
+      return articleItems.map((article) => ({ kind: 'article' as const, article }));
+    }
+    return items.map((slice) => ({ kind: 'thought' as const, slice }));
+  }, [profileTab, items, articleItems]);
+
+  const isArticles = profileTab === 'articles';
+  const listError = isArticles ? articlesQuery.isError : isError;
+  const listRefreshing = isArticles ? articlesQuery.isRefetching : isRefetching;
+  const listHasMore = isArticles ? Boolean(articlesQuery.hasNextPage) : Boolean(hasNextPage);
+  const listFetching = isArticles ? articlesQuery.isFetching : isFetching;
+
   const onEndReached = useCallback(() => {
-    if (hasNextPage && !isFetching && !isRefetching) void fetchNextPage();
-  }, [hasNextPage, isFetching, isRefetching, fetchNextPage]);
+    if (listHasMore && !listFetching) {
+      if (isArticles) void articlesQuery.fetchNextPage();
+      else void fetchNextPage();
+    }
+  }, [listHasMore, listFetching, isArticles, articlesQuery, fetchNextPage]);
+
+  const onRefreshList = useCallback(() => {
+    if (isArticles) void articlesQuery.refetch();
+    else void refetch();
+  }, [isArticles, articlesQuery, refetch]);
 
   const toggleFollow = async () => {
     if (!profile || followBusy) return;
@@ -136,6 +191,10 @@ export function ProfileScreen({
       const res = await apiClient.toggleFollowUser(profile.id); // id = publisherId
       if (res.ok) {
         setFollowing(res.data.following);
+        setFollowRequested(Boolean(res.data.requested));
+        if (typeof res.data.followersCount === 'number') {
+          setFollowersCount(res.data.followersCount);
+        }
         await queryClient.invalidateQueries({ queryKey: feedKeys.all });
       }
     } finally {
@@ -196,7 +255,7 @@ export function ProfileScreen({
       (me.username.toLowerCase() === handle.toLowerCase() ||
         me.username.toLowerCase() === (profile.slug || '').toLowerCase()));
   const isFollowing = following ?? profile.isFollowing ?? false;
-  const followersCount = profile._count?.followers ?? 0;
+  const followersTotal = followersCount ?? profile._count?.followers ?? 0;
 
   return (
     <ThemedView style={styles.container}>
@@ -211,7 +270,8 @@ export function ProfileScreen({
         rightComponent={
           <ProfileMenuButton
             username={handle}
-            isOwn={me?.id === profile.id}
+            isOwn={isOwn}
+            targetUserId={profile.ownerUserId ?? null}
             customButton={({ onPress }) => (
               <LiquidElasticButton
                 size={42}
@@ -226,16 +286,23 @@ export function ProfileScreen({
       />
 
       <SafeAreaView edges={['bottom']} style={styles.safeArea}>
-        <FlashList
-          data={items}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <ThoughtFeedSlice slice={item} />}
+        <FlashList<ProfileRow>
+          data={rows}
+          keyExtractor={(item) => (item.kind === 'article' ? item.article.id : item.slice.id)}
+          renderItem={({ item }) =>
+            item.kind === 'article' ? (
+              <ArticleCard article={item.article} />
+            ) : (
+              <ThoughtFeedSlice slice={item.slice} />
+            )
+          }
+          getItemType={(item) => item.kind}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.4}
           onScroll={onScrollHandler}
           scrollEventThrottle={16}
-          refreshing={isRefetching}
-          onRefresh={() => void refetch()}
+          refreshing={listRefreshing}
+          onRefresh={onRefreshList}
           ListHeaderComponent={
             <View style={styles.headerWrapper}>
               {/* ─── Extension Artificielle Floutée vers le haut (Aura / Déduplication) ─── */}
@@ -327,13 +394,15 @@ export function ProfileScreen({
                   ) : (
                     <NativeButton
                       label={
-                        isFollowing
-                          ? t('profile.following', 'Suivi')
-                          : t('profile.follow', 'Suivre')
+                        followRequested
+                          ? t('profile.requested', 'Demandé')
+                          : isFollowing
+                            ? t('profile.following', 'Suivi')
+                            : t('profile.follow', 'Suivre')
                       }
                       onPress={() => void toggleFollow()}
                       loading={followBusy}
-                      variant={isFollowing ? 'secondary' : 'primary'}
+                      variant={isFollowing || followRequested ? 'secondary' : 'primary'}
                       size="sm"
                       style={styles.followButton}
                     />
@@ -375,7 +444,7 @@ export function ProfileScreen({
                       })
                     }
                   >
-                    <NativeText variant="footnoteStrong">{followersCount}</NativeText>
+                    <NativeText variant="footnoteStrong">{followersTotal}</NativeText>
                     <NativeText variant="footnote" tone="secondary">
                       {' '}
                       {t('profile.followers', 'abonnés')}
@@ -410,27 +479,47 @@ export function ProfileScreen({
                 </View>
               </View>
 
+              {/* Onglets Pensées / Articles (parité web) */}
+              <View style={styles.tabsWrap}>
+                <NativeSegmentedControl
+                  options={[
+                    { key: 'thoughts', label: t('profile.tab_thoughts', 'Pensées') },
+                    { key: 'articles', label: t('profile.tab_articles', 'Articles') },
+                  ]}
+                  value={profileTab}
+                  onChange={(key) => setProfileTab(key as 'thoughts' | 'articles')}
+                />
+              </View>
+
               {/* Séparateur */}
               <View style={[styles.divider, { backgroundColor: theme.border }]} />
             </View>
           }
           ListEmptyComponent={
-            isError ? (
+            listError ? (
               <NativeEmptyState
-                message={t('profile.posts_error', 'Impossible de charger les pensées')}
+                message={
+                  isArticles
+                    ? t('profile.articles_error', 'Impossible de charger les articles')
+                    : t('profile.posts_error', 'Impossible de charger les pensées')
+                }
                 action={{
                   label: t('common.retry', 'Réessayer'),
-                  onPress: () => void refetch(),
+                  onPress: onRefreshList,
                   variant: 'outline',
                 }}
               />
             ) : (
               <NativeEmptyState
-                message={t('profile.no_posts', 'Aucune pensée publiée pour le moment')}
+                message={
+                  isArticles
+                    ? t('profile.no_articles', 'Aucun article publié pour le moment')
+                    : t('profile.no_posts', 'Aucune pensée publiée pour le moment')
+                }
               />
             )
           }
-          ListFooterComponent={hasNextPage ? <NativeLoadingState inline /> : null}
+          ListFooterComponent={listHasMore ? <NativeLoadingState inline /> : null}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           contentContainerStyle={styles.content}
         />
@@ -544,6 +633,10 @@ const styles = StyleSheet.create({
   divider: {
     height: StyleSheet.hairlineWidth,
     marginTop: Spacing.three,
+  },
+  tabsWrap: {
+    marginTop: Spacing.three,
+    paddingHorizontal: Spacing.three,
   },
   empty: {
     flex: 1,

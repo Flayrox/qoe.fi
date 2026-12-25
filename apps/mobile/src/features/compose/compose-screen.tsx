@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { SymbolView } from 'expo-symbols';
@@ -9,6 +9,7 @@ import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import { WhoCanReplyPicker, type ReplyRestriction } from '@/components/thought/who-can-reply';
 import {
+  ActionSheet,
   NativeButton,
   NativeCard,
   NativeScreen,
@@ -18,13 +19,16 @@ import {
   useNativeTheme,
 } from '@/components/ui';
 import { CharProgress } from '@/features/compose/char-progress';
-import { deleteDraft, getDraft, saveDraft } from '@/features/compose/drafts';
+import { deleteDraft, getDraft, listDrafts, saveDraft } from '@/features/compose/drafts';
+import { hydrateDrafts, persistDrafts } from '@/features/compose/drafts-storage';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { EVENTS } from '@qoe/analytics/events';
 import { apiClient } from '@/lib/api';
+import { trackAnalyticsEvent } from '@/lib/analytics';
 import { t } from '@/lib/i18n';
 import { feedKeys } from '@qoe/sdk/mobile';
-import { PENSEE_CHAR_LIMIT } from '@qoe/config';
+import { PENSEE_CHAR_LIMIT } from '@qoe/schemas';
 import { useServerContentLimits } from '@/hooks/use-server-content-limits';
 
 // =====================================================================
@@ -63,6 +67,48 @@ export function ComposeScreen({
   const [replyRestriction, setReplyRestriction] = useState<ReplyRestriction>('everyone');
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [draftsOpen, setDraftsOpen] = useState(false);
+  const [draftsVersion, setDraftsVersion] = useState(0);
+
+  // Réhydrate les brouillons persistants (AsyncStorage) à l'ouverture.
+  useEffect(() => {
+    let cancelled = false;
+    void hydrateDrafts().then(() => {
+      if (cancelled) return;
+      const stored = getDraft(draftKey);
+      if (stored) setText(stored.text);
+      setDraftsVersion((value) => value + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftKey]);
+
+  const drafts = listDrafts();
+  void draftsVersion;
+
+  const openDraft = (id: string) => {
+    setDraftsOpen(false);
+    const draft = drafts.find((item) => item.id === id);
+    if (!draft) return;
+    if (draft.id === draftKey) {
+      setText(draft.text);
+      return;
+    }
+    router.replace({
+      pathname: '/compose',
+      params: {
+        ...(draft.parentId ? { parentId: draft.parentId } : {}),
+        ...(draft.repostId ? { repostId: draft.repostId } : {}),
+      },
+    });
+  };
+
+  const removeDraft = (id: string) => {
+    deleteDraft(id);
+    void persistDrafts();
+    setDraftsVersion((value) => value + 1);
+  };
 
   const trimmed = text.trim();
   const canPost = trimmed.length > 0 && trimmed.length <= MAX_LENGTH && !posting;
@@ -81,7 +127,14 @@ export function ComposeScreen({
         setError(res.error);
         return;
       }
+      trackAnalyticsEvent(EVENTS.POST_CREATED, {
+        length: trimmed.length,
+        kind: parentId ? 'reply' : repostId ? 'quote' : 'thought',
+      });
+      setDraftsVersion((value) => value + 1);
       deleteDraft(draftKey);
+      void persistDrafts();
+      setDraftsVersion((value) => value + 1);
       // Invalide le feed et le fil parent (si réponse).
       await queryClient.invalidateQueries({ queryKey: feedKeys.all });
       if (parentId) {
@@ -163,6 +216,7 @@ export function ComposeScreen({
               setText(v);
               if (error) setError(null);
               saveDraft({ text: v, parentId, repostId });
+              void persistDrafts();
             }}
             placeholder={t('compose.placeholder', 'Exprimez votre pensée…')}
             accessibilityLabel={t('compose.placeholder', 'Exprimez votre pensée…')}
@@ -176,7 +230,22 @@ export function ComposeScreen({
 
           {/* Pied : restriction + compteur + bouton poster */}
           <View style={[styles.footer, { borderTopColor: palette.border }]}>
-            <WhoCanReplyPicker value={replyRestriction} onChange={setReplyRestriction} />
+            <View style={styles.footerLeft}>
+              {drafts.length > 0 ? (
+                <NativeButton
+                  label={t('compose.drafts_count', 'Brouillons ({count})', {
+                    count: drafts.length,
+                  })}
+                  onPress={() => {
+                    setDraftsVersion((value) => value + 1);
+                    setDraftsOpen(true);
+                  }}
+                  variant="ghost"
+                  size="sm"
+                />
+              ) : null}
+              <WhoCanReplyPicker value={replyRestriction} onChange={setReplyRestriction} />
+            </View>
             <View style={styles.footerRight}>
               <CharProgress count={text.length} max={MAX_LENGTH} />
               <NativeButton
@@ -192,6 +261,30 @@ export function ComposeScreen({
           </View>
         </NativeScreen>
       </KeyboardAvoidingView>
+      <ActionSheet
+        visible={draftsOpen}
+        title={t('compose.drafts_title', 'Brouillons')}
+        onClose={() => setDraftsOpen(false)}
+        groups={drafts.map((draft) => ({
+          items: [
+            {
+              key: `open-${draft.id}`,
+              label: `${draft.text.replace(/\s+/g, ' ').slice(0, 60)}${
+                draft.text.length > 60 ? '…' : ''
+              }`,
+              icon: { ios: 'doc.text', android: 'description', web: 'description' } as const,
+              onPress: () => openDraft(draft.id),
+            },
+            {
+              key: `delete-${draft.id}`,
+              label: t('compose.delete_draft', 'Supprimer ce brouillon'),
+              icon: { ios: 'trash', android: 'delete', web: 'delete' } as const,
+              destructive: true,
+              onPress: () => removeDraft(draft.id),
+            },
+          ],
+        }))}
+      />
     </View>
   );
 }
@@ -229,6 +322,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  footerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: Spacing.one,
   },
   footerRight: {
     flexDirection: 'row',

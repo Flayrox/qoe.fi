@@ -14,6 +14,7 @@ export { ErrorMessage } from './error-message';
 export { FAB } from './fab';
 export { Toast, ToastProvider, useToast } from './toast';
 export { ActionSheet, type ActionSheetGroup, type ActionSheetItem } from './action-sheet';
+export { ReportSheet, type ReportReason, type ReportTargetType } from './report-sheet';
 export { ErrorBoundary } from './error-boundary';
 export { Badge, UnreadDot, CertifiedBadge, MediaBadge } from './badge';
 export { ThemedText } from '@/components/themed-text';

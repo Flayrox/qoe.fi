@@ -55,6 +55,45 @@ describe('QoeApiClient — contrat d’URL des méthodes', () => {
     await expectCall(() => client.getPostQuotes('t1'), '/v1/posts/t1/quotes');
   });
 
+  it('commentaires, consentement, demandes d’abonnement et légal', async () => {
+    await expectCall(
+      () => client.getArticleComments('a1', { limit: 10, cursor: 'c' }),
+      '/v1/articles/a1/comments?cursor=c&limit=10'
+    );
+    await expectCall(
+      () => client.postArticleComment('a1', 'bonjour', 'p1'),
+      '/v1/articles/a1/comments',
+      'POST'
+    );
+    await expectCall(() => client.deleteArticleComment('c1'), '/v1/articles/comments/c1', 'DELETE');
+    await expectCall(() => client.getPostReplies('c1'), '/v1/posts/c1/replies?scope=children');
+    await expectCall(() => client.getConsentPreferences(), '/v1/settings/consent');
+    await expectCall(
+      () => client.updateConsentPreferences({ analytics: false, version: '1' }),
+      '/v1/settings/consent',
+      'PATCH'
+    );
+    await expectCall(() => client.getFollowRequests(), '/v1/me/follow-requests');
+    await expectCall(
+      () => client.acceptFollowRequest('r1'),
+      '/v1/me/follow-requests/r1/accept',
+      'POST'
+    );
+    await expectCall(
+      () => client.rejectFollowRequest('r1'),
+      '/v1/me/follow-requests/r1/reject',
+      'POST'
+    );
+    await expectCall(
+      () =>
+        client.recordReadingSession({ articleId: 'a1', status: 'READ_PARTIAL', dwellSeconds: 12 }),
+      '/v1/tracking/reading-session',
+      'POST'
+    );
+    await expectCall(() => client.getLegalDocuments('fr'), '/v1/legal?locale=fr');
+    await expectCall(() => client.getLegalDocument('cookies', 'fr'), '/v1/legal/cookies?locale=fr');
+  });
+
   it('modération & signalements', async () => {
     await expectCall(() => client.toggleBlockUser('u1'), '/v1/users/u1/block', 'POST');
     await expectCall(() => client.toggleMuteUser('u1'), '/v1/users/u1/mute', 'POST');
@@ -77,6 +116,9 @@ describe('QoeApiClient — contrat d’URL des méthodes', () => {
 
   it('recherche & notifications', async () => {
     await expectCall(() => client.searchArticles('qoe'), '/search/articles?q=qoe');
+    await expectCall(() => client.searchThoughts('qoe'), '/search/thoughts?q=qoe');
+    await expectCall(() => client.searchUsers('qoe'), '/v1/users/search?q=qoe');
+    await expectCall(() => client.getDiscover(), '/v1/discover');
     await expectCall(
       () => client.getNotifications({ filter: 'unread' }),
       '/v1/notifications?filter=unread'

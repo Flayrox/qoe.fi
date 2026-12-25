@@ -9,6 +9,7 @@ import { AppProviders } from '@/components/providers/app-providers';
 import { ThemePreferenceProvider } from '@/context/theme-provider';
 import { useAuth } from '@/features/auth/auth-provider';
 import { LoginScreen } from '@/features/auth/login-screen';
+import { useAnalyticsTracking } from '@/hooks/use-analytics-tracking';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { flushPendingHighlights, loadPendingHighlights } from '@/lib/highlight-queue';
 
@@ -23,6 +24,7 @@ SplashScreen.preventAutoHideAsync();
 // ─────────────────────────────────────────────────────────────────────
 function RootNavigator() {
   const { session, isLoading } = useAuth();
+  useAnalyticsTracking(Boolean(session));
 
   // 📥 Synchro de la file de surlignages LOCAUX : au démarrage (session
   // prête) et à chaque retour au premier plan — rattrapage hors-ligne.
@@ -72,6 +74,8 @@ function RootNavigator() {
       <Stack.Screen name="settings/language" />
       <Stack.Screen name="settings/data" />
       <Stack.Screen name="settings/security" />
+      <Stack.Screen name="legal" />
+      <Stack.Screen name="service-status" />
       {__DEV__ ? <Stack.Screen name="dev/ui-lab" /> : null}
     </Stack>
   );

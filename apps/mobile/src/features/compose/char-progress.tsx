@@ -9,7 +9,7 @@
 
 import { StyleSheet, View } from 'react-native';
 
-import { PENSEE_CHAR_LIMIT } from '@qoe/config';
+import { PENSEE_CHAR_LIMIT } from '@qoe/schemas';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 
