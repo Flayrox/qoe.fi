@@ -1,63 +1,107 @@
+// =====================================================================
+// 👤 ProfileScreen — Profil parallaxe X × Instagram + Carte Créateur
+// =====================================================================
+// - Bannière plein cadre dès y = 0 (zéro paddingTop fixe, zéro aura floue)
+// - Scroll 100 % UI thread (`useAnimatedScrollHandler`) :
+//   * Pull-down stretch 1 → 1.65 (désactivé si `useReduceMotion()`).
+//   * Scroll-up parallaxe 0.5× → verrouillage sous `NativeGlassSurface tier="chrome"`.
+// - `NativeAvatar size="profile"` (80px) avec cutout opaque, rétrécit au scroll.
+// - Double pilule d'actions + formules payantes en `NativeSheet`.
+// - Carte Créateur inline « Espace créateur · Privé pour vous » unifiée.
+// - `NativeStickyTabs` : Pensées | Réponses | Articles (+ Enregistrés 🔒 / À propos).
+// - `EdgeFadeView mode="blur" bottom={96}` + `paddingBottom: 112` sur l'onglet racine.
+// =====================================================================
+
+import { getI18n } from '@qoe/i18n/core';
 import {
-  type ApiResponse,
-  type FeedFetcherFn,
-  type FeedArticle,
-  type FeedSlice,
   feedKeys,
   useInfiniteFeed,
   userKeys,
+  type ApiResponse,
+  type BookmarkItem,
+  type FeedArticle,
+  type FeedFetcherFn,
+  type FeedSlice,
+  type PublicProfileData,
 } from '@qoe/sdk/mobile';
-import { FlashList } from '@shopify/flash-list';
-import { Image } from 'expo-image';
-import * as WebBrowser from 'expo-web-browser';
+import { FlashList, type FlashListProps } from '@shopify/flash-list';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ArticleCard } from '@/components/article/article-card';
+import * as WebBrowser from 'expo-web-browser';
 import {
+  Bookmark,
+  ChevronLeft,
+  Ellipsis,
+  Lock,
+  MapPin,
+  MessageCircle,
+  Settings,
+  Share2,
+  Sparkles,
+} from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { Pressable, Share, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { EdgeFadeView } from 'react-native-edge-fade';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ArticleCard } from '@/components/article/article-card';
+import { ThoughtFeedSlice } from '@/components/thought/thought-feed-slice';
+import {
+  NATIVE_RADII,
   NativeAvatar,
   NativeButton,
-  NativeCard,
   NativeEmptyState,
-  NativeIconButton,
-  NativeInlineMessage,
+  NativeGlassSurface,
   NativeLoadingState,
-  NativeSegmentedControl,
+  NativeStickyTabs,
   NativeText,
   NativeUserHandle,
   Toast,
   useNativeTheme,
+  type NativeStickyTabItem,
 } from '@/components/ui';
-import { ThemedView } from '@/components/themed-view';
-import { ThoughtFeedSlice } from '@/components/thought/thought-feed-slice';
-import { ProfileMenuButton } from '@/features/profile/profile-menu';
 import { Spacing } from '@/constants/theme';
+import { ProfileAboutTab } from '@/features/profile/profile-about-tab';
+import { ProfileCreatorCard } from '@/features/profile/profile-creator-card';
+import {
+  buildProfileTabs,
+  formatProfileMetric,
+  isOwnProfile,
+  resolveHeaderSubtitleCount,
+  resolveProfileHandle,
+  type ProfileTabKey,
+} from '@/features/profile/profile-helpers';
+import { ProfileMenuButton } from '@/features/profile/profile-menu';
+import { ProfileTiersSheet } from '@/features/profile/profile-tiers-sheet';
 import { useMe } from '@/hooks/use-me';
-import { useTheme } from '@/hooks/use-theme';
+import { useReduceMotion } from '@/hooks/use-user-settings';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
-// =====================================================================
-// 👤 ProfileScreen — Profil public d'un utilisateur
-// =====================================================================
-// Charge le profil (GET /v1/users/{username}) et ses pensées publiques
-// (GET /v1/users/{username}/posts). Header : image de couverture, avatar,
-// nom + handle, bio (heroText), stats (followers/articles) et bouton
-// « Suivre » (POST /v1/users/{publisherId}/follow). ⚠️ L'id du profil
-// public est le **publisherId** — c'est lui qu'attend l'endpoint follow.
-// =====================================================================
+const HEADER_BAR_HEIGHT = 52;
+const TABS_HEIGHT = 46;
 
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
-import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
-import { Ionicons } from '@expo/vector-icons';
-import { useSharedValue } from 'react-native-reanimated';
+type ProfileRow =
+  | { kind: 'thought'; slice: FeedSlice }
+  | { kind: 'reply'; slice: FeedSlice }
+  | { kind: 'article'; article: FeedArticle }
+  | { kind: 'saved'; bookmark: BookmarkItem }
+  | { kind: 'about'; profile: PublicProfileData };
 
-// Adapte le client au contrat du hook (FeedResult → ApiResponse<FeedSlice[]>).
-const makeFetcher =
+const AnimatedFlashList = Animated.createAnimatedComponent(
+  FlashList as unknown as ComponentType<FlashListProps<ProfileRow>>
+);
+
+const makePostsFetcher =
   (username: string): FeedFetcherFn<FeedSlice> =>
   async ({ cursor, limit }) => {
     const res = await apiClient.getUserPosts(username, { cursor: cursor ?? undefined, limit });
@@ -69,36 +113,60 @@ const makeFetcher =
     return response;
   };
 
+const makeRepliesFetcher =
+  (username: string): FeedFetcherFn<FeedSlice> =>
+  async ({ cursor, limit }) => {
+    const res = await apiClient.getUserReplies(username, { cursor: cursor ?? undefined, limit });
+    if (!res.ok) throw new Error(res.error);
+    const response: ApiResponse<FeedSlice[]> = {
+      data: res.data.items,
+      meta: { cursor: res.data.nextCursor, hasMore: res.data.hasMore },
+    };
+    return response;
+  };
+
 export function ProfileScreen({
   username: initialUsername,
   onNavigateBack,
+  isTabRoot = false,
 }: {
   username: string;
   onNavigateBack?: () => void;
+  /** Vrai lorsque l'écran est monté comme onglet racine `(tabs)/profile`. */
+  isTabRoot?: boolean;
 }) {
-  const theme = useTheme();
-  const { palette } = useNativeTheme();
-  const scheme = useColorScheme();
-  const isDark = scheme === 'dark';
+  const { palette, scheme } = useNativeTheme();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const locale = getI18n().locale || 'fr';
   const queryClient = useQueryClient();
   const { data: me } = useMe();
+
   const [following, setFollowing] = useState<boolean | null>(null);
   const [followRequested, setFollowRequested] = useState(false);
   const [followersCount, setFollowersCount] = useState<number | null>(null);
-  const [profileTab, setProfileTab] = useState<'thoughts' | 'articles'>('thoughts');
+  const [profileTab, setProfileTab] = useState<ProfileTabKey>('thoughts');
   const [followBusy, setFollowBusy] = useState(false);
   const [msgBusy, setMsgBusy] = useState(false);
+  const [tiersSheetOpen, setTiersSheetOpen] = useState(false);
+  const [subscribing, setSubscribing] = useState<string | null>(null);
+  const [subscribeError, setSubscribeError] = useState<string | null>(null);
+  const [tabsMeasured, setTabsMeasured] = useState(false);
+
+  const headerHeight = insets.top + HEADER_BAR_HEIGHT;
   const scrollY = useSharedValue(0);
+  const tabsOffsetY = useSharedValue(0);
 
-  const onScrollHandler = (event: any) => {
-    scrollY.value = event.nativeEvent.contentOffset.y;
-  };
+  const onScrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.value = event.contentOffset.y;
+    },
+  });
 
-  // Si username vaut 'me', on résout avec le username/publisherId du compte connecté
+  // Résolution de « me » vers le username / publisherId du compte connecté.
   const resolvedUsername =
     initialUsername === 'me' ? me?.username || me?.publisherId || 'admin' : initialUsername;
 
-  // Profil public (publisherId dans data.id).
   const { data: profile, isPending: profilePending } = useQuery({
     queryKey: userKeys.profile(resolvedUsername),
     queryFn: async () => {
@@ -106,22 +174,20 @@ export function ProfileScreen({
       if (!res.ok) throw new Error(res.error);
       return res.data;
     },
-    enabled: !!resolvedUsername,
+    enabled: Boolean(resolvedUsername),
   });
 
-  const handle = profile ? profile.subdomain || profile.slug : '';
-  const isOwn = Boolean(
-    profile &&
-    me &&
-    ((!!me.id && (me.id === profile.id || me.id === profile.ownerUserId)) ||
-      (!!me.publisherId && me.publisherId === profile.id) ||
-      (!!me.username &&
-        (me.username.toLowerCase() === handle.toLowerCase() ||
-          me.username.toLowerCase() === (profile.slug || '').toLowerCase())))
-  );
+  const handle = profile ? resolveProfileHandle(profile) : '';
+  const isMedia = profile?.type === 'MEDIA';
+  const isOwn = useMemo(() => isOwnProfile(profile, me), [profile, me]);
+  const isCreator = me?.role === 'creator' || me?.role === 'superadmin' || me?.role === 'ADMIN';
 
-  // Formules payantes de la publication (GET /v1/billing/tiers) — affichées
-  // uniquement sur le profil d'une autre publication.
+  const coverHeight = profile?.headerImageUrl
+    ? Math.max(176, insets.top + 120)
+    : Math.max(128, insets.top + 76);
+  const collapseDistance = Math.max(48, coverHeight - headerHeight);
+
+  // Formules payantes (uniquement sur le profil d'une autre publication).
   const tiersQuery = useQuery({
     queryKey: [...userKeys.all, 'tiers', profile?.id ?? ''],
     queryFn: async () => {
@@ -134,14 +200,242 @@ export function ProfileScreen({
     staleTime: 300_000,
   });
   const tiers = tiersQuery.data ?? [];
-  const [subscribing, setSubscribing] = useState<string | null>(null);
-  const [subscribeError, setSubscribeError] = useState<string | null>(null);
+
+  // Synchronise l'état initial du follow à la réception du profil.
+  useEffect(() => {
+    if (!profile) return;
+    setFollowing(profile.isFollowing);
+    setFollowRequested(Boolean(profile.followRequested));
+    setFollowersCount(profile._count?.followers ?? 0);
+  }, [profile]);
+
+  // Réinitialise l'onglet actif si un onglet privé/média disparaît.
+  useEffect(() => {
+    if (profileTab === 'saved' && !isOwn) setProfileTab('thoughts');
+    if (profileTab === 'about' && !isMedia) setProfileTab('thoughts');
+  }, [profileTab, isOwn, isMedia]);
+
+  // ─── Flux 1 : Pensées publiques ───
+  const postsQuery = useInfiniteFeed<FeedSlice>({
+    username: resolvedUsername,
+    limit: 20,
+    minVisibleQuota: 20,
+    fetcher: useMemo(() => makePostsFetcher(resolvedUsername), [resolvedUsername]),
+    enabled: Boolean(resolvedUsername),
+  });
+  const thoughtItems = useMemo(
+    () => postsQuery.data?.pages.flatMap((page) => page?.data ?? []) ?? [],
+    [postsQuery.data]
+  );
+
+  // ─── Flux 2 : Réponses publiques (GET /v1/users/{username}/replies) ───
+  const repliesQuery = useInfiniteFeed<FeedSlice>({
+    username: `${resolvedUsername}:replies`,
+    limit: 20,
+    minVisibleQuota: 20,
+    fetcher: useMemo(() => makeRepliesFetcher(resolvedUsername), [resolvedUsername]),
+    enabled: Boolean(resolvedUsername) && profileTab === 'replies',
+  });
+  const replyItems = useMemo(
+    () => repliesQuery.data?.pages.flatMap((page) => page?.data ?? []) ?? [],
+    [repliesQuery.data]
+  );
+
+  // ─── Flux 3 : Articles publiés ───
+  const articlesQuery = useInfiniteQuery({
+    queryKey: [...userKeys.all, 'articles', resolvedUsername],
+    queryFn: async ({ pageParam }: { pageParam: string }) => {
+      const res = await apiClient.getProfileArticles(resolvedUsername, {
+        cursor: pageParam || undefined,
+        limit: 20,
+      });
+      if (!res.ok) throw new Error(res.error);
+      return res.data;
+    },
+    initialPageParam: '',
+    getNextPageParam: (lastPage) =>
+      lastPage.hasMore && lastPage.nextCursor ? lastPage.nextCursor : undefined,
+    enabled: Boolean(resolvedUsername) && profileTab === 'articles',
+  });
+  const articleItems = useMemo(
+    () => articlesQuery.data?.pages.flatMap((page) => page.items ?? []) ?? [],
+    [articlesQuery.data]
+  );
+
+  // ─── Flux 4 : Enregistrés (signets privés, onglet `isOwn` uniquement) ───
+  const bookmarksQuery = useInfiniteQuery({
+    queryKey: ['library', 'bookmarks'],
+    queryFn: async ({ pageParam }: { pageParam: number }) => {
+      const res = await apiClient.getBookmarks({ offset: pageParam, limit: 20 });
+      if (!res.ok) throw new Error(res.error);
+      return res.data;
+    },
+    initialPageParam: 0 as number,
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.length === 20 ? allPages.length * 20 : undefined,
+    enabled: isOwn && profileTab === 'saved',
+  });
+  const bookmarkItems = useMemo(
+    () => bookmarksQuery.data?.pages.flatMap((page) => page ?? []) ?? [],
+    [bookmarksQuery.data]
+  );
+
+  const rows = useMemo<ProfileRow[]>(() => {
+    switch (profileTab) {
+      case 'replies':
+        return replyItems.map((slice) => ({ kind: 'reply', slice }));
+      case 'articles':
+        return articleItems.map((article) => ({ kind: 'article', article }));
+      case 'saved':
+        return bookmarkItems.map((bookmark) => ({ kind: 'saved', bookmark }));
+      case 'about':
+        return profile ? [{ kind: 'about', profile }] : [];
+      case 'thoughts':
+      default:
+        return thoughtItems.map((slice) => ({ kind: 'thought', slice }));
+    }
+  }, [profileTab, thoughtItems, replyItems, articleItems, bookmarkItems, profile]);
+
+  const listState = useMemo(() => {
+    switch (profileTab) {
+      case 'replies':
+        return {
+          isError: repliesQuery.isError,
+          isPending: repliesQuery.isPending,
+          isRefreshing: repliesQuery.isRefetching,
+          hasMore: Boolean(repliesQuery.hasNextPage),
+          isFetching: repliesQuery.isFetching,
+        };
+      case 'articles':
+        return {
+          isError: articlesQuery.isError,
+          isPending: articlesQuery.isPending,
+          isRefreshing: articlesQuery.isRefetching,
+          hasMore: Boolean(articlesQuery.hasNextPage),
+          isFetching: articlesQuery.isFetching,
+        };
+      case 'saved':
+        return {
+          isError: bookmarksQuery.isError,
+          isPending: bookmarksQuery.isPending,
+          isRefreshing: bookmarksQuery.isRefetching,
+          hasMore: Boolean(bookmarksQuery.hasNextPage),
+          isFetching: bookmarksQuery.isFetching,
+        };
+      case 'about':
+        return {
+          isError: false,
+          isPending: false,
+          isRefreshing: false,
+          hasMore: false,
+          isFetching: false,
+        };
+      case 'thoughts':
+      default:
+        return {
+          isError: postsQuery.isError,
+          isPending: postsQuery.isPending,
+          isRefreshing: postsQuery.isRefetching,
+          hasMore: Boolean(postsQuery.hasNextPage),
+          isFetching: postsQuery.isFetching,
+        };
+    }
+  }, [profileTab, postsQuery, repliesQuery, articlesQuery, bookmarksQuery]);
+
+  const onEndReached = useCallback(() => {
+    if (!listState.hasMore || listState.isFetching) return;
+    if (profileTab === 'replies') void repliesQuery.fetchNextPage();
+    else if (profileTab === 'articles') void articlesQuery.fetchNextPage();
+    else if (profileTab === 'saved') void bookmarksQuery.fetchNextPage();
+    else if (profileTab === 'thoughts') void postsQuery.fetchNextPage();
+  }, [profileTab, listState, postsQuery, repliesQuery, articlesQuery, bookmarksQuery]);
+
+  const onRefreshList = useCallback(() => {
+    if (profileTab === 'replies') void repliesQuery.refetch();
+    else if (profileTab === 'articles') void articlesQuery.refetch();
+    else if (profileTab === 'saved') void bookmarksQuery.refetch();
+    else if (profileTab === 'thoughts') void postsQuery.refetch();
+  }, [profileTab, postsQuery, repliesQuery, articlesQuery, bookmarksQuery]);
+
+  // ─── Actions profil ───
+  const toggleFollow = async () => {
+    if (!profile || followBusy) return;
+    const prevFollowing = following ?? profile.isFollowing ?? false;
+    const prevRequested = followRequested;
+    const prevCount = followersCount ?? profile._count?.followers ?? 0;
+    const nextFollowing = !prevFollowing;
+
+    // Mise à jour optimiste immédiate + retour haptique Medium.
+    playHaptic('Medium');
+    setFollowing(nextFollowing);
+    setFollowRequested(false);
+    setFollowersCount(Math.max(0, prevCount + (nextFollowing ? 1 : -1)));
+    setFollowBusy(true);
+
+    try {
+      const res = await apiClient.toggleFollowUser(profile.id);
+      if (res.ok) {
+        setFollowing(res.data.following);
+        setFollowRequested(Boolean(res.data.requested));
+        if (typeof res.data.followersCount === 'number') {
+          setFollowersCount(res.data.followersCount);
+        }
+        await queryClient.invalidateQueries({ queryKey: feedKeys.all });
+      } else {
+        setFollowing(prevFollowing);
+        setFollowRequested(prevRequested);
+        setFollowersCount(prevCount);
+        playHaptic('Error');
+        Toast.show(res.error, 'error');
+      }
+    } catch {
+      setFollowing(prevFollowing);
+      setFollowRequested(prevRequested);
+      setFollowersCount(prevCount);
+      playHaptic('Error');
+      Toast.show(t('profile.follow_error', 'Impossible de mettre à jour l’abonnement'), 'error');
+    } finally {
+      setFollowBusy(false);
+    }
+  };
+
+  const shareProfile = async () => {
+    if (!handle) return;
+    playHaptic('Light');
+    const url = `https://qoe.fi/@${handle}`;
+    try {
+      await Share.share({
+        message: `${profile?.name || handle} — ${url}`,
+        url,
+      });
+    } catch {
+      // Partage annulé par l'utilisateur
+    }
+  };
+
+  const startConversation = async () => {
+    if (!profile?.ownerUserId || msgBusy) return;
+    playHaptic('Light');
+    setMsgBusy(true);
+    try {
+      const res = await apiClient.createConversation(profile.ownerUserId);
+      if (res.ok) {
+        router.push({
+          pathname: '/conversation/[id]',
+          params: { id: res.data.id },
+        });
+      }
+    } finally {
+      setMsgBusy(false);
+    }
+  };
 
   const subscribe = async (tierId: string, interval: 'month' | 'year') => {
     if (!profile || subscribing) return;
     const key = `${tierId}:${interval}`;
     setSubscribing(key);
     setSubscribeError(null);
+    playHaptic('Medium');
     try {
       const res = await apiClient.startCheckout({
         plan: 'publication',
@@ -159,6 +453,7 @@ export function ProfileScreen({
         return;
       }
       if (res.data.url) {
+        setTiersSheetOpen(false);
         await WebBrowser.openBrowserAsync(res.data.url);
       } else {
         const message = t('profile.subscription_error', 'Impossible de démarrer l’abonnement.');
@@ -174,123 +469,85 @@ export function ProfileScreen({
     }
   };
 
-  // Synchronise l'état initial depuis la réponse du profil (isFollowing).
-  useEffect(() => {
-    if (!profile) return;
-    setFollowing(profile.isFollowing);
-    setFollowRequested(Boolean(profile.followRequested));
-    setFollowersCount(profile._count?.followers ?? 0);
-  }, [profile]);
-
-  // Pensées publiques du profil (infini).
-  const {
-    data: postsData,
-    fetchNextPage,
-    hasNextPage,
-    isFetching,
-    refetch,
-    isRefetching,
-    isError,
-  } = useInfiniteFeed<FeedSlice>({
-    username: resolvedUsername,
-    limit: 20,
-    minVisibleQuota: 20,
-    fetcher: useMemo(() => makeFetcher(resolvedUsername), [resolvedUsername]),
-    enabled: !!resolvedUsername,
+  // ─── Animations UI Thread (Reanimated 4) ───
+  const bannerAnimatedStyle = useAnimatedStyle(() => {
+    const y = scrollY.value;
+    if (reduceMotion) {
+      return { transform: [{ translateY: 0 }, { scale: 1 }] };
+    }
+    if (y < 0) {
+      const scale = Math.min(1.65, 1 + -y / coverHeight);
+      return {
+        transform: [{ translateY: y * 0.5 }, { scale }],
+      };
+    }
+    return {
+      transform: [{ translateY: y * 0.5 }, { scale: 1 }],
+    };
   });
 
-  const items = useMemo(
-    () => postsData?.pages.flatMap((page) => page?.data ?? []) ?? [],
-    [postsData]
-  );
+  const avatarAnimatedStyle = useAnimatedStyle(() => {
+    if (reduceMotion) {
+      return { transform: [{ translateY: 0 }, { scale: 1 }] };
+    }
+    const scale = interpolate(scrollY.value, [0, collapseDistance], [1, 0.72], Extrapolation.CLAMP);
+    const translateY = interpolate(
+      scrollY.value,
+      [0, collapseDistance],
+      [0, 10],
+      Extrapolation.CLAMP
+    );
+    return {
+      transform: [{ translateY }, { scale }],
+    };
+  });
 
-  // Articles publiés du profil (onglet « Articles », parité web).
-  const articlesQuery = useInfiniteQuery({
-    queryKey: [...userKeys.all, 'articles', resolvedUsername],
-    queryFn: async ({ pageParam }: { pageParam: string }) => {
-      const res = await apiClient.getProfileArticles(resolvedUsername, {
-        cursor: pageParam || undefined,
-        limit: 20,
-      });
-      if (!res.ok) throw new Error(res.error);
-      return res.data;
+  const glassHeaderBgStyle = useAnimatedStyle(() => {
+    const start = Math.max(8, collapseDistance - 36);
+    const opacity = interpolate(
+      scrollY.value,
+      [start, collapseDistance],
+      [0, 1],
+      Extrapolation.CLAMP
+    );
+    return { opacity };
+  });
+
+  const headerTitleStyle = useAnimatedStyle(() => {
+    const start = collapseDistance + 16;
+    const end = start + 34;
+    const opacity = interpolate(scrollY.value, [start, end], [0, 1], Extrapolation.CLAMP);
+    if (reduceMotion) {
+      return { opacity };
+    }
+    const translateY = interpolate(scrollY.value, [start, end], [6, 0], Extrapolation.CLAMP);
+    return { opacity, transform: [{ translateY }] };
+  });
+
+  const stickyTabsStyle = useAnimatedStyle(() => {
+    if (tabsOffsetY.value <= 0) {
+      return { opacity: 0, transform: [{ translateY: 0 }] };
+    }
+    const pinnedY = Math.max(headerHeight, tabsOffsetY.value - scrollY.value);
+    return {
+      opacity: 1,
+      transform: [{ translateY: pinnedY }],
+    };
+  });
+
+  const onTabsPlaceholderLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const nextY = event.nativeEvent.layout.y;
+      if (nextY > 0 && Math.abs(tabsOffsetY.value - nextY) > 0.5) {
+        tabsOffsetY.value = nextY;
+        if (!tabsMeasured) setTabsMeasured(true);
+      }
     },
-    initialPageParam: '',
-    getNextPageParam: (lastPage) =>
-      lastPage.hasMore && lastPage.nextCursor ? lastPage.nextCursor : undefined,
-    enabled: !!resolvedUsername && profileTab === 'articles',
-  });
-
-  const articleItems = useMemo(
-    () => articlesQuery.data?.pages.flatMap((page) => page.items ?? []) ?? [],
-    [articlesQuery.data]
+    [tabsOffsetY, tabsMeasured]
   );
 
-  type ProfileRow =
-    { kind: 'thought'; slice: FeedSlice } | { kind: 'article'; article: FeedArticle };
-
-  const rows = useMemo<ProfileRow[]>(() => {
-    if (profileTab === 'articles') {
-      return articleItems.map((article) => ({ kind: 'article' as const, article }));
-    }
-    return items.map((slice) => ({ kind: 'thought' as const, slice }));
-  }, [profileTab, items, articleItems]);
-
-  const isArticles = profileTab === 'articles';
-  const listError = isArticles ? articlesQuery.isError : isError;
-  const listRefreshing = isArticles ? articlesQuery.isRefetching : isRefetching;
-  const listHasMore = isArticles ? Boolean(articlesQuery.hasNextPage) : Boolean(hasNextPage);
-  const listFetching = isArticles ? articlesQuery.isFetching : isFetching;
-
-  const onEndReached = useCallback(() => {
-    if (listHasMore && !listFetching) {
-      if (isArticles) void articlesQuery.fetchNextPage();
-      else void fetchNextPage();
-    }
-  }, [listHasMore, listFetching, isArticles, articlesQuery, fetchNextPage]);
-
-  const onRefreshList = useCallback(() => {
-    if (isArticles) void articlesQuery.refetch();
-    else void refetch();
-  }, [isArticles, articlesQuery, refetch]);
-
-  const toggleFollow = async () => {
-    if (!profile || followBusy) return;
-    setFollowBusy(true);
-    try {
-      const res = await apiClient.toggleFollowUser(profile.id); // id = publisherId
-      if (res.ok) {
-        setFollowing(res.data.following);
-        setFollowRequested(Boolean(res.data.requested));
-        if (typeof res.data.followersCount === 'number') {
-          setFollowersCount(res.data.followersCount);
-        }
-        await queryClient.invalidateQueries({ queryKey: feedKeys.all });
-      }
-    } finally {
-      setFollowBusy(false);
-    }
-  };
-
-  const startConversation = async () => {
-    if (!profile?.ownerUserId || msgBusy) return;
-    setMsgBusy(true);
-    try {
-      const res = await apiClient.createConversation(profile.ownerUserId);
-      if (res.ok) {
-        router.push({
-          pathname: '/conversation/[id]',
-          params: { id: res.data.id },
-        });
-      }
-    } finally {
-      setMsgBusy(false);
-    }
-  };
-
-  const isPending = profilePending;
-
-  if (isPending) {
+  // ─── États initiaux ───
+  if (profilePending) {
     return (
       <View style={[styles.center, { backgroundColor: palette.background }]}>
         <NativeLoadingState label={t('common.loading', 'Chargement...')} />
@@ -319,364 +576,559 @@ export function ProfileScreen({
 
   const isFollowing = following ?? profile.isFollowing ?? false;
   const followersTotal = followersCount ?? profile._count?.followers ?? 0;
+  const followingTotal = profile._count?.following ?? 0;
+  const articlesTotal = profile._count?.articles ?? 0;
+
+  const headerSubtitle = resolveHeaderSubtitleCount({
+    thoughtsCount: thoughtItems.length,
+    hasMoreThoughts: Boolean(postsQuery.hasNextPage),
+    articlesCount: articlesTotal,
+    locale,
+    singularThought: t('profile.thought_singular', 'pensée'),
+    pluralThoughts: t('profile.thoughts_plural', 'pensées'),
+    singularArticle: t('profile.article_singular', 'article'),
+    pluralArticles: t('profile.articles', 'articles'),
+  });
+
+  const tabDefs = buildProfileTabs({ isOwn, isMedia });
+  const stickyTabItems: NativeStickyTabItem<ProfileTabKey>[] = tabDefs.map((tab) => {
+    switch (tab.key) {
+      case 'thoughts':
+        return { key: 'thoughts', label: t('profile.tab_thoughts', 'Pensées') };
+      case 'replies':
+        return { key: 'replies', label: t('profile.tab_replies', 'Réponses') };
+      case 'articles':
+        return { key: 'articles', label: t('profile.tab_articles', 'Articles') };
+      case 'saved':
+        return {
+          key: 'saved',
+          label: t('profile.tab_saved', 'Enregistrés'),
+          icon: (
+            <Lock
+              size={13}
+              color={profileTab === 'saved' ? palette.text : palette.textSecondary}
+              strokeWidth={2}
+            />
+          ),
+        };
+      case 'about':
+        return { key: 'about', label: t('profile.tab_about', 'À propos') };
+    }
+  });
+
+  const onTabChange = (next: ProfileTabKey) => {
+    if (next === profileTab) return;
+    playHaptic('Selection');
+    setProfileTab(next);
+  };
+
+  const renderEmpty = () => {
+    if (profileTab === 'about') return null;
+    if (listState.isPending && rows.length === 0) {
+      return (
+        <View style={styles.tabStateWrap}>
+          <NativeLoadingState inline label={t('common.loading', 'Chargement...')} />
+        </View>
+      );
+    }
+    if (listState.isError) {
+      return (
+        <View style={styles.tabStateWrap}>
+          <NativeEmptyState
+            message={
+              profileTab === 'articles'
+                ? t('profile.articles_error', 'Impossible de charger les articles')
+                : profileTab === 'replies'
+                  ? t('profile.replies_error', 'Impossible de charger les réponses')
+                  : profileTab === 'saved'
+                    ? t('profile.saved_error', 'Impossible de charger les enregistrements')
+                    : t('profile.posts_error', 'Impossible de charger les pensées')
+            }
+            action={{
+              label: t('common.retry', 'Réessayer'),
+              onPress: onRefreshList,
+              variant: 'outline',
+            }}
+          />
+        </View>
+      );
+    }
+    return (
+      <View style={styles.tabStateWrap}>
+        <NativeEmptyState
+          icon={
+            profileTab === 'saved' ? (
+              <Bookmark size={28} color={palette.textSecondary} strokeWidth={1.75} />
+            ) : undefined
+          }
+          message={
+            profileTab === 'articles'
+              ? t('profile.no_articles', 'Aucun article publié pour le moment')
+              : profileTab === 'replies'
+                ? t('profile.no_replies', 'Aucune réponse pour le moment')
+                : profileTab === 'saved'
+                  ? t('profile.no_saved', 'Aucun article enregistré pour le moment')
+                  : t('profile.no_posts', 'Aucune pensée publiée pour le moment')
+          }
+        />
+      </View>
+    );
+  };
+
+  const bottomFade = isTabRoot ? 96 : Math.max(insets.bottom, 16);
+  const bottomPadding = isTabRoot ? 112 : Math.max(insets.bottom + 24, 32);
 
   return (
-    <ThemedView style={styles.container}>
-      {/* ─── Header Custom Flottant Liquid Glass & Morphing ─── */}
-      <CustomSubHeader
-        title={profile.name || handle}
-        subtitle={`@${handle}`}
-        scrollY={scrollY}
-        showTitleOnScrollOnly={true}
-        scrollThreshold={100}
-        onBackPress={onNavigateBack}
-        rightComponent={
-          <ProfileMenuButton
-            username={handle}
-            isOwn={isOwn}
-            targetUserId={profile.ownerUserId ?? null}
-            customButton={({ onPress }) => (
-              <LiquidElasticButton
-                size={42}
-                borderRadius={21}
-                onPress={onPress}
-                accessibilityLabel={t('profile.more', 'Plus d’options')}
-                icon={<Ionicons name="ellipsis-horizontal" size={20} color={theme.text} />}
-              />
-            )}
-          />
-        }
-      />
-
-      <SafeAreaView edges={['bottom']} style={styles.safeArea}>
-        <FlashList<ProfileRow>
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
+      {/* ─── Liste plein écran + EdgeFadeView ─── */}
+      <EdgeFadeView
+        mode="blur"
+        bottom={bottomFade}
+        blurRadius={18}
+        curve={{ type: 'stops', values: [1, 0.7, 0.38, 0.14, 0.04, 0] }}
+        style={styles.container}
+      >
+        <AnimatedFlashList
           data={rows}
-          keyExtractor={(item) => (item.kind === 'article' ? item.article.id : item.slice.id)}
-          renderItem={({ item }) =>
-            item.kind === 'article' ? (
-              <ArticleCard article={item.article} />
-            ) : (
-              <ThoughtFeedSlice slice={item.slice} />
-            )
-          }
-          getItemType={(item) => item.kind}
+          keyExtractor={(item: ProfileRow) => {
+            switch (item.kind) {
+              case 'thought':
+                return `t:${item.slice.id}`;
+              case 'reply':
+                return `r:${item.slice.id}`;
+              case 'article':
+                return `a:${item.article.id}`;
+              case 'saved':
+                return `s:${item.bookmark.bookmarkId}`;
+              case 'about':
+                return `about:${item.profile.id}`;
+            }
+          }}
+          getItemType={(item: ProfileRow) => item.kind}
+          renderItem={({ item }: { item: ProfileRow }) => {
+            switch (item.kind) {
+              case 'article':
+                return <ArticleCard article={item.article} />;
+              case 'saved':
+                return <SavedBookmarkRow item={item.bookmark} />;
+              case 'about':
+                return <ProfileAboutTab profile={item.profile} />;
+              case 'reply':
+              case 'thought':
+              default:
+                return <ThoughtFeedSlice slice={item.slice} />;
+            }
+          }}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.4}
           onScroll={onScrollHandler}
           scrollEventThrottle={16}
-          refreshing={listRefreshing}
+          refreshing={listState.isRefreshing}
           onRefresh={onRefreshList}
           ListHeaderComponent={
             <View style={styles.headerWrapper}>
-              {/* ─── Extension Artificielle Floutée vers le haut (Aura / Déduplication) ─── */}
-              {profile.headerImageUrl ? (
-                <View style={styles.ambientTopWrapper} pointerEvents="none">
-                  <Image
-                    source={{ uri: profile.headerImageUrl }}
-                    style={styles.ambientTopImage}
-                    contentFit="cover"
-                    blurRadius={28}
-                  />
-                  <View
-                    style={[
-                      styles.ambientTopOverlay,
-                      {
-                        backgroundColor: isDark
-                          ? 'rgba(0, 0, 0, 0.35)'
-                          : 'rgba(255, 255, 255, 0.25)',
-                      },
-                    ]}
-                  />
-                </View>
-              ) : null}
-
-              {/* Bannière de couverture principale nette et dégagée */}
-              <View style={styles.coverContainer}>
-                {profile.headerImageUrl ? (
-                  <Image
-                    source={{ uri: profile.headerImageUrl }}
-                    style={[styles.cover, { backgroundColor: theme.backgroundSelected }]}
-                    contentFit="cover"
-                    transition={200}
-                  />
-                ) : (
-                  <View
-                    style={[
-                      styles.cover,
-                      styles.coverFallback,
-                      { backgroundColor: theme.backgroundSelected },
-                    ]}
-                  />
-                )}
-              </View>
-
-              {/* Avatar chevauchant la bannière & Bouton d'action */}
-              <View style={styles.avatarRow}>
-                <View
-                  style={[
-                    styles.profileAvatarContainer,
-                    {
-                      borderColor: theme.background,
-                      borderRadius: profile.type === 'MEDIA' ? 22 : 9999,
-                    },
-                  ]}
+              {/* ─── Bannière plein cadre dès y = 0 (parallaxe 0.5× + stretch) ─── */}
+              <View style={[styles.coverSlot, { height: coverHeight }]}>
+                <Animated.View
+                  style={[styles.coverAnimated, { height: coverHeight }, bannerAnimatedStyle]}
                 >
-                  <NativeAvatar
-                    user={{
-                      name: profile.name,
-                      username: handle,
-                      logoUrl: profile.logoUrl,
-                      type: profile.type,
-                    }}
-                    sizeNumber={82}
-                    shape={profile.type === 'MEDIA' ? 'squircle' : 'circle'}
-                    type={profile.type}
-                  />
-                </View>
-                <View style={styles.actionWrap}>
-                  {!isOwn && profile.type === 'PERSONAL' && profile.ownerUserId ? (
-                    <NativeIconButton
-                      onPress={() => void startConversation()}
-                      disabled={msgBusy}
-                      loading={msgBusy}
-                      accessibilityLabel={t('profile.message', 'Message')}
-                      variant="outline"
-                      size="md"
-                      icon={<Ionicons name="chatbubble-outline" size={17} color={theme.primary} />}
-                      style={styles.messageButton}
-                    />
-                  ) : null}
-                  {isOwn ? (
-                    <NativeButton
-                      label={t('profile.edit_profile', 'Modifier le profil')}
-                      onPress={() => router.push('/settings/edit-profile')}
-                      variant={isDark ? 'secondary' : 'outline'}
-                      size="sm"
+                  {profile.headerImageUrl ? (
+                    <Image
+                      source={{ uri: profile.headerImageUrl }}
+                      style={[styles.coverImage, { backgroundColor: palette.surfaceElevated }]}
+                      contentFit="cover"
+                      transition={200}
                     />
                   ) : (
-                    <NativeButton
-                      label={
-                        followRequested
-                          ? t('profile.requested', 'Demandé')
-                          : isFollowing
-                            ? t('profile.following', 'Suivi')
-                            : t('profile.follow', 'Suivre')
-                      }
-                      onPress={() => void toggleFollow()}
-                      loading={followBusy}
-                      variant={isFollowing || followRequested ? 'secondary' : 'primary'}
-                      size="sm"
-                      style={styles.followButton}
+                    <View
+                      style={[styles.coverImage, { backgroundColor: palette.surfaceElevated }]}
                     />
                   )}
-                </View>
+                </Animated.View>
               </View>
 
-              {/* Identité unifiée : nom, badge vérifié, handle gris, rôle */}
-              <View style={styles.identity}>
-                <NativeUserHandle
-                  user={{
-                    name: profile.name,
-                    username: handle,
-                    subdomain: profile.subdomain,
-                    isCertified: profile.isCertified,
-                    type: profile.type,
-                  }}
-                  size="xl"
-                  handle="below"
-                  role={profile.type === 'MEDIA' ? 'media' : null}
-                  numberOfLines={2}
-                  nameStyle={styles.profileName}
-                />
-                {profile.heroText ? (
-                  <NativeText variant="footnote" tone="secondary" style={styles.bio}>
-                    {profile.heroText}
-                  </NativeText>
-                ) : null}
+              {/* ─── Corps opaque du profil (glisse proprement devant la bannière) ─── */}
+              <View style={[styles.profileBody, { backgroundColor: palette.background }]}>
+                {/* Avatar chevauchant (80px, cutout opaque) & boutons d'action */}
+                <View style={styles.avatarRow}>
+                  <Animated.View style={[styles.avatarAnimated, avatarAnimatedStyle]}>
+                    <NativeAvatar
+                      user={{
+                        id: profile.id,
+                        name: profile.name,
+                        username: handle,
+                        logoUrl: profile.logoUrl,
+                        type: profile.type,
+                      }}
+                      size="profile"
+                      ring="subtle"
+                      cutoutColor={palette.background}
+                      cutoutWidth={4}
+                      type={profile.type}
+                    />
+                  </Animated.View>
 
-                {profile.onboardingText ? (
-                  <View style={styles.locationRow}>
-                    <Ionicons name="location-outline" size={13} color={palette.textSecondary} />
-                    <NativeText variant="footnote" tone="secondary">
-                      {profile.onboardingText}
-                    </NativeText>
-                  </View>
-                ) : null}
-
-                {/* Stats façon X : nombre en gras au-dessus, libellé gris dessous */}
-                <View style={styles.statsRow}>
-                  <Pressable
-                    style={styles.stat}
-                    onPress={() =>
-                      router.push({
-                        pathname: '/user/[username]/follow',
-                        params: { username: handle, tab: 'followers' },
-                      })
-                    }
-                  >
-                    <NativeText variant="bodyStrong">{followersTotal}</NativeText>
-                    <NativeText variant="caption" tone="secondary">
-                      {t('profile.followers', 'abonnés')}
-                    </NativeText>
-                  </Pressable>
-                  <Pressable
-                    style={styles.stat}
-                    onPress={() =>
-                      router.push({
-                        pathname: '/user/[username]/follow',
-                        params: { username: handle, tab: 'following' },
-                      })
-                    }
-                  >
-                    <NativeText variant="bodyStrong">{profile._count?.following ?? 0}</NativeText>
-                    <NativeText variant="caption" tone="secondary">
-                      {t('profile.following_tab', 'abonnements')}
-                    </NativeText>
-                  </Pressable>
-                  <View style={styles.stat}>
-                    <NativeText variant="bodyStrong">{profile._count?.articles ?? 0}</NativeText>
-                    <NativeText variant="caption" tone="secondary">
-                      {t('profile.articles', 'articles')}
-                    </NativeText>
+                  <View style={styles.actionWrap}>
+                    {isOwn ? (
+                      <>
+                        <NativeButton
+                          label={t('profile.edit_profile', 'Modifier le profil')}
+                          onPress={() => {
+                            playHaptic('Light');
+                            router.push('/settings/edit-profile');
+                          }}
+                          variant="outline"
+                          size="sm"
+                          style={styles.pillButton}
+                        />
+                        <NativeButton
+                          label={t('profile.share_profile', 'Partager')}
+                          icon={<Share2 size={14} color={palette.text} strokeWidth={2} />}
+                          onPress={() => void shareProfile()}
+                          variant="secondary"
+                          size="sm"
+                          style={styles.pillButton}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <NativeButton
+                          label={
+                            followRequested
+                              ? t('profile.requested', 'Demandé')
+                              : isFollowing
+                                ? t('profile.following', 'Suivi')
+                                : t('profile.follow', 'Suivre')
+                          }
+                          onPress={() => void toggleFollow()}
+                          loading={followBusy}
+                          variant={isFollowing || followRequested ? 'secondary' : 'primary'}
+                          size="sm"
+                          style={styles.pillButton}
+                        />
+                        {profile.type === 'PERSONAL' && profile.ownerUserId ? (
+                          <NativeButton
+                            label={t('profile.message', 'Message')}
+                            icon={<MessageCircle size={14} color={palette.text} strokeWidth={2} />}
+                            onPress={() => void startConversation()}
+                            loading={msgBusy}
+                            disabled={msgBusy}
+                            variant="outline"
+                            size="sm"
+                            style={styles.pillButton}
+                          />
+                        ) : null}
+                      </>
+                    )}
                   </View>
                 </View>
-              </View>
 
-              {/* Abonnement payant aux formules de la publication */}
-              {!isOwn ? (
-                tiersQuery.isPending && Boolean(me) ? (
-                  <View style={styles.subscribeWrap}>
-                    <NativeLoadingState inline />
-                  </View>
-                ) : tiersQuery.isError ? (
-                  <View style={styles.subscribeWrap}>
-                    <NativeInlineMessage
-                      message={t(
-                        'profile.subscription_load_error',
-                        'Impossible de charger les formules d’abonnement.'
-                      )}
-                      tone="danger"
-                    />
-                    <NativeButton
-                      label={t('common.retry', 'Réessayer')}
-                      onPress={() => void tiersQuery.refetch()}
-                      variant="ghost"
-                      size="sm"
-                    />
-                  </View>
-                ) : tiers.length > 0 ? (
-                  <View style={styles.subscribeWrap}>
-                    <NativeCard variant="outlined" padding="md" style={styles.subscribeCard}>
-                      <NativeText variant="heading">
-                        {t('profile.subscribe_title', 'S’abonner')}
+                {/* Identité unifiée : nom, badge certifié unique, @handle, rôle */}
+                <View style={styles.identity}>
+                  <NativeUserHandle
+                    user={{
+                      id: profile.id,
+                      name: profile.name,
+                      username: handle,
+                      subdomain: profile.subdomain,
+                      isCertified: profile.isCertified,
+                      type: profile.type,
+                    }}
+                    size="xl"
+                    handle="below"
+                    role={isMedia ? 'media' : null}
+                    numberOfLines={2}
+                    nameStyle={styles.profileName}
+                  />
+
+                  {profile.heroText ? (
+                    <NativeText variant="body" style={styles.bio}>
+                      {profile.heroText}
+                    </NativeText>
+                  ) : null}
+
+                  {profile.onboardingText ? (
+                    <View style={styles.locationRow}>
+                      <MapPin size={13} color={palette.textSecondary} strokeWidth={1.9} />
+                      <NativeText variant="footnote" tone="secondary">
+                        {profile.onboardingText}
                       </NativeText>
-                      {subscribeError ? (
-                        <NativeInlineMessage message={subscribeError} tone="danger" />
-                      ) : null}
-                      {tiers.map((tier) => {
-                        const monthlyPrice = (tier.monthlyPriceCents / 100).toFixed(2);
-                        const yearlyPrice = tier.yearlyPriceCents
-                          ? (tier.yearlyPriceCents / 100).toFixed(2)
-                          : null;
-                        return (
-                          <View
-                            key={tier.id}
-                            style={[styles.tierRow, { borderColor: theme.border }]}
-                          >
-                            <NativeText variant="bodyStrong">{tier.name}</NativeText>
-                            {tier.description ? (
-                              <NativeText variant="caption" tone="secondary">
-                                {tier.description}
-                              </NativeText>
-                            ) : null}
-                            <View style={styles.tierActions}>
-                              <NativeButton
-                                label={t('profile.subscribe_monthly', '{price} € / mois', {
-                                  price: monthlyPrice,
-                                })}
-                                onPress={() => void subscribe(tier.id, 'month')}
-                                loading={subscribing === `${tier.id}:month`}
-                                disabled={
-                                  subscribing !== null && subscribing !== `${tier.id}:month`
-                                }
-                                variant="primary"
-                                size="sm"
-                              />
-                              {yearlyPrice ? (
-                                <NativeButton
-                                  label={t('profile.subscribe_yearly', '{price} € / an', {
-                                    price: yearlyPrice,
-                                  })}
-                                  onPress={() => void subscribe(tier.id, 'year')}
-                                  loading={subscribing === `${tier.id}:year`}
-                                  disabled={
-                                    subscribing !== null && subscribing !== `${tier.id}:year`
-                                  }
-                                  variant="outline"
-                                  size="sm"
-                                />
-                              ) : null}
-                            </View>
-                          </View>
-                        );
-                      })}
-                    </NativeCard>
-                  </View>
-                ) : null
-              ) : null}
+                    </View>
+                  ) : null}
 
-              {/* Onglets Pensées / Articles soulignés (façon X) */}
-              <View style={styles.tabsWrap}>
-                <NativeSegmentedControl
-                  variant="underline"
-                  options={[
-                    { key: 'thoughts', label: t('profile.tab_thoughts', 'Pensées') },
-                    { key: 'articles', label: t('profile.tab_articles', 'Articles') },
-                  ]}
-                  value={profileTab}
-                  onChange={(key) => setProfileTab(key as 'thoughts' | 'articles')}
-                />
+                  {/* Compteurs compacts en tabular-nums */}
+                  <View style={styles.statsRow}>
+                    <Pressable
+                      onPress={() =>
+                        router.push({
+                          pathname: '/user/[username]/follow',
+                          params: { username: handle, tab: 'followers' },
+                        })
+                      }
+                      hitSlop={6}
+                      style={styles.stat}
+                      accessibilityRole="button"
+                    >
+                      <NativeText variant="bodyStrong" tabularNums>
+                        {formatProfileMetric(followersTotal, locale)}
+                      </NativeText>
+                      <NativeText variant="caption" tone="secondary">
+                        {t('profile.followers', 'abonnés')}
+                      </NativeText>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() =>
+                        router.push({
+                          pathname: '/user/[username]/follow',
+                          params: { username: handle, tab: 'following' },
+                        })
+                      }
+                      hitSlop={6}
+                      style={styles.stat}
+                      accessibilityRole="button"
+                    >
+                      <NativeText variant="bodyStrong" tabularNums>
+                        {formatProfileMetric(followingTotal, locale)}
+                      </NativeText>
+                      <NativeText variant="caption" tone="secondary">
+                        {t('profile.following_tab', 'abonnements')}
+                      </NativeText>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => onTabChange('articles')}
+                      hitSlop={6}
+                      style={styles.stat}
+                      accessibilityRole="button"
+                    >
+                      <NativeText variant="bodyStrong" tabularNums>
+                        {formatProfileMetric(articlesTotal, locale)}
+                      </NativeText>
+                      <NativeText variant="caption" tone="secondary">
+                        {t('profile.articles', 'articles')}
+                      </NativeText>
+                    </Pressable>
+                  </View>
+
+                  {/* Pilule « S'abonner » vers NativeSheet quand des formules payantes existent */}
+                  {!isOwn && tiers.length > 0 ? (
+                    <View style={styles.subscribePillWrap}>
+                      <NativeButton
+                        label={t('profile.subscribe_cta', 'S’abonner aux formules')}
+                        icon={<Sparkles size={15} color={palette.primary} strokeWidth={2} />}
+                        onPress={() => {
+                          playHaptic('Light');
+                          setSubscribeError(null);
+                          setTiersSheetOpen(true);
+                        }}
+                        variant="outline"
+                        size="sm"
+                        style={[styles.subscribePill, { borderColor: palette.primary }]}
+                      />
+                    </View>
+                  ) : null}
+
+                  {/* Carte Créateur inline « Privé pour vous » (invisible si !isCreator) */}
+                  {isOwn && isCreator ? (
+                    <View style={styles.creatorCardWrap}>
+                      <ProfileCreatorCard />
+                    </View>
+                  ) : null}
+                </View>
+
+                {/* Emplacement réservé pour la barre d'onglets sticky */}
+                <View style={styles.tabsPlaceholder} onLayout={onTabsPlaceholderLayout}>
+                  {!tabsMeasured ? (
+                    <NativeStickyTabs
+                      items={stickyTabItems}
+                      value={profileTab}
+                      onChange={onTabChange}
+                      scrollable={stickyTabItems.length > 3}
+                    />
+                  ) : null}
+                </View>
               </View>
             </View>
           }
-          ListEmptyComponent={
-            listError ? (
-              <NativeEmptyState
-                message={
-                  isArticles
-                    ? t('profile.articles_error', 'Impossible de charger les articles')
-                    : t('profile.posts_error', 'Impossible de charger les pensées')
-                }
-                action={{
-                  label: t('common.retry', 'Réessayer'),
-                  onPress: onRefreshList,
-                  variant: 'outline',
-                }}
-              />
-            ) : (
-              <NativeEmptyState
-                message={
-                  isArticles
-                    ? t('profile.no_articles', 'Aucun article publié pour le moment')
-                    : t('profile.no_posts', 'Aucune pensée publiée pour le moment')
-                }
-              />
-            )
-          }
-          ListFooterComponent={listHasMore ? <NativeLoadingState inline /> : null}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          contentContainerStyle={styles.content}
+          ListEmptyComponent={renderEmpty}
+          ListFooterComponent={listState.hasMore ? <NativeLoadingState inline /> : null}
+          contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
         />
-      </SafeAreaView>
-    </ThemedView>
+      </EdgeFadeView>
+
+      {/* ─── Onglets sticky synchronisés sur le thread UI ─── */}
+      {tabsMeasured ? (
+        <Animated.View style={[styles.stickyTabsOverlay, stickyTabsStyle]} pointerEvents="box-none">
+          <NativeStickyTabs
+            items={stickyTabItems}
+            value={profileTab}
+            onChange={onTabChange}
+            scrollable={stickyTabItems.length > 3}
+          />
+        </Animated.View>
+      ) : null}
+
+      {/* ─── Header flottant verre liquide qui apparaît au repli de la bannière ─── */}
+      <View style={[styles.glassHeaderRoot, { height: headerHeight }]} pointerEvents="box-none">
+        <Animated.View style={[StyleSheet.absoluteFill, glassHeaderBgStyle]} pointerEvents="none">
+          <NativeGlassSurface
+            tier="chrome"
+            borderRadius={0}
+            colorScheme={scheme}
+            style={[styles.glassHeaderSurface, { borderBottomColor: palette.border }]}
+          />
+        </Animated.View>
+
+        <View style={[styles.glassHeaderRow, { paddingTop: insets.top }]} pointerEvents="box-none">
+          <View style={styles.headerSideSlot} pointerEvents="box-none">
+            {!isTabRoot ? (
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  if (onNavigateBack) onNavigateBack();
+                  else router.back();
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.back', 'Retour')}
+                style={({ pressed }) => [pressed ? styles.iconPressed : null]}
+              >
+                <NativeGlassSurface
+                  tier="chrome"
+                  borderRadius={NATIVE_RADII.pill}
+                  colorScheme={scheme}
+                  style={styles.headerCircleBtn}
+                >
+                  <ChevronLeft size={21} color={palette.text} strokeWidth={2.2} />
+                </NativeGlassSurface>
+              </Pressable>
+            ) : null}
+          </View>
+
+          <Animated.View style={[styles.headerTitleWrap, headerTitleStyle]} pointerEvents="none">
+            <NativeText variant="subheading" numberOfLines={1} align="center">
+              {profile.name || handle}
+            </NativeText>
+            <NativeText
+              variant="micro"
+              tone="secondary"
+              tabularNums
+              numberOfLines={1}
+              align="center"
+            >
+              {headerSubtitle}
+            </NativeText>
+          </Animated.View>
+
+          <View style={styles.headerSideSlot} pointerEvents="box-none">
+            {isOwn ? (
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  router.push('/settings');
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t('profile.settings', 'Paramètres')}
+                style={({ pressed }) => [pressed ? styles.iconPressed : null]}
+              >
+                <NativeGlassSurface
+                  tier="chrome"
+                  borderRadius={NATIVE_RADII.pill}
+                  colorScheme={scheme}
+                  style={styles.headerCircleBtn}
+                >
+                  <Settings size={19} color={palette.text} strokeWidth={2} />
+                </NativeGlassSurface>
+              </Pressable>
+            ) : (
+              <ProfileMenuButton
+                username={handle}
+                isOwn={false}
+                targetUserId={profile.ownerUserId ?? null}
+                customButton={({ onPress }) => (
+                  <Pressable
+                    onPress={onPress}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('profile.more', 'Plus d’options')}
+                    style={({ pressed }) => [pressed ? styles.iconPressed : null]}
+                  >
+                    <NativeGlassSurface
+                      tier="chrome"
+                      borderRadius={NATIVE_RADII.pill}
+                      colorScheme={scheme}
+                      style={styles.headerCircleBtn}
+                    >
+                      <Ellipsis size={19} color={palette.text} strokeWidth={2} />
+                    </NativeGlassSurface>
+                  </Pressable>
+                )}
+              />
+            )}
+          </View>
+        </View>
+      </View>
+
+      {/* ─── Formules payantes en NativeSheet ─── */}
+      {!isOwn && tiers.length > 0 ? (
+        <ProfileTiersSheet
+          visible={tiersSheetOpen}
+          publicationName={profile.name || handle}
+          tiers={tiers}
+          subscribingKey={subscribing}
+          error={subscribeError}
+          onSubscribe={(tierId, interval) => void subscribe(tierId, interval)}
+          onClose={() => setTiersSheetOpen(false)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function SavedBookmarkRow({ item }: { item: BookmarkItem }) {
+  const { palette } = useNativeTheme();
+  return (
+    <Pressable
+      onPress={() => {
+        playHaptic('Light');
+        router.push({
+          pathname: '/article/[slug]',
+          params: { slug: item.articleSlug, publisherId: item.publisherId },
+        });
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={item.articleTitle}
+      style={({ pressed }) => [
+        styles.savedRow,
+        {
+          backgroundColor: pressed ? palette.surfaceSelected : palette.background,
+          borderBottomColor: palette.border,
+        },
+      ]}
+    >
+      <View style={styles.savedBody}>
+        <NativeText variant="caption" tone="secondary" numberOfLines={1}>
+          {item.publisherName}
+        </NativeText>
+        <NativeText variant="bodyStrong" numberOfLines={2}>
+          {item.articleTitle}
+        </NativeText>
+        <View style={styles.savedMeta}>
+          <NativeText variant="micro" tone="secondary" tabularNums>
+            {`${item.readingTime} ${t('article.min_read', 'min')}`}
+          </NativeText>
+          {item.isPremium ? <Lock size={12} color={palette.textSecondary} strokeWidth={2} /> : null}
+        </View>
+      </View>
+      <Bookmark size={16} color={palette.primary} fill={palette.primary} strokeWidth={1.9} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-  },
-  safeArea: {
     flex: 1,
   },
   center: {
@@ -687,139 +1139,162 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
   },
   content: {
-    paddingBottom: Spacing.four,
-    gap: Spacing.two,
     flexGrow: 1,
   },
   headerWrapper: {
     position: 'relative',
-    overflow: 'visible',
   },
-  ambientTopWrapper: {
-    position: 'absolute',
-    top: -120,
-    left: -20,
-    right: -20,
-    height: 280,
-    zIndex: 0,
-    overflow: 'hidden',
-  },
-  ambientTopImage: {
+  coverSlot: {
     width: '100%',
-    height: '100%',
-    opacity: 0.75,
-    transform: [{ scale: 1.2 }],
-  },
-  ambientTopOverlay: {
-    ...StyleSheet.absoluteFill,
-  },
-  coverContainer: {
-    paddingTop: 104, // Dégage la bannière nette sous le bouton retour et la barre supérieure
     zIndex: 1,
   },
-  cover: {
+  coverAnimated: {
     width: '100%',
-    height: 175,
-    borderRadius: 0,
+    overflow: 'hidden',
   },
-  coverFallback: {
-    height: 135,
+  coverImage: {
+    width: '100%',
+    height: '100%',
+  },
+  profileBody: {
+    zIndex: 2,
   },
   avatarRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
     paddingHorizontal: Spacing.three,
-    marginTop: -42, // fait chevaucher harmonieusement l'avatar sur la bannière
-    zIndex: 2,
+    marginTop: -40,
+    zIndex: 3,
   },
-  profileAvatarContainer: {
-    borderWidth: 3,
-    overflow: 'hidden',
+  avatarAnimated: {
+    zIndex: 3,
   },
   actionWrap: {
-    marginBottom: Spacing.one,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: Spacing.two,
+    flexShrink: 1,
+    paddingBottom: 2,
   },
-  messageButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-  },
-  followButton: {
-    minWidth: 96,
+  pillButton: {
+    borderRadius: NATIVE_RADII.pill,
   },
   identity: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
-    gap: Spacing.one,
+    gap: 6,
   },
   profileName: {
-    fontSize: 24,
-    lineHeight: 29,
+    fontSize: 23,
+    lineHeight: 28,
     fontWeight: '800',
-    letterSpacing: -0.5,
+    letterSpacing: -0.4,
   },
   bio: {
-    marginTop: Spacing.one,
+    marginTop: 2,
+    lineHeight: 21,
   },
   locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginTop: 4,
+    gap: 5,
+    marginTop: 2,
   },
   statsRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.four,
-    marginTop: Spacing.three,
-    marginBottom: Spacing.one,
+    marginTop: Spacing.two,
   },
   stat: {
-    alignItems: 'flex-start',
-    gap: 1,
-    minWidth: 56,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginTop: Spacing.three,
-  },
-  tabsWrap: {
-    marginTop: Spacing.three,
-  },
-  subscribeWrap: {
-    marginTop: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    gap: Spacing.xs,
-  },
-  subscribeCard: {
-    gap: Spacing.sm,
-  },
-  tierRow: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: Spacing.sm,
-    gap: Spacing.xs,
-  },
-  tierActions: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-    marginTop: Spacing.xs,
+    alignItems: 'baseline',
+    gap: 4,
   },
-  empty: {
+  subscribePillWrap: {
+    marginTop: Spacing.two,
+    alignSelf: 'flex-start',
+  },
+  subscribePill: {
+    borderRadius: NATIVE_RADII.pill,
+  },
+  creatorCardWrap: {
+    marginTop: Spacing.three,
+  },
+  tabsPlaceholder: {
+    marginTop: Spacing.three,
+    minHeight: TABS_HEIGHT,
+  },
+  stickyTabsOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 40,
+  },
+  glassHeaderRoot: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 60,
+  },
+  glassHeaderSurface: {
+    flex: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  glassHeaderRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+  },
+  headerSideSlot: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerCircleBtn: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitleWrap: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: Spacing.four,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
+    paddingHorizontal: 8,
+    gap: 1,
   },
-  footer: {
+  iconPressed: {
+    opacity: 0.72,
+  },
+  tabStateWrap: {
+    paddingVertical: Spacing.four,
+    paddingHorizontal: Spacing.three,
+  },
+  savedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  separator: {
-    height: Spacing.two,
+  savedBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  savedMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
   },
 });

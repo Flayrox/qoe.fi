@@ -1,22 +1,28 @@
 // =====================================================================
-// ⋯ ProfileMenu — Menu d'actions d'un profil
+// ⋯ ProfileMenu — Menu d'actions d'un profil (100 % Lucide)
 // =====================================================================
-// Copier le lien, ouvrir, masquer/bloquer (API réelle) et signaler
-// (formulaire motivé). Plus aucune action factice.
+// Copier le lien, ouvrir dans le navigateur, masquer/bloquer (API réelle)
+// et signaler (formulaire motivé). Unifié sur le thème natif.
+// Utilise `NativeDropdownMenu` (UIMenu / M3 / fallback NativeSheet)
+// quand aucun trigger custom ne gère son propre `onPress`.
 // =====================================================================
 
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { Ban, Ellipsis, ExternalLink, Link2, TriangleAlert, VolumeX } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { SymbolView } from 'expo-symbols';
-
-import { ActionSheet } from '@/components/ui/action-sheet';
-import { ReportSheet } from '@/components/ui/report-sheet';
-import { Toast } from '@/components/ui/toast';
-import { useTheme } from '@/hooks/use-theme';
+import {
+  ActionSheet,
+  NativeDropdownMenu,
+  ReportSheet,
+  Toast,
+  useNativeTheme,
+  type NativeMenuAction,
+} from '@/components/ui';
 import { apiClient } from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
 export function ProfileMenuButton({
@@ -29,31 +35,34 @@ export function ProfileMenuButton({
   isOwn?: boolean;
   /** User.id du profil cible (masquer/bloquer/signaler). */
   targetUserId?: string | null;
-  customButton?: (props: { onPress: () => void }) => React.ReactNode;
+  customButton?: (props: { onPress: () => void }) => ReactNode;
 }) {
-  const theme = useTheme();
-  const [open, setOpen] = useState(false);
+  const { palette } = useNativeTheme();
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const url = `https://qoe.fi/@${username}`;
 
   const onCopy = async () => {
-    setOpen(false);
+    setSheetOpen(false);
+    playHaptic('Light');
     await copyText(url);
     Toast.show(t('profile.link_copied', 'Lien du profil copié'), 'success');
   };
 
   const onOpen = () => {
-    setOpen(false);
+    setSheetOpen(false);
+    playHaptic('Light');
     void WebBrowser.openBrowserAsync(url);
   };
 
   const onMute = async () => {
-    setOpen(false);
+    setSheetOpen(false);
     if (!targetUserId || busy) return;
     setBusy(true);
     const res = await apiClient.toggleMuteUser(targetUserId);
     setBusy(false);
+    playHaptic(res.ok ? 'Success' : 'Error');
     Toast.show(
       res.ok
         ? res.data.muted
@@ -65,11 +74,12 @@ export function ProfileMenuButton({
   };
 
   const onBlock = async () => {
-    setOpen(false);
+    setSheetOpen(false);
     if (!targetUserId || busy) return;
     setBusy(true);
     const res = await apiClient.toggleBlockUser(targetUserId);
     setBusy(false);
+    playHaptic(res.ok ? 'Warning' : 'Error');
     Toast.show(
       res.ok
         ? res.data.blocked
@@ -81,7 +91,7 @@ export function ProfileMenuButton({
   };
 
   const onReport = () => {
-    setOpen(false);
+    setSheetOpen(false);
     if (!targetUserId) {
       Toast.show(t('profile.report_unavailable', 'Signalement indisponible pour ce profil'));
       return;
@@ -89,70 +99,106 @@ export function ProfileMenuButton({
     setReportOpen(true);
   };
 
-  const baseItems = [
+  const handleSelect = (actionId: string) => {
+    switch (actionId) {
+      case 'copy':
+        void onCopy();
+        break;
+      case 'open':
+        onOpen();
+        break;
+      case 'mute':
+        void onMute();
+        break;
+      case 'block':
+        void onBlock();
+        break;
+      case 'report':
+        onReport();
+        break;
+    }
+  };
+
+  const baseActions: NativeMenuAction[] = [
     {
-      key: 'copy',
-      label: t('profile.copy_link', 'Copier le lien'),
-      icon: { ios: 'link', android: 'link', web: 'link' } as const,
-      onPress: () => void onCopy(),
+      id: 'copy',
+      title: t('profile.copy_link', 'Copier le lien'),
+      icon: Link2,
+      sfSymbol: 'link',
     },
     {
-      key: 'open',
-      label: t('profile.open', 'Ouvrir le profil'),
-      icon: { ios: 'safari', android: 'public', web: 'public' } as const,
-      onPress: onOpen,
+      id: 'open',
+      title: t('profile.open', 'Ouvrir le profil'),
+      icon: ExternalLink,
+      sfSymbol: 'safari',
     },
   ];
 
-  const items = isOwn
-    ? baseItems
+  const menuActions: NativeMenuAction[] = isOwn
+    ? baseActions
     : [
-        ...baseItems,
+        ...baseActions,
         {
-          key: 'mute',
-          label: t('profile.mute', 'Masquer ce compte'),
-          icon: { ios: 'speaker.slash', android: 'volume_off', web: 'volume_off' } as const,
-          onPress: () => void onMute(),
+          id: 'mute',
+          title: t('profile.mute', 'Masquer ce compte'),
+          icon: VolumeX,
+          sfSymbol: 'speaker.slash',
           disabled: busy || !targetUserId,
         },
         {
-          key: 'block',
-          label: t('profile.block', 'Bloquer ce compte'),
-          icon: { ios: 'person.crop.circle.badge.xmark', android: 'block', web: 'block' } as const,
+          id: 'block',
+          title: t('profile.block', 'Bloquer ce compte'),
+          icon: Ban,
+          sfSymbol: 'person.crop.circle.badge.xmark',
           destructive: true,
-          onPress: () => void onBlock(),
           disabled: busy || !targetUserId,
         },
         {
-          key: 'report',
-          label: t('profile.report', 'Signaler ce compte'),
-          icon: { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' } as const,
+          id: 'report',
+          title: t('profile.report', 'Signaler ce compte'),
+          icon: TriangleAlert,
+          sfSymbol: 'exclamationmark.triangle',
           destructive: true,
-          onPress: onReport,
           disabled: !targetUserId,
         },
       ];
 
+  const sheetItems = menuActions.map((action) => ({
+    key: action.id,
+    label: action.title,
+    icon: action.icon,
+    destructive: action.destructive,
+    disabled: action.disabled,
+    onPress: () => handleSelect(action.id),
+  }));
+
   return (
     <>
       {customButton ? (
-        customButton({ onPress: () => setOpen(true) })
-      ) : (
-        <Pressable
-          onPress={() => setOpen(true)}
-          hitSlop={8}
-          style={styles.btn}
-          accessibilityLabel={t('profile.more', 'Plus d’options')}
-        >
-          <SymbolView
-            name={{ ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' }}
-            size={20}
-            tintColor={theme.textSecondary}
-            weight="regular"
+        <>
+          {customButton({
+            onPress: () => {
+              playHaptic('Light');
+              setSheetOpen(true);
+            },
+          })}
+          <ActionSheet
+            visible={sheetOpen}
+            groups={[{ items: sheetItems }]}
+            onClose={() => setSheetOpen(false)}
           />
-        </Pressable>
+        </>
+      ) : (
+        <NativeDropdownMenu actions={menuActions} onSelect={handleSelect}>
+          <Pressable
+            hitSlop={8}
+            style={styles.btn}
+            accessibilityLabel={t('profile.more', 'Plus d’options')}
+          >
+            <Ellipsis size={20} color={palette.textSecondary} strokeWidth={2} />
+          </Pressable>
+        </NativeDropdownMenu>
       )}
-      <ActionSheet visible={open} groups={[{ items }]} onClose={() => setOpen(false)} />
       {targetUserId ? (
         <ReportSheet
           visible={reportOpen}

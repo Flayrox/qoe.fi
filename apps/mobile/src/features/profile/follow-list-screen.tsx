@@ -1,16 +1,20 @@
 // =====================================================================
-// 👥 FollowListScreen — Abonnés / Abonnements d'un profil (mobile)
+// 👥 FollowListScreen — Abonnés / Abonnements unifié (100 % Lucide)
 // =====================================================================
-// Port des onglets Followers/Following de Bluesky réunis. Branché sur
-// GET /v1/users/{username}/followers et /following (paginés), avec état
-// follow du viewer (`viewerFollows`) pour le bouton Suivre.
+// Branché sur GET /v1/users/{username}/followers et /following (paginés),
+// optimiste + playHaptic('Medium'), NativeStickyTabs, NativeAvatar et
+// NativeUserHandle (aucun double badge certifié, 100 % Lucide).
 // =====================================================================
 
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { userKeys, type FollowActor } from '@qoe/sdk/mobile';
 import { FlashList } from '@shopify/flash-list';
-import { SymbolView } from 'expo-symbols';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { Users } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { EdgeFadeView } from 'react-native-edge-fade';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
@@ -21,24 +25,29 @@ import {
   NativeListRow,
   NativeListSeparator,
   NativeLoadingState,
-  NativeScreen,
-  NativeSegmentedControl,
+  NativeStickyTabs,
   NativeUserHandle,
+  Toast,
   useNativeTheme,
 } from '@/components/ui';
 import { useMe } from '@/hooks/use-me';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { userKeys, type FollowActor } from '@qoe/sdk/mobile';
 
 export type FollowTab = 'followers' | 'following';
 
 export function FollowListScreen({ username, tab }: { username: string; tab: FollowTab }) {
   const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const [active, setActive] = useState<FollowTab>(tab);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [optimisticFollow, setOptimisticFollow] = useState<Record<string, boolean>>({});
+
+  const topInset = insets.top + 56;
+  const bottomInset = Math.max(insets.bottom, 16);
 
   const {
     data,
@@ -73,43 +82,65 @@ export function FollowListScreen({ username, tab }: { username: string; tab: Fol
 
   const toggleFollow = async (actor: FollowActor) => {
     if (busyId || !actor.publisherId) return;
+    const current = optimisticFollow[actor.id] ?? Boolean(actor.viewerFollows);
+    const next = !current;
+
+    playHaptic('Medium');
+    setOptimisticFollow((prev) => ({ ...prev, [actor.id]: next }));
     setBusyId(actor.id);
+
     try {
-      // Le follow cible la publication : `publisherId` est fourni par
-      // l'API Go (POST /v1/users/{publisherId}/follow).
       const res = await apiClient.toggleFollowUser(actor.publisherId);
       if (res.ok) {
+        setOptimisticFollow((prev) => ({ ...prev, [actor.id]: res.data.following }));
         await queryClient.invalidateQueries({ queryKey: userKeys.all });
+      } else {
+        setOptimisticFollow((prev) => ({ ...prev, [actor.id]: current }));
+        playHaptic('Error');
+        Toast.show(res.error, 'error');
       }
+    } catch {
+      setOptimisticFollow((prev) => ({ ...prev, [actor.id]: current }));
+      playHaptic('Error');
+      Toast.show(t('profile.follow_error', 'Impossible de mettre à jour l’abonnement'), 'error');
     } finally {
       setBusyId(null);
     }
   };
 
-  const tabsHeader = (
-    <NativeSegmentedControl
-      options={[
-        { key: 'followers', label: t('profile.followers', 'Abonnés') },
-        { key: 'following', label: t('profile.following_tab', 'Abonnements') },
-      ]}
-      value={active}
-      onChange={setActive}
-    />
-  );
-
   return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <CustomSubHeader centerComponent={tabsHeader} />
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
+      <CustomSubHeader title={`@${username.replace(/^@/, '')}`} />
 
-      <NativeScreen edges={['bottom']} contentContainerStyle={{ flex: 1, paddingTop: 105 }}>
+      <View style={[styles.tabsWrap, { paddingTop: topInset }]}>
+        <NativeStickyTabs
+          items={[
+            { key: 'followers', label: t('profile.followers', 'Abonnés') },
+            { key: 'following', label: t('profile.following_tab', 'Abonnements') },
+          ]}
+          value={active}
+          onChange={(next) => {
+            if (next === active) return;
+            playHaptic('Selection');
+            setActive(next);
+          }}
+          scrollable={false}
+        />
+      </View>
+
+      <EdgeFadeView mode="blur" bottom={bottomInset} blurRadius={16} style={styles.listWrap}>
         {isPending ? (
-          <NativeLoadingState label={t('common.loading', 'Chargement...')} />
+          <View style={styles.stateWrap}>
+            <NativeLoadingState label={t('common.loading', 'Chargement...')} />
+          </View>
         ) : isError ? (
-          <NativeErrorState
-            message={t('follow.error', 'Impossible de charger cette liste')}
-            onRetry={() => void refetch()}
-            retryLabel={t('common.retry', 'Réessayer')}
-          />
+          <View style={styles.stateWrap}>
+            <NativeErrorState
+              message={t('follow.error', 'Impossible de charger cette liste')}
+              onRetry={() => void refetch()}
+              retryLabel={t('common.retry', 'Réessayer')}
+            />
+          </View>
         ) : (
           <FlashList
             data={items}
@@ -118,6 +149,7 @@ export function FollowListScreen({ username, tab }: { username: string; tab: Fol
               <FollowRow
                 actor={item}
                 isOwn={me?.id === item.id}
+                isFollowing={optimisticFollow[item.id] ?? Boolean(item.viewerFollows)}
                 busy={busyId === item.id}
                 onFollow={() => void toggleFollow(item)}
               />
@@ -126,16 +158,10 @@ export function FollowListScreen({ username, tab }: { username: string; tab: Fol
             onEndReachedThreshold={0.4}
             refreshing={isRefetching}
             onRefresh={() => void refetch()}
+            contentContainerStyle={{ paddingBottom: bottomInset + 16 }}
             ListEmptyComponent={
               <NativeEmptyState
-                icon={
-                  <SymbolView
-                    name={{ ios: 'person.2', android: 'people', web: 'people' }}
-                    size={32}
-                    tintColor={palette.textSecondary}
-                    weight="regular"
-                  />
-                }
+                icon={<Users size={30} color={palette.textSecondary} strokeWidth={1.75} />}
                 message={
                   active === 'followers'
                     ? t('follow.no_followers', 'Aucun abonné pour le moment.')
@@ -147,7 +173,7 @@ export function FollowListScreen({ username, tab }: { username: string; tab: Fol
             ItemSeparatorComponent={() => <NativeListSeparator inset={72} />}
           />
         )}
-      </NativeScreen>
+      </EdgeFadeView>
     </View>
   );
 }
@@ -155,22 +181,23 @@ export function FollowListScreen({ username, tab }: { username: string; tab: Fol
 function FollowRow({
   actor,
   isOwn,
+  isFollowing,
   busy,
   onFollow,
 }: {
   actor: FollowActor;
   isOwn: boolean;
+  isFollowing: boolean;
   busy: boolean;
   onFollow: () => void;
 }) {
   const openProfile = () => {
     if (!actor.username) return;
-    void import('expo-router').then(({ router }) =>
-      router.push({
-        pathname: '/user/[username]',
-        params: { username: actor.username as string },
-      })
-    );
+    playHaptic('Light');
+    router.push({
+      pathname: '/user/[username]',
+      params: { username: actor.username },
+    });
   };
 
   return (
@@ -179,6 +206,7 @@ function FollowRow({
       titleNode={
         <NativeUserHandle
           user={{
+            id: actor.id,
             name: actor.name,
             username: actor.username,
             isCertified: actor.isCertified,
@@ -190,8 +218,13 @@ function FollowRow({
       }
       leading={
         <NativeAvatar
-          user={{ name: actor.name, username: actor.username, logoUrl: actor.logoUrl }}
-          size="sm"
+          user={{
+            id: actor.id,
+            name: actor.name,
+            username: actor.username,
+            logoUrl: actor.logoUrl,
+          }}
+          size="feed"
         />
       }
       onPress={openProfile}
@@ -199,12 +232,10 @@ function FollowRow({
       right={
         !isOwn ? (
           <NativeButton
-            label={
-              actor.viewerFollows ? t('profile.following', 'Suivi') : t('profile.follow', 'Suivre')
-            }
+            label={isFollowing ? t('profile.following', 'Suivi') : t('profile.follow', 'Suivre')}
             onPress={onFollow}
             loading={busy}
-            variant={actor.viewerFollows ? 'secondary' : 'primary'}
+            variant={isFollowing ? 'secondary' : 'primary'}
             size="sm"
           />
         ) : undefined
@@ -212,3 +243,20 @@ function FollowRow({
     />
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  tabsWrap: {
+    zIndex: 10,
+  },
+  listWrap: {
+    flex: 1,
+  },
+  stateWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+  },
+});
