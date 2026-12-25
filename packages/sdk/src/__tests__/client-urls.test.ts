@@ -364,4 +364,87 @@ describe('QoeApiClient — contrat d’URL des méthodes', () => {
     await expectCall(() => client.revokeOtherSessions(), '/v1/me/sessions/revoke-others', 'POST');
     await expectCall(() => client.revokeAllSessions(), '/v1/me/sessions/revoke-all', 'POST');
   });
+
+  it('médias, modération, catégories, newsletters, recours et livres', async () => {
+    await expectCall(() => client.deleteMediaAsset('m1'), '/v1/media-assets/m1', 'DELETE');
+    await expectCall(
+      () => client.hideArticleComment('c1', true),
+      '/v1/articles/comments/c1/hide',
+      'POST'
+    );
+    await expectCall(
+      () => client.hideArticleComment('c1', false),
+      '/v1/articles/comments/c1/hide',
+      'DELETE'
+    );
+    await expectCall(() => client.getMediaWorkspaces(), '/v1/media/workspaces');
+    await expectCall(
+      () => client.createCategory({ publisherId: 'p1', name: 'Culture' }),
+      '/v1/categories',
+      'POST'
+    );
+    await expectCall(
+      () => client.updateCategory('cat1', { name: 'Culture & idées' }),
+      '/v1/categories/cat1',
+      'PATCH'
+    );
+    await expectCall(() => client.deleteCategory('cat1'), '/v1/categories/cat1', 'DELETE');
+    await expectCall(
+      () => client.createNewsletter({ publisherId: 'p1', subject: 'Lettre' }),
+      '/v1/newsletters',
+      'POST'
+    );
+    await expectCall(
+      () => client.createNewsletterDigest({ publisherId: 'p1', days: 7 }),
+      '/v1/newsletters/digest',
+      'POST'
+    );
+    await expectCall(
+      () => client.updateNewsletter('n1', { subject: 'Lettre 2' }),
+      '/v1/newsletters/n1',
+      'PATCH'
+    );
+    await expectCall(() => client.deleteNewsletter('n1'), '/v1/newsletters/n1', 'DELETE');
+    await expectCall(() => client.sendNewsletter('n1'), '/v1/newsletters/n1/send', 'POST');
+    await expectCall(() => client.getAppeals({ limit: 20, offset: 0 }), '/v1/appeals?limit=20');
+    await expectCall(() => client.getAppeal('a1'), '/v1/appeals/a1');
+    await expectCall(
+      () => client.openAppeal({ subjectType: 'user', subjectId: 'u1', message: 'Recours' }),
+      '/v1/appeals',
+      'POST'
+    );
+    await expectCall(
+      () => client.addAppealMessage('a1', 'Précision'),
+      '/v1/appeals/a1/messages',
+      'POST'
+    );
+    await expectCall(
+      () => client.searchThoughts('qoe', { tag: 'actu', sinceDays: 7 }),
+      '/search/thoughts?q=qoe&tag=actu&sinceDays=7'
+    );
+    await expectCall(
+      () => client.searchUsers('qoe', { limit: 30, offset: 30, verified: true }),
+      '/v1/users/search?q=qoe&limit=30&offset=30&verified=true'
+    );
+    await expectCall(
+      () => client.sendMessage('conv1', '', 'https://cdn.qoe.fi/messages/a.jpg'),
+      '/v1/conversations/conv1/messages',
+      'POST'
+    );
+    await expectCall(
+      () => client.updateEbookProgress('b1', { chapter: 2, pct: 50 }),
+      '/v1/me/ebooks/b1/progress',
+      'PATCH'
+    );
+    await expectCall(
+      () =>
+        client.uploadEbook({
+          uri: 'file:///book.epub',
+          name: 'book.epub',
+          mimeType: 'application/epub+zip',
+        }),
+      '/v1/me/ebooks',
+      'POST'
+    );
+  });
 });

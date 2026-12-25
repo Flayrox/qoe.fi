@@ -45,6 +45,7 @@ import type {
   ReadingSessionInput,
   StudioAgendaItem,
   StudioAgendaPayload,
+  StudioAppeal,
   StudioArticle,
   StudioArticleCapabilities,
   StudioArticleInput,
@@ -56,6 +57,7 @@ import type {
   StudioEbookDetail,
   StudioEbookSummary,
   StudioMediaAsset,
+  StudioMediaWorkspace,
   StudioNewsletterIssue,
   StudioNewsletterStats,
   StudioPublisherSettings,
@@ -585,19 +587,29 @@ export class QoeApiClient {
    * GET /search/thoughts — recherche de pensées (Meilisearch sémantique).
    * Réponse : `{ thoughts, nextCursor }`.
    */
-  public async searchThoughts(query: string, params?: { limit?: number; cursor?: string }) {
+  public async searchThoughts(
+    query: string,
+    params?: { limit?: number; cursor?: string; tag?: string; sinceDays?: number }
+  ) {
     const search = new URLSearchParams({ q: query });
     if (params?.limit) search.set('limit', params.limit.toString());
     if (params?.cursor) search.set('cursor', params.cursor);
+    if (params?.tag) search.set('tag', params.tag);
+    if (params?.sinceDays) search.set('sinceDays', params.sinceDays.toString());
     return this.request<{ thoughts: SearchThoughtHit[]; nextCursor?: string | null }>(
       `/search/thoughts?${search.toString()}`
     );
   }
 
-  /** GET /v1/users/search — recherche de comptes (nom / handle). */
-  public async searchUsers(query: string, params?: { limit?: number }) {
+  /** GET /v1/users/search — recherche de comptes (nom / handle), paginée. */
+  public async searchUsers(
+    query: string,
+    params?: { limit?: number; offset?: number; verified?: boolean }
+  ) {
     const search = new URLSearchParams({ q: query });
     if (params?.limit) search.set('limit', params.limit.toString());
+    if (params?.offset) search.set('offset', params.offset.toString());
+    if (params?.verified) search.set('verified', 'true');
     return this.request<SearchUserHit[]>(`/v1/users/search?${search.toString()}`);
   }
 
@@ -1519,11 +1531,13 @@ export class QoeApiClient {
     );
   }
 
-  /** POST /v1/conversations/{id}/messages — envoie un message. */
-  public async sendMessage(conversationId: string, content: string) {
+  /** POST /v1/conversations/{id}/messages — envoie un message (pièce jointe optionnelle). */
+  public async sendMessage(conversationId: string, content: string, attachmentUrl?: string) {
+    const body: { content: string; attachmentUrl?: string } = { content };
+    if (attachmentUrl) body.attachmentUrl = attachmentUrl;
     return this.request<DirectMessage>(
       `/v1/conversations/${encodeURIComponent(conversationId)}/messages`,
-      { method: 'POST', body: JSON.stringify({ content }) }
+      { method: 'POST', body: JSON.stringify(body) }
     );
   }
 
@@ -1533,6 +1547,209 @@ export class QoeApiClient {
       `/v1/conversations/${encodeURIComponent(conversationId)}/read`,
       { method: 'POST' }
     );
+  }
+
+  // ─── Médias, modération, catégories, newsletters, recours ─────
+  /** DELETE /v1/media-assets/{id} — supprime un média personnel. */
+  public async deleteMediaAsset(assetId: string) {
+    return this.request<{ success: boolean }>(`/v1/media-assets/${encodeURIComponent(assetId)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  /** Masque (POST) ou restaure (DELETE) un commentaire d'article (auteur/modérateur). */
+  public async hideArticleComment(commentId: string, hidden: boolean) {
+    const path = `/v1/articles/comments/${encodeURIComponent(commentId)}/hide`;
+    return this.request<{ success: boolean; hidden: boolean }>(path, {
+      method: hidden ? 'POST' : 'DELETE',
+    });
+  }
+
+  /** GET /v1/media/workspaces — profil personnel + médias de l'utilisateur. */
+  public async getMediaWorkspaces() {
+    return this.request<{ personal: StudioMediaWorkspace; medias: StudioMediaWorkspace[] }>(
+      '/v1/media/workspaces'
+    );
+  }
+
+  /** POST /v1/categories — crée une catégorie de publication. */
+  public async createCategory(input: {
+    publisherId: string;
+    name: string;
+    slug?: string;
+    description?: string;
+    parentId?: string;
+  }) {
+    return this.request<StudioCategory>('/v1/categories', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** PATCH /v1/categories/{id} — modifie une catégorie. */
+  public async updateCategory(
+    categoryId: string,
+    input: {
+      publisherId?: string;
+      name?: string;
+      slug?: string;
+      description?: string;
+      parentId?: string;
+    }
+  ) {
+    return this.request<StudioCategory>(`/v1/categories/${encodeURIComponent(categoryId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** DELETE /v1/categories/{id} — supprime une catégorie non par défaut. */
+  public async deleteCategory(categoryId: string) {
+    return this.request<{ success: boolean }>(`/v1/categories/${encodeURIComponent(categoryId)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  /** POST /v1/newsletters — crée un brouillon de newsletter. */
+  public async createNewsletter(input: {
+    publisherId: string;
+    subject: string;
+    previewText?: string;
+    html?: string;
+  }) {
+    return this.request<StudioNewsletterIssue>('/v1/newsletters', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** POST /v1/newsletters/digest — génère un brouillon depuis les articles récents. */
+  public async createNewsletterDigest(input: {
+    publisherId: string;
+    days?: number;
+    limit?: number;
+  }) {
+    return this.request<StudioNewsletterIssue>('/v1/newsletters/digest', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** PATCH /v1/newsletters/{id} — modifie un brouillon. */
+  public async updateNewsletter(
+    newsletterId: string,
+    input: { publisherId?: string; subject?: string; previewText?: string; html?: string }
+  ) {
+    return this.request<StudioNewsletterIssue>(
+      `/v1/newsletters/${encodeURIComponent(newsletterId)}`,
+      { method: 'PATCH', body: JSON.stringify(input) }
+    );
+  }
+
+  /** DELETE /v1/newsletters/{id} — supprime un brouillon. */
+  public async deleteNewsletter(newsletterId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/newsletters/${encodeURIComponent(newsletterId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  /** POST /v1/newsletters/{id}/send — déclenche l'envoi. */
+  public async sendNewsletter(newsletterId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/newsletters/${encodeURIComponent(newsletterId)}/send`,
+      { method: 'POST' }
+    );
+  }
+
+  /** GET /v1/appeals — mes dossiers de recours de modération. */
+  public async getAppeals(params?: { limit?: number; offset?: number }) {
+    const query = new URLSearchParams();
+    if (params?.limit) query.set('limit', params.limit.toString());
+    if (params?.offset) query.set('offset', params.offset.toString());
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ items: StudioAppeal[]; total: number }>(`/v1/appeals${qs}`);
+  }
+
+  /** GET /v1/appeals/{id} — détail d'un recours avec ses messages. */
+  public async getAppeal(appealId: string) {
+    return this.request<StudioAppeal>(`/v1/appeals/${encodeURIComponent(appealId)}`);
+  }
+
+  /** POST /v1/appeals — ouvre un recours pour son propre compte. */
+  public async openAppeal(input: { subjectType: string; subjectId: string; message: string }) {
+    return this.request<StudioAppeal>('/v1/appeals', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** POST /v1/appeals/{id}/messages — ajoute un message à son recours. */
+  public async addAppealMessage(appealId: string, body: string) {
+    return this.request<StudioAppeal>(`/v1/appeals/${encodeURIComponent(appealId)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    });
+  }
+
+  /** PATCH /v1/me/ebooks/{id}/progress — synchronise la progression de lecture. */
+  public async updateEbookProgress(
+    ebookId: string,
+    input: { chapter: number; pct: number; paragraph?: number }
+  ) {
+    return this.request<{ success: boolean }>(
+      `/v1/me/ebooks/${encodeURIComponent(ebookId)}/progress`,
+      { method: 'PATCH', body: JSON.stringify({ paragraph: 0, ...input }) }
+    );
+  }
+
+  /** POST /v1/me/ebooks — import multipart d'un EPUB personnel (20 Mo max). */
+  public async uploadEbook(file: {
+    uri: string;
+    name: string;
+    mimeType: string;
+    blob?: Blob;
+  }): Promise<ApiResult<StudioEbookSummary>> {
+    try {
+      const form = new FormData();
+      if (file.blob) {
+        form.append('file', file.blob, file.name || 'book.epub');
+      } else {
+        form.append('file', {
+          uri: file.uri,
+          name: file.name || 'book.epub',
+          type: file.mimeType || 'application/epub+zip',
+        } as unknown as Blob);
+      }
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (this.getAuthToken) {
+        const token = await this.getAuthToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+      }
+      const response = await fetch(`${this.baseUrl}/v1/me/ebooks`, {
+        method: 'POST',
+        headers,
+        body: form,
+        signal: AbortSignal.timeout(Math.max(this.timeoutMs, 60_000)),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: json.error || json.message || `HTTP ${response.status}: ${response.statusText}`,
+          status: response.status,
+        };
+      }
+      return {
+        ok: true,
+        data: (json.data !== undefined ? json.data : json) as StudioEbookSummary,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Upload impossible',
+      };
+    }
   }
 }
 

@@ -903,6 +903,8 @@ export interface DirectMessage {
   /** Ordre total d'insertion (stable même à la même milliseconde).
    *  Absent des messages optimistes locaux, fourni par le serveur. */
   seq?: number;
+  /** Pièce jointe image optionnelle (URL d'upload modéré). */
+  attachmentUrl?: string | null;
 }
 
 /** Page de messages ascendants (pagination arrière par curseur total `seq`). */
@@ -1453,4 +1455,38 @@ export interface StudioEbookSummary {
 
 export interface StudioEbookDetail extends StudioEbookSummary {
   chapters: { title: string; html: string }[];
+}
+
+export interface StudioMediaWorkspace {
+  id: string;
+  name: string;
+  slug?: string;
+  logoUrl?: string | null;
+  type: 'PERSONAL' | 'MEDIA';
+  role?: string;
+  publisherId: string;
+}
+
+export interface StudioAppealMessage {
+  id: string;
+  authorId: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface StudioAppeal {
+  id: string;
+  subjectType: string;
+  subjectId: string;
+  decisionId?: string | null;
+  openedBy: string;
+  status: string;
+  outcome?: string | null;
+  staffNote: string;
+  decidedBy?: string | null;
+  decidedAt?: string | null;
+  createdAt: string;
+  dueAt?: string;
+  slaState?: string;
+  messages?: StudioAppealMessage[];
 }
