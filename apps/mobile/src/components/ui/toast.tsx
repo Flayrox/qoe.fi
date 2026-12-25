@@ -1,27 +1,24 @@
 // =====================================================================
-// 🍞 Toast — Système de toasts (port de .reference/bluesky/src/components/Toast)
-// =====================================================================
-// API impérative globale : `Toast.show('message')` / `Toast.show(el)` /
-// `Toast.dismiss()`. Rendus en bas d'écran avec fond contrasté et fondu.
-// Gère `{type:'success'|'error'|'info'|'warning'}`.
+// 🍞 ToastProvider — toast global mobile (visuel : NativeToast partagé)
 // =====================================================================
 
 import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
   type ReactElement,
+  type ReactNode,
 } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { useTheme } from '@/hooks/use-theme';
+import { NativeToast, type NativeToastKind } from '@qoe/ui/native';
 import { useReduceMotion } from '@/hooks/use-user-settings';
 
-type ToastKind = 'success' | 'error' | 'info' | 'warning';
+type ToastKind = NativeToastKind;
 
 interface ToastState {
   id: number;
@@ -51,8 +48,7 @@ export const Toast = {
   },
 };
 
-export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const theme = useTheme();
+export function ToastProvider({ children }: { children: ReactNode }) {
   const reduceMotion = useReduceMotion();
   const [toast, setToast] = useState<ToastState | null>(null);
   const opacity = useRef(new Animated.Value(0)).current;
@@ -83,37 +79,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [opacity, dismiss, fadeDuration]
   );
 
-  globalShow = show;
-  globalDismiss = dismiss;
+  useEffect(() => {
+    globalShow = show;
+    globalDismiss = dismiss;
+    return () => {
+      globalShow = () => {};
+      globalDismiss = () => {};
+    };
+  }, [show, dismiss]);
 
   const api = useMemo(() => ({ show, dismiss }), [show, dismiss]);
-
-  const tint = useMemo(() => {
-    switch (toast?.kind) {
-      case 'success':
-        return theme.success;
-      case 'error':
-        return theme.destructive;
-      case 'warning':
-        return '#f59e0b';
-      default:
-        return theme.text;
-    }
-  }, [toast?.kind, theme]);
 
   return (
     <ToastContext.Provider value={api}>
       {children}
       {toast ? (
         <Animated.View pointerEvents="box-none" style={[styles.wrap, { opacity }]}>
-          <View style={[styles.toast, { backgroundColor: theme.text, borderLeftColor: tint }]}>
-            {typeof toast.content === 'string' ? (
-              <ThemedText style={[styles.text, { color: theme.background }]} numberOfLines={3}>
-                {toast.content}
-              </ThemedText>
-            ) : (
-              toast.content
-            )}
+          <View>
+            <NativeToast content={toast.content} kind={toast.kind} />
           </View>
         </Animated.View>
       ) : null}
@@ -133,24 +116,5 @@ const styles = StyleSheet.create({
     right: 16,
     alignItems: 'center',
     zIndex: 999,
-  },
-  toast: {
-    maxWidth: 480,
-    borderRadius: 999,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderLeftWidth: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
-  },
-  text: {
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
   },
 });

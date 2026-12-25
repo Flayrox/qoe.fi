@@ -1,26 +1,24 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import {
+  NativeButton,
+  NativeCard,
+  NativeInlineMessage,
+  NativeScreen,
+  NativeText,
+  NativeTextField,
+  useNativeTheme,
+} from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
-import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/lib/i18n';
+import { Spacing } from '@/constants/theme';
 
 type Mode = 'signin' | 'signup';
 
 export function LoginScreen() {
   const { signIn, signUp } = useAuth();
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
 
   const [mode, setMode] = useState<Mode>('signin');
   const [fullName, setFullName] = useState('');
@@ -66,164 +64,119 @@ export function LoginScreen() {
     setSubmitting(false);
   }
 
-  const inputStyle = [
-    styles.input,
-    {
-      color: theme.text,
-      backgroundColor: theme.backgroundElement,
-    },
-  ];
-
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
+      <NativeScreen edges={['top', 'bottom']} contentContainerStyle={styles.screen}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.safeArea}
+          style={styles.centered}
         >
-          <ThemedView style={styles.header}>
-            <ThemedText type="title">
+          <View style={styles.header}>
+            <NativeText variant="display" align="center">
               {isSignup
                 ? t('login.title_signup', 'Créer un compte')
                 : t('login.title_login', 'Connexion')}
-            </ThemedText>
-            <ThemedText type="small" style={styles.subtitle}>
+            </NativeText>
+            <NativeText variant="footnote" tone="secondary" align="center">
               {isSignup
                 ? t('login.subtitle_signup', 'Rejoignez la souveraineté des médias')
                 : t('login.subtitle_login', 'Accédez à votre espace souverain')}
-            </ThemedText>
-          </ThemedView>
+            </NativeText>
+          </View>
 
-          <ThemedView type="card" style={styles.form}>
+          <NativeCard variant="elevated" padding="lg" style={styles.form}>
             {isSignup ? (
-              <>
-                <ThemedText type="small">{t('login.label_name', 'Nom complet')}</ThemedText>
-                <TextInput
-                  style={inputStyle}
-                  value={fullName}
-                  onChangeText={setFullName}
-                  placeholder={t('login.placeholder_name', 'Jean Dupont')}
-                  placeholderTextColor={theme.textSecondary}
-                  autoComplete="name"
-                  textContentType="name"
-                />
-              </>
+              <NativeTextField
+                label={t('login.label_name', 'Nom complet')}
+                value={fullName}
+                onChangeText={setFullName}
+                placeholder={t('login.placeholder_name', 'Jean Dupont')}
+                autoComplete="name"
+                textContentType="name"
+              />
             ) : null}
 
-            <ThemedText type="small">{t('login.label_email', 'Adresse email')}</ThemedText>
-            <TextInput
-              style={inputStyle}
+            <NativeTextField
+              label={t('login.label_email', 'Adresse email')}
               value={email}
               onChangeText={setEmail}
               placeholder={t('login.placeholder_email', 'vous@exemple.fr')}
-              placeholderTextColor={theme.textSecondary}
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
               textContentType="emailAddress"
             />
 
-            <ThemedText type="small">{t('login.label_password', 'Mot de passe')}</ThemedText>
-            <TextInput
-              style={inputStyle}
+            <NativeTextField
+              label={t('login.label_password', 'Mot de passe')}
               value={password}
               onChangeText={setPassword}
               placeholder={t('login.placeholder_password', '••••••••')}
-              placeholderTextColor={theme.textSecondary}
               secureTextEntry
               autoComplete={isSignup ? 'new-password' : 'password'}
               textContentType={isSignup ? 'newPassword' : 'password'}
               onSubmitEditing={handleSubmit}
             />
 
-            {error ? (
-              <ThemedText type="small" style={{ color: theme.destructive }}>
-                {error}
-              </ThemedText>
-            ) : null}
-            {notice ? (
-              <ThemedText type="small" style={{ color: theme.success }}>
-                {notice}
-              </ThemedText>
-            ) : null}
+            {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
+            {notice ? <NativeInlineMessage message={notice} tone="success" /> : null}
 
-            <Pressable
-              onPress={handleSubmit}
-              disabled={submitting}
-              style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement },
-              ]}
-            >
-              {submitting ? (
-                <ActivityIndicator color={theme.text} />
-              ) : (
-                <ThemedText>
-                  {isSignup
-                    ? t('login.button_signup', "S'inscrire")
-                    : t('login.button_login', 'Se connecter')}
-                </ThemedText>
-              )}
-            </Pressable>
+            <NativeButton
+              label={
+                isSignup
+                  ? t('login.button_signup', "S'inscrire")
+                  : t('login.button_login', 'Se connecter')
+              }
+              onPress={() => void handleSubmit()}
+              loading={submitting}
+              variant="primary"
+              size="md"
+              fullWidth
+              style={styles.submit}
+            />
 
-            <Pressable
-              onPress={() => switchMode(isSignup ? 'signin' : 'signup')}
-              style={({ pressed }) => [styles.switch, { opacity: pressed ? 0.5 : 1 }]}
-            >
-              <ThemedText type="small">
-                {isSignup
+            <NativeButton
+              label={
+                isSignup
                   ? t('login.switch_login', 'Déjà un compte ? Se connecter')
-                  : t('login.switch_signup', "Pas encore de compte ? S'inscrire")}
-              </ThemedText>
-            </Pressable>
-          </ThemedView>
+                  : t('login.switch_signup', "Pas encore de compte ? S'inscrire")
+              }
+              onPress={() => switchMode(isSignup ? 'signin' : 'signup')}
+              variant="ghost"
+              size="sm"
+              fullWidth
+            />
+          </NativeCard>
         </KeyboardAvoidingView>
-      </SafeAreaView>
-    </ThemedView>
+      </NativeScreen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
   },
-  safeArea: {
-    flex: 1,
+  screen: {
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-    maxWidth: 480,
+  },
+  centered: {
     width: '100%',
+    maxWidth: 480,
     alignSelf: 'center',
+    gap: Spacing.lg,
   },
   header: {
     alignItems: 'center',
-    gap: Spacing.two,
-  },
-  subtitle: {
-    textAlign: 'center',
+    gap: Spacing.sm,
   },
   form: {
-    gap: Spacing.two,
-    borderRadius: Spacing.four,
-    padding: Spacing.four,
+    gap: Spacing.md,
+    width: '100%',
   },
-  input: {
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    fontSize: 16,
-  },
-  button: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: Spacing.two,
-    paddingVertical: Spacing.three,
-    marginTop: Spacing.two,
-  },
-  switch: {
-    alignItems: 'center',
-    paddingVertical: Spacing.two,
+  submit: {
+    marginTop: Spacing.xs,
   },
 });

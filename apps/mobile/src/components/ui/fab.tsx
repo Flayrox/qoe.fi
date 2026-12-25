@@ -1,15 +1,11 @@
 // =====================================================================
-// 🔘 FAB — Bouton d'action flottant (port du « New Post » de Bluesky)
-// =====================================================================
-// Bouton circulaire brand (vermillon) en bas à droite, au-dessus du feed.
-// Ouvre le composer quand on le tape.
+// 🔘 FAB — adaptateur mobile de NativeFAB (@qoe/ui/native)
 // =====================================================================
 
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { NativeFAB, NativeText } from '@qoe/ui/native';
+import { t } from '@/lib/i18n';
 
 export function FAB({
   onPress,
@@ -22,42 +18,16 @@ export function FAB({
   label?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const theme = useTheme();
   return (
-    <Pressable
+    <NativeFAB
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [
-        styles.fab,
-        { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-        style,
-      ]}
-    >
-      <ThemedText style={styles.icon}>{icon}</ThemedText>
-    </Pressable>
+      accessibilityLabel={label ?? t('compose.new_thought', 'Nouvelle pensée')}
+      style={style}
+      icon={
+        <NativeText variant="subheading" tone="onPrimary">
+          {icon}
+        </NativeText>
+      }
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  fab: {
-    position: 'absolute',
-    right: Spacing.four,
-    bottom: Spacing.five,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
-  },
-  icon: {
-    color: '#ffffff',
-    fontSize: 22,
-    lineHeight: 26,
-  },
-});

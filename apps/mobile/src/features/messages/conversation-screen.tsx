@@ -7,27 +7,32 @@
 // =====================================================================
 
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   StyleSheet,
-  TextInput,
   View,
   type ListRenderItemInfo,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { SymbolView } from 'expo-symbols';
 
-import { Avatar } from '@/components/thought/avatar';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import {
+  Avatar,
+  NativeEmptyState,
+  NativeErrorState,
+  NativeIconButton,
+  NativeInlineMessage,
+  NativeLoadingState,
+  NativeScreen,
+  NativeSpinner,
+  NativeText,
+  NativeTextField,
+  useNativeTheme,
+} from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import type { Conversation, DirectMessage } from '@qoe/sdk/mobile';
@@ -46,7 +51,7 @@ function timeLabel(iso: string): string {
 }
 
 export function ConversationScreen({ conversationId }: { conversationId: string }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
 
   const [conversation, setConversation] = useState<Conversation | null>(null);
@@ -174,240 +179,201 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
 
   if (loading) {
     return (
-      <ThemedView style={styles.center}>
-        <ActivityIndicator color={theme.text} />
-      </ThemedView>
+      <View style={[styles.container, { backgroundColor: palette.background }]}>
+        <CustomSubHeader title={t('messages.title', 'Messages')} />
+        <NativeLoadingState
+          label={t('common.loading', 'Chargement...')}
+          style={{ paddingTop: 115 }}
+        />
+      </View>
     );
   }
 
-  if (conversationError || !participant) {
+  if (conversationError || !participant || !me) {
     return (
-      <ThemedView style={styles.center}>
-        <ThemedText type="small">
-          {t('messages.conversation_error', 'Conversation introuvable')}
-        </ThemedText>
-        <Pressable onPress={() => router.back()} hitSlop={8} style={{ padding: 8 }}>
-          <ThemedText type="small" style={{ color: theme.primary }}>
-            {t('common.back', 'Retour')}
-          </ThemedText>
-        </Pressable>
-      </ThemedView>
+      <View style={[styles.container, { backgroundColor: palette.background }]}>
+        <CustomSubHeader title={t('messages.title', 'Messages')} />
+        <View style={styles.center}>
+          <NativeErrorState
+            message={t('messages.conversation_error', 'Conversation introuvable')}
+            style={{ marginHorizontal: 0 }}
+          />
+        </View>
+      </View>
     );
   }
 
   const isMine = (m: DirectMessage) => m.senderId !== participant.id || m.senderId === '__me__';
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView edges={['top']} style={styles.safeTop}>
-        {/* ─── Header : retour + participant ─── */}
-        <View style={[styles.header, { borderBottomColor: theme.border }]}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={10}
-            style={({ pressed }) => [
-              styles.backButton,
-              { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' },
-            ]}
-            accessibilityLabel={t('common.back', 'Retour')}
-          >
-            <SymbolView
-              name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-              size={20}
-              tintColor={theme.text}
-              weight="semibold"
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
+      {/* ─── Header partagé flottant : retour + participant ─── */}
+      <CustomSubHeader
+        centerComponent={
+          <View style={styles.headerCenter}>
+            <Avatar
+              user={{
+                name: participant.name,
+                username: participant.username,
+                logoUrl: participant.logoUrl,
+              }}
+              size="xs"
+              showCertified={participant.isCertified}
             />
-          </Pressable>
-          <Avatar
-            user={{
-              name: participant.name,
-              username: participant.username,
-              logoUrl: participant.logoUrl,
-            }}
-            size="xs"
-            showCertified={participant.isCertified}
-          />
-          <View style={styles.headerText}>
-            <ThemedText type="smallBold" numberOfLines={1}>
-              {nameOf(me)}
-            </ThemedText>
-            {participant.username ? (
-              <ThemedText type="small" style={{ color: theme.textSecondary, fontSize: 11 }}>
-                @{participant.username}
-              </ThemedText>
-            ) : null}
+            <View style={styles.headerText}>
+              <NativeText variant="footnoteStrong" numberOfLines={1}>
+                {nameOf(me)}
+              </NativeText>
+              {participant.username ? (
+                <NativeText variant="micro" tone="secondary" numberOfLines={1}>
+                  @{participant.username}
+                </NativeText>
+              ) : null}
+            </View>
           </View>
-        </View>
-      </SafeAreaView>
+        }
+      />
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
-        <SafeAreaView edges={['bottom']} style={styles.flex}>
-          <FlatList
-            data={messages}
-            inverted
-            keyExtractor={(m) => m.id}
-            renderItem={({ item: m }: ListRenderItemInfo<DirectMessage>) => {
-              const mine = isMine(m);
-              const pending = m.id.startsWith('local-');
-              return (
-                <View style={styles.bubbleRow}>
-                  <View
-                    style={[
-                      styles.bubble,
-                      {
-                        backgroundColor: mine ? theme.primary : theme.backgroundElement,
-                        borderBottomLeftRadius: mine ? Spacing.two : 4,
-                        borderBottomRightRadius: mine ? 4 : Spacing.two,
-                      },
-                    ]}
-                  >
-                    <ThemedText
-                      style={[styles.bubbleText, { color: mine ? '#ffffff' : theme.text }]}
+      <NativeScreen edges={['bottom']} contentContainerStyle={styles.safe}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          keyboardVerticalOffset={0}
+        >
+          <View style={styles.flex}>
+            <FlatList
+              data={messages}
+              inverted
+              keyExtractor={(m) => m.id}
+              renderItem={({ item: m }: ListRenderItemInfo<DirectMessage>) => {
+                const mine = isMine(m);
+                const pending = m.id.startsWith('local-');
+                return (
+                  <View style={styles.bubbleRow}>
+                    <View
+                      style={[
+                        styles.bubble,
+                        {
+                          backgroundColor: mine ? palette.primary : palette.backgroundElement,
+                          borderBottomLeftRadius: mine ? Spacing.two : 4,
+                          borderBottomRightRadius: mine ? 4 : Spacing.two,
+                        },
+                      ]}
                     >
-                      {m.content}
-                    </ThemedText>
-                    <View style={styles.bubbleMeta}>
-                      <ThemedText
-                        style={[
-                          styles.bubbleTime,
-                          { color: mine ? 'rgba(255,255,255,0.7)' : theme.textSecondary },
-                        ]}
+                      <NativeText
+                        variant="footnote"
+                        color={mine ? palette.onPrimary : palette.text}
+                        style={styles.bubbleText}
                       >
-                        {timeLabel(m.createdAt)}
-                      </ThemedText>
-                      {pending ? (
-                        <ActivityIndicator size={8} color={theme.textSecondary} />
-                      ) : mine ? (
-                        <SymbolView
-                          name={{ ios: 'checkmark', android: 'done', web: 'done' }}
-                          size={10}
-                          tintColor="rgba(255,255,255,0.7)"
-                          weight="semibold"
-                        />
-                      ) : null}
+                        {m.content}
+                      </NativeText>
+                      <View style={styles.bubbleMeta}>
+                        <NativeText
+                          variant="micro"
+                          scale={false}
+                          color={mine ? palette.onPrimary : palette.textSecondary}
+                          style={[{ opacity: mine ? 0.75 : 1 }, styles.bubbleTime]}
+                        >
+                          {timeLabel(m.createdAt)}
+                        </NativeText>
+                        {pending ? (
+                          <NativeSpinner
+                            size="small"
+                            color={mine ? palette.onPrimary : palette.textSecondary}
+                          />
+                        ) : mine ? (
+                          <SymbolView
+                            name={{ ios: 'checkmark', android: 'done', web: 'done' }}
+                            size={10}
+                            tintColor={palette.onPrimary}
+                            weight="semibold"
+                          />
+                        ) : null}
+                      </View>
                     </View>
                   </View>
-                </View>
-              );
-            }}
-            onEndReached={() => void loadOlder()}
-            onEndReachedThreshold={0.3}
-            ListHeaderComponent={
-              // En liste inversée, le « header » est visuellement en HAUT :
-              // indicateur de chargement des messages plus anciens.
-              loadingOlder ? (
-                <ActivityIndicator color={theme.textSecondary} style={styles.olderLoader} />
-              ) : null
-            }
-            ListEmptyComponent={
-              <View style={styles.emptyWrap}>
-                <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                  {t('messages.thread_empty', 'Aucun message. Dites bonjour !')}
-                </ThemedText>
-              </View>
-            }
-            contentContainerStyle={styles.listContent}
-          />
-
-          {sendError ? (
-            <ThemedText
-              type="small"
-              style={[styles.sendError, { color: theme.destructive }]}
-              numberOfLines={2}
-            >
-              {sendError}
-            </ThemedText>
-          ) : null}
-
-          {/* ─── Composeur ─── */}
-          <View style={[styles.composer, { borderTopColor: theme.border }]}>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              placeholder={t('messages.composer', 'Écrire un message…')}
-              placeholderTextColor={theme.textSecondary}
-              multiline
-              style={[
-                styles.input,
-                {
-                  backgroundColor: theme.backgroundElement,
-                  color: theme.text,
-                  borderColor: theme.border,
-                  maxHeight: 120,
-                },
-              ]}
+                );
+              }}
+              onEndReached={() => void loadOlder()}
+              onEndReachedThreshold={0.3}
+              ListHeaderComponent={
+                // En liste inversée, le « header » est visuellement en HAUT :
+                // indicateur de chargement des messages plus anciens.
+                loadingOlder ? <NativeLoadingState inline /> : null
+              }
+              ListEmptyComponent={
+                <NativeEmptyState
+                  compact
+                  message={t('messages.thread_empty', 'Aucun message. Dites bonjour !')}
+                />
+              }
+              contentContainerStyle={styles.listContent}
             />
-            <Pressable
-              onPress={() => void send()}
-              disabled={!draft.trim() || sending}
-              style={({ pressed }) => [
-                styles.sendButton,
-                {
-                  backgroundColor: pressed ? theme.primary : theme.text,
-                  opacity: !draft.trim() || sending ? 0.4 : 1,
-                },
-              ]}
-              accessibilityLabel={t('messages.send', 'Envoyer')}
-            >
-              <SymbolView
-                name={{ ios: 'arrow.up', android: 'send', web: 'send' }}
-                size={18}
-                tintColor={theme.background}
-                weight="bold"
+
+            {sendError ? (
+              <View style={styles.sendErrorWrap}>
+                <NativeInlineMessage message={sendError} tone="danger" style={styles.sendError} />
+              </View>
+            ) : null}
+
+            {/* ─── Composeur ─── */}
+            <View style={[styles.composer, { borderTopColor: palette.border }]}>
+              <NativeTextField
+                value={draft}
+                onChangeText={setDraft}
+                placeholder={t('messages.composer', 'Écrire un message…')}
+                accessibilityLabel={t('messages.composer', 'Écrire un message…')}
+                multiline
+                containerStyle={styles.composerField}
+                inputStyle={styles.composerInput}
               />
-            </Pressable>
+              <NativeIconButton
+                onPress={() => void send()}
+                disabled={!draft.trim()}
+                loading={sending}
+                variant="primary"
+                size="md"
+                accessibilityLabel={t('messages.send', 'Envoyer')}
+                icon={
+                  <SymbolView
+                    name={{ ios: 'arrow.up', android: 'send', web: 'send' }}
+                    size={18}
+                    tintColor={palette.onPrimary}
+                    weight="bold"
+                  />
+                }
+              />
+            </View>
           </View>
-        </SafeAreaView>
-      </KeyboardAvoidingView>
-    </ThemedView>
+        </KeyboardAvoidingView>
+      </NativeScreen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   flex: { flex: 1 },
-  safeTop: { backgroundColor: 'transparent' },
+  safe: { flex: 1, paddingTop: 105 },
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.two,
     padding: Spacing.four,
+    paddingTop: 115,
   },
-  header: {
+  headerCenter: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.one,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
+    maxWidth: 240,
   },
   headerText: {
-    flex: 1,
+    flexShrink: 1,
     minWidth: 0,
   },
   listContent: {
     flexGrow: 1,
-    paddingVertical: Spacing.two,
-  },
-  emptyWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
-  },
-  olderLoader: {
     paddingVertical: Spacing.two,
   },
   bubbleRow: {
@@ -422,7 +388,6 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
   },
   bubbleText: {
-    fontSize: 15,
     lineHeight: 20,
   },
   bubbleMeta: {
@@ -433,11 +398,13 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   bubbleTime: {
-    fontSize: 9,
+    lineHeight: 12,
   },
-  sendError: {
+  sendErrorWrap: {
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.one,
+  },
+  sendError: {
     fontSize: 12,
     textAlign: 'center',
   },
@@ -449,22 +416,13 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  input: {
+  composerField: {
     flex: 1,
-    borderRadius: Spacing.three,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.two,
-    fontSize: 15,
-    lineHeight: 20,
-    minHeight: 42,
   },
-  sendButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
+  composerInput: {
+    minHeight: 22,
+    maxHeight: 100,
+    paddingTop: 0,
+    paddingBottom: 0,
   },
 });

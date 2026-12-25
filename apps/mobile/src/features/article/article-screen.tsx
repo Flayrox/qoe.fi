@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { Bookmark, Crown } from 'lucide-react-native';
@@ -19,7 +18,17 @@ import { SelectionPopover } from '@/components/article/selection-popover';
 import { SimilarArticles } from '@/components/article/similar-articles';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
-import { ThemedText } from '@/components/themed-text';
+import {
+  NativeBadge,
+  NativeButton,
+  NativeCard,
+  NativeDivider,
+  NativeErrorState,
+  NativeIconButton,
+  NativeLoadingState,
+  NativeText,
+  useNativeTheme,
+} from '@/components/ui';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
@@ -58,6 +67,7 @@ export function ArticleScreen({
   spotlight?: { start: number; end: number; sha: string } | null;
 }) {
   const theme = useTheme();
+  const { palette } = useNativeTheme();
   const { session } = useAuth();
   const { data: userSettings } = useUserSettings();
   const fontScale = normalizeFontScale(userSettings?.fontScale);
@@ -222,9 +232,10 @@ export function ArticleScreen({
     return (
       <ThemedView style={styles.container}>
         <CustomSubHeader title={t('article.title', 'Article')} />
-        <SafeAreaView style={styles.center}>
-          <ActivityIndicator color={theme.text} />
-        </SafeAreaView>
+        <NativeLoadingState
+          label={t('article.loading', 'Chargement de l’article…')}
+          style={{ paddingTop: 115 }}
+        />
       </ThemedView>
     );
   }
@@ -233,16 +244,14 @@ export function ArticleScreen({
     return (
       <ThemedView style={styles.container}>
         <CustomSubHeader title={t('article.title', 'Article')} />
-        <SafeAreaView style={styles.center}>
-          <ThemedText type="small">
-            {t('article.error', 'Impossible de charger l’article')}
-          </ThemedText>
-          <Pressable onPress={() => void refetch()} style={{ marginTop: 8 }}>
-            <ThemedText type="smallBold" style={{ color: theme.primary }}>
-              {t('common.retry', 'Réessayer')}
-            </ThemedText>
-          </Pressable>
-        </SafeAreaView>
+        <View style={styles.center}>
+          <NativeErrorState
+            message={t('article.error', 'Impossible de charger l’article')}
+            onRetry={() => void refetch()}
+            retryLabel={t('common.retry', 'Réessayer')}
+            style={{ marginHorizontal: 0 }}
+          />
+        </View>
       </ThemedView>
     );
   }
@@ -293,57 +302,55 @@ export function ArticleScreen({
         <View ref={contentRef} style={styles.contentInner} collapsable={false}>
           {/* Meta (même hiérarchie que l'écran principal web) */}
           <View style={styles.byline}>
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+            <NativeText variant="footnote" tone="secondary">
               {t('article.by', 'Par')}{' '}
-              <ThemedText type="smallBold" style={{ color: theme.text }}>
-                {authorName}
-              </ThemedText>
+              <NativeText variant="footnoteStrong">{authorName}</NativeText>
               {'  '}•{'  '}
               {data.readingTime} {t('article.min_read', 'min de lecture')}
               {'  '}•{'  '}
               {dateLabel}
-            </ThemedText>
+            </NativeText>
           </View>
 
-          <ThemedText style={styles.title}>{data.title}</ThemedText>
+          <NativeText variant="title">{data.title}</NativeText>
 
           <View style={styles.metaRow}>
             {data.category ? (
-              <View style={[styles.categoryBadge, { backgroundColor: theme.backgroundSelected }]}>
-                <ThemedText type="small" style={{ color: theme.primary }}>
-                  {data.category.name}
-                </ThemedText>
-              </View>
+              <NativeBadge
+                label={data.category.name}
+                tone="neutral"
+                size="md"
+                textStyle={{ color: palette.primary }}
+              />
             ) : null}
             {data.isPremium ? (
-              <View style={[styles.premiumBadge, { backgroundColor: theme.backgroundSelected }]}>
-                <Crown size={13} color={theme.textSecondary} />
-                <ThemedText
-                  type="small"
-                  style={[styles.premiumText, { color: theme.textSecondary }]}
-                >
-                  {t('article.premium', 'Premium')}
-                </ThemedText>
-              </View>
+              <NativeBadge
+                label={t('article.premium', 'Premium')}
+                tone="neutral"
+                size="md"
+                icon={<Crown size={13} color={palette.textSecondary} />}
+              />
             ) : null}
 
             {/* Bookmark (sauvegarder l'article) */}
-            <Pressable
+            <NativeIconButton
               onPress={() => bookmark.mutate(data.id)}
-              hitSlop={8}
-              style={({ pressed }) => [styles.bookmarkButton, pressed && styles.pressed]}
               accessibilityLabel={t('article.bookmark', 'Sauvegarder')}
-            >
-              <Bookmark
-                size={18}
-                color={bookmarked ? theme.primary : theme.textSecondary}
-                fill={bookmarked ? theme.primary : 'transparent'}
-              />
-            </Pressable>
+              variant="plain"
+              size="sm"
+              style={styles.bookmarkButton}
+              icon={
+                <Bookmark
+                  size={18}
+                  color={bookmarked ? palette.primary : palette.textSecondary}
+                  fill={bookmarked ? palette.primary : 'transparent'}
+                />
+              }
+            />
           </View>
 
           {/* Séparateur sous l'en-tête (comme le web) */}
-          <View style={[styles.headerDivider, { backgroundColor: theme.border }]} />
+          <NativeDivider style={styles.headerDivider} />
 
           {/* Contenu (tronqué côté serveur si paywall). */}
           {data.content ? (
@@ -385,29 +392,23 @@ export function ArticleScreen({
 
           {/* Panneau paywall */}
           {isLocked ? (
-            <ThemedView type="card" style={styles.paywall}>
-              <ThemedText style={styles.paywallTitle}>
+            <NativeCard variant="outlined" padding="lg" style={styles.paywall}>
+              <NativeText variant="subheading" align="center">
                 {t('article.paywall_title', 'Contenu réservé aux abonnés')}
-              </ThemedText>
-              <ThemedText type="small" style={styles.paywallBody}>
+              </NativeText>
+              <NativeText variant="footnote" tone="secondary" align="center">
                 {t(
                   'article.paywall_body',
                   'Abonnez-vous pour lire la suite de cet article et soutenir l’auteur.'
                 )}
-              </ThemedText>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.subscribeButton,
-                  { backgroundColor: pressed ? theme.backgroundSelected : theme.primary },
-                ]}
-              >
-                {({ pressed }) => (
-                  <ThemedText type="smallBold" style={{ color: pressed ? theme.text : '#ffffff' }}>
-                    {t('article.subscribe', 'S’abonner')}
-                  </ThemedText>
-                )}
-              </Pressable>
-            </ThemedView>
+              </NativeText>
+              <NativeButton
+                label={t('article.subscribe', 'S’abonner')}
+                variant="primary"
+                size="md"
+                style={styles.subscribeButton}
+              />
+            </NativeCard>
           ) : null}
         </View>
       </Animated.ScrollView>
@@ -437,45 +438,18 @@ const styles = StyleSheet.create({
   byline: {
     marginBottom: Spacing.two,
   },
-  title: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-  },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
     marginTop: Spacing.two,
-  },
-  categoryBadge: {
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.half,
-    borderRadius: 999,
+    flexWrap: 'wrap',
   },
   headerDivider: {
-    height: StyleSheet.hairlineWidth,
     marginTop: Spacing.three,
-  },
-  premiumBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.half,
-    borderRadius: 999,
-  },
-  premiumText: {
-    fontSize: 12,
-    fontWeight: '600',
   },
   bookmarkButton: {
     marginLeft: 'auto',
-    paddingHorizontal: Spacing.one,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   body: {
     marginTop: Spacing.two,
@@ -485,26 +459,11 @@ const styles = StyleSheet.create({
   },
   paywall: {
     marginTop: Spacing.four,
-    padding: Spacing.four,
-    borderRadius: Spacing.three,
     alignItems: 'center',
     gap: Spacing.two,
   },
-  paywallTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  paywallBody: {
-    textAlign: 'center',
-    lineHeight: 20,
-  },
   subscribeButton: {
     marginTop: Spacing.two,
-    borderRadius: 999,
-    paddingHorizontal: Spacing.five,
-    paddingVertical: Spacing.two,
-    alignItems: 'center',
     minWidth: 200,
   },
 });

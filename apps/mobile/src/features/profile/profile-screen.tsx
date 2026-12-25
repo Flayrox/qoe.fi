@@ -10,14 +10,21 @@ import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { router } from 'expo-router';
-import { ThemedText } from '@/components/themed-text';
+import {
+  Avatar,
+  NativeButton,
+  NativeEmptyState,
+  NativeIconButton,
+  NativeLoadingState,
+  NativeText,
+  useNativeTheme,
+} from '@/components/ui';
 import { ThemedView } from '@/components/themed-view';
-import { Avatar } from '@/components/thought/avatar';
 import { ThoughtFeedSlice } from '@/components/thought/thought-feed-slice';
 import { ProfileMenuButton } from '@/features/profile/profile-menu';
 import { Spacing } from '@/constants/theme';
@@ -62,6 +69,7 @@ export function ProfileScreen({
   onNavigateBack?: () => void;
 }) {
   const theme = useTheme();
+  const { palette } = useNativeTheme();
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const queryClient = useQueryClient();
@@ -155,24 +163,28 @@ export function ProfileScreen({
 
   if (isPending) {
     return (
-      <SafeAreaView style={styles.center}>
-        <ActivityIndicator color={theme.text} />
-      </SafeAreaView>
+      <View style={[styles.center, { backgroundColor: palette.background }]}>
+        <NativeLoadingState label={t('common.loading', 'Chargement...')} />
+      </View>
     );
   }
 
   if (!profile) {
     return (
-      <SafeAreaView style={styles.center}>
-        <ThemedText type="small">{t('profile.not_found', 'Profil introuvable')}</ThemedText>
-        {onNavigateBack ? (
-          <Pressable onPress={onNavigateBack} hitSlop={8} style={{ padding: 8 }}>
-            <ThemedText type="small" style={{ color: theme.primary }}>
-              {t('common.back', 'Retour')}
-            </ThemedText>
-          </Pressable>
-        ) : null}
-      </SafeAreaView>
+      <View style={[styles.center, { backgroundColor: palette.background }]}>
+        <NativeEmptyState
+          message={t('profile.not_found', 'Profil introuvable')}
+          action={
+            onNavigateBack
+              ? {
+                  label: t('common.back', 'Retour'),
+                  onPress: onNavigateBack,
+                  variant: 'outline',
+                }
+              : undefined
+          }
+        />
+      </View>
     );
   }
 
@@ -294,96 +306,61 @@ export function ProfileScreen({
                 </View>
                 <View style={styles.actionWrap}>
                   {!isOwn && profile.type === 'PERSONAL' && profile.ownerUserId ? (
-                    <Pressable
+                    <NativeIconButton
                       onPress={() => void startConversation()}
                       disabled={msgBusy}
+                      loading={msgBusy}
                       accessibilityLabel={t('profile.message', 'Message')}
-                      style={({ pressed }) => [
-                        styles.messageButton,
-                        {
-                          backgroundColor: pressed ? theme.backgroundSelected : 'transparent',
-                          borderColor: theme.border,
-                        },
-                      ]}
-                    >
-                      {msgBusy ? (
-                        <ActivityIndicator size="small" color={theme.primary} />
-                      ) : (
-                        <Ionicons name="chatbubble-outline" size={17} color={theme.primary} />
-                      )}
-                    </Pressable>
+                      variant="outline"
+                      size="md"
+                      icon={<Ionicons name="chatbubble-outline" size={17} color={theme.primary} />}
+                      style={styles.messageButton}
+                    />
                   ) : null}
                   {isOwn ? (
-                    <Pressable
+                    <NativeButton
+                      label={t('profile.edit_profile', 'Modifier le profil')}
                       onPress={() => router.push('/settings/edit-profile')}
-                      style={({ pressed }) => [
-                        styles.editProfileButton,
-                        {
-                          backgroundColor: pressed
-                            ? theme.backgroundSelected
-                            : isDark
-                              ? 'rgba(255, 255, 255, 0.10)'
-                              : 'rgba(0, 0, 0, 0.05)',
-                          borderColor: theme.border,
-                        },
-                      ]}
-                    >
-                      <ThemedText type="smallBold" style={{ color: theme.text }}>
-                        {t('profile.edit_profile', 'Modifier le profil')}
-                      </ThemedText>
-                    </Pressable>
+                      variant={isDark ? 'secondary' : 'outline'}
+                      size="sm"
+                    />
                   ) : (
-                    <Pressable
+                    <NativeButton
+                      label={
+                        isFollowing
+                          ? t('profile.following', 'Suivi')
+                          : t('profile.follow', 'Suivre')
+                      }
                       onPress={() => void toggleFollow()}
-                      disabled={followBusy}
-                      style={({ pressed }) => [
-                        styles.followButton,
-                        {
-                          backgroundColor: isFollowing
-                            ? theme.backgroundSelected
-                            : pressed
-                              ? theme.backgroundSelected
-                              : theme.primary,
-                        },
-                      ]}
-                    >
-                      {followBusy ? (
-                        <ActivityIndicator size="small" color={theme.text} />
-                      ) : (
-                        <ThemedText
-                          type="smallBold"
-                          style={{ color: isFollowing ? theme.text : '#ffffff' }}
-                        >
-                          {isFollowing
-                            ? t('profile.following', 'Suivi')
-                            : t('profile.follow', 'Suivre')}
-                        </ThemedText>
-                      )}
-                    </Pressable>
+                      loading={followBusy}
+                      variant={isFollowing ? 'secondary' : 'primary'}
+                      size="sm"
+                      style={styles.followButton}
+                    />
                   )}
                 </View>
               </View>
 
               {/* Identité */}
               <View style={styles.identity}>
-                <ThemedText style={styles.name} numberOfLines={1}>
+                <NativeText variant="heading" numberOfLines={1}>
                   {profile.name || handle}
-                </ThemedText>
-                <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                </NativeText>
+                <NativeText variant="footnote" tone="secondary">
                   @{handle}
-                </ThemedText>
+                </NativeText>
                 {profile.heroText ? (
-                  <ThemedText type="small" style={styles.bio}>
+                  <NativeText variant="footnote" tone="secondary" style={styles.bio}>
                     {profile.heroText}
-                  </ThemedText>
+                  </NativeText>
                 ) : null}
 
                 {profile.onboardingText ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-                    <Ionicons name="location-outline" size={13} color={theme.textSecondary} />
-                    <ThemedText type="small" style={{ color: theme.textSecondary, marginLeft: 4 }}>
+                  <View style={styles.locationRow}>
+                    <Ionicons name="location-outline" size={13} color={palette.textSecondary} />
+                    <NativeText variant="footnote" tone="secondary">
                       {profile.onboardingText}
-                    </ThemedText>
+                    </NativeText>
                   </View>
                 ) : null}
 
@@ -398,11 +375,11 @@ export function ProfileScreen({
                       })
                     }
                   >
-                    <ThemedText type="smallBold">{followersCount}</ThemedText>
-                    <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                    <NativeText variant="footnoteStrong">{followersCount}</NativeText>
+                    <NativeText variant="footnote" tone="secondary">
                       {' '}
                       {t('profile.followers', 'abonnés')}
-                    </ThemedText>
+                    </NativeText>
                   </Pressable>
                   <Pressable
                     style={styles.stat}
@@ -413,18 +390,22 @@ export function ProfileScreen({
                       })
                     }
                   >
-                    <ThemedText type="smallBold">{profile._count?.following ?? 0}</ThemedText>
-                    <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                    <NativeText variant="footnoteStrong">
+                      {profile._count?.following ?? 0}
+                    </NativeText>
+                    <NativeText variant="footnote" tone="secondary">
                       {' '}
                       {t('profile.following_tab', 'abonnements')}
-                    </ThemedText>
+                    </NativeText>
                   </Pressable>
                   <View style={styles.stat}>
-                    <ThemedText type="smallBold">{profile._count?.articles ?? 0}</ThemedText>
-                    <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                    <NativeText variant="footnoteStrong">
+                      {profile._count?.articles ?? 0}
+                    </NativeText>
+                    <NativeText variant="footnote" tone="secondary">
                       {' '}
                       {t('profile.articles', 'articles')}
-                    </ThemedText>
+                    </NativeText>
                   </View>
                 </View>
               </View>
@@ -435,27 +416,21 @@ export function ProfileScreen({
           }
           ListEmptyComponent={
             isError ? (
-              <ThemedView style={styles.empty}>
-                <ThemedText type="small">
-                  {t('profile.posts_error', 'Impossible de charger les pensées')}
-                </ThemedText>
-                <Pressable onPress={() => void refetch()}>
-                  <ThemedText type="small" style={{ color: theme.primary }}>
-                    {t('common.retry', 'Réessayer')}
-                  </ThemedText>
-                </Pressable>
-              </ThemedView>
+              <NativeEmptyState
+                message={t('profile.posts_error', 'Impossible de charger les pensées')}
+                action={{
+                  label: t('common.retry', 'Réessayer'),
+                  onPress: () => void refetch(),
+                  variant: 'outline',
+                }}
+              />
             ) : (
-              <ThemedView style={styles.empty}>
-                <ThemedText type="small">
-                  {t('profile.no_posts', 'Aucune pensée publiée pour le moment')}
-                </ThemedText>
-              </ThemedView>
+              <NativeEmptyState
+                message={t('profile.no_posts', 'Aucune pensée publiée pour le moment')}
+              />
             )
           }
-          ListFooterComponent={
-            hasNextPage ? <ActivityIndicator color={theme.text} style={styles.footer} /> : null
-          }
+          ListFooterComponent={hasNextPage ? <NativeLoadingState inline /> : null}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           contentContainerStyle={styles.content}
         />
@@ -538,25 +513,9 @@ const styles = StyleSheet.create({
   messageButton: {
     width: 40,
     height: 40,
-    borderRadius: 999,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  editProfileButton: {
-    borderRadius: 999,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: 7,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: 20,
   },
   followButton: {
-    borderRadius: 999,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    alignItems: 'center',
-    justifyContent: 'center',
     minWidth: 96,
   },
   identity: {
@@ -564,13 +523,14 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
     gap: Spacing.one,
   },
-  name: {
-    fontSize: 20,
-    fontWeight: '700',
-  },
   bio: {
     marginTop: Spacing.one,
-    lineHeight: 18,
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
   },
   statsRow: {
     flexDirection: 'row',

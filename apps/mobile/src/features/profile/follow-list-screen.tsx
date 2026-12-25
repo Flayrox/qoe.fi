@@ -1,35 +1,39 @@
 // =====================================================================
 // 👥 FollowListScreen — Abonnés / Abonnements d'un profil (mobile)
 // =====================================================================
-// Port des onglets Followers/Following de Bluesky (ProfileFollowers.tsx +
-// ProfileFollowing.tsx réunis). Branché sur les vrais endpoints Go :
-// GET /v1/users/{username}/followers et /following (août 2026), paginés,
-// avec état follow du viewer (`viewerFollows`) pour le bouton Suivre.
+// Port des onglets Followers/Following de Bluesky réunis. Branché sur
+// GET /v1/users/{username}/followers et /following (paginés), avec état
+// follow du viewer (`viewerFollows`) pour le bouton Suivre.
 // =====================================================================
 
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
+import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Avatar } from '@/components/thought/avatar';
-import { EmptyState } from '@/components/ui/empty-state';
-import { ErrorMessage } from '@/components/ui/error-message';
-import { Spacing } from '@/constants/theme';
+import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import {
+  Avatar,
+  NativeButton,
+  NativeEmptyState,
+  NativeErrorState,
+  NativeListRow,
+  NativeListSeparator,
+  NativeLoadingState,
+  NativeScreen,
+  NativeSegmentedControl,
+  useNativeTheme,
+} from '@/components/ui';
 import { useMe } from '@/hooks/use-me';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { userKeys, type FollowActor } from '@qoe/sdk/mobile';
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 
 export type FollowTab = 'followers' | 'following';
 
 export function FollowListScreen({ username, tab }: { username: string; tab: FollowTab }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const [active, setActive] = useState<FollowTab>(tab);
@@ -82,48 +86,29 @@ export function FollowListScreen({ username, tab }: { username: string; tab: Fol
   };
 
   const tabsHeader = (
-    <View style={[styles.tabs, { backgroundColor: theme.backgroundSelected }]}>
-      {(
-        [
-          { key: 'followers' as const, label: t('profile.followers', 'Abonnés') },
-          { key: 'following' as const, label: t('profile.following_tab', 'Abonnements') },
-        ] as const
-      ).map((t) => {
-        const isActive = active === t.key;
-        return (
-          <Pressable
-            key={t.key}
-            onPress={() => setActive(t.key)}
-            style={[styles.tab, isActive && { backgroundColor: theme.primary }]}
-          >
-            <ThemedText
-              type="smallBold"
-              style={{ color: isActive ? '#ffffff' : theme.textSecondary }}
-            >
-              {t.label}
-            </ThemedText>
-          </Pressable>
-        );
-      })}
-    </View>
+    <NativeSegmentedControl
+      options={[
+        { key: 'followers', label: t('profile.followers', 'Abonnés') },
+        { key: 'following', label: t('profile.following_tab', 'Abonnements') },
+      ]}
+      value={active}
+      onChange={setActive}
+    />
   );
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <CustomSubHeader centerComponent={tabsHeader} />
 
-      <SafeAreaView edges={['bottom']} style={[styles.safe, { paddingTop: 105 }]}>
+      <NativeScreen edges={['bottom']} contentContainerStyle={{ flex: 1, paddingTop: 105 }}>
         {isPending ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={theme.text} />
-          </View>
+          <NativeLoadingState label={t('common.loading', 'Chargement...')} />
         ) : isError ? (
-          <View style={styles.center}>
-            <ErrorMessage
-              message={t('follow.error', 'Impossible de charger cette liste')}
-              onPressTryAgain={() => void refetch()}
-            />
-          </View>
+          <NativeErrorState
+            message={t('follow.error', 'Impossible de charger cette liste')}
+            onRetry={() => void refetch()}
+            retryLabel={t('common.retry', 'Réessayer')}
+          />
         ) : (
           <FlashList
             data={items}
@@ -141,8 +126,15 @@ export function FollowListScreen({ username, tab }: { username: string; tab: Fol
             refreshing={isRefetching}
             onRefresh={() => void refetch()}
             ListEmptyComponent={
-              <EmptyState
-                icon={{ ios: 'person.2', android: 'people', web: 'people' }}
+              <NativeEmptyState
+                icon={
+                  <SymbolView
+                    name={{ ios: 'person.2', android: 'people', web: 'people' }}
+                    size={32}
+                    tintColor={palette.textSecondary}
+                    weight="regular"
+                  />
+                }
                 message={
                   active === 'followers'
                     ? t('follow.no_followers', 'Aucun abonné pour le moment.')
@@ -150,16 +142,12 @@ export function FollowListScreen({ username, tab }: { username: string; tab: Fol
                 }
               />
             }
-            ListFooterComponent={
-              hasNextPage ? <ActivityIndicator color={theme.text} style={styles.footer} /> : null
-            }
-            ItemSeparatorComponent={() => (
-              <View style={[styles.sep, { backgroundColor: theme.border }]} />
-            )}
+            ListFooterComponent={hasNextPage ? <NativeLoadingState inline /> : null}
+            ItemSeparatorComponent={() => <NativeListSeparator inset={72} />}
           />
         )}
-      </SafeAreaView>
-    </ThemedView>
+      </NativeScreen>
+    </View>
   );
 }
 
@@ -174,8 +162,6 @@ function FollowRow({
   busy: boolean;
   onFollow: () => void;
 }) {
-  const theme = useTheme();
-
   const openProfile = () => {
     if (!actor.username) return;
     void import('expo-router').then(({ router }) =>
@@ -187,104 +173,31 @@ function FollowRow({
   };
 
   return (
-    <Pressable
+    <NativeListRow
+      label={actor.name || actor.username || '?'}
+      description={actor.username ? `@${actor.username}` : undefined}
+      leading={
+        <Avatar
+          user={{ name: actor.name, username: actor.username, logoUrl: actor.logoUrl }}
+          size="sm"
+          showCertified={actor.isCertified}
+        />
+      }
       onPress={openProfile}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
-      <Avatar
-        user={{ name: actor.name, username: actor.username, logoUrl: actor.logoUrl }}
-        sizeNumber={40}
-        showCertified={actor.isCertified}
-      />
-      <View style={styles.rowText}>
-        <ThemedText numberOfLines={1} style={{ fontWeight: '600' }}>
-          {actor.name || actor.username || '?'}
-        </ThemedText>
-        {actor.username ? (
-          <ThemedText type="small" style={{ color: theme.textSecondary }} numberOfLines={1}>
-            @{actor.username}
-          </ThemedText>
-        ) : null}
-      </View>
-      {!isOwn ? (
-        <Pressable
-          onPress={onFollow}
-          disabled={busy}
-          style={({ pressed }) => [
-            styles.followBtn,
-            {
-              backgroundColor: actor.viewerFollows
-                ? theme.backgroundSelected
-                : pressed
-                  ? theme.backgroundSelected
-                  : theme.primary,
-            },
-          ]}
-        >
-          {busy ? (
-            <ActivityIndicator size="small" color={theme.text} />
-          ) : (
-            <ThemedText
-              type="smallBold"
-              style={{ color: actor.viewerFollows ? theme.text : '#ffffff' }}
-            >
-              {actor.viewerFollows
-                ? t('profile.following', 'Suivi')
-                : t('profile.follow', 'Suivre')}
-            </ThemedText>
-          )}
-        </Pressable>
-      ) : null}
-    </Pressable>
+      showChevron={false}
+      right={
+        !isOwn ? (
+          <NativeButton
+            label={
+              actor.viewerFollows ? t('profile.following', 'Suivi') : t('profile.follow', 'Suivre')
+            }
+            onPress={onFollow}
+            loading={busy}
+            variant={actor.viewerFollows ? 'secondary' : 'primary'}
+            size="sm"
+          />
+        ) : undefined
+      }
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safe: { flex: 1 },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
-  },
-  tabs: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 3,
-    borderRadius: 999,
-    gap: 3,
-  },
-  tab: {
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-  },
-  footer: {
-    paddingVertical: Spacing.three,
-  },
-  sep: {
-    height: StyleSheet.hairlineWidth,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  rowText: {
-    flex: 1,
-    gap: 1,
-  },
-  followBtn: {
-    borderRadius: 999,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one,
-    minWidth: 84,
-    alignItems: 'center',
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-});

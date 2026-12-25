@@ -1,23 +1,28 @@
 // =====================================================================
-// 🧭 ExploreScreen — Recherche + découverte (remplace le template Expo)
+// 🧭 ExploreScreen — Recherche + découverte
 // =====================================================================
 // Champ de recherche (debounce) sur /search/articles (Meilisearch) +
 // suggestions/états vide. Résultats → ouverture de l'article.
+// Tous les éléments viennent de la couche partagée (@qoe/ui/native).
 // =====================================================================
 
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
 import { SymbolView } from 'expo-symbols';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import {
+  NativeDivider,
+  NativeEmptyState,
+  NativeErrorState,
+  NativeListRow,
+  NativeLoadingState,
+  NativePageHeader,
+  NativeScreen,
+  NativeSearchField,
+  useNativeTheme,
+} from '@/components/ui';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 
@@ -31,7 +36,7 @@ type Hit = {
 };
 
 export function ExploreScreen() {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const params = useLocalSearchParams<{ q?: string }>();
   const initialQuery = typeof params.q === 'string' ? params.q : '';
   const [input, setInput] = useState(initialQuery);
@@ -60,64 +65,75 @@ export function ExploreScreen() {
   });
 
   const hits = data ?? [];
+  const searchIcon = (
+    <SymbolView
+      name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+      size={17}
+      tintColor={palette.textSecondary}
+      weight="regular"
+    />
+  );
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView edges={['top']} style={styles.safe}>
-        <View style={styles.header}>
-          <ThemedText style={styles.title}>{t('explore.title', 'Explorer')}</ThemedText>
-        </View>
+    <NativeScreen edges={['top']}>
+      <NativePageHeader title={t('explore.title', 'Explorer')} />
 
-        {/* Champ de recherche */}
-        <View style={[styles.searchBox, { backgroundColor: theme.backgroundElement }]}>
-          <SymbolView
-            name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
-            size={16}
-            tintColor={theme.textSecondary}
-            weight="regular"
-          />
-          <TextInput
-            style={[styles.input, { color: theme.text }]}
-            value={input}
-            onChangeText={setInput}
-            placeholder={t('explore.placeholder', 'Rechercher des articles…')}
-            placeholderTextColor={theme.textSecondary}
-            autoCorrect={false}
-            returnKeyType="search"
-          />
-          {isFetching ? <ActivityIndicator size="small" color={theme.textSecondary} /> : null}
-        </View>
+      <View style={styles.searchWrap}>
+        <NativeSearchField
+          value={input}
+          onChangeText={setInput}
+          placeholder={t('explore.placeholder', 'Rechercher des articles…')}
+          accessibilityLabel={t('explore.search_label', 'Rechercher des articles')}
+          clearAccessibilityLabel={t('common.clear', 'Effacer')}
+          icon={searchIcon}
+          loading={isFetching}
+        />
+      </View>
 
-        {/* Résultats */}
-        {debounced.length === 0 ? (
-          <EmptyState
-            icon={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
-            message={t('explore.hint', 'Recherchez des articles publiés sur Qoe.')}
-          />
-        ) : isPending ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={theme.text} />
-          </View>
-        ) : isError ? (
-          <EmptyState
-            icon={{ ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' }}
-            message={t('explore.error', 'Recherche indisponible')}
-            button={{
-              label: t('common.retry', 'Réessayer'),
-              text: t('common.retry', 'Réessayer'),
-              onPress: () => void refetch(),
-            }}
-          />
-        ) : hits.length === 0 ? (
-          <EmptyState
-            icon={{ ios: 'doc.text.magnifyingglass', android: 'search_off', web: 'search_off' }}
-            message={t('explore.no_results', 'Aucun article trouvé pour cette recherche.')}
-          />
-        ) : (
-          <View style={styles.results}>
-            {hits.map((hit) => (
-              <Pressable
-                key={hit.id ?? hit.slug ?? hit.title}
+      {debounced.length === 0 ? (
+        <NativeEmptyState
+          icon={
+            <SymbolView
+              name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+              size={32}
+              tintColor={palette.textSecondary}
+              weight="regular"
+            />
+          }
+          message={t('explore.hint', 'Recherchez des articles publiés sur Qoe.')}
+        />
+      ) : isPending ? (
+        <NativeLoadingState label={t('common.loading', 'Chargement...')} />
+      ) : isError ? (
+        <NativeErrorState
+          message={t('explore.error', 'Recherche indisponible')}
+          onRetry={() => void refetch()}
+          retryLabel={t('common.retry', 'Réessayer')}
+        />
+      ) : hits.length === 0 ? (
+        <NativeEmptyState
+          icon={
+            <SymbolView
+              name={{ ios: 'doc.text.magnifyingglass', android: 'search_off', web: 'search_off' }}
+              size={32}
+              tintColor={palette.textSecondary}
+              weight="regular"
+            />
+          }
+          message={t('explore.no_results', 'Aucun article trouvé pour cette recherche.')}
+        />
+      ) : (
+        <ScrollView contentContainerStyle={styles.results} keyboardShouldPersistTaps="handled">
+          {hits.map((hit, index) => (
+            <View key={hit.id ?? hit.slug ?? hit.title ?? String(index)}>
+              {index > 0 ? <NativeDivider inset={16} /> : null}
+              <NativeListRow
+                label={hit.title ?? t('explore.article_fallback', 'Article')}
+                description={
+                  hit.publisherName || hit.subdomain
+                    ? (hit.publisherName ?? hit.subdomain)
+                    : undefined
+                }
                 onPress={() => {
                   if (!hit.slug || !hit.publisherId) return;
                   router.push({
@@ -125,87 +141,30 @@ export function ExploreScreen() {
                     params: { slug: hit.slug, publisherId: hit.publisherId },
                   });
                 }}
-                style={({ pressed }) => [
-                  styles.result,
-                  { borderBottomColor: theme.border },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <View style={styles.resultBody}>
-                  <ThemedText type="smallBold" numberOfLines={2}>
-                    {hit.title ?? 'Article'}
-                  </ThemedText>
-                  {hit.publisherName || hit.subdomain ? (
-                    <ThemedText
-                      type="small"
-                      style={{ color: theme.textSecondary }}
-                      numberOfLines={1}
-                    >
-                      {hit.publisherName ?? hit.subdomain}
-                    </ThemedText>
-                  ) : null}
-                </View>
-                <SymbolView
-                  name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
-                  size={14}
-                  tintColor={theme.textSecondary}
-                  weight="regular"
-                />
-              </Pressable>
-            ))}
-          </View>
-        )}
-      </SafeAreaView>
-    </ThemedView>
+                showChevron={false}
+                right={
+                  <SymbolView
+                    name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+                    size={14}
+                    tintColor={palette.textTertiary}
+                    weight="regular"
+                  />
+                }
+              />
+            </View>
+          ))}
+        </ScrollView>
+      )}
+    </NativeScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safe: { flex: 1 },
-  header: {
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.two,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    marginHorizontal: Spacing.three,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.three,
-    height: 44,
-  },
-  input: {
-    flex: 1,
-    fontSize: 15,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  searchWrap: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
   },
   results: {
-    marginTop: Spacing.two,
-  },
-  result: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  resultBody: {
-    flex: 1,
-    gap: 2,
-  },
-  pressed: {
-    opacity: 0.6,
+    paddingBottom: 24,
   },
 });

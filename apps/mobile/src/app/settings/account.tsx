@@ -8,8 +8,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { NativeButton, NativeInlineMessage, NativeTextField } from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
@@ -93,11 +94,6 @@ export default function AccountSettingsRoute() {
     setMessage({ type: 'ok', text: t('settings.password_updated', 'Mot de passe mis à jour.') });
   };
 
-  const inputStyle = [
-    styles.input,
-    { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border },
-  ];
-
   return (
     <SettingsScreenShell title={t('settings.account', 'Compte')}>
       <SettingsSection title={t('settings.account_info', 'Informations')}>
@@ -142,45 +138,33 @@ export default function AccountSettingsRoute() {
       <SettingsSection title={t('settings.password', 'Mot de passe')}>
         <View style={styles.passwordBlock}>
           <View style={styles.field}>
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
-              {t('settings.current_password', 'Mot de passe actuel')}
-            </ThemedText>
-            <TextInput
-              style={inputStyle}
+            <NativeTextField
+              label={t('settings.current_password', 'Mot de passe actuel')}
               value={current}
               onChangeText={setCurrent}
               placeholder="••••••••"
-              placeholderTextColor={theme.textSecondary}
               secureTextEntry
               autoComplete="password"
               textContentType="password"
             />
           </View>
           <View style={styles.field}>
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
-              {t('settings.new_password', 'Nouveau mot de passe')}
-            </ThemedText>
-            <TextInput
-              style={inputStyle}
+            <NativeTextField
+              label={t('settings.new_password', 'Nouveau mot de passe')}
               value={next}
               onChangeText={setNext}
               placeholder={t('settings.password_placeholder', '12 caractères minimum')}
-              placeholderTextColor={theme.textSecondary}
               secureTextEntry
               autoComplete="new-password"
               textContentType="newPassword"
             />
           </View>
           <View style={styles.field}>
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
-              {t('settings.confirm_password', 'Confirmer le mot de passe')}
-            </ThemedText>
-            <TextInput
-              style={inputStyle}
+            <NativeTextField
+              label={t('settings.confirm_password', 'Confirmer le mot de passe')}
               value={confirm}
               onChangeText={setConfirm}
               placeholder="••••••••"
-              placeholderTextColor={theme.textSecondary}
               secureTextEntry
               autoComplete="new-password"
               textContentType="newPassword"
@@ -188,30 +172,23 @@ export default function AccountSettingsRoute() {
             />
           </View>
           {message ? (
-            <ThemedText
-              type="small"
-              style={{ color: message.type === 'ok' ? theme.success : theme.destructive }}
-            >
-              {message.text}
-            </ThemedText>
+            <NativeInlineMessage
+              message={message.text}
+              tone={message.type === 'ok' ? 'success' : 'danger'}
+            />
           ) : null}
-          <Pressable
-            onPress={() => void changePassword()}
-            disabled={busy}
-            style={({ pressed }) => [
-              styles.submit,
-              {
-                backgroundColor: pressed ? theme.backgroundSelected : theme.primary,
-                opacity: busy ? 0.5 : 1,
-              },
-            ]}
-          >
-            <ThemedText style={styles.submitText}>
-              {busy
+          <NativeButton
+            label={
+              busy
                 ? t('settings.saving', 'Enregistrement…')
-                : t('settings.change_password', 'Changer le mot de passe')}
-            </ThemedText>
-          </Pressable>
+                : t('settings.change_password', 'Changer le mot de passe')
+            }
+            onPress={() => void changePassword()}
+            loading={busy}
+            variant="primary"
+            size="md"
+            fullWidth
+          />
         </View>
       </SettingsSection>
 

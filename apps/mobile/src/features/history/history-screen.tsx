@@ -11,14 +11,20 @@ import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import {
+  NativeBadge,
+  NativeCard,
+  NativeEmptyState,
+  NativeErrorState,
+  NativeLoadingState,
+  NativeScreen,
+  NativeText,
+  useNativeTheme,
+} from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { formatDate } from '@qoe/formatters';
 import { t } from '@/lib/i18n';
@@ -27,7 +33,7 @@ import type { ReadingHistoryItem } from '@qoe/sdk/mobile';
 const HISTORY_DAYS = 14;
 
 export function HistoryScreen() {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
 
   const query = useQuery({
     queryKey: ['history'],
@@ -41,28 +47,21 @@ export function HistoryScreen() {
   const sessions = useMemo(() => query.data?.sessions ?? [], [query.data]);
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={styles.container}>
       <CustomSubHeader
         title={t('history.title', 'Historique')}
         subtitle={t('history.period', '14 derniers jours')}
       />
 
-      <SafeAreaView edges={['bottom']} style={[styles.safeArea, { paddingTop: 105 }]}>
+      <NativeScreen edges={['bottom']} contentContainerStyle={styles.safe}>
         {query.isPending ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={theme.text} />
-          </View>
+          <NativeLoadingState label={t('common.loading', 'Chargement...')} />
         ) : query.isError ? (
-          <View style={styles.center}>
-            <ThemedText type="small">
-              {t('history.error', 'Impossible de charger l’historique')}
-            </ThemedText>
-            <Pressable onPress={() => void query.refetch()} style={{ marginTop: 8 }}>
-              <ThemedText type="smallBold" style={{ color: theme.primary }}>
-                {t('common.retry', 'Réessayer')}
-              </ThemedText>
-            </Pressable>
-          </View>
+          <NativeErrorState
+            message={t('history.error', 'Impossible de charger l’historique')}
+            onRetry={() => void query.refetch()}
+            retryLabel={t('common.retry', 'Réessayer')}
+          />
         ) : (
           <FlashList<ReadingHistoryItem>
             data={sessions}
@@ -72,39 +71,36 @@ export function HistoryScreen() {
             onRefresh={() => void query.refetch()}
             ListHeaderComponent={
               sessions.length > 0 ? (
-                <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                <NativeText variant="footnote" tone="secondary" style={styles.count}>
                   {t('history.articles_count', '{count} articles', {
                     count: sessions.length,
                   })}
-                </ThemedText>
+                </NativeText>
               ) : null
             }
             ListEmptyComponent={
-              <ThemedView type="backgroundElement" style={styles.empty}>
-                <SymbolView
-                  name={{ ios: 'clock', android: 'history', web: 'history' }}
-                  size={36}
-                  tintColor={theme.textSecondary}
-                />
-                <ThemedText type="small" style={styles.emptyText}>
-                  {t('history.empty', 'Aucune lecture ces 14 derniers jours.')}
-                </ThemedText>
-                <ThemedText type="small" style={[styles.emptyText, { color: theme.textSecondary }]}>
-                  {t('history.empty_hint', 'Lisez un article pour qu’il apparaisse ici.')}
-                </ThemedText>
-              </ThemedView>
+              <NativeEmptyState
+                icon={
+                  <SymbolView
+                    name={{ ios: 'clock', android: 'history', web: 'history' }}
+                    size={30}
+                    tintColor={palette.textSecondary}
+                  />
+                }
+                message={t('history.empty', 'Aucune lecture ces 14 derniers jours.')}
+              />
             }
             contentContainerStyle={styles.content}
             ItemSeparatorComponent={() => <View style={styles.separator} />}
           />
         )}
-      </SafeAreaView>
-    </ThemedView>
+      </NativeScreen>
+    </View>
   );
 }
 
 function HistoryRow({ item }: { item: ReadingHistoryItem }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const article = item.article;
   const open = () =>
     router.push({
@@ -116,84 +112,57 @@ function HistoryRow({ item }: { item: ReadingHistoryItem }) {
     });
 
   return (
-    <Pressable onPress={open} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-      <ThemedView type="card" style={styles.rowCard}>
-        <View style={styles.rowInner}>
-          {article.imageUrl ? (
-            <Image source={{ uri: article.imageUrl }} style={styles.thumb} />
-          ) : (
-            <View style={[styles.thumb, { backgroundColor: theme.backgroundSelected }]} />
-          )}
-          <View style={styles.rowBody}>
-            <ThemedText numberOfLines={1} style={styles.rowTitle}>
-              {article.title}
-            </ThemedText>
-            <ThemedText type="small" numberOfLines={1} style={{ color: theme.textSecondary }}>
-              {article.publisher?.name ? `${article.publisher.name} · ` : ''}
-              {t('history.minutes', '{minutes} min', {
-                minutes: article.readingTime,
+    <NativeCard variant="outlined" padding="sm" onPress={open} accessibilityLabel={article.title}>
+      <View style={styles.rowInner}>
+        {article.imageUrl ? (
+          <Image source={{ uri: article.imageUrl }} style={styles.thumb} />
+        ) : (
+          <View style={[styles.thumb, { backgroundColor: palette.backgroundElement }]} />
+        )}
+        <View style={styles.rowBody}>
+          <NativeText variant="callout" numberOfLines={1}>
+            {article.title}
+          </NativeText>
+          <NativeText variant="caption" tone="secondary" numberOfLines={1}>
+            {article.publisher?.name ? `${article.publisher.name} · ` : ''}
+            {t('history.minutes', '{minutes} min', {
+              minutes: article.readingTime,
+            })}
+            {' · '}
+            {formatDate(
+              item.createdAt,
+              { day: '2-digit', month: '2-digit', year: 'numeric' },
+              'fr-FR'
+            )}
+          </NativeText>
+          <View style={styles.badgesRow}>
+            <NativeBadge label={item.source} tone="brand" />
+            <NativeBadge label={item.status} tone="neutral" />
+            <NativeText variant="caption" tone="secondary">
+              {t('history.engagement', '{depth}% • {seconds}s', {
+                depth: item.scrollDepth,
+                seconds: item.dwellSeconds,
               })}
-              {' · '}
-              {formatDate(
-                item.createdAt,
-                { day: '2-digit', month: '2-digit', year: 'numeric' },
-                'fr-FR'
-              )}
-            </ThemedText>
-            <View style={styles.badgesRow}>
-              <View style={[styles.badge, { backgroundColor: theme.primary }]}>
-                <ThemedText type="small" style={styles.badgePrimaryText}>
-                  {item.source}
-                </ThemedText>
-              </View>
-              <View style={[styles.badge, { backgroundColor: theme.backgroundSelected }]}>
-                <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                  {item.status}
-                </ThemedText>
-              </View>
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                {t('history.engagement', '{depth}% • {seconds}s', {
-                  depth: item.scrollDepth,
-                  seconds: item.dwellSeconds,
-                })}
-              </ThemedText>
-            </View>
+            </NativeText>
           </View>
         </View>
-      </ThemedView>
-    </Pressable>
+      </View>
+    </NativeCard>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  safeArea: { flex: 1 },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
-    padding: Spacing.four,
-  },
+  safe: { flex: 1, paddingTop: 105 },
   content: {
     padding: Spacing.three,
-    gap: Spacing.two,
+    paddingBottom: Spacing.lg,
     flexGrow: 1,
   },
-  empty: {
-    padding: Spacing.four,
-    borderRadius: Spacing.three,
-    alignItems: 'center',
-    gap: Spacing.two,
+  count: {
+    marginBottom: Spacing.two,
   },
-  emptyText: { textAlign: 'center' },
   separator: { height: Spacing.two },
-  row: { borderRadius: Spacing.three },
-  rowPressed: { opacity: 0.7 },
-  rowCard: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-  },
   rowInner: { flexDirection: 'row', gap: Spacing.three },
   thumb: {
     width: 80,
@@ -201,24 +170,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   rowBody: { flex: 1, minWidth: 0, gap: Spacing.one },
-  rowTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    lineHeight: 20,
-  },
   badgesRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: Spacing.two,
     marginTop: 2,
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  badgePrimaryText: {
-    color: '#ffffff',
-    fontWeight: '600',
   },
 });

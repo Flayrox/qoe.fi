@@ -6,13 +6,18 @@
 // =====================================================================
 
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
 
-import { ThemedText } from '@/components/themed-text';
-import { Avatar } from '@/components/thought/avatar';
+import {
+  Avatar,
+  NativeBadge,
+  NativeListRow,
+  NativeListSeparator,
+  useNativeTheme,
+} from '@/components/ui';
 import { ActionSheet } from '@/components/ui/action-sheet';
 import { Toast } from '@/components/ui/toast';
-import { Spacing } from '@/constants/theme';
 import { AddAccountModal } from '@/features/auth/add-account-modal';
 import { useAuth } from '@/features/auth/auth-provider';
 import {
@@ -22,11 +27,10 @@ import {
   SettingsScreenShell,
   SettingsSection,
 } from '@/features/settings/settings-ui';
-import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/lib/i18n';
 
 export default function AccountsSettingsRoute() {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const { session, savedAccounts, switchAccount, removeAccount, signOutAll } = useAuth();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [addAccountOpen, setAddAccountOpen] = useState(false);
@@ -74,56 +78,45 @@ export default function AccountsSettingsRoute() {
             const isCurrent = account.id === currentUserId;
             return (
               <View key={account.id}>
-                {index > 0 ? <SettingsRowSeparator /> : null}
-                <Pressable
+                {index > 0 ? <NativeListSeparator inset={72} /> : null}
+                <NativeListRow
+                  label={account.name}
+                  description={`@${account.username || account.email.split('@')[0]}`}
+                  leading={
+                    <Avatar
+                      user={{
+                        name: account.name,
+                        username: account.username,
+                        logoUrl: account.avatarUrl,
+                      }}
+                      size="md"
+                      showCertified={account.isCertified}
+                    />
+                  }
                   onPress={() => void handleSwitch(account.id)}
-                  disabled={busyId !== null}
-                  style={({ pressed }) => [
-                    styles.accountRow,
-                    { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' },
-                  ]}
-                >
-                  <Avatar
-                    user={{
-                      name: account.name,
-                      username: account.username,
-                      logoUrl: account.avatarUrl,
-                    }}
-                    sizeNumber={40}
-                    showCertified={account.isCertified}
-                  />
-                  <View style={styles.accountBody}>
-                    <ThemedText style={styles.accountName} numberOfLines={1}>
-                      {account.name}
-                    </ThemedText>
-                    <ThemedText
-                      type="small"
-                      style={{ color: theme.textSecondary }}
-                      numberOfLines={1}
-                    >
-                      @{account.username || account.email.split('@')[0]}
-                    </ThemedText>
-                  </View>
-                  {busyId === account.id ? (
-                    <ActivityIndicator size="small" color={theme.textSecondary} />
-                  ) : isCurrent ? (
-                    <ThemedText type="smallBold" style={{ color: theme.primary }}>
-                      {t('settings.current', 'Actif')}
-                    </ThemedText>
-                  ) : (
-                    <Pressable
-                      onPress={() => setMenuAccountId(account.id)}
-                      hitSlop={8}
-                      style={({ pressed }) => [styles.menuBtn, { opacity: pressed ? 0.5 : 1 }]}
-                    >
-                      <ThemedText
-                        style={{ color: theme.textSecondary, fontSize: 18, fontWeight: '700' }}
+                  disabled={busyId !== null && busyId !== account.id}
+                  loading={busyId === account.id}
+                  showChevron={false}
+                  right={
+                    isCurrent ? (
+                      <NativeBadge label={t('settings.current', 'Actif')} tone="brand" />
+                    ) : (
+                      <Pressable
+                        onPress={() => setMenuAccountId(account.id)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('settings.account_menu', 'Actions du compte')}
+                        style={({ pressed }) => [styles.menuBtn, { opacity: pressed ? 0.5 : 1 }]}
                       >
-                        ⋯
-                      </ThemedText>
-                    </Pressable>
-                  )}
-                </Pressable>
+                        <SymbolView
+                          name={{ ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' }}
+                          size={20}
+                          tintColor={palette.textSecondary}
+                        />
+                      </Pressable>
+                    )
+                  }
+                />
               </View>
             );
           })}
@@ -206,21 +199,6 @@ export default function AccountsSettingsRoute() {
 }
 
 const styles = StyleSheet.create({
-  accountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 12,
-  },
-  accountBody: {
-    flex: 1,
-    gap: 1,
-  },
-  accountName: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
   menuBtn: {
     padding: 6,
   },

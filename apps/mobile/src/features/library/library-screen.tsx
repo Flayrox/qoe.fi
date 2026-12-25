@@ -3,15 +3,21 @@ import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { Lock, MessageSquare } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { HighlightRowActions } from '@/components/article/highlight-row-actions';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import {
+  NativeCard,
+  NativeEmptyState,
+  NativeErrorState,
+  NativeLoadingState,
+  NativeScreen,
+  NativeSegmentedControl,
+  NativeText,
+  useNativeTheme,
+} from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import type { BookmarkItem, MyHighlight } from '@qoe/sdk/mobile';
@@ -29,7 +35,6 @@ import type { BookmarkItem, MyHighlight } from '@qoe/sdk/mobile';
 type Segment = 'bookmarks' | 'highlights';
 
 export function LibraryScreen() {
-  const theme = useTheme();
   const [segment, setSegment] = useState<Segment>('bookmarks');
 
   // ── Bookmarks (offset pagination) ────────────────────────────
@@ -75,52 +80,29 @@ export function LibraryScreen() {
   }, [query]);
 
   const segmentHeader = (
-    <View style={[styles.segmentContainer, { backgroundColor: theme.backgroundSelected }]}>
-      {(
-        [
-          { key: 'bookmarks', label: t('library.bookmarks', 'Sauvegardés') },
-          { key: 'highlights', label: t('library.highlights', 'Surlignages') },
-        ] as const
-      ).map((seg) => {
-        const active = segment === seg.key;
-        return (
-          <Pressable
-            key={seg.key}
-            onPress={() => setSegment(seg.key)}
-            style={[styles.segment, active && { backgroundColor: theme.primary }]}
-          >
-            <ThemedText
-              type="smallBold"
-              style={{ color: active ? '#ffffff' : theme.textSecondary }}
-            >
-              {seg.label}
-            </ThemedText>
-          </Pressable>
-        );
-      })}
-    </View>
+    <NativeSegmentedControl
+      options={[
+        { key: 'bookmarks', label: t('library.bookmarks', 'Sauvegardés') },
+        { key: 'highlights', label: t('library.highlights', 'Surlignages') },
+      ]}
+      value={segment}
+      onChange={setSegment}
+    />
   );
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={styles.container}>
       <CustomSubHeader centerComponent={segmentHeader} />
 
-      <SafeAreaView edges={['bottom']} style={[styles.safeArea, { paddingTop: 105 }]}>
+      <NativeScreen edges={['bottom']} contentContainerStyle={styles.safe}>
         {query.isPending ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={theme.text} />
-          </View>
+          <NativeLoadingState label={t('common.loading', 'Chargement...')} />
         ) : query.isError ? (
-          <View style={styles.center}>
-            <ThemedText type="small">
-              {t('library.error', 'Impossible de charger la bibliothèque')}
-            </ThemedText>
-            <Pressable onPress={() => void query.refetch()} style={{ marginTop: 8 }}>
-              <ThemedText type="smallBold" style={{ color: theme.primary }}>
-                {t('common.retry', 'Réessayer')}
-              </ThemedText>
-            </Pressable>
-          </View>
+          <NativeErrorState
+            message={t('library.error', 'Impossible de charger la bibliothèque')}
+            onRetry={() => void query.refetch()}
+            retryLabel={t('common.retry', 'Réessayer')}
+          />
         ) : (
           <FlashList<BookmarkItem | MyHighlight>
             data={items}
@@ -137,150 +119,116 @@ export function LibraryScreen() {
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
             ListEmptyComponent={
-              <ThemedView type="backgroundElement" style={styles.empty}>
-                <ThemedText type="small">
-                  {segment === 'bookmarks'
+              <NativeEmptyState
+                message={
+                  segment === 'bookmarks'
                     ? t('library.no_bookmarks', 'Aucun article sauvegardé')
-                    : t('library.no_highlights', 'Aucun surlignage pour le moment')}
-                </ThemedText>
-              </ThemedView>
+                    : t('library.no_highlights', 'Aucun surlignage pour le moment')
+                }
+              />
             }
-            ListFooterComponent={
-              query.hasNextPage ? (
-                <ActivityIndicator color={theme.text} style={styles.footer} />
-              ) : null
-            }
+            ListFooterComponent={query.hasNextPage ? <NativeLoadingState inline /> : null}
             ItemSeparatorComponent={() => <View style={styles.separator} />}
             contentContainerStyle={styles.content}
           />
         )}
-      </SafeAreaView>
-    </ThemedView>
+      </NativeScreen>
+    </View>
   );
 }
 
 function BookmarkRow({ item }: { item: BookmarkItem }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const open = () =>
     router.push({
       pathname: '/article/[slug]',
       params: { slug: item.articleSlug, publisherId: item.publisherId },
     });
   return (
-    <Pressable onPress={open} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-      <ThemedView type="card" style={styles.rowCard}>
-        <ThemedText type="small" style={{ color: theme.textSecondary }}>
-          {item.publisherName}
-        </ThemedText>
-        <ThemedText numberOfLines={2} style={styles.rowTitle}>
-          {item.articleTitle}
-        </ThemedText>
-        <View style={styles.metaRow}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            {item.readingTime} min
-          </ThemedText>
-          {item.isPremium ? <Lock size={12} color={theme.textSecondary} /> : null}
-        </View>
-      </ThemedView>
-    </Pressable>
+    <NativeCard
+      variant="outlined"
+      padding="md"
+      onPress={open}
+      accessibilityLabel={item.articleTitle}
+    >
+      <NativeText variant="caption" tone="secondary">
+        {item.publisherName}
+      </NativeText>
+      <NativeText variant="bodyStrong" numberOfLines={2} style={styles.rowTitle}>
+        {item.articleTitle}
+      </NativeText>
+      <View style={styles.metaRow}>
+        <NativeText variant="caption" tone="secondary">
+          {item.readingTime} min
+        </NativeText>
+        {item.isPremium ? <Lock size={12} color={palette.textSecondary} /> : null}
+      </View>
+    </NativeCard>
   );
 }
 
 function HighlightRow({ item }: { item: MyHighlight }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const open = () =>
     router.push({
       pathname: '/article/[slug]',
       params: { slug: item.articleSlug, publisherId: item.publisherId },
     });
   return (
-    <ThemedView type="card" style={styles.rowCard}>
-      <Pressable onPress={open} style={({ pressed }) => pressed && styles.rowPressed}>
-        <ThemedText type="small" style={{ color: theme.textSecondary }}>
+    <NativeCard variant="outlined" padding="md">
+      <NativeCard variant="plain" padding="none" onPress={open}>
+        <NativeText variant="caption" tone="secondary" numberOfLines={1}>
           {item.publisherName} · {item.articleTitle}
-        </ThemedText>
-        <ThemedText numberOfLines={3} style={styles.highlightText}>
+        </NativeText>
+        <NativeText variant="body" numberOfLines={3} style={styles.highlightText}>
           « {item.text} »
-        </ThemedText>
+        </NativeText>
         {item.note ? (
           <View style={styles.noteRow}>
-            <MessageSquare size={14} color={theme.primary} />
-            <ThemedText type="small" numberOfLines={2} style={{ color: theme.primary }}>
+            <MessageSquare size={14} color={palette.primary} />
+            <NativeText variant="footnote" tone="brand" numberOfLines={2} style={styles.noteText}>
               {item.note}
-            </ThemedText>
+            </NativeText>
           </View>
         ) : null}
-      </Pressable>
+      </NativeCard>
       <View style={styles.rowActions}>
         <HighlightRowActions highlightId={item.id} isPublic={item.isPublic} />
       </View>
-    </ThemedView>
+    </NativeCard>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  safeArea: { flex: 1 },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
-    padding: Spacing.four,
-  },
+  safe: { flex: 1, paddingTop: 105 },
   content: {
     padding: Spacing.three,
-    gap: Spacing.two,
+    paddingBottom: Spacing.lg,
     flexGrow: 1,
-  },
-  segmentContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 3,
-    borderRadius: 999,
-    gap: 3,
-  },
-  segment: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  pressed: { opacity: 0.7 },
-  row: { borderRadius: Spacing.three },
-  rowPressed: { opacity: 0.7 },
-  rowCard: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.one,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginTop: Spacing.one,
   },
   noteRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-  },
-  rowActions: {
     marginTop: Spacing.one,
   },
+  noteText: { flex: 1 },
+  rowActions: {
+    marginTop: Spacing.two,
+  },
   rowTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    lineHeight: 21,
+    marginTop: 2,
   },
   highlightText: {
-    fontSize: 15,
-    lineHeight: 21,
+    marginTop: Spacing.one,
     fontStyle: 'italic',
   },
-  empty: {
-    padding: Spacing.four,
-    borderRadius: Spacing.three,
-    alignItems: 'center',
-  },
-  footer: { paddingVertical: Spacing.three },
   separator: { height: Spacing.two },
 });

@@ -11,22 +11,25 @@ import Animated from 'react-native-reanimated';
 import { router, useNavigation } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EdgeFadeView } from 'react-native-edge-fade';
 import { DynamicMorphingHeader } from '@/components/header/DynamicMorphingHeader';
 import { useScrollCoordination } from '@/components/scroll/scroll-context';
 import { ArticleCard } from '@/components/article/article-card';
-import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { PostFeedLoadingPlaceholder } from '@/components/ui/skeleton';
+import {
+  NativeButton,
+  NativeLoadingState,
+  PostFeedLoadingPlaceholder,
+  useNativeTheme,
+} from '@/components/ui';
 import { ThoughtFeedSlice } from '@/components/thought/thought-feed-slice';
 import { FeedEmptyState, FeedEndOfFeed, FeedErrorState } from '@/features/feed/feed-states';
 import { feedSliceId, mergeAdoptedSlices } from '@/features/feed/feed-pill';
 import { Spacing } from '@/constants/theme';
 import { useRealtimeFeedPill } from '@/hooks/use-realtime-feed-pill';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 
@@ -39,7 +42,7 @@ const AnimatedFlashList = Animated.createAnimatedComponent(
 type FeedTab = 'for_you' | 'following';
 
 export function FeedScreen() {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const [tab, setTab] = useState<FeedTab>('for_you');
   /** Pensées adoptées (pill tapée) : gardées visibles jusqu'au prochain refetch. */
   const [adopted, setAdopted] = useState<FeedSlice[]>([]);
@@ -306,7 +309,7 @@ export function FeedScreen() {
           }
           ListFooterComponent={
             hasNextPage ? (
-              <ActivityIndicator color={theme.text} style={styles.footer} />
+              <NativeLoadingState inline style={styles.footer} />
             ) : rows.length > 0 ? (
               <FeedEndOfFeed />
             ) : null
@@ -317,20 +320,27 @@ export function FeedScreen() {
 
       {/* Pill « X nouvelles pensées » (temps réel) */}
       {unreadCount > 0 ? (
-        <Pressable
-          onPress={flushNew}
-          style={({ pressed }) => [styles.pillWrap, pressed && styles.pillPressed]}
-          accessibilityLabel={t('feed.new_thoughts', 'Nouvelles pensées')}
-        >
-          <View style={[styles.pill, { backgroundColor: theme.primary }]}>
-            <ThemedText type="smallBold" style={styles.pillText}>
-              ↑ {unreadCount}{' '}
-              {unreadCount === 1
+        <View style={styles.pillWrap} pointerEvents="box-none">
+          <NativeButton
+            label={
+              `↑ ${unreadCount} ` +
+              (unreadCount === 1
                 ? t('feed.new_thought', 'nouvelle pensée')
-                : t('feed.new_thoughts', 'nouvelles pensées')}
-            </ThemedText>
-          </View>
-        </Pressable>
+                : t('feed.new_thoughts', 'nouvelles pensées'))
+            }
+            onPress={flushNew}
+            variant="primary"
+            size="sm"
+            accessibilityLabel={t('feed.new_thoughts', 'Nouvelles pensées')}
+            style={{
+              shadowColor: palette.shadow,
+              shadowOpacity: 0.2,
+              shadowRadius: 8,
+              shadowOffset: { width: 0, height: 2 },
+              elevation: 4,
+            }}
+          />
+        </View>
       ) : null}
     </ThemedView>
   );
@@ -366,21 +376,5 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: 'center',
     zIndex: 15,
-  },
-  pill: {
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: 999,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 4,
-  },
-  pillPressed: {
-    opacity: 0.85,
-  },
-  pillText: {
-    color: '#ffffff',
   },
 });

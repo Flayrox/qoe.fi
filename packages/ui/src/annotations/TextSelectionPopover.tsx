@@ -50,7 +50,7 @@ export function TextSelectionPopover({
   // où il casserait le geste).
   const focusOnOpenRef = useRef(false);
   const isScrollingRef = useRef(false);
-  const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { refs, floatingStyles, placement, middlewareData } = useFloating({
     open: Boolean(virtualElement),

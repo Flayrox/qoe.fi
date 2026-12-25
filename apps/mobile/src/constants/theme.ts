@@ -66,12 +66,19 @@ export const Fonts = Platform.select({
   },
 });
 
+// Alias historiques (one..six) + échelle unifiée de @qoe/ui/native
+// (xs..xl) : les deux pointent vers les mêmes valeurs.
 export const Spacing = {
   half: 2,
+  xs: 4,
   one: 4,
+  sm: 8,
   two: 8,
+  md: 16,
   three: 16,
+  lg: 24,
   four: 24,
+  xl: 32,
   five: 32,
   six: 64,
 } as const;

@@ -13,31 +13,29 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import {
+  NativeButton,
+  NativeCard,
+  NativeScreen,
+  NativeSpinner,
+  NativeTextField,
+  NativeText,
+  useNativeTheme,
+} from '@/components/ui';
 import { Toast } from '@/components/ui/toast';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useMe } from '@/hooks/use-me';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
 import { uploadProfileImage } from '@/lib/upload';
 
 export default function EditProfileRoute() {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const { updateCurrentAccountMeta } = useAuth();
   const { data: me } = useMe();
@@ -173,207 +171,151 @@ export default function EditProfileRoute() {
     }
   };
 
-  const inputStyle = [
-    styles.input,
-    { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border },
-  ];
-
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
       <CustomSubHeader
         title={t('settings.edit_profile', 'Modifier le profil')}
         rightComponent={
-          <Pressable
+          <NativeButton
+            label={t('common.save', 'Enregistrer')}
             onPress={() => void save()}
-            disabled={saving}
-            style={({ pressed }) => [
-              styles.saveBtn,
-              {
-                backgroundColor: pressed ? theme.backgroundSelected : theme.primary,
-                opacity: saving ? 0.5 : 1,
-              },
-            ]}
-          >
-            {saving ? (
-              <ActivityIndicator size="small" color="#ffffff" />
-            ) : (
-              <ThemedText style={styles.saveBtnText}>{t('common.save', 'Enregistrer')}</ThemedText>
-            )}
-          </Pressable>
+            loading={saving}
+            variant="primary"
+            size="sm"
+          />
         }
       />
 
-      <SafeAreaView edges={['bottom']} style={styles.safe}>
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingTop: 115 }]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* ─── Bannière ─── */}
-          <Pressable onPress={() => void pickImage('banner')} style={styles.bannerWrap}>
+      <NativeScreen
+        scroll
+        edges={['bottom']}
+        contentContainerStyle={styles.scroll}
+        scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
+      >
+        {/* ─── Bannière ─── */}
+        <NativeCard variant="plain" padding="none" style={styles.bannerWrap}>
+          <Pressable onPress={() => void pickImage('banner')} style={styles.bannerPress}>
             {headerImageUrl ? (
               <Image source={{ uri: headerImageUrl }} style={styles.banner} contentFit="cover" />
             ) : (
-              <View
-                style={[
-                  styles.banner,
-                  styles.bannerEmpty,
-                  { backgroundColor: theme.backgroundSelected },
-                ]}
-              />
+              <View style={[styles.banner, { backgroundColor: palette.backgroundSelected }]} />
             )}
-            <View style={[styles.bannerOverlay, { backgroundColor: 'rgba(0,0,0,0.25)' }]}>
+            <View style={[styles.bannerOverlay, { backgroundColor: palette.overlay }]}>
               {uploading === 'banner' ? (
-                <ActivityIndicator color="#ffffff" />
+                <NativeSpinner color={palette.onPrimary} />
               ) : (
-                <ThemedText style={styles.overlayText}>
+                <NativeText variant="footnoteStrong" tone="onPrimary" style={styles.overlayText}>
                   {t('profile.edit_banner', 'Changer la bannière')}
-                </ThemedText>
+                </NativeText>
               )}
             </View>
           </Pressable>
+        </NativeCard>
 
-          {/* ─── Avatar ─── */}
-          <View style={styles.avatarRow}>
-            <Pressable onPress={() => void pickImage('avatar')} style={styles.avatarWrap}>
-              {logoUrl ? (
-                <Image source={{ uri: logoUrl }} style={styles.avatar} contentFit="cover" />
+        {/* ─── Avatar ─── */}
+        <View style={styles.avatarRow}>
+          <Pressable onPress={() => void pickImage('avatar')} style={styles.avatarWrap}>
+            {logoUrl ? (
+              <Image
+                source={{ uri: logoUrl }}
+                style={[styles.avatar, { borderColor: palette.card }]}
+                contentFit="cover"
+              />
+            ) : (
+              <View
+                style={[
+                  styles.avatar,
+                  { backgroundColor: palette.backgroundSelected, borderColor: palette.card },
+                ]}
+              />
+            )}
+            <View
+              style={[
+                styles.avatarBadge,
+                { backgroundColor: palette.primary, borderColor: palette.card },
+              ]}
+            >
+              {uploading === 'avatar' ? (
+                <NativeSpinner size="small" color={palette.onPrimary} />
               ) : (
-                <View
-                  style={[
-                    styles.avatar,
-                    styles.avatarEmpty,
-                    { backgroundColor: theme.backgroundSelected },
-                  ]}
-                />
+                <NativeText variant="footnote" scale={false} tone="onPrimary">
+                  📷
+                </NativeText>
               )}
-              <View style={[styles.avatarBadge, { backgroundColor: theme.primary }]}>
-                {uploading === 'avatar' ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <ThemedText style={styles.avatarBadgeText}>📷</ThemedText>
-                )}
-              </View>
-            </Pressable>
-          </View>
-
-          {/* ─── Champs ─── */}
-          <View style={styles.form}>
-            <View style={styles.field}>
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                {t('profile.edit_name', 'Nom complet')}
-              </ThemedText>
-              <TextInput
-                style={inputStyle}
-                value={name}
-                onChangeText={setName}
-                placeholder={t('profile.edit_name_placeholder', 'Votre nom')}
-                placeholderTextColor={theme.textSecondary}
-                autoComplete="name"
-                textContentType="name"
-              />
             </View>
+          </Pressable>
+        </View>
 
-            <View style={styles.field}>
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                {t('profile.edit_username', "Nom d'utilisateur")}
-              </ThemedText>
-              <TextInput
-                style={inputStyle}
-                value={username}
-                onChangeText={setUsername}
-                placeholder="@vous"
-                placeholderTextColor={theme.textSecondary}
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                {t(
-                  'profile.edit_username_hint',
-                  '3 à 24 caractères : minuscules, chiffres, _ ou .'
-                )}
-              </ThemedText>
-            </View>
+        {/* ─── Champs ─── */}
+        <View style={styles.form}>
+          <NativeTextField
+            label={t('profile.edit_name', 'Nom complet')}
+            value={name}
+            onChangeText={setName}
+            placeholder={t('profile.edit_name_placeholder', 'Votre nom')}
+            autoComplete="name"
+            textContentType="name"
+          />
 
-            <View style={styles.field}>
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                {t('profile.edit_bio', 'Bio / Présentation')}
-              </ThemedText>
-              <TextInput
-                style={[inputStyle, styles.textarea]}
-                value={bio}
-                onChangeText={setBio}
-                placeholder={t('profile.edit_bio_placeholder', 'Décrivez-vous en quelques mots…')}
-                placeholderTextColor={theme.textSecondary}
-                multiline
-                numberOfLines={4}
-              />
-            </View>
+          <NativeTextField
+            label={t('profile.edit_username', "Nom d'utilisateur")}
+            value={username}
+            onChangeText={setUsername}
+            placeholder="@vous"
+            autoCapitalize="none"
+            autoCorrect={false}
+            description={t(
+              'profile.edit_username_hint',
+              '3 à 24 caractères : minuscules, chiffres, _ ou .'
+            )}
+          />
 
-            <View style={styles.field}>
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                {t('profile.edit_location', 'Localisation / Ville')}
-              </ThemedText>
-              <TextInput
-                style={inputStyle}
-                value={location}
-                maxLength={30}
-                onChangeText={setLocation}
-                placeholder={t('profile.edit_location_placeholder', 'Paris, France')}
-                placeholderTextColor={theme.textSecondary}
-              />
-            </View>
+          <NativeTextField
+            label={t('profile.edit_bio', 'Bio / Présentation')}
+            value={bio}
+            onChangeText={setBio}
+            placeholder={t('profile.edit_bio_placeholder', 'Décrivez-vous en quelques mots…')}
+            multiline
+            numberOfLines={4}
+          />
 
-            <View style={styles.field}>
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                {t('profile.edit_pronouns', 'Pronoms')}
-              </ThemedText>
-              <TextInput
-                style={inputStyle}
-                value={pronouns}
-                onChangeText={setPronouns}
-                placeholder="il/elle · they/them …"
-                placeholderTextColor={theme.textSecondary}
-              />
-            </View>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </ThemedView>
+          <NativeTextField
+            label={t('profile.edit_location', 'Localisation / Ville')}
+            value={location}
+            maxLength={30}
+            onChangeText={setLocation}
+            placeholder={t('profile.edit_location_placeholder', 'Paris, France')}
+          />
+
+          <NativeTextField
+            label={t('profile.edit_pronouns', 'Pronoms')}
+            value={pronouns}
+            onChangeText={setPronouns}
+            placeholder="il/elle · they/them …"
+          />
+        </View>
+      </NativeScreen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  safe: { flex: 1 },
   scroll: {
     paddingBottom: Spacing.six,
     paddingHorizontal: Spacing.three,
-    gap: Spacing.four,
-  },
-  saveBtn: {
-    width: 88,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveBtnText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '700',
+    paddingTop: 115,
+    gap: Spacing.lg,
   },
   bannerWrap: {
-    borderRadius: Spacing.three,
+    marginTop: Spacing.sm,
+  },
+  bannerPress: {
     overflow: 'hidden',
   },
   banner: {
     width: '100%',
     height: 150,
-  },
-  bannerEmpty: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(150,150,150,0.25)',
   },
   bannerOverlay: {
     position: 'absolute',
@@ -385,9 +327,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   overlayText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '700',
     textShadowColor: 'rgba(0,0,0,0.4)',
     textShadowRadius: 6,
   },
@@ -403,10 +342,6 @@ const styles = StyleSheet.create({
     height: 88,
     borderRadius: 44,
     borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.9)',
-  },
-  avatarEmpty: {
-    backgroundColor: 'rgba(150,150,150,0.2)',
   },
   avatarBadge: {
     position: 'absolute',
@@ -418,26 +353,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2.5,
-    borderColor: 'rgba(255,255,255,0.9)',
-  },
-  avatarBadgeText: {
-    fontSize: 13,
   },
   form: {
-    gap: Spacing.three,
-  },
-  field: {
-    gap: 6,
-  },
-  input: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 13,
-    fontSize: 15,
-  },
-  textarea: {
-    minHeight: 96,
-    textAlignVertical: 'top',
+    gap: Spacing.md,
   },
 });

@@ -65,6 +65,35 @@ pnpm dev:mobile:ios       # ouvre le simulateur et Metro (ou pnpm dev:mobile)
 `apps/mobile/.env` doit viser `EXPO_PUBLIC_API_URL=http://localhost:15407` et
 `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`.
 
+## Passe « interface mobile unifiée » (2026-12-25)
+
+- **Inventaire** : 85 `StyleSheet.create`, ~107 hex et 116 tailles de police codés en dur,
+  champs `TextInput`/loaders `ActivityIndicator`/`Switch` recopiés, boutons et cartes maison,
+  en-têtes d’onglets à tailles différentes (20/22/26), titres de section 12/15/20, avatars
+  dupliqués dans les notifications et les messages.
+- **Couche partagée** : `packages/ui/src/native` exposé par `@qoe/ui/native` (thème
+  `NativeUIProvider`/`useNativeTheme`, jetons, textes, boutons, champs, cartes, listes, onglets
+  segmentés, écrans, états/retours, avatars, squelettes). `@qoe/ui` ajouté aux dépendances
+  mobiles ; `@/components/ui` reste le point d’entrée unique des écrans et ajoute les
+  adaptateurs mobiles (feuille d’actions, toast, badges de marque).
+- **Écrans migrés** : fil et états, exploration, article, notifications et leur item, messages et
+  conversation, compose, profil et listes d’abonnés, bibliothèque, historique, engagements,
+  connexion/ajout de compte, édition de profil, réglages et leurs sous-écrans (compte, comptes,
+  confidentialité, données, sécurité, langue, apparence), bouton suivre des fils. Plus aucun
+  `TextInput`/`ActivityIndicator`/`Switch` brut dans `features/` ni `app/`, plus de bouton local.
+- **Éléments signature conservés** : barre d’onglets liquide, en-tête morphing, `CustomSubHeader`,
+  `LiquidElasticButton`, `ActionSheet`, moteur de lecture natif.
+- **Labo UI** : `/dev/ui-lab` (`src/app/dev/ui-lab.tsx`, catalogue testable
+  `src/features/dev/ui-lab-catalog.ts`), accessible en dev par Réglages › Développement ›
+  Laboratoire UI ou `http://localhost:8081/dev/ui-lab` ; thème clair/sombre/système, contraste
+  renforcé, animations réduites, tailles de texte 90/100/110/125 %, tous les composants et états
+  (normal, pressé, désactivé, erreur, chargement). Règle documentée dans `apps/mobile/UI-GUIDE.md`.
+- **Vérifications** : typecheck mobile et `@qoe/ui` verts (4 erreurs de types de timers
+  préexistantes corrigées dans `@qoe/ui`), lint mobile et `@qoe/ui` verts, tests mobile
+  (229) et `@qoe/ui` (808) verts, exports iOS et web.
+- **Reste** : builds natifs simulateur/appareil et contrôle visuel (non couverts par cette passe
+  headless), puis E2E mobile et soumission stores.
+
 ## Reste à faire (nommé)
 
 1. **Builds natifs** : régénérer `ios/`/`android/` (ignorés) et lancer `expo run:ios`/`run:android`

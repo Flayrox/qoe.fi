@@ -17,7 +17,7 @@ import { apiClient } from '@/lib/api';
 
 export const USER_SETTINGS_QUERY_KEY = ['settings', 'user-settings'] as const;
 
-export function useUserSettings() {
+export function useUserSettings(options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: USER_SETTINGS_QUERY_KEY,
     queryFn: async () => {
@@ -26,6 +26,7 @@ export function useUserSettings() {
       return res.data;
     },
     staleTime: 60_000,
+    enabled: options.enabled ?? true,
   });
 }
 

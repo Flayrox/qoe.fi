@@ -9,13 +9,9 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
-
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { NativeButton } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useMe } from '@/hooks/use-me';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { userKeys } from '@qoe/sdk/mobile';
@@ -29,7 +25,6 @@ export function ThreadFollowButton({
   /** Handle de l'auteur (résolution publication → publisherId). */
   username: string;
 }) {
-  const theme = useTheme();
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const { session } = useAuth();
@@ -82,38 +77,13 @@ export function ThreadFollowButton({
   };
 
   return (
-    <Pressable
+    <NativeButton
+      label={isFollowing ? t('profile.following', 'Suivi') : t('profile.follow', 'Suivre')}
       onPress={() => void toggle()}
-      disabled={busy}
-      style={({ pressed }) => [
-        styles.button,
-        {
-          backgroundColor: isFollowing
-            ? theme.backgroundSelected
-            : pressed
-              ? theme.backgroundSelected
-              : theme.primary,
-        },
-      ]}
-    >
-      {busy ? (
-        <ActivityIndicator size="small" color={isFollowing ? theme.text : '#ffffff'} />
-      ) : (
-        <ThemedText type="smallBold" style={{ color: isFollowing ? theme.text : '#ffffff' }}>
-          {isFollowing ? t('profile.following', 'Suivi') : t('profile.follow', 'Suivre')}
-        </ThemedText>
-      )}
-    </Pressable>
+      loading={busy}
+      variant={isFollowing ? 'secondary' : 'primary'}
+      size="sm"
+      style={{ minWidth: 80 }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    borderRadius: 999,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 80,
-  },
-});

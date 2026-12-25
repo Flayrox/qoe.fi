@@ -6,25 +6,28 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { EmptyState } from '@/components/ui/empty-state';
-import { ErrorMessage } from '@/components/ui/error-message';
-import { NotificationItem } from '@/features/notifications/notification-item';
+import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
+import {
+  NativeDivider,
+  NativeEmptyState,
+  NativeErrorState,
+  NativeListSeparator,
+  NativeLoadingState,
+  NativeScreen,
+  NativeText,
+  useNativeTheme,
+} from '@/components/ui';
 import { ConversationList } from '@/features/messages/conversation-list';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { NotificationItem } from '@/features/notifications/notification-item';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { notificationKeys } from '@qoe/sdk/mobile';
-import { CustomSubHeader } from '@/components/header/CustomSubHeader';
-import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 
 export function NotificationsScreen() {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
 
   const {
@@ -62,8 +65,8 @@ export function NotificationsScreen() {
   }, [hasNextPage, isFetching, fetchNextPage]);
 
   return (
-    <ThemedView style={styles.container}>
-      {/* ─── Header Custom Flottant Liquid Glass ─── */}
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
+      {/* ─── Header signature flottant (verre liquide) ─── */}
       <CustomSubHeader
         title={t('notif.title', 'Notifications')}
         rightComponent={
@@ -77,7 +80,7 @@ export function NotificationsScreen() {
                 <SymbolView
                   name={{ ios: 'checkmark.circle', android: 'done_all', web: 'done_all' }}
                   size={20}
-                  tintColor={theme.primary}
+                  tintColor={palette.primary}
                   weight="semibold"
                 />
               }
@@ -86,22 +89,17 @@ export function NotificationsScreen() {
         }
       />
 
-      <SafeAreaView edges={['bottom']} style={[styles.safe, { paddingTop: 105 }]}>
-        {/* ========================================================= */}
-        {/* SECTION 1 (50% HAUT) : NOTIFICATIONS                     */}
-        {/* ========================================================= */}
+      <NativeScreen edges={['bottom']} contentContainerStyle={styles.safe}>
+        {/* SECTION 1 (50% HAUT) : NOTIFICATIONS */}
         <View style={styles.halfSection}>
           {isPending ? (
-            <View style={styles.center}>
-              <ActivityIndicator color={theme.text} />
-            </View>
+            <NativeLoadingState label={t('common.loading', 'Chargement...')} />
           ) : isError ? (
-            <View style={styles.center}>
-              <ErrorMessage
-                message={t('notif.error', 'Impossible de charger les notifications')}
-                onPressTryAgain={() => void refetch()}
-              />
-            </View>
+            <NativeErrorState
+              message={t('notif.error', 'Impossible de charger les notifications')}
+              onRetry={() => void refetch()}
+              retryLabel={t('common.retry', 'Réessayer')}
+            />
           ) : (
             <FlashList
               data={items}
@@ -112,113 +110,54 @@ export function NotificationsScreen() {
               refreshing={isRefetching}
               onRefresh={() => void refetch()}
               ListEmptyComponent={
-                <EmptyState
-                  icon={{ ios: 'bell', android: 'notifications_none', web: 'notifications_none' }}
+                <NativeEmptyState
+                  icon={
+                    <SymbolView
+                      name={{
+                        ios: 'bell',
+                        android: 'notifications_none',
+                        web: 'notifications_none',
+                      }}
+                      size={32}
+                      tintColor={palette.textSecondary}
+                      weight="regular"
+                    />
+                  }
                   message={t('notif.empty', 'Aucune notification pour le moment.')}
                 />
               }
-              ListFooterComponent={
-                hasNextPage ? <ActivityIndicator color={theme.text} style={styles.footer} /> : null
-              }
-              ItemSeparatorComponent={() => (
-                <View style={[styles.sep, { backgroundColor: theme.border }]} />
-              )}
+              ListFooterComponent={hasNextPage ? <NativeLoadingState inline /> : null}
+              ItemSeparatorComponent={() => <NativeListSeparator />}
             />
           )}
         </View>
 
-        {/* SÉPARATEUR DE SECTION */}
-        <View style={[styles.sectionDivider, { backgroundColor: theme.border }]} />
+        <NativeDivider style={styles.sectionDivider} />
 
-        {/* ========================================================= */}
-        {/* SECTION 2 (50% BAS) : MESSAGES DIRECTS (DMs)              */}
-        {/* ========================================================= */}
+        {/* SECTION 2 (50% BAS) : MESSAGES DIRECTS (DMs) */}
         <View style={styles.halfSection}>
-          <View style={styles.header}>
-            <ThemedText style={styles.title}>{t('messages.title', 'Messages')}</ThemedText>
+          <View style={styles.messagesHeader}>
+            <NativeText variant="heading">{t('messages.title', 'Messages')}</NativeText>
           </View>
           <ConversationList />
         </View>
-      </SafeAreaView>
-    </ThemedView>
+      </NativeScreen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  safe: { flex: 1 },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
-  },
+  safe: { flex: 1, paddingTop: 105 },
   halfSection: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  headerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-  },
   sectionDivider: {
     height: 1,
-    width: '100%',
     opacity: 0.6,
   },
-  footer: {
-    paddingVertical: Spacing.two,
-  },
-  sep: {
-    height: StyleSheet.hairlineWidth,
-  },
-  messagesContent: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingBottom: 40,
-    gap: Spacing.one,
-  },
-  messageIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.one,
-  },
-  messagesHeading: {
-    fontSize: 17,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  messagesDescription: {
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 18,
-    maxWidth: 290,
-  },
-  badge: {
-    marginTop: Spacing.two,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: '600',
+  messagesHeader: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
 });

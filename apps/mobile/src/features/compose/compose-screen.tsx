@@ -1,24 +1,22 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { SymbolView } from 'expo-symbols';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import { WhoCanReplyPicker, type ReplyRestriction } from '@/components/thought/who-can-reply';
+import {
+  NativeButton,
+  NativeCard,
+  NativeScreen,
+  NativeSpinner,
+  NativeText,
+  NativeTextField,
+  useNativeTheme,
+} from '@/components/ui';
 import { CharProgress } from '@/features/compose/char-progress';
 import { deleteDraft, getDraft, saveDraft } from '@/features/compose/drafts';
 import { Spacing } from '@/constants/theme';
@@ -56,6 +54,7 @@ export function ComposeScreen({
   quotedText?: string; // extrait de la pensée citée (aperçu)
 }) {
   const theme = useTheme();
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const serverLimits = useServerContentLimits();
   const MAX_LENGTH = serverLimits.penseeCharLimit ?? DEFAULT_MAX_LENGTH;
@@ -95,7 +94,7 @@ export function ComposeScreen({
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
       <CustomSubHeader
         title={t('compose.title', 'Nouvelle pensée')}
         rightComponent={
@@ -106,7 +105,7 @@ export function ComposeScreen({
             accessibilityLabel={t('compose.post', 'Publier')}
             icon={
               posting ? (
-                <ActivityIndicator size="small" color={theme.primary} />
+                <NativeSpinner size="small" color={theme.primary} />
               ) : (
                 <SymbolView
                   name={{ ios: 'arrow.up.circle.fill', android: 'send', web: 'send' }}
@@ -125,41 +124,40 @@ export function ComposeScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={88}
       >
-        <SafeAreaView edges={['bottom']} style={[styles.flex, { paddingTop: 105 }]}>
+        <NativeScreen edges={['bottom']} contentContainerStyle={styles.content}>
           {/* Contexte de réponse */}
           {replyingTo ? (
             <View style={styles.replyContext}>
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              <NativeText variant="footnote" tone="secondary">
                 {t('compose.replying_to', 'En réponse à')}{' '}
-                <ThemedText type="smallBold">@{replyingTo}</ThemedText>
-              </ThemedText>
+                <NativeText variant="footnoteStrong">@{replyingTo}</NativeText>
+              </NativeText>
               {parentContent ? (
-                <ThemedText type="small" numberOfLines={3} style={{ color: theme.textSecondary }}>
+                <NativeText variant="footnote" tone="secondary" numberOfLines={3}>
                   {parentContent}
-                </ThemedText>
+                </NativeText>
               ) : null}
             </View>
           ) : null}
 
           {/* Aperçu de la pensée citée (mode citation) */}
           {repostId && (quotedAuthor || quotedText) ? (
-            <ThemedView type="backgroundElement" style={styles.quotePreview}>
+            <NativeCard variant="filled" padding="sm" style={styles.quotePreview}>
               {quotedAuthor ? (
-                <ThemedText type="smallBold" numberOfLines={1}>
+                <NativeText variant="footnoteStrong" numberOfLines={1}>
                   @{quotedAuthor}
-                </ThemedText>
+                </NativeText>
               ) : null}
               {quotedText ? (
-                <ThemedText type="small" numberOfLines={4} style={{ color: theme.textSecondary }}>
+                <NativeText variant="footnote" tone="secondary" numberOfLines={4}>
                   {quotedText}
-                </ThemedText>
+                </NativeText>
               ) : null}
-            </ThemedView>
+            </NativeCard>
           ) : null}
 
           {/* Zone de saisie */}
-          <TextInput
-            style={[styles.input, { color: theme.text }]}
+          <NativeTextField
             value={text}
             onChangeText={(v) => {
               setText(v);
@@ -167,54 +165,34 @@ export function ComposeScreen({
               saveDraft({ text: v, parentId, repostId });
             }}
             placeholder={t('compose.placeholder', 'Exprimez votre pensée…')}
-            placeholderTextColor={theme.textSecondary}
+            accessibilityLabel={t('compose.placeholder', 'Exprimez votre pensée…')}
             multiline
             maxLength={MAX_LENGTH + 50} // laisse de la marge pour afficher le dépassement
             autoFocus
+            error={error}
+            containerStyle={styles.flex}
+            inputStyle={styles.input}
           />
 
-          {/* Erreur */}
-          {error ? (
-            <ThemedText type="small" style={{ color: theme.destructive }}>
-              {error}
-            </ThemedText>
-          ) : null}
-
           {/* Pied : restriction + compteur + bouton poster */}
-          <View style={styles.footer}>
+          <View style={[styles.footer, { borderTopColor: palette.border }]}>
             <WhoCanReplyPicker value={replyRestriction} onChange={setReplyRestriction} />
             <View style={styles.footerRight}>
               <CharProgress count={text.length} max={MAX_LENGTH} />
-              <Pressable
+              <NativeButton
+                label={t('compose.post', 'Poster')}
                 onPress={() => void submit()}
                 disabled={!canPost}
-                style={({ pressed }) => [
-                  styles.postButton,
-                  {
-                    backgroundColor: canPost
-                      ? pressed
-                        ? theme.backgroundSelected
-                        : theme.primary
-                      : theme.backgroundSelected,
-                  },
-                ]}
-              >
-                {posting ? (
-                  <ActivityIndicator color={theme.primary} size="small" />
-                ) : (
-                  <ThemedText
-                    type="smallBold"
-                    style={{ color: canPost ? '#ffffff' : theme.textSecondary }}
-                  >
-                    {t('compose.post', 'Poster')}
-                  </ThemedText>
-                )}
-              </Pressable>
+                loading={posting}
+                variant="primary"
+                size="md"
+                style={styles.postButton}
+              />
             </View>
           </View>
-        </SafeAreaView>
+        </NativeScreen>
       </KeyboardAvoidingView>
-    </ThemedView>
+    </View>
   );
 }
 
@@ -225,23 +203,25 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  content: {
+    flex: 1,
+    paddingTop: 105,
+  },
   replyContext: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
+    gap: 4,
   },
   quotePreview: {
     marginHorizontal: Spacing.three,
     marginTop: Spacing.two,
-    padding: Spacing.two,
-    borderRadius: Spacing.two,
     gap: Spacing.one,
+    alignSelf: 'auto',
   },
   input: {
-    flex: 1,
-    padding: Spacing.three,
+    minHeight: 180,
     fontSize: 18,
     lineHeight: 26,
-    textAlignVertical: 'top',
   },
   footer: {
     flexDirection: 'row',
@@ -249,7 +229,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(0,0,0,0.08)',
   },
   footerRight: {
     flexDirection: 'row',
@@ -257,11 +236,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   postButton: {
-    borderRadius: 999,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    alignItems: 'center',
-    justifyContent: 'center',
     minWidth: 100,
   },
 });

@@ -89,6 +89,17 @@ export default function SettingsRoute() {
       <SettingsSection title={t('settings.about', 'À propos')}>
         <UpdateCheckRow />
       </SettingsSection>
+
+      {__DEV__ ? (
+        <SettingsSection title={t('settings.section_dev', 'Développement')}>
+          <SettingsLinkRow
+            icon={{ ios: 'wrench.and.screwdriver', android: 'build', web: 'build' }}
+            label={t('dev.lab_title', 'Laboratoire UI')}
+            description={t('dev.lab_settings_desc', 'Tous les composants mobiles et leurs états')}
+            onPress={() => router.push('/dev/ui-lab')}
+          />
+        </SettingsSection>
+      ) : null}
     </SettingsScreenShell>
   );
 }

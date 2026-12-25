@@ -9,9 +9,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
+import {
+  NativeButton,
+  NativeInlineMessage,
+  NativeLoadingState,
+  NativeTextField,
+} from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
 import { Toast } from '@/components/ui/toast';
 import { Spacing } from '@/constants/theme';
@@ -249,29 +255,17 @@ export default function SecuritySettingsRoute() {
       subtitle={t('settings.security_subtitle', 'Protégez votre compte et contrôlez vos accès')}
     >
       {message ? (
-        <View
-          style={[
-            styles.message,
-            {
-              backgroundColor:
-                message.type === 'ok' ? 'rgba(46,160,67,0.1)' : 'rgba(220,38,38,0.1)',
-            },
-          ]}
-        >
-          <ThemedText
-            type="small"
-            style={{ color: message.type === 'ok' ? theme.success : theme.destructive }}
-          >
-            {message.text}
-          </ThemedText>
+        <View style={styles.message}>
+          <NativeInlineMessage
+            message={message.text}
+            tone={message.type === 'ok' ? 'success' : 'danger'}
+          />
         </View>
       ) : null}
 
       <SettingsSection title={t('settings.mfa', 'Authentification à deux facteurs')}>
         {security === undefined ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={theme.text} />
-          </View>
+          <NativeLoadingState inline />
         ) : (
           <View>
             {verifiedFactors.map((factor) => (
@@ -312,37 +306,24 @@ export default function SecuritySettingsRoute() {
                   </ThemedText>
                 </View>
                 <View style={styles.codeRow}>
-                  <TextInput
-                    style={[
-                      styles.codeInput,
-                      {
-                        color: theme.text,
-                        backgroundColor: theme.backgroundElement,
-                        borderColor: theme.border,
-                      },
-                    ]}
+                  <NativeTextField
                     value={code}
                     onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
                     placeholder="123456"
-                    placeholderTextColor={theme.textSecondary}
+                    accessibilityLabel={t('settings.mfa_code', 'Code à 6 chiffres')}
                     keyboardType="number-pad"
                     maxLength={6}
+                    containerStyle={styles.flex}
+                    inputStyle={styles.codeInput}
                   />
-                  <Pressable
+                  <NativeButton
+                    label={t('common.verify', 'Vérifier')}
                     onPress={() => void verifyEnrollment()}
-                    disabled={busy || code.length !== 6}
-                    style={({ pressed }) => [
-                      styles.verifyBtn,
-                      {
-                        backgroundColor: pressed ? theme.backgroundSelected : theme.primary,
-                        opacity: busy || code.length !== 6 ? 0.5 : 1,
-                      },
-                    ]}
-                  >
-                    <ThemedText style={styles.verifyText}>
-                      {t('common.verify', 'Vérifier')}
-                    </ThemedText>
-                  </Pressable>
+                    disabled={code.length !== 6}
+                    loading={busy}
+                    variant="primary"
+                    size="md"
+                  />
                 </View>
               </View>
             )}
@@ -413,7 +394,8 @@ export default function SecuritySettingsRoute() {
                         {t('settings.current', 'Actif')}
                       </ThemedText>
                     ) : (
-                      <Pressable
+                      <NativeButton
+                        label={t('settings.session_revoke', 'Révoquer')}
                         onPress={() => {
                           setBusy(true);
                           void (async () => {
@@ -428,13 +410,10 @@ export default function SecuritySettingsRoute() {
                             });
                           })();
                         }}
-                        hitSlop={8}
-                        style={({ pressed }) => [styles.revokeBtn, { opacity: pressed ? 0.5 : 1 }]}
-                      >
-                        <ThemedText type="small" style={{ color: theme.destructive }}>
-                          {t('settings.session_revoke', 'Révoquer')}
-                        </ThemedText>
-                      </Pressable>
+                        variant="ghost"
+                        size="sm"
+                        textStyle={{ color: theme.destructive }}
+                      />
                     )}
                   </View>
                 </View>
@@ -447,9 +426,7 @@ export default function SecuritySettingsRoute() {
               />
             </>
           ) : (
-            <View style={styles.center}>
-              <ActivityIndicator color={theme.text} />
-            </View>
+            <NativeLoadingState inline />
           )}
         </View>
       </SettingsSection>
@@ -476,15 +453,10 @@ export default function SecuritySettingsRoute() {
 
 const styles = StyleSheet.create({
   message: {
-    borderRadius: 14,
     paddingHorizontal: Spacing.three,
     paddingVertical: 12,
   },
-  center: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing.four,
-  },
+  flex: { flex: 1 },
   enrollWrap: {
     padding: Spacing.three,
     gap: Spacing.three,
@@ -515,27 +487,11 @@ const styles = StyleSheet.create({
   },
   codeRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.two,
   },
   codeInput: {
-    flex: 1,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 11,
-    fontSize: 16,
     textAlign: 'center',
-  },
-  verifyBtn: {
-    borderRadius: 12,
-    paddingHorizontal: Spacing.three,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  verifyText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '700',
   },
   providersWrap: {
     padding: Spacing.three,
@@ -565,8 +521,5 @@ const styles = StyleSheet.create({
   sessionBody: {
     flex: 1,
     gap: 2,
-  },
-  revokeBtn: {
-    padding: 6,
   },
 });

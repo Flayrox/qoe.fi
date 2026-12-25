@@ -1,21 +1,16 @@
 // =====================================================================
-// 🔔 NotificationItem — Une notification groupée (port de
-//    .reference/bluesky/src/view/com/notifications/NotificationFeedItem.tsx)
+// 🔔 NotificationItem — Une notification groupée
 // =====================================================================
 // Colonne icône (type) + avatars des expéditeurs + message + temps relatif.
 // Surligne les non-lues (fond primaire léger). Tap → ouvre la pensée/l'article.
 // =====================================================================
 
 import { router } from 'expo-router';
-import { Image } from 'expo-image';
-import { Pressable, StyleSheet, View } from 'react-native';
-
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { Avatar, NativeListRow, NativeUnreadDot, useNativeTheme } from '@/components/ui';
 import { TimeElapsed } from '@/components/thought/time-elapsed';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/lib/i18n';
 import type { AppNotification } from '@qoe/sdk/mobile';
 
@@ -41,7 +36,10 @@ function typeIcon(type: AppNotification['type']): SymbolViewProps['name'] {
   }
 }
 
-function typeColor(type: AppNotification['type'], theme: ReturnType<typeof useTheme>): string {
+function typeColor(
+  type: AppNotification['type'],
+  theme: ReturnType<typeof useNativeTheme>['palette']
+): string {
   switch (type) {
     case 'LIKE':
       return theme.primary;
@@ -83,9 +81,9 @@ function message(n: AppNotification): string {
 }
 
 export function NotificationItem({ notification }: { notification: AppNotification }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const icon = typeIcon(notification.type);
-  const color = typeColor(notification.type, theme);
+  const color = typeColor(notification.type, palette);
 
   const open = () => {
     if (notification.thoughtId) {
@@ -98,112 +96,91 @@ export function NotificationItem({ notification }: { notification: AppNotificati
     }
   };
 
-  return (
-    <Pressable
-      onPress={open}
-      style={({ pressed }) => [
-        styles.row,
-        !notification.isRead && { backgroundColor: 'rgba(0,0,0,0.03)' },
-        pressed && styles.pressed,
-      ]}
-    >
-      {/* Colonne icône type */}
-      <View style={styles.iconCol}>
-        <SymbolView name={icon} size={20} tintColor={color} weight="regular" />
-      </View>
+  const senders = notification.senders.slice(0, MAX_AUTHORS);
 
-      {/* Colonne contenu */}
-      <View style={styles.content}>
-        <View style={styles.avatars}>
-          {notification.senders.slice(0, MAX_AUTHORS).map((s) => (
-            <View key={s.id} style={styles.avatarWrap}>
-              {s.logoUrl ? (
-                <Image source={{ uri: s.logoUrl }} style={styles.avatar} contentFit="cover" />
-              ) : (
+  return (
+    <View style={styles.row}>
+      <NativeListRow
+        onPress={open}
+        showChevron={false}
+        label={message(notification)}
+        description={
+          notification.thought?.content
+            ? `« ${notification.thought.content.slice(0, 140)} »`
+            : undefined
+        }
+        leading={
+          <View style={styles.leading}>
+            <View style={styles.iconCol}>
+              <SymbolView name={icon} size={20} tintColor={color} weight="regular" />
+            </View>
+            <View style={styles.avatars}>
+              {senders.map((sender, index) => (
                 <View
+                  key={sender.id}
                   style={[
-                    styles.avatar,
-                    styles.avatarFallback,
-                    { backgroundColor: theme.backgroundSelected },
+                    styles.avatarWrap,
+                    { borderColor: palette.card, marginLeft: index === 0 ? 0 : -10 },
                   ]}
                 >
-                  <ThemedText style={styles.avatarInitial}>
-                    {(s.name || s.username || '?').charAt(0).toUpperCase()}
-                  </ThemedText>
+                  <Avatar
+                    user={{
+                      name: sender.name,
+                      username: sender.username,
+                      logoUrl: sender.logoUrl,
+                    }}
+                    size="sm"
+                  />
                 </View>
-              )}
+              ))}
             </View>
-          ))}
-        </View>
-        <ThemedText type="small" numberOfLines={3} style={styles.msg}>
-          {message(notification)}
-        </ThemedText>
-        {notification.thought?.content ? (
-          <ThemedText type="small" numberOfLines={2} style={{ color: theme.textSecondary }}>
-            « {notification.thought.content.slice(0, 140)} »
-          </ThemedText>
-        ) : null}
-        <TimeElapsed timestamp={notification.createdAt} />
-      </View>
-
-      {/* Pastille non-lue */}
-      {!notification.isRead ? (
-        <View style={[styles.unreadDot, { backgroundColor: theme.primary }]} />
-      ) : null}
-    </Pressable>
+          </View>
+        }
+        right={
+          <View style={styles.right}>
+            {!notification.isRead ? <NativeUnreadDot style={styles.dot} /> : null}
+            <View style={styles.timeWrap}>
+              <TimeElapsed timestamp={notification.createdAt} />
+            </View>
+          </View>
+        }
+        style={!notification.isRead ? { backgroundColor: palette.scrim } : undefined}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    gap: Spacing.two,
-    alignItems: 'flex-start',
+    paddingVertical: 2,
   },
-  pressed: {
-    opacity: 0.7,
+  leading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   iconCol: {
-    width: 28,
+    width: 24,
     alignItems: 'center',
-    paddingTop: Spacing.one,
-  },
-  content: {
-    flex: 1,
-    minWidth: 0,
-    gap: Spacing.one,
   },
   avatars: {
     flexDirection: 'row',
-    gap: -8,
+    alignItems: 'center',
   },
   avatarWrap: {
-    borderWidth: 2,
-    borderColor: '#fff',
     borderRadius: 999,
+    borderWidth: 2,
+    overflow: 'hidden',
   },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  right: {
+    alignItems: 'flex-end',
+    gap: 6,
+    paddingTop: 2,
   },
-  avatarFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
+  dot: {
+    marginRight: 2,
   },
-  avatarInitial: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  msg: {
-    lineHeight: 18,
-  },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginTop: Spacing.two,
+  timeWrap: {
+    alignItems: 'flex-end',
   },
 });

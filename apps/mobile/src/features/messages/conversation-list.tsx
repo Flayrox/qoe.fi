@@ -10,16 +10,19 @@ import { useQuery } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { Avatar } from '@/components/thought/avatar';
-import { ThemedText } from '@/components/themed-text';
-import { EmptyState } from '@/components/ui/empty-state';
-import { ErrorMessage } from '@/components/ui/error-message';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import {
+  Avatar,
+  NativeBadge,
+  NativeEmptyState,
+  NativeErrorState,
+  NativeListRow,
+  NativeListSeparator,
+  NativeLoadingState,
+  NativeText,
+} from '@/components/ui';
 import { apiClient } from '@/lib/api';
-import { formatDate } from '@qoe/formatters';
 import { t } from '@/lib/i18n';
 import type { Conversation } from '@qoe/sdk/mobile';
 import { conversationKeys } from '@qoe/sdk/mobile';
@@ -42,7 +45,7 @@ function timeLabel(iso: string): string {
   if (d.toDateString() === yesterday.toDateString()) {
     return t('messages.yesterday', 'hier');
   }
-  return formatDate(d, { day: 'numeric', month: 'short' }, 'fr-FR');
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
 
 export function ConversationRow({
@@ -52,63 +55,48 @@ export function ConversationRow({
   conversation: Conversation;
   onPress?: (conversation: Conversation) => void;
 }) {
-  const theme = useTheme();
   const last = conversation.lastMessage;
   const mine = last && last.senderId !== conversation.participant.id;
+  const preview = last
+    ? mine
+      ? `${t('messages.you_prefix', 'Vous :')} ${last.content}`
+      : last.content
+    : t('messages.empty_thread', 'Nouvelle conversation');
 
   return (
-    <Pressable
+    <NativeListRow
+      label={nameOf(conversation)}
+      description={preview}
+      leading={
+        <Avatar
+          user={{
+            name: conversation.participant.name,
+            username: conversation.participant.username,
+            logoUrl: conversation.participant.logoUrl,
+          }}
+          size="md"
+          showCertified={conversation.participant.isCertified}
+        />
+      }
+      showChevron={false}
       onPress={() => onPress?.(conversation)}
-      style={({ pressed }) => [
-        styles.row,
-        { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' },
-      ]}
-    >
-      <Avatar
-        user={{
-          name: conversation.participant.name,
-          username: conversation.participant.username,
-          logoUrl: conversation.participant.logoUrl,
-        }}
-        size="md"
-        showCertified={conversation.participant.isCertified}
-      />
-      <View style={styles.rowBody}>
-        <View style={styles.rowTop}>
-          <ThemedText type="smallBold" numberOfLines={1} style={styles.rowName}>
-            {nameOf(conversation)}
-          </ThemedText>
+      right={
+        <View style={styles.right}>
           {last ? (
-            <ThemedText type="small" style={{ color: theme.textSecondary, fontSize: 11 }}>
+            <NativeText variant="micro" tone="secondary">
               {timeLabel(last.createdAt)}
-            </ThemedText>
+            </NativeText>
           ) : null}
-        </View>
-        <View style={styles.rowBottom}>
-          <ThemedText
-            type="small"
-            numberOfLines={1}
-            style={[styles.rowPreview, { color: theme.textSecondary }]}
-          >
-            {last
-              ? mine
-                ? t('messages.you_prefix', 'Vous :') + ' ' + last.content
-                : last.content
-              : t('messages.empty_thread', 'Nouvelle conversation')}
-          </ThemedText>
           {conversation.unreadCount > 0 ? (
-            <View style={[styles.unreadPill, { backgroundColor: theme.primary }]}>
-              <ThemedText
-                type="smallBold"
-                style={{ color: '#ffffff', fontSize: 10, lineHeight: 14 }}
-              >
-                {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
-              </ThemedText>
-            </View>
+            <NativeBadge
+              label={conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+              tone="brand"
+              size="sm"
+            />
           ) : null}
         </View>
-      </View>
-    </Pressable>
+      }
+    />
   );
 }
 
@@ -119,7 +107,6 @@ export function ConversationList({
   style?: ViewStyle;
   onSelect?: (conversation: Conversation) => void;
 }) {
-  const theme = useTheme();
   const router = useRouter();
 
   const { data, isPending, isError, refetch, isRefetching } = useQuery({
@@ -150,20 +137,19 @@ export function ConversationList({
 
   if (isPending) {
     return (
-      <View style={[styles.center, style]}>
-        <ThemedText type="small" style={{ color: theme.textSecondary }}>
-          {t('common.loading', 'Chargement...')}
-        </ThemedText>
+      <View style={[styles.fill, style]}>
+        <NativeLoadingState label={t('common.loading', 'Chargement...')} />
       </View>
     );
   }
 
   if (isError) {
     return (
-      <View style={styles.center}>
-        <ErrorMessage
+      <View style={[styles.fill, style]}>
+        <NativeErrorState
           message={t('messages.load_error', 'Impossible de charger les conversations')}
-          onPressTryAgain={() => void refetch()}
+          onRetry={() => void refetch()}
+          retryLabel={t('common.retry', 'Réessayer')}
         />
       </View>
     );
@@ -178,72 +164,26 @@ export function ConversationList({
       refreshing={isRefetching}
       onRefresh={() => void refetch()}
       ListEmptyComponent={
-        <EmptyState
-          icon={{ ios: 'bubble.left.and.bubble.right', android: 'chat', web: 'chat' }}
+        <NativeEmptyState
           message={t('messages.empty', 'Aucune conversation. Envoyez un message depuis un profil.')}
         />
       }
-      ItemSeparatorComponent={() => (
-        <View style={[styles.separator, { backgroundColor: theme.border }]} />
-      )}
+      ItemSeparatorComponent={() => <NativeListSeparator inset={72} />}
       contentContainerStyle={styles.listContent}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  center: {
+  fill: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
   },
   listContent: {
     flexGrow: 1,
-    paddingVertical: Spacing.one,
+    paddingVertical: 4,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  rowBody: {
-    flex: 1,
-    minWidth: 0,
-  },
-  rowTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.two,
-  },
-  rowName: {
-    flex: 1,
-    fontSize: 15,
-  },
-  rowBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.two,
-    marginTop: 2,
-  },
-  rowPreview: {
-    flex: 1,
-    fontSize: 13,
-  },
-  unreadPill: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    paddingHorizontal: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 76,
+  right: {
+    alignItems: 'flex-end',
+    gap: 4,
   },
 });

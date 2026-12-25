@@ -83,8 +83,8 @@ export function HoverCard({
   const isControlled = open !== undefined;
   const isOpen = isControlled ? open : internalOpen;
   const triggerId = React.useId();
-  const openTimerRef = React.useRef<NodeJS.Timeout | null>(null);
-  const closeTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+  const openTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const setIsOpen = React.useCallback(
     (nextOpen: boolean) => {

@@ -11,9 +11,9 @@ import { router } from 'expo-router';
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { NativeButton, NativeTextField, NativeText } from '@/components/ui';
 import { Toast } from '@/components/ui/toast';
 import { Spacing } from '@/constants/theme';
 import {
@@ -24,14 +24,12 @@ import {
   SettingsScreenShell,
   SettingsSection,
 } from '@/features/settings/settings-ui';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { formatDate } from '@qoe/formatters';
 import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
 
 export default function DataSettingsRoute() {
-  const theme = useTheme();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState('');
@@ -144,53 +142,36 @@ export default function DataSettingsRoute() {
       <SettingsSection title={t('settings.delete_title', 'Supprimer le compte')}>
         {pending ? (
           <View style={styles.pendingWrap}>
-            <ThemedText style={styles.pendingTitle}>
+            <NativeText variant="callout">
               {t('settings.delete_pending', 'Suppression en attente')}
-            </ThemedText>
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+            </NativeText>
+            <NativeText variant="footnote" tone="secondary">
               {t('settings.delete_pending_desc', 'Demandée le {date}.', {
-                date: deletionRequest?.requestedAt
-                  ? formatDate(deletionRequest.requestedAt)
-                  : '—',
+                date: deletionRequest?.requestedAt ? formatDate(deletionRequest.requestedAt) : '—',
               })}
-            </ThemedText>
-            <Pressable
+            </NativeText>
+            <NativeButton
+              label={t('settings.delete_cancel', 'Annuler la demande')}
               onPress={() => void cancelDeletion()}
               disabled={busy}
-              style={({ pressed }) => [
-                styles.secondaryBtn,
-                {
-                  borderColor: theme.border,
-                  backgroundColor: pressed ? theme.backgroundSelected : 'transparent',
-                },
-              ]}
-            >
-              <ThemedText type="smallBold">
-                {t('settings.delete_cancel', 'Annuler la demande')}
-              </ThemedText>
-            </Pressable>
+              variant="outline"
+              size="sm"
+              style={styles.cancelButton}
+            />
           </View>
         ) : (
           <View style={styles.deleteWrap}>
-            <ThemedText type="small" style={{ color: theme.textSecondary, lineHeight: 17 }}>
+            <NativeText variant="footnote" tone="secondary">
               {t(
                 'settings.delete_desc',
                 'Votre demande sera traitée par l’équipe. Cette action est irréversible après validation.'
               )}
-            </ThemedText>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  color: theme.text,
-                  backgroundColor: theme.backgroundElement,
-                  borderColor: theme.border,
-                },
-              ]}
+            </NativeText>
+            <NativeTextField
               value={confirmation}
               onChangeText={setConfirmation}
               placeholder={t('settings.delete_placeholder', 'Écrivez DELETE')}
-              placeholderTextColor={theme.textSecondary}
+              accessibilityLabel={t('settings.delete_placeholder', 'Écrivez DELETE')}
               autoCapitalize="characters"
               autoCorrect={false}
             />
@@ -218,26 +199,11 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.two,
   },
-  pendingTitle: {
-    fontSize: 15,
-    fontWeight: '700',
+  cancelButton: {
+    alignSelf: 'flex-start',
   },
   deleteWrap: {
     padding: Spacing.three,
     gap: Spacing.three,
-  },
-  input: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 11,
-    fontSize: 14,
-  },
-  secondaryBtn: {
-    alignSelf: 'flex-start',
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 9,
   },
 });

@@ -9,7 +9,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { NativeCard, NativeText } from '@/components/ui';
 import { Toast } from '@/components/ui/toast';
 import { useThemePreference, type ThemePreference } from '@/context/theme-provider';
 import {
@@ -20,7 +20,6 @@ import {
   SettingsSelectRow,
   SettingsToggleRow,
 } from '@/features/settings/settings-ui';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { playHaptic } from '@/lib/haptics';
@@ -39,7 +38,6 @@ const fontScaleOptions = [
 ];
 
 export default function AppearanceSettingsRoute() {
-  const theme = useTheme();
   const queryClient = useQueryClient();
   const { preference, setPreference } = useThemePreference();
 
@@ -97,36 +95,27 @@ export default function AppearanceSettingsRoute() {
           />
         </View>
         {settings ? (
-          <View style={[styles.preview, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="small" style={[styles.previewLabel, { color: theme.textSecondary }]}>
-              {t('settings.reading_preview', 'Aperçu de la lecture')}
-            </ThemedText>
+          <NativeCard variant="filled" padding="md" style={styles.preview}>
+            <NativeText variant="micro" tone="secondary">
+              {t('settings.reading_preview', 'Aperçu de la lecture').toUpperCase()}
+            </NativeText>
             <View style={{ gap: 6 }}>
-              <ThemedText
-                style={[styles.previewTitle, { fontSize: 16 * (settings.fontScale / 100) }]}
-              >
+              <NativeText variant="bodyStrong">
                 {t('settings.preview_title', 'Le temps long de la lecture attentive.')}
-              </ThemedText>
-              <ThemedText
-                type="small"
-                style={{
-                  color: theme.textSecondary,
-                  fontSize: 13 * (settings.fontScale / 100),
-                  lineHeight: 18 * (settings.fontScale / 100),
-                }}
-              >
+              </NativeText>
+              <NativeText variant="caption" tone="secondary">
                 {t(
                   'settings.preview_body',
                   'Une taille de texte confortable réduit la fatigue et prolonge l’attention portée à chaque idée.'
                 )}
-              </ThemedText>
+              </NativeText>
               {settings.highContrast ? (
-                <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                <NativeText variant="footnoteStrong" tone="brand">
                   {t('settings.high_contrast_on', 'Contraste renforcé activé.')}
-                </ThemedText>
+                </NativeText>
               ) : null}
             </View>
-          </View>
+          </NativeCard>
         ) : null}
       </SettingsSection>
 

@@ -8,9 +8,9 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { NativeButton, NativeTextField, NativeText } from '@/components/ui';
 import { Toast } from '@/components/ui/toast';
 import { Spacing } from '@/constants/theme';
 import {
@@ -198,58 +198,41 @@ export default function PrivacySettingsRoute() {
       <SettingsSection title={t('settings.muted_words', 'Mots masqués')}>
         <View style={styles.mutedWrap}>
           <View style={styles.mutedInputRow}>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  color: theme.text,
-                  backgroundColor: theme.backgroundElement,
-                  borderColor: theme.border,
-                },
-              ]}
+            <NativeTextField
               value={mutedInput}
               onChangeText={setMutedInput}
               placeholder={t('settings.muted_placeholder', 'Ajouter un mot à masquer')}
-              placeholderTextColor={theme.textSecondary}
+              accessibilityLabel={t('settings.muted_placeholder', 'Ajouter un mot à masquer')}
               autoCapitalize="none"
               autoCorrect={false}
               onSubmitEditing={() => void addMutedWord()}
+              containerStyle={styles.flex}
             />
-            <Pressable
+            <NativeButton
+              label={t('common.add', 'Ajouter')}
               onPress={() => void addMutedWord()}
-              disabled={wordsBusy || !mutedInput.trim()}
-              style={({ pressed }) => [
-                styles.addBtn,
-                {
-                  backgroundColor: pressed ? theme.backgroundSelected : theme.primary,
-                  opacity: wordsBusy || !mutedInput.trim() ? 0.5 : 1,
-                },
-              ]}
-            >
-              <ThemedText style={styles.addBtnText}>{t('common.add', 'Ajouter')}</ThemedText>
-            </Pressable>
+              disabled={!mutedInput.trim()}
+              loading={wordsBusy}
+              variant="primary"
+              size="md"
+            />
           </View>
           {mutedWords && mutedWords.length > 0 ? (
             <View style={styles.chips}>
               {mutedWords.map((word) => (
-                <Pressable
+                <NativeButton
                   key={word}
+                  label={`${word} ✕`}
                   onPress={() => void removeMutedWord(word)}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    { borderColor: theme.border, opacity: pressed ? 0.6 : 1 },
-                  ]}
-                >
-                  <ThemedText type="small" style={styles.chipText}>
-                    {word} ✕
-                  </ThemedText>
-                </Pressable>
+                  variant="outline"
+                  size="sm"
+                />
               ))}
             </View>
           ) : (
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+            <NativeText variant="footnote" tone="secondary">
               {t('settings.muted_empty', 'Aucun mot masqué pour le moment.')}
-            </ThemedText>
+            </NativeText>
           )}
           <SettingsFootnote>
             {t(
@@ -263,55 +246,46 @@ export default function PrivacySettingsRoute() {
       <SettingsSection title={t('settings.social_controls', 'Contrôles sociaux')}>
         <View>
           <View style={styles.socialRow}>
-            <ThemedText type="smallBold">
+            <NativeText variant="footnoteStrong">
               {t('settings.blocked_users', 'Utilisateurs bloqués')}
-            </ThemedText>
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+            </NativeText>
+            <NativeText variant="footnote" tone="secondary">
               {social?.blocked.length ?? 0}
-            </ThemedText>
+            </NativeText>
           </View>
           {social && social.blocked.length > 0 ? (
             <View style={styles.chips}>
               {social.blocked.map((user) => (
-                <Pressable
+                <NativeButton
                   key={`b-${user.id}`}
+                  label={`${chipLabel(user)} ✕`}
                   onPress={() => void toggleSocial('blocked', user.id)}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    { borderColor: theme.destructive, opacity: pressed ? 0.6 : 1 },
-                  ]}
-                >
-                  <ThemedText type="small" style={{ color: theme.destructive }}>
-                    {chipLabel(user)} ✕
-                  </ThemedText>
-                </Pressable>
+                  variant="outline"
+                  size="sm"
+                  textStyle={{ color: theme.destructive }}
+                />
               ))}
             </View>
           ) : null}
           <SettingsRowSeparator />
           <View style={styles.socialRow}>
-            <ThemedText type="smallBold">
+            <NativeText variant="footnoteStrong">
               {t('settings.muted_users', 'Utilisateurs masqués')}
-            </ThemedText>
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+            </NativeText>
+            <NativeText variant="footnote" tone="secondary">
               {social?.muted.length ?? 0}
-            </ThemedText>
+            </NativeText>
           </View>
           {social && social.muted.length > 0 ? (
             <View style={styles.chips}>
               {social.muted.map((user) => (
-                <Pressable
+                <NativeButton
                   key={`m-${user.id}`}
+                  label={`${chipLabel(user)} ✕`}
                   onPress={() => void toggleSocial('muted', user.id)}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    { borderColor: theme.border, opacity: pressed ? 0.6 : 1 },
-                  ]}
-                >
-                  <ThemedText type="small" style={styles.chipText}>
-                    {chipLabel(user)} ✕
-                  </ThemedText>
-                </Pressable>
+                  variant="outline"
+                  size="sm"
+                />
               ))}
             </View>
           ) : null}
@@ -326,42 +300,16 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.three,
   },
+  flex: { flex: 1 },
   mutedInputRow: {
     flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  input: {
-    flex: 1,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 11,
-    fontSize: 14,
-  },
-  addBtn: {
-    borderRadius: 12,
-    paddingHorizontal: Spacing.three,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addBtnText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '700',
+    gap: Spacing.two,
   },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.two,
-  },
-  chip: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  chipText: {
-    fontWeight: '600',
   },
   socialRow: {
     flexDirection: 'row',

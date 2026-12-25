@@ -88,7 +88,7 @@ export function TextToSpeechProvider({
     rateRef.current = preferences.ttsSpeed;
   }, [preferences.ttsSpeed]);
   const currentUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isManuallyScrollingRef = useRef(false);
 
   const setMetadata = useCallback((meta: TextToSpeechMetadata) => {

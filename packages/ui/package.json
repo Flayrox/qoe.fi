@@ -99,7 +99,8 @@
     "./templates": "./src/templates/index.ts",
     "./templates/*": "./src/templates/*",
     "./confirm-dialog": "./src/primitives/confirm-dialog/confirm-dialog.tsx",
-    "./app-urls": "./src/providers/app-urls.tsx"
+    "./app-urls": "./src/providers/app-urls.tsx",
+    "./native": "./src/native/index.ts"
   },
   "scripts": {
     "lint": "eslint .",

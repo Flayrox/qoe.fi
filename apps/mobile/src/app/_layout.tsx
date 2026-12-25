@@ -72,6 +72,7 @@ function RootNavigator() {
       <Stack.Screen name="settings/language" />
       <Stack.Screen name="settings/data" />
       <Stack.Screen name="settings/security" />
+      {__DEV__ ? <Stack.Screen name="dev/ui-lab" /> : null}
     </Stack>
   );
 }

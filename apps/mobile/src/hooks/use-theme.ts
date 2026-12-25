@@ -1,41 +1,35 @@
 /**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
+ * Thème mobile — lit la palette unifiée de `@qoe/ui/native`, elle-même
+ * construite depuis `@qoe/theme/native` (source de vérité des couleurs).
+ * Le contraste renforcé et le thème clair/sombre sont fournis par le
+ * provider natif monté dans les providers de l'app.
  */
 
-import { Colors, type ThemeColor } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useHighContrast } from '@/hooks/use-user-settings';
+import { useMemo } from 'react';
+
+import { useNativeTheme } from '@qoe/ui/native';
+import type { ThemeColor } from '@/constants/theme';
 
 type ThemePalette = { [K in ThemeColor]: string };
 
-/**
- * Surcharges « Contraste renforcé » : texte quasi pur, bordures franches,
- * surfaces de sélection plus marquées — appliquées par-dessus la palette
- * de base quand la préférence serveur highContrast est active.
- */
-const HIGH_CONTRAST_OVERRIDES: Record<'light' | 'dark', Partial<ThemePalette>> = {
-  light: {
-    text: '#000000',
-    textSecondary: '#1f1f24',
-    border: '#000000',
-    backgroundElement: '#d4d4da',
-    backgroundSelected: '#b8b8c0',
-  },
-  dark: {
-    text: '#ffffff',
-    textSecondary: '#e0e0e6',
-    border: '#ffffff',
-    backgroundElement: '#26262b',
-    backgroundSelected: '#3a3a42',
-  },
-};
+export function useTheme(): ThemePalette {
+  const { palette } = useNativeTheme();
 
-export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-  const highContrast = useHighContrast();
-
-  const base = Colors[theme];
-  return highContrast ? { ...base, ...HIGH_CONTRAST_OVERRIDES[theme] } : base;
+  return useMemo(
+    () => ({
+      text: palette.text,
+      background: palette.background,
+      card: palette.card,
+      backgroundElement: palette.backgroundElement,
+      backgroundSelected: palette.backgroundSelected,
+      textSecondary: palette.textSecondary,
+      sidebar: palette.sidebar,
+      primary: palette.primary,
+      link: palette.link,
+      border: palette.border,
+      destructive: palette.destructive,
+      success: palette.success,
+    }),
+    [palette]
+  );
 }
