@@ -99,6 +99,71 @@ export const startStripeConnectAction = safeAction<
   )
 );
 
+export interface CreatorRefund {
+  id: string;
+  paymentId: string;
+  amountCents: number;
+  netCents: number;
+  reason: string;
+  source: string;
+  createdAt: string;
+}
+
+export interface CreatorDispute {
+  id: string;
+  chargeId: string;
+  amountCents: number;
+  currency: string;
+  reason: string;
+  status: string;
+  openedAt: string;
+  evidenceDueBy: string | null;
+}
+
+export interface CreatorPayoutFreezeInfo {
+  id: string;
+  disputeId: string;
+  status: string;
+  reason: string;
+  error: string;
+  frozenAt: string;
+  releasedAt: string | null;
+}
+
+export interface CreatorPayoutInfo {
+  id: string;
+  amountCents: number;
+  currency: string;
+  status: string;
+  arrivalDate: string;
+}
+
+export interface CreatorEarnings {
+  publisherId: string;
+  currency: string;
+  totalEarnedCents: number;
+  walletBalanceCents: number;
+  pendingBalanceCents: number;
+  availableCents: number;
+  payoutSchedule: string;
+  nextPayouts: CreatorPayoutInfo[];
+  refunds: CreatorRefund[];
+  disputes: CreatorDispute[];
+  payoutFreeze: CreatorPayoutFreezeInfo | null;
+  connected: boolean;
+  stripeConfigured: boolean;
+  stripeDashboardUrl: string;
+  stripeBalanceError: string;
+}
+
+/** Écran revenus du créateur : gains, soldes, versements, litiges, gel. */
+export const getCreatorEarningsAction = safeAction<{ publisherId: string }, CreatorEarnings>(
+  async ({ publisherId }) =>
+    goFetch<CreatorEarnings>(
+      `/v1/billing/creator/earnings?publisherId=${encodeURIComponent(publisherId)}`
+    )
+);
+
 /** Portail de facturation (changer de carte, résilier). */
 export const openBillingPortalAction = safeAction<void, { url: string }>(async () =>
   goFetch<{ url: string }>('/v1/billing/portal', { method: 'POST', body: {} })

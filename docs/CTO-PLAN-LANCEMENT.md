@@ -62,7 +62,7 @@ et la décision attendue de Mehmoud.
 
 ### Ce qui manque
 
-- **Fraude aux abonnements / remboursements / chargebacks** : les litiges Stripe sont traités (`charge.dispute.*` : coupure du Plus Stripe du compte concerné, alerte console, dossier de preuve, marquage réglé) et les remboursements sont reconnus (admin et `charge.refunded`/`refund.*`), journalisés (`StripePayment`/`StripeRefund`) et répercutés sur LTV, portefeuille créateur et abonnement. Il manque encore le gel automatique des versements créateur prévu par l'accord créateur.
+- **Fraude aux abonnements / remboursements / chargebacks** : les litiges Stripe sont traités (`charge.dispute.*` : coupure du Plus Stripe du compte concerné, alerte console, dossier de preuve, marquage réglé, gel des versements Connect `CreatorPayoutFreeze` avec reprise si litige gagné) et les remboursements sont reconnus (admin et `charge.refunded`/`refund.*`), journalisés (`StripePayment`/`StripeRefund`) et répercutés sur LTV, portefeuille créateur et abonnement. Le gel dépend de la permission Stripe `accounts` écriture ; un refus 403 est enregistré et affiché sans forçage.
 - **Scraping** : `robots.txt` existe (`apps/core/src/app/robots.ts`), mais aucune détection comportementale (rafales de lectures anonymes, parcours d'articles à grande vitesse, user-agent suspect) ni blocage par IP au niveau du proxy.
 - **Robots / CAPTCHA** : aucun CAPTCHA ni challenge (Turnstile) sur l'inscription, la connexion ou les formulaires publics ; l'inscription n'impose pas de vérification d'e-mail bloquante (la confirmation existe chez GoTrue via `email_confirm`, mais le contenu n'est pas lié à une vérification préalable).
 - **Multi-comptes** : détecté mais pas bloqué automatiquement (décision `needs_review` seulement) ; pas de lien entre comptes sanctionnés et nouvelles inscriptions (empreinte / e-mail jetable : `packages/moderation` liste les domaines jetables côté UI, pas côté Go).
@@ -73,7 +73,7 @@ et la décision attendue de Mehmoud.
 
 | Sujet | Prio | Effort | Décision / action attendue |
 | --- | --- | --- | --- |
-| Litiges et remboursements Stripe : handlers, journal, remboursement admin et preuve livrés ; reste le gel des versements créateur | 🟠 | moyen | Valider le gel automatique des versements et le canal d'alerte hors console (e-mail + `/admin/incidents`) |
+| Litiges et remboursements Stripe : handlers, journal, remboursement admin, preuve et gel des versements créateur livrés ; reste le canal d'alerte hors console et l'écran revenus créateur | 🟠 | moyen | Brancher le canal d'alerte hors console (e-mail + `/admin/incidents`) et activer la permission Accounts écriture sur la clé |
 | Bloquer l'inscription d'un e-mail jetable côté Go (réutiliser la liste `packages/moderation`) et journaliser | 🟠 | petit | Décider : blocage dur ou simple drapeau de revue |
 | Ajouter un challenge anti-bot léger (Cloudflare Turnstile) sur l'inscription et la connexion | 🟠 | moyen | Décider le fournisseur (Turnstile gratuit) et si le challenge est toujours actif ou seulement sur seuil |
 | Détection de scraping : alerte sur rafales anonymes de lectures/API (par IP et /24) + règle de blocage temporaire | 🟠 | moyen | Choisir les seuils et l'action (ralentir puis bloquer 1 h) |

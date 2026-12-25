@@ -13,6 +13,7 @@ import {
   openBillingPortalAction,
   startStripeConnectAction,
   type BillingTier,
+  type CreatorEarnings,
   type StripeConnectStatus,
 } from '@qoe/sdk';
 import { t } from '@lingui/core/macro';
@@ -24,8 +25,35 @@ interface MonetizationClientProps {
   initialTiers: BillingTier[];
   initialError?: string | null;
   initialConnectStatus?: StripeConnectStatus | null;
+  initialEarnings?: CreatorEarnings | null;
   /** Retour du parcours hébergé Stripe Connect (?connect=return|refresh). */
   connectReturn?: string;
+}
+
+function formatDay(iso: string | null): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
+function scheduleLabel(schedule: string): string {
+  switch (schedule) {
+    case 'daily':
+      return 'chaque jour ouvré';
+    case 'weekly':
+      return 'chaque semaine';
+    case 'monthly':
+      return 'chaque mois';
+    case 'manual':
+      return 'versements manuels';
+    default:
+      return 'quand Stripe libère les fonds';
+  }
 }
 
 function formatEuro(cents: number): string {
@@ -37,6 +65,7 @@ export function MonetizationClient({
   initialTiers,
   initialError = null,
   initialConnectStatus = null,
+  initialEarnings = null,
   connectReturn,
 }: MonetizationClientProps) {
   const [tiers, setTiers] = useState<BillingTier[]>(initialTiers);
@@ -126,8 +155,205 @@ export function MonetizationClient({
     connectStatus.payoutsEnabled;
   const connectNeedsOnboarding = connectStatus?.connected === true && !connectReady;
 
+  const earnings = initialEarnings;
+  const activeDisputes = (earnings?.disputes ?? []).filter(
+    (d) => !['won', 'warning_closed', 'charge_refunded'].includes(d.status.toLowerCase())
+  );
+  const dashboardUrl =
+    earnings?.stripeDashboardUrl ||
+    (earnings?.connected ? 'https://connect.stripe.com/express' : '');
+  const freeze = earnings?.payoutFreeze ?? null;
+  const freezeActive = Boolean(freeze && !freeze.releasedAt);
+
   return (
     <div className="space-y-8">
+      <section className="rounded-2xl border border-border/60 bg-card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">{t`Revenus`}</h2>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+              {t`Ce que vous avez gagné avec vos abonnements, ce que Stripe garde avant le versement, et les remboursements ou litiges en cours. Stripe verse l’argent sur votre compte bancaire selon votre calendrier de versement.`}
+            </p>
+          </div>
+          {earnings && (
+            <span className="rounded-full bg-muted px-2 py-0.5 type-size-micro font-semibold text-muted-foreground">
+              {t`Commission qoe.fi : 10 % (5 % avec Pro)`}
+            </span>
+          )}
+        </div>
+
+        {!earnings ? (
+          <p className="mt-4 text-xs text-muted-foreground">
+            {t`Détail des revenus momentanément indisponible.`}
+          </p>
+        ) : (
+          <div className="mt-4 space-y-5">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-border/60 bg-background/60 p-3">
+                <p className="type-size-micro font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t`Total gagné`}
+                </p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                  {formatEuro(earnings.totalEarnedCents)}
+                </p>
+                <p className="mt-1 type-size-micro text-muted-foreground">
+                  {t`Net de commission, après remboursements et litiges.`}
+                </p>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-background/60 p-3">
+                <p className="type-size-micro font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t`En attente de versement`}
+                </p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                  {formatEuro(earnings.pendingBalanceCents)}
+                </p>
+                <p className="mt-1 type-size-micro text-muted-foreground">
+                  {t`Fonds en cours de validation par Stripe avant le prochain versement.`}
+                </p>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-background/60 p-3">
+                <p className="type-size-micro font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t`Disponible sur Stripe`}
+                </p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                  {formatEuro(earnings.availableCents)}
+                </p>
+                <p className="mt-1 type-size-micro text-muted-foreground">
+                  {t`Prêt à être versé sur votre compte bancaire.`}
+                </p>
+              </div>
+            </div>
+
+            {earnings.stripeBalanceError && (
+              <p className="rounded-xl border border-border/60 bg-muted/40 p-3 text-xs text-muted-foreground">
+                {earnings.stripeBalanceError}
+              </p>
+            )}
+
+            {freezeActive && freeze && (
+              <div
+                role="alert"
+                className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive-text"
+              >
+                <p className="font-semibold">{t`Versements en pause`}</p>
+                {freeze.status === 'frozen' ? (
+                  <p className="mt-1 leading-relaxed">
+                    {t`Un litige bancaire (motif : ${freeze.reason || 'inconnu'}, ouvert le ${formatDay(freeze.frozenAt)}) a mis vos versements en pause. Ils reprendront automatiquement si le litige est réglé en votre faveur.`}
+                  </p>
+                ) : (
+                  <p className="mt-1 leading-relaxed">
+                    {t`Un litige bancaire a été signalé le ${formatDay(freeze.frozenAt)}. La demande de pause des versements n’a pas pu être appliquée par Stripe : l’équipe qoe.fi est alertée et va vérifier votre compte.`}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {!earnings.connected && (
+              <p className="rounded-xl border border-border/60 bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+                {t`Connectez votre compte Stripe ci-dessous pour recevoir vos gains. Sans compte connecté, aucun versement n’est possible.`}
+              </p>
+            )}
+
+            <div className="space-y-2">
+              <h3 className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t`Prochains versements`}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {t`Calendrier Stripe : ${scheduleLabel(earnings.payoutSchedule)}.`}
+              </p>
+              {earnings.nextPayouts.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  {t`Aucun versement programmé pour l’instant. Stripe verse les montants disponibles selon le calendrier ci-dessus.`}
+                </p>
+              ) : (
+                <ul className="divide-y divide-border/50">
+                  {earnings.nextPayouts.map((payout) => (
+                    <li
+                      key={payout.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
+                    >
+                      <span className="font-semibold tabular-nums text-foreground">
+                        {formatEuro(payout.amountCents)}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {payout.status} · arrivée prévue le {formatDay(payout.arrivalDate)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {earnings.connected && dashboardUrl && (
+                <a
+                  href={dashboardUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex text-xs font-semibold text-primary underline underline-offset-2"
+                >
+                  {t`Ouvrir mon tableau de bord Stripe`}
+                </a>
+              )}
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2">
+                <h3 className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t`Remboursements`}
+                </h3>
+                {earnings.refunds.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">{t`Aucun remboursement pour l’instant.`}</p>
+                ) : (
+                  <ul className="divide-y divide-border/50">
+                    {earnings.refunds.map((refund) => (
+                      <li key={refund.id} className="py-2 text-xs">
+                        <span className="font-semibold tabular-nums text-foreground">
+                          {formatEuro(refund.amountCents)}
+                        </span>
+                        <span className="ml-2 text-muted-foreground">
+                          {refund.reason || 'motif inconnu'} · {formatDay(refund.createdAt)} · net
+                          retiré {formatEuro(refund.netCents)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="space-y-2">
+                <h3 className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t`Litiges`}
+                </h3>
+                {earnings.disputes.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">{t`Aucun litige en cours.`}</p>
+                ) : (
+                  <ul className="divide-y divide-border/50">
+                    {earnings.disputes.map((dispute) => (
+                      <li key={dispute.id} className="py-2 text-xs">
+                        <span className="font-semibold tabular-nums text-foreground">
+                          {formatEuro(dispute.amountCents)}
+                        </span>
+                        <span className="ml-2 text-muted-foreground">
+                          {dispute.reason || 'motif inconnu'} · {dispute.status} · ouvert le{' '}
+                          {formatDay(dispute.openedAt)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {activeDisputes.length > 0 && dashboardUrl && (
+                  <a
+                    href={dashboardUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex text-xs font-semibold text-primary underline underline-offset-2"
+                  >
+                    {t`Répondre au litige dans Stripe`}
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
       <section className="rounded-2xl border border-border/60 bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

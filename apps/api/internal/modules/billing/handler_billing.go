@@ -45,6 +45,38 @@ func (h *Handler) RegisterProtected(r chi.Router) {
 	r.Post("/v1/billing/tiers", h.createTier)
 	r.Post("/v1/billing/connect", h.connectOnboarding)
 	r.Get("/v1/billing/connect/status", h.connectStatus)
+	r.Get("/v1/billing/creator/earnings", h.creatorEarnings)
+}
+
+// GET /v1/billing/creator/earnings — écran revenus du créateur : gains,
+// solde en attente, prochains versements, remboursements, litiges et gel.
+func (h *Handler) creatorEarnings(w http.ResponseWriter, r *http.Request) {
+	userID, _ := middleware.UserID(r.Context())
+	if userID == "" {
+		response.Unauthorized(w, "Authentification requise")
+		return
+	}
+	publisherID := strings.TrimSpace(r.URL.Query().Get("publisherId"))
+	if publisherID == "" {
+		response.BadRequest(w, "publisherId requis")
+		return
+	}
+	ok, err := h.svc.CanManagePublisher(r.Context(), userID, publisherID)
+	if err != nil {
+		response.Internal(w)
+		return
+	}
+	if !ok {
+		response.Forbidden(w, "publication non autorisée")
+		return
+	}
+	out, err := h.svc.CreatorEarnings(r.Context(), publisherID, h.stripe)
+	if err != nil {
+		log.Printf("[billing] revenus créateur %s: %v", publisherID, err)
+		response.Internal(w)
+		return
+	}
+	response.OK(w, out)
 }
 
 // GET /v1/billing/tiers?publisherId=… — public (affiché sur le paywall).

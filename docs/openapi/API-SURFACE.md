@@ -26,11 +26,11 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | --- | ---: | ---: | ---: | ---: |
 | API publique ouverte | 78 | 71 | 26 | 52 |
 | API publique — API Créateurs | 48 | 39 | 48 | 0 |
-| API interne — première partie | 237 | 204 | 107 | 130 |
+| API interne — première partie | 238 | 205 | 107 | 131 |
 | Exploitation — console d'administration | 166 | 137 | 0 | 166 |
 | Outillage interne — devtools | 13 | 13 | 0 | 13 |
 | Infrastructure — sondes, événements, webhooks entrants | 12 | 12 | 6 | 6 |
-| **Total** | **554** | — | **187** | **367** |
+| **Total** | **555** | — | **187** | **368** |
 
 ## API publique ouverte (78 opérations)
 
@@ -168,7 +168,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/webhooks/{id}/test` | JWT ou clé API | créateurs |
 | `POST` | `/v1/webhooks/{id}/toggle` | JWT ou clé API | créateurs |
 
-## API interne — première partie (237 opérations)
+## API interne — première partie (238 opérations)
 
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |
@@ -208,6 +208,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `GET` | `/v1/articles/{id}/review-feedback` | JWT ou clé API | — |
 | `GET` | `/v1/articles/{id}/snapshots` | JWT ou clé API | — |
 | `GET` | `/v1/billing/connect/status` | JWT ou clé API | — |
+| `GET` | `/v1/billing/creator/earnings` | JWT ou clé API | — |
 | `GET` | `/v1/bookmarks` | JWT ou clé API | app |
 | `GET` | `/v1/collaborations/` | JWT ou clé API | — |
 | `GET` | `/v1/collaborations/links/article/{articleId}` | JWT ou clé API | — |

@@ -260,6 +260,66 @@ export function StripePaymentsPanel({
         )}
       </div>
 
+      <div id="payout-freezes" className="space-y-2">
+        <h3 className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Gel des versements créateur
+        </h3>
+        {overview.payoutFreezes.length === 0 ? (
+          <p className="type-size-xs text-muted-foreground">Aucun gel de versements enregistré.</p>
+        ) : (
+          <>
+            {overview.payoutFreezes.some((f) => !f.releasedAt) && (
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 type-size-xs text-destructive-text"
+              >
+                Un litige Stripe a mis en pause les versements d’un créateur. Les versements
+                reprennent automatiquement si le litige est gagné.
+              </p>
+            )}
+            <ul className="divide-y divide-border/60">
+              {overview.payoutFreezes.map((freeze) => (
+                <li key={freeze.id} className="space-y-1 py-2 type-size-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="font-semibold text-foreground">
+                        {freeze.publisherName || freeze.publisherId}
+                      </span>
+                      <span className="ml-2 text-muted-foreground">
+                        {freeze.stripeAccountId || 'compte Stripe inconnu'}
+                      </span>
+                    </div>
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-semibold ${
+                        freeze.status === 'released'
+                          ? 'bg-success/10 text-success-text'
+                          : freeze.status === 'frozen'
+                            ? 'bg-destructive/10 text-destructive-text'
+                            : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      {freeze.status === 'frozen'
+                        ? 'Versements gelés'
+                        : freeze.status === 'released'
+                          ? 'Gel levé'
+                          : 'Gel refusé par Stripe'}
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground">
+                    Litige <code>{freeze.disputeId}</code> · motif {freeze.reason || 'inconnu'} ·
+                    gel demandé le {fmtDate(freeze.frozenAt)}
+                    {freeze.releasedAt ? ` · levé le ${fmtDate(freeze.releasedAt)}` : ''}
+                  </p>
+                  {freeze.error && (
+                    <p className="text-destructive-text">Erreur Stripe : {freeze.error}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+
       <div className="space-y-2">
         <h3 className="type-size-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Journal des remboursements

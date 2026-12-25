@@ -11,7 +11,11 @@ import { redirect } from 'next/navigation';
 import { getLanguage } from '@qoe/i18n/server';
 import type { Metadata } from 'next';
 import { requireUser } from '@qoe/auth/current-user';
-import { getCreatorTiersAction, getStripeConnectStatusAction } from '@qoe/sdk';
+import {
+  getCreatorEarningsAction,
+  getCreatorTiersAction,
+  getStripeConnectStatusAction,
+} from '@qoe/sdk';
 import { getActiveWorkspace } from '@/lib/active-workspace';
 import { StudioHeader, StudioPage } from '@/components/studio-page';
 
@@ -41,9 +45,10 @@ export default async function MonetizationPage({
   }
   const { connect } = await searchParams;
   const workspace = await getActiveWorkspace(user.id);
-  const [res, connectRes] = await Promise.all([
+  const [res, connectRes, earningsRes] = await Promise.all([
     getCreatorTiersAction({ publisherId: workspace.publisherId }),
     getStripeConnectStatusAction({ publisherId: workspace.publisherId }),
+    getCreatorEarningsAction({ publisherId: workspace.publisherId }),
   ]);
   const tiers = res.ok ? res.data.tiers : [];
 
@@ -58,6 +63,7 @@ export default async function MonetizationPage({
         initialTiers={tiers}
         initialError={res.ok ? null : t`Formules momentanément indisponibles.`}
         initialConnectStatus={connectRes.ok ? connectRes.data : null}
+        initialEarnings={earningsRes.ok ? earningsRes.data : null}
         connectReturn={connect}
       />
     </StudioPage>

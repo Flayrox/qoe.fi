@@ -646,6 +646,20 @@ export interface StripeRefundItem {
   createdAt: string;
 }
 
+export interface CreatorPayoutFreezeItem {
+  id: string;
+  publisherId: string;
+  publisherName: string;
+  stripeAccountId: string;
+  disputeId: string;
+  status: string;
+  reason: string;
+  previousSchedule: string;
+  error: string;
+  frozenAt: string;
+  releasedAt: string | null;
+}
+
 export interface PaymentsOverviewData {
   stripeConfigured: boolean;
   plusPriceConfigured: boolean;
@@ -654,6 +668,7 @@ export interface PaymentsOverviewData {
   grants: StripeGrantItem[];
   payments: StripePaymentItem[];
   refunds: StripeRefundItem[];
+  payoutFreezes: CreatorPayoutFreezeItem[];
 }
 
 export async function getAdminPaymentsOverview(): Promise<Read<PaymentsOverviewData>> {
@@ -667,6 +682,7 @@ export async function getAdminPaymentsOverview(): Promise<Read<PaymentsOverviewD
       grants: Array.isArray(res.grants) ? res.grants : [],
       payments: Array.isArray(res.payments) ? res.payments : [],
       refunds: Array.isArray(res.refunds) ? res.refunds : [],
+      payoutFreezes: Array.isArray(res.payoutFreezes) ? res.payoutFreezes : [],
     };
   });
 }

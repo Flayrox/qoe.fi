@@ -6,7 +6,7 @@ import {
   openBillingPortalAction,
   startStripeConnectAction,
 } from '@qoe/sdk';
-import type { BillingTier, StripeConnectStatus } from '@qoe/sdk';
+import type { BillingTier, CreatorEarnings, StripeConnectStatus } from '@qoe/sdk';
 
 import { MonetizationClient } from '../monetization-client';
 
@@ -51,16 +51,73 @@ const CONNECT_OFF: StripeConnectStatus = {
   requirementsDue: [],
 };
 
+const EARNINGS: CreatorEarnings = {
+  publisherId: 'pub_1',
+  currency: 'eur',
+  totalEarnedCents: 900,
+  walletBalanceCents: 900,
+  pendingBalanceCents: 700,
+  availableCents: 200,
+  payoutSchedule: 'daily',
+  nextPayouts: [
+    {
+      id: 'po_1',
+      amountCents: 500,
+      currency: 'eur',
+      status: 'pending',
+      arrivalDate: '2026-12-27T10:00:00.000Z',
+    },
+  ],
+  refunds: [
+    {
+      id: 're_1',
+      paymentId: 'in_1',
+      amountCents: 300,
+      netCents: 270,
+      reason: 'requested_by_customer',
+      source: 'stripe_webhook',
+      createdAt: '2026-12-25T10:00:00.000Z',
+    },
+  ],
+  disputes: [
+    {
+      id: 'dp_1',
+      chargeId: 'ch_1',
+      amountCents: 700,
+      currency: 'eur',
+      reason: 'fraudulent',
+      status: 'needs_response',
+      openedAt: '2026-12-25T11:00:00.000Z',
+      evidenceDueBy: null,
+    },
+  ],
+  payoutFreeze: {
+    id: 'pf_1',
+    disputeId: 'dp_1',
+    status: 'frozen',
+    reason: 'fraudulent',
+    error: '',
+    frozenAt: '2026-12-25T11:00:00.000Z',
+    releasedAt: null,
+  },
+  connected: true,
+  stripeConfigured: true,
+  stripeDashboardUrl: 'https://connect.stripe.test/express/login',
+  stripeBalanceError: '',
+};
+
 function renderClient(
   tiers: BillingTier[] = [],
   connectStatus: StripeConnectStatus | null = CONNECT_OFF,
-  connectReturn?: string
+  connectReturn?: string,
+  earnings: CreatorEarnings | null = null
 ) {
   return render(
     <MonetizationClient
       publisherId="pub_1"
       initialTiers={tiers}
       initialConnectStatus={connectStatus}
+      initialEarnings={earnings}
       connectReturn={connectReturn}
     />
   );
@@ -266,5 +323,60 @@ describe('MonetizationClient — connexion Stripe Connect', () => {
         'Retour de Stripe. Vérifiez ci-dessous si votre compte est prêt à encaisser.'
       )
     ).toBeDefined();
+  });
+});
+
+describe('MonetizationClient — écran revenus', () => {
+  it('affiche gains, solde en attente, prochain versement, remboursements et litiges', () => {
+    renderClient(
+      [],
+      {
+        ...CONNECT_OFF,
+        connected: true,
+        payoutsEnabled: true,
+        chargesEnabled: true,
+        detailsSubmitted: true,
+      },
+      undefined,
+      EARNINGS
+    );
+
+    expect(screen.getByText('Revenus')).toBeDefined();
+    expect(screen.getAllByText(/9,00/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/7,00/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/2,00/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/5,00/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Calendrier Stripe : chaque jour ouvré/)).toBeDefined();
+    expect(
+      screen.getByRole('link', { name: 'Ouvrir mon tableau de bord Stripe' }).getAttribute('href')
+    ).toBe('https://connect.stripe.test/express/login');
+    expect(screen.getByRole('link', { name: 'Répondre au litige dans Stripe' })).toBeDefined();
+    expect(screen.getByText(/requested_by_customer/)).toBeDefined();
+    expect(screen.getAllByText(/fraudulent/).length).toBeGreaterThan(0);
+  });
+
+  it('alerte quand un litige a mis les versements en pause', () => {
+    renderClient([], { ...CONNECT_OFF, connected: true }, undefined, EARNINGS);
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('Versements en pause');
+    expect(alert.textContent).toContain('fraudulent');
+    expect(alert.textContent).toContain('reprendront automatiquement');
+  });
+
+  it('explique un refus de gel par Stripe sans promettre la pause', () => {
+    renderClient([], CONNECT_OFF, undefined, {
+      ...EARNINGS,
+      connected: false,
+      payoutFreeze: { ...EARNINGS.payoutFreeze!, status: 'failed', error: 'stripe 403 permission' },
+    });
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('n’a pas pu être appliquée par Stripe');
+    expect(alert.textContent).not.toContain('Ils reprendront');
+    expect(screen.getByText(/Connectez votre compte Stripe/)).toBeDefined();
+  });
+
+  it('dit honnêtement que le détail est indisponible sans données', () => {
+    renderClient();
+    expect(screen.getByText('Détail des revenus momentanément indisponible.')).toBeDefined();
   });
 });

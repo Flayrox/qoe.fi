@@ -311,6 +311,11 @@ func (l *Ledger) findPaymentByCharge(ctx context.Context, chargeID, paymentInten
 	return p, err
 }
 
+// GetPaymentByCharge retrouve un paiement par sa charge ou son PaymentIntent.
+func (l *Ledger) GetPaymentByCharge(ctx context.Context, chargeID, paymentIntentID string) (PaymentRecord, error) {
+	return l.findPaymentByCharge(ctx, chargeID, paymentIntentID)
+}
+
 func (l *Ledger) ListPayments(ctx context.Context, limit int) ([]PaymentRecord, error) {
 	if l == nil || l.pool == nil {
 		return []PaymentRecord{}, nil

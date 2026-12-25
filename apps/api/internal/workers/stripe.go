@@ -195,6 +195,12 @@ func (s *StripeWorker) handleDispute(ctx context.Context, eventType string, data
 			return fmt.Errorf("litige %s : compteurs: %w", disputeID, err)
 		}
 	}
+	// Gel des versements Connect du créateur quand le litige retient l'argent,
+	// reprise quand il est gagné. Best-effort : une permission Stripe
+	// insuffisante est enregistrée pour l'admin, pas rejouée en boucle.
+	if err := s.handleDisputePayoutFreeze(ctx, disputeID, chargeID, paymentIntentID, status, reason); err != nil {
+		log.Printf("[stripe] litige %s : gel versements: %v", disputeID, err)
+	}
 	log.Printf("[stripe] litige %s (%s) : %d ct, %s, statut=%s, compte=%s",
 		disputeID, reason, amount, currency, status, userID)
 	return nil

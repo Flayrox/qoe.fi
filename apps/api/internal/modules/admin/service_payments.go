@@ -57,8 +57,25 @@ type StripeGrant struct {
 	Effective   bool    `json:"effective"`
 }
 
+// PayoutFreezeRecord est un gel des versements Connect d'un créateur, tenu
+// par un litige Stripe (ou refusé par permission Stripe insuffisante).
+type PayoutFreezeRecord struct {
+	ID               string  `json:"id"`
+	PublisherID      string  `json:"publisherId"`
+	PublisherName    string  `json:"publisherName"`
+	StripeAccountID  string  `json:"stripeAccountId"`
+	DisputeID        string  `json:"disputeId"`
+	Status           string  `json:"status"`
+	Reason           string  `json:"reason"`
+	PreviousSchedule string  `json:"previousSchedule"`
+	Error            string  `json:"error"`
+	FrozenAt         string  `json:"frozenAt"`
+	ReleasedAt       *string `json:"releasedAt"`
+}
+
 // PaymentsOverview est l'état Stripe lisible depuis la console : configuration
-// (jamais la clé), formules, abonnements payants et droits Stripe.
+// (jamais la clé), formules, abonnements payants, droits Stripe et gels des
+// versements créateur.
 type PaymentsOverview struct {
 	StripeConfigured    bool                    `json:"stripeConfigured"`
 	PlusPriceConfigured bool                    `json:"plusPriceConfigured"`
@@ -67,6 +84,7 @@ type PaymentsOverview struct {
 	Grants              []StripeGrant           `json:"grants"`
 	Payments            []billing.PaymentRecord `json:"payments"`
 	Refunds             []billing.RefundRecord  `json:"refunds"`
+	PayoutFreezes       []PayoutFreezeRecord    `json:"payoutFreezes"`
 }
 
 // SetBillingStatus déclare si les variables Stripe sont présentes (booléens
@@ -89,6 +107,7 @@ func (s *Service) PaymentsOverview(ctx context.Context, userID string) (Payments
 		Grants:              []StripeGrant{},
 		Payments:            []billing.PaymentRecord{},
 		Refunds:             []billing.RefundRecord{},
+		PayoutFreezes:       []PayoutFreezeRecord{},
 	}
 	if s.pool == nil {
 		return out, nil
@@ -190,6 +209,38 @@ func (s *Service) PaymentsOverview(ctx context.Context, userID string) (Payments
 			return PaymentsOverview{}, err
 		}
 		out.Refunds = refunds
+	}
+	rows, err = s.pool.Query(ctx, `
+		SELECT f."id", f."publisherId", COALESCE(p."name", ''), f."stripeAccountId",
+		       f."disputeId", f.status, f.reason, f."previousSchedule", f.error,
+		       f."frozenAt", f."releasedAt"
+		  FROM "CreatorPayoutFreeze" f
+		  LEFT JOIN "Publisher" p ON p.id = f."publisherId"
+		 ORDER BY (f."releasedAt" IS NULL) DESC, f."frozenAt" DESC
+		 LIMIT 100`)
+	if err != nil {
+		return PaymentsOverview{}, err
+	}
+	for rows.Next() {
+		var f PayoutFreezeRecord
+		var frozenAt time.Time
+		var releasedAt *time.Time
+		if err := rows.Scan(&f.ID, &f.PublisherID, &f.PublisherName, &f.StripeAccountID,
+			&f.DisputeID, &f.Status, &f.Reason, &f.PreviousSchedule, &f.Error,
+			&frozenAt, &releasedAt); err != nil {
+			rows.Close()
+			return PaymentsOverview{}, err
+		}
+		f.FrozenAt = frozenAt.UTC().Format(time.RFC3339)
+		if releasedAt != nil {
+			s := releasedAt.UTC().Format(time.RFC3339)
+			f.ReleasedAt = &s
+		}
+		out.PayoutFreezes = append(out.PayoutFreezes, f)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return PaymentsOverview{}, err
 	}
 	return out, nil
 }

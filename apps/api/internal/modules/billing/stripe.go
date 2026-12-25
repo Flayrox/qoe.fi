@@ -192,6 +192,136 @@ type AccountStatus struct {
 		CurrentlyDue   []string `json:"currently_due"`
 		DisabledReason string   `json:"disabled_reason"`
 	} `json:"requirements"`
+	Settings struct {
+		Payouts struct {
+			Schedule struct {
+				Interval  string `json:"interval"`
+				DelayDays int    `json:"delay_days"`
+			} `json:"schedule"`
+		} `json:"payouts"`
+	} `json:"settings"`
+}
+
+// PayoutSchedule renvoie la cadence de versement lue sur le compte.
+func (a AccountStatus) PayoutSchedule() string {
+	interval := strings.TrimSpace(a.Settings.Payouts.Schedule.Interval)
+	if interval == "" {
+		return "daily"
+	}
+	return interval
+}
+
+// SetPayoutSchedule met à jour la cadence des versements automatiques du
+// compte Connect. `manual` met les versements en pause (rien n'est versé sans
+// action explicite) ; remettre la cadence d'origine les reprend.
+func (c *StripeClient) SetPayoutSchedule(ctx context.Context, accountID, interval string) error {
+	if !c.Configured() {
+		return ErrNotConfigured
+	}
+	accountID = strings.TrimSpace(accountID)
+	if accountID == "" {
+		return fmt.Errorf("stripe: compte connect manquant")
+	}
+	interval = strings.TrimSpace(interval)
+	switch interval {
+	case "daily", "weekly", "monthly", "manual":
+	default:
+		return fmt.Errorf("stripe: cadence de versement invalide %q", interval)
+	}
+	form := url.Values{}
+	form.Set("settings[payouts][schedule][interval]", interval)
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := c.post(ctx, "/v1/accounts/"+url.PathEscape(accountID), form, &out); err != nil {
+		return err
+	}
+	return nil
+}
+
+// BalanceAmount est un montant par devise du solde Stripe.
+type BalanceAmount struct {
+	Amount   int    `json:"amount"`
+	Currency string `json:"currency"`
+}
+
+// AccountBalance : sous-ensemble du solde d'un compte Connect.
+type AccountBalance struct {
+	Available []BalanceAmount `json:"available"`
+	Pending   []BalanceAmount `json:"pending"`
+}
+
+// GetBalance lit le solde disponible et en attente du compte Connect.
+func (c *StripeClient) GetBalance(ctx context.Context, accountID string) (AccountBalance, error) {
+	if !c.Configured() {
+		return AccountBalance{}, ErrNotConfigured
+	}
+	accountID = strings.TrimSpace(accountID)
+	if accountID == "" {
+		return AccountBalance{}, fmt.Errorf("stripe: compte connect manquant")
+	}
+	var out AccountBalance
+	if err := c.doRequest(ctx, http.MethodGet, "/v1/balance", nil,
+		map[string]string{"Stripe-Account": accountID}, &out); err != nil {
+		return AccountBalance{}, err
+	}
+	return out, nil
+}
+
+// Payout : prochain versement Stripe connu pour un compte Connect.
+type Payout struct {
+	ID          string `json:"id"`
+	Amount      int    `json:"amount"`
+	Currency    string `json:"currency"`
+	Status      string `json:"status"`
+	ArrivalDate int64  `json:"arrival_date"`
+}
+
+// ListPayouts lit les derniers versements du compte Connect (les plus
+// prochains d'abord côté appelant).
+func (c *StripeClient) ListPayouts(ctx context.Context, accountID string, limit int) ([]Payout, error) {
+	if !c.Configured() {
+		return nil, ErrNotConfigured
+	}
+	accountID = strings.TrimSpace(accountID)
+	if accountID == "" {
+		return nil, fmt.Errorf("stripe: compte connect manquant")
+	}
+	if limit <= 0 || limit > 20 {
+		limit = 5
+	}
+	var out struct {
+		Data []Payout `json:"data"`
+	}
+	path := "/v1/payouts?limit=" + strconv.Itoa(limit)
+	if err := c.doRequest(ctx, http.MethodGet, path, nil,
+		map[string]string{"Stripe-Account": accountID}, &out); err != nil {
+		return nil, err
+	}
+	if out.Data == nil {
+		out.Data = []Payout{}
+	}
+	return out.Data, nil
+}
+
+// CreateLoginLink ouvre le tableau de bord Express du créateur. Best-effort :
+// la clé restreinte peut refuser cette écriture, le créateur garde alors le
+// lien d'onboarding habituel.
+func (c *StripeClient) CreateLoginLink(ctx context.Context, accountID string) (string, error) {
+	if !c.Configured() {
+		return "", ErrNotConfigured
+	}
+	accountID = strings.TrimSpace(accountID)
+	if accountID == "" {
+		return "", fmt.Errorf("stripe: compte connect manquant")
+	}
+	var out struct {
+		URL string `json:"url"`
+	}
+	if err := c.post(ctx, "/v1/accounts/"+url.PathEscape(accountID)+"/login_links", url.Values{}, &out); err != nil {
+		return "", err
+	}
+	return out.URL, nil
 }
 
 // GetAccount relit l'état du compte Connect du créateur.

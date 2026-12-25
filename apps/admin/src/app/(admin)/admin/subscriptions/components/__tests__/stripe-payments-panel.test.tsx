@@ -54,6 +54,7 @@ const OVERVIEW = {
   grants: [],
   payments: [PAYMENT],
   refunds: [],
+  payoutFreezes: [],
 };
 
 describe('StripePaymentsPanel', () => {

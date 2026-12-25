@@ -141,6 +141,7 @@ describe('getAdminPaymentsOverview', () => {
         grants: [],
         payments: [],
         refunds: [],
+        payoutFreezes: [],
       },
     });
   });
