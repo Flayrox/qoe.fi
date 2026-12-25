@@ -47,3 +47,14 @@ WHERE p."isDraft" = false
   )
 ORDER BY p."createdAt" DESC, p.id DESC
 LIMIT $2 OFFSET $3;
+
+-- name: ListSearchCategories :many
+-- Catégories ayant au moins un article publié : alimente le filtre catégorie
+-- de la recherche sans exposer les catégories vides. Tri par volume puis nom.
+SELECT c.id, c.name, c.slug, COUNT(a.id)::int AS article_count
+FROM "Category" c
+JOIN "Article" a ON a."categoryId" = c.id
+WHERE a.published = true
+GROUP BY c.id, c.name, c.slug
+ORDER BY article_count DESC, c.name ASC
+LIMIT 100;

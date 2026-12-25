@@ -50,11 +50,30 @@ WHERE id = $1
 
 -- name: SetNewsletterIssueSending :one
 UPDATE "NewsletterIssue"
-SET status     = 'SENDING',
-    "updatedAt" = now()
+SET status        = 'SENDING',
+    "scheduledAt" = NULL,
+    "updatedAt"   = now()
 WHERE id = $1
   AND (status = 'DRAFT' OR status = 'FAILED')
 RETURNING id;
+
+-- name: ScheduleNewsletterIssue :one
+-- Planifie l'envoi d'un brouillon (ou d'un envoi en échec) : la date est
+-- relue par la tâche différée et effacée au passage en SENDING.
+UPDATE "NewsletterIssue"
+SET "scheduledAt" = $2,
+    "updatedAt"   = now()
+WHERE id = $1
+  AND (status = 'DRAFT' OR status = 'FAILED')
+RETURNING *;
+
+-- name: CancelNewsletterIssueSchedule :one
+UPDATE "NewsletterIssue"
+SET "scheduledAt" = NULL,
+    "updatedAt"   = now()
+WHERE id = $1
+  AND (status = 'DRAFT' OR status = 'FAILED')
+RETURNING *;
 
 -- name: ResetFailedNewsletterDeliveries :exec
 UPDATE "NewsletterDelivery"

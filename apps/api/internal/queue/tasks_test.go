@@ -3,6 +3,7 @@ package queue
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/hibiken/asynq"
 )
@@ -84,6 +85,7 @@ func TestTaskTypesAreWellFormed(t *testing.T) {
 		{TaskArticlePublished, mustTask(NewArticlePublishedTask(ArticlePublishedPayload{})), TaskArticlePublished},
 		{TaskSubscriberCreated, mustTask(NewSubscriberCreatedTask(SubscriberCreatedPayload{})), TaskSubscriberCreated},
 		{TaskNewsletterSend, mustTask(NewNewsletterSendTask(NewsletterSendPayload{})), TaskNewsletterSend},
+		{TaskNewsletterScheduledSend, mustTask(NewNewsletterScheduledSendTask(NewsletterScheduledSendPayload{})), TaskNewsletterScheduledSend},
 		{TaskNewsletterArticleRel, mustTask(NewArticleReleaseTask(ArticleReleasePayload{})), TaskNewsletterArticleRel},
 	}
 	for _, c := range tasks {
@@ -130,6 +132,9 @@ func TestPublish_NoOpWhenNilClient(t *testing.T) {
 	}
 	if err := PublishNewsletterSend(nil, NewsletterSendPayload{}); err != nil {
 		t.Errorf("PublishNewsletterSend(nil): %v", err)
+	}
+	if err := PublishNewsletterScheduledSend(nil, "issue_1", time.Now()); err != nil {
+		t.Errorf("PublishNewsletterScheduledSend(nil): %v", err)
 	}
 	if err := PublishArticleRelease(nil, ArticleReleasePayload{}, 0); err != nil {
 		t.Errorf("PublishArticleRelease(nil): %v", err)

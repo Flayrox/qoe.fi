@@ -24,21 +24,22 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 
 | Classe | Opérations | Chemins | Documentées | Hors contrat |
 | --- | ---: | ---: | ---: | ---: |
-| API publique ouverte | 79 | 72 | 26 | 53 |
+| API publique ouverte | 80 | 73 | 27 | 53 |
 | API publique — API Créateurs | 58 | 47 | 58 | 0 |
-| API interne — première partie | 246 | 211 | 107 | 139 |
+| API interne — première partie | 253 | 215 | 109 | 144 |
 | Exploitation — console d'administration | 169 | 140 | 0 | 169 |
 | Outillage interne — devtools | 13 | 13 | 0 | 13 |
 | Infrastructure — sondes, événements, webhooks entrants | 12 | 12 | 6 | 6 |
-| **Total** | **577** | — | **197** | **380** |
+| **Total** | **585** | — | **200** | **385** |
 
-## API publique ouverte (79 opérations)
+## API publique ouverte (80 opérations)
 
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |
 | `GET` | `/.well-known/jwks.json` | anonyme (JWT optionnel) | app |
 | `GET` | `/.well-known/openid-configuration` | anonyme (JWT optionnel) | app |
 | `GET` | `/search/articles` | anonyme (JWT optionnel) | app |
+| `GET` | `/search/articles/categories` | anonyme (JWT optionnel) | app |
 | `GET` | `/search/semantic` | anonyme (JWT optionnel) | app |
 | `GET` | `/search/thoughts` | anonyme (JWT optionnel) | — |
 | `GET` | `/v1/articles/short/{code}` | anonyme (JWT optionnel) | — |
@@ -179,11 +180,12 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/webhooks/{id}/test` | JWT ou clé API | créateurs |
 | `POST` | `/v1/webhooks/{id}/toggle` | JWT ou clé API | créateurs |
 
-## API interne — première partie (246 opérations)
+## API interne — première partie (253 opérations)
 
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |
 | `DELETE` | `/v1/agenda/entries/{id}` | JWT ou clé API | — |
+| `DELETE` | `/v1/articles/comments/{commentId}/hide` | JWT ou clé API | — |
 | `DELETE` | `/v1/collaborations/{articleId}/contributors/{contributorId}` | JWT ou clé API | — |
 | `DELETE` | `/v1/creator/recommendations/{recommendedId}` | JWT ou clé API | — |
 | `DELETE` | `/v1/highlights/comments/{commentId}` | JWT ou clé API | app |
@@ -194,11 +196,14 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `DELETE` | `/v1/me/followers/{userId}` | JWT ou clé API | app |
 | `DELETE` | `/v1/me/listen-later/{articleId}` | JWT ou clé API | app |
 | `DELETE` | `/v1/me/mfa/totp/{factorId}` | JWT ou clé API | app |
+| `DELETE` | `/v1/me/push-tokens` | JWT ou clé API | app |
 | `DELETE` | `/v1/me/sessions/{id}` | JWT ou clé API | app |
 | `DELETE` | `/v1/me/subscriptions/{id}` | JWT ou clé API | app |
+| `DELETE` | `/v1/media-assets/{id}` | JWT ou clé API | — |
 | `DELETE` | `/v1/media/{id}/api-keys/{keyId}` | JWT ou clé API | — |
 | `DELETE` | `/v1/media/{id}/members/{userId}` | JWT ou clé API | — |
 | `DELETE` | `/v1/newsletters/{id}` | JWT ou clé API | — |
+| `DELETE` | `/v1/newsletters/{id}/schedule` | JWT ou clé API | — |
 | `DELETE` | `/v1/oauth/clients/{id}` | JWT ou clé API | app |
 | `DELETE` | `/v1/posts/{id}` | JWT ou clé API | app |
 | `DELETE` | `/v1/settings/api-keys/{id}` | JWT ou clé API | app |
@@ -327,6 +332,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/ai/translate` | JWT ou clé API | — |
 | `POST` | `/v1/appeals` | JWT ou clé API | — |
 | `POST` | `/v1/appeals/{id}/messages` | JWT ou clé API | — |
+| `POST` | `/v1/articles/comments/{commentId}/hide` | JWT ou clé API | — |
 | `POST` | `/v1/articles/{id}/discard-draft` | JWT ou clé API | — |
 | `POST` | `/v1/articles/{id}/fork-personal` | JWT ou clé API | — |
 | `POST` | `/v1/articles/{id}/highlights` | JWT ou clé API | app |
@@ -376,6 +382,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/me/muted-words` | JWT ou clé API | app |
 | `POST` | `/v1/me/onboarding-complete` | JWT ou clé API | app |
 | `POST` | `/v1/me/password-change` | JWT ou clé API | app |
+| `POST` | `/v1/me/push-tokens` | JWT ou clé API | app |
 | `POST` | `/v1/me/security-login-check` | JWT ou clé API | app |
 | `POST` | `/v1/me/sessions/revoke-all` | JWT ou clé API | app |
 | `POST` | `/v1/me/sessions/revoke-others` | JWT ou clé API | app |
@@ -394,6 +401,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/media/{id}/links/{linkId}/revoke` | JWT ou clé API | — |
 | `POST` | `/v1/newsletters` | JWT ou clé API | — |
 | `POST` | `/v1/newsletters/digest` | JWT ou clé API | — |
+| `POST` | `/v1/newsletters/{id}/schedule` | JWT ou clé API | — |
 | `POST` | `/v1/newsletters/{id}/send` | JWT ou clé API | — |
 | `POST` | `/v1/notifications/read` | JWT ou clé API | app |
 | `POST` | `/v1/oauth/authorize` | JWT ou clé API | app |

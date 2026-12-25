@@ -273,6 +273,7 @@ func buildHandlers(d workerDeps) map[string]asynq.HandlerFunc {
 		queue.TaskSubscriberWelcome:         d.welcome.HandleSubscriberWelcome,
 		queue.TaskPostLiked:                 d.newsletter.HandlePostLiked,
 		queue.TaskNewsletterSend:            d.newsletter.HandleNewsletterSend,
+		queue.TaskNewsletterScheduledSend:   d.newsletter.HandleScheduledNewsletterSend,
 		queue.TaskNewsletterArticleRel:      d.newsletter.HandleArticleRelease,
 		queue.TaskStripeEvent:               d.stripe.HandleStripeEvent,
 		queue.TaskSearchSync:                d.search.HandleSearchSync,

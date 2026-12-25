@@ -85,6 +85,34 @@ func PublishNewsletterSend(c *asynq.Client, p NewsletterSendPayload) error {
 	return err
 }
 
+// NewNewsletterScheduledSendTask construit la tâche différée de réveil d'un
+// brouillon programmé (newsletter.send_scheduled).
+func NewNewsletterScheduledSendTask(p NewsletterScheduledSendPayload) (*asynq.Task, error) {
+	payload, err := json.Marshal(p)
+	if err != nil {
+		return nil, err
+	}
+	return asynq.NewTask(TaskNewsletterScheduledSend, payload, asynq.MaxRetry(2), asynq.Timeout(10*time.Minute)), nil
+}
+
+// PublishNewsletterScheduledSend planifie le réveil différé d'une newsletter.
+// La tâche est persistée dans Redis et exécutée à l'heure dite ; le worker
+// relit scheduledAt en base avant d'envoyer (reprogrammation/annulation = no-op).
+func PublishNewsletterScheduledSend(c *asynq.Client, issueID string, scheduledAt time.Time) error {
+	if c == nil {
+		return nil
+	}
+	task, err := NewNewsletterScheduledSendTask(NewsletterScheduledSendPayload{
+		IssueID:     issueID,
+		ScheduledAt: scheduledAt.UTC().Format(time.RFC3339),
+	})
+	if err != nil {
+		return err
+	}
+	_, err = c.Enqueue(task, asynq.Queue("default"), asynq.ProcessAt(scheduledAt.UTC()))
+	return err
+}
+
 // NewArticleReleaseTask construit la tâche asynq newsletter.article_release
 // (batch d'envoi automatique à la publication d'un article).
 func NewArticleReleaseTask(p ArticleReleasePayload) (*asynq.Task, error) {

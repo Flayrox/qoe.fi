@@ -87,6 +87,7 @@ var apiSurfacePublicRoutes = routeSet(`
 GET /v1/security/challenge
 GET /v1/flags
 GET /search/articles
+GET /search/articles/categories
 GET /search/semantic
 GET /search/thoughts
 GET /v1/legal

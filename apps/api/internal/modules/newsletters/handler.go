@@ -74,6 +74,10 @@ func (h *Handler) Register(r chi.Router) {
 
 	guard := middleware.RequireAction(authz.ActionBulkCampaignSend,
 		middleware.WithAuthzResource(middleware.AuthzResourceNewsletter, "id"))
+	// Programmation et annulation d'envoi différé : mêmes gardes que l'envoi
+	// immédiat (l'envoi programmé déclenchera la même campagne).
+	r.With(guard).Post("/v1/newsletters/{id}/schedule", h.schedule)
+	r.With(guard).Delete("/v1/newsletters/{id}/schedule", h.cancelSchedule)
 	if h.rc != nil {
 		r.With(middleware.RateLimit("newsletter-send", h.rc, h.window, h.max, true), guard).
 			Post("/v1/newsletters/{id}/send", h.send)
@@ -124,7 +128,7 @@ func (h *Handler) handleErr(w http.ResponseWriter, err error) {
 		response.NotFound(w, "Newsletter introuvable.")
 	case errors.Is(err, errSubscriptionNotFound):
 		response.NotFound(w, "Abonnement introuvable.")
-	case errors.Is(err, errNotDraft), errors.Is(err, errDigestEmpty):
+	case errors.Is(err, errNotDraft), errors.Is(err, errDigestEmpty), errors.Is(err, errInvalidSchedule):
 		response.BadRequest(w, err.Error())
 	case errors.Is(err, abuse.ErrSignupSuspended):
 		w.Header().Set("Retry-After", "300")
@@ -330,6 +334,46 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.OK(w, map[string]bool{"success": true})
+}
+
+// POST /v1/newsletters/{id}/schedule — programme l'envoi d'un brouillon.
+func (h *Handler) schedule(w http.ResponseWriter, r *http.Request) {
+	uid, ok := h.userID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		ScheduledAt string `json:"scheduledAt"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		response.BadRequest(w, "JSON invalide")
+		return
+	}
+	scheduledAt, err := time.Parse(time.RFC3339, strings.TrimSpace(in.ScheduledAt))
+	if err != nil {
+		response.BadRequest(w, errInvalidSchedule.Error())
+		return
+	}
+	issue, err := h.svc.Schedule(r.Context(), uid, chi.URLParam(r, "id"), scheduledAt)
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, issue)
+}
+
+// DELETE /v1/newsletters/{id}/schedule — annule la programmation d'envoi.
+func (h *Handler) cancelSchedule(w http.ResponseWriter, r *http.Request) {
+	uid, ok := h.userID(w, r)
+	if !ok {
+		return
+	}
+	issue, err := h.svc.CancelSchedule(r.Context(), uid, chi.URLParam(r, "id"))
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, issue)
 }
 
 // POST /v1/newsletters/{id}/send — déclenche l'envoi (asynq).

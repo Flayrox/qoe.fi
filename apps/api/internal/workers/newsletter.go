@@ -434,6 +434,86 @@ func (n *NewsletterWorker) HandleNewsletterSend(ctx context.Context, t *asynq.Ta
 	return n.finishNewsletterIssue(ctx, issueWithPub.ID)
 }
 
+// HandleScheduledNewsletterSend réveille un brouillon programmé à l'heure dite.
+// La base fait foi : une annulation, un envoi immédiat ou une reprogrammation
+// plus tardive transforment cette tâche en no-op (la nouvelle tâche fera foi).
+func (n *NewsletterWorker) HandleScheduledNewsletterSend(ctx context.Context, t *asynq.Task) error {
+	var p queue.NewsletterScheduledSendPayload
+	if err := json.Unmarshal(t.Payload(), &p); err != nil {
+		return err
+	}
+	if p.IssueID == "" {
+		return nil
+	}
+	issue, err := n.q.GetNewsletterIssue(ctx, p.IssueID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			log.Printf("[newsletter] issue programmée %s : introuvable, ignorée", p.IssueID)
+			return nil
+		}
+		return err
+	}
+	if issue.Status != "DRAFT" && issue.Status != "FAILED" {
+		return nil
+	}
+	if !issue.ScheduledAt.Valid {
+		return nil
+	}
+	now := time.Now().UTC()
+	stored := issue.ScheduledAt.Time.UTC()
+	// Date déplacée plus tard : une autre tâche est déjà en file pour la
+	// nouvelle échéance, celle-ci ne doit pas envoyer maintenant.
+	if stored.After(now.Add(2 * time.Second)) {
+		return nil
+	}
+	if payloadAt, parseErr := time.Parse(time.RFC3339, p.ScheduledAt); parseErr == nil {
+		if now.Add(2 * time.Second).Before(payloadAt) {
+			return nil
+		}
+	}
+	if issue.Status == "FAILED" {
+		if err := n.q.ResetFailedNewsletterDeliveries(ctx, issue.ID); err != nil {
+			return err
+		}
+	}
+	if _, err := n.q.SetNewsletterIssueSending(ctx, issue.ID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	}
+	sendTask, err := queue.NewNewsletterSendTask(queue.NewsletterSendPayload{IssueID: issue.ID})
+	if err != nil {
+		n.restoreScheduledDraft(ctx, issue.ID, issue.ScheduledAt)
+		return err
+	}
+	if n.ac != nil {
+		if err := queue.PublishNewsletterSend(n.ac, queue.NewsletterSendPayload{IssueID: issue.ID}); err != nil {
+			n.restoreScheduledDraft(ctx, issue.ID, issue.ScheduledAt)
+			return err
+		}
+		return nil
+	}
+	if err := n.HandleNewsletterSend(ctx, sendTask); err != nil {
+		n.restoreScheduledDraft(ctx, issue.ID, issue.ScheduledAt)
+		return err
+	}
+	return nil
+}
+
+// restoreScheduledDraft remet une issue en brouillon avec sa date programmée
+// quand la mise en file échoue, afin que le retry asynq reparte proprement.
+func (n *NewsletterWorker) restoreScheduledDraft(ctx context.Context, issueID string, scheduledAt pgtype.Timestamp) {
+	if err := n.q.ResetNewsletterIssueToDraft(ctx, issueID); err != nil {
+		log.Printf("[newsletter] issue programmée %s : retour DRAFT impossible: %v", issueID, err)
+	}
+	if _, err := n.q.ScheduleNewsletterIssue(ctx, db.ScheduleNewsletterIssueParams{
+		ID: issueID, ScheduledAt: scheduledAt,
+	}); err != nil {
+		log.Printf("[newsletter] issue programmée %s : restauration de scheduledAt impossible: %v", issueID, err)
+	}
+}
+
 // finishNewsletterIssue clôt une issue SENDING avec les compteurs réels
 // (SENT si au moins un envoi réussi, FAILED si tout a échoué).
 func (n *NewsletterWorker) finishNewsletterIssue(ctx context.Context, issueID string) error {

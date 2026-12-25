@@ -45,6 +45,7 @@ var (
 	errConfirmInvalid       = errors.New("lien de confirmation invalide ou déjà utilisé")
 	errProRequired          = errors.New("l'envoi d'un message direct sans article public est réservé aux publishers Pro")
 	errDigestEmpty          = errors.New("aucun article publié sur la période : impossible de générer un digest")
+	errInvalidSchedule      = errors.New("date d'envoi programmée invalide")
 )
 
 // Service porte les opérations newsletters (côté créateur).
@@ -143,6 +144,7 @@ type Issue struct {
 	CreatedAt       string  `json:"createdAt"`
 	UpdatedAt       string  `json:"updatedAt"`
 	SentAt          *string `json:"sentAt"`
+	ScheduledAt     *string `json:"scheduledAt"`
 }
 
 // CreateInput est le contenu rédigeable d'une newsletter.
@@ -204,6 +206,10 @@ func fromModel(r db.NewsletterIssue) Issue {
 	if r.SentAt.Valid {
 		v := r.SentAt.Time.Format(time.RFC3339)
 		issue.SentAt = &v
+	}
+	if r.ScheduledAt.Valid {
+		v := r.ScheduledAt.Time.UTC().Format(time.RFC3339)
+		issue.ScheduledAt = &v
 	}
 	return issue
 }
@@ -386,6 +392,83 @@ func (s *Service) Send(ctx context.Context, userID, issueID string) error {
 		return err
 	}
 	return nil
+}
+
+// maxScheduleAhead borne une programmation lointaine : au-delà d'un an, la
+// tâche différée n'a plus de sens et la date est presque toujours une faute.
+const maxScheduleAhead = 366 * 24 * time.Hour
+
+// validateScheduledAt exige une date strictement future et bornée.
+func validateScheduledAt(scheduledAt time.Time) error {
+	if scheduledAt.IsZero() {
+		return errInvalidSchedule
+	}
+	now := time.Now().UTC()
+	if !scheduledAt.After(now) || scheduledAt.Sub(now) > maxScheduleAhead {
+		return errInvalidSchedule
+	}
+	return nil
+}
+
+// Schedule programme l'envoi différé d'un brouillon (ou d'un envoi en échec).
+// Mêmes gardes que Send (propriété, statut, offre PRO) : la date est stockée
+// en base puis une tâche asynq différée est enfilée pour l'heure dite.
+func (s *Service) Schedule(ctx context.Context, userID, issueID string, scheduledAt time.Time) (*Issue, error) {
+	scheduledAt = scheduledAt.UTC()
+	if err := validateScheduledAt(scheduledAt); err != nil {
+		return nil, err
+	}
+	issue, err := s.checkOwnership(ctx, userID, issueID)
+	if err != nil {
+		return nil, err
+	}
+	if s.pool != nil && !subscriptions.HasPro(ctx, s.pool, issue.PublisherId, time.Now()) {
+		return nil, errProRequired
+	}
+	if issue.Status != "DRAFT" && issue.Status != "FAILED" {
+		return nil, errNotDraft
+	}
+	row, err := s.q.ScheduleNewsletterIssue(ctx, db.ScheduleNewsletterIssueParams{
+		ID:          issueID,
+		ScheduledAt: pgtype.Timestamp{Time: scheduledAt, Valid: true},
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errNotDraft
+		}
+		return nil, err
+	}
+	if err := queue.PublishNewsletterScheduledSend(s.ac, issueID, scheduledAt); err != nil {
+		// Sans tâche en file, la date resterait affichée sans envoi : on
+		// annule la programmation pour laisser le brouillon éditable.
+		if _, cerr := s.q.CancelNewsletterIssueSchedule(ctx, issueID); cerr != nil {
+			log.Printf("[newsletters] schedule %s : annulation après échec enqueue impossible: %v", issueID, cerr)
+		}
+		return nil, err
+	}
+	res := fromModel(row)
+	return &res, nil
+}
+
+// CancelSchedule retire la date d'envoi programmée d'un brouillon. La tâche
+// différée éventuellement déjà en file relira la base et ne fera rien.
+func (s *Service) CancelSchedule(ctx context.Context, userID, issueID string) (*Issue, error) {
+	issue, err := s.checkOwnership(ctx, userID, issueID)
+	if err != nil {
+		return nil, err
+	}
+	if issue.Status != "DRAFT" && issue.Status != "FAILED" {
+		return nil, errNotDraft
+	}
+	row, err := s.q.CancelNewsletterIssueSchedule(ctx, issueID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errNotDraft
+		}
+		return nil, err
+	}
+	res := fromModel(row)
+	return &res, nil
 }
 
 // DigestInput est la demande de génération d'un digest.

@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/meilisearch/meilisearch-go"
+	"github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/language"
 	"github.com/qoefi/api/internal/language/resolver"
 	"github.com/qoefi/api/internal/middleware"
@@ -97,8 +98,41 @@ func NewHandler(semantic *SemanticService) *Handler {
 // sinon tout hit premium est retronqué (zéro-fuite).
 func (h *Handler) RegisterPublic(r chi.Router) {
 	r.Get("/search/articles", h.searchArticles)
+	r.Get("/search/articles/categories", h.listArticleCategories)
 	r.Get("/search/semantic", h.searchSemantic)
 	r.Get("/search/thoughts", h.searchThoughts)
+}
+
+// searchCategory est une catégorie proposée au filtre de la recherche d'articles.
+type searchCategory struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Slug         string `json:"slug"`
+	ArticleCount int32  `json:"articleCount"`
+}
+
+// listArticleCategories liste les catégories ayant au moins un article publié
+// (tri par volume décroissant puis nom). Sans pool (tests unitaires), la liste
+// est vide plutôt qu'une erreur.
+func (h *Handler) listArticleCategories(w http.ResponseWriter, r *http.Request) {
+	categories := make([]searchCategory, 0)
+	if h.pool != nil {
+		rows, err := db.New(h.pool).ListSearchCategories(r.Context())
+		if err != nil {
+			log.Printf("[search] categories: %v", err)
+			response.Internal(w)
+			return
+		}
+		for _, row := range rows {
+			categories = append(categories, searchCategory{
+				ID:           row.ID,
+				Name:         row.Name,
+				Slug:         row.Slug,
+				ArticleCount: row.ArticleCount,
+			})
+		}
+	}
+	response.OK(w, map[string]any{"categories": categories})
 }
 
 // SetPool fournit l'accès Postgres pour la vérification de propriété.
@@ -209,8 +243,9 @@ func (h *Handler) searchArticles(w http.ResponseWriter, r *http.Request) {
 	}
 	userID, _ := middleware.UserID(r.Context())
 
-	// Filtres optionnels : publication (scope « mine » du Cmd+K studio) et
-	// catégorie (recherche tenant). Les deux se combinent en AND.
+	// Filtres optionnels : publication (scope « mine » du Cmd+K studio),
+	// catégorie (recherche tenant), langue explicite et tri. Tout se combine
+	// en AND ; la valeur de langue est normalisée en sous-étiquette BCP-47.
 	pubID := strings.TrimSpace(r.URL.Query().Get("publisherId"))
 	catID := strings.TrimSpace(r.URL.Query().Get("categoryId"))
 	// Un identifiant de filtre est borné comme un identifiant : au-delà, la
@@ -219,18 +254,42 @@ func (h *Handler) searchArticles(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "Filtre de recherche invalide")
 		return
 	}
-	req := &meilisearch.SearchRequest{Limit: int64(limit), Offset: int64(offset)}
-	filters := make([]string, 0, 3)
+	languageFilter := ""
+	if rawLang := strings.TrimSpace(r.URL.Query().Get("language")); rawLang != "" {
+		cleaned, langErr := language.NormalizeAll([]string{rawLang})
+		if langErr != nil || len(cleaned) == 0 {
+			response.Error(w, http.StatusBadRequest, "Filtre de recherche invalide")
+			return
+		}
+		languageFilter = language.Base(cleaned[0])
+	}
+	var sort []string
+	switch strings.TrimSpace(r.URL.Query().Get("sort")) {
+	case "", "relevance":
+	case "recent":
+		sort = []string{"createdAt:desc"}
+	case "oldest":
+		sort = []string{"createdAt:asc"}
+	default:
+		response.Error(w, http.StatusBadRequest, "Tri de recherche invalide")
+		return
+	}
+	req := &meilisearch.SearchRequest{Limit: int64(limit), Offset: int64(offset), Sort: sort}
+	filters := make([]string, 0, 4)
 	if pubID != "" {
 		filters = append(filters, "publisherId = '"+escapeSearchFilterValue(pubID)+"'")
 	}
 	if catID != "" {
 		filters = append(filters, "categoryId = '"+escapeSearchFilterValue(catID)+"'")
 	}
-	// La recherche publique est une surface de découverte : mêmes langues
-	// explicites que Découvrir, avec fail-open sur les documents sans langue.
-	// Le scope « mine » (publisherId) garde tout : on cherche dans SES contenus.
-	if pubID == "" && h.pool != nil && userID != "" {
+	if languageFilter != "" {
+		// Langue explicitement demandée : filtre strict (les documents sans
+		// langue sont exclus) et prioritaire sur les langues de lecture.
+		filters = append(filters, "language = '"+escapeSearchFilterValue(languageFilter)+"'")
+	} else if pubID == "" && h.pool != nil && userID != "" {
+		// La recherche publique est une surface de découverte : mêmes langues
+		// explicites que Découvrir, avec fail-open sur les documents sans langue.
+		// Le scope « mine » (publisherId) garde tout : on cherche dans SES contenus.
 		if prefs, langErr := resolver.Resolve(r.Context(), h.pool, userID); langErr != nil {
 			log.Printf("[search] reading languages: %v", langErr)
 		} else if filter := language.SearchFilter("language", prefs.Filtering()); filter != "" {

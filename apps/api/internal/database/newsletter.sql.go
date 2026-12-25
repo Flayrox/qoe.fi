@@ -80,6 +80,36 @@ func (q *Queries) AttachSubscriberToAccount(ctx context.Context, arg AttachSubsc
 	return err
 }
 
+const cancelNewsletterIssueSchedule = `-- name: CancelNewsletterIssueSchedule :one
+UPDATE "NewsletterIssue"
+SET "scheduledAt" = NULL,
+    "updatedAt"   = now()
+WHERE id = $1
+  AND (status = 'DRAFT' OR status = 'FAILED')
+RETURNING id, "publisherId", subject, "previewText", html, status, "totalRecipients", "sentCount", "failedCount", "createdAt", "updatedAt", "sentAt", "scheduledAt"
+`
+
+func (q *Queries) CancelNewsletterIssueSchedule(ctx context.Context, id string) (NewsletterIssue, error) {
+	row := q.db.QueryRow(ctx, cancelNewsletterIssueSchedule, id)
+	var i NewsletterIssue
+	err := row.Scan(
+		&i.ID,
+		&i.PublisherId,
+		&i.Subject,
+		&i.PreviewText,
+		&i.Html,
+		&i.Status,
+		&i.TotalRecipients,
+		&i.SentCount,
+		&i.FailedCount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SentAt,
+		&i.ScheduledAt,
+	)
+	return i, err
+}
+
 const checkPublisherEmailCooldown = `-- name: CheckPublisherEmailCooldown :one
 SELECT "emailSentAt"
 FROM "Article"
@@ -180,7 +210,7 @@ const createNewsletterIssue = `-- name: CreateNewsletterIssue :one
 
 INSERT INTO "NewsletterIssue" (id, "publisherId", subject, "previewText", html, "updatedAt")
 VALUES (gen_random_uuid()::text, $1, $2, $3, $4, now())
-RETURNING id, "publisherId", subject, "previewText", html, status, "totalRecipients", "sentCount", "failedCount", "createdAt", "updatedAt", "sentAt"
+RETURNING id, "publisherId", subject, "previewText", html, status, "totalRecipients", "sentCount", "failedCount", "createdAt", "updatedAt", "sentAt", "scheduledAt"
 `
 
 type CreateNewsletterIssueParams struct {
@@ -214,6 +244,7 @@ func (q *Queries) CreateNewsletterIssue(ctx context.Context, arg CreateNewslette
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SentAt,
+		&i.ScheduledAt,
 	)
 	return i, err
 }
@@ -430,7 +461,7 @@ func (q *Queries) GetArticleReleaseInfo(ctx context.Context, id string) (GetArti
 }
 
 const getNewsletterIssue = `-- name: GetNewsletterIssue :one
-SELECT id, "publisherId", subject, "previewText", html, status, "totalRecipients", "sentCount", "failedCount", "createdAt", "updatedAt", "sentAt"
+SELECT id, "publisherId", subject, "previewText", html, status, "totalRecipients", "sentCount", "failedCount", "createdAt", "updatedAt", "sentAt", "scheduledAt"
 FROM "NewsletterIssue"
 WHERE id = $1
 `
@@ -451,12 +482,13 @@ func (q *Queries) GetNewsletterIssue(ctx context.Context, id string) (Newsletter
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SentAt,
+		&i.ScheduledAt,
 	)
 	return i, err
 }
 
 const getNewsletterIssueWithPublisher = `-- name: GetNewsletterIssueWithPublisher :one
-SELECT i.id, i."publisherId", i.subject, i."previewText", i.html, i.status, i."totalRecipients", i."sentCount", i."failedCount", i."createdAt", i."updatedAt", i."sentAt", p.name AS publisher_name, p.subdomain AS publisher_subdomain,
+SELECT i.id, i."publisherId", i.subject, i."previewText", i.html, i.status, i."totalRecipients", i."sentCount", i."failedCount", i."createdAt", i."updatedAt", i."sentAt", i."scheduledAt", p.name AS publisher_name, p.subdomain AS publisher_subdomain,
        p."customDomain" AS publisher_custom_domain, p."logoUrl" AS publisher_logo_url
 FROM "NewsletterIssue" i
 JOIN "Publisher" p ON p.id = i."publisherId"
@@ -476,6 +508,7 @@ type GetNewsletterIssueWithPublisherRow struct {
 	CreatedAt             pgtype.Timestamp `json:"createdAt"`
 	UpdatedAt             pgtype.Timestamp `json:"updatedAt"`
 	SentAt                pgtype.Timestamp `json:"sentAt"`
+	ScheduledAt           pgtype.Timestamp `json:"scheduledAt"`
 	PublisherName         string           `json:"publisher_name"`
 	PublisherSubdomain    pgtype.Text      `json:"publisher_subdomain"`
 	PublisherCustomDomain pgtype.Text      `json:"publisher_custom_domain"`
@@ -498,6 +531,7 @@ func (q *Queries) GetNewsletterIssueWithPublisher(ctx context.Context, id string
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SentAt,
+		&i.ScheduledAt,
 		&i.PublisherName,
 		&i.PublisherSubdomain,
 		&i.PublisherCustomDomain,
@@ -1060,7 +1094,7 @@ func (q *Queries) ListNewsletterDeliveriesByIssue(ctx context.Context, arg ListN
 }
 
 const listNewsletterIssuesByPublisher = `-- name: ListNewsletterIssuesByPublisher :many
-SELECT id, "publisherId", subject, "previewText", html, status, "totalRecipients", "sentCount", "failedCount", "createdAt", "updatedAt", "sentAt"
+SELECT id, "publisherId", subject, "previewText", html, status, "totalRecipients", "sentCount", "failedCount", "createdAt", "updatedAt", "sentAt", "scheduledAt"
 FROM "NewsletterIssue"
 WHERE "publisherId" = $1
 ORDER BY "createdAt" DESC, id DESC, id DESC
@@ -1098,6 +1132,7 @@ func (q *Queries) ListNewsletterIssuesByPublisher(ctx context.Context, arg ListN
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.SentAt,
+			&i.ScheduledAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1411,10 +1446,48 @@ func (q *Queries) ResolvePublisherIDForSubscription(ctx context.Context, identif
 	return id, err
 }
 
+const scheduleNewsletterIssue = `-- name: ScheduleNewsletterIssue :one
+UPDATE "NewsletterIssue"
+SET "scheduledAt" = $2,
+    "updatedAt"   = now()
+WHERE id = $1
+  AND (status = 'DRAFT' OR status = 'FAILED')
+RETURNING id, "publisherId", subject, "previewText", html, status, "totalRecipients", "sentCount", "failedCount", "createdAt", "updatedAt", "sentAt", "scheduledAt"
+`
+
+type ScheduleNewsletterIssueParams struct {
+	ID          string           `json:"id"`
+	ScheduledAt pgtype.Timestamp `json:"scheduledAt"`
+}
+
+// Planifie l'envoi d'un brouillon (ou d'un envoi en échec) : la date est
+// relue par la tâche différée et effacée au passage en SENDING.
+func (q *Queries) ScheduleNewsletterIssue(ctx context.Context, arg ScheduleNewsletterIssueParams) (NewsletterIssue, error) {
+	row := q.db.QueryRow(ctx, scheduleNewsletterIssue, arg.ID, arg.ScheduledAt)
+	var i NewsletterIssue
+	err := row.Scan(
+		&i.ID,
+		&i.PublisherId,
+		&i.Subject,
+		&i.PreviewText,
+		&i.Html,
+		&i.Status,
+		&i.TotalRecipients,
+		&i.SentCount,
+		&i.FailedCount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SentAt,
+		&i.ScheduledAt,
+	)
+	return i, err
+}
+
 const setNewsletterIssueSending = `-- name: SetNewsletterIssueSending :one
 UPDATE "NewsletterIssue"
-SET status     = 'SENDING',
-    "updatedAt" = now()
+SET status        = 'SENDING',
+    "scheduledAt" = NULL,
+    "updatedAt"   = now()
 WHERE id = $1
   AND (status = 'DRAFT' OR status = 'FAILED')
 RETURNING id
@@ -1551,7 +1624,7 @@ SET subject       = $2,
     "updatedAt"   = now()
 WHERE id = $1
   AND (status = 'DRAFT' OR status = 'FAILED')
-RETURNING id, "publisherId", subject, "previewText", html, status, "totalRecipients", "sentCount", "failedCount", "createdAt", "updatedAt", "sentAt"
+RETURNING id, "publisherId", subject, "previewText", html, status, "totalRecipients", "sentCount", "failedCount", "createdAt", "updatedAt", "sentAt", "scheduledAt"
 `
 
 type UpdateNewsletterIssueDraftParams struct {
@@ -1582,6 +1655,7 @@ func (q *Queries) UpdateNewsletterIssueDraft(ctx context.Context, arg UpdateNews
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SentAt,
+		&i.ScheduledAt,
 	)
 	return i, err
 }

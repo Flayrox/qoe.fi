@@ -14,6 +14,8 @@ type newsletterQuerier interface {
 	GetSubscriberLocale(ctx context.Context, arg db.GetSubscriberLocaleParams) (string, error)
 	SubscribePending(ctx context.Context, arg db.SubscribePendingParams) error
 	CreateNewsletterIssue(ctx context.Context, arg db.CreateNewsletterIssueParams) (db.NewsletterIssue, error)
+	ScheduleNewsletterIssue(ctx context.Context, arg db.ScheduleNewsletterIssueParams) (db.NewsletterIssue, error)
+	CancelNewsletterIssueSchedule(ctx context.Context, id string) (db.NewsletterIssue, error)
 	DeleteNewsletterIssueDraft(ctx context.Context, id string) (int64, error)
 	FinishNewsletterIssue(ctx context.Context, arg db.FinishNewsletterIssueParams) (string, error)
 	GetNewsletterIssue(ctx context.Context, id string) (db.NewsletterIssue, error)

@@ -87,6 +87,50 @@ func (q *Queries) ListArticleSlugs(ctx context.Context, articleid string) ([]str
 	return items, nil
 }
 
+const listSearchCategories = `-- name: ListSearchCategories :many
+SELECT c.id, c.name, c.slug, COUNT(a.id)::int AS article_count
+FROM "Category" c
+JOIN "Article" a ON a."categoryId" = c.id
+WHERE a.published = true
+GROUP BY c.id, c.name, c.slug
+ORDER BY article_count DESC, c.name ASC
+LIMIT 100
+`
+
+type ListSearchCategoriesRow struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Slug         string `json:"slug"`
+	ArticleCount int32  `json:"article_count"`
+}
+
+// Catégories ayant au moins un article publié : alimente le filtre catégorie
+// de la recherche sans exposer les catégories vides. Tri par volume puis nom.
+func (q *Queries) ListSearchCategories(ctx context.Context) ([]ListSearchCategoriesRow, error) {
+	rows, err := q.db.Query(ctx, listSearchCategories)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSearchCategoriesRow{}
+	for rows.Next() {
+		var i ListSearchCategoriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Slug,
+			&i.ArticleCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const searchThoughts = `-- name: SearchThoughts :many
 SELECT p.id, p.content, p.tags, p."imageUrl", p."createdAt", p."authorId"::text AS author_id,
        u.name AS author_name, u.username AS author_username, u."logoUrl" AS author_logo,

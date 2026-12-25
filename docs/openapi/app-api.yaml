@@ -1549,6 +1549,56 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/me/push-tokens:
+    post:
+      operationId: postMePushTokens
+      tags: [notifications]
+      summary: Enregistre un jeton push Expo du compte
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, platform]
+              properties:
+                token: { type: string }
+                platform: { type: string, enum: [ios, android, web] }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      operationId: deleteMePushTokens
+      tags: [notifications]
+      summary: Retire le jeton push Expo de l'appareil
+      security:
+        - jwtAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /v1/me/reading-history:
     get:
       operationId: getMeReadingHistory
@@ -2792,6 +2842,29 @@ paths:
                   preferences:
                     $ref: '#/components/schemas/NotificationPreferences'
         '4XX': { $ref: '#/components/responses/ClientError' }
+  /search/articles/categories:
+    get:
+      operationId: getSearchArticleCategories
+      tags: [search]
+      summary: Catégories ayant au moins un article publié
+      security: []
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        slug: { type: string }
+                        articleCount: { type: integer }
   /search/articles:
     get:
       operationId: getSearchArticles
@@ -2803,6 +2876,15 @@ paths:
           in: query
           required: true
           schema: { type: string }
+        - name: categoryId
+          in: query
+          schema: { type: string }
+        - name: language
+          in: query
+          schema: { type: string, minLength: 2, maxLength: 3 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [relevance, recent, oldest] }
       responses:
         '200':
           description: Succès.

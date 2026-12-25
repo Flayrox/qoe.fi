@@ -1393,6 +1393,7 @@ type NewsletterIssue struct {
 	CreatedAt       pgtype.Timestamp `json:"createdAt"`
 	UpdatedAt       pgtype.Timestamp `json:"updatedAt"`
 	SentAt          pgtype.Timestamp `json:"sentAt"`
+	ScheduledAt     pgtype.Timestamp `json:"scheduledAt"`
 }
 
 type Notification struct {

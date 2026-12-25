@@ -196,7 +196,7 @@ func OpenAppeal(ctx context.Context, pool SignalDB, subjectType, subjectID, open
 	var id string
 	err = pool.QueryRow(ctx, `
 		INSERT INTO "Appeal" ("id", "subjectType", "subjectId", "decisionId", "openedBy", "status", "dueAt", "createdAt", "updatedAt")
-		VALUES (gen_random_uuid()::text, $1, $2, $3, $4, 'open', $5 + interval '72 hours', $5, $5)
+		VALUES (gen_random_uuid()::text, $1, $2, $3, $4, 'open', $5::timestamp + interval '72 hours', $5::timestamp, $5::timestamp)
 		RETURNING "id"`, subjectType, subjectID, decisionID, openedBy, now).Scan(&id)
 	if err != nil {
 		// Index unique partiel violé = recours déjà ouvert (anti-saturation).

@@ -3,21 +3,22 @@ package queue
 
 // Types de tâches (miroir des événements de domaine TS).
 const (
-	TaskArticlePublished     = "article.published"
-	TaskArticleUpdated       = "article.updated"
-	TaskArticleDeleted       = "article.deleted"
-	TaskSubscriberCreated    = "subscriber.created"
-	TaskPostLiked            = "post.liked"
-	TaskStripeEvent          = "stripe.event"
-	TaskSearchSync           = "search.sync"
-	TaskArticleEmbedding     = "embedding.article"
-	TaskUserEmbedding        = "embedding.user"
-	TaskPostEmbedding        = "embedding.post"
-	TaskNewsletterSend       = "newsletter.send"
-	TaskNewsletterArticleRel = "newsletter.article_release"
-	TaskBulkImport           = "article.bulk_import"
-	TaskSubscriberConfirm    = "subscriber.confirm"
-	TaskSubscriberWelcome    = "subscriber.welcome"
+	TaskArticlePublished        = "article.published"
+	TaskArticleUpdated          = "article.updated"
+	TaskArticleDeleted          = "article.deleted"
+	TaskSubscriberCreated       = "subscriber.created"
+	TaskPostLiked               = "post.liked"
+	TaskStripeEvent             = "stripe.event"
+	TaskSearchSync              = "search.sync"
+	TaskArticleEmbedding        = "embedding.article"
+	TaskUserEmbedding           = "embedding.user"
+	TaskPostEmbedding           = "embedding.post"
+	TaskNewsletterSend          = "newsletter.send"
+	TaskNewsletterScheduledSend = "newsletter.send_scheduled"
+	TaskNewsletterArticleRel    = "newsletter.article_release"
+	TaskBulkImport              = "article.bulk_import"
+	TaskSubscriberConfirm       = "subscriber.confirm"
+	TaskSubscriberWelcome       = "subscriber.welcome"
 	// TaskSubscriberImportReconfirm porte une tranche d'envoi de demandes de
 	// reconfirmation pour un lot d'import approuvé (file dédiée `reconfirm`,
 	// vagues plafonnées) : jamais mélangée aux envois bulk/newsletter.
@@ -131,6 +132,14 @@ type EmbeddingPayload struct {
 // NewsletterIssue aux abonnés receiveArticles de la publication).
 type NewsletterSendPayload struct {
 	IssueID string `json:"issueId"`
+}
+
+// NewsletterScheduledSendPayload est le payload de TaskNewsletterScheduledSend :
+// réveil différé d'un brouillon programmé. Le worker relit scheduledAt en base
+// avant d'envoyer (une reprogrammation ou une annulation rend la tâche no-op).
+type NewsletterScheduledSendPayload struct {
+	IssueID     string `json:"issueId"`
+	ScheduledAt string `json:"scheduledAt"`
 }
 
 // ArticleReleasePayload est le payload de TaskNewsletterArticleRel : envoi

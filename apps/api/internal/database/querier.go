@@ -51,6 +51,7 @@ type Querier interface {
 	// blocage dans un sens ou l'autre.
 	CanViewArticle(ctx context.Context, arg CanViewArticleParams) (bool, error)
 	CancelFollowRequest(ctx context.Context, arg CancelFollowRequestParams) error
+	CancelNewsletterIssueSchedule(ctx context.Context, id string) (NewsletterIssue, error)
 	CheckArticleSlugExists(ctx context.Context, arg CheckArticleSlugExistsParams) (bool, error)
 	CheckCategorySlugExists(ctx context.Context, arg CheckCategorySlugExistsParams) (bool, error)
 	CheckMediaSlugExists(ctx context.Context, slug string) (bool, error)
@@ -762,6 +763,9 @@ type Querier interface {
 	// =====================================================================
 	ListRecommendationsByPublisher(ctx context.Context, recommenderid string) ([]ListRecommendationsByPublisherRow, error)
 	ListRepostsForPost(ctx context.Context, arg ListRepostsForPostParams) ([]ListRepostsForPostRow, error)
+	// Catégories ayant au moins un article publié : alimente le filtre catégorie
+	// de la recherche sans exposer les catégories vides. Tri par volume puis nom.
+	ListSearchCategories(ctx context.Context) ([]ListSearchCategoriesRow, error)
 	ListSentCollaborationRequests(ctx context.Context, inviterid pgtype.UUID) ([]ListSentCollaborationRequestsRow, error)
 	// Catalogue SEO slim (index de sitemaps) : slug + owner + date de MAJ,
 	// SANS contenu (contrairement au feed). Mêmes prédicats de visibilité que
@@ -846,6 +850,9 @@ type Querier interface {
 	// Programme (ou déprogramme, si la date est nulle) la publication automatique
 	// d'un brouillon. Refusé sur une version déjà publiée.
 	ScheduleLegalDocumentVersion(ctx context.Context, arg ScheduleLegalDocumentVersionParams) (LegalDocumentVersion, error)
+	// Planifie l'envoi d'un brouillon (ou d'un envoi en échec) : la date est
+	// relue par la tâche différée et effacée au passage en SENDING.
+	ScheduleNewsletterIssue(ctx context.Context, arg ScheduleNewsletterIssueParams) (NewsletterIssue, error)
 	// Recherche sémantique plein corpus (ordre par similarité cosinus).
 	SearchSemanticArticles(ctx context.Context, arg SearchSemanticArticlesParams) ([]SearchSemanticArticlesRow, error)
 	SearchThoughts(ctx context.Context, arg SearchThoughtsParams) ([]SearchThoughtsRow, error)

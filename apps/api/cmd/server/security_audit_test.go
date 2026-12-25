@@ -39,8 +39,9 @@ var publicRouteAllowlist = map[string]string{
 	"POST /v1/webhooks/supabase":               "Webhook Supabase (signature / secret Supabase)",
 
 	// ─── Recherche publique (articles, sémantique, pensées) ─────────────────
-	"GET /search/articles": "Recherche publique articles Meilisearch (OptionalAuth)",
-	"GET /search/semantic": "Recherche sémantique vectorielle (OptionalAuth)",
+	"GET /search/articles":            "Recherche publique articles Meilisearch (OptionalAuth)",
+	"GET /search/articles/categories": "Catégories publiques pour filtrer la recherche d'articles (OptionalAuth)",
+	"GET /search/semantic":            "Recherche sémantique vectorielle (OptionalAuth)",
 	"GET /search/thoughts": "Recherche publique pensées (OptionalAuth)",
 
 	// ─── Sécurité & PoW ─────────────────────────────────────────────────────
