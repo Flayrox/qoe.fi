@@ -2,23 +2,27 @@
 // 🚩 ReportSheet — signalement motivé (pensée, article, compte, commentaire)
 // =====================================================================
 // Même contrat que la modale web (motif + détails, 500 caractères max),
-// construit uniquement avec les primitives `@qoe/ui/native`.
+// monté dans `NativeSheet` (verre liquide chrome, 100 % Lucide, 0 hex).
 // =====================================================================
 
+import { Check, Flag } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
-
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  NativeButton,
-  NativeCard,
-  NativeInlineMessage,
-  NativeText,
-  NativeTextField,
   NATIVE_SPACING,
+  NativeButton,
+  NativeFilterChip,
+  NativeInlineMessage,
+  NativeSheet,
+  NativeTextField,
   useNativeTheme,
 } from '@qoe/ui/native';
+
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
+
 import { Toast } from './toast';
 
 export type ReportTargetType = 'thought' | 'article' | 'user' | 'comment';
@@ -47,6 +51,7 @@ export function ReportSheet({
   onReported?: () => void;
 }) {
   const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
   const [reason, setReason] = useState<ReportReason>('spam');
   const [details, setDetails] = useState('');
   const [busy, setBusy] = useState(false);
@@ -72,13 +77,16 @@ export function ReportSheet({
         details: details.trim() || undefined,
       });
       if (!res.ok) {
+        playHaptic('Error');
         setError(res.error);
         return;
       }
+      playHaptic('Success');
       Toast.show(t('report.success', 'Signalement envoyé à la modération. Merci.'), 'success');
       onReported?.();
       onClose();
     } catch {
+      playHaptic('Error');
       setError(t('report.error_network', 'Erreur réseau : le signalement n’a pas été envoyé.'));
     } finally {
       setBusy(false);
@@ -86,82 +94,89 @@ export function ReportSheet({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Pressable
-          style={[StyleSheet.absoluteFill, { backgroundColor: palette.shadow }]}
-          accessibilityLabel={t('common.close', 'Fermer')}
-          onPress={onClose}
-        />
-        <NativeCard variant="elevated" padding="lg" style={styles.card}>
-          <NativeText variant="subheading">{t('report.title', 'Signaler ce contenu')}</NativeText>
-          <NativeText variant="footnote" tone="secondary">
-            {t('report.subtitle', 'Choisissez un motif. La modération sera prévenue.')}
-          </NativeText>
-
-          <View style={styles.reasons}>
-            {REPORT_REASONS.map((item) => (
-              <NativeButton
+    <NativeSheet
+      visible={visible}
+      onClose={onClose}
+      title={t('report.title', 'Signaler ce contenu')}
+      subtitle={t('report.subtitle', 'Choisissez un motif. La modération sera prévenue.')}
+      bottomInset={insets.bottom}
+      cancelLabel={t('common.cancel', 'Annuler')}
+      closeAccessibilityLabel={t('common.close', 'Fermer')}
+    >
+      <View style={styles.body}>
+        <View style={styles.reasons}>
+          {REPORT_REASONS.map((item) => {
+            const selected = reason === item.id;
+            return (
+              <NativeFilterChip
                 key={item.id}
                 label={t(`report.reason_${item.id}`, item.label)}
-                onPress={() => setReason(item.id)}
-                variant={reason === item.id ? 'primary' : 'outline'}
-                size="sm"
+                selected={selected}
+                tone="brand"
+                disabled={busy}
+                icon={
+                  selected ? (
+                    <Check size={14} color={palette.primary} strokeWidth={2.3} />
+                  ) : undefined
+                }
+                onPress={() => {
+                  playHaptic('Selection');
+                  setReason(item.id);
+                }}
               />
-            ))}
-          </View>
+            );
+          })}
+        </View>
 
-          <NativeTextField
-            label={t('report.details', 'Détails (optionnel)')}
-            value={details}
-            onChangeText={setDetails}
-            placeholder={t('report.details_placeholder', 'Expliquez le problème…')}
-            multiline
-            maxLength={500}
-            editable={!busy}
+        <NativeTextField
+          label={t('report.details', 'Détails (optionnel)')}
+          value={details}
+          onChangeText={setDetails}
+          placeholder={t('report.details_placeholder', 'Expliquez le problème…')}
+          multiline
+          maxLength={500}
+          editable={!busy}
+        />
+
+        {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
+
+        <View style={styles.actions}>
+          <NativeButton
+            label={t('common.cancel', 'Annuler')}
+            onPress={onClose}
+            disabled={busy}
+            variant="ghost"
+            size="md"
           />
-
-          {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
-
-          <View style={styles.actions}>
-            <NativeButton
-              label={t('common.cancel', 'Annuler')}
-              onPress={onClose}
-              disabled={busy}
-              variant="ghost"
-              size="md"
-            />
-            <NativeButton
-              label={t('report.submit', 'Envoyer le signalement')}
-              onPress={() => void submit()}
-              loading={busy}
-              variant="destructive"
-              size="md"
-            />
-          </View>
-        </NativeCard>
+          <NativeButton
+            label={t('report.submit', 'Envoyer le signalement')}
+            icon={<Flag size={16} color={palette.onDestructive} strokeWidth={2} />}
+            onPress={() => void submit()}
+            loading={busy}
+            variant="destructive"
+            size="md"
+          />
+        </View>
       </View>
-    </Modal>
+    </NativeSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: NATIVE_SPACING.md,
-  },
-  card: {
-    gap: NATIVE_SPACING.sm,
+  body: {
+    gap: NATIVE_SPACING.gutter,
+    paddingHorizontal: 4,
+    paddingBottom: 4,
   },
   reasons: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: NATIVE_SPACING.xs,
+    gap: NATIVE_SPACING.sm,
   },
   actions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     gap: NATIVE_SPACING.sm,
+    marginTop: NATIVE_SPACING.xs,
   },
 });

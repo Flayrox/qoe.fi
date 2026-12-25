@@ -1,25 +1,27 @@
 // =====================================================================
-// 🫥 EmptyState — adaptateur mobile de NativeEmptyState (@qoe/ui/native)
+// 🫥 EmptyState — adaptateur mobile 100 % Lucide de NativeEmptyState
 // =====================================================================
-// Conserve l'API historique `{ icon, message, button }` le temps de la
-// migration ; le rendu et les jetons vivent dans la couche partagée.
+// Conserve l'API `{ icon, title, message, button }` pour la transition
+// Vagues 2–4 tout en rendant exclusivement des icônes Lucide sur les
+// jetons `useNativeTheme()`. Zéro `SymbolView`, zéro hex brut.
 // =====================================================================
 
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { PenLine } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
-
 import { NativeEmptyState, useNativeTheme } from '@qoe/ui/native';
 
+import { renderCompatibleLucideIcon, type CompatibleIconInput } from './legacy-icon-map';
+
 export function EmptyState({
-  icon = { ios: 'pencil.line', android: 'edit', web: 'edit' },
+  icon = PenLine,
   title,
   message,
   style,
   textStyle,
   button,
 }: {
-  icon?: SymbolViewProps['name'] | null;
+  icon?: CompatibleIconInput | null;
   title?: string;
   message: string;
   style?: StyleProp<ViewStyle>;
@@ -30,9 +32,14 @@ export function EmptyState({
   return (
     <NativeEmptyState
       icon={
-        icon ? (
-          <SymbolView name={icon} size={32} tintColor={palette.textSecondary} weight="regular" />
-        ) : undefined
+        icon
+          ? renderCompatibleLucideIcon(icon, {
+              size: 28,
+              color: palette.primary,
+              strokeWidth: 1.85,
+              fallback: PenLine,
+            })
+          : undefined
       }
       title={title}
       message={message}

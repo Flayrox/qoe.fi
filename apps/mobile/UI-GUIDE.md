@@ -1,165 +1,170 @@
-# UI mobile qoefi — guide de la couche partagée
+# UI mobile qoefi — guide de la couche partagée (v2)
 
 Tout nouveau composant mobile passe par `@qoe/ui/native` (ou, s'il est
-vraiment propre à une app, par `apps/mobile/src/components/ui`), puis par le
-labo `/dev/ui-lab`. Aucun écran ne redéfinit un bouton, une carte, une rangée
-ou une identité : il consomme `@/components/ui`.
+propre aux adaptateurs natifs de l'application, par
+`apps/mobile/src/components/ui`), puis par le labo `/dev/ui-lab`. Aucun
+écran ne redéfinit un bouton, une carte, une rangée ou une identité : il
+consomme `@/components/ui`.
 
-## Système visuel
+## Architecture visuelle v2
 
-- **Couleurs** : `useNativeTheme().palette` uniquement (aucun hex dans un
-  écran). Deux contextes d'accent :
-  - `reader` (défaut) : vermillon `#ee4b2b`, surfaces blanches / `#121215`.
-  - `studio` : indigo `#4f46e5` (clair) / `#818cf8` (sombre), fond de canevas
-    `palette.sidebar`, activé par `NativeAccentProvider accent="studio"`.
-- **Surfaces** : cartes `NativeCard` (rayon 20, filet `hairline`, ombre douce
-  `NATIVE_SHADOWS.soft`), sections de liste dans une carte unique, fonds
-  `background` (lecture) ou `sidebar` (studio).
-- **Verre liquide** : une seule source, `@qoe/ui/native` (`NativeGlassView`,
-  `NativeGlassSurface`, `NATIVE_GLASS_RECIPE`, `resolveGlassTone`), extraite
-  du `LiquidTabBar` maison avec ses paramètres réels : intensité 30, réfraction,
-  épaisseur 1,35, reflet 1,0, teinte 40 % (`rgba(20,20,26,.40)` sombre /
-  `rgba(255,255,255,.40)` clair), liseré supérieur, bordure externe 360°
-  (`rgba(255,255,255,.11)` / `rgba(0,0,0,.08)`) et ombre douce. `AdaptiveGlassView`
-  (mobile) ré-exporte `NativeGlassView` ; `NativeGlassSurface` équipe l'en-tête
-  studio, les boutons icône `glass`, les feuilles `ActionSheet` et le labo.
-  Les en-têtes de lecture gardent `EdgeFadeView` + `LiquidElasticButton` (même verre).
-- **Typographie** (`NATIVE_TEXT_VARIANTS`) : `display` 32/800, `title` 27/800,
-  `heading` 20/700, `subheading` 17/600, `body` 16/400, `callout` 15/600,
-  `footnote` 14/500, `footnoteStrong` 14/700, `caption` 13/400, `micro`
-  11/600, `overline` 11/700 (sections en capitales espacées). La hiérarchie
-  type d'un écran : grand titre (`NativePageHeader` ou titre d'en-tête),
-  section (`NativeListSection`), nom (700), handle gris (400), méta grise.
-- **Espacements / rayons / ombres** : `NATIVE_SPACING`, `NATIVE_RADII`
-  (8/10/14/20/26/pill), `NATIVE_TOUCH` (36/44/52), `NATIVE_SHADOWS`,
-  `NATIVE_MOTION` (échelle d'appui 0,98, opacité pressée 0,82).
-- **États pressés** : chaque `Pressable` change de fond (`palette.scrim` ou
-  `primarySoft`) et/ou d'échelle ; jamais de `opacity` seul sans retour.
-- **Icônes** : famille unique **Lucide** (`lucide-react-native`) pour la
-  navigation, les en-têtes, les actions et le studio ; même taille (17–24) et
-  même graisse (1,9 au repos / 2,2–2,4 actif). Les SymbolView historiques des
-  réglages systèmes restent acceptés, mais tout nouvel élément utilise Lucide.
-- **Boutons** : pilule primaire avec ombre douce, secondaire rempli, contour
-  fin, fantôme accent, destructif ; tailles `sm` (34), `md` (44), `lg` (52).
-- **Champs** : fond `backgroundElement`, rayon 14, focus accent 1,5 px,
-  erreur destructive, recherche avec icône et effacement `X`.
-- **États vides / erreurs** : `NativeEmptyState` (icône dans un cercle
-  `primarySoft` de 72 px, titre `heading`, message gris centré),
-  `NativeErrorState`, squelettes animés (désactivés si animations réduites).
-- **Barre d'onglets** : `LiquidTabBar` en verre, pilule active, icônes Lucide
-  (maison, boussole, cloche, envoi), bouton composer `+`, badge rouge.
+### Règle d'or : Liquid Glass vs Contenu opaque
 
-## Identité unifiée
+- **Contenu = 100 % opaque** : le flux (`NativeFeedRow`), les articles
+  (`NativeEditorialCard`), les fils, les profils, les messages et les
+  réglages vivent sur fond pur `#ffffff` (clair) ou noir OLED `#000000`
+  (sombre), avec des cartes en `#ffffff` / `#111114` et des séparateurs
+  `hairline`. Jamais de verre sur du contenu, jamais de verre sur verre
+  (zéro *double-glazing*).
+- **Verre liquide = chrome flottant uniquement** : barre d'onglets
+  (`LiquidTabBar`), en-têtes flottants (`DynamicMorphingHeader`,
+  `CustomSubHeader`), pilules temps réel, barres d'outils flottantes,
+  capsule `Toast` en haut (`top: insets.top + 8`), feuilles (`NativeSheet`,
+  `ActionSheet`, `ReportSheet`) et popovers Web (`NativeDropdownMenu`).
+- **5 paliers de rendu (`NativeGlassView`, `NativeGlassSurface`, `NativeGlassGroup`, `resolveGlassRenderMode`, `useReduceTransparency`)** :
+  1. **iOS 26+** : `expo-glass-effect` (`GlassView` + `GlassContainer`),
+     `colorScheme={scheme}`, sans double liseré/bordure/ombre.
+  2. **iOS < 26** : `expo-blur` (`systemThinMaterialDark/Light`) + filet et
+     liseré supérieur discrets.
+  3. **Android 13+ (Material 3 Expressive)** : surfaces tonales calibrées
+     par palier (`tier="hero" | "chrome" | "tonal"`) + élévation M3 et
+     `blurTarget` optionnel (`dimezisBlurViewSdk31Plus`).
+  4. **Android < 13** : repli tonal M3 propre et lisible.
+  5. **Web & Accessibilité** : CSS `backdropFilter: blur(20px) saturate(180%)`
+     sur Expo Web ; bascule automatique en surface opaque `surfaceElevated`
+     + `borderStrong` dès que `reduceTransparency` ou `highContrast` est
+     actif.
+
+### Couleurs & Studio unifié sans indigo
+
+- **Couleurs** : `useNativeTheme().palette` uniquement (zéro hex brut dans
+  un écran ou un composant).
+- **Accent de marque unique** : vermillon `#ee4b2b` (clair) / `#f25a3c`
+  (OLED sombre), identique en lecture et dans la facette Créateur. L'ancien
+  thème Studio indigo est supprimé.
+- **Facette Créateur** : distinguée par la surface chaude
+  `palette.creatorSurface` et sa bordure `palette.creatorBorder` (contexte
+  `surfaceContext="creator"` exposé par `NativeAccentProvider`), sans jamais
+  altérer `palette.primary`.
+- **Engagement social** : jetons dédiés `engagementLike` (vermillon),
+  `engagementRepost`, `engagementBookmark` + textes sur média (`onMedia`,
+  `onMediaMuted`, `mediaScrim`).
+
+### Double échelle typographique (`NATIVE_TEXT_VARIANTS`)
+
+- **Éditorial (`Newsreader` serif)** : `editorialHero` (28/700),
+  `editorialTitle` (20/600), `editorialSubtitle` (16/500), `editorialBody`
+  (17.5/400), `editorialQuote` (17/400 italique) — parité avec le lecteur
+  web `apps/tenants`.
+- **Stream & UI (police système SF Pro / Roboto)** : `hero`, `display`,
+  `title`, `heading`, `subheading`, `postBodyFocus`, `postBody`, `body`,
+  `bodyStrong`, `callout`, `footnote`, `footnoteStrong`, `caption`,
+  `counter` (`tabular-nums`), `micro`, `overline`, `link`, `code`.
+- Tous les compteurs d'engagement, KPIs et indicateurs de galerie utilisent
+  `tabularNums` (`fontVariant: ['tabular-nums']`).
+
+### Icônes : 100 % Lucide
+
+- Famille unique **`lucide-react-native`** partout (zéro `SymbolView` /
+  `expo-symbols`, zéro `@expo/vector-icons`).
+- Calibrage uniforme : `14 px` (chips / méta inline), `18 px` (actions de
+  post / liste), `20–22 px` (headers / feuilles / navigation), `24 px`
+  (tab bar / FAB), `28–32 px` (états vides). Graisse `strokeWidth={1.85}`
+  au repos, `2.1–2.25` actif, `fill` sur `Heart`/`Bookmark`/`Bell` actifs.
+
+### Géométrie, mouvement & retours tactiles
+
+- **Rayons concentriques** : `NATIVE_RADII` (`xs:6`, `sm:10`, `md:14`,
+  `lg:18`, `xl:28`, `pill:999`) + helper `concentricRadius(outer, padding)`
+  combinés à `borderCurve: 'continuous'`.
+- **Physiques Reanimated 4 (`apps/mobile/src/lib/motion.ts`)** :
+  `SPRING_SNAPPY`, `SPRING_ELASTIC`, `SPRING_FLUID`, `SPRING_DISMISS`,
+  `TIMING_MICRO`, `TIMING_REDUCED`, `resolveMotionDuration()`.
+- **Animations réduites (`useReduceMotion()`)** : combine le réglage OS
+  (`useReducedMotion()` de Reanimated) et la préférence serveur du compte.
+- **Haptics matériels (`apps/mobile/src/lib/haptics.ts`)** : source unique
+  `playHaptic()` (iOS `expo-haptics` + Android `performAndroidHapticsAsync`,
+  no-op Web).
+
+## Identité unifiée v2
 
 Source de vérité : `@qoe/config/identity` (`resolveDisplayName`,
 `resolvePublicHandle`, `shouldShowPublicHandle`, `resolveInitials`,
-`isVerifiedAccount`). Le web (`UserIdentity.tsx`) et le mobile consomment les
-mêmes fonctions.
+`isVerifiedAccount`).
 
-- `NativeAvatar` : image (repli initiales calculé par `resolveInitials`),
-  cercle personne / squircle média, anneau `ring` (`accent` ou `subtle`),
-  badge certifié en coin optionnel, `loading`, tailles standard
-  `NATIVE_AVATAR_SIZES` (xs 28, sm 36, md 44, lg 56, xl 80).
-- `NativeUserHandle` : nom affiché tronqué + badge vérifié (`isCertified`
-  serveur uniquement) + handle gris `@…` (masqué s'il répète le nom) +
-  badge de rôle optionnel. Modes `inline` (bylines, listes) ou `below`
-  (profils, en-têtes).
-- `NativeUserIdentity` : avatar + `NativeUserHandle` + méta libre + action
-  à droite ; un seul bloc pour listes, suggestions, conversation, réglages.
-- `NativeVerifiedBadge` : même dessin que le web (`CertifiedBadge` de
-  `@qoe/brand/native`), annoncé « Compte certifié ».
-- `NativeRoleBadge` : `author` (Auteur), `media` (Média), `owner`
-  (Propriétaire), `admin` (Administrateur), `editor` (Éditeur), `writer`
-  (Rédacteur), `viewer` (Lecteur), `member` (Membre).
-- La certification n'est jamais déduite d'un rôle ou d'un abonnement :
-  seul le booléen `isCertified` renvoyé par le serveur l'active.
+- **`NativeAvatar`** : 9 tailles (`NATIVE_AVATAR_SIZES` : `2xs:20`,
+  `tab:26`, `xs:28`, `sm:32`, `feed:40`, `md:44`, `lg:48`, `xl:56`,
+  `profile:80`), cercle personne / squircle média (`0.26 × px`), anneaux
+  (`none`/`subtle`/`active`/`unread`/`selected`), `cutoutColor`,
+  `recyclingKey` pour FlashList v2.
+- **Anti-doublon `isCertified`** : `showCertified` sur `NativeAvatar` est
+  réservé aux avatars orphelins ; dès qu'un `NativeUserHandle` accompagne
+  l'avatar, seul le badge inline du handle s'affiche.
+- **`NativeAvatarStack`** : modes `overlap` (`+N` en `tabular-nums`) et
+  `diagonal` (notifications groupées + micro-badge Lucide `actionBadge`).
+- **`NativeUserHandle`** : ligne unique stricte `Nom ✓ @handle · 2h`
+  (`timestamp`, `publication`, `onPressPublication`).
+- **`NativeUserIdentity`** : avatar + `NativeUserHandle` + méta + slot
+  droit.
+- **`NativeRoleBadge`** : rôles traduisibles alignés sur
+  `@qoe/config/roles` (`creator`, `author`, `media`, `owner`, `admin`,
+  `editor`, `writer`, `coAuthor`, `contributor`, `translator`,
+  `photographer`, `viewer`, `member`).
 
-## Navigation
+## Primitives `@qoe/ui/native` & adaptateurs mobiles
 
-### App de lecture
+### Couche partagée `@qoe/ui/native`
 
-- Barre d'onglets `LiquidTabBar` (verre, pilule active) : Profil, Explorer,
-  Feed, Activité, bouton composer `+` ; l'onglet Messages reste sur le web Expo.
-- Tiroir `features/sidebar/sidebar.tsx` : identité unifiée, compteurs façon X,
-  entrée « Studio Créateur » en carte indigo distincte (si le rôle le permet),
-  puis navigation du manifeste `getMobileNavEntries(isCreatorOrAdmin)`, et
-  Réglages / Support en bas. Aucun libellé ni chemin en dur : tout vient de
-  `packages/config/src/surfaces-mobile.ts`.
+- **Flux & Éditorial** : `NativeFeedRow` (bord-à-bord hairline +
+  connecteurs de fil), `NativeActionBar` (5 actions Lucide `tabular-nums`),
+  `NativeEditorialCard` (`feed` / `hero` / `compact`), `NativeTimestamp`
+  (relatif localisé + bascule absolue au tap).
+- **Navigation & Filtres** : `NativeFilterChip` (`subtle`/`outline`/`glass`,
+  `monochrome`/`brand`, `count`), `NativeSearchPill` (`filled`/`glass`,
+  bouton `Annuler` animé), `NativeStickyTabs` (indicateur animé, badges),
+  `NativeSegmentedControl`.
+- **Feuilles & Verre** : `NativeSheet` (surface verre chrome, groupes
+  opaques concentriques, swipe-down), `NativeGlassGroup`, `NativeGlassView`,
+  `NativeGlassSurface`.
+- **Base** : `NativeText`, `NativeButton`, `NativeIconButton`, `NativeFAB`,
+  `NativeCard`, `NativeDivider`, `NativeTextField`, `NativeSearchField`,
+  `NativeListSection`, `NativeListRow`, `NativeToggleRow`,
+  `NativeSelectRow`, `NativeActionRow`, `NativeListSeparator`,
+  `NativeFootnote`, `NativeScreen`, `NativePageHeader`, `NativeEmptyState`,
+  `NativeErrorBanner`, `NativeErrorState`, `NativeLoadingState`,
+  `NativeSpinner`, `NativeBadge`, `NativeUnreadDot`, `NativeInlineMessage`,
+  `NativeToast`, squelettes.
 
-### Studio (même coquille, autre mode)
+### Adaptateurs platform-split (`apps/mobile/src/components/ui/`)
 
-- Les surfaces studio mobile vivent dans
-  `packages/config/src/surfaces-mobile-studio.ts`
-  (`getStudioMobileSurfaces()`), sans toucher aux onglets ni aux entrées
-  lecteur du manifeste.
-- **Une seule sidebar** : le studio est monté dans
-  `apps/mobile/src/app/studio/_layout.tsx` avec le même `AppDrawer` que la
-  lecture (même geste, même animation, même deck). `features/sidebar/sidebar.tsx`
-  détecte le mode (`/studio` + accès `isCreator`) et change son contenu et son
-  accent (`NativeAccentProvider accent="studio"`), sans deuxième tiroir :
-  - Espace courant (avatar, identité unifiée, badge de rôle) + sélecteur
-    d'espace de travail (ActionSheet) ;
-  - **Retour à l'app de lecture** (vers `/`) ;
-  - Sections du studio : Pilotage (Tableau de bord), Publication (Articles,
-    Écrire un article, Agenda, Médias, Catégories), Audience (Abonnés, Revenus,
-    Modération), Organisation (Équipe, Clés API `?tab=api-keys`, Créer un média),
-    Compte (Réglages).
-- `features/studio/studio-shell.tsx` — `StudioScreenShell` : accent indigo,
-  fond `sidebar`, en-tête flottant en verre liquide (`NativeGlassSurface`)
-  avec bouton menu (ouvre le `AppDrawer`), titre centré et sélecteur d'espace
-  de travail. Plus aucun tiroir modal local.
-- Les 12 écrans studio consomment `StudioScreenShell` ; l'éditeur d'article
-  passe `backTo="/studio/articles"`.
-- Les rôles sans accès studio (`!isCreator`) gardent la sidebar lecteur, même
-  sur `/studio` ; l'écran affiche son état d'accès réservé.
-- `studio-nav.ts` (pur, testé) regroupe les surfaces, résout l'état actif
-  (y compris `?tab=`) et masque Équipe / Clés API hors espace média.
-  `studio-nav-icons.ts` et `studio-workspace-meta.ts` portent les icônes et
-  métadonnées d'affichage partagées entre sidebar et coquille.
+Chaque dépendance native possède un jumeau `.web.tsx` propre afin qu'Expo
+Web et `expo export --platform web` ne cassent jamais :
 
-## Écrans et composants
-
-- `NativeText` : variantes + tons (`default`, `secondary`, `tertiary`,
-  `brand`, `danger`, `success`, `onPrimary`, `inherit`), échelle de texte.
-- `NativeButton`, `NativeIconButton`, `NativeFAB` : 5 variantes, états
-  normal / pressé / désactivé / chargement.
-- `NativeCard`, `NativeDivider` : `outlined`, `filled`, `elevated`, `plain`.
-- `NativeTextField`, `NativeSearchField` : libellé, aide, erreur, focus.
-- `NativeListSection`, `NativeListRow` (`titleNode` pour une identité riche),
-  `NativeToggleRow`, `NativeSelectRow`, `NativeActionRow`,
-  `NativeListSeparator`, `NativeFootnote`.
-- `NativeScreen`, `NativePageHeader` (grand titre + `eyebrow` + sous-titre).
-- `NativeEmptyState`, `NativeErrorBanner`, `NativeErrorState`,
-  `NativeLoadingState`, `NativeSpinner`, `NativeBadge`, `NativeUnreadDot`,
-  `NativeInlineMessage`, `NativeToast`, squelettes.
-- `NativeSegmentedControl` (`pill`, `underline` façon X pour les profils).
-- `NativeGlassView`, `NativeGlassSurface`, `NATIVE_GLASS_RECIPE`,
-  `resolveGlassTone` : verre liquide partagé (source unique du rendu
-  `LiquidTabBar`).
-- `apps/mobile/src/components/ui/` — point d'entrée des écrans et adaptateurs
-  (feuille d'actions, feuille de signalement, toast impératif, badges de
-  marque, `FAB`, `EmptyState`, `ErrorMessage`, `ThemedText`, `Avatar`).
-- Cartes et contenus : `components/article/article-card.tsx` (couverture,
-  byline unifiée, titre, extrait, méta, bouton Lire), `ThoughtHeader`,
-  `ThoughtCard`, profils, notifications, conversations, commentaires et
-  annotations consomment l'identité partagée.
-- `apps/mobile/src/features/article/article-comments.tsx` — discussion
-  d'article (commentaires, réponses, suppression, signalement) : uniquement
-  des composants `@/components/ui`.
-- `apps/mobile/src/app/legal.tsx` et `service-status.tsx` — documents légaux
-  et état du service via `settings-ui`.
-- `apps/mobile/src/components/providers/native-ui-provider.tsx` — branche le
-  provider sur les réglages utilisateur (thème, contraste, taille du texte,
-  animations réduites) quand une session existe.
-
-## États obligatoires
-
-Chaque composant interactif montre dans le labo : normal, pressé, désactivé,
-erreur (champs), chargement, clair, sombre et plusieurs tailles de texte
-(90 %, 100 %, 110 %, 125 %). Les props `pressed`, `focused`, `loading`,
-`disabled`, `error` servent au labo. Le labo montre aussi la section
-« Identité unifiée » (avatars, nom + handle + badge vérifié, rôles, accent
-studio).
+- **`keyboard.tsx` + `keyboard.web.tsx`** : `NativeKeyboardProvider`,
+  `NativeKeyboardStickyView`, `NativeKeyboardToolbar`,
+  `NativeKeyboardAwareScrollView` (`react-native-keyboard-controller` sur
+  iOS/Android, `Fragment`/`View`/`ScrollView` sur Web).
+- **`native-menu.tsx` + `native-menu.web.tsx`** : `NativeDropdownMenu` &
+  `NativeContextMenu` (`@expo/ui/community/menu` `MenuView` sur iOS/Android
+  avec repli `NativeSheet` si `ExpoUI` est absent ; popover
+  `NativeGlassSurface` sans `console.warn` sur Web).
+- **`native-date-picker.tsx` + `native-date-picker.web.tsx`** :
+  `NativeDateTimePicker` (`@expo/ui/community/datetime-picker` sur
+  iOS/Android ; `<input type="date|time|datetime-local">` stylé aux jetons
+  sur Web).
+- **`action-sheet.tsx`** : feuille Liquid Glass alignée `NativeSheet` avec
+  `Gesture.Pan()` Reanimated 4 + RNGH 2 (rubber-band vers le haut,
+  fermeture si `translationY > 90 || velocityY > 650`), 100 % Lucide.
+- **`toast.tsx`** : capsule Liquid Glass (`NativeGlassSurface tier="chrome"`)
+  en **haut sous la barre d'état (`top: insets.top + 8`)**, swipe-up pour
+  fermer, 100 % Lucide, zéro collision avec `LiquidTabBar` ni le clavier.
+- **`report-sheet.tsx` & `empty-state.tsx`** : basés sur `NativeSheet` /
+  `NativeEmptyState`, 100 % Lucide, zéro hex brut.
+- **`components/lightbox/lightbox.tsx`** : visionneuse multi-images
+  Reanimated 4 + RNGH 2 (sans `react-native-zoom-toolkit`), pinch + pan,
+  double-tap 1× ↔ 2,5× au point touché, swipe-down avec fondu progressif du
+  backdrop noir, `insets.top`, compteur `tabular-nums`, raccourcis clavier
+  Web.
 
 ## Éléments signature conservés
 
@@ -176,8 +181,8 @@ studio).
    (simulateur iOS).
 2. Dans l'app : **Réglages › Développement › Laboratoire UI**.
 3. En Expo web : ouvrir `http://localhost:8081/dev/ui-lab`.
-4. Le labo permet de basculer clair/sombre/système, contraste renforcé,
-   animations réduites et tailles de texte (90/100/110/125 %).
+4. Le labo permet de basculer Clair #FFF / OLED #000 / Système, contraste
+   renforcé, animations réduites et tailles de texte (90/100/110/125 %).
 5. Le labo est réservé à `__DEV__` : en production, la route affiche un
    message et l'entrée Réglages n'apparaît pas.
 
@@ -186,16 +191,12 @@ Le catalogue testable du labo est dans
 
 ## Tests
 
-- `packages/ui/src/native/__tests__/native.test.ts` : palettes, thème résolu,
-  échelle de texte, apparence des boutons.
-- `packages/ui/src/native/__tests__/glass.test.ts` : recette exacte du
-  `LiquidTabBar` (intensité, épaisseur, teinte 40 %, bordure, liseré).
-- `packages/config/src/__tests__/identity.test.ts` : règles partagées nom,
-  handle, initiales, certification.
-- `packages/config/src/__tests__/studio-surfaces.test.ts` : surfaces studio
-  mobile sans pollution des onglets / de la sidebar.
-- `apps/mobile/src/features/studio/studio-nav.test.ts` : groupes du tiroir
-  studio, état actif `?tab=`, rôles.
-- `apps/mobile/src/components/ui/ui-layer.wiring.test.ts` : aucun `TextInput`,
-  `ActivityIndicator` ou `Switch` brut dans les écrans, aucun import du vieux
-  `components/ui/button`, labo complet, règle documentée.
+- `packages/ui/src/native/__tests__/native.test.ts` : palettes OLED/clair,
+  thème résolu, échelle de texte, apparence des boutons.
+- `packages/ui/src/native/__tests__/glass.test.ts` : 5 paliers Liquid Glass
+  (`resolveGlassRenderMode`, `resolveGlassTone`, `reduceTransparency`).
+- `packages/ui/src/native/__tests__/components-v2.test.ts` : primitives v2.
+- `apps/mobile/src/components/ui/ui-layer.wiring.test.ts` : centralisation
+  UI, couverture intégrale de `UI_LAB_COMPONENTS`, documentation à jour.
+- `apps/mobile/src/components/ui/i18n-labels.wiring.test.ts` : zéro
+  `accessibilityLabel` en dur.

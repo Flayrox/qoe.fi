@@ -1,20 +1,15 @@
 // =====================================================================
-// 🛡️ ErrorBoundary — Filet de sécurité React (port de
-//    .reference/bluesky/src/view/com/util/ErrorBoundary.tsx +
-//    error/ErrorScreen.tsx)
+// 🛡️ ErrorBoundary — Filet de sécurité React (100 % Lucide + @qoe/ui/native)
 // =====================================================================
 // Capture les erreurs de rendu d'un sous-arbre et affiche un écran
 // d'erreur avec bouton « Réessayer » au lieu de crasher l'app.
 // =====================================================================
 
+import { RotateCcw, TriangleAlert } from 'lucide-react-native';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { NATIVE_SPACING, NativeButton, NativeText, useNativeTheme } from '@qoe/ui/native';
 
-import { SymbolView } from 'expo-symbols';
-
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/lib/i18n';
 
 interface State {
@@ -50,24 +45,31 @@ export class ErrorBoundary extends Component<{ children: ReactNode; onRetry?: ()
 }
 
 export function ErrorScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   return (
-    <View style={styles.wrap}>
-      <SymbolView
-        name={{ ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' }}
-        size={40}
-        tintColor={theme.textSecondary}
-        weight="regular"
-      />
-      <ThemedText style={styles.title}>{t('error.title', 'Oups !')}</ThemedText>
-      <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center' }}>
+    <View style={[styles.wrap, { backgroundColor: palette.background }]}>
+      <View
+        style={[
+          styles.iconCircle,
+          { backgroundColor: palette.primarySoft, borderColor: palette.border },
+        ]}
+      >
+        <TriangleAlert size={32} color={palette.destructive} strokeWidth={1.9} />
+      </View>
+      <NativeText variant="heading" align="center">
+        {t('error.title', 'Oups !')}
+      </NativeText>
+      <NativeText variant="footnote" tone="secondary" align="center" style={styles.message}>
         {message || t('error.generic', 'Une erreur inattendue est survenue.')}
-      </ThemedText>
-      <Pressable onPress={onRetry} style={[styles.btn, { backgroundColor: theme.primary }]}>
-        <ThemedText style={{ color: '#fff', fontWeight: '600' }}>
-          {t('error.retry', 'Réessayer')}
-        </ThemedText>
-      </Pressable>
+      </NativeText>
+      <NativeButton
+        label={t('error.retry', 'Réessayer')}
+        icon={<RotateCcw size={16} color={palette.onPrimary} strokeWidth={2} />}
+        onPress={onRetry}
+        variant="primary"
+        size="md"
+        style={styles.btn}
+      />
     </View>
   );
 }
@@ -77,17 +79,22 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.two,
-    padding: Spacing.five,
+    gap: NATIVE_SPACING.sm,
+    padding: NATIVE_SPACING.xl,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
+  iconCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: NATIVE_SPACING.xs,
+  },
+  message: {
+    maxWidth: 320,
   },
   btn: {
-    marginTop: Spacing.two,
-    borderRadius: 999,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
+    marginTop: NATIVE_SPACING.sm,
   },
 });

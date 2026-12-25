@@ -7,10 +7,14 @@
 
 export const UI_LAB_SECTIONS = [
   'controles',
+  'surfaces',
   'typographie',
   'couleurs',
   'boutons',
   'champs',
+  'navigation',
+  'flux',
+  'verre',
   'cartes',
   'listes',
   'onglets',
@@ -35,6 +39,7 @@ export const UI_LAB_COMPONENTS = [
   'scaleFontSize',
   'NATIVE_SPACING',
   'NATIVE_RADII',
+  'concentricRadius',
   'NATIVE_TOUCH',
   'NATIVE_SHADOWS',
   'NATIVE_MOTION',
@@ -42,23 +47,32 @@ export const UI_LAB_COMPONENTS = [
   'NATIVE_TEXT_VARIANTS',
   'NATIVE_GLASS_RECIPE',
   'resolveGlassTone',
+  'resolveGlassRenderMode',
+  'useReduceTransparency',
+  'NativeGlassGroup',
   'NativeGlassView',
   'NativeGlassSurface',
   'toneColor',
-  // Texte
+  // Texte & horodatage
   'NativeText',
+  'NativeTimestamp',
   // Actions
   'NativeButton',
   'NativeIconButton',
   'NativeFAB',
+  'NativeFilterChip',
+  'NativeActionBar',
   'getButtonAppearance',
   'getIconButtonAppearance',
-  // Cartes
+  // Cartes, flux & éditorial
   'NativeCard',
   'NativeDivider',
-  // Champs
+  'NativeFeedRow',
+  'NativeEditorialCard',
+  // Champs & recherche
   'NativeTextField',
   'NativeSearchField',
+  'NativeSearchPill',
   // Listes
   'NativeListSection',
   'NativeListRow',
@@ -67,9 +81,10 @@ export const UI_LAB_COMPONENTS = [
   'NativeActionRow',
   'NativeListSeparator',
   'NativeFootnote',
-  // Conteneurs
+  // Conteneurs & feuilles
   'NativeScreen',
   'NativePageHeader',
+  'NativeSheet',
   // Retours
   'NativeEmptyState',
   'NativeErrorBanner',
@@ -89,12 +104,14 @@ export const UI_LAB_COMPONENTS = [
   'PostFeedLoadingPlaceholder',
   // Avatar, identité & onglets
   'NativeAvatar',
+  'NativeAvatarStack',
   'NATIVE_AVATAR_SIZES',
   'NativeVerifiedBadge',
   'NativeRoleBadge',
   'NativeUserHandle',
   'NativeUserIdentity',
   'NativeSegmentedControl',
+  'NativeStickyTabs',
 ] as const;
 
 /** États et axes visuels que le labo doit montrer pour les composants. */

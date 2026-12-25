@@ -1,17 +1,35 @@
 // =====================================================================
-// 🧪 /dev/ui-lab — Laboratoire UI mobile (dev uniquement)
+// 🧪 /dev/ui-lab — Laboratoire UI mobile v2 (dev uniquement)
 // =====================================================================
-// Montre tous les composants de `@qoe/ui/native` dans leurs variantes et
-// tous leurs états : normal, pressé, désactivé, erreur, chargement,
-// clair/sombre, contraste renforcé et tailles de texte. Règle : tout
-// nouveau composant mobile passe par la couche partagée ET par ce labo.
+// Montre tous les composants de `@qoe/ui/native` v2 et les adaptateurs
+// mobiles dans leurs variantes et états : OLED noir pur / Clair blanc pur /
+// contraste renforcé / `creatorSurface` (sans indigo), Liquid Glass vs
+// Contenu opaque, 9 tailles d'avatars, piles, flux, éditorial, feuilles,
+// menus natifs, date picker, toast verre haut et lightbox multi-images.
 // =====================================================================
 
 import { router } from 'expo-router';
-import { Heart, Plus, Search, X } from 'lucide-react-native';
+import {
+  Bell,
+  Bookmark,
+  Copy,
+  Ellipsis,
+  Flame,
+  Heart,
+  Image as ImageIcon,
+  Layers,
+  Plus,
+  Repeat2,
+  Search,
+  Share,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Lightbox } from '@/components/lightbox/lightbox';
 import {
   Avatar,
   Badge,
@@ -21,18 +39,25 @@ import {
   FAB,
   MediaBadge,
   NativeAccentProvider,
+  NativeActionBar,
   NativeActionRow,
   NativeAvatar,
+  NativeAvatarStack,
   NativeBadge,
   NativeButton,
-  NativeRoleBadge,
   NativeCard,
+  NativeDateTimePicker,
   NativeDivider,
+  NativeDropdownMenu,
+  NativeEditorialCard,
   NativeEmptyState,
   NativeErrorBanner,
   NativeErrorState,
   NativeFAB,
+  NativeFeedRow,
+  NativeFilterChip,
   NativeFootnote,
+  NativeGlassGroup,
   NativeGlassSurface,
   NativeGlassView,
   NativeIconButton,
@@ -42,14 +67,19 @@ import {
   NativeListSeparator,
   NativeLoadingState,
   NativePageHeader,
+  NativeRoleBadge,
   NativeScreen,
   NativeSearchField,
+  NativeSearchPill,
   NativeSegmentedControl,
   NativeSelectRow,
+  NativeSheet,
   NativeSkeleton,
   NativeSpinner,
+  NativeStickyTabs,
   NativeText,
   NativeTextField,
+  NativeTimestamp,
   NativeToast,
   NativeToggleRow,
   NativeUIProvider,
@@ -58,18 +88,25 @@ import {
   NativeUserIdentity,
   NativeVerifiedBadge,
   PostFeedLoadingPlaceholder,
-  UnreadDot,
   PostLoadingPlaceholder,
   SkeletonCircle,
   SkeletonPill,
   SkeletonText,
+  Toast,
+  UnreadDot,
+  NATIVE_AVATAR_SIZES,
   NATIVE_GLASS_RECIPE,
   NATIVE_RADII,
   NATIVE_SPACING,
   NATIVE_TEXT_VARIANTS,
   NATIVE_TOUCH,
+  concentricRadius,
+  resolveGlassRenderMode,
   resolveGlassTone,
   useNativeTheme,
+  useReduceTransparency,
+  type NativeAvatarRing,
+  type NativeAvatarSize,
   type NativeBadgeTone,
   type NativeButtonVariant,
   type NativeIconButtonVariant,
@@ -86,6 +123,8 @@ import { t } from '@/lib/i18n';
 type LabMode = 'light' | 'dark' | 'system';
 
 const TEXT_VARIANTS = Object.keys(NATIVE_TEXT_VARIANTS) as NativeTextVariant[];
+const AVATAR_SIZES = Object.keys(NATIVE_AVATAR_SIZES) as NativeAvatarSize[];
+const AVATAR_RINGS: NativeAvatarRing[] = ['none', 'subtle', 'active', 'unread', 'selected'];
 const BUTTON_VARIANTS: NativeButtonVariant[] = [
   'primary',
   'secondary',
@@ -114,14 +153,19 @@ const BADGE_TONES: NativeBadgeTone[] = [
 const PALETTE_KEYS = [
   'background',
   'card',
-  'backgroundElement',
-  'backgroundSelected',
+  'surfaceElevated',
+  'surfaceSelected',
+  'creatorSurface',
+  'creatorBorder',
   'text',
   'textSecondary',
   'textTertiary',
   'primary',
   'primaryPressed',
   'onPrimary',
+  'engagementLike',
+  'engagementRepost',
+  'engagementBookmark',
   'destructive',
   'success',
   'warning',
@@ -131,6 +175,22 @@ const PALETTE_KEYS = [
   'input',
   'skeleton',
 ] as const;
+
+const DEMO_USERS = [
+  { id: 'u1', name: 'Camille Martin', username: 'camille', isCertified: true },
+  { id: 'u2', name: 'Léo Bernard', username: 'leo', isCertified: false },
+  {
+    id: 'u3',
+    name: 'Média Clair',
+    username: 'media-clair',
+    type: 'MEDIA' as const,
+    isCertified: true,
+  },
+  { id: 'u4', name: 'Nora Vasseur', username: 'nora', isCertified: false },
+  { id: 'u5', name: 'Téo Laurent', username: 'teo', isCertified: false },
+];
+
+const DEMO_TIMESTAMP = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
 
 function Section({
   id,
@@ -179,16 +239,26 @@ export default function UiLabRoute() {
 }
 
 function UiLabScreen() {
-  const [mode, setMode] = useState<LabMode>('light');
+  const [mode, setMode] = useState<LabMode>('dark');
   const [fontScale, setFontScale] = useState<number>(1);
   const [highContrast, setHighContrast] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [search, setSearch] = useState('lecture');
+  const [pillSearch, setPillSearch] = useState('');
   const [toggleA, setToggleA] = useState(true);
   const [toggleB, setToggleB] = useState(false);
   const [segment, setSegment] = useState('un');
   const [underlineSegment, setUnderlineSegment] = useState('deux');
-  const activeSection = 'controles';
+  const [stickyTab, setStickyTab] = useState<'pensees' | 'reponses' | 'articles' | 'saved'>(
+    'pensees'
+  );
+  const [selectedChip, setSelectedChip] = useState<'all' | 'articles' | 'pensees'>('all');
+  const [liked, setLiked] = useState(true);
+  const [reposted, setReposted] = useState(false);
+  const [bookmarked, setBookmarked] = useState(true);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [demoDate, setDemoDate] = useState(() => new Date());
 
   return (
     <NativeUIProvider
@@ -208,6 +278,8 @@ function UiLabScreen() {
         onReduceMotionChange={setReduceMotion}
         search={search}
         onSearchChange={setSearch}
+        pillSearch={pillSearch}
+        onPillSearchChange={setPillSearch}
         toggleA={toggleA}
         onToggleA={setToggleA}
         toggleB={toggleB}
@@ -216,7 +288,22 @@ function UiLabScreen() {
         onSegmentChange={setSegment}
         underlineSegment={underlineSegment}
         onUnderlineSegmentChange={setUnderlineSegment}
-        activeSection={activeSection}
+        stickyTab={stickyTab}
+        onStickyTabChange={setStickyTab}
+        selectedChip={selectedChip}
+        onSelectedChipChange={setSelectedChip}
+        liked={liked}
+        onToggleLike={() => setLiked((v) => !v)}
+        reposted={reposted}
+        onToggleRepost={() => setReposted((v) => !v)}
+        bookmarked={bookmarked}
+        onToggleBookmark={() => setBookmarked((v) => !v)}
+        sheetOpen={sheetOpen}
+        onSheetOpenChange={setSheetOpen}
+        lightboxOpen={lightboxOpen}
+        onLightboxOpenChange={setLightboxOpen}
+        demoDate={demoDate}
+        onDemoDateChange={setDemoDate}
       />
     </NativeUIProvider>
   );
@@ -233,6 +320,8 @@ function LabBody({
   onReduceMotionChange,
   search,
   onSearchChange,
+  pillSearch,
+  onPillSearchChange,
   toggleA,
   onToggleA,
   toggleB,
@@ -241,7 +330,22 @@ function LabBody({
   onSegmentChange,
   underlineSegment,
   onUnderlineSegmentChange,
-  activeSection,
+  stickyTab,
+  onStickyTabChange,
+  selectedChip,
+  onSelectedChipChange,
+  liked,
+  onToggleLike,
+  reposted,
+  onToggleRepost,
+  bookmarked,
+  onToggleBookmark,
+  sheetOpen,
+  onSheetOpenChange,
+  lightboxOpen,
+  onLightboxOpenChange,
+  demoDate,
+  onDemoDateChange,
 }: {
   mode: LabMode;
   onModeChange: (next: LabMode) => void;
@@ -253,6 +357,8 @@ function LabBody({
   onReduceMotionChange: (next: boolean) => void;
   search: string;
   onSearchChange: (next: string) => void;
+  pillSearch: string;
+  onPillSearchChange: (next: string) => void;
   toggleA: boolean;
   onToggleA: (next: boolean) => void;
   toggleB: boolean;
@@ -261,36 +367,81 @@ function LabBody({
   onSegmentChange: (next: string) => void;
   underlineSegment: string;
   onUnderlineSegmentChange: (next: string) => void;
-  activeSection: string;
+  stickyTab: 'pensees' | 'reponses' | 'articles' | 'saved';
+  onStickyTabChange: (next: 'pensees' | 'reponses' | 'articles' | 'saved') => void;
+  selectedChip: 'all' | 'articles' | 'pensees';
+  onSelectedChipChange: (next: 'all' | 'articles' | 'pensees') => void;
+  liked: boolean;
+  onToggleLike: () => void;
+  reposted: boolean;
+  onToggleRepost: () => void;
+  bookmarked: boolean;
+  onToggleBookmark: () => void;
+  sheetOpen: boolean;
+  onSheetOpenChange: (open: boolean) => void;
+  lightboxOpen: boolean;
+  onLightboxOpenChange: (open: boolean) => void;
+  demoDate: Date;
+  onDemoDateChange: (next: Date) => void;
 }) {
-  const { palette, scheme } = useNativeTheme();
+  const { palette, scheme, highContrast: isHighContrast } = useNativeTheme();
+  const reduceTransparency = useReduceTransparency();
+  const renderMode = resolveGlassRenderMode({
+    reduceTransparency,
+    highContrast: isHighContrast,
+  });
+
   const sectionTitles: Record<string, { title: string; description?: string }> = {
     controles: {
       title: 'Contrôles du labo',
-      description: 'Clair/sombre, contraste renforcé, animations réduites, tailles de texte.',
+      description:
+        'Mode clair / OLED noir pur, contraste élevé, animations réduites, tailles de texte.',
     },
-    typographie: { title: 'Typographie', description: 'Toutes les variantes NativeText.' },
-    couleurs: { title: 'Couleurs', description: 'Jetons de la palette native.' },
+    surfaces: {
+      title: 'Surfaces OLED, Clair, Contraste élevé & Créateur',
+      description:
+        'Contenu strictement opaque (blanc pur / noir OLED) · chrome flottant seul en Liquid Glass · facette Créateur sur creatorSurface sans indigo.',
+    },
+    typographie: {
+      title: 'Double typographie (Newsreader & Système)',
+      description: 'Variantes éditoriales serif + flux sans-serif + tabular-nums.',
+    },
+    couleurs: { title: 'Couleurs', description: 'Jetons de la palette native v2.' },
     boutons: {
       title: 'Boutons',
       description: 'Variantes × états (normal, pressé, désactivé, chargement).',
     },
     champs: {
-      title: 'Champs',
-      description: 'Normal, focus, erreur, désactivé, chargement, multiligne.',
+      title: 'Champs & pilule de recherche',
+      description: 'NativeTextField, NativeSearchField, NativeSearchPill (filled/glass).',
+    },
+    navigation: {
+      title: 'Filtres, onglets sticky & horodatage',
+      description: 'NativeFilterChip, NativeStickyTabs, NativeTimestamp.',
+    },
+    flux: {
+      title: 'Flux social & cartes éditoriales',
+      description:
+        'NativeFeedRow, NativeActionBar (tabular-nums) et NativeEditorialCard (feed/hero/compact).',
+    },
+    verre: {
+      title: 'Liquid Glass, NativeSheet & adaptateurs natifs',
+      description:
+        'NativeGlassGroup, tiers hero/chrome/tonal, concentricRadius, NativeSheet, Toast verre haut, menus natifs, date picker & Lightbox.',
     },
     cartes: { title: 'Cartes', description: 'Variantes, pressée, désactivée.' },
     listes: { title: 'Listes', description: 'Lignes, toggles, sélecteurs, actions, séparateurs.' },
     onglets: { title: 'Onglets segmentés', description: 'Pill, underline, pressé, désactivé.' },
     retours: {
       title: 'États & retours',
-      description: 'Badges, avatars, vide, erreur, chargement, messages, toast.',
+      description: 'Badges, vide, erreur, chargement, messages, toast.',
     },
     squelettes: { title: 'Squelettes de chargement' },
     conteneurs: { title: 'Conteneurs & en-têtes' },
     identite: {
-      title: 'Identité unifiée',
-      description: 'Nom + handle, badge vérifié, rôles, avatars et contexte studio.',
+      title: 'Identité unifiée & 9 tailles d’avatars',
+      description:
+        'NativeAvatar (9 tailles + anneaux), NativeAvatarStack (overlap/diagonal), handles 1-ligne, rôles.',
     },
     signature: { title: 'Éléments signature conservés' },
   };
@@ -306,7 +457,7 @@ function LabBody({
     >
       <NativePageHeader
         title={t('dev.lab_title', 'Laboratoire UI')}
-        subtitle={t('dev.lab_subtitle', 'Composants mobiles partagés — dev uniquement')}
+        subtitle={t('dev.lab_subtitle', 'Design System mobile v2 — dev uniquement')}
         right={
           <NativeButton
             label={t('dev.lab_close', 'Fermer')}
@@ -325,12 +476,13 @@ function LabBody({
         ))}
       </View>
 
-      <Section {...sectionTitles.controles}>
+      {/* ─── Contrôles ─── */}
+      <Section id="controles" {...sectionTitles.controles}>
         <NativeText variant="footnoteStrong">Thème</NativeText>
         <NativeSegmentedControl
           options={[
             { key: 'light', label: 'Clair' },
-            { key: 'dark', label: 'Sombre' },
+            { key: 'dark', label: 'OLED sombre' },
             { key: 'system', label: 'Système' },
           ]}
           value={mode}
@@ -346,7 +498,7 @@ function LabBody({
           onChange={(next) => onFontScaleChange(Number(next))}
         />
         <NativeToggleRow
-          label="Contraste renforcé"
+          label="Contraste renforcé (bascule le verre en opaque)"
           value={highContrast}
           onValueChange={onHighContrastChange}
         />
@@ -355,12 +507,492 @@ function LabBody({
           value={reduceMotion}
           onValueChange={onReduceMotionChange}
         />
-        <NativeText variant="caption" tone="secondary">
-          Section active : {activeSection}
-        </NativeText>
       </Section>
 
-      <Section {...sectionTitles.typographie}>
+      {/* ─── Surfaces OLED / Clair / Contraste élevé / Créateur ─── */}
+      <Section id="surfaces" {...sectionTitles.surfaces}>
+        <View
+          style={[
+            styles.surfacePreview,
+            { backgroundColor: palette.background, borderColor: palette.border },
+          ]}
+        >
+          <NativeText variant="overline" tone="secondary">
+            CONTENU OPAQUE ({scheme === 'dark' ? 'OLED' : 'CLAIR'}
+            {isHighContrast ? ' · CONTRASTE ÉLEVÉ' : ''})
+          </NativeText>
+          <NativeText variant="body">
+            Le flux, les articles et les réglages vivent sur fond opaque pur sans transparence.
+          </NativeText>
+        </View>
+
+        <NativeAccentProvider surfaceContext="creator">
+          <View
+            style={[
+              styles.surfacePreview,
+              {
+                backgroundColor: palette.creatorSurface,
+                borderColor: palette.creatorBorder,
+              },
+            ]}
+          >
+            <Row>
+              <NativeBadge label="Facette Créateur" tone="brand" />
+              <NativeRoleBadge role="creator" size="sm" />
+              <NativeRoleBadge role="owner" size="sm" />
+            </Row>
+            <NativeText variant="body">
+              Accent vermillon unique conservé — surface créateur chaude (`creatorSurface` /
+              `creatorBorder`), sans thème indigo séparé.
+            </NativeText>
+            <Row>
+              <NativeButton label="Publier" size="sm" onPress={() => {}} />
+              <NativeButton label="Brouillons" variant="outline" size="sm" onPress={() => {}} />
+            </Row>
+          </View>
+        </NativeAccentProvider>
+      </Section>
+
+      {/* ─── Identité & 9 tailles d'avatars + NativeAvatarStack ─── */}
+      <Section id="identite" {...sectionTitles.identite}>
+        <NativeText variant="footnoteStrong">
+          NativeAvatar — 9 tailles (`NATIVE_AVATAR_SIZES`)
+        </NativeText>
+        <Row>
+          {AVATAR_SIZES.map((size) => (
+            <View key={size} style={styles.avatarCell}>
+              <NativeAvatar user={DEMO_USERS[0]} size={size} />
+              <NativeText variant="micro" tone="tertiary" tabularNums>
+                {size} ({NATIVE_AVATAR_SIZES[size]})
+              </NativeText>
+            </View>
+          ))}
+        </Row>
+
+        <NativeText variant="footnoteStrong">Anneaux (`ring`) & Squircle Média</NativeText>
+        <Row>
+          {AVATAR_RINGS.map((ring) => (
+            <View key={String(ring)} style={styles.avatarCell}>
+              <NativeAvatar user={DEMO_USERS[0]} size="md" ring={ring} />
+              <NativeText variant="micro" tone="tertiary">
+                {String(ring)}
+              </NativeText>
+            </View>
+          ))}
+          <View style={styles.avatarCell}>
+            <NativeAvatar user={DEMO_USERS[2]} type="MEDIA" size="md" showCertified />
+            <NativeText variant="micro" tone="tertiary">
+              squircle
+            </NativeText>
+          </View>
+          <View style={styles.avatarCell}>
+            <NativeAvatar user={DEMO_USERS[0]} size="md" loading />
+            <NativeText variant="micro" tone="tertiary">
+              loading
+            </NativeText>
+          </View>
+        </Row>
+
+        <NativeText variant="footnoteStrong">
+          NativeAvatarStack — `overlap` (+N) & `diagonal` (micro-badges)
+        </NativeText>
+        <Row>
+          <NativeAvatarStack users={DEMO_USERS} totalCount={12} size={28} layout="overlap" />
+          <NativeAvatarStack users={DEMO_USERS.slice(0, 2)} size={32} layout="overlap" />
+          <NativeAvatarStack
+            users={DEMO_USERS.slice(0, 2)}
+            layout="diagonal"
+            size={48}
+            actionBadge={{ icon: Heart, tone: 'like', filled: true }}
+          />
+          <NativeAvatarStack
+            users={DEMO_USERS.slice(0, 1)}
+            layout="diagonal"
+            size={48}
+            actionBadge={{ icon: Repeat2, tone: 'repost' }}
+          />
+        </Row>
+
+        <NativeText variant="footnoteStrong">Nom + handle 1-ligne + badge vérifié</NativeText>
+        <NativeCard variant="outlined" padding="md" style={{ gap: 12 }}>
+          <NativeUserHandle user={DEMO_USERS[0]} size="sm" handle="inline" timestamp="2h" />
+          <NativeUserHandle user={DEMO_USERS[0]} size="md" handle="below" role="owner" />
+          <NativeUserIdentity
+            user={DEMO_USERS[2]}
+            size="md"
+            handle="inline"
+            role="media"
+            ring="subtle"
+          >
+            <NativeText variant="caption" tone="secondary">
+              Publication vérifiée — badge unique (zéro doublon)
+            </NativeText>
+          </NativeUserIdentity>
+        </NativeCard>
+
+        <NativeText variant="footnoteStrong">Badge vérifié & badges de rôle</NativeText>
+        <Row>
+          <NativeVerifiedBadge size={18} />
+          <NativeRoleBadge role="creator" />
+          <NativeRoleBadge role="author" />
+          <NativeRoleBadge role="media" />
+          <NativeRoleBadge role="owner" />
+          <NativeRoleBadge role="admin" />
+          <NativeRoleBadge role="editor" />
+          <NativeRoleBadge role="writer" />
+          <NativeRoleBadge role="coAuthor" />
+          <NativeRoleBadge role="viewer" />
+        </Row>
+      </Section>
+
+      {/* ─── Filtres, Recherche, Onglets sticky & Horodatage ─── */}
+      <Section id="navigation" {...sectionTitles.navigation}>
+        <NativeText variant="footnoteStrong">NativeFilterChip</NativeText>
+        <Row>
+          <NativeFilterChip
+            label="Tout"
+            selected={selectedChip === 'all'}
+            onPress={() => onSelectedChipChange('all')}
+          />
+          <NativeFilterChip
+            label="Articles"
+            count={14}
+            icon={
+              <Flame
+                size={14}
+                color={selectedChip === 'articles' ? palette.primary : palette.textSecondary}
+              />
+            }
+            selected={selectedChip === 'articles'}
+            onPress={() => onSelectedChipChange('articles')}
+          />
+          <NativeFilterChip
+            label="Pensées"
+            variant="outline"
+            selected={selectedChip === 'pensees'}
+            onPress={() => onSelectedChipChange('pensees')}
+          />
+          <NativeFilterChip
+            label="Verre"
+            variant="glass"
+            icon={<Sparkles size={14} color={palette.text} />}
+            onPress={() => {}}
+          />
+          <NativeFilterChip label="Désactivé" disabled onPress={() => {}} />
+        </Row>
+
+        <NativeText variant="footnoteStrong">NativeSearchPill (filled & glass)</NativeText>
+        <NativeSearchPill
+          value={pillSearch}
+          onChangeText={onPillSearchChange}
+          placeholder="Rechercher articles, pensées, profils…"
+          onCancel={() => onPillSearchChange('')}
+          clearAccessibilityLabel={t('common.clear', 'Effacer')}
+          cancelLabel={t('common.cancel', 'Annuler')}
+        />
+        <NativeSearchPill
+          value="verre liquide"
+          onChangeText={() => {}}
+          variant="glass"
+          focused
+          loading
+          placeholder="Recherche verre"
+          clearAccessibilityLabel={t('common.clear', 'Effacer')}
+          cancelLabel={t('common.cancel', 'Annuler')}
+        />
+
+        <NativeText variant="footnoteStrong">NativeStickyTabs</NativeText>
+        <NativeStickyTabs
+          items={[
+            { key: 'pensees', label: 'Pensées', badge: 12 },
+            { key: 'reponses', label: 'Réponses' },
+            { key: 'articles', label: 'Articles', badge: 4 },
+            { key: 'saved', label: 'Enregistrés' },
+          ]}
+          value={stickyTab}
+          onChange={onStickyTabChange}
+        />
+
+        <NativeText variant="footnoteStrong">NativeTimestamp (tap = date absolue)</NativeText>
+        <Row>
+          <NativeTimestamp timestamp={DEMO_TIMESTAMP} locale="fr" />
+          <NativeTimestamp timestamp={DEMO_TIMESTAMP} dot locale="fr" />
+          <NativeTimestamp timestamp={DEMO_TIMESTAMP} dot locale="en" />
+        </Row>
+      </Section>
+
+      {/* ─── Flux & Éditorial ─── */}
+      <Section id="flux" {...sectionTitles.flux}>
+        <NativeText variant="footnoteStrong">NativeFeedRow + NativeActionBar</NativeText>
+        <View style={[styles.feedBox, { borderColor: palette.border }]}>
+          <NativeFeedRow
+            avatar={<NativeAvatar user={DEMO_USERS[0]} size="feed" />}
+            connectorBottom
+            hideDivider
+            header={
+              <NativeUserHandle user={DEMO_USERS[0]} size="sm" handle="inline" timestamp="2h" />
+            }
+            footer={
+              <NativeActionBar
+                replyCount={18}
+                repostCount={reposted ? 43 : 42}
+                likeCount={liked ? 1241 : 1240}
+                liked={liked}
+                reposted={reposted}
+                bookmarked={bookmarked}
+                onReply={() => {}}
+                onRepost={onToggleRepost}
+                onLike={onToggleLike}
+                onBookmark={onToggleBookmark}
+                onShare={() => Toast.show('Lien copié dans le presse-papiers', 'success')}
+              />
+            }
+          >
+            <NativeText variant="postBody">
+              Une pensée bord-à-bord sur fond pur OLED, avec ligne identité unique et barre
+              d’actions 100 % Lucide en tabular-nums.
+            </NativeText>
+          </NativeFeedRow>
+          <NativeFeedRow
+            avatar={<NativeAvatar user={DEMO_USERS[1]} size="feed" />}
+            connectorTop
+            header={
+              <NativeUserHandle user={DEMO_USERS[1]} size="sm" handle="inline" timestamp="1h" />
+            }
+          >
+            <NativeText variant="postBody">
+              Réponse reliée par le connecteur vertical continu (`connectorTop` /
+              `connectorBottom`).
+            </NativeText>
+          </NativeFeedRow>
+        </View>
+
+        <NativeText variant="footnoteStrong">
+          NativeEditorialCard — `feed`, `hero`, `compact`
+        </NativeText>
+        <View style={[styles.feedBox, { borderColor: palette.border }]}>
+          <NativeEditorialCard
+            variant="feed"
+            title="L’architecture silencieuse du temps long numérique"
+            excerpt="Pourquoi séparer le flux d’idées rapides et la lecture éditoriale sereine change la qualité de l’attention."
+            author={DEMO_USERS[0]}
+            publication={{ name: 'Média Clair', slug: 'media-clair' }}
+            category="Essai"
+            readingTimeLabel="6 min"
+            publishedAtLabel="3h"
+            isPremium
+            onPress={() => {}}
+            footer={
+              <NativeActionBar
+                replyCount={9}
+                repostCount={24}
+                likeCount={312}
+                onReply={() => {}}
+                onRepost={() => {}}
+                onLike={() => {}}
+                onBookmark={() => {}}
+                onShare={() => {}}
+              />
+            }
+          />
+          <NativeEditorialCard
+            variant="compact"
+            title="Carnet de terrain : typographie serif sur écrans OLED"
+            author={DEMO_USERS[2]}
+            category="Design"
+            readingTimeLabel="4 min"
+            publishedAtLabel="1j"
+            onPress={() => {}}
+          />
+        </View>
+
+        <NativeEditorialCard
+          variant="hero"
+          title="Explorer la pensée lente dans un flux instantané"
+          author={DEMO_USERS[0]}
+          category="À la une"
+          readingTimeLabel="8 min"
+          publishedAtLabel="Aujourd’hui"
+          isPremium
+          onPress={() => {}}
+        />
+      </Section>
+
+      {/* ─── Liquid Glass, NativeSheet & Adaptateurs ─── */}
+      <Section id="verre" {...sectionTitles.verre}>
+        <NativeText variant="caption" tone="secondary">
+          Palier actif (`resolveGlassRenderMode`) : {renderMode} · `reduceTransparency` :{' '}
+          {String(reduceTransparency)} · `concentricRadius(28, 12)` : {concentricRadius(28, 12)} px
+        </NativeText>
+
+        <NativeText variant="footnoteStrong">
+          NativeGlassGroup + NativeGlassSurface (tiers `hero` / `chrome` / `tonal`)
+        </NativeText>
+        <NativeGlassGroup spacing={12} style={styles.glassGroupDemo}>
+          <NativeGlassSurface
+            tier="hero"
+            borderRadius={NATIVE_RADII.xl}
+            colorScheme={scheme}
+            style={styles.glassTierPill}
+          >
+            <Layers size={16} color={palette.text} strokeWidth={2} />
+            <NativeText variant="footnoteStrong">tier=&quot;hero&quot;</NativeText>
+          </NativeGlassSurface>
+          <NativeGlassSurface
+            tier="chrome"
+            borderRadius={NATIVE_RADII.xl}
+            colorScheme={scheme}
+            style={styles.glassTierPill}
+          >
+            <Bell size={16} color={palette.text} strokeWidth={2} />
+            <NativeText variant="footnoteStrong">tier=&quot;chrome&quot;</NativeText>
+          </NativeGlassSurface>
+          <NativeGlassSurface
+            tier="tonal"
+            borderRadius={NATIVE_RADII.xl}
+            colorScheme={scheme}
+            style={styles.glassTierPill}
+          >
+            <Bookmark size={16} color={palette.text} strokeWidth={2} />
+            <NativeText variant="footnoteStrong">tier=&quot;tonal&quot;</NativeText>
+          </NativeGlassSurface>
+        </NativeGlassGroup>
+
+        <Row>
+          <NativeGlassView
+            borderRadius={21}
+            colorScheme={scheme}
+            intensity={NATIVE_GLASS_RECIPE.button.intensity}
+            tintColor={resolveGlassTone(scheme === 'dark').tintColor}
+            style={styles.glassCircleDemo}
+          >
+            <Heart size={18} color={palette.text} />
+          </NativeGlassView>
+          <NativeButton
+            label="Ouvrir NativeSheet"
+            size="sm"
+            variant="secondary"
+            onPress={() => onSheetOpenChange(true)}
+          />
+          <NativeButton
+            label="Toast verre haut"
+            size="sm"
+            variant="outline"
+            onPress={() =>
+              Toast.show(
+                'Capsule Liquid Glass en haut — glissez vers le haut pour fermer',
+                'success'
+              )
+            }
+          />
+          <NativeButton
+            label="Lightbox multi-images"
+            size="sm"
+            variant="outline"
+            icon={<ImageIcon size={15} color={palette.text} />}
+            onPress={() => onLightboxOpenChange(true)}
+          />
+        </Row>
+
+        <NativeText variant="footnoteStrong">
+          Adaptateurs natifs (`NativeDropdownMenu` & `NativeDateTimePicker`)
+        </NativeText>
+        <Row>
+          <NativeDropdownMenu
+            title="Actions rapides"
+            actions={[
+              { id: 'copy', title: 'Copier le lien', icon: Copy, sfSymbol: 'link' },
+              { id: 'share', title: 'Partager', icon: Share, sfSymbol: 'square.and.arrow.up' },
+              {
+                id: 'delete',
+                title: 'Supprimer',
+                icon: Trash2,
+                sfSymbol: 'trash',
+                destructive: true,
+              },
+            ]}
+            onSelect={(id) => Toast.show(`Action sélectionnée : ${id}`, 'info')}
+          >
+            <View
+              style={[
+                styles.menuTrigger,
+                { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
+              ]}
+            >
+              <Ellipsis size={16} color={palette.text} />
+              <NativeText variant="footnoteStrong">Menu natif / popover Web</NativeText>
+            </View>
+          </NativeDropdownMenu>
+        </Row>
+
+        <NativeDateTimePicker
+          label="Programmation (NativeDateTimePicker)"
+          value={demoDate}
+          onChange={onDemoDateChange}
+          mode="datetime"
+        />
+
+        <NativeSheet
+          visible={sheetOpen}
+          onClose={() => onSheetOpenChange(false)}
+          title="Feuille NativeSheet v2"
+          subtitle="Rayons concentriques, surface opaque interne, zéro double verre"
+          showCancel
+          cancelLabel={t('common.cancel', 'Annuler')}
+          closeAccessibilityLabel={t('common.close', 'Fermer')}
+          groups={[
+            {
+              title: 'Actions',
+              items: [
+                {
+                  key: 'copy',
+                  label: 'Copier le lien',
+                  icon: Copy,
+                  onPress: () => {
+                    onSheetOpenChange(false);
+                    Toast.show('Lien copié', 'success');
+                  },
+                },
+                {
+                  key: 'share',
+                  label: 'Partager',
+                  icon: Share,
+                  onPress: () => onSheetOpenChange(false),
+                },
+              ],
+            },
+            {
+              items: [
+                {
+                  key: 'delete',
+                  label: 'Supprimer',
+                  icon: Trash2,
+                  destructive: true,
+                  onPress: () => onSheetOpenChange(false),
+                },
+              ],
+            },
+          ]}
+        />
+
+        <Lightbox
+          visible={lightboxOpen}
+          onClose={() => onLightboxOpenChange(false)}
+          images={[
+            {
+              uri: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1200',
+              alt: 'Paysage de montagne au lever du jour (1/2)',
+            },
+            {
+              uri: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200',
+              alt: 'Brume matinale sur la vallée (2/2)',
+            },
+          ]}
+        />
+      </Section>
+
+      {/* ─── Typographie ─── */}
+      <Section id="typographie" {...sectionTitles.typographie}>
         {TEXT_VARIANTS.map((variant) => (
           <View key={variant} style={styles.typeRow}>
             <NativeText variant="micro" tone="tertiary">
@@ -391,7 +1023,8 @@ function LabBody({
         </Row>
       </Section>
 
-      <Section {...sectionTitles.couleurs}>
+      {/* ─── Couleurs ─── */}
+      <Section id="couleurs" {...sectionTitles.couleurs}>
         <View style={styles.swatchGrid}>
           {PALETTE_KEYS.map((key) => (
             <View key={key} style={styles.swatchItem}>
@@ -409,7 +1042,8 @@ function LabBody({
         </View>
       </Section>
 
-      <Section {...sectionTitles.boutons}>
+      {/* ─── Boutons ─── */}
+      <Section id="boutons" {...sectionTitles.boutons}>
         <NativeText variant="footnoteStrong">NativeButton — variantes × états</NativeText>
         {BUTTON_VARIANTS.map((variant) => (
           <View key={variant} style={styles.buttonGroup}>
@@ -520,7 +1154,8 @@ function LabBody({
         </Row>
       </Section>
 
-      <Section {...sectionTitles.champs}>
+      {/* ─── Champs ─── */}
+      <Section id="champs" {...sectionTitles.champs}>
         <NativeTextField
           label="Normal"
           placeholder="Texte de démonstration"
@@ -561,28 +1196,16 @@ function LabBody({
           clearAccessibilityLabel={t('common.clear', 'Effacer')}
         />
         <NativeSearchField
-          value=""
-          onChangeText={() => {}}
-          placeholder="Recherche vide"
-          icon={<Search size={16} color={palette.textSecondary} />}
-        />
-        <NativeSearchField
           value={search}
           onChangeText={() => {}}
           placeholder="Recherche en chargement"
           loading
           icon={<Search size={16} color={palette.textSecondary} />}
         />
-        <NativeSearchField
-          value={search}
-          onChangeText={() => {}}
-          placeholder="Recherche désactivée"
-          editable={false}
-          icon={<Search size={16} color={palette.textSecondary} />}
-        />
       </Section>
 
-      <Section {...sectionTitles.cartes}>
+      {/* ─── Cartes ─── */}
+      <Section id="cartes" {...sectionTitles.cartes}>
         <Row>
           <NativeCard variant="outlined" padding="md" style={styles.cardDemo}>
             <NativeText variant="callout">Outlined</NativeText>
@@ -609,7 +1232,8 @@ function LabBody({
         <NativeDivider inset={24} />
       </Section>
 
-      <Section {...sectionTitles.listes}>
+      {/* ─── Listes ─── */}
+      <Section id="listes" {...sectionTitles.listes}>
         <NativeListSection title="Section de liste" footnote="Note de section NativeFootnote">
           <NativeListRow
             label="Ligne avec chevron"
@@ -687,13 +1311,6 @@ function LabBody({
             onPress={() => {}}
           />
           <NativeListSeparator />
-          <NativeListRow
-            label="Sélecteur désactivé"
-            description="Indisponible"
-            disabled
-            onPress={() => {}}
-          />
-          <NativeListSeparator />
           <NativeActionRow label="Action normale" onPress={() => {}} />
           <NativeListSeparator />
           <NativeActionRow label="Action destructive" destructive onPress={() => {}} />
@@ -710,7 +1327,8 @@ function LabBody({
         <NativeFootnote>Note autonome NativeFootnote.</NativeFootnote>
       </Section>
 
-      <Section {...sectionTitles.onglets}>
+      {/* ─── Onglets segmentés ─── */}
+      <Section id="onglets" {...sectionTitles.onglets}>
         <NativeSegmentedControl
           options={[
             { key: 'un', label: 'Un' },
@@ -748,19 +1366,10 @@ function LabBody({
           value={underlineSegment}
           onChange={onUnderlineSegmentChange}
         />
-        <NativeSegmentedControl
-          variant="underline"
-          options={[
-            { key: 'un', label: 'Pressé' },
-            { key: 'deux', label: 'Normal' },
-          ]}
-          value="un"
-          pressedKey="un"
-          onChange={() => {}}
-        />
       </Section>
 
-      <Section {...sectionTitles.retours}>
+      {/* ─── États & retours ─── */}
+      <Section id="retours" {...sectionTitles.retours}>
         <NativeText variant="footnoteStrong">NativeBadge — tons & tailles</NativeText>
         <Row>
           {BADGE_TONES.map((tone) => (
@@ -773,29 +1382,14 @@ function LabBody({
           ))}
         </Row>
 
-        <NativeText variant="footnoteStrong">Badges spécialisés mobile</NativeText>
+        <NativeText variant="footnoteStrong">Badges spécialisés mobile & Avatar hérité</NativeText>
         <Row>
           <Badge label="Marque" tone="brand" />
           <UnreadDot />
           <NativeUnreadDot />
           <CertifiedBadge size={18} />
           <MediaBadge />
-        </Row>
-
-        <NativeText variant="footnoteStrong">NativeAvatar & Avatar</NativeText>
-        <Row>
-          <NativeAvatar user={{ name: 'Camille', username: 'camille' }} size="xs" />
-          <NativeAvatar user={{ name: 'Camille', username: 'camille' }} size="sm" showCertified />
-          <NativeAvatar user={{ name: 'Camille', username: 'camille' }} size="md" />
-          <NativeAvatar user={{ name: 'Camille', username: 'camille' }} size="lg" />
-          <NativeAvatar user={{ name: 'Camille', username: 'camille' }} size="xl" />
-          <NativeAvatar
-            user={{ name: 'Qoe Média', username: 'qoe-media' }}
-            type="MEDIA"
-            size="md"
-            shape="squircle"
-          />
-          <Avatar user={{ name: 'Camille', username: 'camille' }} size="md" showCertified />
+          <Avatar user={DEMO_USERS[0]} size="md" showCertified />
         </Row>
 
         <NativeText variant="footnoteStrong">Chargement</NativeText>
@@ -821,7 +1415,7 @@ function LabBody({
           onRetry={() => {}}
           retryLabel="Réessayer"
         />
-        <ErrorMessage message="Erreur (adaptateur historique)" onPressTryAgain={() => {}} />
+        <ErrorMessage message="Erreur (adaptateur mobile)" onPressTryAgain={() => {}} />
 
         <NativeText variant="footnoteStrong">Toasts</NativeText>
         <Row>
@@ -837,10 +1431,11 @@ function LabBody({
           action={{ label: 'Action', onPress: () => {}, variant: 'outline' }}
         />
         <NativeEmptyState compact message="État vide compact" />
-        <EmptyState message="État vide (adaptateur historique)" />
+        <EmptyState message="État vide (adaptateur 100 % Lucide)" />
       </Section>
 
-      <Section {...sectionTitles.squelettes}>
+      {/* ─── Squelettes ─── */}
+      <Section id="squelettes" {...sectionTitles.squelettes}>
         <Row>
           <NativeSkeleton width={120} height={16} />
           <SkeletonText width={140} />
@@ -851,11 +1446,12 @@ function LabBody({
         <PostFeedLoadingPlaceholder count={2} />
       </Section>
 
-      <Section {...sectionTitles.conteneurs}>
+      {/* ─── Conteneurs ─── */}
+      <Section id="conteneurs" {...sectionTitles.conteneurs}>
         <NativePageHeader
           title="NativePageHeader"
           subtitle="Titre et sous-titre d'écran"
-          right={<NativeBadge label="démo" tone="neutral" />}
+          right={<NativeBadge label="v2" tone="neutral" />}
         />
         <NativeScreen padded edges={[]} style={styles.screenPreview}>
           <NativeText variant="body">NativeScreen — conteneur protégé par SafeArea.</NativeText>
@@ -872,110 +1468,10 @@ function LabBody({
         <Row>
           <FAB onPress={() => {}} />
         </Row>
-
-        <NativeText variant="footnoteStrong">
-          Verre liquide partagé — même rendu que le LiquidTabBar
-        </NativeText>
-        <NativeGlassSurface borderRadius={28} colorScheme={scheme} style={styles.glassBarDemo}>
-          <NativeText variant="callout">NativeGlassSurface — barre et en-tête</NativeText>
-        </NativeGlassSurface>
-        <Row>
-          <NativeGlassView
-            borderRadius={21}
-            colorScheme={scheme}
-            intensity={NATIVE_GLASS_RECIPE.button.intensity}
-            thickness={NATIVE_GLASS_RECIPE.button.thickness}
-            edgeReflectionStrength={NATIVE_GLASS_RECIPE.button.edgeReflectionStrength}
-            tintColor={resolveGlassTone(scheme === 'dark').tintColor}
-            tilt={false}
-            style={styles.glassCircleDemo}
-          >
-            <Heart size={18} color={palette.text} />
-          </NativeGlassView>
-          <NativeText variant="caption" tone="secondary">
-            Intensité {NATIVE_GLASS_RECIPE.bar.intensity} · teinte 40 % · bordure 360° · réfraction
-          </NativeText>
-        </Row>
       </Section>
 
-      <Section {...sectionTitles.identite}>
-        <NativeText variant="footnoteStrong">
-          Avatars : image, initiales, anneau, chargement
-        </NativeText>
-        <Row>
-          <NativeAvatar
-            user={{ name: 'Camille Martin', username: 'camille' }}
-            size="sm"
-            ring="subtle"
-          />
-          <NativeAvatar
-            user={{ name: 'Camille Martin', username: 'camille' }}
-            size="md"
-            ring="accent"
-          />
-          <NativeAvatar
-            user={{ name: 'Média Clair', username: 'media-clair', isCertified: true }}
-            type="MEDIA"
-            size="md"
-            showCertified
-          />
-          <NativeAvatar user={{ name: 'Camille Martin', username: 'camille' }} size="sm" loading />
-        </Row>
-
-        <NativeText variant="footnoteStrong">Nom + handle gris tronqué + badge vérifié</NativeText>
-        <NativeCard variant="outlined" padding="md" style={{ gap: 12 }}>
-          <NativeUserHandle
-            user={{ name: 'Camille Martin', username: 'camille', isCertified: true }}
-            size="sm"
-            handle="inline"
-          />
-          <NativeUserHandle
-            user={{ name: 'Camille Martin', username: 'camille', isCertified: true }}
-            size="md"
-            handle="below"
-            role="owner"
-          />
-          <NativeUserIdentity
-            user={{
-              name: 'Média Clair',
-              username: 'media-clair',
-              isCertified: true,
-              type: 'MEDIA',
-            }}
-            size="md"
-            handle="inline"
-            role="media"
-            ring="subtle"
-          >
-            <NativeText variant="caption" tone="secondary">
-              Membre du média
-            </NativeText>
-          </NativeUserIdentity>
-        </NativeCard>
-
-        <NativeText variant="footnoteStrong">Badge vérifié & badges de rôle</NativeText>
-        <Row>
-          <NativeVerifiedBadge size={18} />
-          <NativeRoleBadge role="author" />
-          <NativeRoleBadge role="media" />
-          <NativeRoleBadge role="owner" />
-          <NativeRoleBadge role="admin" />
-          <NativeRoleBadge role="editor" />
-          <NativeRoleBadge role="writer" />
-          <NativeRoleBadge role="viewer" />
-        </Row>
-
-        <NativeText variant="footnoteStrong">Contexte accent studio (indigo)</NativeText>
-        <NativeAccentProvider accent="studio">
-          <Row>
-            <NativeButton label="Studio" size="sm" />
-            <NativeBadge label="Studio" tone="brand" />
-            <NativeRoleBadge role="owner" size="md" />
-          </Row>
-        </NativeAccentProvider>
-      </Section>
-
-      <Section {...sectionTitles.signature}>
+      {/* ─── Signature ─── */}
+      <Section id="signature" {...sectionTitles.signature}>
         <NativeText variant="caption" tone="secondary">
           Conservés dans apps/mobile (hors couche générique) :
         </NativeText>
@@ -1016,6 +1512,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: NATIVE_SPACING.sm,
   },
+  surfacePreview: {
+    padding: NATIVE_SPACING.md,
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: NATIVE_SPACING.sm,
+  },
+  avatarCell: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  feedBox: {
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  glassGroupDemo: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  glassTierPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    minHeight: 44,
+  },
+  menuTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    minHeight: 40,
+    borderRadius: NATIVE_RADII.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   typeRow: {
     gap: 2,
   },
@@ -1025,7 +1559,7 @@ const styles = StyleSheet.create({
     gap: NATIVE_SPACING.sm,
   },
   swatchItem: {
-    width: 96,
+    width: 104,
     gap: 4,
   },
   swatch: {
@@ -1052,12 +1586,6 @@ const styles = StyleSheet.create({
   },
   signatureCard: {
     gap: 4,
-  },
-  glassBarDemo: {
-    minHeight: 52,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   glassCircleDemo: {
     width: 42,
