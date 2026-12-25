@@ -116,6 +116,16 @@ describe('QoeApiClient — contrat d’URL des méthodes', () => {
 
   it('recherche & notifications', async () => {
     await expectCall(() => client.searchArticles('qoe'), '/search/articles?q=qoe');
+    await expectCall(
+      () =>
+        client.searchArticles('qoe', {
+          categoryId: 'cat1',
+          language: 'fr',
+          sort: 'recent',
+        }),
+      '/search/articles?q=qoe&categoryId=cat1&language=fr&sort=recent'
+    );
+    await expectCall(() => client.getArticleSearchCategories(), '/search/articles/categories');
     await expectCall(() => client.searchThoughts('qoe'), '/search/thoughts?q=qoe');
     await expectCall(() => client.searchUsers('qoe'), '/v1/users/search?q=qoe');
     await expectCall(() => client.getDiscover(), '/v1/discover');
@@ -406,6 +416,30 @@ describe('QoeApiClient — contrat d’URL des méthodes', () => {
     );
     await expectCall(() => client.deleteNewsletter('n1'), '/v1/newsletters/n1', 'DELETE');
     await expectCall(() => client.sendNewsletter('n1'), '/v1/newsletters/n1/send', 'POST');
+    await expectCall(
+      () => client.scheduleNewsletter('n1', '2026-12-31T09:00:00Z'),
+      '/v1/newsletters/n1/schedule',
+      'POST'
+    );
+    await expectCall(
+      () => client.cancelNewsletterSchedule('n1'),
+      '/v1/newsletters/n1/schedule',
+      'DELETE'
+    );
+    await expectCall(
+      () => client.createMedia({ name: 'Mon média', slug: 'mon-media' }),
+      '/v1/media',
+      'POST'
+    );
+    await expectCall(
+      () => client.updateMediaSettings('m1', { customDomain: 'monmedia.fr' }),
+      '/v1/media/m1/settings',
+      'PATCH'
+    );
+    await expectCall(
+      () => client.checkSubdomain('mon-media'),
+      '/v1/settings/subdomain/check?subdomain=mon-media'
+    );
     await expectCall(() => client.getAppeals({ limit: 20, offset: 0 }), '/v1/appeals?limit=20');
     await expectCall(() => client.getAppeal('a1'), '/v1/appeals/a1');
     await expectCall(

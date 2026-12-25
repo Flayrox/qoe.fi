@@ -1385,6 +1385,7 @@ export interface StudioNewsletterIssue {
   createdAt: string;
   updatedAt: string;
   sentAt: string | null;
+  scheduledAt?: string | null;
 }
 
 export interface StudioNewsletterStats {
@@ -1418,6 +1419,36 @@ export interface StudioMediaAsset {
   createdAt: string;
 }
 
+export interface StudioNavigationLink {
+  id?: string;
+  label: string;
+  url: string | null;
+  order?: number;
+  isExternal?: boolean;
+  parentId?: string | null;
+}
+
+export interface StudioSocialLink {
+  platform: string;
+  url: string;
+  order?: number;
+}
+
+export interface StudioSettingsCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  parentId?: string | null;
+}
+
+export interface StudioSearchCategory {
+  id: string;
+  name: string;
+  slug: string;
+  articleCount: number;
+}
+
 export interface StudioPublisherSettings {
   id: string;
   name: string;
@@ -1438,6 +1469,10 @@ export interface StudioPublisherSettings {
   supportUrl?: string | null;
   type: string;
   subscriberCount?: number;
+  siteOptions?: Record<string, unknown> | null;
+  navigation?: StudioNavigationLink[];
+  socialLinks?: StudioSocialLink[];
+  categories?: StudioSettingsCategory[];
 }
 
 export interface StudioEbookSummary {

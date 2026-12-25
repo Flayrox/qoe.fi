@@ -61,6 +61,7 @@ import type {
   StudioNewsletterIssue,
   StudioNewsletterStats,
   StudioPublisherSettings,
+  StudioSearchCategory,
   StudioSubscriber,
   SimilarArticlesResult,
   SocialControlUser,
@@ -565,10 +566,22 @@ export class QoeApiClient {
    * GET /search/articles — recherche publique (Meilisearch).
    * `limit` (max 50) et `cursor` (offset opaque) sont respectés par le Go.
    */
-  public async searchArticles(query: string, params?: { limit?: number; cursor?: string }) {
+  public async searchArticles(
+    query: string,
+    params?: {
+      limit?: number;
+      cursor?: string;
+      categoryId?: string;
+      language?: string;
+      sort?: 'relevance' | 'recent' | 'oldest';
+    }
+  ) {
     const search = new URLSearchParams({ q: query });
     if (params?.limit) search.set('limit', params.limit.toString());
     if (params?.cursor) search.set('cursor', params.cursor);
+    if (params?.categoryId) search.set('categoryId', params.categoryId);
+    if (params?.language) search.set('language', params.language);
+    if (params?.sort) search.set('sort', params.sort);
     return this.request<{
       hits: Array<{
         id?: string;
@@ -581,6 +594,11 @@ export class QoeApiClient {
       estimatedTotalHits: number;
       nextCursor?: string | null;
     }>(`/search/articles?${search.toString()}`);
+  }
+
+  /** GET /search/articles/categories — catégories ayant des articles publiés. */
+  public async getArticleSearchCategories() {
+    return this.request<{ categories: StudioSearchCategory[] }>('/search/articles/categories');
   }
 
   /**
@@ -1234,11 +1252,11 @@ export class QoeApiClient {
 
   /** DELETE /v1/articles/{id}?activePublisherId= — supprime un article. */
   public async deleteArticle(articleId: string, activePublisherId?: string) {
-    const query = activePublisherId
+    const qs = activePublisherId
       ? `?activePublisherId=${encodeURIComponent(activePublisherId)}`
       : '';
     return this.request<{ success: boolean }>(
-      `/v1/articles/${encodeURIComponent(articleId)}${query}`,
+      `/v1/articles/${encodeURIComponent(articleId)}${qs}`,
       { method: 'DELETE' }
     );
   }
@@ -1276,8 +1294,8 @@ export class QoeApiClient {
 
   /** GET /v1/agenda?publisherId= — agenda éditorial (articles, idées, échéances). */
   public async getAgenda(publisherId?: string) {
-    const query = publisherId ? `?publisherId=${encodeURIComponent(publisherId)}` : '';
-    return this.request<StudioAgendaPayload>(`/v1/agenda${query}`);
+    const qs = publisherId ? `?publisherId=${encodeURIComponent(publisherId)}` : '';
+    return this.request<StudioAgendaPayload>(`/v1/agenda${qs}`);
   }
 
   /** POST /v1/agenda/entries — crée une idée ou une échéance. */
@@ -1425,13 +1443,50 @@ export class QoeApiClient {
     return this.request<StudioPublisherSettings>(`/v1/settings/publisher?${query.toString()}`);
   }
 
-  /** PATCH /v1/settings/publisher — met à jour le profil de la publication. */
+  /** PATCH /v1/settings/publisher — met à jour profil, domaine, navigation et réseaux. */
   public async updatePublisherSettings(input: {
     publisherId: string;
     profile?: Record<string, unknown>;
     subdomain?: string;
+    navigation?: { label: string; url: string }[];
+    socialLinks?: { platform: string; url: string }[];
   }) {
     return this.request<StudioPublisherSettings>('/v1/settings/publisher', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** GET /v1/settings/subdomain/check?subdomain= — disponibilité d'un sous-domaine. */
+  public async checkSubdomain(subdomain: string) {
+    return this.request<{ available: boolean; reason?: string }>(
+      `/v1/settings/subdomain/check?subdomain=${encodeURIComponent(subdomain)}`
+    );
+  }
+
+  /** POST /v1/media — crée une publication média (owner du média). */
+  public async createMedia(input: { name: string; slug: string; bio?: string; logoUrl?: string }) {
+    return this.request<{ id: string; publisherId: string }>('/v1/media', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** PATCH /v1/media/{id}/settings — réglages média (dont le domaine personnalisé). */
+  public async updateMediaSettings(
+    mediaId: string,
+    input: { customDomain?: string | null; subdomain?: string | null }
+  ) {
+    return this.request<{
+      success: boolean;
+      publisher: {
+        id: string;
+        name: string;
+        slug: string;
+        subdomain?: string | null;
+        customDomain?: string | null;
+      };
+    }>(`/v1/media/${encodeURIComponent(mediaId)}/settings`, {
       method: 'PATCH',
       body: JSON.stringify(input),
     });
@@ -1659,6 +1714,22 @@ export class QoeApiClient {
     return this.request<{ success: boolean }>(
       `/v1/newsletters/${encodeURIComponent(newsletterId)}/send`,
       { method: 'POST' }
+    );
+  }
+
+  /** POST /v1/newsletters/{id}/schedule — programme l'envoi d'un brouillon. */
+  public async scheduleNewsletter(newsletterId: string, scheduledAt: string) {
+    return this.request<StudioNewsletterIssue>(
+      `/v1/newsletters/${encodeURIComponent(newsletterId)}/schedule`,
+      { method: 'POST', body: JSON.stringify({ scheduledAt }) }
+    );
+  }
+
+  /** DELETE /v1/newsletters/{id}/schedule — annule la programmation d'envoi. */
+  public async cancelNewsletterSchedule(newsletterId: string) {
+    return this.request<StudioNewsletterIssue>(
+      `/v1/newsletters/${encodeURIComponent(newsletterId)}/schedule`,
+      { method: 'DELETE' }
     );
   }
 
