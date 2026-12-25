@@ -306,7 +306,12 @@ describe('QoeApiClient — contrat d’URL des méthodes', () => {
       '/v1/settings/publisher?publisherId=p1'
     );
     await expectCall(
-      () => client.updatePublisherSettings({ publisherId: 'p1', profile: { name: 'Qoe' } }),
+      () =>
+        client.updatePublisherSettings({
+          publisherId: 'p1',
+          profile: { name: 'Qoe' },
+          customDomain: 'blog.example.com',
+        }),
       '/v1/settings/publisher',
       'PATCH'
     );
@@ -432,9 +437,81 @@ describe('QoeApiClient — contrat d’URL des méthodes', () => {
       'POST'
     );
     await expectCall(
-      () => client.updateMediaSettings('m1', { customDomain: 'monmedia.fr' }),
+      () =>
+        client.updateMediaSettings('m1', {
+          customDomain: 'monmedia.fr',
+          accentColor: '#112233',
+          layoutStyle: 'grid',
+          fontFamily: 'serif',
+          themeMode: 'dark',
+        }),
       '/v1/media/m1/settings',
       'PATCH'
+    );
+    await expectCall(() => client.getMedia('m1'), '/v1/media/m1');
+    await expectCall(
+      () => client.getMediaAuditLog('m1', { limit: 20, offset: 0, category: 'api', q: 'clé' }),
+      '/v1/media/m1/audit?limit=20&offset=0&category=api&q=cl%C3%A9'
+    );
+    await expectCall(
+      () => client.inviteMediaMember('m1', '@alice', 'editor'),
+      '/v1/media/m1/invites',
+      'POST'
+    );
+    await expectCall(() => client.listPendingMediaInvites(), '/v1/media/invites/pending');
+    await expectCall(() => client.acceptMediaInvite('m1'), '/v1/media/m1/join', 'POST');
+    await expectCall(
+      () => client.updateMediaMemberRole('m1', 'u1', 'writer'),
+      '/v1/media/m1/members/u1',
+      'PATCH'
+    );
+    await expectCall(
+      () => client.updateMediaMemberPermissions('m1', 'u1', ['media:edit_any']),
+      '/v1/media/m1/members/u1/permissions',
+      'PATCH'
+    );
+    await expectCall(
+      () => client.removeMediaMember('m1', 'u1'),
+      '/v1/media/m1/members/u1',
+      'DELETE'
+    );
+    await expectCall(
+      () => client.createMediaInviteLink('m1', { role: 'writer', expiresInHours: 24, maxUses: 3 }),
+      '/v1/media/m1/links',
+      'POST'
+    );
+    await expectCall(() => client.listMediaInviteLinks('m1'), '/v1/media/m1/links');
+    await expectCall(
+      () => client.revokeMediaInviteLink('m1', 'l1'),
+      '/v1/media/m1/links/l1/revoke',
+      'POST'
+    );
+    await expectCall(() => client.getMediaInviteLinkPreview('tok'), '/v1/media/invites/link/tok');
+    await expectCall(
+      () => client.joinMediaInviteLink('tok'),
+      '/v1/media/invites/link/tok/join',
+      'POST'
+    );
+    await expectCall(() => client.listMediaApiKeys('m1'), '/v1/media/m1/api-keys');
+    await expectCall(
+      () => client.createMediaApiKey('m1', 'Bot', ['READ', 'ANALYTICS']),
+      '/v1/media/m1/api-keys',
+      'POST'
+    );
+    await expectCall(
+      () => client.updateMediaApiKey('m1', 'k1', 'Bot 2'),
+      '/v1/media/m1/api-keys/k1',
+      'PATCH'
+    );
+    await expectCall(
+      () => client.rotateMediaApiKey('m1', 'k1'),
+      '/v1/media/m1/api-keys/k1/rotate',
+      'POST'
+    );
+    await expectCall(
+      () => client.revokeMediaApiKey('m1', 'k1'),
+      '/v1/media/m1/api-keys/k1',
+      'DELETE'
     );
     await expectCall(
       () => client.checkSubdomain('mon-media'),

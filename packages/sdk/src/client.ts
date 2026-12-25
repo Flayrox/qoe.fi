@@ -57,6 +57,15 @@ import type {
   StudioEbookDetail,
   StudioEbookSummary,
   StudioMediaAsset,
+  StudioMediaApiKey,
+  StudioMediaApiKeyCreated,
+  StudioMediaAuditPage,
+  StudioMediaDetailResponse,
+  StudioMediaInviteLink,
+  StudioMediaJoinResult,
+  StudioMediaLinkPreview,
+  StudioMediaSettingsInput,
+  StudioPendingMediaInvite,
   StudioMediaWorkspace,
   StudioNewsletterIssue,
   StudioNewsletterStats,
@@ -1448,6 +1457,7 @@ export class QoeApiClient {
     publisherId: string;
     profile?: Record<string, unknown>;
     subdomain?: string;
+    customDomain?: string | null;
     navigation?: { label: string; url: string }[];
     socialLinks?: { platform: string; url: string }[];
   }) {
@@ -1472,24 +1482,165 @@ export class QoeApiClient {
     });
   }
 
-  /** PATCH /v1/media/{id}/settings — réglages média (dont le domaine personnalisé). */
-  public async updateMediaSettings(
-    mediaId: string,
-    input: { customDomain?: string | null; subdomain?: string | null }
-  ) {
+  /** PATCH /v1/media/{id}/settings — identité, thème avancé, SEO et domaine d'un média. */
+  public async updateMediaSettings(mediaId: string, input: StudioMediaSettingsInput) {
     return this.request<{
       success: boolean;
-      publisher: {
-        id: string;
-        name: string;
-        slug: string;
-        subdomain?: string | null;
-        customDomain?: string | null;
-      };
+      publisher: StudioMediaDetailResponse['media']['publisher'];
     }>(`/v1/media/${encodeURIComponent(mediaId)}/settings`, {
       method: 'PATCH',
       body: JSON.stringify(input),
     });
+  }
+
+  /** GET /v1/media/{id} — détail d'un média (membres, rôle, droits). */
+  public async getMedia(mediaId: string) {
+    return this.request<StudioMediaDetailResponse>(`/v1/media/${encodeURIComponent(mediaId)}`);
+  }
+
+  /** GET /v1/media/{id}/audit — journal d'activité paginé et filtrable. */
+  public async getMediaAuditLog(
+    mediaId: string,
+    params?: { limit?: number; offset?: number; category?: string; q?: string }
+  ) {
+    const query = new URLSearchParams();
+    if (params?.limit !== undefined) query.set('limit', params.limit.toString());
+    if (params?.offset !== undefined) query.set('offset', params.offset.toString());
+    if (params?.category) query.set('category', params.category);
+    if (params?.q) query.set('q', params.q);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<StudioMediaAuditPage>(
+      `/v1/media/${encodeURIComponent(mediaId)}/audit${qs}`
+    );
+  }
+
+  /** POST /v1/media/{id}/invites — invite un compte par @username. */
+  public async inviteMediaMember(mediaId: string, username: string, role = 'writer') {
+    return this.request<{ success: boolean; alreadyMember?: boolean; userId?: string }>(
+      `/v1/media/${encodeURIComponent(mediaId)}/invites`,
+      { method: 'POST', body: JSON.stringify({ username, role }) }
+    );
+  }
+
+  /** GET /v1/media/invites/pending — invitations en attente du compte. */
+  public async listPendingMediaInvites() {
+    return this.request<{ items: StudioPendingMediaInvite[] }>('/v1/media/invites/pending');
+  }
+
+  /** POST /v1/media/{id}/join — accepte une invitation en attente. */
+  public async acceptMediaInvite(mediaId: string) {
+    return this.request<{ success: boolean; role?: string }>(
+      `/v1/media/${encodeURIComponent(mediaId)}/join`,
+      { method: 'POST', body: '{}' }
+    );
+  }
+
+  /** PATCH /v1/media/{id}/members/{userId} — change le rôle d'un membre. */
+  public async updateMediaMemberRole(mediaId: string, userId: string, role: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/media/${encodeURIComponent(mediaId)}/members/${encodeURIComponent(userId)}`,
+      { method: 'PATCH', body: JSON.stringify({ role }) }
+    );
+  }
+
+  /** PATCH /v1/media/{id}/members/{userId}/permissions — permissions fines. */
+  public async updateMediaMemberPermissions(
+    mediaId: string,
+    userId: string,
+    permissions: string[]
+  ) {
+    return this.request<{ success: boolean }>(
+      `/v1/media/${encodeURIComponent(mediaId)}/members/${encodeURIComponent(userId)}/permissions`,
+      { method: 'PATCH', body: JSON.stringify({ permissions }) }
+    );
+  }
+
+  /** DELETE /v1/media/{id}/members/{userId} — retire un membre ou révoque une invitation. */
+  public async removeMediaMember(mediaId: string, userId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/media/${encodeURIComponent(mediaId)}/members/${encodeURIComponent(userId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  /** POST /v1/media/{id}/links — crée un lien d'invitation partageable. */
+  public async createMediaInviteLink(
+    mediaId: string,
+    input: { role?: string; expiresInHours?: number; maxUses?: number } = {}
+  ) {
+    return this.request<{ success: boolean; link: StudioMediaInviteLink }>(
+      `/v1/media/${encodeURIComponent(mediaId)}/links`,
+      { method: 'POST', body: JSON.stringify(input) }
+    );
+  }
+
+  /** GET /v1/media/{id}/links — liens d'invitation du média. */
+  public async listMediaInviteLinks(mediaId: string) {
+    return this.request<{ links: StudioMediaInviteLink[] }>(
+      `/v1/media/${encodeURIComponent(mediaId)}/links`
+    );
+  }
+
+  /** POST /v1/media/{id}/links/{linkId}/revoke — révoque un lien d'invitation. */
+  public async revokeMediaInviteLink(mediaId: string, linkId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/media/${encodeURIComponent(mediaId)}/links/${encodeURIComponent(linkId)}/revoke`,
+      { method: 'POST' }
+    );
+  }
+
+  /** GET /v1/media/invites/link/{token} — aperçu d'un lien d'invitation. */
+  public async getMediaInviteLinkPreview(token: string) {
+    return this.request<StudioMediaLinkPreview>(
+      `/v1/media/invites/link/${encodeURIComponent(token)}`
+    );
+  }
+
+  /** POST /v1/media/invites/link/{token}/join — rejoindre un média par lien. */
+  public async joinMediaInviteLink(token: string) {
+    return this.request<StudioMediaJoinResult>(
+      `/v1/media/invites/link/${encodeURIComponent(token)}/join`,
+      { method: 'POST', body: '{}' }
+    );
+  }
+
+  /** GET /v1/media/{id}/api-keys — clés API du média. */
+  public async listMediaApiKeys(mediaId: string) {
+    return this.request<{ keys: StudioMediaApiKey[] }>(
+      `/v1/media/${encodeURIComponent(mediaId)}/api-keys`
+    );
+  }
+
+  /** POST /v1/media/{id}/api-keys — crée une clé (secret affiché une seule fois). */
+  public async createMediaApiKey(mediaId: string, name: string, scopes: string[]) {
+    return this.request<StudioMediaApiKeyCreated>(
+      `/v1/media/${encodeURIComponent(mediaId)}/api-keys`,
+      { method: 'POST', body: JSON.stringify({ name, scopes }) }
+    );
+  }
+
+  /** PATCH /v1/media/{id}/api-keys/{keyId} — renomme une clé API. */
+  public async updateMediaApiKey(mediaId: string, keyId: string, name: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/media/${encodeURIComponent(mediaId)}/api-keys/${encodeURIComponent(keyId)}`,
+      { method: 'PATCH', body: JSON.stringify({ name }) }
+    );
+  }
+
+  /** POST /v1/media/{id}/api-keys/{keyId}/rotate — régénère le secret d'une clé. */
+  public async rotateMediaApiKey(mediaId: string, keyId: string) {
+    return this.request<StudioMediaApiKeyCreated>(
+      `/v1/media/${encodeURIComponent(mediaId)}/api-keys/${encodeURIComponent(keyId)}/rotate`,
+      { method: 'POST' }
+    );
+  }
+
+  /** DELETE /v1/media/{id}/api-keys/{keyId} — révoque une clé API. */
+  public async revokeMediaApiKey(mediaId: string, keyId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/media/${encodeURIComponent(mediaId)}/api-keys/${encodeURIComponent(keyId)}`,
+      { method: 'DELETE' }
+    );
   }
 
   // ─── Livres (EPUB personnels) ─────────────────────────────────

@@ -1502,6 +1502,162 @@ export interface StudioMediaWorkspace {
   publisherId: string;
 }
 
+export interface StudioMediaPublisher {
+  id: string;
+  name: string;
+  slug: string;
+  subdomain?: string | null;
+  customDomain?: string | null;
+  bio?: string | null;
+  logoUrl?: string | null;
+  heroText?: string | null;
+  headerImageUrl?: string | null;
+  footerText?: string | null;
+  accentColor?: string | null;
+  themeMode?: string | null;
+  layoutStyle?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  allowIndexing: boolean;
+  supportUrl?: string | null;
+  fontFamily?: string | null;
+  _count?: { articles: number };
+}
+
+export interface StudioMediaMemberUser {
+  id: string;
+  name?: string | null;
+  username?: string | null;
+  logoUrl?: string | null;
+}
+
+export interface StudioMediaMember {
+  id: string;
+  role: string;
+  permissions: string[];
+  status: string;
+  joinedAt: string;
+  user: StudioMediaMemberUser;
+}
+
+export interface StudioMediaDetail {
+  id: string;
+  publisher: StudioMediaPublisher;
+  members: StudioMediaMember[];
+}
+
+export interface StudioMediaDetailResponse {
+  media: StudioMediaDetail;
+  myRole: string;
+  canManageApiKeys: boolean;
+  canViewAudit: boolean;
+}
+
+export interface StudioMediaSettingsInput {
+  name?: string;
+  bio?: string | null;
+  logoUrl?: string | null;
+  subdomain?: string | null;
+  customDomain?: string | null;
+  accentColor?: string | null;
+  heroText?: string | null;
+  headerImageUrl?: string | null;
+  footerText?: string | null;
+  themeMode?: string | null;
+  layoutStyle?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  allowIndexing?: boolean;
+  fontFamily?: string | null;
+  supportUrl?: string | null;
+  siteOptions?: Record<string, unknown> | null;
+}
+
+export interface StudioMediaAuditActor {
+  id: string;
+  name?: string | null;
+  username?: string | null;
+  logoUrl?: string | null;
+}
+
+export interface StudioMediaAuditEntry {
+  id: string;
+  action: string;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+  actor?: StudioMediaAuditActor | null;
+}
+
+export interface StudioMediaAuditPage {
+  entries: StudioMediaAuditEntry[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface StudioPendingMediaInvite {
+  mediaId: string;
+  mediaName: string;
+  role: string;
+  invitedAt: string;
+  inviterName?: string;
+}
+
+export interface StudioMediaInviteLink {
+  id: string;
+  mediaId: string;
+  token: string;
+  role: string;
+  expiresAt?: string | null;
+  maxUses: number;
+  usedCount: number;
+  isRevoked: boolean;
+  createdAt: string;
+}
+
+export interface StudioMediaLinkPreview {
+  mediaId: string;
+  name: string;
+  slug: string;
+  logoUrl?: string | null;
+  heroText?: string | null;
+  role: string;
+  inviter?: {
+    id: string;
+    name?: string | null;
+    username?: string | null;
+    logoUrl?: string | null;
+  } | null;
+  inviterName?: string | null;
+  expiresAt?: string | null;
+  maxUses: number;
+  usedCount: number;
+  isValid: boolean;
+  statusText: string;
+}
+
+export interface StudioMediaJoinResult {
+  success: boolean;
+  mediaId?: string;
+  role?: string;
+}
+
+export interface StudioMediaApiKey {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  scopes: string[];
+  createdAt: string;
+  lastUsedAt?: string | null;
+  createdByUserId?: string | null;
+  createdByName?: string | null;
+  createdByUsername?: string | null;
+}
+
+export interface StudioMediaApiKeyCreated extends StudioMediaApiKey {
+  secret: string;
+}
+
 export interface StudioAppealMessage {
   id: string;
   authorId: string;
