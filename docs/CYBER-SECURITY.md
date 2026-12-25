@@ -915,3 +915,23 @@ manuelle des risques résiduels à chaque trimestre.
 - Un audit ne prouve pas l’absence de faille. La sécurité est un processus :
   ce registre doit rester vivant, et chaque nouveau risque doit y entrer avec
   une décision écrite.
+
+## 15. Mise à jour — 2026-12-25 (domaine personnalisé, studio média mobile)
+
+- **Domaine personnalisé d’un profil personnel** : `PATCH /v1/settings/publisher`
+  accepte `customDomain` pour toutes les publications. Le service applique la même
+  validation que `PATCH /v1/media/{id}/settings` : format DNS borné (253 caractères),
+  minuscules/FQDN, refus des IP, de `localhost`, des domaines `qoe.fi`/`qoe.test` et
+  des suffixes internes (`.local`, `.internal`, `.localhost`), contrôle d’unicité entre
+  publications avant écriture et re-vérification de la collision (23505) dans la
+  transaction. L’autorisation reste `authorizeSettings` (propriétaire personnel ou
+  membre média avec `media:manage_settings`). Tests unitaires dédiés.
+- **Studio média mobile** : équipe/invitations/liens/clés API/audit réutilisent les
+  gardes N1/N2 et permissions serveur existantes ; aucun contrôle d’autorisation n’est
+  recalculé côté client. Le secret d’une clé API n’est rendu qu’à la création/rotation,
+  affiché une seule fois et copié via le presse-papiers, jamais journalisé.
+- **Mobile hors ligne** : le cache d’articles est isolé par identifiant de compte,
+  expire après 7 jours, est plafonné à 30 entrées et ne stocke que la réponse
+  effectivement servie par l’API (contenu payant toujours tronqué côté serveur). Les
+  brouillons locaux d’articles et de pensées restent sur l’appareil et sont effacés
+  après enregistrement serveur réussi. Aucun nouvel analytics ni traceur n’a été ajouté.

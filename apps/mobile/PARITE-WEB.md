@@ -8,8 +8,48 @@
 > Légende : ✅ présent · 🟡 présent mais incomplet · ⏳ à faire · 🔁 volontairement différent
 > (la raison est donnée).
 
-## Ce qui a été ajouté dans cette passe
+## Ce qui a été ajouté dans cette passe (2026-12-25, second volet)
 
+- API Go — domaine personnalisé d'un profil personnel : `PATCH /v1/settings/publisher` accepte
+  désormais `customDomain` (validation format/domaines réservés/IP/hôtes internes, unicité entre
+  publications, retrait par chaîne vide ou `null`). Le domaine s'applique à tous les types de
+  publication (profil personnel et média) ; le studio web garde son badge « Upcoming » sur le
+  profil personnel, l'app mobile le rend éditable. Tests unitaires ajoutés.
+- SDK — contrat média complet : détail média (`getMedia`), journal d'audit paginé/filtrable,
+  invitations et rôles (envoyer, lister les invitations reçues, accepter, changer rôle,
+  permissions, retirer), liens d'invitation (créer, lister, révoquer, aperçu, rejoindre), clés API
+  (lister, créer avec secret unique, renommer, faire tourner, révoquer), réglages média étendus
+  au thème avancé, `customDomain` dans les réglages de publication ; tests de contrat d'URL.
+- Studio mobile — gestion d'un média (`/studio/media-admin`, raccourci « Équipe, clés & audit ») :
+  onglets Équipe (rôles, retrait, permissions fines, propriétaire protégé), Invitations (envoi par
+  `@username`, renvoi, révocation, liens d'invitation avec rôle/durée/utilisations, invitations
+  reçues à accepter), Clés API (création avec portées READ/WRITE/ANALYTICS, secret affiché une
+  seule fois et copiable, renommage, rotation, révocation), Activité (journal paginé avec
+  catégories et recherche débouncée).
+- Studio mobile — réglages du site : thème avancé (couleur d'accent avec aperçu/couleurs
+  prédéfinies, police, mise en page, mode de thème, image d'en-tête) et domaine personnalisé
+  éditable pour un média comme pour un profil personnel (CNAME `cname.qoe.fi`), enregistrés via
+  `PATCH /v1/settings/publisher`.
+- Audit mobile — lecture d'article : bouton Partager (feuille système + lien public sûr :
+  `canonicalUrl`, domaine personnalisé, sous-domaine, repli `qoe.fi/p/{slug}`) et copier le lien,
+  cache hors ligne local par compte (7 jours, 30 articles max, éviction) avec bandeau daté et
+  bouton Réessayer, tirer-pour-rafraîchir, retour haptique, labels d'accessibilité.
+- Audit mobile — écriture d'article : brouillon local automatique (AsyncStorage, debounce
+  500 ms, flush au changement d'écran/arrière-plan/démontage), restauration au retour avec
+  bandeau « Brouillon local restauré » et bouton Ignorer, conservation du brouillon en cas
+  d'échec réseau, nettoyage après succès serveur (brouillon, programmation, publication,
+  abandon, suppression).
+- Audit mobile — premier lancement et connexion : validation email/nom/mot de passe (8 caractères
+  minimum à l'inscription), erreurs Supabase traduites (réseau, identifiants, email non confirmé,
+  compte existant, débit, lien expiré, fournisseur indisponible), garde anti-double soumission et
+  `try/catch/finally`, session initiale sécurisée (plus de splash bloqué), mot de passe oublié
+  avec état d'envoi, afficher/masquer le mot de passe, haptique, labels d'accessibilité et écrans
+  défilants avec clavier ; mêmes améliorations dans l'ajout de compte.
+- Audit mobile — coupures réseau : `@react-native-community/netinfo` branché sur
+  `onlineManager` de TanStack Query (pause des requêtes hors ligne, reprise automatique au retour
+  du réseau) et bandeau global « Hors ligne » ; les files locales existantes (surlignages,
+  brouillons) continuent de se synchroniser au retour au premier plan.
+- Conservé de la passe précédente (premier volet) :
 - API Go — newsletters : programmation d'envoi (migration 00122 : `NewsletterIssue.scheduledAt`),
   `POST /v1/newsletters/{id}/schedule` et `DELETE /v1/newsletters/{id}/schedule`, tâche asynq
   différée `newsletter.send_scheduled` qui relit la base avant d'envoyer (annulation ou envoi
@@ -22,12 +62,12 @@
 - Studio mobile — réglages de la publication : navigation (liens personnalisés avec ordre,
   pages Accueil/Pensées/À propos, catégories visibles), réseaux sociaux (plateformes + URL),
   sous-domaine avec vérification de disponibilité, domaine personnalisé éditable pour un
-  média (`PATCH /v1/media/{id}/settings`) et en lecture seule (CNAME `cname.qoe.fi`) pour un
-  profil personnel, comme sur le web.
+  média (`PATCH /v1/media/{id}/settings`) et en lecture seule pour un profil personnel (rendu
+  éditable dans le second volet, avec le thème avancé).
 - Studio mobile — création d'une publication média (`/studio/media-create` : nom, slug, bio,
   logo optionnel) puis bascule automatique sur le workspace créé. Les réglages navigation,
-  réseaux et domaine suivent ; l'équipe, les invitations, les clés API et l'audit média
-  restent sur le Studio web (routes API existantes, non reprises dans l'app).
+  réseaux et domaine suivent ; l'équipe, les invitations, les clés API et l'audit média ont
+  été repris dans le second volet (`/studio/media-admin`).
 - Recherche mobile — articles : filtres par catégorie et par langue (`fr`, `en`, `es`, `de`,
   `it`, `pt`), tri Pertinence / Récents / Anciens, bouton de réinitialisation.
 - Conservé de la passe précédente : `DELETE /v1/media-assets/{id}`, masquage/restauration des
@@ -89,6 +129,9 @@
 | Annotations : voter, répondre, supprimer ses réponses | Oui | Oui | ✅ | Réponses autorisées à tout compte connecté pouvant voir le surlignage public (aucune restriction « auteur uniquement » dans l'API) |
 | Annotations : modifier la note / basculer public-privé | Oui | Oui | ✅ | Sur ses propres surlignages |
 | Session de lecture (durée, profondeur, statut) | Oui | Oui | ✅ | Envoyée à Umami et à Go (`/v1/tracking/reading-session`) |
+| Partager / copier le lien d'un article | Oui | Oui | ✅ | Feuille de partage système (ou `navigator.share` sur le web, repli copie), lien public sûr (domaine personnalisé, sous-domaine, `canonicalUrl`, repli `qoe.fi/p/{slug}`), haptique + toast |
+| Lecture hors ligne (dernier article consulté) | Oui (PWA) | Oui | ✅ | Cache AsyncStorage isolé par compte : 7 jours, 30 articles max, uniquement la réponse servie par l'API (paywall tronqué respecté), bandeau « Version hors ligne » daté + Réessayer |
+| Actualiser l'article par geste | Oui | Oui | ✅ | Tirer-pour-rafraîchir (`RefreshControl`) |
 | Lecture audio / autres modes | Selon article | Non | ⏳ | Hors périmètre |
 
 ## 5. Écrire (pensées et articles)
@@ -108,6 +151,7 @@
 | Publier immédiatement / dépublier | Oui (Studio) | Oui | ✅ | Mêmes endpoints et validation que le Studio ; les droits sont appliqués côté serveur |
 | Liste des articles et brouillons | Oui (Studio) | Oui | ✅ | Filtres Tous / Brouillons / Programmés / Publiés, suppression |
 | Gestion des catégories | Oui (Studio) | Oui | ✅ | `/studio/categories` : liste, création, modification, suppression (catégorie par défaut protégée par l'API) ; sélection dans l'éditeur d'article |
+| Brouillons d'articles jamais perdus (local) | Oui (autosave) | Oui | ✅ | Sauvegarde locale automatique du formulaire (debounce 500 ms + flush focus/arrière-plan/démontage), restauration au retour avec bandeau et bouton Ignorer, conservation en cas d'échec réseau, nettoyage après succès serveur |
 
 ## 5 bis. Vues Studio dans l'app
 
@@ -123,8 +167,9 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Abonnés et newsletters | Oui | Oui | ✅ | `/studio/audience` : abonnés, numéros, stats de clics, création de brouillon, génération de résumé (`digest`), édition d'un brouillon ou envoi en échec (sujet, aperçu, HTML), programmation/annulation de l'envoi (`POST/DELETE /v1/newsletters/{id}/schedule`), envoi et suppression. La programmation d'envoi est une nouveauté API Go absente du studio web |
 | Revenus et versements | Oui | Oui | ✅ | `/studio/revenue` : gains, versements, remboursements, litiges, gel, Stripe Connect (onboarding navigateur), formules (création + lecture), portail de facturation |
 | Médias | Oui | Oui | ✅ | `/studio/media` : liste paginée, recherche, envoi d'image, ouverture, suppression (`DELETE /v1/media-assets/{id}`, objet storage supprimé si seule référence) |
-| Réglages de la publication | Oui | Oui | ✅ | `/studio/settings` : profil, SEO, support, couleur, indexation ; navigation (liens, pages Accueil/Pensées/À propos, catégories visibles), réseaux sociaux, sous-domaine avec vérification, domaine personnalisé (média éditable via `PATCH /v1/media/{id}/settings`, profil personnel en lecture seule avec CNAME `cname.qoe.fi`, comme sur le web). Le thème avancé (mise en page, police, image d'en-tête) reste sur le Studio web |
-| Espace média (bascule de workspace) | Oui | Oui | ✅ | Sélecteur d'espace dans `/studio` (`GET /v1/media/workspaces`, `publisherId` du média), sélection persistée sur l'appareil, et création d'une publication média dans `/studio/media-create` (`POST /v1/media` : nom, slug, bio, logo) suivie de la bascule sur le média créé. L'équipe, les invitations, les clés API et l'audit média restent sur le Studio web |
+| Réglages de la publication | Oui | Oui | ✅ | `/studio/settings` : profil, SEO, support, couleur, indexation ; thème avancé (couleur d'accent, police, mise en page, mode de thème, image d'en-tête) ; navigation (liens, pages Accueil/Pensées/À propos, catégories visibles), réseaux sociaux, sous-domaine avec vérification, domaine personnalisé éditable (CNAME `cname.qoe.fi`) pour un média ET pour un profil personnel via `PATCH /v1/settings/publisher` (nouveauté API Go + mobile ; le web garde son badge « Upcoming » côté profil personnel) |
+| Équipe, invitations, clés API et audit média | Oui | Oui | ✅ | `/studio/media-admin` : équipe (rôles owner/editor/writer/viewer, permissions fines, retrait, propriétaire protégé), invitations par `@username` (envoi, renvoi, révocation, liens partageables rôle/durée/utilisations), invitations reçues (accepter), clés API (portées READ/WRITE/ANALYTICS, création, secret affiché une fois, renommage, rotation, révocation), journal d'activité paginé (filtres catégories + recherche débouncée) |
+| Espace média (bascule de workspace) | Oui | Oui | ✅ | Sélecteur d'espace dans `/studio` (`GET /v1/media/workspaces`, `publisherId` du média), sélection persistée sur l'appareil, création d'une publication média (`/studio/media-create`) et gestion d'équipe/clés/audit via `/studio/media-admin`. Les invitations reçues sont acceptables depuis l'app |
 
 ## 6. Réponses et commentaires (synthèse)
 
@@ -167,7 +212,7 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Masquer / bloquer / signaler un compte | Oui | Oui | ✅ | Appels API réels + feuille de signalement |
 | S'abonner à une offre payante / soutenir une publication | Oui | Oui | ✅ | Formules de la publication sur son profil (mensuel/annuel) et sur le paywall des articles, Qoe Plus en repli ; paiement dans le navigateur (Stripe Checkout), jamais d'achat in-app ; création de formules dans `/studio/revenue` |
 | Liste dédiée des publications suivies | Oui | Partiel | 🟡 | Accessible via l'onglet « Suivi » du fil, pas d'annuaire dédié |
-| Créer une publication média | Oui (Studio) | Oui | ✅ | `/studio/media-create` (`POST /v1/media`) : nom, slug, bio, logo optionnel, puis bascule sur le workspace média ; réglages navigation, réseaux et domaine dans `/studio/settings` ; équipe, invitations, clés API et audit restent sur le Studio web |
+| Créer une publication média | Oui (Studio) | Oui | ✅ | `/studio/media-create` (`POST /v1/media`) : nom, slug, bio, logo optionnel, puis bascule sur le workspace média ; réglages, thème, domaine, équipe, invitations, clés API et audit dans l'app (`/studio/settings`, `/studio/media-admin`) |
 
 ## 10. Bibliothèque
 
@@ -188,7 +233,7 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Brouillons de pensées | Oui | Oui | ✅ | Persistants, listés dans le composer, suppression |
 | Reprise après fermeture de l'app | Oui | Oui | ✅ | Stockés dans AsyncStorage (`qoe.compose.drafts`) |
 | Brouillons multi-appareils (pensées) | Oui | Non | 🔁 | Locaux à l'appareil, aucun envoi serveur |
-| Brouillons d'articles | Oui (Studio) | Oui | ✅ | Brouillons serveur (`draftContent`), éditables et programmables depuis `/studio/articles` |
+| Brouillons d'articles | Oui (Studio) | Oui | ✅ | Brouillons serveur (`draftContent`), éditables et programmables depuis `/studio/articles` ; sauvegarde locale automatique et restauration en cas d'échec réseau ou de fermeture de l'éditeur |
 
 ## 12. Réglages et préférences de notification
 
@@ -204,7 +249,7 @@ du compte connecté) et réutilisent les endpoints JWT du Studio web.
 | Langue (FR / EN) | Oui | Oui | ✅ | |
 | Compte, mot de passe, 2FA, sessions | Oui | Oui | ✅ | |
 | Export des données, suppression du compte | Oui | Oui | ✅ | |
-| Réglages de la publication | Oui (Studio) | Oui | ✅ | `/studio/settings` (profil, SEO, support, couleur, indexation, navigation, réseaux sociaux, sous-domaine et domaine personnalisé pour un média) ; le thème avancé reste sur le Studio web |
+| Réglages de la publication | Oui (Studio) | Oui | ✅ | `/studio/settings` (profil, SEO, support, couleur, indexation, thème avancé, navigation, réseaux sociaux, sous-domaine et domaine personnalisé média/profil personnel) ; `/studio/media-admin` pour l'équipe, les invitations, les clés API et l'audit |
 
 ## 13. Signalement
 
@@ -318,11 +363,10 @@ Il reste des étapes de compte et de build que seul le propriétaire peut faire 
    de websocket DM côté serveur (le `collab-server` ne sert qu'à l'édition Yjs). Les pièces
    jointes sont limitées aux images (pas de fichiers arbitraires : pas de stockage/contrôle
    antiviral défini).
-4. **Studio — équipe média et thème avancé** : la création d'un média et ses réglages
-   navigation, réseaux sociaux et domaine sont dans l'app ; la gestion de l'équipe, les
-   invitations, les clés API, l'audit média et le thème avancé du site (mise en page, police,
-   image d'en-tête) restent sur le Studio web (routes API existantes pour l'équipe/les clés/
-   l'audit, non reprises dans l'app ; aucun blocage API pour la création).
+4. **Deep links universels HTTPS** : les deep links `qoe://` (article, citation, invitations)
+   fonctionnent ; ouvrir automatiquement `https://<domaine>/<slug>` dans l'app demande les
+   domaines d'association iOS/Android, le fichier `apple-app-site-association` et
+   `assetlinks.json` sur les domaines publics (non testable ici).
 5. **Newsletters** : édition, programmation, envoi et suppression sont branchés ; les limites
    anti-spam et l'offre Pro de l'API s'appliquent. Le studio web ne propose pas la
    programmation d'envoi (ajoutée côté API Go pour le mobile).
@@ -330,6 +374,9 @@ Il reste des étapes de compte et de build que seul le propriétaire peut faire 
    le compte (l'API répond « rien à contester » sinon) ; pas de journal d'audit de modération
    in-app.
 7. **Brouillons de pensées multi-appareils** : synchronisation serveur à définir si le besoin
-   est confirmé.
+   est confirmé (les brouillons de pensées restent locaux ; les brouillons d'articles sont
+   enregistrés côté serveur et doublés d'un brouillon local de secours).
 8. **OAuth / paiements** : le code est en place ; les providers Supabase (Google/Apple) et
    Stripe (clés, Connect, webhooks) doivent être configurés côté serveur pour un test réel.
+9. **Partage natif / haptique** : les feuilles de partage et retours haptiques sont branchés
+   mais non vérifiables sur appareil physique ici (Expo Go / build EAS requis).

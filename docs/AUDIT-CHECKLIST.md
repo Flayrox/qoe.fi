@@ -11688,3 +11688,32 @@ fournisseur prête à copier : `docs/EMAIL-DELIVERABILITY.md`.
 **Limites.** Pas de suivi d'ouverture/clic (politique `tracking=none`) donc pas
 de sunset automatique des inactifs ; DNS réels et VPS non touchés (procédure
 fournie).
+
+## Passe parité studio mobile et audit mobile (2026-12-25)
+
+**Périmètre.** Derniers écarts studio web → mobile, puis audit mobile lecture/écriture.
+
+**Ajouts.**
+
+- API Go : `customDomain` accepté par `PATCH /v1/settings/publisher` (profil personnel
+  et média) avec validation DNS, refus des domaines réservés/internes/IP et unicité
+  entre publications ; tests unitaires `TestNormalizeCustomDomain`.
+- SDK : contrat média complet (détail, audit paginé, équipe, invitations, liens, clés
+  API, réglages thème) et `customDomain` dans les réglages de publication ; tests de
+  contrat d'URL étendus.
+- Mobile studio : `/studio/media-admin` (équipe, invitations, liens, clés API avec secret
+  unique, audit filtrable) ; `/studio/settings` enrichi du thème avancé (couleur, police,
+  mise en page, mode, image d'en-tête) et du domaine personnalisé pour le profil personnel.
+- Mobile lecture : partage/copie du lien public, cache hors ligne par compte (7 jours,
+  30 entrées, réponse serveur uniquement), tirer-pour-rafraîchir, haptique, accessibilité.
+- Mobile écriture : brouillon local d'article automatique avec restauration, conservation
+  en cas d'échec réseau et nettoyage après succès serveur.
+- Mobile réseau et premier lancement : NetInfo + `onlineManager` (pause/reprise des
+  requêtes, bandeau hors ligne global), validations et erreurs Supabase traduites,
+  anti-double soumission, session initiale sécurisée, accessibilité et haptique.
+- Documentation : `apps/mobile/PARITE-WEB.md` et `docs/CYBER-SECURITY.md` mis à jour.
+
+**Limites.** Pas de vérification sur appareil physique (feuille de partage native,
+NetInfo, haptique, AsyncStorage réels) ni de deep links universels HTTPS (nécessitent
+les domaines d'association iOS/Android) ; OAuth/Stripe restent dépendants de la config
+serveur.
