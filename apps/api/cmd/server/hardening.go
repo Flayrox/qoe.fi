@@ -376,7 +376,10 @@ func isPoWBurstCandidate(r *http.Request) bool {
 		return false
 	}
 	p := r.URL.Path
-	if p == "/v1/support/public/tickets" {
+	if p == "/v1/support/public/tickets" || p == "/v1/home/subscribe" {
+		return true
+	}
+	if strings.HasPrefix(p, "/v1/publications/") && strings.HasSuffix(p, "/subscribe") {
 		return true
 	}
 	return strings.HasPrefix(p, "/v1/users/") && strings.HasSuffix(p, "/subscribe")

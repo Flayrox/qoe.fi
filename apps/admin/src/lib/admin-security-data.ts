@@ -40,6 +40,10 @@ export interface SecurityOverview {
   authzEnforceEnabled: boolean | null;
   shadowbannedCount: number;
   suspendedCount: number;
+  /** Blocages anti-scraping sur 24 h (journal SecurityEvent). */
+  scrapingBlocks24h: number;
+  /** Inscriptions refusées pour e-mail jetable sur 30 jours. */
+  disposableSignupBlocks30d: number;
 }
 
 export interface TrustRecomputeResult {
@@ -114,5 +118,8 @@ async function fetchSecurityOverview(): Promise<SecurityOverview> {
       typeof body?.authzEnforceEnabled === 'boolean' ? body.authzEnforceEnabled : null,
     shadowbannedCount: typeof body?.shadowbannedCount === 'number' ? body.shadowbannedCount : 0,
     suspendedCount: typeof body?.suspendedCount === 'number' ? body.suspendedCount : 0,
+    scrapingBlocks24h: typeof body?.scrapingBlocks24h === 'number' ? body.scrapingBlocks24h : 0,
+    disposableSignupBlocks30d:
+      typeof body?.disposableSignupBlocks30d === 'number' ? body.disposableSignupBlocks30d : 0,
   };
 }

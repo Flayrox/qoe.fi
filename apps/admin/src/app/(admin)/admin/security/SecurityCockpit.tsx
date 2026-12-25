@@ -178,6 +178,16 @@ export function SecurityCockpit({ overview, canDecide }: SecurityCockpitProps) {
 
   return (
     <div className="space-y-6">
+      {overview.scrapingBlocks24h > 0 || overview.disposableSignupBlocks30d > 0 ? (
+        <section
+          role="status"
+          className="rounded-md border border-highlight/40 bg-highlight/10 p-3 type-size-xs text-foreground"
+        >
+          <strong>Alertes anti-robot :</strong> {overview.scrapingBlocks24h} blocage(s) de scraping
+          sur 24 h · {overview.disposableSignupBlocks30d} inscription(s) refusée(s) pour e-mail
+          jetable sur 30 jours.
+        </section>
+      ) : null}
       <section className="space-y-2">
         <div className="flex items-center justify-between">
           <h2 className="type-size-md font-semibold text-foreground">

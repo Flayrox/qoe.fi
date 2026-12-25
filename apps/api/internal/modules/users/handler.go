@@ -684,7 +684,7 @@ func (h *Handler) syncUser(w http.ResponseWriter, r *http.Request) {
 		UserAgent: r.UserAgent(),
 	})
 	if err != nil {
-		if errors.Is(err, ErrRegistrationsClosed) || errors.Is(err, ErrEmailNotInvited) {
+		if errors.Is(err, ErrRegistrationsClosed) || errors.Is(err, ErrEmailNotInvited) || errors.Is(err, ErrDisposableEmail) {
 			response.Forbidden(w, err.Error())
 			return
 		}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -15,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/qoefi/api/internal/antispam"
+	"github.com/qoefi/api/internal/emailguard"
 	"github.com/qoefi/api/internal/shared/identifier"
 	"github.com/qoefi/api/internal/slug"
 )
@@ -30,6 +32,9 @@ var ErrEmailNotInvited = errors.New("inscriptions sur invitation : cet email n'e
 // ErrConfigUnreadable signale qu'un réglage plateforme n'a pas pu être lu :
 // on ne devine JAMAIS la valeur (un kill-switch illisible ne s'ouvre pas).
 var ErrConfigUnreadable = errors.New("réglage plateforme illisible")
+
+// ErrDisposableEmail : adresse jetable refusée à la création d'un compte.
+var ErrDisposableEmail = errors.New("adresse e-mail jetable refusée : utilisez une adresse e-mail permanente pour créer votre compte")
 
 // readConfig lit une valeur SystemConfig. Une clé absente vaut "" (défaut
 // documenté par l'appelant) ; une panne est remontée.
@@ -157,6 +162,12 @@ func (s *Service) syncUserFromAuth(ctx context.Context, userID string, claims ma
 	}
 
 	if !exists {
+		// Adresse jetable : refus à la création du compte (les comptes existants
+		// ne sont jamais touchés). L'événement alimente l'alerte admin.
+		if email != "" && emailguard.IsDisposable(email) {
+			s.recordDisposableSignupBlocked(ctx, email, origin)
+			return false, false, ErrDisposableEmail
+		}
 		// 🚪 Inscriptions fermées ? La clé SystemConfig ALLOW_NEW_REGISTRATIONS
 		// (toggle admin) bloque la création de NOUVELLES lignes User, sauf
 		// pour les emails invités (allowlist admin, usage unique). Les
@@ -291,6 +302,27 @@ func (s *Service) syncUserFromAuth(ctx context.Context, userID string, claims ma
 		}
 	}
 	return false, role == "user" && existingOnboarding == "false", nil
+}
+
+// recordDisposableSignupBlocked journalise le refus (SecurityEvent sans userId :
+// aucune ligne User n'est créée) pour l'alerte du cockpit sécurité.
+func (s *Service) recordDisposableSignupBlocked(ctx context.Context, email string, origin requestMeta) {
+	if s.pool == nil {
+		return
+	}
+	domain := emailguard.Domain(email)
+	meta, _ := json.Marshal(map[string]any{
+		"domain": domain,
+		"reason": "disposable_email",
+		"action": "blocked",
+	})
+	if _, err := s.pool.Exec(ctx, `
+		INSERT INTO "SecurityEvent" ("eventType", "ipSubnet", "userAgent", metadata)
+		VALUES ('signup.disposable_email', $1, $2, $3)
+	`, origin.IP, origin.UserAgent, meta); err != nil {
+		log.Printf("[users] événement signup.disposable_email non enregistré: %v", err)
+	}
+	log.Printf("[users] inscription refusée : adresse jetable (%s)", domain)
 }
 
 // derivedUserName calcule un username de base valide [a-z0-9_-] : soit le

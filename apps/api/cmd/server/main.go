@@ -68,6 +68,7 @@ import (
 	"github.com/qoefi/api/internal/modules/webhooks"
 	"github.com/qoefi/api/internal/modules/workspaces"
 	"github.com/qoefi/api/internal/queue"
+	"github.com/qoefi/api/internal/scraping"
 	"github.com/qoefi/api/internal/secguard"
 	"github.com/qoefi/api/internal/supastorage"
 	"github.com/qoefi/api/internal/trust"
@@ -303,6 +304,11 @@ func newRouter(d RouterDeps) *chi.Mux {
 	r.Use(authmw.RateLimit("global", rc, time.Minute, 600, false))
 	r.Use(publicRouteRateLimit(rc))
 	r.Use(requirePoWOnBurst(rc, powSecretFromDeps(d), 3, time.Minute))
+	// Anti-robot sobre sur les formulaires publics + détection de scraping
+	// (rafales anonymes, chemins suspects, agents inconnus). Les moteurs de
+	// recherche légitimes et les requêtes authentifiées ne sont pas comptés.
+	r.Use(scraping.PublicFormGuard)
+	r.Use(scraping.New(pool, rc).Middleware)
 	// Contrôle d'accès global de l'API (coupure générale + endpoints désactivés),
 	// piloté par les superadmins — la console admin / l'IdP OAuth / les webhooks
 	// entrants infra restent toujours joignables.

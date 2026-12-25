@@ -378,6 +378,10 @@ type SecurityOverview struct {
 	AuthzEnforceEnabled bool               `json:"authzEnforceEnabled"`
 	ShadowbannedCount   int64              `json:"shadowbannedCount"`
 	SuspendedCount      int64              `json:"suspendedCount"`
+	// Alertes anti-robot / scraping : blocages sur 24 h et inscriptions
+	// jetables refusées sur 30 jours (journal SecurityEvent).
+	ScrapingBlocks24h        int64 `json:"scrapingBlocks24h"`
+	DisposableSignupBlocks30d int64 `json:"disposableSignupBlocks30d"`
 }
 
 // TrustRecomputeResult détaille le score de confiance recalculé à chaud.
@@ -432,6 +436,7 @@ func (s *Service) SecurityOverview(ctx context.Context, _ string) (SecurityOverv
 	}
 
 	var shadowbannedCount, suspendedCount int64
+	var scrapingBlocks24h, disposableSignupBlocks30d int64
 	if s.pool != nil {
 		_ = s.pool.QueryRow(ctx, `
 			SELECT
@@ -439,14 +444,22 @@ func (s *Service) SecurityOverview(ctx context.Context, _ string) (SecurityOverv
 				COUNT(*) FILTER (WHERE "isSuspended" = true)
 			FROM "User"
 		`).Scan(&shadowbannedCount, &suspendedCount)
+		_ = s.pool.QueryRow(ctx, `
+			SELECT
+				COUNT(*) FILTER (WHERE "eventType" LIKE 'scraping.%' AND "createdAt" > now() - interval '24 hours'),
+				COUNT(*) FILTER (WHERE "eventType" = 'signup.disposable_email' AND "createdAt" > now() - interval '30 days')
+			FROM "SecurityEvent"
+		`).Scan(&scrapingBlocks24h, &disposableSignupBlocks30d)
 	}
 
 	return SecurityOverview{
-		Metrics:             metrics,
-		PolicyV3:            breakdown,
-		AuthzEnforceEnabled: authzEnforce,
-		ShadowbannedCount:   shadowbannedCount,
-		SuspendedCount:      suspendedCount,
+		Metrics:                   metrics,
+		PolicyV3:                  breakdown,
+		AuthzEnforceEnabled:       authzEnforce,
+		ShadowbannedCount:         shadowbannedCount,
+		SuspendedCount:            suspendedCount,
+		ScrapingBlocks24h:         scrapingBlocks24h,
+		DisposableSignupBlocks30d: disposableSignupBlocks30d,
 	}, nil
 }
 
