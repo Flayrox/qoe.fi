@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════
-// 📦 @qoe/ui/native — couche de composants mobiles partagés
+// 📦 @qoe/ui/native — couche de composants mobiles partagés (v2)
 // ═══════════════════════════════════════════════════════════════════
 // Règle : tout nouveau composant mobile passe par cette entrée et par le
 // labo (`apps/mobile/src/app/dev/ui-lab.tsx`). Les éléments signature
@@ -17,6 +17,15 @@ export * from './List';
 export * from './Screen';
 export * from './Feedback';
 export * from './Avatar';
+export * from './AvatarStack';
 export * from './Identity';
 export * from './Tabs';
 export * from './Glass';
+export * from './Chip';
+export * from './FeedRow';
+export * from './EditorialCard';
+export * from './ActionBar';
+export * from './StickyTabs';
+export * from './Sheet';
+export * from './SearchPill';
+export * from './Timestamp';

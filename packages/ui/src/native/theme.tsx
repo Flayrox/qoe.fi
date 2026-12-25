@@ -1,39 +1,59 @@
 // ═══════════════════════════════════════════════════════════════════
-// 🎨 @qoe/ui/native — thème des composants mobiles
+// 🎨 @qoe/ui/native — thème des composants mobiles (Design System v2)
 // ═══════════════════════════════════════════════════════════════════
-// S'appuie uniquement sur `@qoe/theme/native` (mêmes jetons que le web).
-// Le provider mobile transmet le thème effectif, le contraste renforcé,
-// l'échelle de texte, « réduire les animations » et le contexte d'accent :
-//   - `reader` : vermillon de marque (fil, profil, lecture) ;
-//   - `studio` : indigo dédié (mode studio, comme une autre app).
-// Un provider imbriqué (`NativeAccentProvider`) change l'accent d'un
-// sous-arbre entier sans toucher aux réglages de l'app.
+// Source unique : `@qoe/theme/native`. Zéro hex brut dans ce fichier.
+// - Contenu : blanc pur (#ffffff) en clair, noir OLED (#000000) en sombre.
+// - Accent de marque unique : vermillon (#ee4b2b clair / #f25a3c OLED),
+//   identique en lecture et dans la facette Créateur (fin du Studio indigo).
+// - Facette Créateur : identifiée par `creatorSurface` / `creatorBorder`
+//   et `surfaceContext: 'creator'` (exposé via `NativeAccentProvider`).
 // ═══════════════════════════════════════════════════════════════════
 
 import { createContext, useContext, useMemo, type PropsWithChildren } from 'react';
 import { useColorScheme as useRNColorScheme } from 'react-native';
 
-import { nativeTokens } from '@qoe/theme/native';
+import { nativeHighContrastTokens, nativeTokens } from '@qoe/theme/native';
 
 export type NativeScheme = 'light' | 'dark';
 export type NativeThemeMode = NativeScheme | 'system';
-export type NativeAccentContext = 'reader' | 'studio';
+export type NativeSurfaceContext = 'reader' | 'creator';
+/**
+ * Alias rétro-compatible : `'studio'` est mappé vers `surfaceContext: 'creator'`
+ * sans jamais modifier l'accent primaire vermillon.
+ */
+export type NativeAccentContext = 'reader' | 'creator' | 'studio';
 
 export interface NativePalette {
   text: string;
   textSecondary: string;
   textTertiary: string;
+  /** Canevas principal (#ffffff clair / #000000 OLED sombre). */
   background: string;
+  /** Cartes éditoriales & sections groupées (#ffffff / #111114). */
   card: string;
+  /** Surfaces élevées (inputs, search pill, chips inactives, citations). */
+  surfaceElevated: string;
+  /** États pressés et sélections actives. */
+  surfaceSelected: string;
+  /** Alias rétro-compatible de `surfaceElevated`. */
   backgroundElement: string;
+  /** Alias rétro-compatible de `surfaceSelected`. */
   backgroundSelected: string;
+  /** Surface papier chaud / carbone chaud de la facette Créateur. */
+  creatorSurface: string;
+  /** Bordure des cartes et métriques créateur. */
+  creatorBorder: string;
   sidebar: string;
   primary: string;
   primaryPressed: string;
-  /** Fond teinté de l'accent courant (pastilles, badges, états vides). */
+  /** Fond teinté de l'accent courant (pastilles, badges, états non-lus). */
   primarySoft: string;
   onPrimary: string;
   link: string;
+  /** Couleurs d'engagement social (cœur vermillon, repost vert, signet ambre). */
+  engagementLike: string;
+  engagementRepost: string;
+  engagementBookmark: string;
   border: string;
   borderStrong: string;
   destructive: string;
@@ -45,22 +65,32 @@ export interface NativePalette {
   onWarning: string;
   info: string;
   onInfo: string;
+  /** Texte blanc invariant posé sur photo ou couverture. */
+  onMedia: string;
+  /** Texte atténué invariant posé sur photo ou couverture. */
+  onMediaMuted: string;
+  /** Voile lisible sur photo/couverture (badge Premium, hero). */
+  mediaScrim: string;
   input: string;
   overlay: string;
   shadow: string;
   skeleton: string;
   scrim: string;
-  /** Fond translucide des barres flottantes en verre. */
+  /** Fond translucide du chrome flottant (opaque si highContrast). */
   glass: string;
-  /** Filet fin des surfaces en verre. */
+  /** Filet fin 0,5pt du chrome flottant. */
   glassBorder: string;
+  /** Liseré spéculaire supérieur discret (iOS < 26 / matériaux). */
+  glassHighlight: string;
 }
 
 export interface NativeThemeValue {
   scheme: NativeScheme;
   palette: NativePalette;
-  /** Contexte d'accent actif (lecture ou studio). */
+  /** Contexte d'accent historique (conservé pour compatibilité). */
   accent: NativeAccentContext;
+  /** Contexte de surface actif (`reader` ou `creator`). */
+  surfaceContext: NativeSurfaceContext;
   highContrast: boolean;
   fontScale: number;
   reduceMotion: boolean;
@@ -71,20 +101,13 @@ export interface NativeThemeValue {
 const MIN_SCALE = 0.8;
 const MAX_SCALE = 1.6;
 
-const STUDIO_ACCENT = {
-  light: {
-    primary: '#4f46e5',
-    pressed: '#4338ca',
-    soft: 'rgba(79, 70, 229, 0.10)',
-    onPrimary: '#ffffff',
-  },
-  dark: {
-    primary: '#818cf8',
-    pressed: '#6366f1',
-    soft: 'rgba(129, 140, 248, 0.18)',
-    onPrimary: '#0b0b12',
-  },
-} as const;
+function normalizeSurfaceContext(
+  surfaceContext?: NativeSurfaceContext,
+  accent?: NativeAccentContext
+): NativeSurfaceContext {
+  if (surfaceContext) return surfaceContext;
+  return accent === 'studio' || accent === 'creator' ? 'creator' : 'reader';
+}
 
 /** Convertit le pourcentage serveur (ou une valeur absente) en facteur sûr. */
 export function normalizeFontScale(percent: number | null | undefined): number {
@@ -102,79 +125,98 @@ export function scaleFontSize(size: number, scale: number): number {
 export function buildNativePalette(
   scheme: NativeScheme,
   highContrast = false,
-  accent: NativeAccentContext = 'reader'
+  _accent: NativeAccentContext = 'reader'
 ): NativePalette {
+  void _accent;
   const t = nativeTokens[scheme];
   const palette: NativePalette = {
-    text: t.foreground,
+    text: t.textPrimary,
     textSecondary: t.textSecondary,
     textTertiary: t.textTertiary,
-    // La page mobile (deck/feed) garde la surface `card` : blanc pur en
-    // clair, #121215 en sombre, comme les pensées et articles.
-    background: t.card,
+    background: t.background,
     card: t.card,
-    backgroundElement: t.surface2,
-    backgroundSelected: t.surface3,
-    sidebar: t.background,
+    surfaceElevated: t.surfaceElevated,
+    surfaceSelected: t.surfaceSelected,
+    backgroundElement: t.surfaceElevated,
+    backgroundSelected: t.surfaceSelected,
+    creatorSurface: t.creatorSurface,
+    creatorBorder: t.creatorBorder,
+    sidebar: t.sidebar,
     primary: t.primary,
-    primaryPressed: t.vermillion['600'],
-    primarySoft: scheme === 'dark' ? 'rgba(238, 75, 43, 0.18)' : 'rgba(238, 75, 43, 0.10)',
+    primaryPressed: t.primaryPressed,
+    primarySoft: t.primarySoft,
     onPrimary: t.primaryForeground,
-    link: t.primary,
+    link: t.link,
+    engagementLike: t.engagementLike,
+    engagementRepost: t.engagementRepost,
+    engagementBookmark: t.engagementBookmark,
     border: t.border,
     borderStrong: t.borderStrong,
     destructive: t.destructive,
-    destructivePressed: t.vermillion['600'],
-    onDestructive: '#ffffff',
+    destructivePressed: t.destructivePressed,
+    onDestructive: t.onDestructive,
     success: t.success,
-    onSuccess: '#052e16',
-    warning: t.neural.amber,
-    onWarning: '#451a03',
-    info: t.neural.blue,
-    onInfo: '#ffffff',
+    onSuccess: t.onSuccess,
+    warning: t.warning,
+    onWarning: t.onWarning,
+    info: t.info,
+    onInfo: t.onInfo,
+    onMedia: t.onMedia,
+    onMediaMuted: t.onMediaMuted,
+    mediaScrim: t.mediaScrim,
     input: t.input,
-    overlay: scheme === 'dark' ? 'rgba(0, 0, 0, 0.6)' : 'rgba(0, 0, 0, 0.38)',
-    shadow: '#000000',
-    skeleton: t.surface3,
-    scrim: scheme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-    glass: scheme === 'dark' ? 'rgba(18, 18, 22, 0.68)' : 'rgba(255, 255, 255, 0.72)',
-    glassBorder: scheme === 'dark' ? 'rgba(255, 255, 255, 0.10)' : 'rgba(0, 0, 0, 0.08)',
+    overlay: t.overlay,
+    shadow: t.shadow,
+    skeleton: t.skeleton,
+    scrim: t.scrim,
+    glass: t.glass,
+    glassBorder: t.glassBorder,
+    glassHighlight: t.glassHighlight,
   };
-
-  // Accent studio : l'app de gestion a sa propre couleur, indépendante de la
-  // marque vermillon de la lecture.
-  if (accent === 'studio') {
-    const studio = STUDIO_ACCENT[scheme];
-    palette.primary = studio.primary;
-    palette.primaryPressed = studio.pressed;
-    palette.primarySoft = studio.soft;
-    palette.onPrimary = studio.onPrimary;
-    palette.link = studio.primary;
-  }
 
   if (!highContrast) return palette;
 
-  return scheme === 'light'
-    ? {
-        ...palette,
-        text: '#000000',
-        textSecondary: '#1f1f24',
-        border: '#000000',
-        borderStrong: '#000000',
-        backgroundElement: '#d4d4da',
-        backgroundSelected: '#b8b8c0',
-        input: '#c8c8d0',
-      }
-    : {
-        ...palette,
-        text: '#ffffff',
-        textSecondary: '#e0e0e6',
-        border: '#ffffff',
-        borderStrong: '#ffffff',
-        backgroundElement: '#26262b',
-        backgroundSelected: '#3a3a42',
-        input: '#26262b',
-      };
+  const hc = nativeHighContrastTokens[scheme];
+  return {
+    ...palette,
+    background: hc.background,
+    card: hc.card,
+    surfaceElevated: hc.surfaceElevated,
+    surfaceSelected: hc.surfaceSelected,
+    backgroundElement: hc.surfaceElevated,
+    backgroundSelected: hc.surfaceSelected,
+    creatorSurface: hc.creatorSurface,
+    creatorBorder: hc.creatorBorder,
+    sidebar: hc.sidebar,
+    text: hc.text,
+    textSecondary: hc.textSecondary,
+    textTertiary: hc.textTertiary,
+    border: hc.border,
+    borderStrong: hc.borderStrong,
+    input: hc.input,
+    primary: hc.primary,
+    primaryPressed: hc.primaryPressed,
+    primarySoft: hc.primarySoft,
+    onPrimary: hc.onPrimary,
+    link: hc.link,
+    engagementLike: hc.engagementLike,
+    engagementRepost: hc.engagementRepost,
+    engagementBookmark: hc.engagementBookmark,
+    destructive: hc.destructive,
+    destructivePressed: hc.destructivePressed,
+    onDestructive: hc.onDestructive,
+    success: hc.success,
+    onSuccess: hc.onSuccess,
+    warning: hc.warning,
+    onWarning: hc.onWarning,
+    info: hc.info,
+    onInfo: hc.onInfo,
+    mediaScrim: hc.mediaScrim,
+    glass: hc.glass,
+    glassBorder: hc.glassBorder,
+    glassHighlight: hc.glassHighlight,
+    skeleton: hc.skeleton,
+  };
 }
 
 export interface ResolveNativeThemeOptions {
@@ -184,6 +226,7 @@ export interface ResolveNativeThemeOptions {
   fontScale?: number;
   reduceMotion?: boolean;
   accent?: NativeAccentContext;
+  surfaceContext?: NativeSurfaceContext;
 }
 
 export function resolveNativeTheme({
@@ -193,13 +236,16 @@ export function resolveNativeTheme({
   fontScale = 1,
   reduceMotion = false,
   accent = 'reader',
+  surfaceContext,
 }: ResolveNativeThemeOptions = {}): NativeThemeValue {
   const scheme: NativeScheme = mode === 'system' ? systemScheme : mode;
   const safeScale = Number.isFinite(fontScale) && fontScale > 0 ? fontScale : 1;
+  const resolvedContext = normalizeSurfaceContext(surfaceContext, accent);
   return {
     scheme,
-    palette: buildNativePalette(scheme, highContrast, accent),
+    palette: buildNativePalette(scheme, highContrast),
     accent,
+    surfaceContext: resolvedContext,
     highContrast,
     fontScale: safeScale,
     reduceMotion,
@@ -213,10 +259,11 @@ NativeThemeContext.displayName = 'NativeThemeContext';
 export interface NativeUIProviderProps {
   mode?: NativeThemeMode;
   highContrast?: boolean;
-  /** Pourcentage (90, 100, 110, 125) ou facteur déjà normalisé ? Non : facteur sûr. */
+  /** Facteur d'échelle normalisé (ex. 0.9, 1, 1.1, 1.25). */
   fontScale?: number;
   reduceMotion?: boolean;
   accent?: NativeAccentContext;
+  surfaceContext?: NativeSurfaceContext;
 }
 
 export function NativeUIProvider({
@@ -225,6 +272,7 @@ export function NativeUIProvider({
   fontScale = 1,
   reduceMotion = false,
   accent = 'reader',
+  surfaceContext,
   children,
 }: PropsWithChildren<NativeUIProviderProps>) {
   const system = useRNColorScheme();
@@ -238,29 +286,42 @@ export function NativeUIProvider({
         fontScale,
         reduceMotion,
         accent,
+        surfaceContext,
       }),
-    [mode, systemScheme, highContrast, fontScale, reduceMotion, accent]
+    [mode, systemScheme, highContrast, fontScale, reduceMotion, accent, surfaceContext]
   );
 
   return <NativeThemeContext.Provider value={value}>{children}</NativeThemeContext.Provider>;
 }
 
+export interface NativeAccentProviderProps {
+  /** Prop historique conservée pour rétro-compatibilité ; ne change plus `primary`. */
+  accent?: NativeAccentContext;
+  /** Contexte de surface (`reader` ou `creator`). */
+  surfaceContext?: NativeSurfaceContext;
+}
+
 /**
- * Change le contexte d'accent d'un sous-arbre (ex. tout le studio passe en
- * indigo) en conservant le schéma, l'échelle de texte et le contraste.
+ * Wrapper rétro-compatible : expose uniquement `surfaceContext` (`reader` ou
+ * `creator`) sans altérer la couleur primaire vermillon de Qoe.
  */
 export function NativeAccentProvider({
   accent,
+  surfaceContext,
   children,
-}: PropsWithChildren<{ accent: NativeAccentContext }>) {
+}: PropsWithChildren<NativeAccentProviderProps>) {
   const parent = useNativeTheme();
+  const resolvedContext = normalizeSurfaceContext(surfaceContext, accent);
+  const resolvedAccent: NativeAccentContext =
+    accent ?? (resolvedContext === 'creator' ? 'creator' : 'reader');
+
   const value = useMemo<NativeThemeValue>(
     () => ({
       ...parent,
-      accent,
-      palette: buildNativePalette(parent.scheme, parent.highContrast, accent),
+      accent: resolvedAccent,
+      surfaceContext: resolvedContext,
     }),
-    [parent, accent]
+    [parent, resolvedAccent, resolvedContext]
   );
   return <NativeThemeContext.Provider value={value}>{children}</NativeThemeContext.Provider>;
 }

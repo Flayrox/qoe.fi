@@ -131,9 +131,23 @@
     "use-debounce": "^10.0.4"
   },
   "peerDependencies": {
+    "@expo/ui": "^57.0.0",
+    "expo-glass-effect": "^57.0.0",
+    "lucide-react-native": "^1.0.0",
     "next": "^16.2.6",
     "react": "^19",
     "react-dom": "^19"
+  },
+  "peerDependenciesMeta": {
+    "@expo/ui": {
+      "optional": true
+    },
+    "expo-glass-effect": {
+      "optional": true
+    },
+    "lucide-react-native": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@qoe/tsconfig": "workspace:*",

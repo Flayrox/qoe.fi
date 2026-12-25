@@ -1,14 +1,17 @@
 // ═══════════════════════════════════════════════════════════════════
-// 👤 NativeAvatar — avatar unifié (image, initiales, anneau, certif)
+// 👤 NativeAvatar — avatar unifié v2 (9 tailles, anneaux, cutout, recyclingKey)
 // ═══════════════════════════════════════════════════════════════════
-// Cercle pour les personnes, squircle pour les médias. Couleurs issues des
-// thèmes d'avatar partagés avec le web (`@qoe/theme`). Repli : initiales
-// (règle partagée `resolveInitials`), jamais une icône générique.
+// Règle invariante Web ↔ Mobile :
+// - `PERSONAL` → cercle (`px / 2`).
+// - `MEDIA` → squircle proportionnel (`Math.round(px * 0.26)`, `borderCurve: 'continuous'`).
+// - Repli sans image → initiales (`resolveInitials`) sur `getAvatarTheme(seed, type)`.
+// - Anti-doublon `isCertified` : ne JAMAIS activer `showCertified` lorsqu'un
+//   `NativeUserHandle` accompagne l'avatar (réservé aux avatars orphelins).
 // ═══════════════════════════════════════════════════════════════════
 
 import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { CertifiedBadge } from '@qoe/brand/native';
 import { resolveInitials } from '@qoe/config/identity';
@@ -16,6 +19,10 @@ import { getAvatarTheme } from '@qoe/theme';
 
 import { NativeText } from './Text';
 import { useNativeTheme } from './theme';
+import { NATIVE_AVATAR_SIZES, type NativeAvatarSize } from './tokens';
+
+export { NATIVE_AVATAR_SIZES } from './tokens';
+export type { NativeAvatarSize } from './tokens';
 
 export interface NativeAvatarUser {
   id?: string | null;
@@ -23,21 +30,22 @@ export interface NativeAvatarUser {
   username?: string | null;
   logoUrl?: string | null;
   type?: 'PERSONAL' | 'MEDIA' | string | null;
-  /** Certification serveur (badge en coin optionnel via `showCertified`). */
+  /** Certification serveur (pour avatars orphelins uniquement via `showCertified`). */
   isCertified?: boolean | null;
 }
 
 export type NativeAvatarShape = 'circle' | 'squircle';
-export type NativeAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
-/** Tailles standard d'avatar (px) — une seule échelle pour toute l'app. */
-export const NATIVE_AVATAR_SIZES: Record<NativeAvatarSize, number> = {
-  xs: 28,
-  sm: 36,
-  md: 44,
-  lg: 56,
-  xl: 80,
-};
+/**
+ * États d'anneau v2 :
+ * - `'none'` (défaut) : filet hairline interne discret, aucun anneau externe.
+ * - `'subtle'` : anneau fin neutre (`palette.border`).
+ * - `'active'` / `'unread'` : anneau vermillon (`palette.primary`).
+ * - `'selected'` : anneau encre (`palette.text`, sélecteur compte/workspace).
+ * Les valeurs booléennes / `'accent'` restent acceptées pour rétro-compatibilité.
+ */
+export type NativeAvatarRing =
+  'none' | 'subtle' | 'active' | 'unread' | 'selected' | boolean | 'accent';
 
 export interface NativeAvatarProps {
   user: NativeAvatarUser;
@@ -46,11 +54,43 @@ export interface NativeAvatarProps {
   sizeNumber?: number;
   shape?: NativeAvatarShape;
   type?: 'PERSONAL' | 'MEDIA' | string | null;
+  /**
+   * Badge certifié en coin d'avatar.
+   * **Interdit** dès qu'un `NativeUserHandle` accompagne l'avatar (anti-doublon) ;
+   * réservé aux avatars orphelins (ex. switchers de compte).
+   */
   showCertified?: boolean;
-  /** Anneau autour de l'avatar : `true`/`accent` = accent courant, `subtle` = filet. */
-  ring?: boolean | 'accent' | 'subtle';
+  /** Anneau autour de l'avatar (`none` | `subtle` | `active` | `unread` | `selected`). */
+  ring?: NativeAvatarRing;
+  /** Bordure externe opaque pour découper un chevauchement (`NativeAvatarStack`, bannière). */
+  cutoutColor?: string;
+  /** Épaisseur de la découpe opaque `cutoutColor` (défaut : 2px, ou 3.5px en `profile`). */
+  cutoutWidth?: number;
+  /** Clé de recyclage pour `expo-image` dans FlashList v2. */
+  recyclingKey?: string;
   /** Force l'état de chargement (affiche les initiales en attendant). */
   loading?: boolean;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+function normalizeRing(
+  ring: NativeAvatarRing | undefined
+): 'none' | 'subtle' | 'active' | 'unread' | 'selected' {
+  if (!ring || ring === 'none') return 'none';
+  if (ring === true || ring === 'accent' || ring === 'active') return 'active';
+  return ring;
+}
+
+function resolveRingMetrics(px: number): { width: number; gap: number } {
+  if (px >= 72) return { width: 3.5, gap: 0 };
+  if (px >= 40) return { width: 2, gap: 2 };
+  if (px >= 32) return { width: 1.5, gap: 2 };
+  return { width: 1.5, gap: 1.5 };
+}
+
+function resolveCornerRadius(dimension: number, shape: NativeAvatarShape): number {
+  return shape === 'circle' ? dimension / 2 : Math.round(dimension * 0.26);
 }
 
 export function NativeAvatar({
@@ -60,15 +100,20 @@ export function NativeAvatar({
   shape,
   type,
   showCertified = false,
-  ring = false,
+  ring = 'none',
+  cutoutColor,
+  cutoutWidth,
+  recyclingKey,
   loading = false,
+  style,
+  testID,
 }: NativeAvatarProps) {
   const { scheme, palette } = useNativeTheme();
   const isDark = scheme === 'dark';
-  const px = sizeNumber || NATIVE_AVATAR_SIZES[size] || 44;
+  const px = sizeNumber || NATIVE_AVATAR_SIZES[size] || NATIVE_AVATAR_SIZES.md;
   const isMedia = (type || user?.type) === 'MEDIA';
   const resolvedShape: NativeAvatarShape = shape || (isMedia ? 'squircle' : 'circle');
-  const radius = resolvedShape === 'circle' ? px / 2 : Math.round(px * 0.26);
+  const radius = resolveCornerRadius(px, resolvedShape);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -81,34 +126,50 @@ export function NativeAvatar({
 
   const backgroundColor = isDark ? avatarTheme.darkBg : avatarTheme.lightBg;
   const iconColor = isDark ? avatarTheme.darkIcon : avatarTheme.lightIcon;
-  const borderColor = isDark ? avatarTheme.borderDark : avatarTheme.borderLight;
+  const fallbackBorderColor = isDark ? avatarTheme.borderDark : avatarTheme.borderLight;
   const initials = resolveInitials(user?.name, user?.username);
-  const initialsSize = Math.max(10, Math.round(px * 0.36));
+  const initialsSize = Math.max(9, Math.round(px * 0.36));
   const showImage = Boolean(user?.logoUrl) && !failed && !loading;
+  const resolvedRecyclingKey =
+    recyclingKey ?? user?.id ?? user?.username ?? user?.logoUrl ?? undefined;
 
-  const ringEnabled = ring !== false;
-  const ringWidth = ringEnabled ? 2 : 0;
-  const ringGap = ringEnabled ? 2 : 0;
+  const normalizedRing = normalizeRing(ring);
+  const ringEnabled = normalizedRing !== 'none';
+  const ringMetrics = resolveRingMetrics(px);
+  const ringWidth = ringEnabled ? ringMetrics.width : 0;
+  const ringGap = ringEnabled ? ringMetrics.gap : 0;
   const frameInset = ringWidth + ringGap;
-  const outer = px + frameInset * 2;
-  const outerRadius = resolvedShape === 'circle' ? outer / 2 : Math.round(outer * 0.28);
-  const ringColor =
-    ring === 'subtle' ? palette.border : ringEnabled ? palette.primary : 'transparent';
+  const ringOuter = px + frameInset * 2;
+  const ringOuterRadius = resolveCornerRadius(ringOuter, resolvedShape);
 
+  const ringColor =
+    normalizedRing === 'subtle'
+      ? palette.border
+      : normalizedRing === 'selected'
+        ? palette.text
+        : normalizedRing === 'active' || normalizedRing === 'unread'
+          ? palette.primary
+          : 'transparent';
+
+  const resolvedCutoutWidth = cutoutColor ? (cutoutWidth ?? (px >= 72 ? 3.5 : 2)) : 0;
+  const totalOuter = ringOuter + resolvedCutoutWidth * 2;
+  const totalOuterRadius = resolveCornerRadius(totalOuter, resolvedShape);
   const badgeSize = Math.max(11, Math.min(20, Math.round(px * 0.3)));
 
-  return (
+  const core = (
     <View
       style={[
         styles.frame,
         {
-          width: outer,
-          height: outer,
-          borderRadius: outerRadius,
+          width: ringOuter,
+          height: ringOuter,
+          borderRadius: ringOuterRadius,
           borderWidth: ringWidth,
           borderColor: ringColor,
         },
+        !cutoutColor ? style : null,
       ]}
+      testID={!cutoutColor ? testID : undefined}
     >
       <View style={{ width: px, height: px }}>
         {/* Repli toujours rendu dessous : initiales visibles pendant le
@@ -121,7 +182,7 @@ export function NativeAvatar({
               height: px,
               borderRadius: radius,
               backgroundColor,
-              borderColor,
+              borderColor: fallbackBorderColor,
             },
           ]}
         >
@@ -141,7 +202,8 @@ export function NativeAvatar({
         {showImage ? (
           <Image
             source={{ uri: user.logoUrl as string }}
-            style={[styles.image, { borderRadius: radius }]}
+            recyclingKey={resolvedRecyclingKey}
+            style={[styles.image, { borderRadius: radius, borderColor: palette.border }]}
             contentFit="cover"
             transition={180}
             onError={() => setFailed(true)}
@@ -153,9 +215,9 @@ export function NativeAvatar({
             style={[
               styles.certifiedBadge,
               {
-                backgroundColor: palette.card,
+                backgroundColor: palette.background,
                 borderRadius: badgeSize,
-                borderColor: palette.card,
+                borderColor: palette.background,
               },
             ]}
           >
@@ -165,17 +227,47 @@ export function NativeAvatar({
       </View>
     </View>
   );
+
+  if (!cutoutColor) {
+    return core;
+  }
+
+  return (
+    <View
+      testID={testID}
+      style={[
+        styles.cutout,
+        {
+          width: totalOuter,
+          height: totalOuter,
+          borderRadius: totalOuterRadius,
+          backgroundColor: cutoutColor,
+          padding: resolvedCutoutWidth,
+        },
+        style,
+      ]}
+    >
+      {core}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  cutout: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderCurve: 'continuous',
+  },
   frame: {
     alignItems: 'center',
     justifyContent: 'center',
+    borderCurve: 'continuous',
   },
   fallback: {
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
   },
   image: {
@@ -186,6 +278,8 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: '100%',
     height: '100%',
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
   },
   certifiedBadge: {
     position: 'absolute',

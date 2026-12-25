@@ -94,7 +94,7 @@ export function NativePageHeader({
       <View style={styles.headerText}>
         {eyebrow ? (
           <NativeText variant="overline" tone="brand" numberOfLines={1}>
-            {eyebrow.toLocaleUpperCase('fr-FR')}
+            {eyebrow.toLocaleUpperCase()}
           </NativeText>
         ) : null}
         <NativeText variant="display" numberOfLines={2} accessibilityRole="header">

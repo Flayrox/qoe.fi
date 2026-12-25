@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 
 import { NativeText } from './Text';
-import { NATIVE_GLASS_RECIPE, NativeGlassSurface, resolveGlassTone } from './Glass';
+import { NATIVE_GLASS_RECIPE, NativeGlassSurface } from './Glass';
 import { useNativeTheme, type NativePalette } from './theme';
 import { NATIVE_MOTION, NATIVE_RADII, NATIVE_SHADOWS, NATIVE_TOUCH } from './tokens';
 
@@ -287,7 +287,6 @@ export function NativeIconButton({
   const px = ICON_SIZES[size];
   const blocked = disabled || loading;
   const glass = variant === 'glass';
-  const tone = resolveGlassTone(scheme === 'dark');
 
   return (
     <Pressable
@@ -332,14 +331,9 @@ export function NativeIconButton({
         <NativeGlassSurface
           borderRadius={px / 2}
           intensity={NATIVE_GLASS_RECIPE.button.intensity}
-          interactive={false}
+          tier="chrome"
+          interactive={!blocked}
           colorScheme={scheme}
-          tintColor={tone.tintColor}
-          glassProps={{
-            thickness: NATIVE_GLASS_RECIPE.button.thickness,
-            edgeReflectionStrength: NATIVE_GLASS_RECIPE.button.edgeReflectionStrength,
-            tilt: false,
-          }}
           style={styles.iconGlass}
         >
           {icon}
