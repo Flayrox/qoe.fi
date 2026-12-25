@@ -2,22 +2,19 @@
 // 🎛️ HighlightRowActions — Gérer un de ses surlignages (mobile)
 // =====================================================================
 // Deux boutons compacts pour un surlignage qu'on possède :
-//   🌍/🔒 basculer privé ↔ public (PATCH /v1/highlights/{id})
-//   🗑 supprimer, avec confirmation native (DELETE /v1/highlights/{id})
-// L'état est toujours re-synchronisé depuis le serveur : on invalide les
-// caches react-query des listes d'article et de bibliothèque (les `<mark>`
-// inline de l'article disparaissent/reviennent avec le même cache).
+//   - basculer privé ↔ public (PATCH /v1/highlights/{id})
+//   - supprimer, avec confirmation native (DELETE /v1/highlights/{id})
+// 100 % Lucide + `useNativeTheme()` + `NativeText`.
 // =====================================================================
 
 import { useQueryClient } from '@tanstack/react-query';
 import { Globe, Lock, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Toast } from '@/components/ui/toast';
-import { useTheme } from '@/hooks/use-theme';
+import { NativeSpinner, NativeText, Toast, useNativeTheme } from '@/components/ui';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
 export function HighlightRowActions({
@@ -27,28 +24,26 @@ export function HighlightRowActions({
   highlightId: string;
   isPublic: boolean;
 }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
 
   const refreshLists = () => {
-    // Toutes les listes de surlignages d'articles + la bibliothèque : les
-    // deux partagent la même source de vérité côté serveur.
     void queryClient.invalidateQueries({ queryKey: ['highlights'] });
     void queryClient.invalidateQueries({ queryKey: ['library', 'highlights'] });
   };
 
   const toggleVisibility = async () => {
     if (busy) return;
+    playHaptic('Light');
     setBusy(true);
     try {
       const res = await apiClient.updateHighlight(highlightId, { isPublic: !isPublic });
       if (!res.ok) throw new Error(res.error);
       Toast.show(
-        t(
-          'highlights.visibility_done',
-          res.data.isPublic ? 'Surlignage rendu public' : 'Surlignage rendu privé'
-        ),
+        res.data.isPublic
+          ? t('highlights.made_public', 'Surlignage rendu public')
+          : t('highlights.made_private', 'Surlignage rendu privé'),
         'success'
       );
       refreshLists();
@@ -60,6 +55,7 @@ export function HighlightRowActions({
   };
 
   const confirmDelete = () => {
+    playHaptic('Light');
     Alert.alert(
       t('highlights.delete_confirm_title', 'Supprimer ce surlignage ?'),
       t('highlights.delete_confirm_message', 'Cette action est définitive.'),
@@ -92,37 +88,39 @@ export function HighlightRowActions({
   return (
     <View style={styles.row}>
       {busy ? (
-        <ActivityIndicator size="small" color={theme.textSecondary} />
+        <NativeSpinner size="small" color={palette.textSecondary} />
       ) : (
         <>
           <Pressable
             onPress={() => void toggleVisibility()}
-            hitSlop={6}
+            hitSlop={8}
+            accessibilityRole="button"
             style={({ pressed }) => [styles.action, pressed && styles.pressed]}
           >
             <View style={styles.actionRow}>
               {isPublic ? (
-                <Lock size={14} color={theme.textSecondary} />
+                <Lock size={14} color={palette.textSecondary} strokeWidth={1.9} />
               ) : (
-                <Globe size={14} color={theme.textSecondary} />
+                <Globe size={14} color={palette.textSecondary} strokeWidth={1.9} />
               )}
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              <NativeText variant="caption" tone="secondary">
                 {isPublic
                   ? t('highlights.make_private', 'Rendre privé')
                   : t('highlights.make_public', 'Rendre public')}
-              </ThemedText>
+              </NativeText>
             </View>
           </Pressable>
           <Pressable
             onPress={confirmDelete}
-            hitSlop={6}
+            hitSlop={8}
+            accessibilityRole="button"
             style={({ pressed }) => [styles.action, pressed && styles.pressed]}
           >
             <View style={styles.actionRow}>
-              <Trash2 size={14} color={theme.destructive} />
-              <ThemedText type="small" style={{ color: theme.destructive }}>
+              <Trash2 size={14} color={palette.destructive} strokeWidth={1.9} />
+              <NativeText variant="caption" tone="danger">
                 {t('highlights.delete', 'Supprimer')}
-              </ThemedText>
+              </NativeText>
             </View>
           </Pressable>
         </>
@@ -136,10 +134,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    minHeight: 24,
+    minHeight: 28,
   },
   action: {
-    paddingVertical: 2,
+    paddingVertical: 4,
   },
   actionRow: {
     flexDirection: 'row',
@@ -147,6 +145,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   pressed: {
-    opacity: 0.6,
+    opacity: 0.65,
   },
 });

@@ -1,16 +1,10 @@
 // =====================================================================
-// 🖍️ HighlightActionsPopover — Menu d'actions d'un surlignage (tap)
+// 🖍️ HighlightActionsPopover — Menu Liquid Glass d'un surlignage (tap)
 // =====================================================================
-// Ouvert quand on TAPE sur un <mark> inline (même style Apple Callout
-// que la sélection) :
-//   - si le surlignage porte une note, elle s'affiche (annotation) — un
-//     peu comme le panneau d'annotation du web ;
-//   - actions : Annoter (ajouter/éditer la note), Citer (citer l'extrait
-//     dans une pensée), Supprimer (si c'est le mien, avec confirmation).
-// Toutes les actions sont OPTIMISTES : le cache react-query est mis à
-// jour immédiatement, le popover se ferme, et l'appel serveur part en
-// arrière-plan (rollback + toast en cas d'échec). Pour un surlignage
-// encore en file locale (pending), on met à jour/retire la file.
+// Ouvert quand on tape sur un <mark> inline :
+//   - si le surlignage porte une note, elle s'affiche au-dessus du menu ;
+//   - actions : Annoter, bascule Privée/Publique, Citer, Supprimer ;
+//   - jetons sémantiques v2 uniquement, 100 % Lucide.
 // =====================================================================
 
 import { useQueryClient } from '@tanstack/react-query';
@@ -19,26 +13,28 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
+import type { HighlightLike } from '@/components/article/html-blocks-core';
 import { GlassComposer } from '@/components/composer/glass-composer';
-import { ThemedText } from '@/components/themed-text';
-import { NativeSpinner } from '@/components/ui';
-import { Toast } from '@/components/ui/toast';
+import {
+  NATIVE_RADII,
+  NativeGlassSurface,
+  NativeSpinner,
+  NativeText,
+  Toast,
+  useNativeTheme,
+} from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useTheme } from '@/hooks/use-theme';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { removePendingHighlight, updatePendingHighlightNote } from '@/lib/highlight-queue';
 import { t } from '@/lib/i18n';
-import { feedKeys } from '@qoe/sdk/mobile';
-import type { Highlight } from '@qoe/sdk/mobile';
-import type { HighlightLike } from '@/components/article/html-blocks-core';
+import { feedKeys, type Highlight } from '@qoe/sdk/mobile';
 
 type Mode = 'menu' | 'annotate' | 'quote';
 
-const POPOVER_HEIGHT = 38;
+const POPOVER_HEIGHT = 40;
 const CARET_HEIGHT = 6;
-const LINE_HEIGHT = 26;
+const LINE_HEIGHT = 28.5;
 
 export function HighlightActionsPopover({
   highlight,
@@ -53,7 +49,7 @@ export function HighlightActionsPopover({
   onClose: () => void;
   allowPublicAnnotations?: boolean;
 }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const { session } = useAuth();
   const myId = session?.user?.id;
@@ -68,12 +64,10 @@ export function HighlightActionsPopover({
   const isPublic = highlight.isPublic === true;
   const canToggleVisibility = mine && !isPending && Boolean(highlight.id);
 
-  const isAbove = point.y >= 40;
+  const isAbove = point.y >= 46;
   const pillTop = isAbove
     ? Math.max(8, Math.round(point.y - LINE_HEIGHT / 2 - POPOVER_HEIGHT - CARET_HEIGHT - 6))
     : Math.max(8, Math.round(point.y + LINE_HEIGHT / 2 + 6));
-  // Avec la carte d'annotation AU-DESSUS du menu (pill au-dessus de la
-  // ligne), on remonte la colonne pour la laisser respirer.
   const top =
     mode === 'menu' && hasNote && isAbove
       ? Math.max(8, pillTop - 76)
@@ -87,7 +81,6 @@ export function HighlightActionsPopover({
     void queryClient.invalidateQueries({ queryKey: ['library', 'highlights'] });
   };
 
-  /** Annoter : ajoute/édite la note — optimiste + PATCH en arrière-plan. */
   const handleSubmitNote = (note: string) => {
     if (busy) return;
     setBusy(true);
@@ -110,13 +103,11 @@ export function HighlightActionsPopover({
       done();
       return;
     }
-    // Optimiste : le cache affiche la note tout de suite.
     const prev = queryClient.getQueryData<Highlight[]>(['highlights', articleId]);
     queryClient.setQueryData<Highlight[]>(['highlights', articleId], (old) =>
       (old ?? []).map((h) => (h.id === id ? { ...h, note: trimmed || null } : h))
     );
     done();
-    // PATCH en arrière-plan ; rollback + toast si échec.
     void (async () => {
       const res = await apiClient.updateHighlight(id, { note: trimmed || null });
       if (!res.ok) {
@@ -128,7 +119,6 @@ export function HighlightActionsPopover({
     })();
   };
 
-  /** Bascule public/privé d'un de ses surlignages (PATCH /v1/highlights/{id}). */
   const toggleVisibility = () => {
     if (busy || !highlight.id) return;
     const id = highlight.id;
@@ -170,7 +160,6 @@ export function HighlightActionsPopover({
     })();
   };
 
-  /** Citer : crée une pensée citant l'article + l'extrait (contrat web). */
   const handleSubmitQuote = (commentary: string) => {
     if (busy) return;
     setBusy(true);
@@ -189,7 +178,6 @@ export function HighlightActionsPopover({
     })();
   };
 
-  /** Supprimer (le mien) : optimiste + DELETE en arrière-plan. */
   const confirmDelete = () => {
     Alert.alert(
       t('highlights.delete_confirm_title', 'Supprimer ce surlignage ?'),
@@ -254,13 +242,17 @@ export function HighlightActionsPopover({
             <View
               style={[
                 styles.noteCard,
-                { backgroundColor: theme.backgroundSelected, borderColor: theme.border },
+                {
+                  backgroundColor: palette.card,
+                  borderColor: palette.borderStrong,
+                  shadowColor: palette.shadow,
+                },
               ]}
             >
-              <MessageSquare size={14} color={theme.primary} />
-              <ThemedText type="small" numberOfLines={3} style={styles.noteText}>
+              <MessageSquare size={14} color={palette.primary} strokeWidth={1.9} />
+              <NativeText variant="caption" numberOfLines={3} style={styles.noteText}>
                 {highlight.note}
-              </ThemedText>
+              </NativeText>
             </View>
           ) : null}
           <HighlightCallout
@@ -318,7 +310,7 @@ export function HighlightActionsPopover({
   );
 }
 
-// ─── Callout Apple (menu d'actions) ─────────────────────────────────
+// ─── Callout Liquid Glass ──────────────────────────────────────────────
 
 function HighlightCallout({
   isAbove,
@@ -347,17 +339,12 @@ function HighlightCallout({
   onQuote: () => void;
   onDelete: () => void;
 }) {
-  const scheme = useColorScheme();
-  const isDark = scheme === 'dark';
+  const { palette, scheme, highContrast } = useNativeTheme();
   const [pillWidth, setPillWidth] = useState(260);
 
-  const bg = isDark ? '#1C1C1E' : '#FFFFFF';
-  const border = isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.12)';
-  const textColor = isDark ? '#FFFFFF' : '#000000';
-  const separatorColor = isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.10)';
-  const pressedBg = isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.07)';
-  const shadowOpacity = isDark ? 0.32 : 0.14;
-  const destructiveColor = isDark ? '#FF6B6B' : '#D70015';
+  const caretColor = highContrast ? palette.surfaceElevated : palette.glass;
+  const separatorColor = palette.borderStrong;
+  const pressedBg = palette.surfaceSelected;
 
   const resolvedTargetX = targetX ?? containerWidth / 2;
   const idealLeft = resolvedTargetX - pillWidth / 2;
@@ -368,14 +355,13 @@ function HighlightCallout({
 
   return (
     <View
-      style={[styles.appleContainer, { left: Math.round(pillLeft), width: pillWidth }]}
+      style={[styles.calloutContainer, { left: Math.round(pillLeft), width: pillWidth }]}
       pointerEvents="box-none"
     >
-      {!isAbove && (
-        <View style={[styles.caretUp, { borderBottomColor: bg, marginLeft: caretLeft }]} />
-      )}
+      {!isAbove ? (
+        <View style={[styles.caretUp, { borderBottomColor: caretColor, marginLeft: caretLeft }]} />
+      ) : null}
       <View
-        style={[styles.applePill, { backgroundColor: bg, borderColor: border, shadowOpacity }]}
         collapsable={false}
         onStartShouldSetResponder={() => true}
         onLayout={(e) => {
@@ -383,65 +369,73 @@ function HighlightCallout({
           if (w > 0 && Math.abs(w - pillWidth) > 1) setPillWidth(w);
         }}
       >
-        {busy ? (
-          <NativeSpinner color={textColor} size="small" style={styles.busySpinner} />
-        ) : (
-          <>
-            {mine ? (
-              <>
-                <AppleActionItem
-                  label={t('article.selection_note', 'Annoter')}
-                  onPress={onAnnotate}
-                  textColor={textColor}
-                  pressedBg={pressedBg}
-                />
-                <View style={[styles.appleSeparator, { backgroundColor: separatorColor }]} />
-              </>
-            ) : null}
-            {canToggleVisibility ? (
-              <>
-                <AppleActionItem
-                  label={
-                    isPublic
-                      ? t('annotations.make_private', 'Rendre privée')
-                      : t('annotations.make_public', 'Rendre publique')
-                  }
-                  onPress={onToggleVisibility}
-                  textColor={textColor}
-                  pressedBg={pressedBg}
-                  disabled={!isPublic && !canMakePublic}
-                />
-                <View style={[styles.appleSeparator, { backgroundColor: separatorColor }]} />
-              </>
-            ) : null}
-            <AppleActionItem
-              label={t('article.selection_quote', 'Citer')}
-              onPress={onQuote}
-              textColor={textColor}
-              pressedBg={pressedBg}
-            />
-            {mine ? (
-              <>
-                <View style={[styles.appleSeparator, { backgroundColor: separatorColor }]} />
-                <AppleActionItem
-                  label={t('highlights.delete', 'Supprimer')}
-                  onPress={onDelete}
-                  textColor={destructiveColor}
-                  pressedBg={pressedBg}
-                />
-              </>
-            ) : null}
-          </>
-        )}
+        <NativeGlassSurface
+          tier="chrome"
+          borderRadius={NATIVE_RADII.md}
+          colorScheme={scheme}
+          interactive
+          style={styles.calloutPill}
+        >
+          {busy ? (
+            <NativeSpinner color={palette.text} size="small" style={styles.busySpinner} />
+          ) : (
+            <>
+              {mine ? (
+                <>
+                  <CalloutActionItem
+                    label={t('article.selection_note', 'Annoter')}
+                    onPress={onAnnotate}
+                    textColor={palette.text}
+                    pressedBg={pressedBg}
+                  />
+                  <View style={[styles.separator, { backgroundColor: separatorColor }]} />
+                </>
+              ) : null}
+              {canToggleVisibility ? (
+                <>
+                  <CalloutActionItem
+                    label={
+                      isPublic
+                        ? t('annotations.make_private', 'Rendre privée')
+                        : t('annotations.make_public', 'Rendre publique')
+                    }
+                    onPress={onToggleVisibility}
+                    textColor={palette.text}
+                    pressedBg={pressedBg}
+                    disabled={!isPublic && !canMakePublic}
+                  />
+                  <View style={[styles.separator, { backgroundColor: separatorColor }]} />
+                </>
+              ) : null}
+              <CalloutActionItem
+                label={t('article.selection_quote', 'Citer')}
+                onPress={onQuote}
+                textColor={palette.text}
+                pressedBg={pressedBg}
+              />
+              {mine ? (
+                <>
+                  <View style={[styles.separator, { backgroundColor: separatorColor }]} />
+                  <CalloutActionItem
+                    label={t('highlights.delete', 'Supprimer')}
+                    onPress={onDelete}
+                    textColor={palette.destructive}
+                    pressedBg={pressedBg}
+                  />
+                </>
+              ) : null}
+            </>
+          )}
+        </NativeGlassSurface>
       </View>
-      {isAbove && (
-        <View style={[styles.caretDown, { borderTopColor: bg, marginLeft: caretLeft }]} />
-      )}
+      {isAbove ? (
+        <View style={[styles.caretDown, { borderTopColor: caretColor, marginLeft: caretLeft }]} />
+      ) : null}
     </View>
   );
 }
 
-function AppleActionItem({
+function CalloutActionItem({
   label,
   onPress,
   textColor,
@@ -466,40 +460,46 @@ function AppleActionItem({
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
-        styles.appleItem,
+        styles.menuItem,
         pressed && !disabled && { backgroundColor: pressedBg },
-        disabled && { opacity: 0.4 },
+        disabled && styles.disabledItem,
       ]}
     >
-      <ThemedText style={[styles.appleItemText, { color: textColor }]}>{label}</ThemedText>
+      <NativeText variant="footnoteStrong" color={textColor} numberOfLines={1}>
+        {label}
+      </NativeText>
     </Pressable>
   );
 }
 
 function QuoteChip({ text, onCancel }: { text: string; onCancel?: () => void }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   return (
     <View
       style={[
         styles.quoteChip,
-        { backgroundColor: theme.backgroundSelected, borderColor: theme.border },
+        { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
       ]}
     >
       <View style={styles.quoteChipRow}>
-        <ThemedText
+        <NativeText
+          variant="caption"
+          tone="secondary"
+          italic
           numberOfLines={2}
-          style={[styles.quoteChipText, { color: theme.textSecondary }]}
+          style={styles.quoteChipText}
         >
           « {text} »
-        </ThemedText>
+        </NativeText>
         {onCancel ? (
           <Pressable
             onPress={onCancel}
             hitSlop={8}
             style={styles.quoteCancelButton}
+            accessibilityRole="button"
             accessibilityLabel={t('common.cancel', 'Annuler')}
           >
-            <X size={14} color={theme.textSecondary} />
+            <X size={14} color={palette.textSecondary} strokeWidth={1.9} />
           </Pressable>
         ) : null}
       </View>
@@ -524,11 +524,11 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 8,
     maxWidth: 280,
-    borderRadius: 12,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,
     shadowRadius: 8,
@@ -542,35 +542,26 @@ const styles = StyleSheet.create({
     width: '100%',
     minHeight: 50,
   },
-  appleContainer: {
+  calloutContainer: {
     position: 'relative',
     alignItems: 'flex-start',
   },
-  applePill: {
+  calloutPill: {
     flexDirection: 'row',
     alignItems: 'center',
     height: POPOVER_HEIGHT,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.32,
-    shadowRadius: 10,
-    elevation: 8,
   },
-  appleItem: {
-    paddingHorizontal: 14,
+  menuItem: {
+    paddingHorizontal: 13,
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  appleItemText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    letterSpacing: -0.2,
+  disabledItem: {
+    opacity: 0.4,
   },
-  appleSeparator: {
+  separator: {
     width: StyleSheet.hairlineWidth,
     height: 18,
   },
@@ -602,7 +593,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   quoteChip: {
-    borderRadius: 10,
+    borderRadius: NATIVE_RADII.sm,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -615,8 +607,6 @@ const styles = StyleSheet.create({
   },
   quoteChipText: {
     flex: 1,
-    fontSize: 12,
-    fontStyle: 'italic',
   },
   quoteCancelButton: {
     padding: 2,

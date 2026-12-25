@@ -3,24 +3,27 @@ import { router } from 'expo-router';
 import { Sparkles, Timer } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import {
+  NATIVE_RADII,
+  NATIVE_SPACING,
+  NativeDivider,
+  NativeText,
+  useNativeTheme,
+} from '@/components/ui';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { feedKeys } from '@qoe/sdk/mobile';
-import type { SimilarArticle } from '@qoe/sdk/mobile';
+import { feedKeys, type SimilarArticle } from '@qoe/sdk/mobile';
 
 // =====================================================================
 // 🧠 SimilarArticles — « À lire aussi » (recommandations sémantiques)
 // =====================================================================
-// GET /v1/articles/{id}/similar (pgvector). Ne rend rien tant que le
-// worker d'embedding n'a pas indexé (liste vide) ou si l'API est KO.
+// GET /v1/articles/{id}/similar (pgvector). Surface 100 % opaque,
+// typographie éditoriale Newsreader, zéro hex / zéro legacy.
 // =====================================================================
 
 export function SimilarArticles({ articleId }: { articleId: string }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
 
   const { data, isPending } = useQuery({
     queryKey: [...feedKeys.all, 'similar', articleId],
@@ -36,101 +39,104 @@ export function SimilarArticles({ articleId }: { articleId: string }) {
   if (isPending || items.length === 0) return null;
 
   return (
-    <ThemedView style={styles.wrap}>
+    <View style={styles.wrap}>
+      <NativeDivider />
       <View style={styles.titleRow}>
-        <Sparkles size={15} color={theme.primary} />
-        <ThemedText style={styles.title}>
-          {t('article.similar', 'À lire aussi')}{' '}
-          <ThemedText type="small" style={styles.subtitle}>
-            {t('article.similar_ai', 'recommandé par IA')}
-          </ThemedText>
-        </ThemedText>
+        <Sparkles size={15} color={palette.primary} strokeWidth={1.9} />
+        <NativeText variant="subheading">{t('article.similar', 'À lire aussi')}</NativeText>
+        <NativeText variant="caption" tone="tertiary">
+          · {t('article.similar_ai', 'recommandé par IA')}
+        </NativeText>
       </View>
 
-      {items.map((item) => {
-        const publisher = item.publisherName || item.authorName || 'qoefi';
-        return (
-          <Pressable
-            key={item.id}
-            onPress={() =>
-              router.push({
-                pathname: '/article/[slug]',
-                params: { slug: item.slug, publisherId: item.publisherId },
-              })
-            }
-            style={({ pressed }) => [
-              styles.card,
-              { borderColor: theme.border, backgroundColor: theme.background },
-              pressed && styles.pressed,
-            ]}
-          >
-            <ThemedText numberOfLines={2} style={styles.cardTitle}>
-              {item.title}
-            </ThemedText>
-            <View style={styles.cardMeta}>
-              <ThemedText type="small" numberOfLines={1} style={styles.cardSource}>
-                {publisher}
-              </ThemedText>
-              <View style={styles.metaItem}>
-                <Timer size={12} color={theme.textSecondary} />
-                <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                  {item.readingTime} {t('article.min_read', 'min')}
-                </ThemedText>
+      <View style={styles.list}>
+        {items.map((item) => {
+          const publisher = item.publisherName || item.authorName || 'qoefi';
+          return (
+            <Pressable
+              key={item.id}
+              onPress={() => {
+                playHaptic('Light');
+                router.push({
+                  pathname: '/article/[slug]',
+                  params: { slug: item.slug, publisherId: item.publisherId },
+                });
+              }}
+              android_ripple={{ color: palette.scrim, borderless: false }}
+              accessibilityRole="button"
+              accessibilityLabel={item.title}
+              style={({ pressed }) => [
+                styles.card,
+                {
+                  borderColor: palette.border,
+                  backgroundColor: pressed ? palette.surfaceSelected : palette.card,
+                },
+              ]}
+            >
+              <NativeText variant="editorialTitle" numberOfLines={2} style={styles.cardTitle}>
+                {item.title}
+              </NativeText>
+              <View style={styles.cardMeta}>
+                <NativeText
+                  variant="caption"
+                  tone="secondary"
+                  numberOfLines={1}
+                  style={styles.cardSource}
+                >
+                  {publisher}
+                </NativeText>
+                <View style={styles.metaItem}>
+                  <Timer size={12} color={palette.textTertiary} strokeWidth={1.85} />
+                  <NativeText variant="caption" tone="tertiary" tabularNums>
+                    {item.readingTime} {t('article.min_read', 'min')}
+                  </NativeText>
+                </View>
               </View>
-            </View>
-          </Pressable>
-        );
-      })}
-    </ThemedView>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
-    marginTop: Spacing.four,
-    gap: Spacing.two,
+    marginTop: NATIVE_SPACING.lg,
+    gap: NATIVE_SPACING.gutter,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  title: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: Spacing.one,
+  list: {
+    gap: NATIVE_SPACING.sm,
   },
   metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
-  subtitle: {
-    color: 'rgba(0,0,0,0.45)',
-    fontWeight: '400',
-  },
   card: {
-    borderRadius: Spacing.two,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    gap: Spacing.one,
+    paddingHorizontal: NATIVE_SPACING.md,
+    paddingVertical: NATIVE_SPACING.gutter,
+    gap: 6,
   },
   cardTitle: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 23,
   },
   cardMeta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.two,
+    gap: NATIVE_SPACING.sm,
   },
   cardSource: {
     flexShrink: 1,
-  },
-  pressed: {
-    opacity: 0.7,
   },
 });

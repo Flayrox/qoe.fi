@@ -1,15 +1,13 @@
 // =====================================================================
-// 🍏 SelectionPopover — Barre d'actions style Apple (Callout Menu)
+// 🍏 SelectionPopover — Callout Liquid Glass pour sélection de texte
 // =====================================================================
-// Rendu haute fidélité inspiré du callout menu natif d'Apple :
-//   - Pill unifiée en verre sombre dépoli avec bordure ultra-fine ;
-//   - Typographie système épurée SF Pro (zéro emoji) ;
-//   - Séparateurs verticaux fins entre les segments ;
-//   - Pointe directionnelle (caret) pointant vers la sélection ;
-//   - Basculement intelligent : au-dessus de la ligne (défaut) ou
-//     en-dessous si la sélection est trop proche du haut (< 75px) ;
-//   - Actions : Surligner · Citer · Annoter · Copier ;
-//   - Morphing fluide en GlassComposer lors de « Citer » ou « Annoter ».
+// - Pilule flottante `NativeGlassSurface tier="chrome"` (zéro double verre,
+//   zéro hex en dur, s'adapte au thème clair/sombre OLED/contraste élevé) ;
+// - Séparateurs verticaux fins entre les segments ;
+// - Pointe directionnelle (caret) orientée vers la sélection ;
+// - Basculement intelligent au-dessus / en-dessous ;
+// - Actions : Surligner · Citer · Annoter · Copier ;
+// - Morphing fluide en GlassComposer pour « Citer » ou « Annoter ».
 // =====================================================================
 
 import { useQueryClient } from '@tanstack/react-query';
@@ -19,25 +17,27 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
+import type { SelectionInfo } from '@/components/article/html-blocks';
 import { GlassComposer } from '@/components/composer/glass-composer';
-import { ThemedText } from '@/components/themed-text';
-import { NativeSegmentedControl } from '@/components/ui';
-import { Toast } from '@/components/ui/toast';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useTheme } from '@/hooks/use-theme';
+import {
+  NATIVE_RADII,
+  NativeGlassSurface,
+  NativeSegmentedControl,
+  NativeText,
+  Toast,
+  useNativeTheme,
+} from '@/components/ui';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { enqueueHighlightCreate, flushPendingHighlights } from '@/lib/highlight-queue';
 import { t } from '@/lib/i18n';
-import { feedKeys } from '@qoe/sdk/mobile';
-import type { Highlight } from '@qoe/sdk/mobile';
-import type { SelectionInfo } from '@/components/article/html-blocks';
+import { feedKeys, type Highlight } from '@qoe/sdk/mobile';
 
 type PopoverMode = 'toolbar' | 'quote' | 'note';
 
-const POPOVER_HEIGHT = 38;
+const POPOVER_HEIGHT = 40;
 const CARET_HEIGHT = 6;
-const LINE_HEIGHT = 26;
+const LINE_HEIGHT = 28.5;
 
 export function SelectionPopover({
   selection,
@@ -56,10 +56,7 @@ export function SelectionPopover({
   const [mode, setMode] = useState<PopoverMode>('toolbar');
   const [visibility, setVisibility] = useState<'private' | 'public'>('private');
 
-  // Flip intelligent style Apple : si le texte sélectionné est tout en haut
-  // (ligne 0, < 40px), on place le menu en-dessous de la ligne avec pointe vers
-  // le haut pour ne pas empiéter sur l'en-tête de l'article.
-  const isAbove = selection.y >= 40;
+  const isAbove = selection.y >= 46;
   const toolbarTop = isAbove
     ? Math.max(8, Math.round(selection.y - LINE_HEIGHT / 2 - POPOVER_HEIGHT - CARET_HEIGHT - 6))
     : Math.max(8, Math.round(selection.y + LINE_HEIGHT / 2 + 6));
@@ -88,8 +85,8 @@ export function SelectionPopover({
         quoteOrdinal: selection.index,
         isPublic: false,
       });
-      // Synchro en arrière-plan (file d'attente) — jamais bloquant.
       void flushPendingHighlights();
+      playHaptic('Medium');
       Toast.show(t('article.selection_highlight_done', 'Passage surligné'), 'success');
       onClose();
     } catch {
@@ -107,11 +104,6 @@ export function SelectionPopover({
     onClose();
   };
 
-  /**
-   * Annoter : note privée (instantanée, file locale + synchro différée) ou
-   * annotation publique (envoi direct : le serveur vérifie l'ancrage du
-   * passage et `allowPublicAnnotations`, l'erreur éventuelle est affichée).
-   */
   const handleSubmitNote = async (note: string) => {
     const trimmed = note.trim();
     if (visibility === 'public') {
@@ -162,7 +154,6 @@ export function SelectionPopover({
     }
   };
 
-  /** Citer : crée une pensée citant l'article + l'extrait (contrat web). */
   const handleSubmitQuote = async (commentary: string) => {
     const res = await apiClient.createThought(commentary.trim(), {
       quotedArticleId: articleId,
@@ -188,7 +179,7 @@ export function SelectionPopover({
       }}
     >
       {mode === 'toolbar' ? (
-        <AppleCalloutMenu
+        <CalloutMenu
           isAbove={isAbove}
           targetX={selection.x}
           containerWidth={containerWidth}
@@ -249,9 +240,9 @@ export function SelectionPopover({
   );
 }
 
-// ─── Menu Callout Style Apple ──────────────────────────────────────────
+// ─── Menu Callout Liquid Glass ─────────────────────────────────────────
 
-interface AppleCalloutMenuProps {
+interface CalloutMenuProps {
   isAbove: boolean;
   targetX?: number;
   containerWidth: number;
@@ -261,7 +252,7 @@ interface AppleCalloutMenuProps {
   onCopy: () => void;
 }
 
-function AppleCalloutMenu({
+function CalloutMenu({
   isAbove,
   targetX,
   containerWidth,
@@ -269,26 +260,14 @@ function AppleCalloutMenu({
   onQuote,
   onAnnotate,
   onCopy,
-}: AppleCalloutMenuProps) {
-  const scheme = useColorScheme();
-  const isDark = scheme === 'dark';
-  const [pillWidth, setPillWidth] = useState(290);
+}: CalloutMenuProps) {
+  const { palette, scheme, highContrast } = useNativeTheme();
+  const [pillWidth, setPillWidth] = useState(296);
 
-  // Signature Apple Callout : s'adapte avec précision au thème clair / sombre
-  // Mode clair : capsule blanche Apple Callout, texte noir SF Pro, caret blanc
-  // Mode sombre : capsule noire dépolie #1C1C1E, texte blanc SF Pro, caret sombre
-  const bg = isDark ? '#1C1C1E' : '#FFFFFF';
-  const border = isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.12)';
-  const textColor = isDark ? '#FFFFFF' : '#000000';
-  const separatorColor = isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.10)';
-  const pressedBg = isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.07)';
-  const shadowOpacity = isDark ? 0.32 : 0.14;
+  const caretColor = highContrast ? palette.surfaceElevated : palette.glass;
+  const separatorColor = palette.borderStrong;
+  const pressedBg = palette.surfaceSelected;
 
-  // Positionnement dynamique style Apple :
-  // 1. La capsule se centre autour du passage sélectionné (targetX) et est
-  //    clampée dans les marges de l'écran ([8, containerWidth - pillWidth - 8]).
-  // 2. La flèche (caret) glisse le long de la capsule pour pointer précisément
-  //    sur targetX (clampée entre 16px et pillWidth - 16px pour ne pas déborder).
   const resolvedTargetX = targetX ?? containerWidth / 2;
   const idealLeft = resolvedTargetX - pillWidth / 2;
   const pillLeft = Math.max(8, Math.min(containerWidth - pillWidth - 8, idealLeft));
@@ -299,7 +278,7 @@ function AppleCalloutMenu({
   return (
     <View
       style={[
-        styles.appleContainer,
+        styles.calloutContainer,
         {
           left: Math.round(pillLeft),
           width: pillWidth,
@@ -307,26 +286,10 @@ function AppleCalloutMenu({
       ]}
       pointerEvents="box-none"
     >
-      {!isAbove && (
-        <View
-          style={[
-            styles.caretUp,
-            {
-              borderBottomColor: bg,
-              marginLeft: caretLeft,
-            },
-          ]}
-        />
-      )}
+      {!isAbove ? (
+        <View style={[styles.caretUp, { borderBottomColor: caretColor, marginLeft: caretLeft }]} />
+      ) : null}
       <View
-        style={[
-          styles.applePill,
-          {
-            backgroundColor: bg,
-            borderColor: border,
-            shadowOpacity,
-          },
-        ]}
         collapsable={false}
         onStartShouldSetResponder={() => true}
         onLayout={(e) => {
@@ -336,52 +299,50 @@ function AppleCalloutMenu({
           }
         }}
       >
-        <>
-          <AppleMenuItem
+        <NativeGlassSurface
+          tier="chrome"
+          borderRadius={NATIVE_RADII.md}
+          colorScheme={scheme}
+          interactive
+          style={styles.calloutPill}
+        >
+          <CalloutMenuItem
             label={t('article.selection_highlight', 'Surligner')}
             onPress={onHighlight}
-            textColor={textColor}
+            textColor={palette.text}
             pressedBg={pressedBg}
           />
-          <View style={[styles.appleSeparator, { backgroundColor: separatorColor }]} />
-          <AppleMenuItem
+          <View style={[styles.separator, { backgroundColor: separatorColor }]} />
+          <CalloutMenuItem
             label={t('article.selection_quote', 'Citer')}
             onPress={onQuote}
-            textColor={textColor}
+            textColor={palette.text}
             pressedBg={pressedBg}
           />
-          <View style={[styles.appleSeparator, { backgroundColor: separatorColor }]} />
-          <AppleMenuItem
+          <View style={[styles.separator, { backgroundColor: separatorColor }]} />
+          <CalloutMenuItem
             label={t('article.selection_note', 'Annoter')}
             onPress={onAnnotate}
-            textColor={textColor}
+            textColor={palette.text}
             pressedBg={pressedBg}
           />
-          <View style={[styles.appleSeparator, { backgroundColor: separatorColor }]} />
-          <AppleMenuItem
+          <View style={[styles.separator, { backgroundColor: separatorColor }]} />
+          <CalloutMenuItem
             label={t('article.selection_copy', 'Copier')}
             onPress={onCopy}
-            textColor={textColor}
+            textColor={palette.text}
             pressedBg={pressedBg}
           />
-        </>
+        </NativeGlassSurface>
       </View>
-      {isAbove && (
-        <View
-          style={[
-            styles.caretDown,
-            {
-              borderTopColor: bg,
-              marginLeft: caretLeft,
-            },
-          ]}
-        />
-      )}
+      {isAbove ? (
+        <View style={[styles.caretDown, { borderTopColor: caretColor, marginLeft: caretLeft }]} />
+      ) : null}
     </View>
   );
 }
 
-function AppleMenuItem({
+function CalloutMenuItem({
   label,
   onPress,
   textColor,
@@ -398,37 +359,45 @@ function AppleMenuItem({
         playHaptic('Light');
         onPress();
       }}
-      style={({ pressed }) => [styles.appleItem, pressed && { backgroundColor: pressedBg }]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.menuItem, pressed && { backgroundColor: pressedBg }]}
     >
-      <ThemedText style={[styles.appleItemText, { color: textColor }]}>{label}</ThemedText>
+      <NativeText variant="footnoteStrong" color={textColor} numberOfLines={1}>
+        {label}
+      </NativeText>
     </Pressable>
   );
 }
 
 function QuoteChip({ text, onCancel }: { text: string; onCancel?: () => void }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   return (
     <View
       style={[
         styles.quoteChip,
-        { backgroundColor: theme.backgroundSelected, borderColor: theme.border },
+        { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
       ]}
     >
       <View style={styles.quoteChipRow}>
-        <ThemedText
+        <NativeText
+          variant="caption"
+          tone="secondary"
+          italic
           numberOfLines={2}
-          style={[styles.quoteChipText, { color: theme.textSecondary }]}
+          style={styles.quoteChipText}
         >
           « {text} »
-        </ThemedText>
+        </NativeText>
         {onCancel ? (
           <Pressable
             onPress={onCancel}
             hitSlop={8}
             style={styles.quoteCancelButton}
+            accessibilityRole="button"
             accessibilityLabel={t('common.cancel', 'Annuler')}
           >
-            <X size={14} color={theme.textSecondary} />
+            <X size={14} color={palette.textSecondary} strokeWidth={1.9} />
           </Pressable>
         ) : null}
       </View>
@@ -452,35 +421,23 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginBottom: 8,
   },
-  appleContainer: {
+  calloutContainer: {
     position: 'relative',
     alignItems: 'flex-start',
   },
-  applePill: {
+  calloutPill: {
     flexDirection: 'row',
     alignItems: 'center',
     height: POPOVER_HEIGHT,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.32,
-    shadowRadius: 10,
-    elevation: 8,
   },
-  appleItem: {
-    paddingHorizontal: 14,
+  menuItem: {
+    paddingHorizontal: 13,
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  appleItemText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    letterSpacing: -0.2,
-  },
-  appleSeparator: {
+  separator: {
     width: StyleSheet.hairlineWidth,
     height: 18,
   },
@@ -509,7 +466,8 @@ const styles = StyleSheet.create({
     marginBottom: -StyleSheet.hairlineWidth,
   },
   quoteChip: {
-    borderRadius: 10,
+    borderRadius: NATIVE_RADII.sm,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -522,8 +480,6 @@ const styles = StyleSheet.create({
   },
   quoteChipText: {
     flex: 1,
-    fontSize: 12,
-    fontStyle: 'italic',
   },
   quoteCancelButton: {
     padding: 2,

@@ -1,15 +1,23 @@
 // =====================================================================
-// 🤖 NativeArticleBody.android.tsx — Rendu Natif Android (Tranche 4)
+// 🤖 NativeArticleBody.android.tsx — Rendu Natif Android (Parité iOS)
 // =====================================================================
 // Rendu haute performance du document canonique dans ArticleTextView natif :
 //   - Modèle continu partagé C1 (article-text.ts) ;
-//   - Spans & Layouts de paragraphes calculés par attributed.ts (4-b) ;
-//   - Sélection native → SelectionPopover (4-c) ;
-//   - Spotlight deep-link (4-d).
+//   - Spans & Layouts de paragraphes calculés par attributed.ts ;
+//   - Tokens thème v2 (`useNativeTheme()` : `palette.text`, `palette.link`,
+//     `palette.primary`) + métriques éditoriales Newsreader ;
+//   - Sélection native → SelectionPopover ;
+//   - Parité `onHighlightPress` avec `.ios.tsx` (caret natif si émis +
+//     hit-test géométrique non bloquant via `Gesture.Tap`) ;
+//   - Spotlight deep-link.
 // =====================================================================
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { runOnJS } from 'react-native-reanimated';
+
+import { useNativeTheme } from '@/components/ui';
 
 import {
   ArticleTextView,
@@ -17,21 +25,45 @@ import {
   type ArticleTextViewSelection,
   type ArticleTextViewSpotlightMeasured,
 } from '../../../../modules/article-text-view/src';
-import { useTheme } from '@/hooks/use-theme';
-
 import { buildArticleText, canonicalToDisplayCpRange, cpToUtf16 } from './article-text';
 import { buildPaintSpans, buildParagraphLayouts, MARK_ARGB } from './attributed';
+import {
+  EDITORIAL_FONT_SIZE,
+  EDITORIAL_LINE_HEIGHT,
+  buildHighlightRanges,
+  estimateHighlightAtPoint,
+  findHighlightByCaret,
+  resolveTextPoint,
+} from './highlight-hit';
 import { buildNativeMarks } from './marks';
 import { nativeSelectionToPopoverInfo } from './selection';
 import type { NativeArticleBodyProps } from './NativeArticleBody.types';
 
-function hexToArgb(hex: string): number {
-  const v = parseInt(hex.replace('#', ''), 16);
-  return 0xff000000 | (Number.isNaN(v) ? 0x111111 : v);
+function colorToArgb(input: string): number {
+  const trimmed = input.trim();
+  if (trimmed.startsWith('#')) {
+    const clean = trimmed.slice(1);
+    const expanded =
+      clean.length === 3
+        ? clean
+            .split('')
+            .map((ch) => ch + ch)
+            .join('')
+        : clean;
+    const v = parseInt(expanded.slice(0, 6), 16);
+    if (!Number.isNaN(v)) return 0xff000000 | v;
+  }
+  const rgba = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i.exec(trimmed);
+  if (rgba) {
+    const r = Math.min(255, Math.max(0, Number(rgba[1])));
+    const g = Math.min(255, Math.max(0, Number(rgba[2])));
+    const b = Math.min(255, Math.max(0, Number(rgba[3])));
+    const a =
+      rgba[4] !== undefined ? Math.round(Math.min(1, Math.max(0, Number(rgba[4]))) * 255) : 255;
+    return ((a & 0xff) << 24) | ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff);
+  }
+  return 0xff09090b;
 }
-
-const FONT_SIZE = 17;
-const LINE_HEIGHT = 26;
 
 export function NativeArticleBodyAndroid({
   document,
@@ -39,12 +71,17 @@ export function NativeArticleBodyAndroid({
   highlights = [],
   selection,
   onSelect,
+  onHighlightPress,
   spotlight,
   onSpotlightMeasured,
 }: NativeArticleBodyProps) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const { width: screenWidth } = useWindowDimensions();
   const [contentHeight, setContentHeight] = useState<number | null>(null);
+
+  const fontSize = Math.round(EDITORIAL_FONT_SIZE * fontScale * 10) / 10;
+  const lineHeight = Math.round(EDITORIAL_LINE_HEIGHT * fontScale);
+  const measureWidth = Math.max(0, screenWidth - 32);
 
   // 1. Modèle continu depuis le document canonique
   const model = useMemo(() => buildArticleText(document), [document]);
@@ -79,10 +116,18 @@ export function NativeArticleBodyAndroid({
   );
 
   // 4. Paragraphes structurés (titres, citations, listes, code) sans valeurs null/undefined
+  const paragraphLayouts = useMemo(() => buildParagraphLayouts(model), [model]);
   const paragraphs = useMemo(
     () =>
-      buildParagraphLayouts(model).map((p) => {
-        const o: any = { start: p.start, end: p.end, kind: p.kind };
+      paragraphLayouts.map((p) => {
+        const o: {
+          start: number;
+          end: number;
+          kind: (typeof p)['kind'];
+          listItem?: boolean;
+          orderedIndex?: number;
+          markerText?: string;
+        } = { start: p.start, end: p.end, kind: p.kind };
         if (p.listItem) {
           o.listItem = true;
           if (p.orderedIndex !== undefined) o.orderedIndex = p.orderedIndex;
@@ -90,7 +135,13 @@ export function NativeArticleBodyAndroid({
         }
         return o;
       }),
-    [model]
+    [paragraphLayouts]
+  );
+
+  // 4-bis. Plages UTF-16 par surlignage (parité tap-on-mark avec iOS)
+  const highlightRanges = useMemo(
+    () => buildHighlightRanges(model, highlights),
+    [highlights, model]
   );
 
   // 5. Offset UTF-16 du spotlight pour la mesure native
@@ -101,27 +152,40 @@ export function NativeArticleBodyAndroid({
     return cpToUtf16(model.text, r.startCp);
   }, [model, spotlight, document.sha]);
 
-  // 6. Couleurs du thème converties en ARGB pour Android
-  const textColor = useMemo(() => hexToArgb(theme.text), [theme.text]);
-  const linkColor = useMemo(() => hexToArgb(theme.primary), [theme.primary]);
-  const selectionColor = useMemo(() => hexToArgb(theme.primary), [theme.primary]);
+  // 6. Couleurs du thème v2 converties en ARGB pour Android
+  const textColor = useMemo(() => colorToArgb(palette.text), [palette.text]);
+  const linkColor = useMemo(() => colorToArgb(palette.link), [palette.link]);
+  const selectionColor = useMemo(() => colorToArgb(palette.primary), [palette.primary]);
 
-  // 7. Handlers natifs
+  // 7. Handlers natifs (sélection + caret hit-test sur surlignage)
   const handleSelectionChange = useCallback(
     (e: { nativeEvent: ArticleTextViewSelection }) => {
       const { location, length, y, x } = e.nativeEvent;
+      if (location >= 0 && length === 0) {
+        const hit = findHighlightByCaret(highlightRanges, location);
+        if (hit) {
+          const point =
+            typeof y === 'number'
+              ? { x: x ?? measureWidth / 2, y }
+              : resolveTextPoint([], location, location, measureWidth, lineHeight);
+          onHighlightPress?.(hit.hl, point);
+          return;
+        }
+      }
+
       if (location < 0 || length <= 0) {
-        // Ne pas écraser une sélection déjà active (ex: focus déplacé vers le composer,
-        // tap sur un bouton de la popover). La popover se ferme via son backdrop ou onClose.
+        // Ne pas écraser une sélection déjà active (focus déplacé vers le composer
+        // ou tap sur un bouton de la popover).
         if (!selection) {
           onSelect(null);
         }
         return;
       }
+
       const info = nativeSelectionToPopoverInfo(model, location, location + length, y ?? 0, x);
       onSelect(info);
     },
-    [model, onSelect, selection]
+    [model, onSelect, onHighlightPress, selection, highlightRanges, measureWidth, lineHeight]
   );
 
   const handleContentHeight = useCallback((e: { nativeEvent: ArticleTextViewContentHeight }) => {
@@ -141,27 +205,68 @@ export function NativeArticleBodyAndroid({
     [onSpotlightMeasured]
   );
 
-  // Largeur utile pour le rendu (déduit le padding horizontal standard 16 + 16 = 32)
-  const measureWidth = Math.max(0, screenWidth - 32);
+  // 8. Tap court non bloquant (Android ArticleTextView.kt n'émet pas encore
+  //    d'offset de caret quand selStart === selEnd) : permet d'ouvrir
+  //    HighlightActionsPopover au tap sur un <mark> sans perturber le drag
+  //    de sélection native.
+  const tapHandlerRef = useRef<(x: number, y: number) => void>(() => {});
+  tapHandlerRef.current = (tapX: number, tapY: number) => {
+    if (!onHighlightPress || highlightRanges.length === 0 || selection) return;
+    const hit = estimateHighlightAtPoint({
+      text: model.text,
+      paragraphs: paragraphLayouts,
+      ranges: highlightRanges,
+      x: tapX,
+      y: tapY,
+      contentWidth: measureWidth,
+      fontSize,
+      lineHeight,
+    });
+    if (hit) {
+      onHighlightPress(hit.hl, hit.point);
+    }
+  };
+
+  const highlightTapGesture = useMemo(() => {
+    const handleTapJS = (x: number, y: number) => tapHandlerRef.current(x, y);
+    return Gesture.Tap()
+      .maxDuration(220)
+      .maxDistance(12)
+      .enabled(Boolean(onHighlightPress && highlightRanges.length > 0))
+      .onEnd((e, success) => {
+        'worklet';
+        if (success) {
+          runOnJS(handleTapJS)(e.x, e.y);
+        }
+      });
+  }, [onHighlightPress, highlightRanges.length]);
+
+  const textView = (
+    <ArticleTextView
+      text={model.text}
+      spans={spans}
+      paragraphs={paragraphs}
+      textColor={textColor}
+      linkColor={linkColor}
+      selectionColor={selectionColor}
+      fontSize={fontSize}
+      lineHeight={lineHeight}
+      measureWidth={measureWidth}
+      onSelectionChange={handleSelectionChange}
+      onContentHeight={handleContentHeight}
+      spotlightStart={spotlightUtf16Start}
+      onSpotlightMeasured={handleSpotlightMeasured}
+      style={[styles.textView, contentHeight ? { height: contentHeight } : { minHeight: 200 }]}
+    />
+  );
 
   return (
     <View style={styles.container}>
-      <ArticleTextView
-        text={model.text}
-        spans={spans}
-        paragraphs={paragraphs}
-        textColor={textColor}
-        linkColor={linkColor}
-        selectionColor={selectionColor}
-        fontSize={FONT_SIZE * fontScale}
-        lineHeight={LINE_HEIGHT * fontScale}
-        measureWidth={measureWidth}
-        onSelectionChange={handleSelectionChange}
-        onContentHeight={handleContentHeight}
-        spotlightStart={spotlightUtf16Start}
-        onSpotlightMeasured={handleSpotlightMeasured}
-        style={[styles.textView, contentHeight ? { height: contentHeight } : { minHeight: 200 }]}
-      />
+      {onHighlightPress && highlightRanges.length > 0 ? (
+        <GestureDetector gesture={highlightTapGesture}>{textView}</GestureDetector>
+      ) : (
+        textView
+      )}
     </View>
   );
 }

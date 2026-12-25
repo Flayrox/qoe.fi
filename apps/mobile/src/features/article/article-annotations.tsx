@@ -1,49 +1,42 @@
 // =====================================================================
-// ✍️ ArticleAnnotations — annotations publiques d'un article (mobile)
+// ✍️ ArticleAnnotations — annotations publiques & privées (sheet ou inline)
 // =====================================================================
-// Parité web : une « annotation » est un surlignage (Highlight) avec une
-// note et une visibilité publique ou privée. Les surlignages publics d'un
-// article sont listés (GET /v1/articles/{id}/highlights), votés
-// (POST /v1/highlights/{id}/upvote) et commentés
-// (GET/POST /v1/highlights/{id}/comments). Ses propres annotations
-// restent visibles, avec édition de la note et bascule public/privé
-// (PATCH /v1/highlights/{id}). Un commentaire d'annotation se supprime
-// via DELETE /v1/highlights/comments/{commentId}.
+// - Filtre rapide par `NativeFilterChip` (Toutes · Publiques · Mes notes).
+// - Actions fines 100 % Lucide (`ArrowBigUp`, `MessageSquare`, `Pencil`,
+//   `Globe`/`Lock`, `Trash2`), `NativeTimestamp` (locale active i18n),
+//   `NativeAvatar` sans double badge, `playHaptic()`, `useNativeTheme()`.
 // =====================================================================
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowBigUp, Globe, Lock, MessageSquare, Pencil, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { ArrowBigUp, MessageSquare } from 'lucide-react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
-  Avatar,
+  NATIVE_RADII,
+  NATIVE_SPACING,
+  NativeAvatar,
   NativeBadge,
   NativeButton,
-  NativeCard,
   NativeDivider,
+  NativeFilterChip,
   NativeInlineMessage,
   NativeLoadingState,
   NativeText,
   NativeTextField,
+  NativeTimestamp,
   NativeUserHandle,
   Toast,
   useNativeTheme,
-  NATIVE_SPACING,
 } from '@/components/ui';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { queryClient } from '@/lib/query-client';
-import { formatDate } from '@qoe/formatters';
+import { queryClient as rootQueryClient } from '@/lib/query-client';
+import { getI18n } from '@qoe/i18n/core';
 import type { AnnotationComment, Highlight } from '@qoe/sdk/mobile';
 
-function formatAnnotationDate(value: string): string {
-  try {
-    return formatDate(value, { day: 'numeric', month: 'short' }, 'fr-FR');
-  } catch {
-    return '';
-  }
-}
+type AnnotationFilter = 'all' | 'public' | 'mine';
 
 function displayName(author: Highlight['reader'] | undefined | null): string {
   return author?.name || author?.username || t('annotations.reader', 'Lecteur');
@@ -53,11 +46,15 @@ export function ArticleAnnotations({
   articleId,
   currentUserId,
   allowPublicAnnotations = true,
+  embeddedInSheet = false,
 }: {
   articleId: string;
   currentUserId: string | null;
   allowPublicAnnotations?: boolean;
+  embeddedInSheet?: boolean;
 }) {
+  const [filter, setFilter] = useState<AnnotationFilter>('all');
+
   const query = useQuery({
     queryKey: ['article-annotations', articleId],
     queryFn: async () => {
@@ -70,27 +67,79 @@ export function ArticleAnnotations({
   });
 
   const all = query.data ?? [];
-  // Le Go renvoie les surlignages publics + les siens. On garde donc les
-  // publics, et ses propres annotations privées (marquées comme telles).
   const items = all.filter(
     (item) => item.isPublic || (currentUserId !== null && item.readerId === currentUserId)
   );
+  const publicCount = items.filter((item) => item.isPublic).length;
+  const mineCount = items.filter(
+    (item) => currentUserId !== null && item.readerId === currentUserId
+  ).length;
 
-  // Un seul point d'invalidation partagé par la section et les surlignages
-  // inline du lecteur (même article).
+  const filteredItems = items.filter((item) => {
+    if (filter === 'public') return item.isPublic;
+    if (filter === 'mine') return currentUserId !== null && item.readerId === currentUserId;
+    return true;
+  });
+
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ['article-annotations', articleId] });
-    void queryClient.invalidateQueries({ queryKey: ['highlights', articleId] });
-    void queryClient.invalidateQueries({ queryKey: ['library', 'highlights'] });
+    void rootQueryClient.invalidateQueries({ queryKey: ['article-annotations', articleId] });
+    void rootQueryClient.invalidateQueries({ queryKey: ['highlights', articleId] });
+    void rootQueryClient.invalidateQueries({ queryKey: ['library', 'highlights'] });
   };
 
   return (
-    <View style={{ gap: NATIVE_SPACING.sm, marginTop: NATIVE_SPACING.lg }}>
-      <NativeDivider />
-      <NativeText variant="subheading">
-        {t('annotations.title', 'Annotations')}
-        {items.length > 0 ? ` (${items.length})` : ''}
-      </NativeText>
+    <View style={[styles.root, !embeddedInSheet && styles.rootStandalone]}>
+      {!embeddedInSheet ? (
+        <>
+          <NativeDivider />
+          <View style={styles.headingRow}>
+            <NativeText variant="subheading">{t('annotations.title', 'Annotations')}</NativeText>
+            {items.length > 0 ? (
+              <NativeText variant="counter" tone="secondary" tabularNums>
+                {items.length}
+              </NativeText>
+            ) : null}
+          </View>
+        </>
+      ) : null}
+
+      {items.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          <NativeFilterChip
+            label={t('annotations.filter_all', 'Toutes')}
+            count={items.length}
+            selected={filter === 'all'}
+            onPress={() => {
+              playHaptic('Selection');
+              setFilter('all');
+            }}
+          />
+          <NativeFilterChip
+            label={t('annotations.filter_public', 'Publiques')}
+            count={publicCount}
+            selected={filter === 'public'}
+            onPress={() => {
+              playHaptic('Selection');
+              setFilter('public');
+            }}
+          />
+          {currentUserId ? (
+            <NativeFilterChip
+              label={t('annotations.filter_mine', 'Les miennes')}
+              count={mineCount}
+              selected={filter === 'mine'}
+              onPress={() => {
+                playHaptic('Selection');
+                setFilter('mine');
+              }}
+            />
+          ) : null}
+        </ScrollView>
+      ) : null}
 
       {!allowPublicAnnotations ? (
         <NativeText variant="footnote" tone="secondary">
@@ -104,7 +153,7 @@ export function ArticleAnnotations({
       {query.isPending ? (
         <NativeLoadingState label={t('annotations.loading', 'Chargement des annotations…')} />
       ) : query.isError ? (
-        <View style={{ gap: NATIVE_SPACING.xs }}>
+        <View style={styles.errorWrap}>
           <NativeInlineMessage
             message={
               query.error instanceof Error
@@ -118,19 +167,23 @@ export function ArticleAnnotations({
             onPress={() => void query.refetch()}
             variant="outline"
             size="sm"
-            style={{ alignSelf: 'flex-start' }}
+            style={styles.selfStart}
           />
         </View>
-      ) : items.length === 0 ? (
-        <NativeText variant="footnote" tone="secondary">
-          {t(
-            'annotations.empty',
-            'Aucune annotation pour l’instant. Surlignez un passage puis choisissez « Annoter » pour en créer une.'
-          )}
-        </NativeText>
+      ) : filteredItems.length === 0 ? (
+        <View style={styles.emptyWrap}>
+          <NativeText variant="footnote" tone="secondary">
+            {items.length === 0
+              ? t(
+                  'annotations.empty',
+                  'Aucune annotation pour l’instant. Surlignez un passage puis choisissez « Annoter » pour en créer une.'
+                )
+              : t('annotations.empty_filter', 'Aucune annotation dans ce filtre.')}
+          </NativeText>
+        </View>
       ) : (
-        <View style={{ gap: NATIVE_SPACING.sm }}>
-          {items.map((highlight) => (
+        <View style={styles.list}>
+          {filteredItems.map((highlight) => (
             <AnnotationCard
               key={highlight.id}
               highlight={highlight}
@@ -161,6 +214,7 @@ function AnnotationCard({
 }) {
   const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
+  const locale = getI18n().locale || 'fr';
   const mine = Boolean(currentUserId && highlight.readerId === currentUserId);
   const canReply = highlight.isPublic;
 
@@ -197,6 +251,7 @@ function AnnotationCard({
       return;
     }
     if (upvoting) return;
+    playHaptic('Medium');
     setUpvoting(true);
     setError(null);
     const previous = {
@@ -230,6 +285,7 @@ function AnnotationCard({
 
   const saveNote = async () => {
     if (savingNote) return;
+    playHaptic('Light');
     setSavingNote(true);
     setError(null);
     try {
@@ -262,6 +318,7 @@ function AnnotationCard({
       );
       return;
     }
+    playHaptic('Light');
     setSavingVisibility(true);
     setError(null);
     try {
@@ -300,6 +357,7 @@ function AnnotationCard({
   const submitReply = async () => {
     const text = replyText.trim();
     if (!text || sendingReply) return;
+    playHaptic('Medium');
     setSendingReply(true);
     setThreadError(null);
     try {
@@ -321,6 +379,7 @@ function AnnotationCard({
 
   const removeReply = async (comment: AnnotationComment) => {
     if (deletingId) return;
+    playHaptic('Light');
     setDeletingId(comment.id);
     setThreadError(null);
     try {
@@ -340,24 +399,27 @@ function AnnotationCard({
 
   const replies = commentsQuery.data ?? [];
   const commentCount = Math.max(highlight.commentsCount ?? 0, replies.length);
+  const upvoteColor = highlight.viewerUpvoted ? palette.primary : palette.textSecondary;
 
   return (
-    <NativeCard variant="filled" padding="md" style={{ gap: NATIVE_SPACING.xs }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: NATIVE_SPACING.xs,
-          flexWrap: 'wrap',
-        }}
-      >
-        <Avatar
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: palette.surfaceElevated,
+          borderColor: palette.border,
+        },
+      ]}
+    >
+      <View style={styles.cardHeader}>
+        <NativeAvatar
           user={{
+            id: highlight.reader?.id,
             name: highlight.reader?.name ?? null,
             username: highlight.reader?.username ?? null,
             logoUrl: highlight.reader?.logoUrl ?? null,
           }}
-          size="sm"
+          size="xs"
         />
         <NativeUserHandle
           user={{
@@ -368,35 +430,26 @@ function AnnotationCard({
           }}
           size="xs"
           handle="inline"
+          timestamp={<NativeTimestamp timestamp={highlight.createdAt} dot locale={locale} />}
           fallbackName={displayName(highlight.reader)}
           numberOfLines={1}
-          style={{ flexShrink: 1 }}
+          style={styles.cardHandle}
         />
-        <NativeText variant="caption" tone="secondary">
-          {formatAnnotationDate(highlight.createdAt)}
-        </NativeText>
         {highlight.isOfficial ? (
           <NativeBadge label={t('annotations.author_badge', 'Auteur')} tone="brand" size="sm" />
         ) : null}
-        <NativeBadge
-          label={
-            highlight.isPublic
-              ? t('annotations.public_badge', 'Publique')
-              : t('annotations.private_badge', 'Privée')
-          }
-          tone={highlight.isPublic ? 'success' : 'neutral'}
-          size="sm"
-        />
+        {!highlight.isPublic ? (
+          <Lock size={13} color={palette.textTertiary} strokeWidth={2} />
+        ) : null}
       </View>
 
       <View
-        style={{
-          borderLeftWidth: 2,
-          borderLeftColor: palette.borderStrong,
-          paddingLeft: NATIVE_SPACING.sm,
-        }}
+        style={[
+          styles.quoteBar,
+          { borderLeftColor: highlight.isOfficial ? palette.primary : palette.borderStrong },
+        ]}
       >
-        <NativeText variant="body" italic numberOfLines={5}>
+        <NativeText variant="editorialQuote" numberOfLines={5} style={styles.quoteText}>
           « {highlight.text} »
         </NativeText>
       </View>
@@ -410,7 +463,7 @@ function AnnotationCard({
       )}
 
       {mine && !highlight.isPublic ? (
-        <NativeText variant="caption" tone="secondary">
+        <NativeText variant="caption" tone="tertiary">
           {t('annotations.private_hint', 'Visible par vous uniquement.')}
         </NativeText>
       ) : null}
@@ -418,7 +471,7 @@ function AnnotationCard({
       {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
 
       {editing ? (
-        <View style={{ gap: NATIVE_SPACING.xs, marginTop: NATIVE_SPACING.xs }}>
+        <View style={styles.editBlock}>
           <NativeTextField
             value={noteDraft}
             onChangeText={setNoteDraft}
@@ -428,9 +481,7 @@ function AnnotationCard({
             maxLength={2000}
             editable={!savingNote}
           />
-          <View
-            style={{ flexDirection: 'row', gap: NATIVE_SPACING.xs, justifyContent: 'flex-end' }}
-          >
+          <View style={styles.editActions}>
             <NativeButton
               label={t('common.cancel', 'Annuler')}
               onPress={() => {
@@ -452,22 +503,14 @@ function AnnotationCard({
         </View>
       ) : null}
 
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: NATIVE_SPACING.xs,
-          marginTop: NATIVE_SPACING.xs,
-        }}
-      >
+      {/* Actions fines sur 1 ligne */}
+      <View style={styles.actionsRow}>
         {highlight.isPublic ? (
-          <NativeButton
-            label={`${highlight.upvotesCount}`}
+          <Pressable
             onPress={() => void toggleUpvote()}
-            variant={highlight.viewerUpvoted ? 'primary' : 'outline'}
-            size="sm"
-            loading={upvoting}
+            hitSlop={10}
+            disabled={upvoting}
+            accessibilityRole="button"
             accessibilityLabel={
               highlight.viewerUpvoted
                 ? t('annotations.upvoted_aria', 'Retirer votre vote ({count})', {
@@ -477,67 +520,78 @@ function AnnotationCard({
                     count: highlight.upvotesCount,
                   })
             }
-            icon={
-              <ArrowBigUp
-                size={15}
-                color={highlight.viewerUpvoted ? palette.onPrimary : palette.textSecondary}
-              />
-            }
-          />
+            style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
+          >
+            <ArrowBigUp
+              size={17}
+              color={upvoteColor}
+              fill={highlight.viewerUpvoted ? upvoteColor : 'transparent'}
+              strokeWidth={highlight.viewerUpvoted ? 2.1 : 1.85}
+            />
+            <NativeText variant="counter" color={upvoteColor} tabularNums>
+              {highlight.upvotesCount}
+            </NativeText>
+          </Pressable>
         ) : null}
 
         {canReply ? (
-          <NativeButton
-            label={
-              commentCount > 0
-                ? t('annotations.replies_count', '{count} réponse(s)', { count: commentCount })
-                : t('annotations.reply', 'Répondre')
-            }
+          <Pressable
             onPress={() => {
+              playHaptic('Light');
               setThreadError(null);
               setThreadOpen((value) => !value);
             }}
-            variant="ghost"
-            size="sm"
-            icon={<MessageSquare size={15} color={palette.primary} />}
-          />
+            hitSlop={10}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
+          >
+            <MessageSquare size={15} color={palette.textSecondary} strokeWidth={1.85} />
+            <NativeText variant="caption" tone="secondary" tabularNums>
+              {commentCount > 0 ? commentCount : t('annotations.reply', 'Répondre')}
+            </NativeText>
+          </Pressable>
         ) : null}
 
         {mine ? (
-          <>
-            <NativeButton
-              label={t('annotations.edit_note', 'Modifier la note')}
+          <View style={styles.mineActions}>
+            <Pressable
               onPress={() => {
+                playHaptic('Light');
                 setError(null);
                 setEditing((value) => !value);
               }}
-              variant="ghost"
-              size="sm"
+              hitSlop={10}
               disabled={savingNote}
-            />
-            <NativeButton
-              label={
-                highlight.isPublic
-                  ? t('annotations.make_private', 'Rendre privée')
-                  : t('annotations.make_public', 'Rendre publique')
-              }
+              accessibilityRole="button"
+              accessibilityLabel={t('annotations.edit_note', 'Modifier la note')}
+              style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
+            >
+              <Pencil size={14} color={palette.textSecondary} strokeWidth={1.85} />
+            </Pressable>
+            <Pressable
               onPress={() => void toggleVisibility()}
-              variant="ghost"
-              size="sm"
-              loading={savingVisibility}
+              hitSlop={10}
               disabled={savingVisibility || (!highlight.isPublic && !allowPublicAnnotations)}
+              accessibilityRole="button"
               accessibilityLabel={
                 highlight.isPublic
                   ? t('annotations.make_private', 'Rendre privée')
                   : t('annotations.make_public', 'Rendre publique')
               }
-            />
-          </>
+              style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
+            >
+              {highlight.isPublic ? (
+                <Globe size={14.5} color={palette.success} strokeWidth={1.85} />
+              ) : (
+                <Lock size={14.5} color={palette.textSecondary} strokeWidth={1.85} />
+              )}
+            </Pressable>
+          </View>
         ) : null}
       </View>
 
       {threadOpen && canReply ? (
-        <View style={{ gap: NATIVE_SPACING.xs, marginTop: NATIVE_SPACING.xs }}>
+        <View style={[styles.threadWrap, { borderTopColor: palette.border }]}>
           {commentsQuery.isPending ? (
             <NativeText variant="footnote" tone="secondary">
               {t('annotations.replies_loading', 'Chargement des réponses…')}
@@ -559,61 +613,48 @@ function AnnotationCard({
             replies.map((comment) => {
               const canDelete = Boolean(currentUserId && comment.author?.id === currentUserId);
               return (
-                <View
-                  key={comment.id}
-                  style={{
-                    flexDirection: 'row',
-                    gap: NATIVE_SPACING.xs,
-                    paddingVertical: NATIVE_SPACING.xs,
-                    borderTopWidth: 1,
-                    borderTopColor: palette.border,
-                  }}
-                >
-                  <Avatar
+                <View key={comment.id} style={styles.replyRow}>
+                  <NativeAvatar
                     user={{
+                      id: comment.author?.id,
                       name: comment.author?.name ?? null,
                       username: comment.author?.username ?? null,
                       logoUrl: comment.author?.logoUrl ?? null,
                     }}
-                    size="sm"
+                    size="2xs"
                   />
-                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'baseline',
-                        gap: NATIVE_SPACING.xs,
+                  <View style={styles.replyBody}>
+                    <NativeUserHandle
+                      user={{
+                        id: comment.author?.id,
+                        name: comment.author?.name,
+                        username: comment.author?.username,
+                        isCertified: (comment.author as { isCertified?: boolean } | null)
+                          ?.isCertified,
                       }}
-                    >
-                      <NativeUserHandle
-                        user={{
-                          id: comment.author?.id,
-                          name: comment.author?.name,
-                          username: comment.author?.username,
-                          isCertified: (comment.author as { isCertified?: boolean } | null)
-                            ?.isCertified,
-                        }}
-                        size="xs"
-                        handle="inline"
-                        fallbackName={displayName(comment.author)}
-                        numberOfLines={1}
-                        style={{ flexShrink: 1 }}
-                      />
-                      <NativeText variant="caption" tone="secondary">
-                        {formatAnnotationDate(comment.createdAt)}
-                      </NativeText>
-                    </View>
-                    <NativeText variant="body">{comment.content}</NativeText>
+                      size="xs"
+                      handle="inline"
+                      timestamp={
+                        <NativeTimestamp timestamp={comment.createdAt} dot locale={locale} />
+                      }
+                      fallbackName={displayName(comment.author)}
+                      numberOfLines={1}
+                    />
+                    <NativeText variant="footnote">{comment.content}</NativeText>
                     {canDelete ? (
-                      <NativeButton
-                        label={t('comments.delete', 'Supprimer')}
+                      <Pressable
                         onPress={() => void removeReply(comment)}
-                        variant="ghost"
-                        size="sm"
-                        loading={deletingId === comment.id}
+                        hitSlop={8}
                         disabled={deletingId !== null}
-                        style={{ alignSelf: 'flex-start' }}
-                      />
+                        accessibilityRole="button"
+                        accessibilityLabel={t('comments.delete', 'Supprimer')}
+                        style={({ pressed }) => [styles.deleteReplyBtn, pressed && styles.pressed]}
+                      >
+                        <Trash2 size={13} color={palette.destructive} strokeWidth={1.85} />
+                        <NativeText variant="caption" tone="danger">
+                          {t('comments.delete', 'Supprimer')}
+                        </NativeText>
+                      </Pressable>
                     ) : null}
                   </View>
                 </View>
@@ -624,7 +665,7 @@ function AnnotationCard({
           {threadError ? <NativeInlineMessage message={threadError} tone="danger" /> : null}
 
           {currentUserId ? (
-            <View style={{ gap: NATIVE_SPACING.xs }}>
+            <View style={styles.editBlock}>
               <NativeTextField
                 value={replyText}
                 onChangeText={setReplyText}
@@ -644,7 +685,7 @@ function AnnotationCard({
                 loading={sendingReply}
                 variant="primary"
                 size="sm"
-                style={{ alignSelf: 'flex-end' }}
+                style={styles.selfEnd}
               />
             </View>
           ) : (
@@ -654,6 +695,113 @@ function AnnotationCard({
           )}
         </View>
       ) : null}
-    </NativeCard>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    gap: NATIVE_SPACING.sm,
+  },
+  rootStandalone: {
+    marginTop: NATIVE_SPACING.lg,
+  },
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: NATIVE_SPACING.xs,
+  },
+  filterRow: {
+    gap: NATIVE_SPACING.sm,
+    paddingBottom: NATIVE_SPACING.xs,
+  },
+  errorWrap: {
+    gap: NATIVE_SPACING.xs,
+  },
+  emptyWrap: {
+    paddingVertical: NATIVE_SPACING.md,
+  },
+  list: {
+    gap: NATIVE_SPACING.gutter,
+  },
+  card: {
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: NATIVE_SPACING.gutter,
+    gap: NATIVE_SPACING.sm,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NATIVE_SPACING.sm,
+  },
+  cardHandle: {
+    flex: 1,
+    minWidth: 0,
+  },
+  quoteBar: {
+    borderLeftWidth: 2,
+    paddingLeft: NATIVE_SPACING.gutter,
+  },
+  quoteText: {
+    fontSize: 15.5,
+    lineHeight: 23,
+  },
+  editBlock: {
+    gap: NATIVE_SPACING.xs,
+  },
+  editActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: NATIVE_SPACING.xs,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NATIVE_SPACING.md,
+    minHeight: 28,
+  },
+  mineActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NATIVE_SPACING.md,
+    marginLeft: 'auto',
+  },
+  actionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+  },
+  threadWrap: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: NATIVE_SPACING.sm,
+    gap: NATIVE_SPACING.sm,
+  },
+  replyRow: {
+    flexDirection: 'row',
+    gap: NATIVE_SPACING.sm,
+  },
+  replyBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  deleteReplyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    paddingVertical: 2,
+  },
+  selfStart: {
+    alignSelf: 'flex-start',
+  },
+  selfEnd: {
+    alignSelf: 'flex-end',
+  },
+  pressed: {
+    opacity: 0.65,
+  },
+});

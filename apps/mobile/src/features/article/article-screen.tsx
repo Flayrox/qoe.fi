@@ -1,24 +1,50 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, RefreshControl, Share, StyleSheet, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  RefreshControl,
+  Share,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
+import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Bookmark, Crown } from 'lucide-react-native';
+import {
+  BarChart3,
+  Bookmark,
+  Check,
+  Crown,
+  Ellipsis,
+  Flag,
+  Highlighter,
+  Link2,
+  MessageCircle,
+  Pencil,
+  Quote,
+  Share as ShareIcon,
+  ShieldCheck,
+  Type,
+  UserCheck,
+  UserPlus,
+} from 'lucide-react-native';
 import Animated, {
+  Easing,
+  runOnJS,
   runOnUI,
   scrollTo,
   useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
   useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArticleBody } from '@/components/article/ArticleBody';
-import { ArticleAnnotations } from '@/features/article/article-annotations';
-import { ArticleComments } from '@/features/article/article-comments';
-import { readCachedArticle, writeCachedArticle } from '@/features/article/article-offline';
-import { buildArticleShareMessage, buildArticleShareUrl } from '@/features/article/article-share';
-import { useArticleAnalytics } from '@/features/article/use-article-analytics';
 import { HighlightActionsPopover } from '@/components/article/highlight-actions-popover';
 import type { HighlightLike, SelectionInfo } from '@/components/article/html-blocks-core';
 import { SelectionPopover } from '@/components/article/selection-popover';
@@ -26,49 +52,82 @@ import { SimilarArticles } from '@/components/article/similar-articles';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
+  NATIVE_RADII,
+  NATIVE_SPACING,
   NativeAvatar,
   NativeBadge,
   NativeButton,
   NativeCard,
   NativeDivider,
   NativeErrorState,
-  NativeIconButton,
+  NativeFilterChip,
+  NativeGlassSurface,
   NativeInlineMessage,
+  NativeKeyboardStickyView,
   NativeLoadingState,
   NativeSegmentedControl,
+  NativeSheet,
   NativeText,
+  NativeTextField,
   NativeUserHandle,
   ReportSheet,
   Toast,
   useNativeTheme,
 } from '@/components/ui';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { ArticleAnnotations } from '@/features/article/article-annotations';
+import { ArticleCommentComposer, ArticleComments } from '@/features/article/article-comments';
+import { readCachedArticle, writeCachedArticle } from '@/features/article/article-offline';
+import { buildArticleShareMessage, buildArticleShareUrl } from '@/features/article/article-share';
+import { useArticleAnalytics } from '@/features/article/use-article-analytics';
 import { useAuth } from '@/features/auth/auth-provider';
-import { useUserSettings } from '@/hooks/use-user-settings';
-import { useTheme } from '@/hooks/use-theme';
-import { normalizeFontScale } from '@/lib/typography';
+import { useMe } from '@/hooks/use-me';
+import {
+  USER_SETTINGS_QUERY_KEY,
+  useReduceMotion,
+  useUserSettings,
+} from '@/hooks/use-user-settings';
 import { apiClient } from '@/lib/api';
-import { formatDate, formatDateTime } from '@qoe/formatters';
 import { playHaptic } from '@/lib/haptics';
 import { flushPendingHighlights, usePendingHighlightCreates } from '@/lib/highlight-queue';
 import { toLocalHighlight } from '@/lib/highlight-queue-core';
 import { t } from '@/lib/i18n';
+import { normalizeFontScale } from '@/lib/typography';
+import { formatCompactCount, formatDate, formatDateTime } from '@qoe/formatters';
+import { getI18n } from '@qoe/i18n/core';
 import { feedKeys, type ArticleData } from '@qoe/sdk/mobile';
 
 // =====================================================================
-// 📖 ArticleScreen — Lecteur d'article mobile (GET /v1/articles/{slug})
+// 📖 ArticleScreen — Lecteur d'article immersif (v2)
 // =====================================================================
-// Nécessite `slug` + `publisherId` (le Go renvoie 400 sinon). Le contenu
-// est rendu via le mini-renderer HTML maison. Paywall : si le serveur a
-// tronqué le contenu (`isTruncated`) ou que l'accès est refusé, on affiche
-// un panneau d'abonnement (CTA) — le contenu payant n'est JAMAIS servi
-// côté client (zéro-fuite, troncature serveur).
+// - Surface de lecture 100 % opaque sans verre (noir OLED / blanc clair),
+//   typographie éditoriale **Newsreader** généreuse.
+// - Barre de progression 2px vermillon collée sous la status bar, pilotée
+//   100 % sur le UI thread (`useAnimatedScrollHandler`).
+// - Mode immersif : header + toolbar basse s'effacent doucement en
+//   descente (`scrollY > 120`) et reviennent instantanément au scroll-up
+//   (`deltaY < -6`) ou au tap simple sur une zone neutre.
+// - Toolbar flottante Liquid Glass basse (`NativeGlassSurface tier="chrome"`)
+//   à 5 actions : Annotations · Discussion · Aa · Signet · Partager.
+// - Facette Créateur inline discrète (`Modifier · Modérer · Statistiques`)
+//   quand l'utilisateur connecté est l'auteur (`isOwn`).
 // =====================================================================
 
-// Header flottant (padding haut du contenu) — sert aussi au calcul du
-// scroll deep-link (6-d) : le passage doit apparaître SOUS le header.
-const CONTENT_TOP_PADDING = 105;
+const FONT_SCALE_OPTIONS = [90, 100, 110, 125] as const;
+const IMMERSIVE_THRESHOLD = 120;
+const SCROLL_DELTA_TRIGGER = 6;
+
+type ArticleWithOptionalFields = ArticleData & {
+  subtitle?: string | null;
+  excerpt?: string | null;
+  allowPublicAnnotations?: boolean;
+  author: ArticleData['author'] & { isCertified?: boolean };
+  publisher:
+    | (NonNullable<ArticleData['publisher']> & {
+        customDomain?: string | null;
+        logoUrl?: string | null;
+      })
+    | null;
+};
 
 export function ArticleScreen({
   slug,
@@ -80,46 +139,45 @@ export function ArticleScreen({
   /** 🔦 Passage à mettre en avant (deep-link citation → article, 6-d). */
   spotlight?: { start: number; end: number; sha: string } | null;
 }) {
-  const theme = useTheme();
-  const { palette } = useNativeTheme();
+  const { palette, scheme } = useNativeTheme();
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
   const { session } = useAuth();
+  const { data: me } = useMe();
   const { data: userSettings } = useUserSettings();
-  const fontScale = normalizeFontScale(userSettings?.fontScale);
-  const myId = session?.user?.id;
-  // Cache hors ligne isolé par compte : les articles mis en cache par un
-  // abonné ne sont jamais relus par un autre compte sur le même appareil.
+  const queryClient = useQueryClient();
+
+  const fontScalePercent =
+    typeof userSettings?.fontScale === 'number' && Number.isFinite(userSettings.fontScale)
+      ? userSettings.fontScale
+      : 100;
+  const fontScale = normalizeFontScale(fontScalePercent);
+
+  const locale = getI18n().locale || 'fr';
+  const myId = session?.user?.id ?? me?.id ?? null;
   const cacheScope = myId ?? 'anonymous';
+
+  const contentTopPadding = insets.top + 66;
+  const contentBottomPadding = insets.bottom + 100;
+
   const [cachedArticle, setCachedArticle] = useState<{
     article: ArticleData;
     cachedAt: number;
   } | null>(null);
+
+  // ── UI thread scroll state (progress + mode immersif)
   const scrollY = useSharedValue(0);
+  const lastScrollY = useSharedValue(0);
+  const lastReportedMetricsY = useSharedValue(-999);
+  const progress = useSharedValue(0);
+  const isScrollingDown = useSharedValue(false);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
-  // Ref sur le wrapper du contenu (mesure WINDOW pour le scroll deep-link).
+
   const contentNodeRef = useRef<View | null>(null);
   const contentRef = useCallback((node: View | null) => {
     contentNodeRef.current = node;
   }, []);
-
-  // 🔦 Deep-link (6-d) : ArticleHtml signale la position window du passage
-  // peint → on la convertit en position dans le contenu scrollable et on
-  // scrolle dessus (sous le header flottant).
-  const onSpotlightMeasured = useCallback(
-    (tokenWindowY: number) => {
-      const contentNode = contentNodeRef.current;
-      if (!contentNode) return;
-      contentNode.measureInWindow((_x, contentWindowY) => {
-        const yInContent = CONTENT_TOP_PADDING + (tokenWindowY - contentWindowY) + scrollY.value;
-        // scrollTo est un worklet (reanimated) — appel via runOnUI, jamais
-        // de synchronisation UI↔JS (piège « Remote Function » déjà croisé).
-        runOnUI(() => {
-          'worklet';
-          scrollTo(scrollRef, 0, Math.max(0, yInContent - 150), true);
-        })();
-      });
-    },
-    [scrollY, scrollRef]
-  );
 
   const onScrollMetricsRef = useRef<
     (event: {
@@ -131,13 +189,97 @@ export function ArticleScreen({
     }) => void
   >(() => {});
 
-  const onScrollHandler = (event: any) => {
-    scrollY.value = event.nativeEvent.contentOffset.y;
-    onScrollMetricsRef.current(event);
-  };
+  const forwardScrollMetrics = useCallback((y: number, contentH: number, layoutH: number) => {
+    onScrollMetricsRef.current({
+      nativeEvent: {
+        contentOffset: { y },
+        contentSize: { height: contentH },
+        layoutMeasurement: { height: layoutH },
+      },
+    });
+  }, []);
 
-  // Dernière version enregistrée localement : affichée immédiatement (ou en
-  // repli si le réseau échoue) sans jamais dépasser ce que le serveur a servi.
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      const y = event.contentOffset.y;
+      const contentH = event.contentSize.height;
+      const layoutH = event.layoutMeasurement.height;
+      const maxScroll = Math.max(1, contentH - layoutH);
+      const dy = y - lastScrollY.value;
+
+      scrollY.value = y;
+      progress.value = Math.min(1, Math.max(0, y / maxScroll));
+
+      if (y <= IMMERSIVE_THRESHOLD) {
+        isScrollingDown.value = false;
+      } else if (dy > SCROLL_DELTA_TRIGGER) {
+        isScrollingDown.value = true;
+      } else if (dy < -SCROLL_DELTA_TRIGGER) {
+        isScrollingDown.value = false;
+      }
+
+      lastScrollY.value = y;
+
+      if (Math.abs(y - lastReportedMetricsY.value) >= 24 || y <= 0 || y >= maxScroll - 8) {
+        lastReportedMetricsY.value = y;
+        runOnJS(forwardScrollMetrics)(y, contentH, layoutH);
+      }
+    },
+  });
+
+  const progressBarStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleX: progress.value }],
+  }));
+
+  const toolbarAnimatedStyle = useAnimatedStyle(() => {
+    const visible = !isScrollingDown.value;
+    const duration = reduceMotion ? 0 : 200;
+    return {
+      opacity: withTiming(visible ? 1 : 0, {
+        duration,
+        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+      }),
+      transform: reduceMotion
+        ? []
+        : [
+            {
+              translateY: withTiming(visible ? 0 : 88, {
+                duration,
+                easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+              }),
+            },
+          ],
+    };
+  });
+
+  const toggleChrome = useCallback(() => {
+    runOnUI(() => {
+      'worklet';
+      if (scrollY.value <= IMMERSIVE_THRESHOLD) {
+        isScrollingDown.value = false;
+        return;
+      }
+      isScrollingDown.value = !isScrollingDown.value;
+    })();
+  }, [isScrollingDown, scrollY]);
+
+  // 🔦 Deep-link (6-d)
+  const onSpotlightMeasured = useCallback(
+    (tokenWindowY: number) => {
+      const contentNode = contentNodeRef.current;
+      if (!contentNode) return;
+      contentNode.measureInWindow((_x, contentWindowY) => {
+        const yInContent = contentTopPadding + (tokenWindowY - contentWindowY) + scrollY.value;
+        runOnUI(() => {
+          'worklet';
+          scrollTo(scrollRef, 0, Math.max(0, yInContent - 150), true);
+        })();
+      });
+    },
+    [contentTopPadding, scrollY, scrollRef]
+  );
+
+  // Dernière version enregistrée localement
   useEffect(() => {
     let cancelled = false;
     setCachedArticle(null);
@@ -164,12 +306,14 @@ export function ArticleScreen({
       return res.data;
     },
   });
-  const data = networkData ?? cachedArticle?.article;
-  const usingOfflineCache = Boolean(cachedArticle && !networkData && isError);
 
-  // Paywall : formules publiques de la publication, chargées uniquement si
-  // l'article est verrouillé (aucune requête inutile sur un article libre).
+  const rawData = networkData ?? cachedArticle?.article;
+  const data = rawData as ArticleWithOptionalFields | undefined;
+  const usingOfflineCache = Boolean(cachedArticle && !networkData && isError);
+  const articleId = data?.id;
   const articleLocked = Boolean(data && (data.isTruncated || !data.accessGranted));
+
+  // Paywall tiers
   const tiersQuery = useQuery({
     queryKey: ['billing-tiers', publisherId],
     queryFn: async () => {
@@ -184,13 +328,253 @@ export function ArticleScreen({
     enabled: articleLocked && Boolean(publisherId),
     staleTime: 300_000,
   });
+
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [billingInterval, setBillingInterval] = useState<'month' | 'year'>('month');
   const [checkoutBusy, setCheckoutBusy] = useState<string | null>(null);
   const [subscribeError, setSubscribeError] = useState<string | null>(null);
 
-  // Stripe Checkout dans le navigateur (jamais d'achat in-app) : même
-  // contrat que le web — formule de la publication, sinon repli Qoe Plus.
+  // Sheets & menus flottants
+  const [annotationsSheetOpen, setAnnotationsSheetOpen] = useState(false);
+  const [commentsSheetOpen, setCommentsSheetOpen] = useState(false);
+  const [textSettingsOpen, setTextSettingsOpen] = useState(false);
+  const [shareSheetOpen, setShareSheetOpen] = useState(false);
+  const [quoteSheetOpen, setQuoteSheetOpen] = useState(false);
+  const [quoteCommentary, setQuoteCommentary] = useState('');
+  const [quoteBusy, setQuoteBusy] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [statsSheetOpen, setStatsSheetOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+
+  // Sélection & tap sur surlignage
+  const [selection, setSelection] = useState<SelectionInfo | null>(null);
+  const [highlightTap, setHighlightTap] = useState<{
+    highlight: HighlightLike;
+    point: { x: number; y: number };
+  } | null>(null);
+  const [scrollLock, setScrollLock] = useState(false);
+
+  const handleSelect = useCallback((info: SelectionInfo | null) => {
+    setSelection(info);
+    setHighlightTap(null);
+  }, []);
+
+  const handleHighlightPress = useCallback(
+    (highlight: HighlightLike, point: { x: number; y: number }) => {
+      setSelection(null);
+      setHighlightTap({ highlight, point });
+    },
+    []
+  );
+
+  // Surlignages inline (publics + les miens) — partagé avec la toolbar & sheet
+  const { data: highlights } = useQuery({
+    queryKey: ['highlights', articleId ?? ''],
+    queryFn: async () => {
+      if (!articleId) return [];
+      const res = await apiClient.getArticleHighlights(articleId);
+      if (!res.ok) return [];
+      return res.data;
+    },
+    enabled: Boolean(articleId),
+  });
+
+  // Compteur de commentaires (cache partagé avec ArticleComments)
+  const commentsCountQuery = useQuery({
+    queryKey: ['article-comments-count', articleId ?? ''],
+    queryFn: async () => {
+      if (!articleId) return 0;
+      const res = await apiClient.getArticleComments(articleId, { limit: 1 });
+      if (!res.ok) return 0;
+      return res.data.totalCount ?? res.data.items?.length ?? 0;
+    },
+    enabled: Boolean(articleId) && !articleLocked,
+    staleTime: 30_000,
+  });
+
+  const cachedCommentsData = queryClient.getQueryData<{
+    pages?: { totalCount?: number; items?: unknown[] }[];
+  }>(['article-comments', articleId ?? '']);
+  const commentsCount = cachedCommentsData?.pages?.[0]?.totalCount ?? commentsCountQuery.data ?? 0;
+
+  const pendingCreates = usePendingHighlightCreates(articleId ?? '');
+
+  // Document canonique (jamais sur un article verrouillé)
+  const { data: canonicalDocument } = useQuery({
+    queryKey: ['article-document', articleId ?? ''],
+    queryFn: async () => {
+      if (!articleId) return null;
+      const res = await apiClient.getArticleDocument(articleId);
+      if (!res.ok) return null;
+      return res.data;
+    },
+    enabled: Boolean(articleId) && !articleLocked,
+  });
+
+  const mergedHighlights = useMemo(() => {
+    const locals = pendingCreates.map((p) =>
+      toLocalHighlight(p, myId ?? undefined, canonicalDocument ?? null)
+    );
+    return [...locals, ...(highlights ?? [])];
+  }, [pendingCreates, highlights, myId, canonicalDocument]);
+
+  const annotationsCount = useMemo(
+    () =>
+      (highlights ?? []).filter(
+        (item) => item.isPublic || (myId !== null && item.readerId === myId)
+      ).length,
+    [highlights, myId]
+  );
+
+  // Détermine si l'utilisateur connecté est l'auteur
+  const isOwn = Boolean(
+    data &&
+    myId &&
+    (data.author?.id === myId ||
+      (me?.username && data.author?.username && me.username === data.author.username))
+  );
+
+  // Statistiques réelles de l'article (chargées à l'ouverture de la sheet créateur)
+  const statsQuery = useQuery({
+    queryKey: ['article-reading-stats', articleId ?? ''],
+    queryFn: async () => {
+      if (!articleId) return null;
+      const res = await apiClient.getArticleReadingSessions(articleId, { period: '30d' });
+      if (!res.ok) throw new Error(res.error);
+      return res.data;
+    },
+    enabled: Boolean(articleId) && isOwn && statsSheetOpen,
+    staleTime: 30_000,
+  });
+
+  // État Suivre sur la byline
+  const authorUsername = data?.author?.username ?? null;
+  const followTargetId = data?.publisher?.id || data?.author?.id || null;
+  const [followingOverride, setFollowingOverride] = useState<boolean | null>(null);
+
+  const authorProfileQuery = useQuery({
+    queryKey: ['article-author-profile', authorUsername ?? ''],
+    queryFn: async () => {
+      if (!authorUsername) return null;
+      const res = await apiClient.getUserProfile(authorUsername);
+      if (!res.ok) return null;
+      return res.data;
+    },
+    enabled: Boolean(authorUsername) && Boolean(myId) && !isOwn,
+    staleTime: 60_000,
+  });
+
+  const isFollowing = followingOverride ?? Boolean(authorProfileQuery.data?.isFollowing);
+
+  const followMutation = useMutation({
+    mutationFn: async (targetId: string) => {
+      const res = await apiClient.toggleFollowUser(targetId);
+      if (!res.ok) throw new Error(res.error);
+      return res.data;
+    },
+    onMutate: () => {
+      playHaptic('Medium');
+      setFollowingOverride((prev) => !(prev ?? Boolean(authorProfileQuery.data?.isFollowing)));
+    },
+    onError: () => {
+      setFollowingOverride(null);
+      Toast.show(t('article.follow_error', 'Action impossible pour le moment.'), 'error');
+    },
+    onSuccess: (res) => {
+      setFollowingOverride(res.following);
+      void queryClient.invalidateQueries({
+        queryKey: ['article-author-profile', authorUsername ?? ''],
+      });
+      void queryClient.invalidateQueries({ queryKey: feedKeys.all });
+    },
+  });
+
+  // Synchro des surlignages hors-ligne à l'ouverture
+  useEffect(() => {
+    void flushPendingHighlights();
+  }, [articleId]);
+
+  // Mesure de lecture (Umami + Go)
+  const { onScrollMetrics } = useArticleAnalytics({
+    articleId,
+    slug,
+    readingTimeMinutes: data?.readingTime ?? 5,
+    enabled: Boolean(articleId),
+  });
+  useEffect(() => {
+    onScrollMetricsRef.current = onScrollMetrics;
+  }, [onScrollMetrics]);
+
+  // État Signet
+  const [bookmarked, setBookmarked] = useState(false);
+  const bookmark = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiClient.toggleBookmark(id, 'article');
+      if (!res.ok) throw new Error(res.error);
+      return res.data.bookmarked;
+    },
+    onMutate: () => {
+      playHaptic('Medium');
+      setBookmarked((v) => !v);
+    },
+    onError: () => {
+      setBookmarked((v) => !v);
+      Toast.show(t('article.bookmark_error', 'Sauvegarde impossible.'), 'error');
+    },
+    onSuccess: (next) => {
+      setBookmarked(next);
+      void queryClient.invalidateQueries({ queryKey: ['library', 'bookmarks'] });
+      Toast.show(
+        next
+          ? t('article.bookmark_saved', 'Article sauvegardé')
+          : t('article.bookmark_removed', 'Retiré des signets'),
+        'success'
+      );
+    },
+  });
+
+  useEffect(() => {
+    if (!articleId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const b = await apiClient.getBookmarks({ limit: 100 });
+        if (!cancelled && b.ok) {
+          setBookmarked(b.data.some((item) => item.articleId === articleId));
+        }
+      } catch {
+        // réseau indisponible
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [articleId]);
+
+  // Réglage rapide `Aa` (fontScale optimiste + persisté serveur)
+  const updateFontScale = async (percent: (typeof FONT_SCALE_OPTIONS)[number]) => {
+    playHaptic('Selection');
+    const previous = queryClient.getQueryData(USER_SETTINGS_QUERY_KEY);
+    queryClient.setQueryData(
+      USER_SETTINGS_QUERY_KEY,
+      (old: Record<string, unknown> | undefined) => ({
+        ...(old ?? {}),
+        fontScale: percent,
+      })
+    );
+    try {
+      const res = await apiClient.updateUserSettings({ fontScale: percent });
+      if (!res.ok) {
+        queryClient.setQueryData(USER_SETTINGS_QUERY_KEY, previous);
+        Toast.show(t('article.text_scale_error', 'Impossible d’enregistrer la taille.'), 'error');
+      }
+    } catch {
+      queryClient.setQueryData(USER_SETTINGS_QUERY_KEY, previous);
+      Toast.show(t('article.text_scale_error', 'Impossible d’enregistrer la taille.'), 'error');
+    }
+  };
+
+  // Stripe Checkout dans le navigateur
   const openCheckout = async (tierId?: string) => {
     if (checkoutBusy) return;
     setSubscribeError(null);
@@ -204,14 +588,11 @@ export function ArticleScreen({
             interval: billingInterval,
           })
         : await apiClient.startCheckout({ plan: 'plus' });
-      if (!res.ok) {
+      if (!res.ok || !res.data?.url) {
         setSubscribeError(
-          res.error || t('article.subscribe_error', 'Paiement indisponible pour le moment.')
+          (!res.ok && res.error) ||
+            t('article.subscribe_error', 'Paiement indisponible pour le moment.')
         );
-        return;
-      }
-      if (!res.data?.url) {
-        setSubscribeError(t('article.subscribe_error', 'Paiement indisponible pour le moment.'));
         return;
       }
       await WebBrowser.openBrowserAsync(res.data.url);
@@ -222,180 +603,45 @@ export function ArticleScreen({
     }
   };
 
-  // Passage sélectionné par appui long (popover Surligner/Citer/Annoter/Copier).
-  const [selection, setSelection] = useState<SelectionInfo | null>(null);
-
-  // 🖍️ Surlignage touché (tap sur un <mark>) → menu d'actions (sans carnet).
-  const [highlightTap, setHighlightTap] = useState<{
-    highlight: HighlightLike;
-    point: { x: number; y: number };
-  } | null>(null);
-
-  // La sélection et le tap sur surlignage s'excluent mutuellement : ouvrir
-  // l'un ferme l'autre (un tap hors sélection → onSelect(null) ferme les deux).
-  const handleSelect = useCallback((info: SelectionInfo | null) => {
-    setSelection(info);
-    setHighlightTap(null);
-  }, []);
-  const handleHighlightPress = useCallback(
-    (highlight: HighlightLike, point: { x: number; y: number }) => {
-      setSelection(null);
-      setHighlightTap({ highlight, point });
-    },
-    []
-  );
-
-  // Pendant le geste de sélection, on verrouille le scroll de la ScrollView
-  // (sinon elle vole le drag après l'appui long).
-  const [scrollLock, setScrollLock] = useState(false);
-
-  // Surlignages inline (publics + les miens) — même cache que le menu
-  // d'actions d'un surlignage : un seul fetch, plusieurs consommateurs.
-  const { data: highlights } = useQuery({
-    queryKey: ['highlights', data?.id ?? ''],
-    queryFn: async () => {
-      if (!data?.id) return [];
-      const res = await apiClient.getArticleHighlights(data.id);
-      if (!res.ok) return [];
-      return res.data;
-    },
-    enabled: Boolean(data?.id),
-  });
-
-  // 🖍️ Surlignages en attente de synchro (enregistrés EN LOCAL à la volée,
-  // sans attendre le réseau — voir lib/highlight-queue).
-  const pendingCreates = usePendingHighlightCreates(data?.id ?? '');
-
-  // Tranche 1-d — document canonique (blocs serveur + marques par offsets).
-  // Jamais pour un article verrouillé : le document complet n'est pas
-  // téléchargé si le contenu a été tronqué (zéro-fuite du paywall).
-  const { data: canonicalDocument } = useQuery({
-    queryKey: ['article-document', data?.id ?? ''],
-    queryFn: async () => {
-      if (!data?.id) return null;
-      const res = await apiClient.getArticleDocument(data.id);
-      if (!res.ok) return null;
-      return res.data;
-    },
-    enabled: Boolean(data?.id) && !data?.isTruncated && data?.accessGranted !== false,
-  });
-
-  // Fusion optimiste : surlignages serveur + créations locales en attente.
-  // Le <mark> apparaît INSTANTANÉMENT à l'écran (ancres canoniques calculées
-  // localement pour le rendu natif, repli text+quoteOrdinal sinon), puis la
-  // file les synchronise en arrière-plan (l'optimiste est remplacé par la
-  // version serveur dans le cache sans flicker).
-  const mergedHighlights = useMemo(() => {
-    const locals = pendingCreates.map((p) => toLocalHighlight(p, myId, canonicalDocument ?? null));
-    return [...locals, ...(highlights ?? [])];
-  }, [pendingCreates, highlights, myId, canonicalDocument]);
-
-  // À l'ouverture d'un article, on tente une synchro de la file (rattrapage
-  // après une session hors-ligne). Non bloquant.
-  useEffect(() => {
-    void flushPendingHighlights();
-  }, [data?.id]);
-
-  // 📊 Mesure de lecture : vue + session (Umami + Go), sans donnée personnelle.
-  const { onScrollMetrics } = useArticleAnalytics({
-    articleId: data?.id,
-    slug,
-    readingTimeMinutes: data?.readingTime ?? 5,
-    enabled: Boolean(data?.id),
-  });
-  useEffect(() => {
-    onScrollMetricsRef.current = onScrollMetrics;
-  }, [onScrollMetrics]);
-
-  // État bookmark (optimiste local). Le Go ne renvoie pas l'état initial —
-  // on le déduit de la bibliothèque au chargement.
-  const [bookmarked, setBookmarked] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const queryClient = useQueryClient();
-  const bookmark = useMutation({
-    mutationFn: async (articleId: string) => {
-      const res = await apiClient.toggleBookmark(articleId, 'article');
-      if (!res.ok) throw new Error(res.error);
-      return res.data.bookmarked;
-    },
-    onMutate: () => setBookmarked((v) => !v),
-    onError: () => setBookmarked((v) => !v),
-    onSuccess: (next) => {
-      setBookmarked(next);
-      void queryClient.invalidateQueries({ queryKey: ['library', 'bookmarks'] });
-    },
-  });
-
-  // Au chargement de l'article, on vérifie s'il est déjà sauvegardé.
-  // ⚠️ Dans un effet (jamais dans le corps du rendu) : un rendu rejoué
-  // relançait sinon la requête à chaque passe et pouvait résoudre après
-  // démontage.
-  const articleId = data?.id;
-  useEffect(() => {
-    if (!articleId) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const b = await apiClient.getBookmarks({ limit: 100 });
-        if (!cancelled && b.ok) {
-          setBookmarked(b.data.some((item) => item.articleId === articleId));
-        }
-      } catch {
-        // réseau indisponible : on garde l'état par défaut (non sauvegardé)
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [articleId]);
-
   if (!data && isPending) {
     return (
-      <ThemedView style={styles.container}>
+      <View style={[styles.container, { backgroundColor: palette.background }]}>
         <CustomSubHeader title={t('article.title', 'Article')} />
         <NativeLoadingState
           label={t('article.loading', 'Chargement de l’article…')}
-          style={{ paddingTop: 115 }}
+          style={{ paddingTop: contentTopPadding + 12 }}
         />
-      </ThemedView>
+      </View>
     );
   }
 
   if (!data) {
     return (
-      <ThemedView style={styles.container}>
+      <View style={[styles.container, { backgroundColor: palette.background }]}>
         <CustomSubHeader title={t('article.title', 'Article')} />
         <View style={styles.center}>
           <NativeErrorState
             message={t('article.error', 'Impossible de charger l’article')}
             onRetry={() => void refetch()}
             retryLabel={t('common.retry', 'Réessayer')}
-            style={{ marginHorizontal: 0 }}
+            style={styles.noHorizontalMargin}
           />
         </View>
-      </ThemedView>
+      </View>
     );
   }
 
   const isLocked = data.isTruncated || !data.accessGranted;
-  // Le SDK public ne déclare pas encore customDomain sur publisher alors que
-  // le Go le renvoie : on l'accepte sans réécrire le contrat.
-  const publisherForShare = data.publisher as
-    (NonNullable<ArticleData['publisher']> & { customDomain?: string | null }) | null;
   const articleShareUrl = buildArticleShareUrl({
     slug: data.slug || slug,
     title: data.title,
     canonicalUrl: data.canonicalUrl,
-    publisher: publisherForShare,
+    publisher: data.publisher,
     originPublisher: data.originPublisher,
   });
 
-  const toggleBookmark = (withHaptic = true) => {
-    if (withHaptic) playHaptic('Light');
-    bookmark.mutate(data.id);
-  };
-
-  const handleShare = async () => {
+  const handleSystemShare = async () => {
+    setShareSheetOpen(false);
     playHaptic('Light');
     try {
       if (Platform.OS === 'web') {
@@ -426,6 +672,8 @@ export function ArticleScreen({
   };
 
   const handleCopyLink = async () => {
+    setShareSheetOpen(false);
+    setMoreSheetOpen(false);
     playHaptic('Light');
     try {
       await Clipboard.setStringAsync(articleShareUrl);
@@ -434,64 +682,102 @@ export function ArticleScreen({
       Toast.show(t('article.copy_error', 'Copie impossible pour le moment.'), 'error');
     }
   };
-  // Le Go expose `allowPublicAnnotations` sur la réponse article ; le type
-  // SDK public ne le déclare pas encore (champ additif lu sans le réécrire).
-  const articleAllowsPublicAnnotations =
-    (data as typeof data & { allowPublicAnnotations?: boolean }).allowPublicAnnotations !== false;
+
+  const handleSubmitArticleQuote = async () => {
+    if (quoteBusy) return;
+    playHaptic('Medium');
+    setQuoteBusy(true);
+    try {
+      const res = await apiClient.createThought(quoteCommentary.trim(), {
+        quotedArticleId: data.id,
+        quotedExcerpt: data.title,
+      });
+      if (!res.ok) {
+        Toast.show(res.error || t('article.selection_error', "Impossible d'envoyer"), 'error');
+        return;
+      }
+      setQuoteCommentary('');
+      setQuoteSheetOpen(false);
+      void queryClient.invalidateQueries({ queryKey: feedKeys.all });
+      Toast.show(t('article.quote_done', 'Article cité dans une pensée.'), 'success');
+    } catch {
+      Toast.show(t('article.selection_error', "Impossible d'envoyer"), 'error');
+    } finally {
+      setQuoteBusy(false);
+    }
+  };
+
+  const articleAllowsPublicAnnotations = data.allowPublicAnnotations !== false;
   const tiers = tiersQuery.data ?? [];
   const hasYearlyTier = tiers.some(
     (tier) => typeof tier.yearlyPriceCents === 'number' && tier.yearlyPriceCents > 0
   );
   const formatPrice = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
-  const authorName = data.author?.name || data.author?.username || data.publisher?.name || 'Auteur';
-  // Champ additif du serveur (même source de vérité que UserIdentity web).
-  const authorCertified = Boolean(
-    (data.author as (NonNullable<typeof data.author> & { isCertified?: boolean }) | null)
-      ?.isCertified
+
+  const authorName =
+    data.author?.name ||
+    data.author?.username ||
+    data.publisher?.name ||
+    t('article.author_fallback', 'Auteur');
+  const authorCertified = Boolean(data.author?.isCertified);
+  const showPublication = Boolean(
+    data.publisher?.name && data.publisher.name.toLowerCase() !== authorName.toLowerCase()
   );
+  const subtitle = (data.subtitle || data.excerpt || '').trim();
   const dateLabel = formatDate(
     data.createdAt,
     { day: 'numeric', month: 'long', year: 'numeric' },
-    'fr-FR'
+    locale
   );
 
+  const stats = statsQuery.data;
+
   return (
-    <ThemedView style={styles.container}>
-      {/* ─── Header Custom Flottant Liquid Glass ─── */}
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
+      {/* ─── Barre de progression fine 2px (UI thread Reanimated 4) ─── */}
+      <View
+        pointerEvents="none"
+        style={[styles.progressTrack, { top: insets.top, backgroundColor: palette.border }]}
+      >
+        <Animated.View
+          style={[styles.progressFill, { backgroundColor: palette.primary }, progressBarStyle]}
+        />
+      </View>
+
+      {/* ─── Header flottant Liquid Glass (sans doublon Signet) ─── */}
       <CustomSubHeader
         title={data.title}
         subtitle={authorName}
         scrollY={scrollY}
-        showTitleOnScrollOnly={true}
+        isScrollingDown={isScrollingDown}
+        showTitleOnScrollOnly
         scrollThreshold={80}
         rightComponent={
           <LiquidElasticButton
             size={42}
             borderRadius={21}
-            onPress={() => toggleBookmark(false)}
-            accessibilityLabel={
-              bookmarked
-                ? t('article.bookmark_remove', 'Retirer des signets')
-                : t('article.bookmark', 'Sauvegarder')
-            }
-            icon={
-              <Bookmark
-                size={20}
-                color={bookmarked ? palette.primary : palette.text}
-                fill={bookmarked ? palette.primary : 'transparent'}
-                strokeWidth={2}
-              />
-            }
+            onPress={() => {
+              playHaptic('Light');
+              setMoreSheetOpen(true);
+            }}
+            accessibilityLabel={t('article.more_options', 'Options de l’article')}
+            icon={<Ellipsis size={20} color={palette.text} strokeWidth={2} />}
           />
         }
       />
 
+      {/* ─── Surface de lecture 100 % opaque sans verre ─── */}
       <Animated.ScrollView
         ref={scrollRef}
-        contentContainerStyle={[styles.content, { paddingTop: CONTENT_TOP_PADDING }]}
-        onScroll={onScrollHandler}
+        style={{ backgroundColor: palette.background }}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: contentTopPadding, paddingBottom: contentBottomPadding },
+        ]}
+        onScroll={scrollHandler}
         scrollEventThrottle={16}
         scrollEnabled={!scrollLock}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
@@ -499,13 +785,11 @@ export function ArticleScreen({
               playHaptic('Light');
               void refetch();
             }}
-            tintColor={theme.primary}
-            colors={[theme.primary]}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
           />
         }
       >
-        {/* Wrapper de contenu (ref pour la mesure window du deep-link 6-d) :
-            le gap inter-enfants vit ici (un seul enfant dans la ScrollView). */}
         <View ref={contentRef} style={styles.contentInner} collapsable={false}>
           {usingOfflineCache && cachedArticle ? (
             <NativeCard
@@ -520,7 +804,11 @@ export function ArticleScreen({
                 </NativeText>
                 <NativeText variant="caption" tone="secondary">
                   {t('article.offline_cached_at', 'Dernière version enregistrée le {date}.', {
-                    date: formatDateTime(new Date(cachedArticle.cachedAt).toISOString()),
+                    date: formatDateTime(
+                      new Date(cachedArticle.cachedAt).toISOString(),
+                      undefined,
+                      locale
+                    ),
                   })}
                 </NativeText>
               </View>
@@ -534,116 +822,176 @@ export function ArticleScreen({
                   playHaptic('Light');
                   void refetch();
                 }}
-                accessibilityLabel={t(
-                  'article.offline_retry',
-                  'Réessayer de charger l’article en ligne'
-                )}
               />
             </NativeCard>
           ) : null}
 
-          {/* Byline unifiée : avatar + nom + badge vérifié + handle + méta */}
-          <View style={styles.byline}>
-            <NativeAvatar
-              user={{
-                id: data.author?.id,
-                name: authorName,
-                username: data.author?.username ?? undefined,
-                logoUrl: data.author?.logoUrl,
-              }}
-              size="sm"
-              sizeNumber={38}
-            />
-            <View style={styles.bylineText}>
-              <NativeUserHandle
-                user={{
-                  name: authorName,
-                  username: data.author?.username ?? data.publisher?.slug,
-                  isCertified: authorCertified,
-                }}
-                size="sm"
-                handle="inline"
-                numberOfLines={1}
-              />
-              <NativeText variant="caption" tone="secondary">
-                {data.readingTime} {t('article.min_read', 'min de lecture')} · {dateLabel}
-              </NativeText>
-            </View>
-          </View>
-
-          <NativeText variant="title">{data.title}</NativeText>
-
-          <View style={styles.metaRow}>
-            {data.category ? (
-              <NativeBadge
-                label={data.category.name}
-                tone="neutral"
-                size="md"
-                textStyle={{ color: palette.primary }}
-              />
-            ) : null}
-            {data.isPremium ? (
-              <NativeBadge
-                label={t('article.premium', 'Premium')}
-                tone="neutral"
-                size="md"
-                icon={<Crown size={13} color={palette.textSecondary} />}
-              />
-            ) : null}
-
-            <View style={styles.metaActions}>
-              {/* Partager l'article (feuille système) */}
-              <NativeIconButton
-                onPress={() => void handleShare()}
-                accessibilityLabel={t('article.share', 'Partager l’article')}
-                variant="plain"
-                size="sm"
-                icon={<Ionicons name="share-outline" size={18} color={palette.textSecondary} />}
-              />
-
-              {/* Copier le lien public */}
-              <NativeIconButton
-                onPress={() => void handleCopyLink()}
-                accessibilityLabel={t('article.copy_link', 'Copier le lien de l’article')}
-                variant="plain"
-                size="sm"
-                icon={<Ionicons name="link-outline" size={18} color={palette.textSecondary} />}
-              />
-
-              {/* Signaler l'article */}
-              <NativeIconButton
-                onPress={() => setReportOpen(true)}
-                accessibilityLabel={t('article.report', 'Signaler l’article')}
-                variant="plain"
-                size="sm"
-                icon={<Ionicons name="flag-outline" size={18} color={palette.textSecondary} />}
-              />
-
-              {/* Bookmark (sauvegarder l'article) */}
-              <NativeIconButton
-                onPress={() => toggleBookmark()}
-                accessibilityLabel={
-                  bookmarked
-                    ? t('article.bookmark_remove', 'Retirer des signets')
-                    : t('article.bookmark', 'Sauvegarder')
-                }
-                variant="plain"
-                size="sm"
-                icon={
-                  <Bookmark
-                    size={18}
-                    color={bookmarked ? palette.primary : palette.textSecondary}
-                    fill={bookmarked ? palette.primary : 'transparent'}
+          {/* Zone neutre : tap simple affiche/masque le chrome immersif */}
+          <Pressable
+            onPress={() => {
+              if (!selection && !highlightTap) toggleChrome();
+            }}
+            style={styles.headerBlock}
+          >
+            {/* Badges discrets */}
+            {data.category || data.isPremium ? (
+              <View style={styles.badgeRow}>
+                {data.category ? (
+                  <NativeBadge
+                    label={data.category.name}
+                    tone="neutral"
+                    size="sm"
+                    textStyle={{ color: palette.primary }}
                   />
-                }
-              />
-            </View>
-          </View>
+                ) : null}
+                {data.isPremium ? (
+                  <NativeBadge
+                    label={t('article.premium', 'Premium')}
+                    tone="neutral"
+                    size="sm"
+                    icon={<Crown size={12} color={palette.textSecondary} strokeWidth={2} />}
+                  />
+                ) : null}
+              </View>
+            ) : null}
 
-          {/* Séparateur sous l'en-tête (comme le web) */}
+            {/* Titre éditorial Newsreader */}
+            <NativeText variant="editorialHero">{data.title}</NativeText>
+
+            {subtitle ? (
+              <NativeText variant="editorialSubtitle" tone="secondary" style={styles.subtitle}>
+                {subtitle}
+              </NativeText>
+            ) : null}
+
+            {/* Byline unifiée : Avatar + Identité (+ publication) + Suivre */}
+            <View style={styles.byline}>
+              <NativeAvatar
+                user={{
+                  id: data.author?.id,
+                  name: authorName,
+                  username: data.author?.username ?? undefined,
+                  logoUrl: data.author?.logoUrl,
+                }}
+                size="feed"
+              />
+              <View style={styles.bylineText}>
+                <NativeUserHandle
+                  user={{
+                    id: data.author?.id,
+                    name: authorName,
+                    username: data.author?.username ?? data.publisher?.slug,
+                    isCertified: authorCertified,
+                  }}
+                  size="sm"
+                  handle="hidden"
+                  publication={
+                    showPublication && data.publisher
+                      ? {
+                          name: data.publisher.name,
+                          slug: data.publisher.slug,
+                          logoUrl: data.publisher.logoUrl ?? undefined,
+                        }
+                      : null
+                  }
+                  publicationPrefix={t('article.in_publication', 'dans')}
+                  numberOfLines={1}
+                />
+                <NativeText variant="caption" tone="secondary" tabularNums numberOfLines={1}>
+                  {data.readingTime} {t('article.min_read', 'min de lecture')} · {dateLabel}
+                </NativeText>
+              </View>
+
+              {!isOwn && followTargetId && myId ? (
+                <NativeFilterChip
+                  label={
+                    isFollowing ? t('article.following', 'Suivi') : t('article.follow', 'Suivre')
+                  }
+                  selected={isFollowing}
+                  tone={isFollowing ? 'monochrome' : 'brand'}
+                  variant={isFollowing ? 'subtle' : 'outline'}
+                  icon={
+                    isFollowing ? (
+                      <UserCheck size={13} color={palette.background} strokeWidth={2} />
+                    ) : (
+                      <UserPlus size={13} color={palette.text} strokeWidth={2} />
+                    )
+                  }
+                  disabled={followMutation.isPending}
+                  onPress={() => followMutation.mutate(followTargetId)}
+                />
+              ) : null}
+            </View>
+          </Pressable>
+
+          {/* Facette Créateur inline discrète (papier chaud, zéro indigo) */}
+          {isOwn ? (
+            <View
+              style={[
+                styles.creatorBar,
+                {
+                  backgroundColor: palette.creatorSurface,
+                  borderColor: palette.creatorBorder,
+                },
+              ]}
+            >
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  router.push({
+                    pathname: '/studio/articles/[id]',
+                    params: { id: data.id },
+                  });
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.creatorAction, pressed && styles.pressed]}
+              >
+                <Pencil size={14} color={palette.primary} strokeWidth={2} />
+                <NativeText variant="caption" color={palette.text}>
+                  {t('article.creator_edit', 'Modifier')}
+                </NativeText>
+              </Pressable>
+
+              <View style={[styles.creatorDivider, { backgroundColor: palette.creatorBorder }]} />
+
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  router.push('/studio/comments');
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.creatorAction, pressed && styles.pressed]}
+              >
+                <ShieldCheck size={14} color={palette.textSecondary} strokeWidth={1.9} />
+                <NativeText variant="caption" tone="secondary">
+                  {t('article.creator_moderate', 'Modérer')}
+                </NativeText>
+              </Pressable>
+
+              <View style={[styles.creatorDivider, { backgroundColor: palette.creatorBorder }]} />
+
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  setStatsSheetOpen(true);
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.creatorAction, pressed && styles.pressed]}
+              >
+                <BarChart3 size={14} color={palette.textSecondary} strokeWidth={1.9} />
+                <NativeText variant="caption" tone="secondary">
+                  {t('article.creator_stats', 'Statistiques')}
+                </NativeText>
+              </Pressable>
+            </View>
+          ) : null}
+
           <NativeDivider style={styles.headerDivider} />
 
-          {/* Contenu (tronqué côté serveur si paywall). */}
+          {/* Contenu éditorial 100 % opaque */}
           {data.content ? (
             <View style={styles.body}>
               <View style={styles.articleWrap}>
@@ -680,27 +1028,64 @@ export function ArticleScreen({
             </View>
           ) : null}
 
-          {/* 💬 Discussion de l'article (commentaires + réponses) */}
+          {/* Accès rapide fin d'article vers les sheets Discussion / Annotations */}
           {!isLocked && data.id ? (
-            <ArticleComments articleId={data.id} currentUserId={myId ?? null} />
+            <View style={styles.sheetTriggersRow}>
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  setCommentsSheetOpen(true);
+                }}
+                android_ripple={{ color: palette.scrim, borderless: false }}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.sheetTriggerCard,
+                  {
+                    backgroundColor: pressed ? palette.surfaceSelected : palette.surfaceElevated,
+                    borderColor: palette.border,
+                  },
+                ]}
+              >
+                <MessageCircle size={17} color={palette.text} strokeWidth={1.85} />
+                <NativeText variant="footnoteStrong" tabularNums>
+                  {t('comments.title', 'Discussion')}
+                  {commentsCount > 0 ? ` · ${formatCompactCount(commentsCount, { locale })}` : ''}
+                </NativeText>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  setAnnotationsSheetOpen(true);
+                }}
+                android_ripple={{ color: palette.scrim, borderless: false }}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.sheetTriggerCard,
+                  {
+                    backgroundColor: pressed ? palette.surfaceSelected : palette.surfaceElevated,
+                    borderColor: palette.border,
+                  },
+                ]}
+              >
+                <Highlighter size={17} color={palette.text} strokeWidth={1.85} />
+                <NativeText variant="footnoteStrong" tabularNums>
+                  {t('annotations.title', 'Annotations')}
+                  {annotationsCount > 0
+                    ? ` · ${formatCompactCount(annotationsCount, { locale })}`
+                    : ''}
+                </NativeText>
+              </Pressable>
+            </View>
           ) : null}
 
-          {/* ✍️ Annotations publiques (surlignages + notes + réponses) */}
-          {!isLocked && data.id ? (
-            <ArticleAnnotations
-              articleId={data.id}
-              currentUserId={myId ?? null}
-              allowPublicAnnotations={articleAllowsPublicAnnotations}
-            />
-          ) : null}
-
-          {/* 🧠 À lire aussi — recommandations sémantiques (pgvector) */}
+          {/* Recommandations sémantiques */}
           {data.id ? <SimilarArticles articleId={data.id} /> : null}
 
-          {/* Panneau paywall */}
+          {/* Paywall */}
           {isLocked ? (
             <NativeCard variant="outlined" padding="lg" style={styles.paywall}>
-              <NativeText variant="subheading" align="center">
+              <NativeText variant="editorialTitle" align="center">
                 {t('article.paywall_title', 'Contenu réservé aux abonnés')}
               </NativeText>
               <NativeText variant="footnote" tone="secondary" align="center">
@@ -759,7 +1144,7 @@ export function ArticleScreen({
                                 {tier.description}
                               </NativeText>
                             ) : null}
-                            <NativeText variant="footnoteStrong">
+                            <NativeText variant="footnoteStrong" tabularNums>
                               {available
                                 ? `${formatPrice(priceCents as number)} ${
                                     billingInterval === 'year'
@@ -778,11 +1163,6 @@ export function ArticleScreen({
                               size="sm"
                               loading={checkoutBusy === tier.id}
                               disabled={!available || checkoutBusy !== null}
-                              accessibilityLabel={t(
-                                'article.subscribe_tier_aria',
-                                'S’abonner à la formule {name}',
-                                { name: tier.name }
-                              )}
                             />
                           </NativeCard>
                         );
@@ -815,13 +1195,433 @@ export function ArticleScreen({
           ) : null}
         </View>
       </Animated.ScrollView>
+
+      {/* ─── Toolbar flottante basse Liquid Glass (5 actions) ─── */}
+      <Animated.View
+        pointerEvents="box-none"
+        style={[styles.toolbarOuter, { bottom: insets.bottom + 12 }, toolbarAnimatedStyle]}
+      >
+        <NativeGlassSurface
+          tier="chrome"
+          borderRadius={NATIVE_RADII.pill}
+          colorScheme={scheme}
+          interactive
+          style={styles.toolbarPill}
+        >
+          {/* 1. Annotations (N) */}
+          <Pressable
+            onPress={() => {
+              playHaptic('Light');
+              setAnnotationsSheetOpen(true);
+            }}
+            disabled={isLocked}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t('annotations.title', 'Annotations')}
+            style={({ pressed }) => [
+              styles.toolbarAction,
+              pressed && styles.toolbarPressed,
+              isLocked && styles.toolbarDisabled,
+            ]}
+          >
+            <Highlighter
+              size={19}
+              color={annotationsCount > 0 ? palette.primary : palette.text}
+              strokeWidth={1.9}
+            />
+            {annotationsCount > 0 ? (
+              <NativeText variant="counter" tone="secondary" tabularNums>
+                {formatCompactCount(annotationsCount, { locale })}
+              </NativeText>
+            ) : null}
+          </Pressable>
+
+          {/* 2. Discussion (N) */}
+          <Pressable
+            onPress={() => {
+              playHaptic('Light');
+              setCommentsSheetOpen(true);
+            }}
+            disabled={isLocked}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t('comments.title', 'Discussion')}
+            style={({ pressed }) => [
+              styles.toolbarAction,
+              pressed && styles.toolbarPressed,
+              isLocked && styles.toolbarDisabled,
+            ]}
+          >
+            <MessageCircle size={19} color={palette.text} strokeWidth={1.9} />
+            {commentsCount > 0 ? (
+              <NativeText variant="counter" tone="secondary" tabularNums>
+                {formatCompactCount(commentsCount, { locale })}
+              </NativeText>
+            ) : null}
+          </Pressable>
+
+          {/* 3. Aa (échelle de lecture) */}
+          <Pressable
+            onPress={() => {
+              playHaptic('Light');
+              setTextSettingsOpen(true);
+            }}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t('article.text_size', 'Taille du texte')}
+            style={({ pressed }) => [styles.toolbarAction, pressed && styles.toolbarPressed]}
+          >
+            <Type size={19} color={palette.text} strokeWidth={1.9} />
+          </Pressable>
+
+          {/* 4. Signet (unique source de vérité — doublon retiré du header) */}
+          <Pressable
+            onPress={() => bookmark.mutate(data.id)}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={
+              bookmarked
+                ? t('article.bookmark_remove', 'Retirer des signets')
+                : t('article.bookmark', 'Sauvegarder')
+            }
+            style={({ pressed }) => [styles.toolbarAction, pressed && styles.toolbarPressed]}
+          >
+            <Bookmark
+              size={19}
+              color={bookmarked ? palette.engagementBookmark : palette.text}
+              fill={bookmarked ? palette.engagementBookmark : 'transparent'}
+              strokeWidth={bookmarked ? 2.2 : 1.9}
+            />
+          </Pressable>
+
+          {/* 5. Partager (sheet : Partager / Copier / Citer en pensée) */}
+          <Pressable
+            onPress={() => {
+              playHaptic('Light');
+              setShareSheetOpen(true);
+            }}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t('article.share', 'Partager l’article')}
+            style={({ pressed }) => [styles.toolbarAction, pressed && styles.toolbarPressed]}
+          >
+            <ShareIcon size={19} color={palette.text} strokeWidth={1.9} />
+          </Pressable>
+        </NativeGlassSurface>
+      </Animated.View>
+
+      {/* ─── Sheet Annotations ─── */}
+      <NativeSheet
+        visible={annotationsSheetOpen}
+        onClose={() => setAnnotationsSheetOpen(false)}
+        title={t('annotations.title', 'Annotations')}
+        subtitle={
+          annotationsCount > 0
+            ? `${annotationsCount} ${t('annotations.count_suffix', 'passage(s)')}`
+            : undefined
+        }
+        bottomInset={insets.bottom}
+        style={{ maxHeight: Math.round(windowHeight * 0.84) }}
+      >
+        {data.id ? (
+          <ArticleAnnotations
+            articleId={data.id}
+            currentUserId={myId}
+            allowPublicAnnotations={articleAllowsPublicAnnotations}
+            embeddedInSheet
+          />
+        ) : null}
+      </NativeSheet>
+
+      {/* ─── Sheet Discussion (champ réponse dans NativeKeyboardStickyView) ─── */}
+      <NativeSheet
+        visible={commentsSheetOpen}
+        onClose={() => setCommentsSheetOpen(false)}
+        title={t('comments.title', 'Discussion')}
+        subtitle={
+          commentsCount > 0
+            ? `${commentsCount} ${t('comments.count_suffix', 'commentaire(s)')}`
+            : undefined
+        }
+        bottomInset={insets.bottom}
+        style={{ maxHeight: Math.round(windowHeight * 0.85) }}
+      >
+        {data.id ? (
+          <View style={styles.commentsSheetBody}>
+            <ArticleComments
+              articleId={data.id}
+              currentUserId={myId}
+              embeddedInSheet
+              showComposer={false}
+            />
+            <NativeKeyboardStickyView offset={{ closed: 0, opened: insets.bottom }}>
+              <ArticleCommentComposer articleId={data.id} currentUserId={myId} />
+            </NativeKeyboardStickyView>
+          </View>
+        ) : null}
+      </NativeSheet>
+
+      {/* ─── Sheet Réglage Aa (fontScale 90/100/110/125 %) ─── */}
+      <NativeSheet
+        visible={textSettingsOpen}
+        onClose={() => setTextSettingsOpen(false)}
+        title={t('article.text_size', 'Taille du texte')}
+        subtitle={t('article.text_size_hint', 'Appliquée immédiatement à votre lecture')}
+        bottomInset={insets.bottom}
+      >
+        <View style={styles.scaleOptionsRow}>
+          {FONT_SCALE_OPTIONS.map((percent) => {
+            const active = Math.round(fontScalePercent) === percent;
+            return (
+              <Pressable
+                key={percent}
+                onPress={() => void updateFontScale(percent)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.scaleOption,
+                  {
+                    backgroundColor: active
+                      ? palette.primarySoft
+                      : pressed
+                        ? palette.surfaceSelected
+                        : palette.card,
+                    borderColor: active ? palette.primary : palette.border,
+                  },
+                ]}
+              >
+                <NativeText
+                  variant="editorialTitle"
+                  color={active ? palette.primary : palette.text}
+                  style={{ fontSize: Math.round(18 * (percent / 100)) }}
+                >
+                  Aa
+                </NativeText>
+                <NativeText
+                  variant="caption"
+                  color={active ? palette.primary : palette.textSecondary}
+                  tabularNums
+                >
+                  {percent} %
+                </NativeText>
+                {active ? <Check size={13} color={palette.primary} strokeWidth={2.5} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </NativeSheet>
+
+      {/* ─── Sheet Partage ─── */}
+      <NativeSheet
+        visible={shareSheetOpen}
+        onClose={() => setShareSheetOpen(false)}
+        title={t('article.share', 'Partager l’article')}
+        bottomInset={insets.bottom}
+        groups={[
+          {
+            items: [
+              {
+                key: 'system-share',
+                label: t('article.share_system', 'Partager…'),
+                icon: ShareIcon,
+                onPress: () => void handleSystemShare(),
+              },
+              {
+                key: 'copy-link',
+                label: t('article.copy_link', 'Copier le lien'),
+                icon: Link2,
+                onPress: () => void handleCopyLink(),
+              },
+              {
+                key: 'quote-thought',
+                label: t('article.quote_in_thought', 'Citer en pensée'),
+                icon: Quote,
+                onPress: () => {
+                  setShareSheetOpen(false);
+                  setQuoteSheetOpen(true);
+                },
+              },
+            ],
+          },
+        ]}
+        showCancel
+        cancelLabel={t('common.cancel', 'Annuler')}
+      />
+
+      {/* ─── Sheet Citer l'article en pensée ─── */}
+      <NativeSheet
+        visible={quoteSheetOpen}
+        onClose={() => setQuoteSheetOpen(false)}
+        title={t('article.quote_in_thought', 'Citer en pensée')}
+        subtitle={data.title}
+        bottomInset={insets.bottom}
+      >
+        <View style={styles.quoteSheetBody}>
+          <NativeTextField
+            value={quoteCommentary}
+            onChangeText={setQuoteCommentary}
+            placeholder={t('article.quote_placeholder', 'Ajoutez votre point de vue…')}
+            multiline
+            maxLength={500}
+            editable={!quoteBusy}
+          />
+          <NativeButton
+            label={t('article.publish_quote', 'Publier la pensée')}
+            variant="primary"
+            size="md"
+            loading={quoteBusy}
+            disabled={quoteBusy}
+            onPress={() => void handleSubmitArticleQuote()}
+          />
+        </View>
+      </NativeSheet>
+
+      {/* ─── Sheet Options header (⋯) ─── */}
+      <NativeSheet
+        visible={moreSheetOpen}
+        onClose={() => setMoreSheetOpen(false)}
+        title={data.title}
+        bottomInset={insets.bottom}
+        groups={[
+          ...(isOwn
+            ? [
+                {
+                  title: t('article.creator_section', 'Créateur'),
+                  items: [
+                    {
+                      key: 'edit',
+                      label: t('article.creator_edit', 'Modifier'),
+                      icon: Pencil,
+                      onPress: () => {
+                        setMoreSheetOpen(false);
+                        router.push({
+                          pathname: '/studio/articles/[id]',
+                          params: { id: data.id },
+                        });
+                      },
+                    },
+                    {
+                      key: 'moderate',
+                      label: t('article.creator_moderate', 'Modérer'),
+                      icon: ShieldCheck,
+                      onPress: () => {
+                        setMoreSheetOpen(false);
+                        router.push('/studio/comments');
+                      },
+                    },
+                    {
+                      key: 'stats',
+                      label: t('article.creator_stats', 'Statistiques'),
+                      icon: BarChart3,
+                      onPress: () => {
+                        setMoreSheetOpen(false);
+                        setStatsSheetOpen(true);
+                      },
+                    },
+                  ],
+                },
+              ]
+            : []),
+          {
+            items: [
+              {
+                key: 'copy-link',
+                label: t('article.copy_link', 'Copier le lien'),
+                icon: Link2,
+                onPress: () => void handleCopyLink(),
+              },
+              {
+                key: 'report',
+                label: t('article.report', 'Signaler l’article'),
+                icon: Flag,
+                destructive: true,
+                onPress: () => {
+                  setMoreSheetOpen(false);
+                  setReportOpen(true);
+                },
+              },
+            ],
+          },
+        ]}
+        showCancel
+        cancelLabel={t('common.cancel', 'Annuler')}
+      />
+
+      {/* ─── Sheet Statistiques créateur (données SDK réelles) ─── */}
+      <NativeSheet
+        visible={statsSheetOpen}
+        onClose={() => setStatsSheetOpen(false)}
+        title={t('article.creator_stats', 'Statistiques')}
+        subtitle={t('article.stats_period', '30 derniers jours')}
+        bottomInset={insets.bottom}
+      >
+        {statsQuery.isPending ? (
+          <NativeLoadingState
+            label={t('article.stats_loading', 'Chargement des statistiques…')}
+            inline
+            size="small"
+          />
+        ) : statsQuery.isError || !stats ? (
+          <NativeInlineMessage
+            message={t('article.stats_error', 'Statistiques indisponibles pour le moment.')}
+            tone="danger"
+          />
+        ) : (
+          <View style={styles.statsGrid}>
+            <StatTile
+              label={t('article.stat_views', 'Vues')}
+              value={formatCompactCount(stats.totalViews, { locale })}
+            />
+            <StatTile
+              label={t('article.stat_completion', 'Complétion')}
+              value={`${Math.round(stats.completionRate)}%`}
+            />
+            <StatTile
+              label={t('article.stat_likes', 'J’aime')}
+              value={formatCompactCount(stats.likes, { locale })}
+            />
+            <StatTile
+              label={t('article.stat_bookmarks', 'Signets')}
+              value={formatCompactCount(stats.bookmarks, { locale })}
+            />
+            <StatTile
+              label={t('article.stat_comments', 'Commentaires')}
+              value={formatCompactCount(stats.comments, { locale })}
+            />
+            <StatTile
+              label={t('article.stat_annotations', 'Annotations')}
+              value={formatCompactCount(stats.annotations, { locale })}
+            />
+          </View>
+        )}
+      </NativeSheet>
+
       <ReportSheet
         visible={reportOpen}
         targetId={data.id}
         targetType="article"
         onClose={() => setReportOpen(false)}
       />
-    </ThemedView>
+    </View>
+  );
+}
+
+function StatTile({ label, value }: { label: string; value: string }) {
+  const { palette } = useNativeTheme();
+  return (
+    <View
+      style={[
+        styles.statTile,
+        { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
+      ]}
+    >
+      <NativeText variant="title" tabularNums>
+        {value}
+      </NativeText>
+      <NativeText variant="caption" tone="secondary" numberOfLines={1}>
+        {label}
+      </NativeText>
+    </View>
   );
 }
 
@@ -833,74 +1633,198 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.three,
-    padding: Spacing.four,
+    gap: NATIVE_SPACING.gutter,
+    padding: NATIVE_SPACING.md,
+  },
+  noHorizontalMargin: {
+    marginHorizontal: 0,
+  },
+  progressTrack: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 2,
+    zIndex: 120,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: 2,
+    width: '100%',
+    transformOrigin: 'left',
   },
   content: {
-    padding: Spacing.three,
-    paddingBottom: Spacing.six,
+    paddingHorizontal: NATIVE_SPACING.md,
   },
-  /** Wrapper du contenu : le gap inter-éléments (ex-contentContainer). */
   contentInner: {
-    gap: Spacing.two,
+    gap: NATIVE_SPACING.sm,
+  },
+  headerBlock: {
+    gap: NATIVE_SPACING.gutter,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NATIVE_SPACING.sm,
+    flexWrap: 'wrap',
+  },
+  subtitle: {
+    marginTop: -4,
   },
   byline: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginBottom: Spacing.two,
+    gap: NATIVE_SPACING.gutter,
+    marginTop: NATIVE_SPACING.xs,
   },
   bylineText: {
     flex: 1,
     minWidth: 0,
-    gap: 1,
+    gap: 2,
   },
-  metaRow: {
+  creatorBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    marginTop: Spacing.two,
-    flexWrap: 'wrap',
+    justifyContent: 'space-around',
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 10,
+    paddingHorizontal: NATIVE_SPACING.sm,
+    marginTop: NATIVE_SPACING.xs,
+  },
+  creatorAction: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 28,
+  },
+  creatorDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 18,
   },
   headerDivider: {
-    marginTop: Spacing.three,
-  },
-  metaActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: 'auto',
+    marginTop: NATIVE_SPACING.sm,
   },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: NATIVE_SPACING.sm,
   },
   offlineBannerText: {
     flex: 1,
     gap: 2,
   },
   body: {
-    marginTop: Spacing.two,
+    marginTop: NATIVE_SPACING.sm,
   },
   articleWrap: {
     position: 'relative',
   },
-  paywall: {
-    marginTop: Spacing.four,
+  sheetTriggersRow: {
+    flexDirection: 'row',
+    gap: NATIVE_SPACING.sm,
+    marginTop: NATIVE_SPACING.lg,
+  },
+  sheetTriggerCard: {
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    justifyContent: 'center',
+    gap: NATIVE_SPACING.sm,
+    minHeight: 46,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: NATIVE_SPACING.gutter,
+  },
+  toolbarOuter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 110,
+  },
+  toolbarPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: NATIVE_SPACING.sm,
+    height: 50,
+    gap: 2,
+  },
+  toolbarAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 48,
+    minHeight: 44,
+    paddingHorizontal: 10,
+    gap: 5,
+    borderRadius: NATIVE_RADII.pill,
+  },
+  toolbarPressed: {
+    opacity: 0.6,
+  },
+  toolbarDisabled: {
+    opacity: 0.35,
+  },
+  commentsSheetBody: {
+    gap: NATIVE_SPACING.md,
+  },
+  scaleOptionsRow: {
+    flexDirection: 'row',
+    gap: NATIVE_SPACING.sm,
+    paddingVertical: NATIVE_SPACING.xs,
+  },
+  scaleOption: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: NATIVE_SPACING.gutter,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    minHeight: 76,
+  },
+  quoteSheetBody: {
+    gap: NATIVE_SPACING.gutter,
+    paddingVertical: NATIVE_SPACING.xs,
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: NATIVE_SPACING.sm,
+    paddingVertical: NATIVE_SPACING.xs,
+  },
+  statTile: {
+    width: '48%',
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: NATIVE_SPACING.gutter,
+    gap: 2,
+  },
+  paywall: {
+    marginTop: NATIVE_SPACING.lg,
+    alignItems: 'center',
+    gap: NATIVE_SPACING.sm,
   },
   subscribeButton: {
-    marginTop: Spacing.two,
+    marginTop: NATIVE_SPACING.sm,
     minWidth: 200,
   },
   subscribePanel: {
     alignSelf: 'stretch',
-    gap: Spacing.two,
-    marginTop: Spacing.two,
+    gap: NATIVE_SPACING.sm,
+    marginTop: NATIVE_SPACING.sm,
   },
   tierCard: {
     gap: 4,
+  },
+  pressed: {
+    opacity: 0.65,
   },
 });

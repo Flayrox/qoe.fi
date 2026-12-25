@@ -1,50 +1,61 @@
 // =====================================================================
-// 💬 ArticleComments — discussion d'un article (mobile)
+// 💬 ArticleComments — discussion d'un article (sheet ou inline)
 // =====================================================================
-// Parité web : commentaires de niveau 1 paginés par curseur, réponses
-// chargées à l'ouverture, réponse inline, suppression (tombstone), envoi
-// réservé aux comptes connectés. Composé uniquement de `@qoe/ui/native`.
+// - Zéro double badge certifié (`showCertified` retiré de `NativeAvatar`
+//   car `NativeUserHandle` affiche déjà le badge inline).
+// - Actions fines 100 % Lucide (`Heart`, `MessageCircle`, `Trash2`,
+//   `Flag`, `ChevronDown`/`ChevronUp`), compteurs `tabular-nums`,
+//   `NativeTimestamp` (locale active i18n), `playHaptic()`, `useNativeTheme()`.
+// - Supporte `embeddedInSheet` + `showComposer` pour intégrer le champ
+//   de réponse dans `NativeKeyboardStickyView` depuis `ArticleScreen`.
 // =====================================================================
 
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ChevronDown,
+  ChevronUp,
+  Flag,
+  Heart,
+  MessageCircle,
+  Send,
+  Trash2,
+} from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { Heart } from 'lucide-react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
-  Avatar,
-  NativeUserHandle,
+  NATIVE_RADII,
+  NATIVE_SPACING,
+  NativeAvatar,
   NativeButton,
-  NativeCard,
   NativeDivider,
   NativeInlineMessage,
   NativeLoadingState,
+  NativeSpinner,
   NativeText,
   NativeTextField,
+  NativeTimestamp,
+  NativeUserHandle,
   ReportSheet,
   Toast,
   useNativeTheme,
-  NATIVE_SPACING,
 } from '@/components/ui';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { formatDate } from '@qoe/formatters';
+import { getI18n } from '@qoe/i18n/core';
 import type { ArticleCommentItem } from '@qoe/sdk/mobile';
-
-function formatCommentDate(value: string): string {
-  try {
-    return formatDate(value, { day: 'numeric', month: 'short' }, 'fr-FR');
-  } catch {
-    return '';
-  }
-}
 
 export function ArticleComments({
   articleId,
   currentUserId,
+  embeddedInSheet = false,
+  showComposer = true,
 }: {
   articleId: string;
   currentUserId: string | null;
+  embeddedInSheet?: boolean;
+  showComposer?: boolean;
 }) {
   const queryClient = useQueryClient();
   const { palette } = useNativeTheme();
@@ -77,30 +88,42 @@ export function ArticleComments({
   const submitRoot = async () => {
     const text = content.trim();
     if (!text || sending) return;
+    playHaptic('Medium');
     setSending(true);
     setError(null);
     try {
       const res = await apiClient.postArticleComment(articleId, text, null);
       if (!res.ok) {
         setError(res.error);
+        playHaptic('Error');
         return;
       }
       setContent('');
+      playHaptic('Success');
       refresh();
     } catch {
       setError(t('comments.post_error', 'Publication impossible.'));
+      playHaptic('Error');
     } finally {
       setSending(false);
     }
   };
 
   return (
-    <View style={{ gap: NATIVE_SPACING.sm, marginTop: NATIVE_SPACING.lg }}>
-      <NativeDivider />
-      <NativeText variant="subheading">
-        {t('comments.title', 'Discussion')}
-        {total > 0 ? ` (${total})` : ''}
-      </NativeText>
+    <View style={[styles.root, !embeddedInSheet && styles.rootStandalone]}>
+      {!embeddedInSheet ? (
+        <>
+          <NativeDivider />
+          <View style={styles.headingRow}>
+            <NativeText variant="subheading">{t('comments.title', 'Discussion')}</NativeText>
+            {total > 0 ? (
+              <NativeText variant="counter" tone="secondary" tabularNums>
+                {total}
+              </NativeText>
+            ) : null}
+          </View>
+        </>
+      ) : null}
 
       {query.isPending ? (
         <NativeLoadingState label={t('comments.loading', 'Chargement des commentaires…')} />
@@ -110,62 +133,200 @@ export function ArticleComments({
           tone="danger"
         />
       ) : items.length === 0 ? (
-        <NativeText variant="footnote" tone="secondary">
-          {t('comments.empty', 'Aucun commentaire pour l’instant. Ouvrez la discussion.')}
-        </NativeText>
+        <View style={styles.emptyWrap}>
+          <NativeText variant="footnote" tone="secondary">
+            {t('comments.empty', 'Aucun commentaire pour l’instant. Ouvrez la discussion.')}
+          </NativeText>
+        </View>
       ) : (
-        <View>
-          {items.map((comment) => (
-            <CommentNode
-              key={comment.id}
-              comment={comment}
-              articleId={articleId}
-              currentUserId={currentUserId}
-              depth={0}
-              onChanged={refresh}
-            />
+        <View style={styles.list}>
+          {items.map((comment, index) => (
+            <View key={comment.id}>
+              {index > 0 ? <NativeDivider style={styles.rowDivider} /> : null}
+              <CommentNode
+                comment={comment}
+                articleId={articleId}
+                currentUserId={currentUserId}
+                depth={0}
+                onChanged={refresh}
+              />
+            </View>
           ))}
           {query.hasNextPage ? (
-            <NativeButton
-              label={t('comments.load_more', 'Afficher plus de commentaires')}
-              onPress={() => void query.fetchNextPage()}
-              loading={query.isFetchingNextPage}
-              variant="outline"
-              size="sm"
-              style={{ marginTop: NATIVE_SPACING.sm, alignSelf: 'flex-start' }}
-            />
+            <Pressable
+              onPress={() => {
+                playHaptic('Light');
+                void query.fetchNextPage();
+              }}
+              hitSlop={8}
+              disabled={query.isFetchingNextPage}
+              style={({ pressed }) => [styles.loadMoreRow, pressed && styles.pressed]}
+            >
+              {query.isFetchingNextPage ? (
+                <NativeSpinner size="small" color={palette.textSecondary} />
+              ) : (
+                <NativeText variant="footnoteStrong" tone="brand">
+                  {t('comments.load_more', 'Afficher plus de commentaires')}
+                </NativeText>
+              )}
+            </Pressable>
           ) : null}
         </View>
       )}
 
       {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
 
-      {currentUserId ? (
-        <NativeCard variant="filled" padding="md" style={{ gap: NATIVE_SPACING.sm }}>
-          <NativeTextField
-            value={content}
-            onChangeText={setContent}
-            placeholder={t('comments.placeholder', 'Ajouter un commentaire…')}
-            accessibilityLabel={t('comments.placeholder', 'Ajouter un commentaire…')}
-            multiline
-            maxLength={2000}
-            editable={!sending}
-          />
-          <NativeButton
-            label={t('comments.send', 'Envoyer')}
-            onPress={() => void submitRoot()}
-            disabled={!content.trim()}
-            loading={sending}
-            variant="primary"
-            size="sm"
-            style={{ alignSelf: 'flex-end' }}
-          />
-        </NativeCard>
-      ) : (
-        <NativeText variant="footnote" tone="secondary" style={{ color: palette.textSecondary }}>
+      {showComposer ? (
+        currentUserId ? (
+          <View
+            style={[
+              styles.composerCard,
+              {
+                backgroundColor: palette.surfaceElevated,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <View style={styles.composerField}>
+              <NativeTextField
+                value={content}
+                onChangeText={setContent}
+                placeholder={t('comments.placeholder', 'Ajouter un commentaire…')}
+                accessibilityLabel={t('comments.placeholder', 'Ajouter un commentaire…')}
+                multiline
+                maxLength={2000}
+                editable={!sending}
+              />
+            </View>
+            <Pressable
+              onPress={() => void submitRoot()}
+              disabled={!content.trim() || sending}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('comments.send', 'Envoyer')}
+              style={({ pressed }) => [
+                styles.sendButton,
+                {
+                  backgroundColor: content.trim() ? palette.primary : palette.border,
+                },
+                pressed && content.trim() ? styles.pressed : null,
+              ]}
+            >
+              {sending ? (
+                <NativeSpinner size="small" color={palette.onPrimary} />
+              ) : (
+                <Send size={16} color={palette.onPrimary} strokeWidth={2} />
+              )}
+            </Pressable>
+          </View>
+        ) : (
+          <NativeText variant="footnote" tone="secondary">
+            {t('comments.login_required', 'Connectez-vous pour participer à la discussion.')}
+          </NativeText>
+        )
+      ) : null}
+    </View>
+  );
+}
+
+/** Barre de saisie collante dédiée au `NativeKeyboardStickyView` dans la sheet. */
+export function ArticleCommentComposer({
+  articleId,
+  currentUserId,
+  onSubmitted,
+}: {
+  articleId: string;
+  currentUserId: string | null;
+  onSubmitted?: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const { palette } = useNativeTheme();
+  const [content, setContent] = useState('');
+  const [sending, setSending] = useState(false);
+
+  if (!currentUserId) {
+    return (
+      <View
+        style={[
+          styles.stickyLoginHint,
+          { backgroundColor: palette.card, borderTopColor: palette.border },
+        ]}
+      >
+        <NativeText variant="footnote" tone="secondary" align="center">
           {t('comments.login_required', 'Connectez-vous pour participer à la discussion.')}
         </NativeText>
-      )}
+      </View>
+    );
+  }
+
+  const submit = async () => {
+    const text = content.trim();
+    if (!text || sending) return;
+    playHaptic('Medium');
+    setSending(true);
+    try {
+      const res = await apiClient.postArticleComment(articleId, text, null);
+      if (!res.ok) {
+        Toast.show(res.error || t('comments.post_error', 'Publication impossible.'), 'error');
+        playHaptic('Error');
+        return;
+      }
+      setContent('');
+      playHaptic('Success');
+      void queryClient.invalidateQueries({ queryKey: ['article-comments', articleId] });
+      onSubmitted?.();
+    } catch {
+      Toast.show(t('comments.post_error', 'Publication impossible.'), 'error');
+      playHaptic('Error');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const canSend = Boolean(content.trim()) && !sending;
+
+  return (
+    <View
+      style={[
+        styles.stickyComposer,
+        { backgroundColor: palette.card, borderTopColor: palette.border },
+      ]}
+    >
+      <View style={styles.stickyInputWrap}>
+        <NativeTextField
+          value={content}
+          onChangeText={setContent}
+          placeholder={t('comments.placeholder', 'Ajouter un commentaire…')}
+          accessibilityLabel={t('comments.placeholder', 'Ajouter un commentaire…')}
+          multiline
+          maxLength={2000}
+          editable={!sending}
+        />
+      </View>
+      <Pressable
+        onPress={() => void submit()}
+        disabled={!canSend}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={t('comments.send', 'Envoyer')}
+        style={({ pressed }) => [
+          styles.sendButton,
+          {
+            backgroundColor: canSend ? palette.primary : palette.surfaceElevated,
+          },
+          pressed && canSend ? styles.pressed : null,
+        ]}
+      >
+        {sending ? (
+          <NativeSpinner size="small" color={palette.onPrimary} />
+        ) : (
+          <Send
+            size={16}
+            color={canSend ? palette.onPrimary : palette.textTertiary}
+            strokeWidth={2}
+          />
+        )}
+      </Pressable>
     </View>
   );
 }
@@ -185,15 +346,14 @@ function CommentNode({
 }) {
   const queryClient = useQueryClient();
   const { palette } = useNativeTheme();
+  const locale = getI18n().locale || 'fr';
+
   const [open, setOpen] = useState(false);
   const [replying, setReplying] = useState(false);
   const [replyText, setReplyText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
-  // ⚠️ Le serveur renvoie `likeCount` mais pas d'état `liked` pour un
-  // commentaire : on garde donc un état optimiste local, et on recharge le
-  // fil après le toggle pour lire le compteur autoritaire.
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(comment.likeCount ?? 0);
   const [liking, setLiking] = useState(false);
@@ -233,20 +393,24 @@ function CommentNode({
   const submitReply = async () => {
     const text = replyText.trim();
     if (!text || busy) return;
+    playHaptic('Medium');
     setBusy(true);
     setError(null);
     try {
       const res = await apiClient.postArticleComment(articleId, text, comment.id);
       if (!res.ok) {
         setError(res.error);
+        playHaptic('Error');
         return;
       }
       setReplyText('');
       setReplying(false);
       setOpen(true);
+      playHaptic('Success');
       reloadAll();
     } catch {
       setError(t('comments.reply_error', 'Réponse impossible.'));
+      playHaptic('Error');
     } finally {
       setBusy(false);
     }
@@ -259,6 +423,7 @@ function CommentNode({
       return;
     }
     const nextLiked = !liked;
+    playHaptic('Medium');
     setLiking(true);
     setError(null);
     setLiked(nextLiked);
@@ -284,6 +449,7 @@ function CommentNode({
 
   const remove = async () => {
     if (busy) return;
+    playHaptic('Light');
     setBusy(true);
     setError(null);
     try {
@@ -300,91 +466,60 @@ function CommentNode({
     }
   };
 
+  const likeColor = liked ? palette.engagementLike : palette.textSecondary;
+
   return (
-    <View style={{ marginLeft: depth > 0 ? NATIVE_SPACING.md : 0, marginTop: NATIVE_SPACING.sm }}>
-      <View style={{ flexDirection: 'row', gap: NATIVE_SPACING.sm }}>
+    <View style={[styles.commentRow, depth > 0 && { marginLeft: NATIVE_SPACING.md }]}>
+      <View style={styles.commentMain}>
         {isTombstone ? (
-          <View
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 14,
-              borderWidth: 1,
-              borderStyle: 'dashed',
-              borderColor: 'transparent',
-            }}
-          />
+          <View style={[styles.tombstoneAvatar, { borderColor: palette.borderStrong }]} />
         ) : (
-          <Avatar
+          // Zéro double badge : `NativeUserHandle` affiche déjà `isCertified`.
+          <NativeAvatar
             user={{
+              id: comment.author?.id,
               name: comment.author?.name ?? null,
               username: comment.author?.username ?? null,
               logoUrl: comment.author?.logoUrl ?? null,
             }}
-            size="sm"
-            showCertified={comment.author?.isCertified}
+            size={depth > 0 ? 'xs' : 'sm'}
           />
         )}
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <View style={styles.commentBody}>
           {isTombstone ? (
             <NativeText variant="footnote" tone="secondary" italic>
               {comment.why || t('comments.deleted', 'Message supprimé')}
             </NativeText>
           ) : (
             <>
-              <View
-                style={{ flexDirection: 'row', alignItems: 'baseline', gap: NATIVE_SPACING.xs }}
-              >
+              <View style={styles.commentHeader}>
                 <NativeUserHandle
                   user={{
+                    id: comment.author?.id,
                     name: comment.author?.name,
                     username: comment.author?.username,
                     isCertified: comment.author?.isCertified,
                   }}
                   size="xs"
                   handle="inline"
+                  timestamp={<NativeTimestamp timestamp={comment.createdAt} dot locale={locale} />}
                   fallbackName={authorName}
                   numberOfLines={1}
-                  style={{ flexShrink: 1 }}
+                  style={styles.commentHandle}
                 />
-                <NativeText variant="caption" tone="secondary">
-                  {formatCommentDate(comment.createdAt)}
-                </NativeText>
               </View>
               <NativeText variant="body">{comment.content}</NativeText>
             </>
           )}
 
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: NATIVE_SPACING.xs,
-              marginTop: 2,
-            }}
-          >
-            {replyCount > 0 ? (
-              <NativeButton
-                label={
-                  open
-                    ? t('comments.hide_replies', 'Masquer les réponses')
-                    : replyCount === 1
-                      ? t('comments.one_reply', '1 réponse')
-                      : t('comments.many_replies', `${replyCount} réponses`)
-                }
-                onPress={() => setOpen((value) => !value)}
-                variant="ghost"
-                size="sm"
-              />
-            ) : null}
+          {/* Actions fines sur 1 ligne (zéro grappe de gros boutons) */}
+          <View style={styles.actionsRow}>
             {!isTombstone ? (
-              <NativeButton
-                label={likeCount > 0 ? `${likeCount}` : t('comments.like', 'J’aime')}
+              <Pressable
                 onPress={() => void toggleCommentLike()}
-                variant={liked ? 'primary' : 'ghost'}
-                size="sm"
-                loading={liking}
+                hitSlop={10}
+                disabled={liking}
+                accessibilityRole="button"
                 accessibilityLabel={
                   liked
                     ? t('comments.like_active_aria', 'Retirer votre j’aime ({count})', {
@@ -394,44 +529,99 @@ function CommentNode({
                         count: likeCount,
                       })
                 }
-                icon={
-                  <Heart
-                    size={14}
-                    color={liked ? palette.onPrimary : palette.primary}
-                    fill={liked ? palette.onPrimary : 'transparent'}
-                  />
-                }
-              />
+                style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
+              >
+                <Heart
+                  size={15}
+                  color={likeColor}
+                  fill={liked ? likeColor : 'transparent'}
+                  strokeWidth={liked ? 2.2 : 1.85}
+                />
+                {likeCount > 0 ? (
+                  <NativeText variant="counter" color={likeColor} tabularNums>
+                    {likeCount}
+                  </NativeText>
+                ) : null}
+              </Pressable>
             ) : null}
+
             {!isTombstone ? (
-              <NativeButton
-                label={t('comments.reply', 'Répondre')}
+              <Pressable
                 onPress={() => {
+                  playHaptic('Light');
                   setReplying((value) => !value);
                   setReplyText('');
                 }}
-                variant="ghost"
-                size="sm"
-              />
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('comments.reply', 'Répondre')}
+                style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
+              >
+                <MessageCircle size={15} color={palette.textSecondary} strokeWidth={1.85} />
+                <NativeText variant="caption" tone="secondary">
+                  {t('comments.reply', 'Répondre')}
+                </NativeText>
+              </Pressable>
             ) : null}
+
             {!isTombstone && canDelete ? (
-              <NativeButton
-                label={t('comments.delete', 'Supprimer')}
+              <Pressable
                 onPress={() => void remove()}
+                hitSlop={10}
                 disabled={busy}
-                variant="ghost"
-                size="sm"
-              />
+                accessibilityRole="button"
+                accessibilityLabel={t('comments.delete', 'Supprimer')}
+                style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
+              >
+                <Trash2 size={14} color={palette.destructive} strokeWidth={1.85} />
+              </Pressable>
             ) : null}
-            {!isTombstone ? (
-              <NativeButton
-                label={t('comments.report', 'Signaler')}
-                onPress={() => setReportOpen(true)}
-                variant="ghost"
-                size="sm"
-              />
+
+            {!isTombstone && !canDelete ? (
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  setReportOpen(true);
+                }}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('comments.report', 'Signaler')}
+                style={({ pressed }) => [
+                  styles.actionItem,
+                  styles.actionTrailing,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Flag size={13.5} color={palette.textTertiary} strokeWidth={1.85} />
+              </Pressable>
             ) : null}
           </View>
+
+          {replyCount > 0 ? (
+            <Pressable
+              onPress={() => {
+                playHaptic('Light');
+                setOpen((value) => !value);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.repliesToggle, pressed && styles.pressed]}
+            >
+              {open ? (
+                <ChevronUp size={14} color={palette.primary} strokeWidth={2} />
+              ) : (
+                <ChevronDown size={14} color={palette.primary} strokeWidth={2} />
+              )}
+              <NativeText variant="caption" tone="brand" tabularNums>
+                {open
+                  ? t('comments.hide_replies', 'Masquer les réponses')
+                  : replyCount === 1
+                    ? t('comments.one_reply', '1 réponse')
+                    : t('comments.many_replies', '{count} réponses', { count: replyCount })}
+              </NativeText>
+            </Pressable>
+          ) : null}
+
           <ReportSheet
             visible={reportOpen}
             targetId={comment.id}
@@ -442,7 +632,7 @@ function CommentNode({
           {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
 
           {replying ? (
-            <View style={{ gap: NATIVE_SPACING.xs, marginTop: NATIVE_SPACING.xs }}>
+            <View style={styles.replyComposer}>
               <NativeTextField
                 value={replyText}
                 onChangeText={setReplyText}
@@ -452,20 +642,31 @@ function CommentNode({
                 maxLength={2000}
                 editable={!busy}
               />
-              <NativeButton
-                label={t('comments.send', 'Envoyer')}
-                onPress={() => void submitReply()}
-                disabled={!replyText.trim()}
-                loading={busy}
-                variant="primary"
-                size="sm"
-                style={{ alignSelf: 'flex-end' }}
-              />
+              <View style={styles.replyActions}>
+                <NativeButton
+                  label={t('common.cancel', 'Annuler')}
+                  onPress={() => {
+                    setReplying(false);
+                    setReplyText('');
+                  }}
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                />
+                <NativeButton
+                  label={t('comments.send', 'Envoyer')}
+                  onPress={() => void submitReply()}
+                  disabled={!replyText.trim()}
+                  loading={busy}
+                  variant="primary"
+                  size="sm"
+                />
+              </View>
             </View>
           ) : null}
 
           {open ? (
-            <View style={{ marginTop: NATIVE_SPACING.xs }}>
+            <View style={styles.repliesList}>
               {replies.isPending ? (
                 <NativeText variant="footnote" tone="secondary">
                   {t('comments.loading_replies', 'Chargement des réponses…')}
@@ -488,14 +689,18 @@ function CommentNode({
                 ))
               )}
               {replies.hasNextPage ? (
-                <NativeButton
-                  label={t('comments.load_more_replies', 'Afficher plus de réponses')}
-                  onPress={() => void replies.fetchNextPage()}
-                  loading={replies.isFetchingNextPage}
-                  variant="ghost"
-                  size="sm"
-                  style={{ alignSelf: 'flex-start' }}
-                />
+                <Pressable
+                  onPress={() => {
+                    playHaptic('Light');
+                    void replies.fetchNextPage();
+                  }}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.loadMoreRow, pressed && styles.pressed]}
+                >
+                  <NativeText variant="caption" tone="brand">
+                    {t('comments.load_more_replies', 'Afficher plus de réponses')}
+                  </NativeText>
+                </Pressable>
               ) : null}
             </View>
           ) : null}
@@ -504,3 +709,134 @@ function CommentNode({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    gap: NATIVE_SPACING.sm,
+  },
+  rootStandalone: {
+    marginTop: NATIVE_SPACING.lg,
+  },
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: NATIVE_SPACING.xs,
+  },
+  emptyWrap: {
+    paddingVertical: NATIVE_SPACING.md,
+  },
+  list: {
+    gap: NATIVE_SPACING.xs,
+  },
+  rowDivider: {
+    marginVertical: NATIVE_SPACING.xs,
+  },
+  loadMoreRow: {
+    paddingVertical: NATIVE_SPACING.sm,
+    alignSelf: 'flex-start',
+  },
+  composerCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: NATIVE_SPACING.sm,
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: NATIVE_SPACING.sm,
+    marginTop: NATIVE_SPACING.xs,
+  },
+  composerField: {
+    flex: 1,
+  },
+  stickyComposer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: NATIVE_SPACING.sm,
+    paddingTop: NATIVE_SPACING.sm,
+    paddingHorizontal: NATIVE_SPACING.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  stickyInputWrap: {
+    flex: 1,
+  },
+  stickyLoginHint: {
+    paddingVertical: NATIVE_SPACING.sm,
+    paddingHorizontal: NATIVE_SPACING.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  sendButton: {
+    width: 38,
+    height: 38,
+    borderRadius: NATIVE_RADII.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+    flexShrink: 0,
+  },
+  commentRow: {
+    paddingVertical: NATIVE_SPACING.xs,
+  },
+  commentMain: {
+    flexDirection: 'row',
+    gap: NATIVE_SPACING.gutter,
+  },
+  tombstoneAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+  commentBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 5,
+  },
+  commentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  commentHandle: {
+    flex: 1,
+    minWidth: 0,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NATIVE_SPACING.md,
+    marginTop: 2,
+    minHeight: 28,
+  },
+  actionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+  },
+  actionTrailing: {
+    marginLeft: 'auto',
+  },
+  repliesToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    paddingVertical: 2,
+  },
+  replyComposer: {
+    gap: NATIVE_SPACING.xs,
+    marginTop: NATIVE_SPACING.xs,
+  },
+  replyActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: NATIVE_SPACING.xs,
+  },
+  repliesList: {
+    marginTop: NATIVE_SPACING.xs,
+    gap: NATIVE_SPACING.xs,
+  },
+  pressed: {
+    opacity: 0.65,
+  },
+});

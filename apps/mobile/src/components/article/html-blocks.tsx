@@ -1,21 +1,29 @@
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Platform,
   StyleSheet,
   View,
   type LayoutChangeEvent,
+  type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 
-import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import {
+  NATIVE_RADII,
+  NATIVE_SPACING,
+  NativeText,
+  useNativeTheme,
+  type NativeTextVariant,
+} from '@/components/ui';
 import { playHaptic } from '@/lib/haptics';
 import { scaleFontSize } from '@/lib/typography';
 import type { CanonicalDocument } from '@qoe/sdk/mobile';
+
+import { resolveEditorialFontFamily } from './native/highlight-hit';
 
 import {
   absoluteTokenRect,
@@ -62,56 +70,68 @@ const SPOTLIGHT_ALPHA = '59'; // 🔦 passage deep-link (6-d) : plus soutenu
 const HIT_SLOP = 40 * 40; // repli « token le plus proche » (rayon 40 px)
 
 interface KindStyles {
-  wrap?: ViewStyle;
+  wrap?: StyleProp<ViewStyle>;
   tokenExtra?: TextStyle;
-  textType?: ThemedTextProps['type'];
+  textVariant?: NativeTextVariant;
 }
 
 function kindStylesFor(
   block: Block,
-  theme: { textSecondary: string },
+  palette: { textSecondary: string; borderStrong: string; surfaceElevated: string },
   fontScale: number
 ): KindStyles {
   const fs = (n: number) => scaleFontSize(n, fontScale);
+  const serifBold = resolveEditorialFontFamily({ bold: true }, Platform.OS);
+  const serifRegular = resolveEditorialFontFamily({}, Platform.OS);
+  const serifItalic = resolveEditorialFontFamily({ italic: true }, Platform.OS);
+  const monoFont = resolveEditorialFontFamily({ mono: true }, Platform.OS);
   switch (block.type) {
     case 'h1':
       return {
-        wrap: { marginTop: Spacing.two },
-        tokenExtra: { fontSize: fs(26), lineHeight: fs(32), fontWeight: '700' },
+        wrap: { marginTop: NATIVE_SPACING.sm },
+        textVariant: 'editorialHero',
+        tokenExtra: { fontFamily: serifBold, fontSize: fs(26), lineHeight: fs(32) },
       };
     case 'h2':
       return {
-        wrap: { marginTop: Spacing.two },
-        tokenExtra: { fontSize: fs(22), lineHeight: fs(28), fontWeight: '700' },
+        wrap: { marginTop: NATIVE_SPACING.sm },
+        textVariant: 'editorialTitle',
+        tokenExtra: { fontFamily: serifBold, fontSize: fs(22), lineHeight: fs(28) },
       };
     case 'h3':
       return {
-        wrap: { marginTop: Spacing.two },
-        tokenExtra: { fontSize: fs(19), lineHeight: fs(25), fontWeight: '700' },
+        wrap: { marginTop: NATIVE_SPACING.sm },
+        textVariant: 'editorialTitle',
+        tokenExtra: { fontFamily: serifBold, fontSize: fs(19), lineHeight: fs(25) },
       };
     case 'h4':
       return {
-        wrap: { marginTop: Spacing.two },
-        tokenExtra: { fontSize: fs(17), lineHeight: fs(23), fontWeight: '700' },
+        wrap: { marginTop: NATIVE_SPACING.sm },
+        textVariant: 'editorialSubtitle',
+        tokenExtra: { fontFamily: serifBold, fontSize: fs(17), lineHeight: fs(23) },
       };
     case 'blockquote':
       return {
-        wrap: styles.quote,
+        wrap: [styles.quote, { borderLeftColor: palette.borderStrong }],
+        textVariant: 'editorialQuote',
         tokenExtra: {
-          fontSize: fs(16),
-          lineHeight: fs(24),
-          fontStyle: 'italic',
-          color: theme.textSecondary,
+          fontFamily: serifItalic,
+          fontSize: fs(17),
+          lineHeight: fs(26),
+          color: palette.textSecondary,
         },
       };
     case 'code':
       return {
-        wrap: styles.codeBlock,
-        tokenExtra: { ...styles.codeText, lineHeight: fs(18) },
-        textType: 'code',
+        wrap: [styles.codeBlock, { backgroundColor: palette.surfaceElevated }],
+        tokenExtra: { ...styles.codeText, fontFamily: monoFont, lineHeight: fs(19) },
+        textVariant: 'code',
       };
     default:
-      return { tokenExtra: { fontSize: fs(16), lineHeight: fs(24) } };
+      return {
+        textVariant: 'editorialBody',
+        tokenExtra: { fontFamily: serifRegular, fontSize: fs(17.5), lineHeight: fs(28.5) },
+      };
   }
 }
 
@@ -165,7 +185,7 @@ export function ArticleHtml({
   spotlight = null,
   onSpotlightMeasured,
 }: ArticleHtmlProps) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   const blocks = useMemo(
     () => (document ? canonicalDocumentToBlocks(document) : htmlToBlocks(html)),
     [document, html]
@@ -189,9 +209,9 @@ export function ArticleHtml({
   const flowRects = useRef(new Map<string, Rect>());
   const tokenRects = useRef(new Map<string, Rect>());
 
-  const hcColor = theme.primary + HIGHLIGHT_ALPHA;
-  const selColor = theme.primary + SELECTION_ALPHA;
-  const scColor = theme.primary + SPOTLIGHT_ALPHA;
+  const hcColor = palette.primary + HIGHLIGHT_ALPHA;
+  const selColor = palette.primary + SELECTION_ALPHA;
+  const scColor = palette.primary + SPOTLIGHT_ALPHA;
 
   // Sélection live pendant le geste (peinture overlay, aucun re-render des tokens).
   const [liveSel, setLiveSel] = useState<{ a: string; b: string } | null>(null);
@@ -406,7 +426,7 @@ export function ArticleHtml({
         ) : null;
       }
       const list = blockIsList(block);
-      const kind = kindStylesFor(block, theme, fontScale);
+      const kind = kindStylesFor(block, palette, fontScale);
       return (
         <View
           key={b}
@@ -423,18 +443,19 @@ export function ArticleHtml({
                   style={styles.listItem}
                   onLayout={setRow(segment.flowId)}
                 >
-                  <ThemedText
+                  <NativeText
+                    variant="editorialBody"
+                    tone="secondary"
                     style={[
                       styles.bullet,
                       {
-                        color: theme.textSecondary,
-                        fontSize: scaleFontSize(16, fontScale),
-                        lineHeight: scaleFontSize(24, fontScale),
+                        fontSize: scaleFontSize(17.5, fontScale),
+                        lineHeight: scaleFontSize(28.5, fontScale),
                       },
                     ]}
                   >
                     {block.type === 'ol' ? `${segment.itemIdx + 1}.` : '•'}
-                  </ThemedText>
+                  </NativeText>
                   <TokenFlow
                     segment={segment}
                     kind={kind}
@@ -464,7 +485,7 @@ export function ArticleHtml({
         </View>
       );
     });
-  }, [blocks, index, highlightedTokens, hcColor, spotlightTokens, scColor, theme, fontScale]);
+  }, [blocks, index, highlightedTokens, hcColor, spotlightTokens, scColor, palette, fontScale]);
 
   // Overlay de sélection — BANDES CONTINUES par ligne (comme la sélection
   // native : un seul bloc entre les deux bornes, pas des « pastilles » mot
@@ -556,7 +577,7 @@ function TokenFlow({
   onLayoutFlow: (e: LayoutChangeEvent) => void;
   onLayoutToken: (id: string) => (e: LayoutChangeEvent) => void;
 }) {
-  const type = kind.textType ?? 'default';
+  const variant = kind.textVariant ?? 'editorialBody';
   // Couleur de fond d'un mot : le passage deep-link (6-d) prime sur le
   // surlignage persistant ; ni l'un ni l'autre → transparent.
   const bgFor = (id: string): string | undefined => {
@@ -579,15 +600,20 @@ function TokenFlow({
         // (une coupure de ligne emporte le mot avec son espace, comme le
         // texte natif consomme l'espace en fin de ligne).
         <View key={t.id} style={styles.tokenCluster} onLayout={onLayoutToken(t.id)}>
-          <ThemedText type={type} style={[kind.tokenExtra, { backgroundColor: bgFor(t.id) }]}>
+          <NativeText
+            variant={variant}
+            scale={false}
+            style={[kind.tokenExtra, { backgroundColor: bgFor(t.id) }]}
+          >
             {t.text}
-          </ThemedText>
+          </NativeText>
           {i < segment.tokens.length - 1 ? (
             // L'espace entre deux mots surlignés porte AUSSI la couleur du
             // <mark> — sinon le surlignage ressemble à des pastilles
             // séparées (« pills ») au lieu d'une bande continue.
-            <ThemedText
-              type={type}
+            <NativeText
+              variant={variant}
+              scale={false}
               style={[
                 kind.tokenExtra,
                 { backgroundColor: spaceBg(t.id, segment.tokens[i + 1].id) },
@@ -595,7 +621,7 @@ function TokenFlow({
               accessible={false}
             >
               {' '}
-            </ThemedText>
+            </NativeText>
           ) : null}
         </View>
       ))}
@@ -604,20 +630,20 @@ function TokenFlow({
 }
 
 function BlockView({ block }: { block: Block }) {
-  const theme = useTheme();
+  const { palette } = useNativeTheme();
   switch (block.type) {
     case 'img':
       return (
         <Image
           source={{ uri: block.src }}
-          style={[styles.image, { backgroundColor: theme.backgroundSelected }]}
+          style={[styles.image, { backgroundColor: palette.surfaceElevated }]}
           contentFit="cover"
           transition={200}
           accessibilityLabel={block.alt}
         />
       );
     case 'hr':
-      return <View style={[styles.hr, { backgroundColor: theme.border }]} />;
+      return <View style={[styles.hr, { backgroundColor: palette.border }]} />;
     default:
       return null;
   }
@@ -625,7 +651,7 @@ function BlockView({ block }: { block: Block }) {
 
 const styles = StyleSheet.create({
   container: {
-    gap: Spacing.three,
+    gap: NATIVE_SPACING.gutter,
   },
   /** Flux de mots (flexWrap) — mêmes métriques que le texte mono-Text. */
   tokenFlow: {
@@ -645,67 +671,38 @@ const styles = StyleSheet.create({
     position: 'absolute',
     borderRadius: 4,
   },
-  paragraph: {
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  h1: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '700',
-  },
-  h2: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '700',
-  },
-  h3: {
-    fontSize: 19,
-    lineHeight: 25,
-    fontWeight: '700',
-  },
-  h4: {
-    fontSize: 17,
-    lineHeight: 23,
-    fontWeight: '700',
-  },
   quote: {
     borderLeftWidth: 3,
-    paddingLeft: Spacing.three,
-    paddingVertical: Spacing.one,
-  },
-  quoteText: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontStyle: 'italic',
+    paddingLeft: NATIVE_SPACING.gutter,
+    paddingVertical: NATIVE_SPACING.xs,
   },
   list: {
-    gap: Spacing.one,
+    gap: NATIVE_SPACING.xs,
   },
   listItem: {
     flexDirection: 'row',
-    gap: Spacing.two,
+    gap: NATIVE_SPACING.sm,
   },
   bullet: {
-    fontSize: 16,
-    lineHeight: 24,
     width: 20,
   },
   image: {
     width: '100%',
     aspectRatio: 16 / 9,
-    borderRadius: Spacing.two,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
   },
   hr: {
     height: StyleSheet.hairlineWidth,
-    marginVertical: Spacing.two,
+    marginVertical: NATIVE_SPACING.sm,
   },
   codeBlock: {
-    padding: Spacing.three,
-    borderRadius: Spacing.two,
+    padding: NATIVE_SPACING.gutter,
+    borderRadius: NATIVE_RADII.sm,
+    borderCurve: 'continuous',
   },
   codeText: {
-    lineHeight: 18,
+    lineHeight: 19,
   },
 });
 
