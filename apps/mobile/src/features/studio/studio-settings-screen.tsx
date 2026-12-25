@@ -14,7 +14,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { StudioScreenShell } from './studio-shell';
 import {
-  ActionSheet,
   NativeButton,
   NativeCard,
   NativeEmptyState,
@@ -25,6 +24,7 @@ import {
   NativeListSeparator,
   NativeLoadingState,
   NativeSelectRow,
+  NativeSheet,
   NativeText,
   NativeTextField,
   NativeToggleRow,
@@ -58,6 +58,7 @@ const THEME_OPTIONS = [
   { id: 'dark', labelKey: 'studio.settings_theme_dark', fallback: 'Sombre' },
 ] as const;
 
+// Presets couleur de thème publication (hex requis par le sélecteur couleur).
 const ACCENT_SWATCHES = [
   { key: 'studio.settings_color_vermilion', fallback: 'Vermillon', hex: '#EE4B2B' },
   { key: 'studio.settings_color_emerald', fallback: 'Émeraude', hex: '#10B981' },
@@ -1040,7 +1041,7 @@ function SettingsContent({ publisherId }: { publisherId: string }) {
           'Les réglages du site (thème avancé, domaine, navigation et réseaux) sont enregistrés ici et s’appliquent au site public.'
         )}
       />
-      <ActionSheet
+      <NativeSheet
         visible={themePicker !== null}
         title={
           themePicker === 'font'
@@ -1050,6 +1051,8 @@ function SettingsContent({ publisherId }: { publisherId: string }) {
               : t('studio.settings_theme_mode', 'Mode de thème')
         }
         onClose={() => setThemePicker(null)}
+        cancelLabel={t('common.cancel', 'Annuler')}
+        closeAccessibilityLabel={t('common.close', 'Fermer')}
         groups={[
           {
             items:
@@ -1087,7 +1090,6 @@ function SettingsContent({ publisherId }: { publisherId: string }) {
 }
 
 export function StudioSettingsScreen() {
-  const { palette } = useNativeTheme();
   const { publisherId, isCreator, isLoading, refetch } = useStudioWorkspace();
   const allowed = Boolean(publisherId) && isCreator;
 
@@ -1110,7 +1112,6 @@ export function StudioSettingsScreen() {
         />
       ) : !isCreator ? (
         <NativeEmptyState
-          icon={<NativeText color={palette.textSecondary}>◌</NativeText>}
           title={t('studio.restricted_title', 'Espace auteur')}
           message={t(
             'studio.restricted_message',

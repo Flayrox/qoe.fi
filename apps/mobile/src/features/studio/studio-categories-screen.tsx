@@ -1,20 +1,24 @@
 // =====================================================================
-// 🗂️ StudioCategoriesScreen — catégories de la publication (mobile)
+// 🗂️ StudioCategoriesScreen — catégories de la publication v2
 // =====================================================================
-// Réutilise les endpoints du studio : GET/POST /v1/categories,
-// PATCH/DELETE /v1/categories/{id}. La catégorie par défaut ne peut pas
-// être supprimée (refus serveur affiché tel quel).
+// GET/POST /v1/categories · PATCH/DELETE /v1/categories/{id}.
+// Formulaire dans une `NativeSheet` (déclenché par `+`), actions via
+// menu `⋯` (`NativeDropdownMenu`), compteurs `tabular-nums`.
 // =====================================================================
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Ellipsis, PenLine, Plus, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StudioScreenShell } from './studio-shell';
+import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
+  NATIVE_RADII,
   NativeBadge,
   NativeButton,
-  NativeCard,
+  NativeDropdownMenu,
   NativeEmptyState,
   NativeErrorState,
   NativeInlineMessage,
@@ -22,17 +26,21 @@ import {
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
-  NativeText,
+  NativeSheet,
   NativeTextField,
   Toast,
+  useNativeTheme,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 import type { StudioCategory } from '@qoe/sdk/mobile';
 
 export function StudioCategoriesScreen() {
+  const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { publisherId, isCreator, isLoading, refetch } = useStudioWorkspace();
 
@@ -100,6 +108,7 @@ export function StudioCategoriesScreen() {
           description: description.trim() || undefined,
         });
         if (!res.ok) throw new Error(res.error);
+        playHaptic('Success');
         Toast.show(t('studio.category_updated', 'Catégorie modifiée.'), 'success');
       } else {
         const res = await apiClient.createCategory({
@@ -109,6 +118,7 @@ export function StudioCategoriesScreen() {
           description: description.trim() || undefined,
         });
         if (!res.ok) throw new Error(res.error);
+        playHaptic('Success');
         Toast.show(t('studio.category_created', 'Catégorie créée.'), 'success');
       }
       await queryClient.invalidateQueries({ queryKey: ['studio', 'categories', publisherId] });
@@ -149,6 +159,7 @@ export function StudioCategoriesScreen() {
     try {
       const res = await apiClient.deleteCategory(category.id);
       if (!res.ok) throw new Error(res.error);
+      playHaptic('Success');
       await queryClient.invalidateQueries({ queryKey: ['studio', 'categories', publisherId] });
       Toast.show(t('studio.category_deleted', 'Catégorie supprimée.'), 'success');
     } catch (err) {
@@ -164,11 +175,26 @@ export function StudioCategoriesScreen() {
   }
 
   const categories = categoriesQuery.data ?? [];
+  const allowed = Boolean(publisherId) && isCreator;
 
   return (
     <StudioScreenShell
       title={t('studio.categories_title', 'Catégories')}
       subtitle={t('studio.categories_subtitle', 'Organisation des articles')}
+      headerRight={
+        allowed ? (
+          <LiquidElasticButton
+            size={42}
+            borderRadius={21}
+            accessibilityLabel={t('studio.category_create', 'Nouvelle catégorie')}
+            onPress={() => {
+              playHaptic('Light');
+              openCreate();
+            }}
+            icon={<Plus size={20} color={palette.primary} strokeWidth={2.3} />}
+          />
+        ) : undefined
+      }
     >
       {isLoading ? (
         <NativeLoadingState label={t('studio.loading', 'Chargement du studio…')} />
@@ -195,13 +221,115 @@ export function StudioCategoriesScreen() {
         />
       ) : (
         <>
-          {formOpen ? (
-            <NativeCard variant="outlined" padding="md" style={styles.formCard}>
-              <NativeText variant="heading">
-                {editing
-                  ? t('studio.category_edit_title', 'Modifier la catégorie')
-                  : t('studio.category_new_title', 'Nouvelle catégorie')}
-              </NativeText>
+          {categoriesQuery.isPending ? (
+            <NativeLoadingState
+              label={t('studio.categories_loading', 'Chargement des catégories…')}
+            />
+          ) : categoriesQuery.isError ? (
+            <NativeErrorState
+              message={
+                categoriesQuery.error instanceof Error
+                  ? categoriesQuery.error.message
+                  : t('studio.categories_error', 'Impossible de charger les catégories.')
+              }
+              onRetry={() => void categoriesQuery.refetch()}
+              retryLabel={t('studio.retry', 'Réessayer')}
+            />
+          ) : categories.length === 0 ? (
+            <NativeEmptyState
+              title={t('studio.categories_empty_title', 'Aucune catégorie')}
+              message={t(
+                'studio.categories_empty_message',
+                'Créez une première catégorie pour classer vos articles.'
+              )}
+              action={{
+                label: t('studio.category_create', 'Nouvelle catégorie'),
+                onPress: openCreate,
+              }}
+            />
+          ) : (
+            <NativeListSection title={t('studio.categories_list', 'Catégories de la publication')}>
+              {categories.map((category, index) => (
+                <View key={category.id}>
+                  <NativeListRow
+                    label={category.name}
+                    description={[
+                      category.slug ? `/${category.slug}` : '',
+                      category.description ?? '',
+                      t('studio.category_articles_count', '{count} article(s)', {
+                        count: String(category.articlesCount ?? 0),
+                      }),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    right={
+                      category.isDefault ? (
+                        <NativeBadge
+                          label={t('studio.category_default', 'Par défaut')}
+                          tone="neutral"
+                        />
+                      ) : (
+                        <NativeDropdownMenu
+                          title={category.name}
+                          actions={[
+                            {
+                              id: 'edit',
+                              title: t('studio.edit', 'Modifier'),
+                              icon: PenLine,
+                              sfSymbol: 'pencil',
+                            },
+                            {
+                              id: 'delete',
+                              title: t('studio.delete', 'Supprimer'),
+                              icon: Trash2,
+                              sfSymbol: 'trash',
+                              destructive: true,
+                              disabled: Boolean(deletingId),
+                            },
+                          ]}
+                          onSelect={(actionId) => {
+                            if (actionId === 'edit') openEdit(category);
+                            else if (actionId === 'delete') confirmDelete(category);
+                          }}
+                        >
+                          <View
+                            style={[
+                              styles.moreButton,
+                              { backgroundColor: palette.surfaceElevated },
+                            ]}
+                            accessibilityRole="button"
+                            accessibilityLabel={t(
+                              'studio.category_actions',
+                              'Actions de la catégorie'
+                            )}
+                          >
+                            <Ellipsis size={16} color={palette.textSecondary} strokeWidth={2} />
+                          </View>
+                        </NativeDropdownMenu>
+                      )
+                    }
+                    onPress={() => openEdit(category)}
+                    accessibilityLabel={category.name}
+                  />
+                  {index < categories.length - 1 ? <NativeListSeparator /> : null}
+                </View>
+              ))}
+            </NativeListSection>
+          )}
+
+          <NativeSheet
+            visible={formOpen}
+            onClose={closeForm}
+            title={
+              editing
+                ? t('studio.category_edit_title', 'Modifier la catégorie')
+                : t('studio.category_new_title', 'Nouvelle catégorie')
+            }
+            bottomInset={insets.bottom}
+            cancelLabel={t('common.cancel', 'Annuler')}
+            closeAccessibilityLabel={t('common.close', 'Fermer')}
+          >
+            <View style={styles.sheetForm}>
               {formError ? <NativeInlineMessage message={formError} tone="danger" /> : null}
               <NativeTextField
                 label={t('studio.category_name', 'Nom')}
@@ -231,101 +359,14 @@ export function StudioCategoriesScreen() {
                 maxLength={500}
                 editable={!submitting}
               />
-              <View style={styles.row}>
-                <NativeButton
-                  label={t('studio.category_save', 'Enregistrer')}
-                  onPress={() => void submitForm()}
-                  loading={submitting}
-                  fullWidth
-                />
-                <NativeButton
-                  label={t('studio.cancel', 'Annuler')}
-                  variant="ghost"
-                  onPress={closeForm}
-                  disabled={submitting}
-                  fullWidth
-                />
-              </View>
-            </NativeCard>
-          ) : (
-            <NativeButton
-              label={t('studio.category_create', 'Nouvelle catégorie')}
-              onPress={openCreate}
-              fullWidth
-            />
-          )}
-
-          {categoriesQuery.isPending ? (
-            <NativeLoadingState
-              label={t('studio.categories_loading', 'Chargement des catégories…')}
-            />
-          ) : categoriesQuery.isError ? (
-            <NativeErrorState
-              message={
-                categoriesQuery.error instanceof Error
-                  ? categoriesQuery.error.message
-                  : t('studio.categories_error', 'Impossible de charger les catégories.')
-              }
-              onRetry={() => void categoriesQuery.refetch()}
-              retryLabel={t('studio.retry', 'Réessayer')}
-            />
-          ) : categories.length === 0 ? (
-            <NativeEmptyState
-              title={t('studio.categories_empty_title', 'Aucune catégorie')}
-              message={t(
-                'studio.categories_empty_message',
-                'Créez une première catégorie pour classer vos articles.'
-              )}
-            />
-          ) : (
-            <NativeListSection title={t('studio.categories_list', 'Catégories de la publication')}>
-              {categories.map((category, index) => (
-                <View key={category.id}>
-                  <NativeListRow
-                    label={category.name}
-                    description={[
-                      category.slug ? `/${category.slug}` : '',
-                      category.description ?? '',
-                      t('studio.category_articles_count', '{count} article(s)', {
-                        count: String(category.articlesCount ?? 0),
-                      }),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                    right={
-                      category.isDefault ? (
-                        <NativeBadge
-                          label={t('studio.category_default', 'Par défaut')}
-                          tone="neutral"
-                        />
-                      ) : undefined
-                    }
-                    onPress={() => openEdit(category)}
-                    accessibilityLabel={category.name}
-                  />
-                  {!category.isDefault ? (
-                    <View style={styles.rowActions}>
-                      <NativeButton
-                        label={t('studio.edit', 'Modifier')}
-                        variant="ghost"
-                        size="sm"
-                        onPress={() => openEdit(category)}
-                        disabled={deletingId === category.id}
-                      />
-                      <NativeButton
-                        label={t('studio.delete', 'Supprimer')}
-                        variant="ghost"
-                        size="sm"
-                        onPress={() => confirmDelete(category)}
-                        loading={deletingId === category.id}
-                      />
-                    </View>
-                  ) : null}
-                  {index < categories.length - 1 ? <NativeListSeparator /> : null}
-                </View>
-              ))}
-            </NativeListSection>
-          )}
+              <NativeButton
+                label={t('studio.category_save', 'Enregistrer')}
+                onPress={() => void submitForm()}
+                loading={submitting}
+                fullWidth
+              />
+            </View>
+          </NativeSheet>
         </>
       )}
     </StudioScreenShell>
@@ -333,23 +374,15 @@ export function StudioCategoriesScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: {
-    paddingTop: 115,
-    paddingBottom: 64,
-    gap: Spacing.md,
+  moreButton: {
+    width: 30,
+    height: 26,
+    borderRadius: NATIVE_RADII.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  formCard: {
+  sheetForm: {
     gap: Spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-  },
-  rowActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: Spacing.sm,
+    paddingTop: 4,
   },
 });

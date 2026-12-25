@@ -13,26 +13,35 @@
 
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { Crown, Eye, PenLine, Shield } from 'lucide-react-native';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
+import { formatStudioDateOrDash, formatStudioDateTimeOrDash } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
 import {
-  ActionSheet,
+  NATIVE_RADII,
+  NativeAvatar,
   NativeBadge,
   NativeButton,
   NativeCard,
   NativeEmptyState,
   NativeErrorState,
+  NativeFilterChip,
   NativeInlineMessage,
   NativeListSeparator,
   NativeLoadingState,
-  NativeSearchField,
+  NativeRoleBadge,
+  NativeSearchPill,
+  NativeSheet,
   NativeText,
   NativeTextField,
   NativeToggleRow,
+  NativeUserHandle,
   Toast,
+  useNativeTheme,
 } from '@/components/ui';
+import { roleForBadge } from '@/features/studio/studio-workspace-meta';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
@@ -41,7 +50,6 @@ import { copyText } from '@/lib/clipboard';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 import { platformHostname } from '@/lib/links';
-import { formatDate, formatDateTime } from '@qoe/formatters';
 import type {
   StudioMediaApiKey,
   StudioMediaAuditEntry,
@@ -92,10 +100,10 @@ const ASSIGNABLE_ROLES = ['editor', 'writer', 'viewer'] as const;
 type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
 const ROLE_ICONS = {
-  owner: { ios: 'crown', android: 'star', web: 'star' },
-  editor: { ios: 'shield', android: 'verified', web: 'verified' },
-  writer: { ios: 'pencil', android: 'edit', web: 'edit' },
-  viewer: { ios: 'eye', android: 'visibility', web: 'visibility' },
+  owner: Crown,
+  editor: Shield,
+  writer: PenLine,
+  viewer: Eye,
 } as const;
 
 function roleLabel(role: string): string {
@@ -182,17 +190,11 @@ function memberDisplayName(member: StudioMediaMember): string {
 }
 
 function formatMediaDate(value?: string | null): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' }, 'fr-FR');
+  return formatStudioDateOrDash(value);
 }
 
 function formatMediaDateTime(value?: string | null): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return formatDateTime(date, undefined, 'fr-FR');
+  return formatStudioDateTimeOrDash(value);
 }
 
 function auditString(metadata: Record<string, unknown>, key: string): string {
@@ -582,6 +584,7 @@ function TeamTab({
   myUserId: string | null;
   onChanged: () => Promise<void>;
 }) {
+  const { palette } = useNativeTheme();
   const [roleTarget, setRoleTarget] = useState<StudioMediaMember | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -729,22 +732,39 @@ function TeamTab({
           return (
             <NativeCard key={member.id} variant="outlined" padding="md" style={styles.card}>
               <View style={styles.memberHeader}>
+                <NativeAvatar
+                  user={{
+                    id: member.user.id,
+                    name: memberDisplayName(member),
+                    username: member.user.username ?? null,
+                    logoUrl: member.user.logoUrl ?? null,
+                  }}
+                  size="sm"
+                />
                 <View style={styles.flex}>
                   <View style={styles.nameLine}>
-                    <NativeText variant="callout">{memberDisplayName(member)}</NativeText>
+                    <NativeUserHandle
+                      user={{
+                        id: member.user.id,
+                        name: memberDisplayName(member),
+                        username: member.user.username ?? null,
+                      }}
+                      size="sm"
+                      handle="inline"
+                    />
                     {isSelf ? (
                       <NativeBadge label={t('studio.media_member_you', 'Vous')} tone="outline" />
                     ) : null}
                   </View>
-                  {member.user.username ? (
-                    <NativeText variant="caption" tone="secondary">
-                      {t('studio.media_username_handle', '@{username}', {
-                        username: member.user.username,
-                      })}
-                    </NativeText>
-                  ) : null}
                 </View>
-                <NativeBadge label={roleLabel(member.role)} tone={roleTone(member.role)} />
+                {roleForBadge(member.role) ? (
+                  <NativeRoleBadge
+                    role={roleForBadge(member.role)!}
+                    label={roleLabel(member.role)}
+                  />
+                ) : (
+                  <NativeBadge label={roleLabel(member.role)} tone={roleTone(member.role)} />
+                )}
               </View>
 
               <NativeText variant="caption" tone="secondary">
@@ -796,7 +816,7 @@ function TeamTab({
               ) : null}
 
               {permOpen ? (
-                <View style={styles.permPanel}>
+                <View style={[styles.permPanel, { borderTopColor: palette.border }]}>
                   <NativeText variant="callout">
                     {t('studio.media_permissions_title', 'Permissions fines')}
                   </NativeText>
@@ -860,7 +880,7 @@ function TeamTab({
         ))}
       </NativeCard>
 
-      <ActionSheet
+      <NativeSheet
         visible={Boolean(roleTarget)}
         title={
           roleTarget
@@ -870,6 +890,8 @@ function TeamTab({
             : undefined
         }
         onClose={() => setRoleTarget(null)}
+        cancelLabel={t('common.cancel', 'Annuler')}
+        closeAccessibilityLabel={t('common.close', 'Fermer')}
         showCancel
         groups={[
           {
@@ -1467,6 +1489,7 @@ function ApiKeysTab({
   canManageApiKeys: boolean;
   onChanged: () => Promise<void>;
 }) {
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [scopes, setScopes] = useState<ApiScope[]>(['READ', 'WRITE']);
@@ -1726,7 +1749,7 @@ function ApiKeysTab({
           <NativeText variant="callout">
             {t('studio.media_key_secret_name', 'Clé : {name}', { name: secretInfo.keyName })}
           </NativeText>
-          <View style={styles.secretBox}>
+          <View style={[styles.secretBox, { backgroundColor: palette.surfaceElevated }]}>
             <NativeText variant="footnoteStrong" selectable style={styles.secretText}>
               {secretInfo.secret}
             </NativeText>
@@ -1989,24 +2012,30 @@ function ActivityTab({ mediaId, canViewAudit }: { mediaId: string; canViewAudit:
         <NativeText variant="heading">
           {t('studio.media_audit_title', 'Journal d’activité')}
         </NativeText>
-        <NativeSearchField
+        <NativeSearchPill
           value={queryText}
           onChangeText={setQueryText}
           placeholder={t('studio.media_audit_search', 'Rechercher une action, un acteur…')}
           accessibilityLabel={t('studio.media_audit_search', 'Rechercher une action, un acteur…')}
           clearAccessibilityLabel={t('studio.media_audit_search_clear', 'Effacer la recherche')}
+          cancelLabel={t('common.cancel', 'Annuler')}
         />
-        <View style={styles.rowWrap}>
-          {AUDIT_CATEGORIES.map((item) => (
-            <NativeButton
-              key={item.id}
-              label={item.label}
-              size="sm"
-              variant={category === item.id ? 'primary' : 'outline'}
-              onPress={() => setCategory(item.id)}
-            />
-          ))}
-        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={styles.rowChips}>
+            {AUDIT_CATEGORIES.map((item) => (
+              <NativeFilterChip
+                key={item.id}
+                label={item.label}
+                selected={category === item.id}
+                tone="monochrome"
+                onPress={() => {
+                  playHaptic('Selection');
+                  setCategory(item.id);
+                }}
+              />
+            ))}
+          </View>
+        </ScrollView>
       </NativeCard>
 
       {auditQuery.isPending ? (
@@ -2095,6 +2124,7 @@ function ActivityTab({ mediaId, canViewAudit }: { mediaId: string; canViewAudit:
 type MediaAdminTab = 'team' | 'invites' | 'api-keys' | 'activity';
 
 export function StudioMediaAdminScreen() {
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const { session } = useAuth();
   const { mediaId, workspaceType, refreshWorkspaces } = useStudioWorkspace();
@@ -2224,7 +2254,12 @@ export function StudioMediaAdminScreen() {
         />
       ) : (
         <>
-          <NativeCard variant="elevated" padding="md" style={styles.card}>
+          <View
+            style={[
+              styles.summaryCard,
+              { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
+            ]}
+          >
             <View style={styles.memberHeader}>
               <View style={styles.flex}>
                 <NativeText variant="heading">{detail.publisher.name}</NativeText>
@@ -2257,19 +2292,24 @@ export function StudioMediaAdminScreen() {
                 onPress={() => router.push('/studio/settings' as Href)}
               />
             </View>
-          </NativeCard>
-
-          <View style={styles.rowWrap} accessibilityRole="tablist">
-            {availableTabs.map((item) => (
-              <NativeButton
-                key={item.key}
-                label={item.label}
-                size="sm"
-                variant={activeTab === item.key ? 'primary' : 'outline'}
-                onPress={() => setTab(item.key)}
-              />
-            ))}
           </View>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist">
+            <View style={styles.rowChips}>
+              {availableTabs.map((item) => (
+                <NativeFilterChip
+                  key={item.key}
+                  label={item.label}
+                  selected={activeTab === item.key}
+                  tone="monochrome"
+                  onPress={() => {
+                    playHaptic('Selection');
+                    setTab(item.key);
+                  }}
+                />
+              ))}
+            </View>
+          </ScrollView>
 
           {activeTab === 'team' ? (
             <TeamTab
@@ -2369,11 +2409,22 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingTop: Spacing.sm,
   },
+  summaryCard: {
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+    gap: Spacing.sm,
+  },
+  rowChips: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   permPanel: {
     gap: Spacing.xs,
     paddingTop: Spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(128,128,128,0.25)',
   },
   roleGuideRow: {
     flexDirection: 'row',
@@ -2383,8 +2434,7 @@ const styles = StyleSheet.create({
   },
   secretBox: {
     padding: Spacing.sm,
-    borderRadius: Spacing.sm,
-    backgroundColor: 'rgba(128,128,128,0.12)',
+    borderRadius: NATIVE_RADII.sm,
   },
   secretText: {
     fontFamily: 'monospace',

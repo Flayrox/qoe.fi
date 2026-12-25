@@ -1,23 +1,22 @@
 // =====================================================================
-// 🏢 StudioMediaCreateScreen — créer une publication média (mobile)
+// 🏢 StudioMediaCreateScreen — créer une publication média (v2)
 // =====================================================================
-// POST /v1/media { name, slug, bio?, logoUrl? } — même route que
-// createMediaAction du studio web. Après création : rafraîchit les espaces
-// de travail, bascule sur le média créé et revient au tableau de bord.
-// Logo optionnel : upload modéré /api/upload (dossier avatars).
+// POST /v1/media { name, slug, bio?, logoUrl? }. Aperçu `NativeAvatar`,
+// bloc synthèse `creatorSurface`/`creatorBorder`, retour natif unifié.
 // =====================================================================
 
 import { useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { ImagePlus } from 'lucide-react-native';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { StudioScreenShell } from './studio-shell';
 import {
+  NATIVE_RADII,
+  NativeAvatar,
   NativeButton,
-  NativeCard,
   NativeEmptyState,
   NativeInlineMessage,
   NativeLoadingState,
@@ -29,6 +28,7 @@ import {
 import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 import { uploadImage } from '@/lib/upload';
 
@@ -42,18 +42,8 @@ function slugify(value: string): string {
     .slice(0, 60);
 }
 
-function StudioShell({ children }: { children: ReactNode }) {
-  return (
-    <StudioScreenShell
-      title={t('studio.media_create_title', 'Créer un média')}
-      subtitle={t('studio.media_create_subtitle', 'Nouvelle publication')}
-    >
-      {children}
-    </StudioScreenShell>
-  );
-}
-
 function CreateMediaForm() {
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const { refreshWorkspaces, selectWorkspace } = useStudioWorkspace();
   const [name, setName] = useState('');
@@ -87,6 +77,7 @@ function CreateMediaForm() {
         'avatars'
       );
       setLogoUrl(url);
+      playHaptic('Success');
       Toast.show(t('studio.media_create_logo_uploaded', 'Logo envoyé.'), 'success');
     } catch (err) {
       setError(
@@ -126,6 +117,7 @@ function CreateMediaForm() {
         logoUrl: logoUrl ?? undefined,
       });
       if (!res.ok) throw new Error(res.error);
+      playHaptic('Success');
       await refreshWorkspaces();
       selectWorkspace(res.data.id);
       await queryClient.invalidateQueries({ queryKey: ['studio'] });
@@ -144,10 +136,48 @@ function CreateMediaForm() {
 
   return (
     <>
-      <NativeCard variant="outlined" padding="md" style={styles.card}>
-        <NativeText variant="heading">
-          {t('studio.media_create_card_title', 'Informations du média')}
-        </NativeText>
+      <View
+        style={[
+          styles.previewCard,
+          { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
+        ]}
+      >
+        <NativeAvatar
+          user={{
+            name: name.trim() || t('studio.media_create_preview_name', 'Nouveau média'),
+            username: slug.trim() || 'mon-media',
+            logoUrl,
+            type: 'MEDIA',
+          }}
+          type="MEDIA"
+          size="xl"
+        />
+        <View style={styles.previewInfo}>
+          <NativeText variant="subheading" numberOfLines={1}>
+            {name.trim() || t('studio.media_create_preview_name', 'Nouveau média')}
+          </NativeText>
+          <NativeText variant="caption" tone="secondary" numberOfLines={1}>
+            {slug.trim() ? `${slug.trim()}.qoe.fi` : 'mon-media.qoe.fi'}
+          </NativeText>
+          <NativeButton
+            label={
+              logoUrl
+                ? t('studio.media_create_logo_change', 'Changer le logo')
+                : t('studio.media_create_logo_pick', 'Choisir un logo')
+            }
+            variant="secondary"
+            size="sm"
+            icon={<ImagePlus size={14} color={palette.primary} strokeWidth={2} />}
+            onPress={() => void pickLogo()}
+            loading={uploadingLogo}
+            disabled={busy}
+          />
+        </View>
+      </View>
+
+      <View
+        style={[styles.formCard, { backgroundColor: palette.card, borderColor: palette.border }]}
+      >
         {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
         <NativeTextField
           label={t('studio.media_create_name', 'Nom')}
@@ -191,41 +221,12 @@ function CreateMediaForm() {
           editable={!busy}
           inputStyle={styles.bioInput}
         />
-        <View style={styles.logoBlock}>
-          <NativeText variant="footnote" tone="secondary">
-            {t('studio.media_create_logo', 'Logo (optionnel)')}
-          </NativeText>
-          {logoUrl ? (
-            <Image source={{ uri: logoUrl }} style={styles.logoPreview} contentFit="cover" />
-          ) : null}
-          <View style={styles.actionsRow}>
-            <NativeButton
-              label={
-                logoUrl
-                  ? t('studio.media_create_logo_change', 'Changer le logo')
-                  : t('studio.media_create_logo_pick', 'Choisir un logo')
-              }
-              variant="outline"
-              size="sm"
-              onPress={() => void pickLogo()}
-              loading={uploadingLogo}
-              disabled={busy}
-            />
-          </View>
-        </View>
-      </NativeCard>
+      </View>
 
       <NativeButton
         label={t('studio.media_create_submit', 'Créer le média')}
         onPress={() => void submit()}
         loading={creating}
-        disabled={busy}
-        fullWidth
-      />
-      <NativeButton
-        label={t('studio.cancel', 'Annuler')}
-        variant="ghost"
-        onPress={() => router.back()}
         disabled={busy}
         fullWidth
       />
@@ -240,12 +241,14 @@ function CreateMediaForm() {
 }
 
 export function StudioMediaCreateScreen() {
-  const { palette } = useNativeTheme();
   const { publisherId, isCreator, isLoading, refetch } = useStudioWorkspace();
   const allowed = Boolean(publisherId) && isCreator;
 
   return (
-    <StudioShell>
+    <StudioScreenShell
+      title={t('studio.media_create_title', 'Créer un média')}
+      subtitle={t('studio.media_create_subtitle', 'Nouvelle publication')}
+    >
       {isLoading ? (
         <NativeLoadingState label={t('studio.loading', 'Chargement du studio…')} />
       ) : !publisherId ? (
@@ -263,7 +266,6 @@ export function StudioMediaCreateScreen() {
         />
       ) : !isCreator ? (
         <NativeEmptyState
-          icon={<NativeText color={palette.textSecondary}>◌</NativeText>}
           title={t('studio.restricted_title', 'Espace auteur')}
           message={t(
             'studio.restricted_message',
@@ -272,28 +274,35 @@ export function StudioMediaCreateScreen() {
         />
       ) : null}
       {allowed ? <CreateMediaForm /> : null}
-    </StudioShell>
+    </StudioScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  previewCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+  },
+  previewInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 6,
+    alignItems: 'flex-start',
+  },
+  formCard: {
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 16,
     gap: Spacing.sm,
   },
   bioInput: {
     minHeight: 100,
     textAlignVertical: 'top',
-  },
-  logoBlock: {
-    gap: Spacing.xs,
-  },
-  logoPreview: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
   },
 });

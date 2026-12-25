@@ -1,22 +1,24 @@
 // =====================================================================
-// 💰 StudioRevenueScreen — revenus & versements (mobile)
+// 💰 StudioRevenueScreen — revenus & versements (v2)
 // =====================================================================
-// Endpoints du studio web :
-//  - GET /v1/billing/creator/earnings?publisherId=
-//  - GET /v1/billing/connect/status?publisherId=
-//  - POST /v1/billing/connect?publisherId= (onboarding Stripe Connect)
-//  - GET /v1/billing/tiers?publisherId= (formules publiques)
-//  - POST /v1/billing/portal (portail de facturation lecteur)
-// Les URLs Stripe s'ouvrent dans le navigateur (jamais de paiement in-app).
+// GET /v1/billing/creator/earnings · /connect/status · /tiers
+// POST /v1/billing/connect · /billing/portal · /billing/tiers
+// Synthèse `creatorSurface`/`creatorBorder` en `tabular-nums`, formules
+// créées dans une `NativeSheet`, formatage monétaire/dates localisé.
 // =====================================================================
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
-import { useState, type ReactNode } from 'react';
+import { ExternalLink, Plus } from 'lucide-react-native';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { formatStudioCurrency, formatStudioDay } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
+import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
+  NATIVE_RADII,
   NativeBadge,
   NativeButton,
   NativeCard,
@@ -27,6 +29,7 @@ import {
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
+  NativeSheet,
   NativeText,
   NativeTextField,
   Toast,
@@ -35,58 +38,23 @@ import {
 import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { formatDate } from '@qoe/formatters';
 
-function formatEuro(cents: number, currency = 'EUR'): string {
-  const value = Number.isFinite(cents) ? cents / 100 : 0;
-  const code = currency && currency.length === 3 ? currency.toUpperCase() : 'EUR';
-  return `${value.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${code}`;
-}
-
-function formatDay(value?: string | null): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function StudioShell({ children }: { children: ReactNode }) {
-  return (
-    <StudioScreenShell
-      title={t('studio.revenue_title', 'Revenus')}
-      subtitle={t('studio.revenue_subtitle', 'Gains, Stripe et formules')}
-    >
-      {children}
-    </StudioScreenShell>
-  );
-}
-
-function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  const { palette } = useNativeTheme();
-  return (
-    <NativeCard padding="md" style={styles.statCard}>
-      <NativeText variant="caption" tone="secondary">
-        {label}
-      </NativeText>
-      <NativeText variant="title" color={palette.text}>
-        {value}
-      </NativeText>
-      {hint ? (
-        <NativeText variant="caption" tone="tertiary">
-          {hint}
-        </NativeText>
-      ) : null}
-    </NativeCard>
-  );
-}
-
-function RevenueContent({ publisherId }: { publisherId: string }) {
+function RevenueContent({
+  publisherId,
+  tierFormOpen,
+  setTierFormOpen,
+}: {
+  publisherId: string;
+  tierFormOpen: boolean;
+  setTierFormOpen: (open: boolean) => void;
+}) {
   const queryClient = useQueryClient();
   const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState<'connect' | 'portal' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [tierFormOpen, setTierFormOpen] = useState(false);
   const [tierName, setTierName] = useState('');
   const [tierDescription, setTierDescription] = useState('');
   const [tierMonthly, setTierMonthly] = useState('');
@@ -142,6 +110,7 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
         yearlyPriceCents,
       });
       if (!res.ok) throw new Error(res.error);
+      playHaptic('Success');
       await queryClient.invalidateQueries({
         queryKey: ['studio', 'revenue', 'tiers', publisherId],
       });
@@ -198,12 +167,10 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
     }
     if (res.data.url) {
       await WebBrowser.openBrowserAsync(res.data.url);
-      await queryClient.invalidateQueries({
-        queryKey: ['studio', 'revenue', 'connect', publisherId],
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ['studio', 'revenue', 'earnings', publisherId],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['studio', 'revenue', 'connect', publisherId] }),
+        queryClient.invalidateQueries({ queryKey: ['studio', 'revenue', 'earnings', publisherId] }),
+      ]);
     }
   };
 
@@ -225,10 +192,6 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
         'error'
       );
     }
-  };
-
-  const openExternal = (url: string) => {
-    void WebBrowser.openBrowserAsync(url);
   };
 
   const earnings = earningsQuery.data;
@@ -265,23 +228,52 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
             <NativeInlineMessage message={earnings.stripeBalanceError} tone="info" />
           ) : null}
 
-          <View style={styles.statGrid}>
-            <StatCard
-              label={t('studio.revenue_total', 'Gains nets totaux')}
-              value={formatEuro(earnings.totalEarnedCents, earnings.currency)}
-            />
-            <StatCard
-              label={t('studio.revenue_available', 'Disponible')}
-              value={formatEuro(earnings.availableCents, earnings.currency)}
-            />
-            <StatCard
-              label={t('studio.revenue_pending', 'En attente')}
-              value={formatEuro(earnings.pendingBalanceCents, earnings.currency)}
-            />
-            <StatCard
-              label={t('studio.revenue_wallet', 'Portefeuille')}
-              value={formatEuro(earnings.walletBalanceCents, earnings.currency)}
-            />
+          {/* Synthèse calme `creatorSurface` / `creatorBorder` */}
+          <View
+            style={[
+              styles.kpiSurface,
+              { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
+            ]}
+          >
+            <View style={styles.kpiRow}>
+              <View style={styles.kpiCell}>
+                <NativeText variant="caption" tone="secondary">
+                  {t('studio.revenue_total', 'Gains nets totaux')}
+                </NativeText>
+                <NativeText variant="title" tabularNums>
+                  {formatStudioCurrency(earnings.totalEarnedCents, earnings.currency)}
+                </NativeText>
+              </View>
+              <View style={[styles.kpiDividerV, { backgroundColor: palette.creatorBorder }]} />
+              <View style={styles.kpiCell}>
+                <NativeText variant="caption" tone="secondary">
+                  {t('studio.revenue_available', 'Disponible')}
+                </NativeText>
+                <NativeText variant="title" tabularNums>
+                  {formatStudioCurrency(earnings.availableCents, earnings.currency)}
+                </NativeText>
+              </View>
+            </View>
+            <View style={[styles.kpiDividerH, { backgroundColor: palette.creatorBorder }]} />
+            <View style={styles.kpiRow}>
+              <View style={styles.kpiCell}>
+                <NativeText variant="caption" tone="secondary">
+                  {t('studio.revenue_pending', 'En attente')}
+                </NativeText>
+                <NativeText variant="title" tabularNums>
+                  {formatStudioCurrency(earnings.pendingBalanceCents, earnings.currency)}
+                </NativeText>
+              </View>
+              <View style={[styles.kpiDividerV, { backgroundColor: palette.creatorBorder }]} />
+              <View style={styles.kpiCell}>
+                <NativeText variant="caption" tone="secondary">
+                  {t('studio.revenue_wallet', 'Portefeuille')}
+                </NativeText>
+                <NativeText variant="title" tabularNums>
+                  {formatStudioCurrency(earnings.walletBalanceCents, earnings.currency)}
+                </NativeText>
+              </View>
+            </View>
           </View>
 
           {earnings.payoutSchedule ? (
@@ -296,7 +288,8 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
             <NativeButton
               label={t('studio.revenue_stripe_dashboard', 'Ouvrir le tableau de bord Stripe')}
               variant="outline"
-              onPress={() => openExternal(earnings.stripeDashboardUrl)}
+              iconRight={<ExternalLink size={15} color={palette.textSecondary} strokeWidth={2} />}
+              onPress={() => void WebBrowser.openBrowserAsync(earnings.stripeDashboardUrl)}
               fullWidth
             />
           ) : null}
@@ -312,10 +305,10 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
             {(earnings.nextPayouts ?? []).map((payout, index, list) => (
               <View key={payout.id}>
                 <NativeListRow
-                  label={formatEuro(payout.amountCents, payout.currency)}
-                  description={formatDay(payout.arrivalDate)}
+                  label={formatStudioCurrency(payout.amountCents, payout.currency)}
+                  description={formatStudioDay(payout.arrivalDate)}
                   right={<NativeBadge label={payout.status} tone="outline" />}
-                  accessibilityLabel={`${formatEuro(payout.amountCents, payout.currency)} ${formatDay(payout.arrivalDate)}`}
+                  accessibilityLabel={`${formatStudioCurrency(payout.amountCents, payout.currency)} ${formatStudioDay(payout.arrivalDate)}`}
                 />
                 {index < list.length - 1 ? <NativeListSeparator /> : null}
               </View>
@@ -327,11 +320,10 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
               {(earnings.refunds ?? []).map((refund, index, list) => (
                 <View key={refund.id}>
                   <NativeListRow
-                    label={formatEuro(refund.amountCents, earnings.currency)}
-                    description={[formatDay(refund.createdAt), refund.reason, refund.source]
+                    label={formatStudioCurrency(refund.amountCents, earnings.currency)}
+                    description={[formatStudioDay(refund.createdAt), refund.reason, refund.source]
                       .filter(Boolean)
                       .join(' · ')}
-                    accessibilityLabel={formatEuro(refund.amountCents, earnings.currency)}
                   />
                   {index < list.length - 1 ? <NativeListSeparator /> : null}
                 </View>
@@ -344,23 +336,22 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
               {(earnings.disputes ?? []).map((dispute, index, list) => (
                 <View key={dispute.id}>
                   <NativeListRow
-                    label={formatEuro(dispute.amountCents, dispute.currency || earnings.currency)}
+                    label={formatStudioCurrency(
+                      dispute.amountCents,
+                      dispute.currency || earnings.currency
+                    )}
                     description={[
-                      formatDay(dispute.openedAt),
+                      formatStudioDay(dispute.openedAt),
                       dispute.reason,
                       dispute.status,
                       dispute.evidenceDueBy
-                        ? t('studio.revenue_evidence_due', 'Pieces avant le {date}', {
-                            date: formatDay(dispute.evidenceDueBy),
+                        ? t('studio.revenue_evidence_due', 'Pièces avant le {date}', {
+                            date: formatStudioDay(dispute.evidenceDueBy),
                           })
                         : '',
                     ]
                       .filter(Boolean)
                       .join(' · ')}
-                    accessibilityLabel={formatEuro(
-                      dispute.amountCents,
-                      dispute.currency || earnings.currency
-                    )}
                   />
                   {index < list.length - 1 ? <NativeListSeparator /> : null}
                 </View>
@@ -371,7 +362,7 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
       )}
 
       <NativeCard variant="outlined" padding="md" style={styles.card}>
-        <NativeText variant="heading">
+        <NativeText variant="subheading">
           {t('studio.revenue_connect_title', 'Versements Stripe Connect')}
         </NativeText>
         {connectQuery.isPending ? (
@@ -444,7 +435,7 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
         }
       >
         {tiersQuery.isPending ? (
-          <View style={{ paddingVertical: Spacing.md }}>
+          <View style={styles.padMd}>
             <NativeLoadingState inline label={t('studio.loading', 'Chargement du studio…')} />
           </View>
         ) : tiersQuery.isError ? (
@@ -465,18 +456,20 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
                 description={[
                   tier.description,
                   t('studio.revenue_tier_prices', '{monthly} / mois · {yearly} / an', {
-                    monthly: formatEuro(tier.monthlyPriceCents),
-                    yearly: tier.yearlyPriceCents != null ? formatEuro(tier.yearlyPriceCents) : '—',
+                    monthly: formatStudioCurrency(tier.monthlyPriceCents),
+                    yearly:
+                      tier.yearlyPriceCents != null
+                        ? formatStudioCurrency(tier.yearlyPriceCents)
+                        : '—',
                   }),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
                 right={
-                  <NativeText variant="body" color={palette.text}>
-                    {formatEuro(tier.monthlyPriceCents)}
+                  <NativeText variant="body" color={palette.text} tabularNums>
+                    {formatStudioCurrency(tier.monthlyPriceCents)}
                   </NativeText>
                 }
-                accessibilityLabel={tier.name}
               />
               {index < tiers.length - 1 ? <NativeListSeparator /> : null}
             </View>
@@ -485,79 +478,7 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
       </NativeListSection>
 
       <NativeCard variant="outlined" padding="md" style={styles.card}>
-        <NativeText variant="heading">
-          {t('studio.revenue_tier_new_title', 'Nouvelle formule')}
-        </NativeText>
-        {tierFormOpen ? (
-          <>
-            {tierError ? <NativeInlineMessage message={tierError} tone="danger" /> : null}
-            <NativeTextField
-              label={t('studio.revenue_tier_name', 'Nom de la formule')}
-              value={tierName}
-              onChangeText={setTierName}
-              placeholder={t('studio.revenue_tier_name_placeholder', 'Soutien, Membre, Pro…')}
-              maxLength={80}
-              editable={!creatingTier}
-            />
-            <NativeTextField
-              label={t('studio.revenue_tier_description', 'Description (optionnelle)')}
-              value={tierDescription}
-              onChangeText={setTierDescription}
-              placeholder={t(
-                'studio.revenue_tier_description_placeholder',
-                'Avantages de la formule'
-              )}
-              multiline
-              maxLength={300}
-              editable={!creatingTier}
-            />
-            <NativeTextField
-              label={t('studio.revenue_tier_monthly', 'Prix mensuel (€)')}
-              value={tierMonthly}
-              onChangeText={setTierMonthly}
-              placeholder={t('studio.revenue_tier_price_placeholder', '5')}
-              keyboardType="decimal-pad"
-              editable={!creatingTier}
-            />
-            <NativeTextField
-              label={t('studio.revenue_tier_yearly', 'Prix annuel (€, optionnel)')}
-              value={tierYearly}
-              onChangeText={setTierYearly}
-              placeholder={t('studio.revenue_tier_year_placeholder', '50')}
-              keyboardType="decimal-pad"
-              editable={!creatingTier}
-            />
-            <View style={styles.actionsRow}>
-              <NativeButton
-                label={t('studio.revenue_tier_create', 'Créer la formule')}
-                onPress={() => void createTier()}
-                loading={creatingTier}
-                fullWidth
-              />
-              <NativeButton
-                label={t('studio.cancel', 'Annuler')}
-                variant="ghost"
-                disabled={creatingTier}
-                onPress={() => {
-                  resetTierForm();
-                  setTierFormOpen(false);
-                }}
-                fullWidth
-              />
-            </View>
-          </>
-        ) : (
-          <NativeButton
-            label={t('studio.revenue_tier_new', 'Créer une formule')}
-            variant="outline"
-            onPress={() => setTierFormOpen(true)}
-            fullWidth
-          />
-        )}
-      </NativeCard>
-
-      <NativeCard variant="outlined" padding="md" style={styles.card}>
-        <NativeText variant="heading">
+        <NativeText variant="subheading">
           {t('studio.revenue_portal_title', 'Abonnement lecteur')}
         </NativeText>
         <NativeText variant="footnote" tone="secondary">
@@ -576,12 +497,65 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
         />
       </NativeCard>
 
-      <NativeInlineMessage
-        message={t(
-          'studio.revenue_footnote',
-          'Les paiements et l’onboarding Stripe s’ouvrent dans le navigateur. Les formules créées ici utilisent la configuration Stripe de la plateforme.'
-        )}
-      />
+      <NativeSheet
+        visible={tierFormOpen}
+        onClose={() => {
+          if (!creatingTier) {
+            resetTierForm();
+            setTierFormOpen(false);
+          }
+        }}
+        title={t('studio.revenue_tier_new_title', 'Nouvelle formule')}
+        bottomInset={insets.bottom}
+        cancelLabel={t('common.cancel', 'Annuler')}
+        closeAccessibilityLabel={t('common.close', 'Fermer')}
+      >
+        <View style={styles.sheetForm}>
+          {tierError ? <NativeInlineMessage message={tierError} tone="danger" /> : null}
+          <NativeTextField
+            label={t('studio.revenue_tier_name', 'Nom de la formule')}
+            value={tierName}
+            onChangeText={setTierName}
+            placeholder={t('studio.revenue_tier_name_placeholder', 'Soutien, Membre, Pro…')}
+            maxLength={80}
+            editable={!creatingTier}
+          />
+          <NativeTextField
+            label={t('studio.revenue_tier_description', 'Description (optionnelle)')}
+            value={tierDescription}
+            onChangeText={setTierDescription}
+            placeholder={t(
+              'studio.revenue_tier_description_placeholder',
+              'Avantages de la formule'
+            )}
+            multiline
+            maxLength={300}
+            editable={!creatingTier}
+          />
+          <NativeTextField
+            label={t('studio.revenue_tier_monthly', 'Prix mensuel (€)')}
+            value={tierMonthly}
+            onChangeText={setTierMonthly}
+            placeholder={t('studio.revenue_tier_price_placeholder', '5')}
+            keyboardType="decimal-pad"
+            editable={!creatingTier}
+          />
+          <NativeTextField
+            label={t('studio.revenue_tier_yearly', 'Prix annuel (€, optionnel)')}
+            value={tierYearly}
+            onChangeText={setTierYearly}
+            placeholder={t('studio.revenue_tier_year_placeholder', '50')}
+            keyboardType="decimal-pad"
+            editable={!creatingTier}
+          />
+          <NativeButton
+            label={t('studio.revenue_tier_create', 'Créer la formule')}
+            onPress={() => void createTier()}
+            loading={creatingTier}
+            fullWidth
+          />
+        </View>
+      </NativeSheet>
     </>
   );
 }
@@ -589,10 +563,28 @@ function RevenueContent({ publisherId }: { publisherId: string }) {
 export function StudioRevenueScreen() {
   const { palette } = useNativeTheme();
   const { publisherId, isCreator, isLoading, refetch } = useStudioWorkspace();
+  const [tierFormOpen, setTierFormOpen] = useState(false);
   const allowed = Boolean(publisherId) && isCreator;
 
   return (
-    <StudioShell>
+    <StudioScreenShell
+      title={t('studio.revenue_title', 'Revenus')}
+      subtitle={t('studio.revenue_subtitle', 'Gains, Stripe et formules')}
+      headerRight={
+        allowed ? (
+          <LiquidElasticButton
+            size={42}
+            borderRadius={21}
+            accessibilityLabel={t('studio.revenue_tier_new', 'Créer une formule')}
+            onPress={() => {
+              playHaptic('Light');
+              setTierFormOpen(true);
+            }}
+            icon={<Plus size={20} color={palette.primary} strokeWidth={2.3} />}
+          />
+        ) : undefined
+      }
+    >
       {isLoading ? (
         <NativeLoadingState label={t('studio.loading', 'Chargement du studio…')} />
       ) : !publisherId ? (
@@ -610,7 +602,6 @@ export function StudioRevenueScreen() {
         />
       ) : !isCreator ? (
         <NativeEmptyState
-          icon={<NativeText color={palette.textSecondary}>◌</NativeText>}
           title={t('studio.restricted_title', 'Espace auteur')}
           message={t(
             'studio.restricted_message',
@@ -618,21 +609,39 @@ export function StudioRevenueScreen() {
           )}
         />
       ) : null}
-      {allowed && publisherId ? <RevenueContent publisherId={publisherId} /> : null}
-    </StudioShell>
+      {allowed && publisherId ? (
+        <RevenueContent
+          publisherId={publisherId}
+          tierFormOpen={tierFormOpen}
+          setTierFormOpen={setTierFormOpen}
+        />
+      ) : null}
+    </StudioScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  statGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
+  kpiSurface: {
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
   },
-  statCard: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    gap: Spacing.xs,
+  kpiRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  kpiCell: {
+    flex: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 2,
+  },
+  kpiDividerV: {
+    width: StyleSheet.hairlineWidth,
+  },
+  kpiDividerH: {
+    height: StyleSheet.hairlineWidth,
   },
   card: {
     gap: Spacing.sm,
@@ -642,9 +651,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.xs,
   },
-  actionsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  padMd: {
+    paddingVertical: Spacing.md,
+  },
+  sheetForm: {
     gap: Spacing.sm,
+    paddingTop: 4,
   },
 });

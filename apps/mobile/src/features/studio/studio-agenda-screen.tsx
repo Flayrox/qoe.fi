@@ -1,26 +1,34 @@
 // =====================================================================
-// 🗓️ StudioAgendaScreen — agenda éditorial (mobile)
+// 🗓️ StudioAgendaScreen — agenda éditorial v2 (timeline + sheet ajout)
 // =====================================================================
 // GET/POST/DELETE /v1/agenda — articles programmés, pensées programmées,
-// idées et échéances. Création/suppression des entrées idée & échéance
-// uniquement : la programmation d'un article reste dans son éditeur.
+// idées et échéances. La timeline est visible dès l'ouverture ; le
+// formulaire de création vit dans une `NativeSheet` déclenchée par `+`,
+// avec `NativeDateTimePicker` natif (zéro saisie AAAA-MM-JJ manuelle).
 // =====================================================================
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
+import { CalendarDays, Ellipsis, Plus, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { formatStudioDateTime, getActiveLocale } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
+import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
+  NATIVE_RADII,
   NativeBadge,
   NativeButton,
-  NativeCard,
+  NativeDateTimePicker,
+  NativeDropdownMenu,
   NativeEmptyState,
   NativeErrorState,
+  NativeFilterChip,
   NativeInlineMessage,
   NativeLoadingState,
-  NativeSegmentedControl,
+  NativeSheet,
   NativeText,
   NativeTextField,
   Toast,
@@ -29,8 +37,8 @@ import {
 import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { formatDateTime } from '@qoe/formatters';
 import type { StudioAgendaItem } from '@qoe/sdk/mobile';
 
 type EntryKind = 'idea' | 'deadline';
@@ -48,10 +56,10 @@ function kindLabel(kind: string): string {
   }
 }
 
-function kindTone(kind: string): 'info' | 'success' | 'warning' | 'neutral' {
+function kindTone(kind: string): 'brand' | 'success' | 'warning' | 'neutral' {
   switch (kind) {
     case 'article':
-      return 'info';
+      return 'brand';
     case 'thought':
       return 'success';
     case 'deadline':
@@ -61,30 +69,33 @@ function kindTone(kind: string): 'info' | 'success' | 'warning' | 'neutral' {
   }
 }
 
-function formatDateValue(value?: string | null): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return formatDateTime(date);
+function defaultTomorrow(): Date {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  date.setHours(9, 0, 0, 0);
+  return date;
 }
 
-function StudioShell({ children }: { children: React.ReactNode }) {
-  return (
-    <StudioScreenShell
-      title={t('studio.agenda_title', 'Agenda')}
-      subtitle={t('studio.agenda_subtitle', 'Idées et échéances')}
-    >
-      {children}
-    </StudioScreenShell>
-  );
-}
-
-function AgendaContent({ publisherId }: { publisherId: string }) {
+function AgendaContent({
+  publisherId,
+  createOpen,
+  onCloseCreate,
+  onOpenCreate,
+}: {
+  publisherId: string;
+  createOpen: boolean;
+  onCloseCreate: () => void;
+  onOpenCreate: () => void;
+}) {
+  const { palette } = useNativeTheme();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+
   const [kind, setKind] = useState<EntryKind>('idea');
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
-  const [dueDate, setDueDate] = useState('');
+  const [hasDueDate, setHasDueDate] = useState(false);
+  const [dueDate, setDueDate] = useState<Date>(() => defaultTomorrow());
   const [formError, setFormError] = useState<string | null>(null);
 
   const agendaQuery = useQuery({
@@ -102,29 +113,22 @@ function AgendaContent({ publisherId }: { publisherId: string }) {
       queryClient.invalidateQueries({ queryKey: ['studio', 'dashboard', publisherId] }),
     ]);
 
+  const resetForm = () => {
+    setKind('idea');
+    setTitle('');
+    setNotes('');
+    setHasDueDate(false);
+    setDueDate(defaultTomorrow());
+    setFormError(null);
+  };
+
   const createMutation = useMutation({
     mutationFn: async () => {
       const cleanTitle = title.trim();
       if (!cleanTitle) {
         throw new Error(t('studio.agenda_title_required', 'Le titre est requis.'));
       }
-      let dueAt: string | undefined;
-      if (kind === 'deadline') {
-        if (!dueDate.trim()) {
-          throw new Error(t('studio.agenda_due_required', 'Une échéance demande une date.'));
-        }
-        const parsed = new Date(`${dueDate.trim()}T12:00:00`);
-        if (Number.isNaN(parsed.getTime())) {
-          throw new Error(t('studio.agenda_due_invalid', 'Date invalide (format AAAA-MM-JJ).'));
-        }
-        dueAt = parsed.toISOString();
-      } else if (dueDate.trim()) {
-        const parsed = new Date(`${dueDate.trim()}T12:00:00`);
-        if (Number.isNaN(parsed.getTime())) {
-          throw new Error(t('studio.agenda_due_invalid', 'Date invalide (format AAAA-MM-JJ).'));
-        }
-        dueAt = parsed.toISOString();
-      }
+      const dueAt = kind === 'deadline' || hasDueDate ? dueDate.toISOString() : undefined;
       const res = await apiClient.createAgendaEntry({
         publisherId,
         kind,
@@ -136,10 +140,9 @@ function AgendaContent({ publisherId }: { publisherId: string }) {
       return res.data;
     },
     onSuccess: async () => {
-      setTitle('');
-      setNotes('');
-      setDueDate('');
-      setFormError(null);
+      playHaptic('Success');
+      resetForm();
+      onCloseCreate();
       Toast.show(t('studio.agenda_created', 'Entrée ajoutée à l’agenda.'), 'success');
       await invalidate();
     },
@@ -157,6 +160,7 @@ function AgendaContent({ publisherId }: { publisherId: string }) {
       return res.data;
     },
     onSuccess: async () => {
+      playHaptic('Success');
       Toast.show(t('studio.agenda_deleted', 'Entrée supprimée.'), 'success');
       await invalidate();
     },
@@ -181,78 +185,118 @@ function AgendaContent({ publisherId }: { publisherId: string }) {
     ]);
   };
 
-  if (agendaQuery.isPending) {
-    return <NativeLoadingState label={t('studio.agenda_loading', 'Chargement de l’agenda…')} />;
-  }
-
-  if (agendaQuery.isError || !agendaQuery.data) {
-    return (
-      <NativeErrorState
-        message={
-          agendaQuery.error instanceof Error
-            ? agendaQuery.error.message
-            : t('studio.agenda_error', 'Impossible de charger l’agenda.')
-        }
-        onRetry={() => void agendaQuery.refetch()}
-        retryLabel={t('studio.retry', 'Réessayer')}
-      />
-    );
-  }
-
-  const items = [...(agendaQuery.data.items ?? [])].sort((a, b) => {
+  const items = [...(agendaQuery.data?.items ?? [])].sort((a, b) => {
     const da = new Date(a.dueAt ?? a.date ?? a.scheduledAt ?? 0).getTime();
     const db = new Date(b.dueAt ?? b.date ?? b.scheduledAt ?? 0).getTime();
     return da - db;
   });
-  const prefs = agendaQuery.data.preferences;
+  const prefs = agendaQuery.data?.preferences;
 
   return (
     <>
-      <NativeCard variant="outlined" padding="md">
-        <NativeText variant="heading" style={styles.sectionTitle}>
-          {t('studio.agenda_new_title', 'Nouvelle entrée')}
-        </NativeText>
-        <NativeSegmentedControl<EntryKind>
-          options={[
-            { key: 'idea', label: t('studio.agenda_kind_idea', 'Idée') },
-            { key: 'deadline', label: t('studio.agenda_kind_deadline', 'Échéance') },
-          ]}
-          value={kind}
-          onChange={setKind}
+      {agendaQuery.isPending ? (
+        <NativeLoadingState label={t('studio.agenda_loading', 'Chargement de l’agenda…')} />
+      ) : agendaQuery.isError || !agendaQuery.data ? (
+        <NativeErrorState
+          message={
+            agendaQuery.error instanceof Error
+              ? agendaQuery.error.message
+              : t('studio.agenda_error', 'Impossible de charger l’agenda.')
+          }
+          onRetry={() => void agendaQuery.refetch()}
+          retryLabel={t('studio.retry', 'Réessayer')}
         />
-        <View style={styles.formGap}>
-          <NativeTextField
-            label={t('studio.agenda_field_title', 'Titre')}
-            value={title}
-            onChangeText={setTitle}
-            placeholder={t('studio.agenda_title_placeholder', 'Titre de l’idée ou de l’échéance')}
-            editable={!createMutation.isPending}
-          />
-          <NativeTextField
-            label={t('studio.agenda_field_date', 'Date (AAAA-MM-JJ)')}
-            value={dueDate}
-            onChangeText={setDueDate}
-            placeholder="2027-01-15"
-            autoCapitalize="none"
-            editable={!createMutation.isPending}
-          />
-          <NativeTextField
-            label={t('studio.agenda_field_notes', 'Notes (optionnel)')}
-            value={notes}
-            onChangeText={setNotes}
-            placeholder={t('studio.agenda_notes_placeholder', 'Contexte, sources, angles…')}
-            multiline
-            editable={!createMutation.isPending}
-          />
-          {formError ? <NativeInlineMessage message={formError} tone="danger" /> : null}
-          <NativeButton
-            label={t('studio.agenda_add', 'Ajouter à l’agenda')}
-            onPress={() => createMutation.mutate()}
-            loading={createMutation.isPending}
-            fullWidth
-          />
+      ) : items.length === 0 ? (
+        <NativeEmptyState
+          title={t('studio.agenda_empty_title', 'Agenda vide')}
+          message={t(
+            'studio.agenda_empty_message',
+            'Ajoutez une idée ou une échéance, ou programmez un article depuis son éditeur.'
+          )}
+          action={{
+            label: t('studio.agenda_add_short', 'Ajouter'),
+            onPress: onOpenCreate,
+          }}
+        />
+      ) : (
+        <View style={styles.timeline}>
+          {items.map((item) => {
+            const rawDate = item.dueAt ?? item.date ?? item.scheduledAt;
+            const deletable = item.kind === 'idea' || item.kind === 'deadline';
+            return (
+              <View
+                key={item.id}
+                style={[
+                  styles.itemCard,
+                  {
+                    backgroundColor: palette.creatorSurface,
+                    borderColor: palette.creatorBorder,
+                  },
+                ]}
+              >
+                <View style={styles.itemHeader}>
+                  <View style={styles.itemBadges}>
+                    <NativeBadge label={kindLabel(item.kind)} tone={kindTone(item.kind)} />
+                    {item.status ? (
+                      <NativeText variant="micro" tone="tertiary">
+                        {item.status}
+                      </NativeText>
+                    ) : null}
+                  </View>
+
+                  {deletable ? (
+                    <NativeDropdownMenu
+                      title={item.title}
+                      actions={[
+                        {
+                          id: 'delete',
+                          title: t('studio.delete', 'Supprimer'),
+                          icon: Trash2,
+                          sfSymbol: 'trash',
+                          destructive: true,
+                        },
+                      ]}
+                      onSelect={(actionId) => {
+                        if (actionId === 'delete') confirmDelete(item);
+                      }}
+                    >
+                      <View
+                        style={[styles.moreButton, { backgroundColor: palette.surfaceElevated }]}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('studio.agenda_more_actions', 'Actions de l’entrée')}
+                      >
+                        <Ellipsis size={16} color={palette.textSecondary} strokeWidth={2} />
+                      </View>
+                    </NativeDropdownMenu>
+                  ) : null}
+                </View>
+
+                <NativeText variant="callout">{item.title}</NativeText>
+                {item.excerpt ? (
+                  <NativeText variant="footnote" tone="secondary" numberOfLines={2}>
+                    {item.excerpt}
+                  </NativeText>
+                ) : null}
+                {item.notes ? (
+                  <NativeText variant="footnote" tone="secondary">
+                    {item.notes}
+                  </NativeText>
+                ) : null}
+                {rawDate || item.publisherName ? (
+                  <View style={styles.dateRow}>
+                    <CalendarDays size={13} color={palette.textTertiary} strokeWidth={2} />
+                    <NativeText variant="caption" tone="tertiary" tabularNums>
+                      {[formatStudioDateTime(rawDate), item.publisherName]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </NativeText>
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
         </View>
-      </NativeCard>
+      )}
 
       <NativeButton
         label={t('studio.agenda_schedule_article', 'Programmer un article')}
@@ -274,55 +318,100 @@ function AgendaContent({ publisherId }: { publisherId: string }) {
         />
       ) : null}
 
-      {items.length === 0 ? (
-        <NativeEmptyState
-          title={t('studio.agenda_empty_title', 'Agenda vide')}
-          message={t(
-            'studio.agenda_empty_message',
-            'Ajoutez une idée ou une échéance, ou programmez un article depuis son éditeur.'
-          )}
-        />
-      ) : (
-        items.map((item) => (
-          <NativeCard key={item.id} padding="md" style={styles.itemCard}>
-            <View style={styles.itemHeader}>
-              <NativeBadge label={kindLabel(item.kind)} tone={kindTone(item.kind)} />
-              {item.status ? (
-                <NativeText variant="caption" tone="tertiary">
-                  {item.status}
-                </NativeText>
-              ) : null}
-            </View>
-            <NativeText variant="callout">{item.title}</NativeText>
-            {item.excerpt ? (
-              <NativeText variant="footnote" tone="secondary" numberOfLines={2}>
-                {item.excerpt}
-              </NativeText>
-            ) : null}
-            {item.notes ? (
-              <NativeText variant="footnote" tone="secondary">
-                {item.notes}
-              </NativeText>
-            ) : null}
-            <NativeText variant="caption" tone="tertiary">
-              {[formatDateValue(item.dueAt ?? item.date ?? item.scheduledAt), item.publisherName]
-                .filter(Boolean)
-                .join(' · ')}
-            </NativeText>
-            {item.kind === 'idea' || item.kind === 'deadline' ? (
-              <View style={styles.itemActions}>
-                <NativeButton
-                  label={t('studio.delete', 'Supprimer')}
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => confirmDelete(item)}
-                  loading={deleteMutation.isPending && deleteMutation.variables === item.id}
+      <NativeSheet
+        visible={createOpen}
+        onClose={() => {
+          if (!createMutation.isPending) onCloseCreate();
+        }}
+        title={t('studio.agenda_new_title', 'Nouvelle entrée')}
+        bottomInset={insets.bottom}
+        cancelLabel={t('common.cancel', 'Annuler')}
+        closeAccessibilityLabel={t('common.close', 'Fermer')}
+      >
+        <View style={styles.sheetForm}>
+          <View style={styles.chipRow}>
+            <NativeFilterChip
+              label={t('studio.agenda_kind_idea', 'Idée')}
+              selected={kind === 'idea'}
+              tone="monochrome"
+              onPress={() => {
+                playHaptic('Selection');
+                setKind('idea');
+              }}
+            />
+            <NativeFilterChip
+              label={t('studio.agenda_kind_deadline', 'Échéance')}
+              selected={kind === 'deadline'}
+              tone="monochrome"
+              onPress={() => {
+                playHaptic('Selection');
+                setKind('deadline');
+                setHasDueDate(true);
+              }}
+            />
+          </View>
+
+          <NativeTextField
+            label={t('studio.agenda_field_title', 'Titre')}
+            value={title}
+            onChangeText={(value) => {
+              setTitle(value);
+              setFormError(null);
+            }}
+            placeholder={t('studio.agenda_title_placeholder', 'Titre de l’idée ou de l’échéance')}
+            editable={!createMutation.isPending}
+          />
+
+          {kind === 'idea' ? (
+            <NativeFilterChip
+              label={
+                hasDueDate
+                  ? t('studio.agenda_date_attached', 'Date ajoutée')
+                  : t('studio.agenda_date_add', 'Ajouter une date')
+              }
+              selected={hasDueDate}
+              tone="brand"
+              icon={
+                <CalendarDays
+                  size={14}
+                  color={hasDueDate ? palette.primary : palette.textSecondary}
+                  strokeWidth={2}
                 />
-              </View>
-            ) : null}
-          </NativeCard>
-        ))
-      )}
+              }
+              onPress={() => setHasDueDate((prev) => !prev)}
+            />
+          ) : null}
+
+          {kind === 'deadline' || hasDueDate ? (
+            <NativeDateTimePicker
+              label={t('studio.agenda_field_date_native', 'Date prévue')}
+              value={dueDate}
+              mode="date"
+              locale={getActiveLocale()}
+              disabled={createMutation.isPending}
+              onChange={setDueDate}
+            />
+          ) : null}
+
+          <NativeTextField
+            label={t('studio.agenda_field_notes', 'Notes (optionnel)')}
+            value={notes}
+            onChangeText={setNotes}
+            placeholder={t('studio.agenda_notes_placeholder', 'Contexte, sources, angles…')}
+            multiline
+            editable={!createMutation.isPending}
+          />
+
+          {formError ? <NativeInlineMessage message={formError} tone="danger" /> : null}
+
+          <NativeButton
+            label={t('studio.agenda_add', 'Ajouter à l’agenda')}
+            onPress={() => createMutation.mutate()}
+            loading={createMutation.isPending}
+            fullWidth
+          />
+        </View>
+      </NativeSheet>
     </>
   );
 }
@@ -330,10 +419,28 @@ function AgendaContent({ publisherId }: { publisherId: string }) {
 export function StudioAgendaScreen() {
   const { palette } = useNativeTheme();
   const { publisherId, isCreator, isLoading, refetch } = useStudioWorkspace();
+  const [createOpen, setCreateOpen] = useState(false);
   const allowed = Boolean(publisherId) && isCreator;
 
   return (
-    <StudioShell>
+    <StudioScreenShell
+      title={t('studio.agenda_title', 'Agenda')}
+      subtitle={t('studio.agenda_subtitle', 'Programmation & idées')}
+      headerRight={
+        allowed ? (
+          <LiquidElasticButton
+            size={42}
+            borderRadius={21}
+            accessibilityLabel={t('studio.agenda_add_short', 'Ajouter')}
+            onPress={() => {
+              playHaptic('Light');
+              setCreateOpen(true);
+            }}
+            icon={<Plus size={20} color={palette.primary} strokeWidth={2.3} />}
+          />
+        ) : undefined
+      }
+    >
       {isLoading ? (
         <NativeLoadingState label={t('studio.loading', 'Chargement du studio…')} />
       ) : !publisherId ? (
@@ -351,7 +458,6 @@ export function StudioAgendaScreen() {
         />
       ) : !isCreator ? (
         <NativeEmptyState
-          icon={<NativeText color={palette.textSecondary}>◌</NativeText>}
           title={t('studio.restricted_title', 'Espace auteur')}
           message={t(
             'studio.restricted_message',
@@ -359,21 +465,28 @@ export function StudioAgendaScreen() {
           )}
         />
       ) : null}
-      {allowed && publisherId ? <AgendaContent publisherId={publisherId} /> : null}
-    </StudioShell>
+      {allowed && publisherId ? (
+        <AgendaContent
+          publisherId={publisherId}
+          createOpen={createOpen}
+          onCloseCreate={() => setCreateOpen(false)}
+          onOpenCreate={() => setCreateOpen(true)}
+        />
+      ) : null}
+    </StudioScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: {
-    marginBottom: Spacing.sm,
-  },
-  formGap: {
+  timeline: {
     gap: Spacing.sm,
-    marginTop: Spacing.sm,
   },
   itemCard: {
-    gap: Spacing.xs,
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 14,
+    gap: 6,
   },
   itemHeader: {
     flexDirection: 'row',
@@ -381,9 +494,31 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.sm,
   },
-  itemActions: {
+  itemBadges: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginTop: Spacing.xs,
+    alignItems: 'center',
+    gap: 8,
+  },
+  moreButton: {
+    width: 30,
+    height: 26,
+    borderRadius: NATIVE_RADII.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
+  sheetForm: {
+    gap: Spacing.sm,
+    paddingTop: 4,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
 });

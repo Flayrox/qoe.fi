@@ -1,31 +1,36 @@
 // =====================================================================
-// 📚 Studio mobile — Liste des articles et brouillons
+// 📚 Studio mobile — Liste des articles et brouillons (v2 épurée)
 // =====================================================================
 // Même endpoint que le studio web : GET /v1/articles?publisherId=
-// (session JWT, brouillons inclus). Filtres locaux par état, ouverture de
-// l'éditeur, suppression via DELETE /v1/articles/{id}.
+// (session JWT, brouillons inclus). Filtres `NativeFilterChip` 1 ligne,
+// lignes `NativeEditorialCard variant="compact"`, menu `⋯` natif
+// (`Modifier`, `Ouvrir`, `Supprimer` avec confirmation), zéro bouton
+// dupliqué « Nouvel article » et zéro `formatDate` local.
 // =====================================================================
 
-import { SquarePen } from 'lucide-react-native';
 import type { StudioArticle } from '@qoe/sdk/mobile';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, router, type Href } from 'expo-router';
+import { Ellipsis, ExternalLink, PenLine, Plus, Trash2 } from 'lucide-react-native';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
+import { formatStudioDateTime, formatStudioRelative } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
+import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
+  NATIVE_RADII,
   NativeBadge,
-  NativeButton,
-  NativeCard,
+  NativeDropdownMenu,
+  NativeEditorialCard,
   NativeEmptyState,
   NativeErrorState,
-  NativeIconButton,
+  NativeFilterChip,
   NativeLoadingState,
-  NativeSegmentedControl,
   NativeText,
   Toast,
   useNativeTheme,
+  type NativeMenuAction,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
@@ -34,17 +39,6 @@ import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
 type FilterKey = 'all' | 'drafts' | 'scheduled' | 'published';
-
-function pad2(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-function formatDate(value: string | null | undefined): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()} à ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
-}
 
 function isScheduled(article: StudioArticle): boolean {
   return !article.published && (article.status === 'SCHEDULED' || Boolean(article.scheduledAt));
@@ -161,17 +155,55 @@ export function StudioArticlesScreen() {
     }
   }
 
+  function articleActions(article: StudioArticle): NativeMenuAction[] {
+    const actions: NativeMenuAction[] = [
+      {
+        id: 'edit',
+        title: t('studio.edit', 'Modifier'),
+        icon: PenLine,
+        sfSymbol: 'pencil',
+      },
+    ];
+    if (article.published && article.slug) {
+      actions.push({
+        id: 'open',
+        title: t('studio.open_article', 'Ouvrir'),
+        icon: ExternalLink,
+        sfSymbol: 'arrow.up.right.square',
+      });
+    }
+    actions.push({
+      id: 'delete',
+      title: t('studio.delete', 'Supprimer'),
+      icon: Trash2,
+      sfSymbol: 'trash',
+      destructive: true,
+      disabled: Boolean(deletingId),
+    });
+    return actions;
+  }
+
+  function onSelectArticleAction(article: StudioArticle, actionId: string) {
+    if (actionId === 'edit') {
+      router.push(`/studio/articles/${article.id}` as Href);
+    } else if (actionId === 'open' && article.slug) {
+      router.push(`/article/${article.slug}` as Href);
+    } else if (actionId === 'delete') {
+      confirmDelete(article);
+    }
+  }
+
   const screen = (children: ReactNode) => (
     <StudioScreenShell
       title={t('studio.articles_title', 'Articles')}
-      subtitle={t('studio.articles_subtitle', 'Studio créateur')}
+      subtitle={t('studio.articles_subtitle', 'Espace créateur')}
       headerRight={
-        <NativeIconButton
-          variant="glass"
-          size="md"
+        <LiquidElasticButton
+          size={42}
+          borderRadius={21}
           accessibilityLabel={t('studio.new_article', 'Nouvel article')}
           onPress={() => router.push('/studio/articles/new' as Href)}
-          icon={<SquarePen size={18} color={palette.primary} strokeWidth={2.1} />}
+          icon={<Plus size={20} color={palette.primary} strokeWidth={2.3} />}
         />
       }
     >
@@ -214,31 +246,43 @@ export function StudioArticlesScreen() {
     );
   }
 
+  const chips: { key: FilterKey; label: string; count: number }[] = [
+    { key: 'all', label: t('studio.filter_all', 'Tous'), count: counts.all },
+    { key: 'drafts', label: t('studio.filter_drafts', 'Brouillons'), count: counts.drafts },
+    {
+      key: 'scheduled',
+      label: t('studio.filter_scheduled', 'Programmés'),
+      count: counts.scheduled,
+    },
+    {
+      key: 'published',
+      label: t('studio.filter_published', 'Publiés'),
+      count: counts.published,
+    },
+  ];
+
   return screen(
     <>
-      <NativeButton
-        label={t('studio.new_article', 'Nouvel article')}
-        variant="primary"
-        fullWidth
-        onPress={() => router.push('/studio/articles/new' as Href)}
-      />
-
-      <NativeSegmentedControl<FilterKey>
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { key: 'all', label: `${t('studio.filter_all', 'Tous')} (${counts.all})` },
-          { key: 'drafts', label: `${t('studio.filter_drafts', 'Brouillons')} (${counts.drafts})` },
-          {
-            key: 'scheduled',
-            label: `${t('studio.filter_scheduled', 'Programmés')} (${counts.scheduled})`,
-          },
-          {
-            key: 'published',
-            label: `${t('studio.filter_published', 'Publiés')} (${counts.published})`,
-          },
-        ]}
-      />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipsScroll}
+        contentContainerStyle={styles.chipsRow}
+      >
+        {chips.map((chip) => (
+          <NativeFilterChip
+            key={chip.key}
+            label={chip.label}
+            count={chip.count}
+            selected={filter === chip.key}
+            tone="monochrome"
+            onPress={() => {
+              playHaptic('Selection');
+              setFilter(chip.key);
+            }}
+          />
+        ))}
+      </ScrollView>
 
       {articlesQuery.isPending ? (
         <NativeLoadingState label={t('studio.loading_articles', 'Chargement des articles…')} />
@@ -261,84 +305,138 @@ export function StudioArticlesScreen() {
           }}
         />
       ) : (
-        visible.map((article) => {
-          const badge = statusInfo(article);
-          const scheduled = isScheduled(article) && article.scheduledAt;
-          return (
-            <NativeCard key={article.id} variant="outlined" padding="md" style={styles.card}>
-              <View style={styles.headerRow}>
-                <NativeText variant="callout" numberOfLines={2} style={styles.title}>
-                  {article.title || t('studio.untitled', 'Sans titre')}
-                </NativeText>
-                <NativeBadge label={badge.label} tone={badge.tone} />
-              </View>
-              {article.published && article.hasUnpublishedChanges ? (
-                <NativeBadge
-                  label={t('studio.pending_changes_short', 'Modifications en brouillon')}
-                  tone="info"
-                />
-              ) : null}
-              <NativeText variant="caption" tone="secondary">
-                {scheduled
-                  ? t('studio.article_scheduled_for', 'Parution prévue le {date}', {
-                      date: formatDate(article.scheduledAt),
-                    })
-                  : article.updatedAt
-                    ? t('studio.article_updated_at', 'Modifié le {date}', {
-                        date: formatDate(article.updatedAt),
-                      })
-                    : t('studio.article_no_date', 'Date inconnue')}
-                {article.category?.name ? ` · ${article.category.name}` : ''}
-                {typeof article.commentsCount === 'number'
-                  ? ` · ${t('studio.article_comments_count', '{count} commentaire(s)', {
-                      count: String(article.commentsCount),
-                    })}`
-                  : ''}
-              </NativeText>
-              <View style={styles.row}>
-                <NativeButton
-                  label={t('studio.edit', 'Modifier')}
-                  variant="secondary"
-                  size="sm"
-                  disabled={deletingId === article.id}
+        <View
+          style={[
+            styles.listSurface,
+            { backgroundColor: palette.background, borderColor: palette.border },
+          ]}
+        >
+          {visible.map((article, index) => {
+            const badge = statusInfo(article);
+            const scheduled = isScheduled(article) && article.scheduledAt;
+            const dateMeta = scheduled
+              ? t('studio.article_scheduled_for', 'Parution prévue le {date}', {
+                  date: formatStudioDateTime(article.scheduledAt),
+                })
+              : article.updatedAt
+                ? t('studio.article_updated_at', 'Modifié · {date}', {
+                    date: formatStudioRelative(article.updatedAt),
+                  })
+                : t('studio.article_no_date', 'Date inconnue');
+
+            return (
+              <View
+                key={article.id}
+                style={[
+                  index > 0
+                    ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }
+                    : null,
+                  deletingId === article.id ? styles.deletingRow : null,
+                ]}
+              >
+                <NativeEditorialCard
+                  variant="compact"
+                  title={article.title || t('studio.untitled', 'Sans titre')}
+                  coverUrl={article.imageUrl}
+                  category={article.category?.name}
+                  publishedAtLabel={
+                    scheduled
+                      ? formatStudioRelative(article.scheduledAt)
+                      : formatStudioRelative(article.updatedAt)
+                  }
+                  style={styles.editorialRow}
                   onPress={() => router.push(`/studio/articles/${article.id}` as Href)}
                 />
-                <NativeButton
-                  label={t('studio.delete', 'Supprimer')}
-                  variant="destructive"
-                  size="sm"
-                  loading={deletingId === article.id}
-                  disabled={Boolean(deletingId)}
-                  onPress={() => confirmDelete(article)}
-                />
+                <View style={styles.metaFooter}>
+                  <View style={styles.metaBadges}>
+                    <NativeBadge label={badge.label} tone={badge.tone} />
+                    {article.published && article.hasUnpublishedChanges ? (
+                      <NativeBadge
+                        label={t('studio.pending_changes_short', 'Modifications')}
+                        tone="info"
+                      />
+                    ) : null}
+                    <NativeText
+                      variant="caption"
+                      tone="tertiary"
+                      numberOfLines={1}
+                      style={styles.flex}
+                    >
+                      {dateMeta}
+                      {typeof article.commentsCount === 'number' && article.commentsCount > 0
+                        ? ` · ${article.commentsCount}`
+                        : ''}
+                    </NativeText>
+                  </View>
+
+                  <NativeDropdownMenu
+                    title={article.title || t('studio.untitled', 'Sans titre')}
+                    actions={articleActions(article)}
+                    onSelect={(actionId) => onSelectArticleAction(article, actionId)}
+                  >
+                    <View
+                      style={[styles.moreButton, { backgroundColor: palette.surfaceElevated }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('studio.article_more_actions', 'Actions de l’article')}
+                    >
+                      <Ellipsis size={18} color={palette.textSecondary} strokeWidth={2} />
+                    </View>
+                  </NativeDropdownMenu>
+                </View>
               </View>
-            </NativeCard>
-          );
-        })
+            );
+          })}
+        </View>
       )}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: {
-    paddingTop: 115,
-    paddingBottom: 64,
-    gap: Spacing.md,
+  flex: {
+    flex: 1,
+    minWidth: 0,
   },
-  card: { gap: Spacing.sm },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: Spacing.sm,
+  chipsScroll: {
+    marginHorizontal: -Spacing.md,
+    flexGrow: 0,
   },
-  title: { flex: 1 },
-  row: {
+  chipsRow: {
+    paddingHorizontal: Spacing.md,
+    gap: 8,
+  },
+  listSurface: {
+    marginHorizontal: -Spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  editorialRow: {
+    borderBottomWidth: 0,
+    paddingBottom: 6,
+  },
+  metaFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
-    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  metaBadges: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  moreButton: {
+    width: 34,
+    height: 30,
+    borderRadius: NATIVE_RADII.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deletingRow: {
+    opacity: 0.45,
   },
 });

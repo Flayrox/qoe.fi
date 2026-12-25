@@ -1,29 +1,33 @@
 // =====================================================================
-// 🖼️ StudioMediaScreen — médiathèque (mobile)
+// 🖼️ StudioMediaScreen — Médiathèque `/studio/assets` (v2)
 // =====================================================================
 // GET /v1/media-assets?q=&limit=&offset= (paginé, session JWT).
-// Envoi d'image passe par la route modérée /api/upload (dossier articles).
-// L'API n'expose ni suppression ni enregistrement direct pratique
-// (POST /v1/media-assets exige sha256/storagePath) : on ne les invente pas.
+// Envoi via /api/upload (dossier articles). Recherche instantanée
+// `NativeSearchPill`, grille propre `creatorSurface`/`creatorBorder`,
+// actions `⋯` via `NativeDropdownMenu` (Ouvrir, Supprimer).
 // =====================================================================
 
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
-import { useState, type ReactNode } from 'react';
+import { Ellipsis, ExternalLink, ImagePlus, Trash2 } from 'lucide-react-native';
+import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { formatStudioDay } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
+import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
+  NATIVE_RADII,
   NativeBadge,
   NativeButton,
-  NativeCard,
+  NativeDropdownMenu,
   NativeEmptyState,
   NativeErrorState,
   NativeInlineMessage,
   NativeLoadingState,
-  NativeSearchField,
+  NativeSearchPill,
   NativeText,
   Toast,
   useNativeTheme,
@@ -31,9 +35,9 @@ import {
 import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 import { uploadImage } from '@/lib/upload';
-import { formatDate } from '@qoe/formatters';
 
 const PAGE_SIZE = 24;
 
@@ -47,31 +51,21 @@ function fileNameFromUrl(url: string): string {
   }
 }
 
-function formatDay(value?: string | null): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function StudioShell({ children }: { children: ReactNode }) {
-  return (
-    <StudioScreenShell
-      title={t('studio.media_title', 'Médias')}
-      subtitle={t('studio.media_subtitle', 'Médiathèque')}
-    >
-      {children}
-    </StudioScreenShell>
-  );
-}
-
-function MediaContent({ publisherId }: { publisherId: string }) {
+function MediaContent({
+  publisherId,
+  uploading,
+  uploadError,
+  onPickUpload,
+}: {
+  publisherId: string;
+  uploading: boolean;
+  uploadError: string | null;
+  onPickUpload: () => Promise<void>;
+}) {
   const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [appliedQuery, setAppliedQuery] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const mediaQuery = useInfiniteQuery({
@@ -91,47 +85,13 @@ function MediaContent({ publisherId }: { publisherId: string }) {
 
   const assets = mediaQuery.data?.pages.flatMap((page) => page.items ?? []) ?? [];
 
-  const pickAndUpload = async () => {
-    if (uploading) return;
-    setUploadError(null);
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.85,
-    });
-    if (result.canceled || !result.assets?.[0]) return;
-    setUploading(true);
-    try {
-      const asset = result.assets[0];
-      await uploadImage(
-        {
-          uri: asset.uri,
-          mimeType: asset.mimeType,
-          fileSize: asset.fileSize,
-          width: asset.width,
-          height: asset.height,
-        },
-        'articles'
-      );
-      Toast.show(t('studio.media_uploaded', 'Image envoyée dans la médiathèque.'), 'success');
-      await queryClient.invalidateQueries({
-        queryKey: ['studio', 'media', publisherId],
-      });
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : t('studio.media_upload_error', 'Envoi impossible.');
-      setUploadError(message);
-      Toast.show(message, 'error');
-    } finally {
-      setUploading(false);
-    }
-  };
-
   const removeAsset = async (assetId: string) => {
     if (deletingId) return;
     setDeletingId(assetId);
     try {
       const res = await apiClient.deleteMediaAsset(assetId);
       if (!res.ok) throw new Error(res.error);
+      playHaptic('Success');
       await queryClient.invalidateQueries({ queryKey: ['studio', 'media', publisherId] });
       Toast.show(t('studio.media_deleted', 'Média supprimé.'), 'success');
     } catch (err) {
@@ -166,28 +126,18 @@ function MediaContent({ publisherId }: { publisherId: string }) {
 
   return (
     <>
-      <NativeSearchField
+      <NativeSearchPill
         value={search}
-        onChangeText={setSearch}
+        onChangeText={(value) => {
+          setSearch(value);
+          if (!value.trim() && appliedQuery) setAppliedQuery('');
+        }}
         placeholder={t('studio.media_search_placeholder', 'Rechercher un média')}
         onSubmitEditing={() => setAppliedQuery(search.trim())}
         accessibilityLabel={t('studio.media_search_label', 'Rechercher un média')}
         clearAccessibilityLabel={t('studio.clear', 'Effacer')}
+        cancelLabel={t('common.cancel', 'Annuler')}
       />
-      <View style={styles.actionsRow}>
-        <NativeButton
-          label={t('studio.media_search_button', 'Rechercher')}
-          variant="outline"
-          size="sm"
-          onPress={() => setAppliedQuery(search.trim())}
-        />
-        <NativeButton
-          label={t('studio.media_upload', 'Envoyer une image')}
-          size="sm"
-          onPress={() => void pickAndUpload()}
-          loading={uploading}
-        />
-      </View>
 
       {uploadError ? <NativeInlineMessage message={uploadError} tone="danger" /> : null}
 
@@ -214,6 +164,15 @@ function MediaContent({ publisherId }: { publisherId: string }) {
                   'Envoyez une image : elle passera par la même route modérée que le web.'
                 )
           }
+          action={
+            appliedQuery
+              ? undefined
+              : {
+                  label: t('studio.media_upload', 'Envoyer une image'),
+                  onPress: () => void onPickUpload(),
+                  loading: uploading,
+                }
+          }
         />
       ) : (
         <>
@@ -223,7 +182,13 @@ function MediaContent({ publisherId }: { publisherId: string }) {
               return (
                 <View
                   key={asset.id}
-                  style={[styles.tile, { backgroundColor: palette.backgroundElement }]}
+                  style={[
+                    styles.tile,
+                    {
+                      backgroundColor: palette.creatorSurface,
+                      borderColor: palette.creatorBorder,
+                    },
+                  ]}
                 >
                   <Pressable
                     onPress={() => void WebBrowser.openBrowserAsync(asset.url)}
@@ -232,32 +197,61 @@ function MediaContent({ publisherId }: { publisherId: string }) {
                   >
                     <Image
                       source={{ uri: asset.url }}
-                      style={styles.tileImage}
+                      recyclingKey={asset.id}
+                      style={[styles.tileImage, { backgroundColor: palette.surfaceElevated }]}
                       contentFit="cover"
                       transition={150}
                       accessibilityLabel={name}
                     />
-                    <View style={styles.tileMeta}>
-                      <NativeText variant="caption" numberOfLines={1} tone="secondary">
+                  </Pressable>
+                  <View style={styles.tileMeta}>
+                    <View style={styles.tileTitleRow}>
+                      <NativeText
+                        variant="caption"
+                        numberOfLines={1}
+                        tone="secondary"
+                        style={styles.flex}
+                      >
                         {name}
                       </NativeText>
-                      <View style={styles.tileBadges}>
-                        <NativeBadge label={asset.targetType} tone="outline" />
-                        <NativeText variant="caption" tone="tertiary">
-                          {formatDay(asset.createdAt)}
-                        </NativeText>
-                      </View>
+                      <NativeDropdownMenu
+                        title={name}
+                        actions={[
+                          {
+                            id: 'open',
+                            title: t('studio.open_article', 'Ouvrir'),
+                            icon: ExternalLink,
+                            sfSymbol: 'arrow.up.right.square',
+                          },
+                          {
+                            id: 'delete',
+                            title: t('studio.delete', 'Supprimer'),
+                            icon: Trash2,
+                            sfSymbol: 'trash',
+                            destructive: true,
+                            disabled: Boolean(deletingId),
+                          },
+                        ]}
+                        onSelect={(actionId) => {
+                          if (actionId === 'open') void WebBrowser.openBrowserAsync(asset.url);
+                          else if (actionId === 'delete') confirmDelete(asset.id, name);
+                        }}
+                      >
+                        <View
+                          style={[styles.moreButton, { backgroundColor: palette.surfaceElevated }]}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('studio.media_actions', 'Actions du média')}
+                        >
+                          <Ellipsis size={14} color={palette.textSecondary} strokeWidth={2} />
+                        </View>
+                      </NativeDropdownMenu>
                     </View>
-                  </Pressable>
-                  <View style={styles.tileActions}>
-                    <NativeButton
-                      label={t('studio.delete', 'Supprimer')}
-                      variant="ghost"
-                      size="sm"
-                      onPress={() => confirmDelete(asset.id, name)}
-                      loading={deletingId === asset.id}
-                      disabled={Boolean(deletingId)}
-                    />
+                    <View style={styles.tileBadges}>
+                      <NativeBadge label={asset.targetType} tone="outline" />
+                      <NativeText variant="micro" tone="tertiary" tabularNums>
+                        {formatStudioDay(asset.createdAt)}
+                      </NativeText>
+                    </View>
                   </View>
                 </View>
               );
@@ -276,25 +270,74 @@ function MediaContent({ publisherId }: { publisherId: string }) {
         </>
       )}
 
-      <NativeCard padding="md">
-        <NativeInlineMessage
-          message={t(
-            'studio.media_footnote',
-            'La suppression retire l’image de la médiathèque et du stockage quand aucun autre contenu ne l’utilise.'
-          )}
-        />
-      </NativeCard>
+      <NativeInlineMessage
+        message={t(
+          'studio.media_footnote',
+          'La suppression retire l’image de la médiathèque et du stockage quand aucun autre contenu ne l’utilise.'
+        )}
+      />
     </>
   );
 }
 
 export function StudioMediaScreen() {
   const { palette } = useNativeTheme();
+  const queryClient = useQueryClient();
   const { publisherId, isCreator, isLoading, refetch } = useStudioWorkspace();
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const allowed = Boolean(publisherId) && isCreator;
 
+  const pickAndUpload = async () => {
+    if (uploading || !publisherId) return;
+    setUploadError(null);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.85,
+    });
+    if (result.canceled || !result.assets?.[0]) return;
+    setUploading(true);
+    try {
+      const asset = result.assets[0];
+      await uploadImage(
+        {
+          uri: asset.uri,
+          mimeType: asset.mimeType,
+          fileSize: asset.fileSize,
+          width: asset.width,
+          height: asset.height,
+        },
+        'articles'
+      );
+      playHaptic('Success');
+      Toast.show(t('studio.media_uploaded', 'Image envoyée dans la médiathèque.'), 'success');
+      await queryClient.invalidateQueries({ queryKey: ['studio', 'media', publisherId] });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : t('studio.media_upload_error', 'Envoi impossible.');
+      setUploadError(message);
+      Toast.show(message, 'error');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
-    <StudioShell>
+    <StudioScreenShell
+      title={t('studio.assets_title', 'Médiathèque')}
+      subtitle={t('studio.assets_subtitle', 'Images et fichiers')}
+      headerRight={
+        allowed ? (
+          <LiquidElasticButton
+            size={42}
+            borderRadius={21}
+            accessibilityLabel={t('studio.media_upload', 'Envoyer une image')}
+            onPress={() => void pickAndUpload()}
+            icon={<ImagePlus size={19} color={palette.primary} strokeWidth={2.2} />}
+          />
+        ) : undefined
+      }
+    >
       {isLoading ? (
         <NativeLoadingState label={t('studio.loading', 'Chargement du studio…')} />
       ) : !publisherId ? (
@@ -312,7 +355,6 @@ export function StudioMediaScreen() {
         />
       ) : !isCreator ? (
         <NativeEmptyState
-          icon={<NativeText color={palette.textSecondary}>◌</NativeText>}
           title={t('studio.restricted_title', 'Espace auteur')}
           message={t(
             'studio.restricted_message',
@@ -320,16 +362,22 @@ export function StudioMediaScreen() {
           )}
         />
       ) : null}
-      {allowed && publisherId ? <MediaContent publisherId={publisherId} /> : null}
-    </StudioShell>
+      {allowed && publisherId ? (
+        <MediaContent
+          publisherId={publisherId}
+          uploading={uploading}
+          uploadError={uploadError}
+          onPickUpload={pickAndUpload}
+        />
+      ) : null}
+    </StudioScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  actionsRow: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-    flexWrap: 'wrap',
+  flex: {
+    flex: 1,
+    minWidth: 0,
   },
   grid: {
     flexDirection: 'row',
@@ -339,27 +387,35 @@ const styles = StyleSheet.create({
   tile: {
     flexBasis: '47%',
     flexGrow: 1,
-    borderRadius: 12,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
   tileImage: {
     width: '100%',
-    height: 130,
+    height: 128,
   },
   tileMeta: {
-    gap: Spacing.xs,
-    padding: Spacing.sm,
+    gap: 6,
+    padding: 10,
+  },
+  tileTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  moreButton: {
+    width: 26,
+    height: 22,
+    borderRadius: NATIVE_RADII.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tileBadges: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.xs,
-  },
-  tileActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    paddingHorizontal: Spacing.xs,
-    paddingBottom: Spacing.xs,
   },
 });

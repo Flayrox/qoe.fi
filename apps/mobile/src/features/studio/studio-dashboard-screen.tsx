@@ -1,214 +1,191 @@
 // =====================================================================
-// 🎛️ StudioDashboardScreen — accueil du Studio Créateur (mobile)
+// 🎛️ StudioDashboardScreen — Hub Créateur 4 pôles (unifié, sans indigo)
 // =====================================================================
-// Réutilise GET /v1/analytics/dashboard?publisherId=&workspaceType=PERSONAL
-// (même contrat que la page d'accueil du studio web). Aucune métrique n'est
-// recalculée côté client : les compteurs viennent du serveur.
+// Facette créateur de la même app Qoe : même fond OLED, même accent
+// vermillon, cartes calmes `creatorSurface`/`creatorBorder`, pilule
+// d'espace `CreatorWorkspacePill`, menu rapide `+` et onglets 4 pôles
+// (`Performance`, `Éditorial`, `Audience`, `Publication`) pilotés par
+// le contrat RBAC `@qoe/config` (`CREATOR_HUB_PILLARS`).
 // =====================================================================
 
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import {
-  Building2,
-  CalendarDays,
+  ChevronRight,
+  Clock,
+  FileEdit,
   FileText,
-  FolderTree,
-  Images,
-  LayoutDashboard,
+  Mail,
   MessageSquare,
-  PenLine,
-  Settings,
-  Users,
-  UsersRound,
-  Wallet,
-  type LucideIcon,
+  Plus,
+  Sparkles,
 } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import {
+  formatStudioCount,
+  formatStudioCurrency,
+  formatStudioDateTime,
+  formatStudioDay,
+} from './studio-format';
+import { getCreatorHubPillars, getStudioNavIconKey } from './studio-nav';
+import { STUDIO_NAV_ICONS } from './studio-nav-icons';
 import { StudioScreenShell } from './studio-shell';
 import {
+  NATIVE_RADII,
   NativeBadge,
-  NativeCard,
+  NativeButton,
+  NativeDropdownMenu,
+  NativeEditorialCard,
   NativeEmptyState,
   NativeErrorState,
-  NativeInlineMessage,
   NativeListRow,
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
+  NativeStickyTabs,
   NativeText,
+  Toast,
   useNativeTheme,
+  type NativeMenuAction,
 } from '@/components/ui';
+import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { formatDate, formatDateTime } from '@qoe/formatters';
+import type { CreatorHubPillar, SurfaceDescriptor } from '@qoe/config/surfaces';
 
-function formatEuro(cents: number): string {
-  const value = Number.isFinite(cents) ? cents / 100 : 0;
-  return `${value.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €`;
-}
+/** Routes prêtes dans le routeur mobile ; les autres sont marquées « Bientôt ». */
+const AVAILABLE_MOBILE_ROUTES = new Set<string>([
+  '/studio',
+  '/studio/articles',
+  '/studio/articles/new',
+  '/studio/agenda',
+  '/studio/comments',
+  '/studio/assets',
+  '/studio/categories',
+  '/studio/audience',
+  '/studio/newsletters',
+  '/studio/revenue',
+  '/studio/settings',
+  '/studio/media-admin',
+  '/studio/media-create',
+]);
 
-function formatDay(value?: string | null): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function SurfaceRow({
+  surface,
+  workspaceType,
+  showDivider,
+  description,
+}: {
+  surface: SurfaceDescriptor;
+  workspaceType: 'PERSONAL' | 'MEDIA';
+  showDivider: boolean;
+  description?: string;
+}) {
   const { palette } = useNativeTheme();
+  const Icon = STUDIO_NAV_ICONS[getStudioNavIconKey(surface.iconName)];
+  const isDeveloperInMedia = surface.path === '/studio/developer' && workspaceType === 'MEDIA';
+  const targetPath = isDeveloperInMedia ? '/studio/media-admin?tab=api-keys' : surface.path;
+  const isAvailable = AVAILABLE_MOBILE_ROUTES.has(surface.path) || isDeveloperInMedia;
+
+  const handlePress = () => {
+    playHaptic('Light');
+    if (isAvailable) {
+      router.push(targetPath as Href);
+      return;
+    }
+    Toast.show(
+      t('studio.hub_coming_soon_toast', '« {label} » arrive prochainement sur mobile.', {
+        label: surface.defaultLabel,
+      }),
+      'info'
+    );
+  };
+
   return (
-    <NativeCard padding="md" style={styles.statCard}>
-      <NativeText variant="caption" tone="secondary">
+    <View>
+      <NativeListRow
+        leading={
+          <View style={[styles.rowIconWrap, { backgroundColor: palette.primarySoft }]}>
+            <Icon size={17} color={palette.primary} strokeWidth={2} />
+          </View>
+        }
+        label={surface.defaultLabel}
+        description={description}
+        right={
+          isAvailable ? (
+            <ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />
+          ) : (
+            <NativeBadge label={t('studio.hub_soon', 'Bientôt')} tone="neutral" />
+          )
+        }
+        onPress={handlePress}
+        accessibilityLabel={surface.defaultLabel}
+      />
+      {showDivider ? <NativeListSeparator /> : null}
+    </View>
+  );
+}
+
+function KpiCell({
+  label,
+  value,
+  hint,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  onPress?: () => void;
+}) {
+  const { palette } = useNativeTheme();
+  const content = (
+    <View style={styles.kpiCell}>
+      <NativeText variant="caption" tone="secondary" numberOfLines={1}>
         {label}
       </NativeText>
-      <NativeText variant="title" color={palette.text}>
+      <NativeText variant="title" color={palette.text} tabularNums numberOfLines={1}>
         {value}
       </NativeText>
       {hint ? (
-        <NativeText variant="caption" tone="tertiary">
+        <NativeText variant="micro" tone="tertiary" numberOfLines={1}>
           {hint}
         </NativeText>
       ) : null}
-    </NativeCard>
+    </View>
   );
-}
 
-const SHORTCUT_ICONS: Record<string, LucideIcon> = {
-  new: PenLine,
-  articles: FileText,
-  agenda: CalendarDays,
-  comments: MessageSquare,
-  audience: Users,
-  revenue: Wallet,
-  team: UsersRound,
-  media: Images,
-  categories: FolderTree,
-  'media-create': Building2,
-  settings: Settings,
-};
+  if (!onPress) return content;
 
-function QuickTile({
-  label,
-  description,
-  href,
-  icon,
-  primary = false,
-}: {
-  label: string;
-  description: string;
-  href: Href;
-  icon?: LucideIcon;
-  primary?: boolean;
-}) {
-  const { palette } = useNativeTheme();
-  const Icon = icon ?? LayoutDashboard;
   return (
-    <NativeCard
-      onPress={() => router.push(href)}
-      padding="md"
-      style={styles.tile}
-      accessibilityLabel={label}
+    <Pressable
+      onPress={() => {
+        playHaptic('Light');
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${label} ${value}`}
+      style={({ pressed }) => [styles.kpiPressable, pressed ? { opacity: 0.7 } : null]}
     >
-      <View
-        style={[
-          styles.tileIcon,
-          { backgroundColor: primary ? palette.primary : palette.primarySoft },
-        ]}
-      >
-        <Icon size={19} color={primary ? palette.onPrimary : palette.primary} strokeWidth={2} />
-      </View>
-      <NativeText variant="callout" numberOfLines={2}>
-        {label}
-      </NativeText>
-      <NativeText variant="caption" tone="secondary" numberOfLines={2}>
-        {description}
-      </NativeText>
-    </NativeCard>
+      {content}
+    </Pressable>
   );
 }
 
-const SHORTCUTS: { key: string; label: string; description: string; href: Href }[] = [
-  {
-    key: 'new',
-    label: t('studio.shortcut_new_article', 'Écrire un article'),
-    description: t('studio.shortcut_new_article_desc', 'Brouillon, programmation ou publication'),
-    href: '/studio/articles/new' as Href,
-  },
-  {
-    key: 'articles',
-    label: t('studio.shortcut_articles', 'Mes articles'),
-    description: t('studio.shortcut_articles_desc', 'Publiés, brouillons et programmés'),
-    href: '/studio/articles' as Href,
-  },
-  {
-    key: 'agenda',
-    label: t('studio.agenda_title', 'Agenda'),
-    description: t('studio.shortcut_agenda_desc', 'Programmation, idées et échéances'),
-    href: '/studio/agenda' as Href,
-  },
-  {
-    key: 'comments',
-    label: t('studio.comments_title', 'Commentaires'),
-    description: t('studio.shortcut_comments_desc', 'Modération par article'),
-    href: '/studio/comments' as Href,
-  },
-  {
-    key: 'audience',
-    label: t('studio.audience_title', 'Abonnés'),
-    description: t('studio.shortcut_audience_desc', 'Abonnés, numéros et clics'),
-    href: '/studio/audience' as Href,
-  },
-  {
-    key: 'revenue',
-    label: t('studio.revenue_title', 'Revenus'),
-    description: t('studio.shortcut_revenue_desc', 'Gains, Stripe Connect et formules'),
-    href: '/studio/revenue' as Href,
-  },
-  {
-    key: 'team',
-    label: t('studio.shortcut_team', 'Équipe, clés & audit'),
-    description: t(
-      'studio.shortcut_team_desc',
-      'Membres, invitations, clés API et journal d’activité'
-    ),
-    href: '/studio/media-admin' as Href,
-  },
-  {
-    key: 'media',
-    label: t('studio.media_title', 'Médias'),
-    description: t('studio.shortcut_media_desc', 'Médiathèque et envois d’images'),
-    href: '/studio/media' as Href,
-  },
-  {
-    key: 'categories',
-    label: t('studio.categories_title', 'Catégories'),
-    description: t('studio.shortcut_categories_desc', 'Créer et organiser les catégories'),
-    href: '/studio/categories' as Href,
-  },
-  {
-    key: 'media-create',
-    label: t('studio.shortcut_media_create', 'Créer un média'),
-    description: t('studio.shortcut_media_create_desc', 'Nouvelle publication média et réglages'),
-    href: '/studio/media-create' as Href,
-  },
-  {
-    key: 'settings',
-    label: t('studio.settings_title', 'Réglages'),
-    description: t('studio.shortcut_settings_desc', 'Profil, navigation, réseaux et domaine'),
-    href: '/studio/settings' as Href,
-  },
-];
-
-function DashboardContent({
+function PerformancePillar({
   publisherId,
   workspaceType,
+  analyticsSurface,
 }: {
   publisherId: string;
   workspaceType: 'PERSONAL' | 'MEDIA';
+  analyticsSurface?: SurfaceDescriptor;
 }) {
+  const { palette } = useNativeTheme();
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['studio', 'dashboard', publisherId, workspaceType],
     queryFn: async () => {
@@ -220,7 +197,7 @@ function DashboardContent({
 
   if (isPending) {
     return (
-      <NativeLoadingState label={t('studio.dashboard_loading', 'Chargement du tableau de bord…')} />
+      <NativeLoadingState label={t('studio.dashboard_loading', 'Chargement des performances…')} />
     );
   }
 
@@ -238,142 +215,127 @@ function DashboardContent({
     );
   }
 
-  const recent = data.recentArticles ?? [];
   const drafts = data.draftArticles ?? [];
   const scheduledArticles = data.scheduledArticles ?? [];
   const scheduledThoughts = data.scheduledThoughts ?? [];
   const latest = data.latestPublishedArticle;
+  const todoCount = drafts.length + scheduledArticles.length + scheduledThoughts.length;
 
   return (
-    <>
-      <View style={styles.statGrid}>
-        <StatCard
-          label={t('studio.stat_published', 'Articles publiés')}
-          value={String(data.publishedCount ?? 0)}
-        />
-        <StatCard
-          label={t('studio.stat_subscribers', 'Abonnés')}
-          value={String(data.subscribersCount ?? 0)}
-          hint={t('studio.stat_premium_hint', '{count} payants', {
-            count: String(data.premiumSubscribersCount ?? 0),
-          })}
-        />
-        <StatCard
-          label={t('studio.stat_premium', 'Abonnés payants')}
-          value={String(data.premiumSubscribersCount ?? 0)}
-        />
-        <StatCard
-          label={t('studio.stat_mrr', 'Volume abonnés (LTV)')}
-          value={formatEuro(data.mrrCents ?? 0)}
-        />
-        <StatCard
-          label={t('studio.stat_pageviews', 'Pages vues (30 j)')}
-          value={String(data.pageviews30d ?? 0)}
-        />
-        <StatCard
-          label={t('studio.stat_visitors', 'Visiteurs (30 j)')}
-          value={String(data.visitors30d ?? 0)}
-        />
-      </View>
-
-      <View style={styles.sectionHeading}>
-        <NativeText variant="overline" tone="secondary">
-          {t('studio.shortcuts_title', 'Raccourcis').toLocaleUpperCase('fr-FR')}
-        </NativeText>
-      </View>
-      <View style={styles.tileGrid}>
-        {SHORTCUTS.map((shortcut) => (
-          <QuickTile
-            key={shortcut.key}
-            label={shortcut.label}
-            description={shortcut.description}
-            href={shortcut.href}
-            icon={SHORTCUT_ICONS[shortcut.key]}
-            primary={shortcut.key === 'new'}
-          />
-        ))}
-      </View>
-
-      {latest ? (
-        <NativeCard variant="elevated" padding="lg">
-          <NativeText variant="caption" tone="secondary">
-            {t('studio.latest_title', 'Dernier article publié')}
-          </NativeText>
-          <NativeText variant="heading" style={styles.cardTitle}>
-            {latest.title}
-          </NativeText>
-          <NativeText variant="footnote" tone="secondary">
-            {[
-              latest.categoryName,
-              t('studio.latest_reading_time', '{minutes} min de lecture', {
-                minutes: String(latest.readingTime),
-              }),
-              t('studio.latest_bookmarks', '{count} signets', {
-                count: String(latest._count?.bookmarks ?? 0),
-              }),
-              t('studio.latest_highlights', '{count} surlignages', {
-                count: String(latest._count?.highlights ?? 0),
-              }),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </NativeText>
-        </NativeCard>
-      ) : null}
-
-      <NativeListSection
-        title={t('studio.recent_title', 'Publications récentes')}
-        footnote={
-          recent.length === 0
-            ? t('studio.recent_empty', 'Aucun article pour le moment.')
-            : undefined
-        }
+    <View style={styles.pillarBody}>
+      {/* Bloc synthèse calme `creatorSurface` / `creatorBorder` (4 KPIs) */}
+      <View
+        style={[
+          styles.kpiSurface,
+          {
+            backgroundColor: palette.creatorSurface,
+            borderColor: palette.creatorBorder,
+          },
+        ]}
       >
-        {recent.map((article, index) => (
-          <View key={article.id}>
-            <NativeListRow
-              label={article.title}
-              description={[
-                article.categoryName,
-                t('studio.updated_on', 'Modifié le {date}', {
-                  date: formatDay(article.updatedAt),
-                }),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-              right={
-                <NativeBadge
-                  label={
-                    article.published
-                      ? t('studio.status_published', 'Publié')
-                      : t('studio.status_draft', 'Brouillon')
-                  }
-                  tone={article.published ? 'success' : 'neutral'}
-                />
-              }
+        <View style={styles.kpiRow}>
+          <KpiCell
+            label={t('studio.stat_pageviews', 'Lectures 30 j')}
+            value={formatStudioCount(data.pageviews30d ?? 0)}
+            hint={t('studio.stat_visitors_hint', '{count} visiteurs', {
+              count: formatStudioCount(data.visitors30d ?? 0),
+            })}
+          />
+          <View style={[styles.kpiDividerV, { backgroundColor: palette.creatorBorder }]} />
+          <KpiCell
+            label={t('studio.stat_subscribers', 'Abonnés')}
+            value={formatStudioCount(data.subscribersCount ?? 0)}
+            hint={t('studio.stat_published_hint', '{count} publiés', {
+              count: formatStudioCount(data.publishedCount ?? 0),
+            })}
+            onPress={() => router.push('/studio/audience' as Href)}
+          />
+        </View>
+        <View style={[styles.kpiDividerH, { backgroundColor: palette.creatorBorder }]} />
+        <View style={styles.kpiRow}>
+          <KpiCell
+            label={t('studio.stat_premium', 'Payants')}
+            value={formatStudioCount(data.premiumSubscribersCount ?? 0)}
+            onPress={() => router.push('/studio/audience' as Href)}
+          />
+          <View style={[styles.kpiDividerV, { backgroundColor: palette.creatorBorder }]} />
+          <KpiCell
+            label={t('studio.stat_revenue_short', 'Revenus')}
+            value={formatStudioCurrency(data.mrrCents ?? 0)}
+            onPress={() => router.push('/studio/revenue' as Href)}
+          />
+        </View>
+      </View>
+
+      {/* Dernier article publié */}
+      {latest ? (
+        <View style={styles.sectionBlock}>
+          <NativeText variant="overline" tone="secondary" style={styles.sectionHeader}>
+            {t('studio.latest_title', 'Dernier article publié').toLocaleUpperCase()}
+          </NativeText>
+          <View
+            style={[
+              styles.editorialWrap,
+              { borderColor: palette.border, backgroundColor: palette.card },
+            ]}
+          >
+            <NativeEditorialCard
+              variant="compact"
+              title={latest.title}
+              category={latest.categoryName}
+              readingTimeLabel={t('studio.latest_reading_time', '{minutes} min', {
+                minutes: String(latest.readingTime ?? 1),
+              })}
+              style={{ borderBottomWidth: 0, backgroundColor: 'transparent' }}
               onPress={() =>
                 router.push({
                   pathname: '/studio/articles/[id]',
-                  params: { id: article.id },
+                  params: { id: latest.id },
                 } as Href)
               }
-              accessibilityLabel={article.title}
             />
-            {index < recent.length - 1 ? <NativeListSeparator /> : null}
+            <View style={[styles.latestStats, { borderTopColor: palette.border }]}>
+              <NativeText variant="caption" tone="secondary" tabularNums>
+                {t('studio.latest_bookmarks', '{count} signets', {
+                  count: formatStudioCount(latest._count?.bookmarks ?? 0),
+                })}
+              </NativeText>
+              <NativeText variant="caption" tone="tertiary">
+                ·
+              </NativeText>
+              <NativeText variant="caption" tone="secondary" tabularNums>
+                {t('studio.latest_highlights', '{count} surlignages', {
+                  count: formatStudioCount(latest._count?.highlights ?? 0),
+                })}
+              </NativeText>
+            </View>
           </View>
-        ))}
-      </NativeListSection>
+        </View>
+      ) : null}
 
+      {/* Section « À traiter » */}
       <NativeListSection
-        title={t('studio.drafts_title', 'Brouillons')}
-        footnote={drafts.length === 0 ? t('studio.drafts_empty', 'Aucun brouillon.') : undefined}
+        title={t('studio.todo_title', 'À traiter')}
+        footnote={
+          todoCount === 0
+            ? t(
+                'studio.todo_empty',
+                'Rien en attente : vos brouillons et programmations sont à jour.'
+              )
+            : undefined
+        }
       >
-        {drafts.map((article, index) => (
-          <View key={article.id}>
+        {drafts.slice(0, 3).map((article, index) => (
+          <View key={`draft-${article.id}`}>
             <NativeListRow
-              label={article.title}
+              leading={
+                <View style={[styles.rowIconWrap, { backgroundColor: palette.surfaceElevated }]}>
+                  <FileEdit size={16} color={palette.textSecondary} strokeWidth={2} />
+                </View>
+              }
+              label={article.title || t('studio.untitled', 'Sans titre')}
               description={t('studio.updated_on', 'Modifié le {date}', {
-                date: formatDay(article.updatedAt),
+                date: formatStudioDay(article.updatedAt),
               })}
               right={<NativeBadge label={t('studio.status_draft', 'Brouillon')} tone="warning" />}
               onPress={() =>
@@ -382,73 +344,361 @@ function DashboardContent({
                   params: { id: article.id },
                 } as Href)
               }
-              accessibilityLabel={article.title}
             />
-            {index < drafts.length - 1 ? <NativeListSeparator /> : null}
+            {index < Math.min(drafts.length, 3) - 1 ||
+            scheduledArticles.length > 0 ||
+            scheduledThoughts.length > 0 ? (
+              <NativeListSeparator />
+            ) : null}
           </View>
         ))}
-      </NativeListSection>
 
-      <NativeListSection
-        title={t('studio.scheduled_title', 'Programmés')}
-        footnote={
-          scheduledArticles.length === 0 && scheduledThoughts.length === 0
-            ? t('studio.scheduled_empty', 'Rien de programmé.')
-            : undefined
-        }
-      >
-        {scheduledArticles.map((article, index) => (
-          <View key={`article-${article.id}`}>
+        {scheduledArticles.slice(0, 2).map((article, index) => (
+          <View key={`sched-art-${article.id}`}>
             <NativeListRow
-              label={article.title}
-              description={formatDateTime(article.scheduledAt)}
-              right={<NativeBadge label={t('studio.kind_article', 'Article')} tone="info" />}
+              leading={
+                <View style={[styles.rowIconWrap, { backgroundColor: palette.primarySoft }]}>
+                  <Clock size={16} color={palette.primary} strokeWidth={2} />
+                </View>
+              }
+              label={article.title || t('studio.untitled', 'Sans titre')}
+              description={formatStudioDateTime(article.scheduledAt)}
+              right={<NativeBadge label={t('studio.kind_article', 'Article')} tone="brand" />}
               onPress={() =>
                 router.push({
                   pathname: '/studio/articles/[id]',
                   params: { id: article.id },
                 } as Href)
               }
-              accessibilityLabel={article.title}
             />
-            {index < scheduledArticles.length - 1 || scheduledThoughts.length > 0 ? (
+            {index < Math.min(scheduledArticles.length, 2) - 1 || scheduledThoughts.length > 0 ? (
               <NativeListSeparator />
             ) : null}
           </View>
         ))}
-        {scheduledThoughts.map((thought, index) => (
-          <View key={`thought-${thought.id}`}>
+
+        {scheduledThoughts.slice(0, 2).map((thought, index) => (
+          <View key={`sched-th-${thought.id}`}>
             <NativeListRow
+              leading={
+                <View style={[styles.rowIconWrap, { backgroundColor: palette.surfaceElevated }]}>
+                  <MessageSquare size={16} color={palette.textSecondary} strokeWidth={2} />
+                </View>
+              }
               label={thought.content}
-              description={formatDateTime(thought.scheduledAt)}
+              description={formatStudioDateTime(thought.scheduledAt)}
               right={<NativeBadge label={t('studio.kind_thought', 'Pensée')} tone="neutral" />}
-              accessibilityLabel={thought.content}
+              onPress={() => router.push('/studio/agenda' as Href)}
             />
-            {index < scheduledThoughts.length - 1 ? <NativeListSeparator /> : null}
+            {index < Math.min(scheduledThoughts.length, 2) - 1 ? <NativeListSeparator /> : null}
           </View>
         ))}
       </NativeListSection>
-    </>
+
+      {/* Entrée Analytics détaillés */}
+      {analyticsSurface ? (
+        <NativeListSection title={t('studio.analytics_section', 'Statistiques')}>
+          <SurfaceRow
+            surface={analyticsSurface}
+            workspaceType={workspaceType}
+            showDivider={false}
+            description={t(
+              'studio.analytics_row_desc',
+              'Courbes de lecture, sources de trafic et rétention'
+            )}
+          />
+        </NativeListSection>
+      ) : null}
+    </View>
+  );
+}
+
+function EditorialPillar({
+  items,
+  workspaceType,
+}: {
+  items: SurfaceDescriptor[];
+  workspaceType: 'PERSONAL' | 'MEDIA';
+}) {
+  const coreItems = items.filter((item) => AVAILABLE_MOBILE_ROUTES.has(item.path));
+  const toolItems = items.filter((item) => !AVAILABLE_MOBILE_ROUTES.has(item.path));
+
+  const describeSurface = (path: string): string | undefined => {
+    switch (path) {
+      case '/studio/articles':
+        return t('studio.shortcut_articles_desc', 'Publiés, brouillons et programmés');
+      case '/studio/agenda':
+        return t('studio.shortcut_agenda_desc', 'Programmation, idées et échéances');
+      case '/studio/comments':
+        return t('studio.shortcut_comments_desc', 'Modération par article');
+      case '/studio/assets':
+        return t('studio.shortcut_media_desc', 'Médiathèque et envois d’images');
+      case '/studio/categories':
+        return t('studio.shortcut_categories_desc', 'Créer et organiser les catégories');
+      case '/studio/books':
+        return t('studio.shortcut_books_desc', 'Compilation EPUB et recueils');
+      case '/studio/translate':
+        return t('studio.shortcut_translate_desc', 'Traduction assistée des articles');
+      default:
+        return undefined;
+    }
+  };
+
+  return (
+    <View style={styles.pillarBody}>
+      {coreItems.length > 0 ? (
+        <NativeListSection title={t('studio.pillar_editorial', 'Éditorial')}>
+          {coreItems.map((surface, index) => (
+            <SurfaceRow
+              key={surface.id}
+              surface={surface}
+              workspaceType={workspaceType}
+              showDivider={index < coreItems.length - 1}
+              description={describeSurface(surface.path)}
+            />
+          ))}
+        </NativeListSection>
+      ) : null}
+
+      {toolItems.length > 0 ? (
+        <NativeListSection title={t('studio.tools_section', 'Outils')}>
+          {toolItems.map((surface, index) => (
+            <SurfaceRow
+              key={surface.id}
+              surface={surface}
+              workspaceType={workspaceType}
+              showDivider={index < toolItems.length - 1}
+              description={describeSurface(surface.path)}
+            />
+          ))}
+        </NativeListSection>
+      ) : null}
+    </View>
+  );
+}
+
+function AudiencePillar({
+  items,
+  workspaceType,
+}: {
+  items: SurfaceDescriptor[];
+  workspaceType: 'PERSONAL' | 'MEDIA';
+}) {
+  const describeSurface = (path: string): string | undefined => {
+    switch (path) {
+      case '/studio/audience':
+        return t('studio.shortcut_audience_desc_v2', 'Abonnés gratuits, payants et filtres');
+      case '/studio/newsletters':
+        return t('studio.shortcut_newsletters_desc', 'Numéros, digest, programmation et clics');
+      case '/studio/revenue':
+        return t('studio.shortcut_revenue_desc', 'Gains, Stripe Connect et formules');
+      default:
+        return undefined;
+    }
+  };
+
+  return (
+    <View style={styles.pillarBody}>
+      <NativeListSection title={t('studio.pillar_audience', 'Audience & Revenus')}>
+        {items.map((surface, index) => (
+          <SurfaceRow
+            key={surface.id}
+            surface={surface}
+            workspaceType={workspaceType}
+            showDivider={index < items.length - 1}
+            description={describeSurface(surface.path)}
+          />
+        ))}
+      </NativeListSection>
+    </View>
+  );
+}
+
+function PublicationPillar({
+  items,
+  workspaceType,
+}: {
+  items: SurfaceDescriptor[];
+  workspaceType: 'PERSONAL' | 'MEDIA';
+}) {
+  const { palette } = useNativeTheme();
+  const isMedia = workspaceType === 'MEDIA';
+
+  const describeSurface = (path: string): string | undefined => {
+    switch (path) {
+      case '/studio/settings':
+        return t('studio.shortcut_settings_desc', 'Profil, navigation, réseaux et domaine');
+      case '/studio/media-admin':
+        return t(
+          'studio.shortcut_team_desc',
+          'Membres, invitations, clés API et journal d’activité'
+        );
+      case '/studio/developer':
+        return isMedia
+          ? t('studio.shortcut_dev_media_desc', 'Clés API de la publication média')
+          : t('studio.shortcut_dev_desc', 'Clés API, webhooks et OAuth');
+      case '/studio/media-create':
+        return t('studio.shortcut_media_create_desc', 'Nouvelle publication média et réglages');
+      default:
+        return undefined;
+    }
+  };
+
+  const mainItems = items.filter((item) => item.path !== '/studio/media-create');
+
+  return (
+    <View style={styles.pillarBody}>
+      {mainItems.length > 0 ? (
+        <NativeListSection title={t('studio.pillar_publication', 'Publication & Équipe')}>
+          {mainItems.map((surface, index) => (
+            <SurfaceRow
+              key={surface.id}
+              surface={surface}
+              workspaceType={workspaceType}
+              showDivider={index < mainItems.length - 1}
+              description={describeSurface(surface.path)}
+            />
+          ))}
+        </NativeListSection>
+      ) : null}
+
+      {/* En espace personnel, carte dédiée calme pour créer une publication média */}
+      {!isMedia ? (
+        <View
+          style={[
+            styles.calloutCard,
+            {
+              backgroundColor: palette.creatorSurface,
+              borderColor: palette.creatorBorder,
+            },
+          ]}
+        >
+          <View style={styles.calloutHeader}>
+            <Sparkles size={18} color={palette.primary} strokeWidth={2} />
+            <NativeText variant="subheading">
+              {t('studio.media_cta_title', 'Créer une publication média')}
+            </NativeText>
+          </View>
+          <NativeText variant="footnote" tone="secondary">
+            {t(
+              'studio.media_cta_desc',
+              'Publiez à plusieurs avec des rôles dédiés (propriétaire, éditeur, rédacteur), un journal d’audit et des clés API partagées.'
+            )}
+          </NativeText>
+          <NativeButton
+            label={t('studio.shortcut_media_create', 'Créer un média')}
+            variant="secondary"
+            size="sm"
+            onPress={() => router.push('/studio/media-create' as Href)}
+          />
+        </View>
+      ) : (
+        <NativeListSection title={t('studio.media_other_section', 'Nouvel espace')}>
+          <NativeListRow
+            leading={
+              <View style={[styles.rowIconWrap, { backgroundColor: palette.primarySoft }]}>
+                <Plus size={17} color={palette.primary} strokeWidth={2.2} />
+              </View>
+            }
+            label={t('studio.shortcut_media_create', 'Créer un média')}
+            description={t(
+              'studio.shortcut_media_create_desc',
+              'Nouvelle publication média et réglages'
+            )}
+            right={<ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />}
+            onPress={() => router.push('/studio/media-create' as Href)}
+          />
+        </NativeListSection>
+      )}
+    </View>
   );
 }
 
 export function StudioDashboardScreen() {
   const { palette } = useNativeTheme();
-  const { me, publisherId, workspaceType, isCreator, isLoading, refetch } = useStudioWorkspace();
+  const { publisherId, workspaceType, selectedWorkspace, isCreator, isLoading, refetch } =
+    useStudioWorkspace();
+  const [selectedPillar, setSelectedPillar] = useState<CreatorHubPillar>('performance');
+
+  const pillars = useMemo(
+    () =>
+      getCreatorHubPillars({
+        workspaceType,
+        role: selectedWorkspace?.role,
+      }),
+    [workspaceType, selectedWorkspace?.role]
+  );
+
+  // Garantit qu'un changement d'espace (ou de rôle média) ne reste jamais sur un pôle masqué.
+  const activePillarKey: CreatorHubPillar = pillars.some((pillar) => pillar.key === selectedPillar)
+    ? selectedPillar
+    : (pillars[0]?.key ?? 'editorial');
+
+  const activePillar = pillars.find((pillar) => pillar.key === activePillarKey);
+
+  const quickCreateActions = useMemo<NativeMenuAction[]>(
+    () => [
+      {
+        id: 'article',
+        title: t('studio.quick_new_article', 'Nouvel article'),
+        icon: FileText,
+        sfSymbol: 'doc.badge.plus',
+      },
+      {
+        id: 'newsletter',
+        title: t('studio.quick_new_newsletter', 'Nouvelle newsletter'),
+        icon: Mail,
+        sfSymbol: 'envelope.badge',
+      },
+      {
+        id: 'thought',
+        title: t('studio.quick_new_thought', 'Nouvelle pensée'),
+        icon: MessageSquare,
+        sfSymbol: 'square.and.pencil',
+      },
+    ],
+    []
+  );
+
+  const handleQuickCreate = (actionId: string) => {
+    if (actionId === 'article') {
+      router.push('/studio/articles/new' as Href);
+    } else if (actionId === 'newsletter') {
+      router.push('/studio/newsletters?compose=1' as Href);
+    } else if (actionId === 'thought') {
+      router.push('/compose' as Href);
+    }
+  };
 
   return (
     <StudioScreenShell
-      title={t('studio.title', 'Studio')}
-      subtitle={me?.name ?? t('studio.subtitle', 'Tableau de bord')}
+      title={t('studio.title', 'Espace créateur')}
+      useWorkspacePill
+      scroll={false}
+      headerRight={
+        publisherId && isCreator ? (
+          <NativeDropdownMenu
+            title={t('studio.quick_create_title', 'Créer')}
+            actions={quickCreateActions}
+            onSelect={handleQuickCreate}
+          >
+            <LiquidElasticButton
+              size={42}
+              borderRadius={21}
+              accessibilityLabel={t('studio.quick_create_title', 'Créer')}
+              icon={<Plus size={20} color={palette.primary} strokeWidth={2.3} />}
+            />
+          </NativeDropdownMenu>
+        ) : undefined
+      }
     >
-      <NativeListSection title={t('studio.overview_title', 'Vue d’ensemble')}>
-        {isLoading ? (
-          <View style={{ paddingVertical: Spacing.lg }}>
-            <NativeLoadingState label={t('studio.loading', 'Chargement du studio…')} />
-          </View>
-        ) : !publisherId ? (
+      {isLoading ? (
+        <View style={styles.statePad}>
+          <NativeLoadingState label={t('studio.loading', 'Chargement du studio…')} />
+        </View>
+      ) : !publisherId ? (
+        <View style={styles.statePad}>
           <NativeEmptyState
-            icon={<NativeText color={palette.textSecondary}>◌</NativeText>}
             title={t('studio.no_workspace_title', 'Aucune publication')}
             message={t(
               'studio.no_workspace_message',
@@ -460,68 +710,142 @@ export function StudioDashboardScreen() {
               variant: 'secondary',
             }}
           />
-        ) : !isCreator ? (
+        </View>
+      ) : !isCreator ? (
+        <View style={styles.statePad}>
           <NativeEmptyState
             title={t('studio.restricted_title', 'Espace auteur')}
             message={t(
               'studio.restricted_message',
-              'Le studio est réservé aux comptes créateurs et administrateurs.'
+              'L’espace créateur est réservé aux comptes créateurs et administrateurs.'
             )}
           />
-        ) : null}
-      </NativeListSection>
+        </View>
+      ) : (
+        <View style={styles.flex}>
+          <NativeStickyTabs<CreatorHubPillar>
+            value={activePillarKey}
+            onChange={(next) => {
+              playHaptic('Selection');
+              setSelectedPillar(next);
+            }}
+            tone="brand"
+            scrollable={false}
+            mode="label"
+            items={pillars.map((pillar) => ({
+              key: pillar.key,
+              label: t(pillar.shortLabelKey, pillar.shortLabelFallback),
+            }))}
+            style={styles.tabs}
+          />
 
-      {publisherId && isCreator ? (
-        <DashboardContent publisherId={publisherId} workspaceType={workspaceType} />
-      ) : null}
-
-      <NativeInlineMessage
-        message={t(
-          'studio.footnote',
-          'Les vues studio reprennent les endpoints du studio web. Les actions non exposées par l’API restent sur le web.'
-        )}
-      />
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {activePillarKey === 'performance' ? (
+              <PerformancePillar
+                publisherId={publisherId}
+                workspaceType={workspaceType}
+                analyticsSurface={activePillar?.items[0]}
+              />
+            ) : null}
+            {activePillarKey === 'editorial' && activePillar ? (
+              <EditorialPillar items={activePillar.items} workspaceType={workspaceType} />
+            ) : null}
+            {activePillarKey === 'audience' && activePillar ? (
+              <AudiencePillar items={activePillar.items} workspaceType={workspaceType} />
+            ) : null}
+            {activePillarKey === 'publication' && activePillar ? (
+              <PublicationPillar items={activePillar.items} workspaceType={workspaceType} />
+            ) : null}
+          </ScrollView>
+        </View>
+      )}
     </StudioScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  statGrid: {
+  flex: {
+    flex: 1,
+  },
+  statePad: {
+    paddingTop: Spacing.lg,
+  },
+  tabs: {
+    marginHorizontal: -Spacing.md,
+  },
+  scrollContent: {
+    paddingTop: Spacing.md,
+    paddingBottom: 96,
+  },
+  pillarBody: {
+    gap: Spacing.lg,
+  },
+  kpiSurface: {
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  kpiRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
+    alignItems: 'stretch',
   },
-  statCard: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    gap: Spacing.xs,
+  kpiPressable: {
+    flex: 1,
   },
-  sectionHeading: {
-    marginTop: Spacing.sm,
-    marginBottom: -Spacing.xs,
-    marginLeft: Spacing.xs,
+  kpiCell: {
+    flex: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 2,
   },
-  tileGrid: {
+  kpiDividerV: {
+    width: StyleSheet.hairlineWidth,
+  },
+  kpiDividerH: {
+    height: StyleSheet.hairlineWidth,
+  },
+  sectionBlock: {
+    gap: 8,
+  },
+  sectionHeader: {
+    paddingHorizontal: 4,
+  },
+  editorialWrap: {
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  latestStats: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  tile: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    gap: 6,
-    minHeight: 128,
-  },
-  tileIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+  rowIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: NATIVE_RADII.sm,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
   },
-  cardTitle: {
-    marginTop: Spacing.xs,
-    marginBottom: Spacing.xs,
+  calloutCard: {
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+    gap: 10,
+  },
+  calloutHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
 });

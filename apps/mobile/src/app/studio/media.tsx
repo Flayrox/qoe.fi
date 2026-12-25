@@ -1,7 +1,7 @@
-// Route /studio/media — médiathèque (lecture + envoi d'images).
+// Alias historique /studio/media → /studio/assets (compatibilité deep links).
 
-import { StudioMediaScreen } from '@/features/studio/studio-media-screen';
+import { Redirect } from 'expo-router';
 
-export default function StudioMediaRoute() {
-  return <StudioMediaScreen />;
+export default function StudioMediaRedirectRoute() {
+  return <Redirect href="/studio/assets" />;
 }

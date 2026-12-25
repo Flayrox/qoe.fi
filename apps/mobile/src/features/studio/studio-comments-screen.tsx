@@ -1,56 +1,49 @@
 // =====================================================================
-// 💬 StudioCommentsScreen — modération des commentaires (mobile)
+// 💬 StudioCommentsScreen — modération des commentaires v2
 // =====================================================================
-// Même flux que la page communauté du studio web : liste des articles du
-// workspace (GET /v1/articles?publisherId=), commentaires d'un article
-// (GET /v1/articles/{id}/comments), masquage/restauration
-// (POST/DELETE /v1/articles/comments/{id}/hide) et suppression
-// (DELETE /v1/articles/comments/{id}).
+// GET /v1/articles?publisherId= · GET /v1/articles/{id}/comments
+// POST/DELETE /v1/articles/comments/{id}/hide · DELETE /v1/articles/comments/{id}
+// Identité unifiée `NativeAvatar` + `NativeUserHandle`, sélecteur
+// d'article en `NativeFilterChip` défilant, actions via `NativeDropdownMenu`.
 // =====================================================================
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Ellipsis, Eye, EyeOff, Trash2 } from 'lucide-react-native';
+import { useState } from 'react';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
+import { formatStudioRelative } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
 import {
+  NATIVE_RADII,
+  NativeAvatar,
   NativeBadge,
-  NativeButton,
-  NativeCard,
+  NativeDropdownMenu,
   NativeEmptyState,
   NativeErrorState,
+  NativeFilterChip,
   NativeInlineMessage,
-  NativeListRow,
-  NativeListSection,
-  NativeListSeparator,
   NativeLoadingState,
   NativeText,
+  NativeUserHandle,
   Toast,
   useNativeTheme,
+  type NativeMenuAction,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
+import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { formatDateTime } from '@qoe/formatters';
 import type { ArticleCommentItem } from '@qoe/sdk/mobile';
 
-function formatWhen(value?: string | null): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return formatDateTime(date);
-}
-
-function StudioShell({ children }: { children: ReactNode }) {
-  return (
-    <StudioScreenShell
-      title={t('studio.comments_title', 'Modération')}
-      subtitle={t('studio.comments_subtitle', 'Modération par article')}
-    >
-      {children}
-    </StudioScreenShell>
-  );
+function commentHidden(comment: ArticleCommentItem): boolean {
+  const raw = comment as ArticleCommentItem & {
+    isHiddenByModerator?: boolean;
+    hidden?: boolean;
+    hiddenByModerator?: boolean;
+  };
+  return Boolean(raw.isHiddenByModerator || raw.hidden || raw.hiddenByModerator);
 }
 
 function CommentsContent({
@@ -60,6 +53,7 @@ function CommentsContent({
   publisherId: string;
   workspaceType: 'PERSONAL' | 'MEDIA';
 }) {
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -97,6 +91,7 @@ function CommentsContent({
       return res.data;
     },
     onSuccess: async () => {
+      playHaptic('Success');
       Toast.show(t('studio.comment_deleted', 'Commentaire supprimé.'), 'success');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['studio', 'comments', 'list', activeId] }),
@@ -122,6 +117,7 @@ function CommentsContent({
       return res.data;
     },
     onSuccess: async (_data, variables) => {
+      playHaptic('Success');
       Toast.show(
         variables.hidden
           ? t('studio.comment_hidden', 'Commentaire masqué.')
@@ -149,9 +145,7 @@ function CommentsContent({
         comment.author?.name || comment.author?.username || t('studio.comment_reader', 'Lecteur');
       Alert.alert(
         t('studio.comment_hide_title', 'Masquer ce commentaire ?'),
-        t('studio.comment_hide_message', 'Le commentaire de {author} sera masqué.', {
-          author,
-        }),
+        t('studio.comment_hide_message', 'Le commentaire de {author} sera masqué.', { author }),
         [
           { text: t('studio.cancel', 'Annuler'), style: 'cancel' },
           {
@@ -171,9 +165,7 @@ function CommentsContent({
       comment.author?.name || comment.author?.username || t('studio.comment_reader', 'Lecteur');
     Alert.alert(
       t('studio.comment_delete_title', 'Supprimer ce commentaire ?'),
-      t('studio.comment_delete_message', 'Le commentaire de {author} sera retiré.', {
-        author,
-      }),
+      t('studio.comment_delete_message', 'Le commentaire de {author} sera retiré.', { author }),
       [
         { text: t('studio.cancel', 'Annuler'), style: 'cancel' },
         {
@@ -219,27 +211,27 @@ function CommentsContent({
 
   return (
     <>
-      <NativeListSection title={t('studio.comments_choose_article', 'Choisir un article')}>
-        {ordered.map((article, index) => (
-          <View key={article.id}>
-            <NativeListRow
-              label={article.title}
-              description={t('studio.comments_count', '{count} commentaire(s)', {
-                count: String(article.commentsCount ?? 0),
-              })}
-              selected={article.id === activeId}
-              right={
-                article.id === activeId ? (
-                  <NativeBadge label={t('studio.selected', 'Sélectionné')} tone="brand" />
-                ) : undefined
-              }
-              onPress={() => setSelectedId(article.id)}
-              accessibilityLabel={article.title}
-            />
-            {index < ordered.length - 1 ? <NativeListSeparator /> : null}
-          </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipsScroll}
+        contentContainerStyle={styles.chipsRow}
+      >
+        {ordered.map((article) => (
+          <NativeFilterChip
+            key={article.id}
+            label={article.title || t('studio.untitled', 'Sans titre')}
+            count={article.commentsCount ?? 0}
+            selected={article.id === activeId}
+            tone="monochrome"
+            onPress={() => {
+              playHaptic('Selection');
+              setSelectedId(article.id);
+            }}
+            style={styles.articleChip}
+          />
         ))}
-      </NativeListSection>
+      </ScrollView>
 
       {commentsQuery.isPending ? (
         <NativeLoadingState
@@ -256,98 +248,121 @@ function CommentsContent({
           retryLabel={t('studio.retry', 'Réessayer')}
         />
       ) : comments.length === 0 ? (
-        <NativeCard padding="md">
-          <NativeText variant="footnote" tone="secondary">
-            {t('studio.comments_empty', 'Aucun commentaire sur cet article.')}
-          </NativeText>
-        </NativeCard>
+        <NativeEmptyState
+          title={t('studio.comments_empty_title', 'Aucun commentaire')}
+          message={t('studio.comments_empty', 'Aucun commentaire sur cet article.')}
+        />
       ) : (
-        comments.map((comment) => {
-          const author =
-            comment.author?.name ||
-            comment.author?.username ||
-            t('studio.comment_reader', 'Lecteur');
-          return (
-            <NativeCard
-              key={comment.id}
-              padding="md"
-              style={[styles.commentCard, comment.parentId ? styles.replyCard : null]}
-            >
-              <View style={styles.commentHeader}>
-                <NativeText variant="callout" numberOfLines={1} style={styles.authorName}>
-                  {author}
-                </NativeText>
-                <NativeText variant="caption" tone="tertiary">
-                  {formatWhen(comment.createdAt)}
-                </NativeText>
-              </View>
-              {comment.tombstone ? (
-                <NativeInlineMessage
-                  message={t('studio.comment_tombstone', 'Commentaire supprimé.')}
-                  tone="info"
-                />
-              ) : (
-                <NativeText variant="body">{comment.content}</NativeText>
-              )}
-              {!comment.tombstone ? (
-                <View style={styles.commentActions}>
-                  {commentHidden(comment) ? (
-                    <NativeButton
-                      label={t('studio.restore', 'Restaurer')}
-                      variant="ghost"
-                      size="sm"
-                      onPress={() => toggleHidden(comment, false)}
-                      loading={hideMutation.isPending && hideMutation.variables?.id === comment.id}
-                    />
-                  ) : (
-                    <NativeButton
-                      label={t('studio.hide', 'Masquer')}
-                      variant="ghost"
-                      size="sm"
-                      onPress={() => toggleHidden(comment, true)}
-                      loading={hideMutation.isPending && hideMutation.variables?.id === comment.id}
-                    />
-                  )}
-                  <NativeButton
-                    label={t('studio.delete', 'Supprimer')}
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => confirmDelete(comment)}
-                    loading={deleteMutation.isPending && deleteMutation.variables === comment.id}
-                  />
-                </View>
-              ) : null}
-            </NativeCard>
-          );
-        })
-      )}
+        <View style={styles.commentsList}>
+          {comments.map((comment) => {
+            const hidden = commentHidden(comment);
+            const authorUser = {
+              id: comment.author?.id,
+              name:
+                comment.author?.name ||
+                comment.author?.username ||
+                t('studio.comment_reader', 'Lecteur'),
+              username: comment.author?.username ?? null,
+              logoUrl: comment.author?.logoUrl ?? null,
+            };
+            const actions: NativeMenuAction[] = [
+              hidden
+                ? {
+                    id: 'restore',
+                    title: t('studio.restore', 'Restaurer'),
+                    icon: Eye,
+                    sfSymbol: 'eye',
+                  }
+                : {
+                    id: 'hide',
+                    title: t('studio.hide', 'Masquer'),
+                    icon: EyeOff,
+                    sfSymbol: 'eye.slash',
+                  },
+              {
+                id: 'delete',
+                title: t('studio.delete', 'Supprimer'),
+                icon: Trash2,
+                sfSymbol: 'trash',
+                destructive: true,
+              },
+            ];
 
-      <NativeInlineMessage
-        message={t(
-          'studio.comments_footnote',
-          'Masquer retire le commentaire du fil public sans le supprimer ; supprimer le remplace par un marqueur.'
-        )}
-      />
+            return (
+              <View
+                key={comment.id}
+                style={[
+                  styles.commentCard,
+                  {
+                    backgroundColor: palette.creatorSurface,
+                    borderColor: palette.creatorBorder,
+                  },
+                  comment.parentId ? styles.replyCard : null,
+                ]}
+              >
+                <View style={styles.commentHeader}>
+                  <NativeAvatar user={authorUser} size="sm" />
+                  <View style={styles.flex}>
+                    <NativeUserHandle
+                      user={authorUser}
+                      size="sm"
+                      handle="hidden"
+                      timestamp={formatStudioRelative(comment.createdAt)}
+                    />
+                  </View>
+                  {hidden ? (
+                    <NativeBadge
+                      label={t('studio.comment_hidden_badge', 'Masqué')}
+                      tone="warning"
+                    />
+                  ) : null}
+                  {!comment.tombstone ? (
+                    <NativeDropdownMenu
+                      title={authorUser.name}
+                      actions={actions}
+                      onSelect={(actionId) => {
+                        if (actionId === 'hide') toggleHidden(comment, true);
+                        else if (actionId === 'restore') toggleHidden(comment, false);
+                        else if (actionId === 'delete') confirmDelete(comment);
+                      }}
+                    >
+                      <View
+                        style={[styles.moreButton, { backgroundColor: palette.surfaceElevated }]}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('studio.comment_actions', 'Actions du commentaire')}
+                      >
+                        <Ellipsis size={16} color={palette.textSecondary} strokeWidth={2} />
+                      </View>
+                    </NativeDropdownMenu>
+                  ) : null}
+                </View>
+
+                {comment.tombstone ? (
+                  <NativeInlineMessage
+                    message={t('studio.comment_tombstone', 'Commentaire supprimé.')}
+                    tone="info"
+                  />
+                ) : (
+                  <NativeText variant="body">{comment.content}</NativeText>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      )}
     </>
   );
 }
 
-function commentHidden(comment: ArticleCommentItem): boolean {
-  const raw = comment as ArticleCommentItem & {
-    isHiddenByModerator?: boolean;
-    hidden?: boolean;
-    hiddenByModerator?: boolean;
-  };
-  return Boolean(raw.isHiddenByModerator || raw.hidden || raw.hiddenByModerator);
-}
-
 export function StudioCommentsScreen() {
-  const { palette } = useNativeTheme();
   const { publisherId, workspaceType, isCreator, isLoading, refetch } = useStudioWorkspace();
   const allowed = Boolean(publisherId) && isCreator;
 
   return (
-    <StudioShell>
+    <StudioScreenShell
+      title={t('studio.comments_title', 'Modération')}
+      subtitle={t('studio.comments_subtitle', 'Modération par article')}
+    >
       {isLoading ? (
         <NativeLoadingState label={t('studio.loading', 'Chargement du studio…')} />
       ) : !publisherId ? (
@@ -365,7 +380,6 @@ export function StudioCommentsScreen() {
         />
       ) : !isCreator ? (
         <NativeEmptyState
-          icon={<NativeText color={palette.textSecondary}>◌</NativeText>}
           title={t('studio.restricted_title', 'Espace auteur')}
           message={t(
             'studio.restricted_message',
@@ -376,13 +390,35 @@ export function StudioCommentsScreen() {
       {allowed && publisherId ? (
         <CommentsContent publisherId={publisherId} workspaceType={workspaceType} />
       ) : null}
-    </StudioShell>
+    </StudioScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+    minWidth: 0,
+  },
+  chipsScroll: {
+    marginHorizontal: -Spacing.md,
+    flexGrow: 0,
+  },
+  chipsRow: {
+    paddingHorizontal: Spacing.md,
+    gap: 8,
+  },
+  articleChip: {
+    maxWidth: 220,
+  },
+  commentsList: {
+    gap: Spacing.sm,
+  },
   commentCard: {
-    gap: Spacing.xs,
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 14,
+    gap: 8,
   },
   replyCard: {
     marginLeft: Spacing.lg,
@@ -390,14 +426,13 @@ const styles = StyleSheet.create({
   commentHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.sm,
+    gap: 8,
   },
-  authorName: {
-    flex: 1,
-  },
-  commentActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+  moreButton: {
+    width: 30,
+    height: 26,
+    borderRadius: NATIVE_RADII.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
