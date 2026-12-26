@@ -56,6 +56,7 @@ export const ADMIN_NAV_ICONS: Record<string, LucideIcon> = {
   '/admin/widgets': LayoutGrid,
   '/admin/notifications': Mail,
   '/admin/email-health': Mail,
+  '/admin/email-moderation': ShieldAlert,
   '/admin/storage': HardDrive,
   '/admin/api': Plug,
   '/admin/oauth': KeyRound,

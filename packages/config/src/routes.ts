@@ -110,6 +110,7 @@ export const routes = {
     widgets: () => '/admin/widgets',
     notifications: () => '/admin/notifications',
     emailHealth: () => '/admin/email-health',
+    emailModeration: () => '/admin/email-moderation',
     storage: () => '/admin/storage',
     retention: () => '/admin/retention',
     config: () => '/admin/config',

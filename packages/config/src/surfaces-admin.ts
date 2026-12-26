@@ -253,6 +253,26 @@ export const ADMIN_SURFACES: readonly SurfaceDescriptor[] = [
     showInCmdK: false,
   },
   {
+    id: 'admin.email-moderation',
+    scope: 'admin',
+    path: admin.emailModeration(),
+    iconName: 'ShieldAlert',
+    defaultLabel: 'Modération e-mail',
+    section: 'growth',
+    keywords: ['emails', 'modération', 'plaintes', 'rebonds', 'plafonds', 'exclusion', 'revue'],
+    capability: 'admin.deliveries.read',
+    alsoUses: [
+      'admin.campaigns.write',
+      'admin.subscriptions.write',
+      'admin.config.write',
+      'admin.deliveries.retry',
+    ],
+    description:
+      'Couper les envois, revoir la première newsletter, plaintes et rebonds par publication, exclusions et réglages e-mail',
+    showInSidebar: false,
+    showInCmdK: false,
+  },
+  {
     id: 'admin.storage',
     scope: 'admin',
     path: admin.storage(),

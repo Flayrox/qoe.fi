@@ -198,11 +198,12 @@ func (s *Service) UpdateEmailPublisherPolicy(ctx context.Context, actorID, publi
 	if _, err := s.requirePool(); err != nil {
 		return EmailPublisherState{}, err
 	}
-	if in.DailyCapOverride != nil && *in.DailyCapOverride <= 0 {
-		return EmailPublisherState{}, fmt.Errorf("%w: dailyCapOverride doit être positif", errEmailModerationBadInput)
+	// Un plafond à 0 efface la surcharge (retour au barème automatique).
+	if in.DailyCapOverride != nil && *in.DailyCapOverride < 0 {
+		return EmailPublisherState{}, fmt.Errorf("%w: dailyCapOverride doit être positif ou nul", errEmailModerationBadInput)
 	}
-	if in.CampaignCapOverride != nil && *in.CampaignCapOverride <= 0 {
-		return EmailPublisherState{}, fmt.Errorf("%w: campaignCapOverride doit être positif", errEmailModerationBadInput)
+	if in.CampaignCapOverride != nil && *in.CampaignCapOverride < 0 {
+		return EmailPublisherState{}, fmt.Errorf("%w: campaignCapOverride doit être positif ou nul", errEmailModerationBadInput)
 	}
 	// Publication existante ?
 	var exists bool
@@ -235,8 +236,8 @@ func (s *Service) UpdateEmailPublisherPolicy(ctx context.Context, actorID, publi
 		      WHEN $6::boolean IS TRUE THEN COALESCE("trustedAt", now())
 		      WHEN $6::boolean IS FALSE THEN NULL
 		      ELSE "trustedAt" END,
-		  "dailyCapOverride" = CASE WHEN $7::boolean THEN $8 ELSE "dailyCapOverride" END,
-		  "campaignCapOverride" = CASE WHEN $9::boolean THEN $10 ELSE "campaignCapOverride" END,
+		  "dailyCapOverride" = CASE WHEN $7::boolean THEN NULLIF($8, 0) ELSE "dailyCapOverride" END,
+		  "campaignCapOverride" = CASE WHEN $9::boolean THEN NULLIF($10, 0) ELSE "campaignCapOverride" END,
 		  "updatedAt" = now()
 		WHERE "publisherId" = $1`,
 		publisherID,

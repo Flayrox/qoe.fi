@@ -11,7 +11,7 @@ import { routes } from '../routes';
 describe('🛡️ surfaces admin', () => {
   it('dérive toutes les entrées de la console, dans un ordre stable', () => {
     const surfaces = getAdminSurfaces();
-    expect(surfaces).toHaveLength(34);
+    expect(surfaces).toHaveLength(35);
     expect(surfaces.every((surface) => surface.scope === 'admin')).toBe(true);
     expect(surfaces.every((surface) => surface.path.startsWith('/admin'))).toBe(true);
     expect(new Set(surfaces.map((surface) => surface.path)).size).toBe(surfaces.length);
@@ -30,6 +30,7 @@ describe('🛡️ surfaces admin', () => {
     expect(byId.get('admin.users')).toBe(routes.admin.users.list());
     expect(byId.get('admin.retention')).toBe(routes.admin.retention());
     expect(byId.get('admin.email-health')).toBe(routes.admin.emailHealth());
+    expect(byId.get('admin.email-moderation')).toBe(routes.admin.emailModeration());
     expect(byId.get('admin.access-roles')).toBe(routes.admin.access.roles());
   });
 
