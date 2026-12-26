@@ -157,12 +157,22 @@ export function ProfileScreen({
   const headerHeight = insets.top + HEADER_BAR_HEIGHT;
   const scrollY = useSharedValue(0);
   const tabsOffsetY = useSharedValue(0);
-  const tabScroll = useScrollCoordination();
+  // Déstructuration stricte des SharedValues : ne jamais capturer l'objet entier
+  // (il contient `onScrollHandler`, un `WorkletEventHandlerNative` non sérialisable).
+  const {
+    scrollY: tabScrollY,
+    lastScrollY: tabLastScrollY,
+    downAccum: tabDownAccum,
+    upAccum: tabUpAccum,
+    isScrollingDown: tabIsScrollingDown,
+    isDragging: tabIsDragging,
+    hasTriggeredCompact: tabHasTriggeredCompact,
+  } = useScrollCoordination();
 
   const onScrollHandler = useAnimatedScrollHandler({
     onBeginDrag: () => {
       'worklet';
-      if (isTabRoot) tabScroll.isDragging.value = true;
+      if (isTabRoot) tabIsDragging.value = true;
     },
     onScroll: (event) => {
       'worklet';
@@ -171,28 +181,28 @@ export function ProfileScreen({
       if (isTabRoot) {
         applyScrollYWorklet(
           y,
-          tabScroll.scrollY,
-          tabScroll.lastScrollY,
-          tabScroll.downAccum,
-          tabScroll.upAccum,
-          tabScroll.isScrollingDown,
-          tabScroll.hasTriggeredCompact
+          tabScrollY,
+          tabLastScrollY,
+          tabDownAccum,
+          tabUpAccum,
+          tabIsScrollingDown,
+          tabHasTriggeredCompact
         );
       }
     },
     onEndDrag: () => {
       'worklet';
-      if (isTabRoot) tabScroll.isDragging.value = false;
+      if (isTabRoot) tabIsDragging.value = false;
     },
     onMomentumEnd: () => {
       'worklet';
       if (isTabRoot) {
-        tabScroll.isDragging.value = false;
+        tabIsDragging.value = false;
         if (scrollY.value <= 30) {
-          tabScroll.isScrollingDown.value = false;
-          tabScroll.hasTriggeredCompact.value = false;
-          tabScroll.downAccum.value = 0;
-          tabScroll.upAccum.value = 0;
+          tabIsScrollingDown.value = false;
+          tabHasTriggeredCompact.value = false;
+          tabDownAccum.value = 0;
+          tabUpAccum.value = 0;
         }
       }
     },

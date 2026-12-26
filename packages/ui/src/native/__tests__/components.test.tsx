@@ -83,7 +83,11 @@ vi.mock('expo-glass-effect', () => ({
 }));
 vi.mock('expo-image', () => ({ Image: rnElement('ExpoImage') }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: rnElement('SafeAreaView') }));
-vi.mock('@qoe/brand/native', () => ({ CertifiedBadge: rnElement('CertifiedBadge') }));
+vi.mock('@qoe/brand/native', () => ({
+  CertifiedBadge: rnElement('CertifiedBadge'),
+  MediaEmblem: rnElement('MediaEmblem'),
+  UserSilhouette: rnElement('UserSilhouette'),
+}));
 vi.mock('lucide-react-native', () => {
   const icon =
     (name: string) =>
@@ -188,7 +192,8 @@ describe('composants @qoe/ui/native v2', () => {
       </NativeUIProvider>
     );
 
-    expect(html).toContain('CM');
+    expect(html).toContain('data-rn="UserSilhouette"');
+    expect(html).toContain('data-rn="MediaEmblem"');
     expect(html).toContain('data-recycling-key="u1"');
     expect(html).toContain('+1');
     expect(html).toContain('data-lucide="Heart"');

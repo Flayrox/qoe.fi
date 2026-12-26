@@ -415,8 +415,10 @@ export function LiquidTabBar({
   ]);
 
   // 0 = pillule complète + FAB au-dessus ; 1 = cercle verre gauche + FAB aligné en bas à droite.
+  // Seule l'interaction sur la pillule (`activeFocus === 1`) suspend le morphing :
+  // appuyer sur le FAB `+` (`activeFocus === 2`) ne doit jamais ré-étendre la barre.
   const morphProgress = useDerivedValue<number>(() => {
-    const interacting = isInteracting.value || activeFocus.value > 0;
+    const interacting = isInteracting.value || activeFocus.value === 1;
     const shouldCollapse =
       !interacting &&
       scrollY.value > 80 &&

@@ -4,7 +4,8 @@
 // Règle invariante Web ↔ Mobile :
 // - `PERSONAL` → cercle (`px / 2`).
 // - `MEDIA` → squircle proportionnel (`Math.round(px * 0.26)`, `borderCurve: 'continuous'`).
-// - Repli sans image → initiales (`resolveInitials`) sur `getAvatarTheme(seed, type)`.
+// - Repli sans image → `UserSilhouette` / `MediaEmblem` (`@qoe/brand/native`)
+//   sur `getAvatarTheme(seed, type)`, identique au `SafeAvatar` web.
 // - Anti-doublon `isCertified` : ne JAMAIS activer `showCertified` lorsqu'un
 //   `NativeUserHandle` accompagne l'avatar (réservé aux avatars orphelins).
 // ═══════════════════════════════════════════════════════════════════
@@ -13,11 +14,9 @@ import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { CertifiedBadge } from '@qoe/brand/native';
-import { resolveInitials } from '@qoe/config/identity';
+import { CertifiedBadge, MediaEmblem, UserSilhouette } from '@qoe/brand/native';
 import { getAvatarTheme } from '@qoe/theme';
 
-import { NativeText } from './Text';
 import { useNativeTheme } from './theme';
 import { NATIVE_AVATAR_SIZES, type NativeAvatarSize } from './tokens';
 
@@ -127,8 +126,6 @@ export function NativeAvatar({
   const backgroundColor = isDark ? avatarTheme.darkBg : avatarTheme.lightBg;
   const iconColor = isDark ? avatarTheme.darkIcon : avatarTheme.lightIcon;
   const fallbackBorderColor = isDark ? avatarTheme.borderDark : avatarTheme.borderLight;
-  const initials = resolveInitials(user?.name, user?.username);
-  const initialsSize = Math.max(9, Math.round(px * 0.36));
   const showImage = Boolean(user?.logoUrl) && !failed && !loading;
   const resolvedRecyclingKey =
     recyclingKey ?? user?.id ?? user?.username ?? user?.logoUrl ?? undefined;
@@ -172,8 +169,8 @@ export function NativeAvatar({
       testID={!cutoutColor ? testID : undefined}
     >
       <View style={{ width: px, height: px }}>
-        {/* Repli toujours rendu dessous : initiales visibles pendant le
-            chargement de l'image et en cas d'échec. */}
+        {/* Repli toujours rendu dessous : silhouette / emblème média (identique
+            au `SafeAvatar` web) visible pendant le chargement et en cas d'échec. */}
         <View
           style={[
             styles.fallback,
@@ -186,18 +183,11 @@ export function NativeAvatar({
             },
           ]}
         >
-          <NativeText
-            scale={false}
-            color={iconColor}
-            style={{
-              fontSize: initialsSize,
-              lineHeight: Math.round(initialsSize * 1.15),
-              fontWeight: '700',
-              letterSpacing: -0.2,
-            }}
-          >
-            {initials}
-          </NativeText>
+          {isMedia ? (
+            <MediaEmblem size={Math.round(px * 0.5)} color={iconColor} />
+          ) : (
+            <UserSilhouette size={Math.round(px * 0.52)} color={iconColor} />
+          )}
         </View>
         {showImage ? (
           <Image

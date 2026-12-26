@@ -1,5 +1,5 @@
-import { usePathname } from 'expo-router';
-import React, { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
+import { usePathname, useSegments } from 'expo-router';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import {
   useSharedValue,
   type SharedValue,
@@ -67,6 +67,9 @@ export function applyScrollYWorklet(
 
 export function ScrollProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const segments = useSegments();
+  const isOnTabs = segments[0] === '(tabs)';
+  const prevTabPathRef = useRef<string | null>(null);
   const scrollY = useSharedValue(0);
   const isScrollingDown = useSharedValue(false);
   const isDragging = useSharedValue(false);
@@ -127,11 +130,15 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     isDragging.value = false;
   }, [scrollY, lastScrollY, downAccum, upAccum, isScrollingDown, hasTriggeredCompact, isDragging]);
 
-  // Réinitialise l'état de scroll à chaque changement d'onglet actif pour
-  // éviter toute fuite d'état compact/masqué entre onglets.
+  // Réinitialise l'état de scroll uniquement lors d'un changement d'onglet racine
+  // `(tabs)`, jamais à l'ouverture d'une modale/route poussée (`/compose`, etc.).
   useEffect(() => {
-    resetScroll();
-  }, [pathname, resetScroll]);
+    if (!isOnTabs) return;
+    if (prevTabPathRef.current !== null && prevTabPathRef.current !== pathname) {
+      resetScroll();
+    }
+    prevTabPathRef.current = pathname;
+  }, [isOnTabs, pathname, resetScroll]);
 
   const value = useMemo<ScrollContextType>(
     () => ({
