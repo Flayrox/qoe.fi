@@ -22,6 +22,7 @@ import (
 	"net"
 	"net/http"
 	"net/mail"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -187,6 +188,29 @@ func resolveSenderAddresses(cfg SMTPConfig, rawFrom string) (headerFrom, envelop
 	return headerFrom, envelopeFrom
 }
 
+// withMailtoUnsubscribe complète l'en-tête List-Unsubscribe par une adresse
+// mailto de secours (RFC 2369) : si l'API de désinscription est en panne ou
+// en redéploiement, le lecteur peut quand même demander sa désinscription.
+// La boîte unsubscribe@qoe.fi est traitée côté support/Stalwart (documenté
+// dans docs/EMAIL-ADMIN.md) ; l'URL signée reste le canal principal 1 clic.
+func withMailtoUnsubscribe(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" || strings.Contains(strings.ToLower(v), "mailto:") {
+		return v
+	}
+	target := "unsubscribe@qoe.fi?subject=unsubscribe"
+	first := strings.Trim(strings.Split(v, ",")[0], "<> ")
+	if u, err := url.Parse(first); err == nil {
+		if e := strings.TrimSpace(u.Query().Get("email")); e != "" {
+			target = "unsubscribe@qoe.fi?subject=" + url.QueryEscape("unsubscribe "+e)
+		}
+	}
+	if strings.HasPrefix(v, "<") {
+		return v + ", <mailto:" + target + ">"
+	}
+	return "<" + v + ">, <mailto:" + target + ">"
+}
+
 func cleanEnvelopeAddress(addr string) string {
 	if parsed, err := mail.ParseAddress(addr); err == nil && parsed.Address != "" {
 		return strings.TrimSpace(parsed.Address)
@@ -286,7 +310,9 @@ func buildGoMailMessage(cfg SMTPConfig, msg EmailMessage) (*gomail.Msg, error) {
 		m.SetGenHeader("X-Qoefi-Message-Type", SanitizeHeaderValue(msg.MessageType))
 	}
 	if strings.TrimSpace(msg.ListUnsubscribe) != "" {
-		cleanUnsub := SanitizeHeaderValue(msg.ListUnsubscribe)
+		// URL signée + adresse mailto de secours : si l'API est indisponible,
+		// le lecteur garde un moyen de se désinscrire (boîte unsubscribe@qoe.fi).
+		cleanUnsub := withMailtoUnsubscribe(SanitizeHeaderValue(msg.ListUnsubscribe))
 		m.SetListUnsubscribe(cleanUnsub)
 		m.SetListUnsubscribePost()
 	}
@@ -411,6 +437,7 @@ func (p *ResendProvider) Send(ctx context.Context, msg EmailMessage) error {
 		customHeaders["X-Qoefi-Message-Type"] = v
 	}
 	if v := SanitizeHeaderValue(msg.ListUnsubscribe); v != "" {
+		v = withMailtoUnsubscribe(v)
 		if !strings.HasPrefix(v, "<") {
 			v = "<" + v + ">"
 		}

@@ -333,7 +333,15 @@ func TestNewsletterSend_ProRequired(t *testing.T) {
 		t.Fatalf("grant pro: %v", err)
 	}
 
+	// 3. Première newsletter de la publication : sans revue humaine, refus.
+	if err := svc.Send(ctx, ownerID, issue.ID); !errors.Is(err, errReviewRequired) {
+		t.Fatalf("send avant validation = %v, attendu errReviewRequired", err)
+	}
+	// 4. Validation par un humain (admin) → envoi possible.
+	if _, err := poolTest.Exec(ctx, `UPDATE "NewsletterIssue" SET "reviewStatus" = 'approved', "reviewedAt" = now(), "reviewNote" = 'ok test' WHERE id = $1`, issue.ID); err != nil {
+		t.Fatalf("approve issue: %v", err)
+	}
 	if err := svc.Send(ctx, ownerID, issue.ID); err != nil {
-		t.Fatalf("send avec pro: %v", err)
+		t.Fatalf("send avec pro et validation: %v", err)
 	}
 }

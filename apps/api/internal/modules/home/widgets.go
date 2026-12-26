@@ -10,6 +10,7 @@ import (
 	"log"
 	"math"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -439,6 +440,22 @@ func (s *Service) GetSemanticTrends(ctx context.Context, limit int) ([]SemanticT
 // PAS : seul le clic sur le nouveau lien le fait (fiche 01 : aucune
 // réactivation silencieuse).
 func (s *Service) SubscribeToNewsletter(ctx context.Context, email, publisherID, locale string) (bool, error) {
+	return s.SubscribeToNewsletterWithMeta(ctx, email, publisherID, locale, SubscribeMeta{})
+}
+
+// SubscribeMeta porte la preuve de consentement (RGPD) : source du formulaire,
+// IP hachée (jamais en clair), agent utilisateur, version du texte accepté.
+type SubscribeMeta struct {
+	Source      string
+	IPHash      string
+	UserAgent   string
+	TextVersion string
+}
+
+// SubscribeToNewsletterWithMeta est l'inscription publique avec preuve de
+// consentement. Règle double opt-in inchangée : sans compte connecté, toute
+// inscription reste en attente et exige le clic sur le lien de confirmation.
+func (s *Service) SubscribeToNewsletterWithMeta(ctx context.Context, email, publisherID, locale string, meta SubscribeMeta) (bool, error) {
 	// Coupe-feu inscriptions (fiche 06 §10) : engagé → refus AVANT toute
 	// lecture/écriture. Les confirmations de clics en cours ne passent pas
 	// par ici et aboutissent normalement.
@@ -493,6 +510,21 @@ func (s *Service) SubscribeToNewsletter(ctx context.Context, email, publisherID,
 		return false, err
 	}
 
+	// Preuve de consentement : source, IP hachée, agent, version du texte.
+	// N'écrase jamais une preuve déjà présente (réinscription).
+	if _, err := s.pool.Exec(ctx, `
+		UPDATE "Subscriber"
+		SET "consentSource" = COALESCE(NULLIF("consentSource", ''), $3),
+		    "consentIpHash" = COALESCE(NULLIF("consentIpHash", ''), NULLIF($4, '')),
+		    "consentUserAgent" = COALESCE(NULLIF("consentUserAgent", ''), NULLIF($5, '')),
+		    "consentTextVersion" = COALESCE(NULLIF("consentTextVersion", ''), $6),
+		    "consentAt" = COALESCE("consentAt", CASE WHEN "confirmedAt" IS NOT NULL THEN "confirmedAt" ELSE NULL END)
+		WHERE "publisherId" = $1 AND LOWER(email) = LOWER($2)`,
+		resolvedPublisherID, email, defaultMeta(meta.Source, "public_form"),
+		meta.IPHash, truncateMeta(meta.UserAgent, 300), defaultMeta(meta.TextVersion, "v1")); err != nil {
+		log.Printf("[home] preuve de consentement (%s): %v", email, err)
+	}
+
 	// Observation anti-abus (fiche 06 §9, mode observation fiche §11) :
 	// chaque inscription est un fait (rafale = ferme de comptes possible).
 	// Le verdict éventuel (needs_review) est journalisé et persisté pour la
@@ -537,6 +569,21 @@ func (s *Service) SubscribeToNewsletter(ctx context.Context, email, publisherID,
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
+
+func defaultMeta(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return strings.TrimSpace(v)
+}
+
+func truncateMeta(v string, max int) string {
+	r := []rune(strings.TrimSpace(v))
+	if len(r) > max {
+		r = r[:max]
+	}
+	return string(r)
+}
 
 func textPtr(t pgtype.Text) *string {
 	if !t.Valid || t.String == "" {

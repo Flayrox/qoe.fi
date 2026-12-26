@@ -1,10 +1,14 @@
 package home
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log"
+	"net"
 	"net/http"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -152,6 +156,7 @@ func (h *Handler) subscribe(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Email       string `json:"email"`
 		PublisherID string `json:"publisherId"`
+		Source      string `json:"source"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		response.BadRequest(w, "JSON invalide")
@@ -171,7 +176,13 @@ func (h *Handler) subscribe(w http.ResponseWriter, r *http.Request) {
 	// Langue de l'abonné : ?locale= explicite puis Accept-Language, bornée
 	// à fr/en (défaut fr) — pilote la langue des emails transactionnels.
 	locale := normalizeSubscribeLocale(r)
-	if _, err := h.svc.SubscribeToNewsletter(r.Context(), body.Email, body.PublisherID, locale); err != nil {
+	meta := SubscribeMeta{
+		Source:      strings.TrimSpace(body.Source),
+		IPHash:      hashConsentIP(requestClientIP(r)),
+		UserAgent:   r.Header.Get("User-Agent"),
+		TextVersion: "v1",
+	}
+	if _, err := h.svc.SubscribeToNewsletterWithMeta(r.Context(), body.Email, body.PublisherID, locale, meta); err != nil {
 		// Coupe-feu engagé → 503 explicite (urgence assumée, Retry-After
 		// indicatif), pas de furtivité ni de 500 trompeur.
 		if errors.Is(err, errPublisherNotFound) {
@@ -189,6 +200,39 @@ func (h *Handler) subscribe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.OK(w, map[string]bool{"success": true})
+}
+
+// requestClientIP lit l'IP cliente derrière le proxy (X-Forwarded-For,
+// X-Real-IP) puis RemoteAddr. Elle n'est jamais stockée en clair : seule
+// son empreinte hachée sert de preuve de consentement.
+func requestClientIP(r *http.Request) string {
+	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		if first := strings.TrimSpace(strings.Split(xff, ",")[0]); first != "" {
+			return first
+		}
+	}
+	if real := strings.TrimSpace(r.Header.Get("X-Real-IP")); real != "" {
+		return real
+	}
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err == nil {
+		return host
+	}
+	return strings.TrimSpace(r.RemoteAddr)
+}
+
+// hashConsentIP hache l'IP avec un sel secret (jamais l'IP en clair en base).
+func hashConsentIP(ip string) string {
+	ip = strings.TrimSpace(ip)
+	if ip == "" {
+		return ""
+	}
+	salt := strings.TrimSpace(os.Getenv("NEWSLETTER_UNSUB_SECRET"))
+	if salt == "" {
+		salt = "qoe-consent-v1"
+	}
+	sum := sha256.Sum256([]byte(salt + "|" + ip))
+	return hex.EncodeToString(sum[:])
 }
 
 // normalizeSubscribeLocale résout la locale d'inscription : ?locale= puis

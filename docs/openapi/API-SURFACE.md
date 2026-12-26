@@ -27,10 +27,10 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | API publique ouverte | 80 | 73 | 27 | 53 |
 | API publique — API Créateurs | 58 | 47 | 58 | 0 |
 | API interne — première partie | 253 | 215 | 109 | 144 |
-| Exploitation — console d'administration | 169 | 140 | 0 | 169 |
+| Exploitation — console d'administration | 178 | 148 | 0 | 178 |
 | Outillage interne — devtools | 13 | 13 | 0 | 13 |
 | Infrastructure — sondes, événements, webhooks entrants | 12 | 12 | 6 | 6 |
-| **Total** | **585** | — | **200** | **385** |
+| **Total** | **594** | — | **200** | **394** |
 
 ## API publique ouverte (80 opérations)
 
@@ -438,7 +438,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `PUT` | `/v1/settings/navigation` | JWT ou clé API | app |
 | `PUT` | `/v1/settings/social` | JWT ou clé API | app |
 
-## Exploitation — console d'administration (169 opérations)
+## Exploitation — console d'administration (178 opérations)
 
 | Méthode | Chemin | Accès | Contrat |
 | --- | --- | --- | --- |
@@ -482,6 +482,10 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `GET` | `/v1/admin/deliveries` | JWT superadmin (capacité) | — |
 | `GET` | `/v1/admin/email-health` | JWT superadmin (capacité) | — |
 | `GET` | `/v1/admin/email-health/suppressions` | JWT superadmin (capacité) | — |
+| `GET` | `/v1/admin/email/issues/pending` | JWT superadmin (capacité) | — |
+| `GET` | `/v1/admin/email/moderation-log` | JWT superadmin (capacité) | — |
+| `GET` | `/v1/admin/email/policy` | JWT superadmin (capacité) | — |
+| `GET` | `/v1/admin/email/publishers` | JWT superadmin (capacité) | — |
 | `GET` | `/v1/admin/feature-flags` | JWT superadmin (capacité) | — |
 | `GET` | `/v1/admin/features` | JWT superadmin (capacité) | — |
 | `GET` | `/v1/admin/health` | JWT superadmin (capacité) | — |
@@ -531,6 +535,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `PATCH` | `/v1/admin/api-applicants/{userID}` | JWT superadmin (capacité) | — |
 | `PATCH` | `/v1/admin/api-applicants/{userID}/grants` | JWT superadmin (capacité) | — |
 | `PATCH` | `/v1/admin/campaigns/{id}` | JWT superadmin (capacité) | — |
+| `PATCH` | `/v1/admin/email/publishers/{id}` | JWT superadmin (capacité) | — |
 | `PATCH` | `/v1/admin/features/{key}` | JWT superadmin (capacité) | — |
 | `PATCH` | `/v1/admin/legal/versions/{versionID}` | JWT superadmin (capacité) | — |
 | `PATCH` | `/v1/admin/legal/{id}` | JWT superadmin (capacité) | — |
@@ -558,6 +563,9 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `POST` | `/v1/admin/compliance/exports/verify` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/compliance/retention/purge` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/deliveries/{id}/retry` | JWT superadmin (capacité) | — |
+| `POST` | `/v1/admin/email/exclusions` | JWT superadmin (capacité) | — |
+| `POST` | `/v1/admin/email/issues/{id}/review` | JWT superadmin (capacité) | — |
+| `POST` | `/v1/admin/email/retry-failed` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/import/subscribers/{id}/claim` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/import/subscribers/{id}/decide` | JWT superadmin (capacité) | — |
 | `POST` | `/v1/admin/import/subscribers/{id}/reconfirm` | JWT superadmin (capacité) | — |
@@ -605,6 +613,7 @@ Une route du contrat créateurs reste classée « publique » quand elle est aus
 | `PUT` | `/v1/admin/announcement` | JWT superadmin (capacité) | — |
 | `PUT` | `/v1/admin/approvals/{id}/triage` | JWT superadmin (capacité) | — |
 | `PUT` | `/v1/admin/config` | JWT superadmin (capacité) | — |
+| `PUT` | `/v1/admin/email/policy` | JWT superadmin (capacité) | — |
 | `PUT` | `/v1/admin/feature-flags/{key}` | JWT superadmin (capacité) | — |
 | `PUT` | `/v1/admin/import/subscribers/{id}/triage` | JWT superadmin (capacité) | — |
 | `PUT` | `/v1/admin/placements/{id}` | JWT superadmin (capacité) | — |

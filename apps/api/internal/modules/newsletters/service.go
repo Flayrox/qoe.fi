@@ -21,6 +21,7 @@ import (
 	"github.com/qoefi/api/internal/abuse"
 	"github.com/qoefi/api/internal/antispam"
 	db "github.com/qoefi/api/internal/database"
+	"github.com/qoefi/api/internal/emailguard"
 	"github.com/qoefi/api/internal/emailtrack"
 	"github.com/qoefi/api/internal/modules/articles"
 	"github.com/qoefi/api/internal/queue"
@@ -135,9 +136,10 @@ type Issue struct {
 	ID              string  `json:"id"`
 	PublisherID     string  `json:"publisherId"`
 	Subject         string  `json:"subject"`
-	PreviewText     *string `json:"previewText"`
-	Html            string  `json:"html"`
-	Status          string  `json:"status"`
+	PreviewText  *string `json:"previewText"`
+	Html         string  `json:"html"`
+	Status       string  `json:"status"`
+	ReviewStatus string  `json:"reviewStatus,omitempty"`
 	TotalRecipients int32   `json:"totalRecipients"`
 	SentCount       int32   `json:"sentCount"`
 	FailedCount     int32   `json:"failedCount"`
@@ -263,6 +265,19 @@ func validateIssueInput(in *CreateInput) error {
 		return &antispam.RejectionError{HTTPStatus: 400, Code: antispam.CodeContentTooLarge,
 			Message: "Le contenu HTML dépasse la taille maximale autorisée."}
 	}
+	// Assainissement serveur AVANT stockage : scripts, iframes, formulaires,
+	// gestionnaires d'événements, styles dangereux, images locales et pixels
+	// espions sont retirés. Le HTML stocké est déjà propre.
+	clean, report := emailguard.SanitizeHTML(in.Html)
+	if strings.TrimSpace(clean) == "" {
+		return &antispam.RejectionError{HTTPStatus: 400, Code: antispam.CodeContentTooShort,
+			Message: "Le contenu HTML ne contient rien d'utilisable après nettoyage."}
+	}
+	if len(report.RemovedElements) > 0 || report.BlockedLinks > 0 || report.TrackingImages > 0 {
+		log.Printf("[newsletters] HTML assaini : éléments retirés=%v liens bloqués=%d images retirées=%d",
+			report.RemovedElements, report.BlockedLinks, report.TrackingImages)
+	}
+	in.Html = clean
 	return nil
 }
 
@@ -289,6 +304,10 @@ func (s *Service) CreateDraft(ctx context.Context, userID string, in CreateInput
 		return nil, err
 	}
 	issue := fromModel(row)
+	if status := s.reviewStatusForNewIssue(ctx, pubID); status != "" {
+		s.setIssueReviewStatus(ctx, issue.ID, status)
+		issue.ReviewStatus = status
+	}
 	return &issue, nil
 }
 
@@ -323,6 +342,11 @@ func (s *Service) UpdateDraft(ctx context.Context, userID, issueID string, in Cr
 		return nil, err
 	}
 	res := fromModel(row)
+	// Contenu modifié : une première newsletter déjà validée repasse en revue.
+	if status := s.reviewStatusForNewIssue(ctx, issue.PublisherId); status == "pending" {
+		s.setIssueReviewStatus(ctx, issueID, status)
+		res.ReviewStatus = status
+	}
 	return &res, nil
 }
 
@@ -362,6 +386,11 @@ func (s *Service) Send(ctx context.Context, userID, issueID string) error {
 	}
 	if issue.Status != "DRAFT" && issue.Status != "FAILED" {
 		return errNotDraft
+	}
+	// Garde-fous par publication : coupe-feu/suspension, revue humaine de la
+	// première newsletter, noms interdits, plafond par campagne.
+	if _, err := s.checkSendAllowed(ctx, issue.PublisherId, issueID); err != nil {
+		return err
 	}
 	// Verrou atomique D'ABORD : deux envois concurrents ne peuvent pas tous
 	// deux passer le contrôle de statut, puis remettre les livraisons en
@@ -843,6 +872,8 @@ func (s *Service) ConfirmSubscriber(ctx context.Context, publisherID, email, tok
 	if err != nil {
 		return err
 	}
+	// Preuve de consentement : date du consentement effectif (confirmation).
+	s.recordConsentConfirmed(ctx, publisherID, email)
 	// Confirmation volontaire : la personne réagit, on efface un éventuel
 	// rappel/pause d'inactivité et on date l'activité.
 	s.clearSubscriberInactivity(ctx, publisherID, email)
@@ -894,6 +925,14 @@ type SelfSubscribeResult struct {
 // (pending + e-mail de confirmation). La réponse ne distingue pas les cas
 // au-delà du flag `active`, et ne révèle jamais l'existence d'un compte.
 func (s *Service) SubscribeSelf(ctx context.Context, userID, email, publisherID string) (SelfSubscribeResult, error) {
+	return s.SubscribeSelfWithMeta(ctx, userID, email, publisherID, ConsentMeta{Source: "account_verified"})
+}
+
+// SubscribeSelfWithMeta abonne le compte connecté en enregistrant la preuve de
+// consentement (source, IP hachée, agent utilisateur, version du texte).
+// Un compte connecté est le SEUL cas où l'abonnement est actif sans clic sur
+// un lien, et seulement si l'adresse du compte est vérifiée côté fournisseur.
+func (s *Service) SubscribeSelfWithMeta(ctx context.Context, userID, email, publisherID string, meta ConsentMeta) (SelfSubscribeResult, error) {
 	if s.emailVerifier == nil {
 		return SelfSubscribeResult{}, errors.New("parcours connecté indisponible")
 	}
@@ -912,14 +951,14 @@ func (s *Service) SubscribeSelf(ctx context.Context, userID, email, publisherID 
 		return SelfSubscribeResult{}, errForbidden
 	}
 	if !confirmed {
-		return SelfSubscribeResult{}, s.subscribePending(ctx, accountEmail, publisherID)
+		return SelfSubscribeResult{}, s.subscribePending(ctx, accountEmail, publisherID, meta)
 	}
-	return SelfSubscribeResult{Active: true}, s.subscribeActive(ctx, userID, accountEmail, publisherID)
+	return SelfSubscribeResult{Active: true}, s.subscribeActive(ctx, userID, accountEmail, publisherID, meta)
 }
 
 // subscribePending enregistre une demande en attente et enfile la confirmation
 // (même contrat que les voies publiques : jamais d'activation sans clic).
-func (s *Service) subscribePending(ctx context.Context, email, publisherID string) error {
+func (s *Service) subscribePending(ctx context.Context, email, publisherID string, meta ConsentMeta) error {
 	// Coupe-feu inscriptions (fiche 06 §10), troisième voie (connectée).
 	// budgetPool est nil en test → désengagé (dégradation ouverte).
 	if abuse.SignupKillEngaged(ctx, s.budgetPool) {
@@ -936,6 +975,7 @@ func (s *Service) subscribePending(ctx context.Context, email, publisherID strin
 	}); err != nil {
 		return err
 	}
+	s.recordConsentPending(ctx, publisherID, email, meta)
 	// Budget anti-abus (fiche 06 P0) : comme les deux autres voies, la demande
 	// reste enregistrée en attente mais aucun e-mail ne part au-delà du
 	// plafond — sans le dire (réponse neutre).
@@ -956,7 +996,7 @@ func (s *Service) subscribePending(ctx context.Context, email, publisherID strin
 // (compte connecté + adresse confirmée côté fournisseur). Seul cas où
 // `confirmedAt` est posé sans clic sur un lien : la preuve (adresse vérifiée)
 // préexiste et l'action est explicite. Rattache aussi l'abonnement au compte.
-func (s *Service) subscribeActive(ctx context.Context, userID, email, publisherID string) error {
+func (s *Service) subscribeActive(ctx context.Context, userID, email, publisherID string, meta ConsentMeta) error {
 	uid := pgtype.UUID{}
 	if err := uid.Scan(userID); err != nil {
 		return err
@@ -968,6 +1008,8 @@ func (s *Service) subscribeActive(ctx context.Context, userID, email, publisherI
 	}); err != nil {
 		return err
 	}
+	s.recordConsentPending(ctx, publisherID, email, meta)
+	s.recordConsentConfirmed(ctx, publisherID, email)
 	s.clearSubscriberInactivity(ctx, publisherID, email)
 	if err := queue.PublishSubscriberWelcome(s.ac, queue.SubscriberWelcomePayload{
 		Email:       email,

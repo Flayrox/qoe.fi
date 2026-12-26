@@ -26,6 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/qoefi/api/internal/adminauthz"
+	"github.com/qoefi/api/internal/emailpolicy"
 	"github.com/qoefi/api/internal/emailtrack"
 )
 
@@ -74,6 +75,11 @@ type EmailHealthSummary struct {
 	Clicks        int64                 `json:"clicks"`
 	ClickedEmails int64                 `json:"clickedEmails"`
 	TopLinks      []emailtrack.LinkStat `json:"topLinks"`
+	// Supervision du webhook mail-events : dernier événement reçu et alerte si
+	// plus rien n'arrive depuis N heures (réglage webhookStaleHours).
+	LastEventAt        string `json:"lastEventAt,omitempty"`
+	EventsStale        bool   `json:"eventsStale"`
+	WebhookStaleHours  int    `json:"webhookStaleHours"`
 }
 
 // EmailSuppressionItem est une ligne de la liste de suppression.
@@ -173,7 +179,18 @@ func (s *Service) GetEmailHealth(ctx context.Context) (*EmailHealthSummary, erro
 	}
 
 	bounceRate, complaintRate := computeEmailHealthRates(delivered, hardBounces, softBounces, complaints)
+	staleHours := emailpolicy.WebhookStaleHours(ctx, s.pool)
+	var lastEvent pgtype.Timestamp
+	var lastEventAt string
+	eventsStale := false
+	if err := s.pool.QueryRow(ctx, `SELECT MAX("createdAt") FROM "EmailDeliverabilityEvent"`).Scan(&lastEvent); err == nil && lastEvent.Valid {
+		lastEventAt = lastEvent.Time.UTC().Format(time.RFC3339)
+		eventsStale = now.Sub(lastEvent.Time.UTC()) > time.Duration(staleHours)*time.Hour
+	}
 	return &EmailHealthSummary{
+		LastEventAt:       lastEventAt,
+		EventsStale:       eventsStale,
+		WebhookStaleHours: staleHours,
 		WindowDays:          EmailHealthWindowDays,
 		WindowStart:         since.Format(time.RFC3339),
 		Sent:                sent,

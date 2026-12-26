@@ -280,6 +280,8 @@ func (s *Service) ExportUserDSAR(ctx context.Context, staffID, userID, reason st
 	subscriptions, err := s.exportRows(ctx, `
 		SELECT s."id", s."publisherId", s."email",
 		       (s."confirmedAt" IS NOT NULL) AS "confirmed",
+		       s."consentAt", s."consentSource", s."consentIpHash",
+		       s."consentUserAgent", s."consentTextVersion",
 		       s."status", s."isActive", s."receiveArticles", s."createdAt"
 		FROM "Subscriber" s
 		WHERE s."userId" = $1

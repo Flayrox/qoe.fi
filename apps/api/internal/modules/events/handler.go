@@ -147,19 +147,164 @@ type mailEventPayload struct {
 
 // POST /internal/events/mail-events — ingestion des retours SMTP Stalwart
 // (hard bounces, plaintes FBL, désinscriptions) → EmailSuppression idempotente.
+// Accepte l'objet plat historique {"event":"...","email":"..."} ET le lot
+// Stalwart {"events":[{"type":"delivery.failed","data":{...}}]}.
 func (h *Handler) mailEvents(w http.ResponseWriter, r *http.Request) {
-	var p mailEventPayload
-	if err := json.NewDecoder(r.Body).Decode(&p); err != nil {
+	body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+	if err != nil {
+		response.BadRequest(w, "corps illisible")
+		return
+	}
+	var probe struct {
+		Event  string            `json:"event"`
+		Events []json.RawMessage `json:"events"`
+	}
+	if err := json.Unmarshal(body, &probe); err != nil {
 		response.BadRequest(w, "JSON invalide")
 		return
 	}
+	if probe.Event == "" && len(probe.Events) > 0 {
+		accepted, suppressed, ignored := 0, 0, 0
+		for _, raw := range probe.Events {
+			ev, ok := mapStalwartMailEvent(raw)
+			if !ok {
+				ignored++
+				continue
+			}
+			code, out := h.applyMailEvent(r.Context(), ev)
+			if code >= 400 {
+				log.Printf("[events] mail-events lot : événement %q rejeté (%d)", ev.Event, code)
+				ignored++
+				continue
+			}
+			accepted++
+			if s, _ := out["suppressed"].(bool); s {
+				suppressed++
+			}
+		}
+		response.OK(w, map[string]any{"accepted": true, "events": accepted, "suppressed": suppressed, "ignored": ignored})
+		return
+	}
+	var p mailEventPayload
+	if err := json.Unmarshal(body, &p); err != nil {
+		response.BadRequest(w, "JSON invalide")
+		return
+	}
+	code, out := h.applyMailEvent(r.Context(), p)
+	if code >= 400 {
+		msg, _ := out["error"].(string)
+		if msg == "" {
+			msg = "requête invalide"
+		}
+		response.Error(w, code, msg)
+		return
+	}
+	response.OK(w, out)
+}
+
+// stalwartMailEvent est le format natif d'un événement Stalwart (lot
+// {"events":[{type, data}]}). Les champs utiles varient selon la version :
+// on lit les noms courants et on retombe sur le JSON brut pour les tableaux.
+type stalwartMailEvent struct {
+	Type string `json:"type"`
+	Data struct {
+		Email       string `json:"email"`
+		Recipient   string `json:"recipient"`
+		Rcpt        string `json:"rcpt"`
+		To          string `json:"to"`
+		PublisherID string `json:"publisherId"`
+		Source      string `json:"source"`
+		Diagnostic  string `json:"diagnostic"`
+		Response    string `json:"response"`
+		Permanent   bool   `json:"permanent"`
+		Status      int    `json:"status"`
+		Code        int    `json:"code"`
+	} `json:"data"`
+}
+
+func mapStalwartMailEvent(raw json.RawMessage) (mailEventPayload, bool) {
+	var ev stalwartMailEvent
+	if err := json.Unmarshal(raw, &ev); err != nil {
+		return mailEventPayload{}, false
+	}
+	t := strings.ToLower(strings.TrimSpace(ev.Type))
+	email := firstNonEmpty(ev.Data.Email, ev.Data.Recipient, ev.Data.Rcpt, ev.Data.To)
+	if email == "" {
+		var loose map[string]any
+		if json.Unmarshal(raw, &loose) == nil {
+			if data, ok := loose["data"].(map[string]any); ok {
+				email = firstNonEmpty(stringField(data, "email"), stringField(data, "recipient"),
+					stringField(data, "rcpt"), firstStringArray(data, "to"), firstStringArray(data, "recipients"))
+			}
+		}
+	}
+	p := mailEventPayload{
+		Email: email, PublisherID: ev.Data.PublisherID, Source: ev.Data.Source,
+		Diagnostic: firstNonEmpty(ev.Data.Diagnostic, ev.Data.Response),
+	}
+	switch {
+	case strings.Contains(t, "complain") || strings.Contains(t, "spam") || strings.Contains(t, "fbl"):
+		p.Event = "complaint"
+	case strings.Contains(t, "unsubscrib"):
+		p.Event = "unsubscribe"
+	case strings.Contains(t, "delivered") || strings.Contains(t, "delivery.success"):
+		p.Event = "delivered"
+	case strings.Contains(t, "bounc"):
+		p.Event = "hard_bounce"
+		if strings.Contains(t, "soft") || strings.Contains(t, "transient") {
+			p.Event = "soft_bounce"
+		}
+	case strings.Contains(t, "fail") || strings.Contains(t, "reject") || strings.Contains(t, "error"):
+		if ev.Data.Permanent || ev.Data.Status >= 500 || ev.Data.Code >= 500 || strings.Contains(t, "permanent") {
+			p.Event = "hard_bounce"
+		} else {
+			p.Event = "soft_bounce"
+		}
+	case strings.Contains(t, "defer") || strings.Contains(t, "delay"):
+		p.Event = "soft_bounce"
+	default:
+		return p, false
+	}
+	return p, true
+}
+
+func firstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if strings.TrimSpace(v) != "" {
+			return strings.TrimSpace(v)
+		}
+	}
+	return ""
+}
+
+func stringField(m map[string]any, key string) string {
+	if v, ok := m[key].(string); ok {
+		return strings.TrimSpace(v)
+	}
+	return ""
+}
+
+func firstStringArray(m map[string]any, key string) string {
+	arr, ok := m[key].([]any)
+	if !ok {
+		return ""
+	}
+	for _, v := range arr {
+		if s, ok := v.(string); ok && strings.TrimSpace(s) != "" {
+			return strings.TrimSpace(s)
+		}
+	}
+	return ""
+}
+
+// applyMailEvent applique un événement unitaire et retourne (code HTTP, corps).
+func (h *Handler) applyMailEvent(ctx context.Context, p mailEventPayload) (int, map[string]any) {
 	email := strings.TrimSpace(p.Email)
 	if email == "" {
 		email = strings.TrimSpace(p.Recipient)
 	}
 	if email == "" || !strings.Contains(email, "@") {
-		response.BadRequest(w, "email invalide")
-		return
+		return http.StatusBadRequest, map[string]any{"error": "email invalide"}
 	}
 
 	ev := strings.ToLower(strings.TrimSpace(p.Event))
@@ -186,12 +331,8 @@ func (h *Handler) mailEvents(w http.ResponseWriter, r *http.Request) {
 		}
 		outcome = "suppressed"
 	case "soft_bounce", "delivered":
-		// Rebond mou et livraison : journalisés et agrégés (5 rebonds mous
-		// sur 14 jours sans livraison → suppression globale). Sans base ni
-		// hook (tests), on acquitte sans rien enregistrer.
 		if h.deliverabilityFn == nil && h.pool == nil {
-			response.OK(w, map[string]any{"accepted": true, "suppressed": false})
-			return
+			return http.StatusOK, map[string]any{"accepted": true, "suppressed": false}
 		}
 		evType := "soft_bounce"
 		if ev == "delivered" {
@@ -201,7 +342,7 @@ func (h *Handler) mailEvents(w http.ResponseWriter, r *http.Request) {
 		if src := strings.TrimSpace(p.Source); src != "" {
 			provider = src
 		}
-		suppressed, err := h.recordDeliverability(r.Context(), comms.DeliverabilityEvent{
+		suppressed, err := h.recordDeliverability(ctx, comms.DeliverabilityEvent{
 			Email:      email,
 			EventType:  evType,
 			Provider:   provider,
@@ -209,52 +350,40 @@ func (h *Handler) mailEvents(w http.ResponseWriter, r *http.Request) {
 		})
 		if err != nil {
 			log.Printf("[events] mail-events deliverability (%s): %v", evType, err)
-			response.Internal(w)
-			return
+			return http.StatusInternalServerError, map[string]any{"error": "enregistrement impossible"}
 		}
 		observability.Default().IncEmailDispatch("webhook.mail_event", "stalwart", evType)
 		out := map[string]any{"accepted": true, "suppressed": suppressed}
 		if suppressed {
 			out["reason"] = "soft_bounce"
 		}
-		response.OK(w, out)
-		return
+		return http.StatusOK, out
 	case "deferred":
-		response.OK(w, map[string]any{"accepted": true, "suppressed": false})
-		return
+		return http.StatusOK, map[string]any{"accepted": true, "suppressed": false}
 	default:
-		response.BadRequest(w, "event mail invalide")
-		return
+		return http.StatusBadRequest, map[string]any{"error": "event mail invalide"}
 	}
 
 	source := strings.TrimSpace(p.Source)
 	if source == "" {
 		source = "stalwart_webhook"
 	}
-
 	if h.recordSuppressionFn == nil && h.pool == nil {
-		response.Error(w, http.StatusServiceUnavailable, "base indisponible")
-		return
+		return http.StatusServiceUnavailable, map[string]any{"error": "base indisponible"}
 	}
 
 	var err error
 	if h.recordSuppressionFn != nil {
-		err = h.recordSuppressionFn(r.Context(), email, scope, pubPtr, reason, source)
+		err = h.recordSuppressionFn(ctx, email, scope, pubPtr, reason, source)
 	} else {
-		err = comms.RecordSuppression(r.Context(), h.pool, email, scope, pubPtr, reason, source)
+		err = comms.RecordSuppression(ctx, h.pool, email, scope, pubPtr, reason, source)
 	}
 	if err != nil {
 		log.Printf("[events] mail-events record suppression (%s): %v", reason, err)
-		response.Internal(w)
-		return
+		return http.StatusInternalServerError, map[string]any{"error": "enregistrement impossible"}
 	}
-
 	observability.Default().IncEmailDispatch("webhook.mail_event", "stalwart", outcome)
-	response.OK(w, map[string]any{
-		"accepted":   true,
-		"suppressed": true,
-		"reason":     reason,
-	})
+	return http.StatusOK, map[string]any{"accepted": true, "suppressed": true, "reason": reason}
 }
 
 // recordDeliverability délègue au hook de test ou à la base réelle.

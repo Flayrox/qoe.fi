@@ -94,6 +94,13 @@ var stepUpRoutes = map[string]authz.Level{
 		// capacité abonnements + preuve forte N2.
 
 	"DELETE /v1/admin/email-health/suppressions/{email}": authz.Level2,
+	// Modération e-mail : couper, suspendre, valider une première newsletter,
+	// exclure une adresse, changer les plafonds ou relancer des envois sont
+	// des actes sensibles (preuve forte récente N2).
+	"PATCH /v1/admin/email/publishers/{id}":        authz.Level2,
+	"POST /v1/admin/email/issues/{id}/review":      authz.Level2,
+	"POST /v1/admin/email/exclusions":               authz.Level2,
+	"PUT /v1/admin/email/policy":                   authz.Level2,
 	// Rembourser engage de l'argent et défait un paiement : preuve forte N2.
 	"POST /v1/admin/payments/{id}/refund":              authz.Level2,
 	"POST /v1/admin/payments/disputes/{id}/resolve":    authz.Level2,
@@ -256,6 +263,17 @@ func (h *Handler) routeTable() []adminRoute {
 		{http.MethodGet, "/v1/admin/email-health", adminauthz.DeliveriesRead, h.emailHealth},
 		{http.MethodGet, "/v1/admin/email-health/suppressions", adminauthz.DeliveriesRead, h.emailSuppressions},
 		{http.MethodDelete, "/v1/admin/email-health/suppressions/{email}", adminauthz.SubscriptionsWrite, h.removeEmailSuppression},
+
+		// ── Modération e-mail (garde-fous validés) ───────────────────────
+		{http.MethodGet, "/v1/admin/email/publishers", adminauthz.DeliveriesRead, h.emailPublishers},
+		{http.MethodPatch, "/v1/admin/email/publishers/{id}", adminauthz.CampaignsWrite, h.updateEmailPublisherPolicy},
+		{http.MethodGet, "/v1/admin/email/issues/pending", adminauthz.DeliveriesRead, h.emailPendingReviews},
+		{http.MethodPost, "/v1/admin/email/issues/{id}/review", adminauthz.CampaignsWrite, h.reviewEmailIssue},
+		{http.MethodPost, "/v1/admin/email/exclusions", adminauthz.SubscriptionsWrite, h.addEmailExclusion},
+		{http.MethodGet, "/v1/admin/email/moderation-log", adminauthz.DeliveriesRead, h.emailModerationLog},
+		{http.MethodGet, "/v1/admin/email/policy", adminauthz.DeliveriesRead, h.getEmailPolicy},
+		{http.MethodPut, "/v1/admin/email/policy", adminauthz.ConfigWrite, h.updateEmailPolicy},
+		{http.MethodPost, "/v1/admin/email/retry-failed", adminauthz.DeliveriesRetry, h.retryFailedEmailDeliveries},
 
 		// ── Communication & Annonce globale ──────────────────────────────
 		{http.MethodGet, "/v1/admin/announcement", adminauthz.CampaignsRead, h.getAnnouncement},

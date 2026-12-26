@@ -36,8 +36,13 @@ func NewServer(redisURL string, concurrency int) *asynq.Server {
 	return asynq.NewServer(opt, asynq.Config{
 		Concurrency: concurrency,
 		Queues: map[string]int{
+			// account : mails de compte (confirmation, bienvenue, sécurité)
+			// toujours servis avant la masse ; newsletter : envois de masse,
+			// préemptés par le transactionnel en cas de saturation.
+			"account":     10,
 			"critical":    6,
 			"default":     3,
+			"newsletter":  2,
 			"reconfirm":   2,
 			"import_send": 1,
 			"low":         1,
@@ -81,7 +86,21 @@ func PublishNewsletterSend(c *asynq.Client, p NewsletterSendPayload) error {
 	if err != nil {
 		return err
 	}
-	_, err = c.Enqueue(task, asynq.Queue("default"))
+	_, err = c.Enqueue(task, asynq.Queue("newsletter"))
+	return err
+}
+
+// PublishNewsletterSendAfter enfile un lot de newsletter avec un délai
+// (reprise après plafond quotidien ou panne passagère).
+func PublishNewsletterSendAfter(c *asynq.Client, p NewsletterSendPayload, delay time.Duration) error {
+	if c == nil {
+		return nil
+	}
+	task, err := NewNewsletterSendTask(p)
+	if err != nil {
+		return err
+	}
+	_, err = c.Enqueue(task, asynq.Queue("newsletter"), asynq.ProcessIn(delay))
 	return err
 }
 
@@ -133,7 +152,7 @@ func PublishArticleRelease(c *asynq.Client, p ArticleReleasePayload, delay time.
 	if err != nil {
 		return err
 	}
-	_, err = c.Enqueue(task, asynq.Queue("default"), asynq.ProcessIn(delay))
+	_, err = c.Enqueue(task, asynq.Queue("newsletter"), asynq.ProcessIn(delay))
 	return err
 }
 
@@ -291,7 +310,7 @@ func PublishSubscriberConfirm(c *asynq.Client, p SubscriberConfirmPayload) error
 		return err
 	}
 	task := asynq.NewTask(TaskSubscriberConfirm, payload, asynq.MaxRetry(3), asynq.Timeout(30*time.Second))
-	_, err = c.Enqueue(task, asynq.Queue("default"))
+	_, err = c.Enqueue(task, asynq.Queue("account"))
 	return err
 }
 
@@ -385,7 +404,7 @@ func PublishSubscriberWelcome(c *asynq.Client, p SubscriberWelcomePayload) error
 		return err
 	}
 	task := asynq.NewTask(TaskSubscriberWelcome, payload, asynq.MaxRetry(3), asynq.Timeout(30*time.Second))
-	_, err = c.Enqueue(task, asynq.Queue("default"))
+	_, err = c.Enqueue(task, asynq.Queue("account"))
 	return err
 }
 
@@ -400,6 +419,6 @@ func PublishSecurityAlertEmail(c *asynq.Client, p SecurityAlertEmailPayload) err
 		return err
 	}
 	task := asynq.NewTask(TaskSecurityAlertEmail, payload, asynq.MaxRetry(3), asynq.Timeout(30*time.Second))
-	_, err = c.Enqueue(task, asynq.Queue("critical"))
+	_, err = c.Enqueue(task, asynq.Queue("account"))
 	return err
 }

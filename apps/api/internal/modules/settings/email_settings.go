@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -94,6 +95,11 @@ func (s *Service) UpdateEmailSettings(ctx context.Context, userID, publisherID s
 	}
 	clean := workers.ApplyTier(workers.ParseEmailPrefs(raw),
 		subscriptions.HasPro(ctx, s.pool, publisherID, time.Now()))
+	// Reply-To payant : l'adresse doit appartenir au créateur (adresse du
+	// compte ou domaine de la publication). Une adresse tierce est refusée.
+	if clean.ReplyTo != "" && !s.replyToAllowed(ctx, userID, publisherID, clean.ReplyTo) {
+		return nil, invalid("replyTo doit être une adresse du créateur (domaine de votre compte ou de votre publication)")
+	}
 	b, err := json.Marshal(clean)
 	if err != nil {
 		return nil, err
@@ -105,6 +111,48 @@ func (s *Service) UpdateEmailSettings(ctx context.Context, userID, publisherID s
 		return nil, err
 	}
 	return map[string]any{"emailSettings": clean}, nil
+}
+
+// replyToAllowed vérifie que l'adresse de réponse appartient au créateur :
+// adresse exacte du compte, même domaine que l'adresse du compte, ou domaine
+// personnalisé de la publication. Échec de lecture = refus (défaut sûr).
+func (s *Service) replyToAllowed(ctx context.Context, userID, publisherID, addr string) bool {
+	addr = strings.ToLower(strings.TrimSpace(addr))
+	at := strings.LastIndex(addr, "@")
+	if at <= 0 || at == len(addr)-1 || s.pool == nil {
+		return false
+	}
+	domain := addr[at+1:]
+	var customDomain, ownerEmail string
+	var subdomain *string
+	err := s.pool.QueryRow(ctx, `
+		SELECT COALESCE(p."customDomain", ''), COALESCE(p.subdomain, ''),
+		       COALESCE((SELECT u.email FROM "User" u WHERE u."publisherId" = p.id LIMIT 1), '')
+		FROM "Publisher" p WHERE p.id = $1`, publisherID).Scan(&customDomain, &subdomain, &ownerEmail)
+	if err != nil {
+		return false
+	}
+	if ownerEmail == "" {
+		_ = s.pool.QueryRow(ctx, `SELECT COALESCE(email, '') FROM "User" WHERE id = $1`, userID).Scan(&ownerEmail)
+	}
+	ownerEmail = strings.ToLower(strings.TrimSpace(ownerEmail))
+	if ownerEmail == addr {
+		return true
+	}
+	if ownerEmail != "" {
+		if i := strings.LastIndex(ownerEmail, "@"); i > 0 && ownerEmail[i+1:] == domain {
+			return true
+		}
+	}
+	if cd := strings.ToLower(strings.TrimSpace(customDomain)); cd != "" && cd == domain {
+		return true
+	}
+	if subdomain != nil {
+		if sd := strings.ToLower(strings.TrimSpace(*subdomain)); sd != "" && domain == sd+".qoe.fi" {
+			return true
+		}
+	}
+	return false
 }
 
 // PreviewEmailSettings rend, sans base ni envoi, les deux emails

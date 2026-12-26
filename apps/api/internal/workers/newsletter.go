@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/qoefi/api/internal/comms"
 	db "github.com/qoefi/api/internal/database"
+	"github.com/qoefi/api/internal/emailguard"
 	"github.com/qoefi/api/internal/emailtrack"
 	"github.com/qoefi/api/internal/flags"
 	"github.com/qoefi/api/internal/modules/articles"
@@ -154,11 +155,18 @@ type deliverySender func(email string) EmailMessage
 type deliveryMarker func(ctx context.Context, email, status string, sendErr error)
 
 // sendBatch envoie un lot en respectant le rythme configuré (attente entre
-// chaque envoi). Retourne sent/failed.
-func (n *NewsletterWorker) sendBatch(ctx context.Context, deliveries []delivery, build deliverySender, mark deliveryMarker) (sent, failed int) {
+// chaque envoi). Une erreur passagère (réseau, timeout, SMTP 4xx) est marquée
+// QUEUED pour reprise, jamais FAILED définitif. Retourne sent/failed/retry.
+func (n *NewsletterWorker) sendBatch(ctx context.Context, deliveries []delivery, build deliverySender, mark deliveryMarker) (sent, failed, retry int) {
 	for _, d := range deliveries {
 		msg := build(d.email)
 		if err := n.provider.Send(ctx, msg); err != nil {
+			if isTransientSendError(err) {
+				retry++
+				mark(ctx, d.email, "QUEUED", err)
+				log.Printf("[newsletter] → %s : panne passagère, reprise : %v", d.email, err)
+				continue
+			}
 			failed++
 			mark(ctx, d.email, "FAILED", err)
 			log.Printf("[newsletter] → %s : %v", d.email, err)
@@ -168,7 +176,7 @@ func (n *NewsletterWorker) sendBatch(ctx context.Context, deliveries []delivery,
 		mark(ctx, d.email, "SENT", nil)
 		n.waitPace()
 	}
-	return sent, failed
+	return sent, failed, retry
 }
 
 // HandleArticlePublished traite TaskArticlePublished : webhooks (délégué),
@@ -289,11 +297,15 @@ func (n *NewsletterWorker) HandleArticleRelease(ctx context.Context, t *asynq.Ta
 	}
 
 	link := articlePublicURL(info.Subdomain, info.CustomDomain, info.Slug)
-	sent, failed := n.sendBatch(ctx, deliveries,
+	sent, failed, retry := n.sendBatch(ctx, deliveries,
 		func(email string) EmailMessage {
 			return n.buildArticleReleaseEmailTracked(ctx, info, link, email)
 		},
 		func(ctx context.Context, email, status string, sendErr error) {
+			if status == "QUEUED" && sendErr != nil {
+				n.advanceArticleAttempts(ctx, p.ArticleID, email, sendErr.Error())
+				return
+			}
 			errText := pgtype.Text{}
 			if sendErr != nil {
 				errText = pgtype.Text{String: sendErr.Error(), Valid: true}
@@ -302,6 +314,15 @@ func (n *NewsletterWorker) HandleArticleRelease(ctx context.Context, t *asynq.Ta
 				ArticleId: p.ArticleID, Email: email, Status: status, Error: errText,
 			})
 		})
+	if retry > 0 {
+		// Panne passagère : on reprend le même lot plus tard (les livraisons
+		// restent QUEUED), sans clôturer la release en échec.
+		if n.ac != nil {
+			_ = queue.PublishArticleRelease(n.ac, queue.ArticleReleasePayload{ArticleID: p.ArticleID}, 5*time.Minute)
+		}
+		log.Printf("[newsletter] release %s : %d échec(s) passager(s), reprise différée", p.ArticleID, retry)
+		return nil
+	}
 
 	// Re-enqueue le lot suivant s'il reste potentiellement des destinataires
 	// (on a rempli un lot complet) — espacé du rythme configuré.
@@ -380,6 +401,31 @@ func (n *NewsletterWorker) HandleNewsletterSend(ctx context.Context, t *asynq.Ta
 		return nil
 	}
 
+	// Garde-fous par publication (revue première newsletter, coupe-feu,
+	// suspension, noms interdits) relus en base au moment de l'envoi.
+	guard, err := n.loadEmailGuard(ctx, issueWithPub.PublisherId, issueWithPub.ID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	}
+	if reason := guard.blockReason(); reason != "" {
+		if err := n.q.ResetNewsletterIssueToDraft(ctx, issueWithPub.ID); err != nil {
+			return err
+		}
+		log.Printf("[newsletter] issue %s : envoi bloqué — %s", issueWithPub.ID, reason)
+		return nil
+	}
+	// Plafond quotidien par publication : le surplus est différé, jamais perdu.
+	if today, err := n.sentToday(ctx, issueWithPub.PublisherId); err == nil && today >= guard.DailyCap {
+		if n.ac != nil {
+			_ = queue.PublishNewsletterSendAfter(n.ac, queue.NewsletterSendPayload{IssueID: issueWithPub.ID}, 15*time.Minute)
+		}
+		log.Printf("[newsletter] issue %s : plafond quotidien atteint (%d/%d), reprise différée", issueWithPub.ID, today, guard.DailyCap)
+		return nil
+	}
+
 	// Matérialise les destinataires (idempotent : ON CONFLICT DO NOTHING).
 	if err := n.q.InsertNewsletterDeliveries(ctx, db.InsertNewsletterDeliveriesParams{
 		IssueId: issueWithPub.ID, PublisherId: issueWithPub.PublisherId,
@@ -398,16 +444,33 @@ func (n *NewsletterWorker) HandleNewsletterSend(ctx context.Context, t *asynq.Ta
 		return n.finishNewsletterIssue(ctx, issueWithPub.ID)
 	}
 
+	// Plafond par campagne : on n'envoie pas plus que le plafond pour cette
+	// issue (le reste attend une hausse par l'admin ou une reprise).
+	if already, err := n.campaignSent(ctx, issueWithPub.ID); err == nil {
+		remaining := guard.CampaignCap - already
+		if remaining <= 0 {
+			log.Printf("[newsletter] issue %s : plafond de campagne atteint (%d), envoi arrêté", issueWithPub.ID, guard.CampaignCap)
+			return nil
+		}
+		if len(rows) > remaining {
+			rows = rows[:remaining]
+		}
+	}
+
 	deliveries := make([]delivery, 0, len(rows))
 	for _, r := range rows {
 		deliveries = append(deliveries, delivery{email: r.Email})
 	}
 
-	sent, failed := n.sendBatch(ctx, deliveries,
+	sent, failed, retry := n.sendBatch(ctx, deliveries,
 		func(email string) EmailMessage {
 			return n.buildNewsletterEmailTracked(ctx, issueWithPub, email)
 		},
 		func(ctx context.Context, email, status string, sendErr error) {
+			if status == "QUEUED" && sendErr != nil {
+				n.advanceNewsletterAttempts(ctx, issueWithPub.ID, email, sendErr.Error())
+				return
+			}
 			errText := pgtype.Text{}
 			if sendErr != nil {
 				errText = pgtype.Text{String: sendErr.Error(), Valid: true}
@@ -416,6 +479,16 @@ func (n *NewsletterWorker) HandleNewsletterSend(ctx context.Context, t *asynq.Ta
 				IssueId: issueWithPub.ID, Email: email, Status: status, Error: errText,
 			})
 		})
+
+	// Panne passagère : les livraisons restent QUEUED et le lot est repris
+	// plus tard ; l'issue n'est pas clôturée en échec.
+	if retry > 0 {
+		if n.ac != nil {
+			_ = queue.PublishNewsletterSendAfter(n.ac, queue.NewsletterSendPayload{IssueID: issueWithPub.ID}, 5*time.Minute)
+		}
+		log.Printf("[newsletter] issue %s : %d échec(s) passager(s), reprise différée", issueWithPub.ID, retry)
+		return nil
+	}
 
 	// Lot plein : il reste potentiellement des destinataires → re-enqueue le
 	// lot suivant (ou laisse l'issue en SENDING si aucun client asynq n'est
@@ -595,7 +668,10 @@ func (n *NewsletterWorker) buildNewsletterEmail(issue db.GetNewsletterIssueWithP
 // corps du créateur est concerné : le pied de page (désinscription, support)
 // reste direct.
 func (n *NewsletterWorker) buildNewsletterEmailTracked(ctx context.Context, issue db.GetNewsletterIssueWithPublisherRow, email string) EmailMessage {
-	body := issue.Html
+	// Défense en profondeur : le HTML est ré-assaini juste avant l'envoi
+	// (le stockage l'a déjà nettoyé ; une ligne ancienne ou modifiée hors
+	// API ne doit jamais partir avec un script ou un pixel espion).
+	body, _ := emailguard.SanitizeHTML(issue.Html)
 	if n.pool != nil {
 		body, _ = emailtrack.TrackHTMLText(ctx, n.pool,
 			emailtrack.MessageRef{Type: emailtrack.TypeNewsletterIssue, ID: issue.ID, PublisherID: issue.PublisherId},

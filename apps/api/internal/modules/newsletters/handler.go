@@ -1,12 +1,16 @@
 package newsletters
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
 	"log"
+	"net"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -124,6 +128,16 @@ func (h *Handler) handleErr(w http.ResponseWriter, err error) {
 		response.Forbidden(w, err.Error())
 	case errors.Is(err, errProRequired):
 		response.ErrorCode(w, http.StatusForbidden, "pro_required", err.Error())
+	case errors.Is(err, errReviewRequired):
+		response.ErrorCode(w, http.StatusConflict, "review_required", err.Error())
+	case errors.Is(err, errReviewRejected):
+		response.ErrorCode(w, http.StatusConflict, "review_rejected", err.Error())
+	case errors.Is(err, errBulkDisabled):
+		response.ErrorCode(w, http.StatusForbidden, "email_bulk_disabled", err.Error())
+	case errors.Is(err, errForbiddenName):
+		response.ErrorCode(w, http.StatusBadRequest, "forbidden_name", err.Error())
+	case errors.Is(err, errCampaignCap):
+		response.ErrorCode(w, http.StatusConflict, "campaign_cap", err.Error())
 	case errors.Is(err, errNotFound):
 		response.NotFound(w, "Newsletter introuvable.")
 	case errors.Is(err, errSubscriptionNotFound):
@@ -243,12 +257,42 @@ func (h *Handler) subscribeSelf(w http.ResponseWriter, r *http.Request) {
 		response.BadRequest(w, "JSON invalide")
 		return
 	}
-	res, err := h.svc.SubscribeSelf(r.Context(), uid, in.Email, in.PublisherID)
+	meta := ConsentMeta{
+		Source:      "account_verified",
+		IPHash:      hashSubscribeIP(r),
+		UserAgent:   r.Header.Get("User-Agent"),
+		TextVersion: ConsentTextVersion,
+	}
+	res, err := h.svc.SubscribeSelfWithMeta(r.Context(), uid, in.Email, in.PublisherID, meta)
 	if err != nil {
 		h.handleErr(w, err)
 		return
 	}
 	response.OK(w, map[string]any{"success": true, "active": res.Active})
+}
+
+// hashSubscribeIP hache l'IP cliente avec un sel (jamais l'IP en clair).
+func hashSubscribeIP(r *http.Request) string {
+	ip := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-For"), ",")[0])
+	if ip == "" {
+		ip = strings.TrimSpace(r.Header.Get("X-Real-IP"))
+	}
+	if ip == "" {
+		if host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr)); err == nil {
+			ip = host
+		} else {
+			ip = strings.TrimSpace(r.RemoteAddr)
+		}
+	}
+	if ip == "" {
+		return ""
+	}
+	salt := strings.TrimSpace(os.Getenv("NEWSLETTER_UNSUB_SECRET"))
+	if salt == "" {
+		salt = "qoe-consent-v1"
+	}
+	sum := sha256.Sum256([]byte(salt + "|" + ip))
+	return hex.EncodeToString(sum[:])
 }
 
 // GET /v1/newsletters?publisherId= — liste des newsletters du créateur.

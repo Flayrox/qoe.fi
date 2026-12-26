@@ -143,6 +143,34 @@ export const ADMIN_ROUTE_COVERAGE: Record<string, AdminRouteCoverage> = {
   'GET /v1/admin/email-health': via('/admin/email-health'),
   'GET /v1/admin/email-health/suppressions': via('/admin/email-health'),
   'DELETE /v1/admin/email-health/suppressions/{email}': via('/admin/email-health'),
+  // ── Modération e-mail (garde-fous) — API-only pour l'instant ────────────
+  'GET /v1/admin/email/publishers': apiOnly(
+    'Pilotage des plafonds et suspensions e-mail par publication : exposé côté API pour l’instant, l’écran de modération e-mail reste à construire (documenté dans docs/EMAIL-ADMIN.md).'
+  ),
+  'PATCH /v1/admin/email/publishers/{id}': apiOnly(
+    'Couper, suspendre ou modifier les plafonds d’une publication : acte de modération exposé côté API avant son écran dédié.'
+  ),
+  'GET /v1/admin/email/issues/pending': apiOnly(
+    'File de revue humaine des premières newsletters : exposée côté API avant l’écran de modération.'
+  ),
+  'POST /v1/admin/email/issues/{id}/review': apiOnly(
+    'Validation ou refus humain d’une première newsletter : exposé côté API avant l’écran de modération.'
+  ),
+  'POST /v1/admin/email/exclusions': apiOnly(
+    'Liste d’exclusion e-mail globale : exposée côté API avant son écran dédié.'
+  ),
+  'GET /v1/admin/email/moderation-log': apiOnly(
+    'Journal des décisions de modération e-mail : exposé côté API avant son écran dédié.'
+  ),
+  'GET /v1/admin/email/policy': apiOnly(
+    'Réglages e-mail globaux (plafonds, noms interdits, approbation, durées) : exposés côté API avant leur écran de configuration.'
+  ),
+  'PUT /v1/admin/email/policy': apiOnly(
+    'Mise à jour des réglages e-mail globaux : exposée côté API avant leur écran de configuration.'
+  ),
+  'POST /v1/admin/email/retry-failed': apiOnly(
+    'Relance des livraisons e-mail en échec après une panne passagère : bouton d’exploitation exposé côté API avant son branchement dans la console.'
+  ),
   'GET /v1/admin/campaigns': via('/admin/campaigns'),
   'POST /v1/admin/campaigns': via('/admin/campaigns'),
   'GET /v1/admin/campaigns/{id}': via('/admin/campaigns'),

@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/qoefi/api/internal/emailpolicy"
 	"github.com/qoefi/api/internal/response"
 )
 
@@ -209,11 +210,55 @@ var platformRetentionPolicies = []TablePolicyDef{
 	},
 }
 
+// retentionPolicies retourne le registre complet avec les durées e-mail
+// lues en base (EmailPolicySetting 'retention') : traces 24 mois et
+// notifications 90 jours par défaut, modifiables par l'admin.
+func (s *Service) retentionPolicies(ctx context.Context) []TablePolicyDef {
+	pol := emailpolicy.Retention(ctx, s.pool)
+	out := make([]TablePolicyDef, 0, len(platformRetentionPolicies)+8)
+	for _, p := range platformRetentionPolicies {
+		if p.Table == "NotificationDelivery" {
+			days := pol.NotificationDays
+			p.RetentionPeriod = fmt.Sprintf("%d jours (réglage)", days)
+			p.PurgeRule = fmt.Sprintf("createdAt < NOW() - %d jours", days)
+			p.CountExpQuery = fmt.Sprintf(`SELECT COUNT(*) FROM "NotificationDelivery" WHERE "createdAt" < NOW() - INTERVAL '%d days'`, days)
+			p.PurgeQuery = fmt.Sprintf(`DELETE FROM "NotificationDelivery" WHERE "createdAt" < NOW() - INTERVAL '%d days'`, days)
+		}
+		out = append(out, p)
+	}
+	months := pol.EmailTracesMonths
+	days := months * 30
+	period := fmt.Sprintf("%d mois (réglage)", months)
+	add := func(table, label, purpose, col string) {
+		out = append(out, TablePolicyDef{
+			Table:           table,
+			Label:           label,
+			Purpose:         purpose,
+			LegalBasis:      "RGPD Art. 5(1)(e) (limitation de la conservation) & Art. 6(1)(f)",
+			RetentionPeriod: period,
+			PurgeRule:       fmt.Sprintf("%s < NOW() - %d jours", col, days),
+			CountTotalQuery: fmt.Sprintf(`SELECT COUNT(*) FROM "%s"`, table),
+			CountExpQuery:   fmt.Sprintf(`SELECT COUNT(*) FROM "%s" WHERE %s < NOW() - INTERVAL '%d days'`, table, col, days),
+			PurgeQuery:      fmt.Sprintf(`DELETE FROM "%s" WHERE %s < NOW() - INTERVAL '%d days'`, table, col, days),
+			IsProtected:     false,
+		})
+	}
+	add("NewsletterDelivery", "Livraisons de newsletters", "Destinataires et statut d'envoi des newsletters (traces)", `COALESCE("sentAt", "createdAt")`)
+	add("ArticleReleaseDelivery", "Livraisons de parutions", "Destinataires et statut d'envoi des parutions d'articles (traces)", `COALESCE("sentAt", "createdAt")`)
+	add("StaffCampaignDelivery", "Livraisons de campagnes staff", "Destinataires des campagnes envoyées par l'équipe (traces)", `COALESCE("sentAt", "createdAt")`)
+	add("EmailDeliverabilityEvent", "Événements de délivrabilité", "Rebonds, plaintes et livraisons reçus des relais (traces)", `"createdAt"`)
+	add("EmailTrackedLink", "Liens suivis des e-mails", "Liens réécrits par message et destinataire (traces ; supprime aussi EmailClick par cascade)", `"createdAt"`)
+	add("EmailClick", "Clics suivis des e-mails", "Clics par lien et destinataire (traces, sans IP)", `"lastClickedAt"`)
+	add("SubscriberImportReconfirmRequest", "Demandes de reconfirmation d'import", "Traces des e-mails de reconfirmation envoyés après import", `"createdAt"`)
+	return out
+}
+
 // ListRetentionPolicies calcule l'état actuel de rétention pour toutes les tables.
 func (s *Service) ListRetentionPolicies(ctx context.Context) ([]RetentionPolicyDTO, error) {
-	out := make([]RetentionPolicyDTO, 0, len(platformRetentionPolicies))
+	policies := s.retentionPolicies(ctx)
+	out := make([]RetentionPolicyDTO, 0, len(policies))
 
-	for _, p := range platformRetentionPolicies {
+	for _, p := range policies {
 		dto := RetentionPolicyDTO{
 			Table:           p.Table,
 			Label:           p.Label,
@@ -262,11 +307,12 @@ func (s *Service) PurgeRetentionData(
 	in RetentionPurgeInput,
 ) (*RetentionPurgeSummary, error) {
 	var targetPolicies []TablePolicyDef
+	policies := s.retentionPolicies(ctx)
 
 	if in.Table != nil && strings.TrimSpace(*in.Table) != "" {
 		tableName := strings.TrimSpace(*in.Table)
 		var found *TablePolicyDef
-		for _, p := range platformRetentionPolicies {
+		for _, p := range policies {
 			if strings.EqualFold(p.Table, tableName) {
 				found = &p
 				break
@@ -280,7 +326,7 @@ func (s *Service) PurgeRetentionData(
 		}
 		targetPolicies = []TablePolicyDef{*found}
 	} else {
-		for _, p := range platformRetentionPolicies {
+		for _, p := range policies {
 			if !p.IsProtected && p.PurgeQuery != "" {
 				targetPolicies = append(targetPolicies, p)
 			}

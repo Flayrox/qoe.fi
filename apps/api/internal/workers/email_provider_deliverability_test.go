@@ -124,8 +124,13 @@ func TestResendProvider_PayloadHeadersAndErrorBody(t *testing.T) {
 	if headers["List-Id"] != "la-gazette.qoe.fi" || headers["X-Entity-Ref-ID"] != "ref-1" || headers["X-Qoefi-Message-Type"] != "creator.newsletter" {
 		t.Errorf("headers identité = %v", headers)
 	}
-	if headers["List-Unsubscribe"] != "<https://api.qoe.fi/v1/newsletters/unsubscribe?pub=p&email=e&sig=s>" {
+	unsubHeader, _ := headers["List-Unsubscribe"].(string)
+	if !strings.HasPrefix(unsubHeader, "<https://api.qoe.fi/v1/newsletters/unsubscribe?pub=p&email=e&sig=s>") {
 		t.Errorf("List-Unsubscribe = %v", headers["List-Unsubscribe"])
+	}
+	// Adresse mailto de secours : la désinscription reste possible si l'API tombe.
+	if !strings.Contains(unsubHeader, "<mailto:unsubscribe@qoe.fi?subject=unsubscribe+e>") {
+		t.Errorf("List-Unsubscribe sans mailto de secours = %v", unsubHeader)
 	}
 	if headers["List-Unsubscribe-Post"] != "List-Unsubscribe=One-Click" {
 		t.Errorf("List-Unsubscribe-Post = %v", headers["List-Unsubscribe-Post"])
