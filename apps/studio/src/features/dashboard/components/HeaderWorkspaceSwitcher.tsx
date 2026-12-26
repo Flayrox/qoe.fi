@@ -301,7 +301,7 @@ export function HeaderWorkspaceSwitcher() {
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuLabel>{t`Publishers & médias`}</DropdownMenuLabel>
+              <DropdownMenuLabel>{t`Publications & médias`}</DropdownMenuLabel>
               {mediaWorkspaces.map((ws) => (
                 <DropdownMenuItem
                   key={ws.id}

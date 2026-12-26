@@ -6868,8 +6868,11 @@ msgstr "It is linked to your email address: keep this reference."
 msgid "Il est ouvert sur votre compte : suivez-le depuis votre espace."
 msgstr "It is opened on your account: follow it from your space."
 
-msgid "Il manque l'éditeur concerné. Revenez sur le site du créateur et réessayez."
-msgstr "The publisher is missing. Go back to the creator’s site and try again."
+#~ msgid "Il manque l'éditeur concerné. Revenez sur le site du créateur et réessayez."
+#~ msgstr "The publisher is missing. Go back to the creator’s site and try again."
+
+msgid "Il manque la publication concernée. Revenez sur le site du créateur et réessayez."
+msgstr "The publication is missing. Go back to the creator’s site and try again."
 
 msgid "Il sera immédiatement retiré du site public et repassera en brouillon. Le contenu est conservé."
 msgstr "It will be immediately removed from the public site and go back to draft. The content is kept."
@@ -10294,8 +10297,11 @@ msgstr "Why qoefi redefines independent publishing"
 msgid "Pourquoi recommandez-vous cette publication à vos lecteurs ?"
 msgstr "Why do you recommend this publication to your readers?"
 
-msgid "Pourquoi souhaitez-vous signaler cette publisher ?"
-msgstr "Why do you want to report this publisher?"
+msgid "Pourquoi souhaitez-vous signaler cette publication ?"
+msgstr "Why do you want to report this publication?"
+
+#~ msgid "Pourquoi souhaitez-vous signaler cette publisher ?"
+#~ msgstr "Why do you want to report this publisher?"
 
 msgid "Précédent"
 msgstr "Previous"
@@ -10568,8 +10574,30 @@ msgstr "Public"
 msgid "Publication"
 msgstr "Publication"
 
+msgid "Publication & Diffusion"
+msgstr "Publication & Distribution"
+
+msgid "Publication automatique à cette heure ({timeZoneLabel})."
+msgstr "Automatic publishing at this time ({timeZoneLabel})."
+
 msgid "Publication automatique programmée"
 msgstr "Automatic scheduled publication"
+
+#. placeholder {0}: Math.round(hours / 24)
+msgid "Publication dans {0} j."
+msgstr "Publishing in {0} d."
+
+msgid "Publication dans {diffMinutes} min."
+msgstr "Publishing in {diffMinutes} min."
+
+msgid "Publication dans {hours} h."
+msgstr "Publishing in {hours} h."
+
+msgid "Publication de votre fil de discussion..."
+msgstr "Publishing your thread..."
+
+msgid "Publication en cours..."
+msgstr "Publishing..."
 
 msgid "Publication impossible"
 msgstr "Cannot publish"
@@ -10577,8 +10605,41 @@ msgstr "Cannot publish"
 msgid "Publication impossible."
 msgstr "Cannot publish."
 
+msgid "Publication introuvable"
+msgstr "Publication not found"
+
+msgid "Publication introuvable. Revenez sur le site du créateur et réessayez."
+msgstr "Publication not found. Go back to the creator’s site and try again."
+
+msgid "Publication parue"
+msgstr "Published"
+
 msgid "Publication programmée"
 msgstr "Publication scheduled"
+
+msgid "Publication reportée"
+msgstr "Publication postponed"
+
+msgid "Publications & médias"
+msgstr "Publications & media"
+
+msgid "Publications & Pages lues"
+msgstr "Publications & pages read"
+
+msgid "Publications phares"
+msgstr "Featured publications"
+
+msgid "Publications récentes"
+msgstr "Recent publications"
+
+msgid "Publications recommandées"
+msgstr "Recommended publications"
+
+msgid "Publications recommandées pour vous"
+msgstr "Recommended publications for you"
+
+msgid "Publications, analyses et articles de {publicationLabel}."
+msgstr "Publications, analyses and articles from {publicationLabel}."
 
 msgid "publics"
 msgstr "public"
@@ -10646,66 +10707,66 @@ msgstr "Public"
 msgid "Publique (PKCE seul)"
 msgstr "Public (PKCE only)"
 
-msgid "Publisher"
-msgstr "Publish"
+#~ msgid "Publisher"
+#~ msgstr "Publish"
 
-msgid "Publisher & Diffusion"
-msgstr "Publisher & Distribution"
+#~ msgid "Publisher & Diffusion"
+#~ msgstr "Publisher & Distribution"
 
-msgid "Publisher automatique à cette heure ({timeZoneLabel})."
-msgstr "Automatic publishing at this time ({timeZoneLabel})."
+#~ msgid "Publisher automatique à cette heure ({timeZoneLabel})."
+#~ msgstr "Automatic publishing at this time ({timeZoneLabel})."
 
 #. placeholder {0}: Math.round(hours / 24)
-msgid "Publisher dans {0} j."
-msgstr "Publishing in {0} d."
+#~ msgid "Publisher dans {0} j."
+#~ msgstr "Publishing in {0} d."
 
-msgid "Publisher dans {diffMinutes} min."
-msgstr "Publishing in {diffMinutes} min."
+#~ msgid "Publisher dans {diffMinutes} min."
+#~ msgstr "Publishing in {diffMinutes} min."
 
-msgid "Publisher dans {hours} h."
-msgstr "Publishing in {hours} h."
+#~ msgid "Publisher dans {hours} h."
+#~ msgstr "Publishing in {hours} h."
 
-msgid "Publisher de votre fil de discussion..."
-msgstr "Publisher of your thread..."
+#~ msgid "Publisher de votre fil de discussion..."
+#~ msgstr "Publisher of your thread..."
 
-msgid "Publisher en cours..."
-msgstr "Publishing..."
+#~ msgid "Publisher en cours..."
+#~ msgstr "Publishing..."
 
-msgid "Publisher impossible"
-msgstr "Cannot publish"
+#~ msgid "Publisher impossible"
+#~ msgstr "Cannot publish"
 
-msgid "Publisher introuvable"
-msgstr "Post not found"
+#~ msgid "Publisher introuvable"
+#~ msgstr "Post not found"
 
-msgid "Publisher introuvable. Revenez sur le site du créateur et réessayez."
-msgstr "Publisher not found. Go back to the creator’s site and try again."
+#~ msgid "Publisher introuvable. Revenez sur le site du créateur et réessayez."
+#~ msgstr "Publisher not found. Go back to the creator’s site and try again."
 
-msgid "Publisher parue"
-msgstr "Published"
+#~ msgid "Publisher parue"
+#~ msgstr "Published"
 
-msgid "Publisher programmée"
-msgstr "Scheduled publication"
+#~ msgid "Publisher programmée"
+#~ msgstr "Scheduled publication"
 
-msgid "Publisher reportée"
-msgstr "Publication postponed"
+#~ msgid "Publisher reportée"
+#~ msgstr "Publication postponed"
 
-msgid "Publishers & médias"
-msgstr "Publishers & media"
+#~ msgid "Publishers & médias"
+#~ msgstr "Publishers & media"
 
-msgid "Publishers & Pages lues"
-msgstr "Publishers & pages read"
+#~ msgid "Publishers & Pages lues"
+#~ msgstr "Publishers & pages read"
 
-msgid "Publishers phares"
-msgstr "Top publishers"
+#~ msgid "Publishers phares"
+#~ msgstr "Top publishers"
 
-msgid "Publishers récentes"
-msgstr "Recent publications"
+#~ msgid "Publishers récentes"
+#~ msgstr "Recent publications"
 
-msgid "Publishers recommandées"
-msgstr "Recommended publications"
+#~ msgid "Publishers recommandées"
+#~ msgstr "Recommended publications"
 
-msgid "Publishers recommandées pour vous"
-msgstr "Recommended publications for you"
+#~ msgid "Publishers recommandées pour vous"
+#~ msgstr "Recommended publications for you"
 
 #~ msgid "px-1.5 py-0.5 rounded text-[10px] font-sans tabular-nums font-bold"
 #~ msgstr "px-1.5 py-0.5 rounded text-[10px] font-sans tabular-nums font-bold"

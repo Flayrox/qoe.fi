@@ -138,7 +138,7 @@ func (h *Handler) sendTestEmail(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, errForbidden):
 			response.Forbidden(w, "Accès refusé à cette publication.")
 		case errors.Is(err, errNotFound):
-			response.NotFound(w, "Publisher introuvable.")
+			response.NotFound(w, "Publication introuvable.")
 		case errors.Is(err, errEmailProviderUnavailable):
 			response.Error(w, http.StatusServiceUnavailable, "Aucun fournisseur email n'est configuré sur cette instance.")
 		default:

@@ -501,7 +501,7 @@ export function ThoughtComposer({
       setSubmitProgress(
         isDraftSubmit
           ? t`Enregistrement du brouillon de fil...`
-          : t`Publisher de votre fil de discussion...`
+          : t`Publication de votre fil de discussion...`
       );
 
       const res = await createThoughtThreadAction({

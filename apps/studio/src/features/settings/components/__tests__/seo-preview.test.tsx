@@ -73,9 +73,9 @@ describe('SeoPreview', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Ma publication' })).toBeDefined();
-    expect(screen.getByText('publisher.qoe.fi')).toBeDefined();
+    expect(screen.getByText('publication.qoe.fi')).toBeDefined();
     expect(
-      screen.getByText('Publishers, analyses et articles de cette publication.')
+      screen.getByText('Publications, analyses et articles de cette publication.')
     ).toBeDefined();
   });
 

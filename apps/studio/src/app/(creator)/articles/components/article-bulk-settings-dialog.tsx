@@ -252,7 +252,7 @@ export function ArticleBulkSettingsDialog({
 
           <div className="space-y-1.5">
             <Select
-              label={t`Publisher`}
+              label={t`Publier`}
               hideLabel
               size="sm"
               value={settings.publisher}

@@ -143,7 +143,7 @@ export function RecommendationModal({
             <DialogTitle className="text-xl font-semibold tracking-tight">
               {authorName
                 ? t`${authorName} vous recommande également :`
-                : t`Publishers recommandées pour vous`}
+                : t`Publications recommandées pour vous`}
             </DialogTitle>
             <p className="mt-1 text-sm text-muted-foreground">
               {t`Abonnez-vous en 1 clic aux auteurs qui partagent cette même vision d'exigence.`}

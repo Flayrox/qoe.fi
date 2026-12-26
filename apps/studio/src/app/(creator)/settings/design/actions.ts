@@ -72,7 +72,7 @@ export async function publishSiteLayoutAction(publisherId: string) {
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : t`Publisher impossible`,
+      error: error instanceof Error ? error.message : t`Publication impossible`,
     };
   }
 }

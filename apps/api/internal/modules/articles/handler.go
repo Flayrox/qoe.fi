@@ -1161,7 +1161,7 @@ func (h *Handler) capabilities(w http.ResponseWriter, r *http.Request) {
 			response.Forbidden(w, "Accès refusé à cette publication.")
 			return
 		}
-		response.NotFound(w, "Publisher introuvable")
+		response.NotFound(w, "Publication introuvable")
 		return
 	}
 	response.OK(w, caps)

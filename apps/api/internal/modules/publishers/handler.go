@@ -40,7 +40,7 @@ func (h *Handler) RegisterPublic(r chi.Router) {
 func (h *Handler) handleErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, errNotFound):
-		response.NotFound(w, "Publisher ou article introuvable.")
+		response.NotFound(w, "Publication ou article introuvable.")
 	default:
 		log.Printf("[publishers] %v", err)
 		response.Internal(w)

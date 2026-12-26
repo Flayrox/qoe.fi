@@ -594,7 +594,7 @@ export function PublishModal({
             {isSubmitting ? (
               <>
                 <Loader2 className="animate-spin" />
-                <span>{t`Publisher en cours...`}</span>
+                <span>{t`Publication en cours...`}</span>
               </>
             ) : (
               <>

@@ -239,7 +239,7 @@ export function BillingClient({ billing, userEmail, userName }: BillingClientPro
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {billing.subscriptions.map((sub) => {
               const pub = sub.publisher;
-              const pubName = pub?.name || 'Publisher';
+              const pubName = pub?.name || t`Publication`;
               const profileHref = pub?.slug ? routes.feed.profile(pub.slug) : '#';
 
               return (

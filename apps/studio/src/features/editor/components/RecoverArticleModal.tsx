@@ -66,7 +66,7 @@ function reasonLabel(reason: string): string {
     case 'SUBMITTED':
       return t`Soumission à relecture`;
     case 'PUBLISHED':
-      return t`Publisher parue`;
+      return t`Publication parue`;
     case 'BEFORE_REVOCATION':
       return t`Avant fin de collaboration`;
     case 'BEFORE_RESTORE':

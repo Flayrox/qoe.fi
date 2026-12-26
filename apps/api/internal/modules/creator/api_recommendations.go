@@ -159,7 +159,7 @@ func (h *Handler) apiRecommendationAdd(w http.ResponseWriter, r *http.Request) {
 	var targetExists int
 	err := h.pool.QueryRow(r.Context(), `SELECT 1 FROM "Publisher" WHERE id = $1 LIMIT 1`, in.RecommendedID).Scan(&targetExists)
 	if errors.Is(err, pgx.ErrNoRows) {
-		response.NotFound(w, "Publisher recommandée introuvable")
+		response.NotFound(w, "Publication recommandée introuvable")
 		return
 	}
 	if err != nil {

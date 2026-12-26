@@ -103,7 +103,7 @@ type apiSubscribersPage struct {
 func (h *Handler) apiSubscribersList(w http.ResponseWriter, r *http.Request) {
 	pubID, ok := middleware.PublisherID(r.Context())
 	if !ok || pubID == "" {
-		response.NotFound(w, "Publisher introuvable")
+		response.NotFound(w, "Publication introuvable")
 		return
 	}
 
@@ -162,7 +162,7 @@ type apiSubscribersStatsResponse struct {
 func (h *Handler) apiSubscribersStats(w http.ResponseWriter, r *http.Request) {
 	pubID, ok := middleware.PublisherID(r.Context())
 	if !ok || pubID == "" {
-		response.NotFound(w, "Publisher introuvable")
+		response.NotFound(w, "Publication introuvable")
 		return
 	}
 
@@ -190,7 +190,7 @@ type apiSubscriberCreateBody struct {
 func (h *Handler) apiSubscriberCreate(w http.ResponseWriter, r *http.Request) {
 	pubID, ok := middleware.PublisherID(r.Context())
 	if !ok || pubID == "" {
-		response.NotFound(w, "Publisher introuvable")
+		response.NotFound(w, "Publication introuvable")
 		return
 	}
 
@@ -242,7 +242,7 @@ func (h *Handler) apiSubscriberCreate(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) apiSubscriberDelete(w http.ResponseWriter, r *http.Request) {
 	pubID, ok := middleware.PublisherID(r.Context())
 	if !ok || pubID == "" {
-		response.NotFound(w, "Publisher introuvable")
+		response.NotFound(w, "Publication introuvable")
 		return
 	}
 
@@ -274,14 +274,14 @@ func (h *Handler) apiSubscriberDelete(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) apiPublisherMetadata(w http.ResponseWriter, r *http.Request) {
 	pubID, ok := middleware.PublisherID(r.Context())
 	if !ok || pubID == "" {
-		response.NotFound(w, "Publisher introuvable")
+		response.NotFound(w, "Publication introuvable")
 		return
 	}
 
 	meta, err := h.q.GetPublisherMetadataByID(r.Context(), pubID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			response.NotFound(w, "Publisher introuvable")
+			response.NotFound(w, "Publication introuvable")
 			return
 		}
 		log.Printf("[creator] get publication metadata: %v", err)
@@ -437,7 +437,7 @@ func (h *Handler) publicPublisherProfile(w http.ResponseWriter, r *http.Request)
 	profile, err := h.q.GetPublisherPublicProfile(r.Context(), slugOrID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			response.NotFound(w, "Publisher introuvable")
+			response.NotFound(w, "Publication introuvable")
 			return
 		}
 		log.Printf("[public profile] %s: %v", slugOrID, err)
@@ -478,7 +478,7 @@ func (h *Handler) publicSubscribe(w http.ResponseWriter, r *http.Request) {
 	pubID, err := h.q.ResolvePublisherIDBySlugOrID(r.Context(), slugOrID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			response.NotFound(w, "Publisher introuvable")
+			response.NotFound(w, "Publication introuvable")
 			return
 		}
 		log.Printf("[public subscribe] resolve publication: %v", err)

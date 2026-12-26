@@ -358,7 +358,7 @@ export function LegalCMS({ documents, acceptances, stats }: LegalCMSProps) {
   function schedule(version: LegalVersionRow) {
     const current = version.scheduledAt ? version.scheduledAt.slice(0, 16) : '';
     const raw = prompt(
-      `Publisher automatique de la version ${version.version} (${version.locale.toUpperCase()})\n\n` +
+      `Publication automatique de la version ${version.version} (${version.locale.toUpperCase()})\n\n` +
         'Date et heure locales, au format AAAA-MM-JJTHH:MM.\n' +
         'Laissez vide pour annuler la planification.',
       current

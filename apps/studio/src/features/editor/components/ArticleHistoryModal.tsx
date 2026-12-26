@@ -93,13 +93,13 @@ function visualFor(event: ArticleEvent): EventVisual {
       tone: 'warning',
     },
     SCHEDULED: {
-      label: t`Publisher programmée`,
+      label: t`Publication programmée`,
       description: t`L'article sera publié automatiquement à la date choisie.`,
       icon: <CalendarClock className="h-3.5 w-3.5" />,
       tone: 'neutral',
     },
     RESCHEDULED: {
-      label: t`Publisher reportée`,
+      label: t`Publication reportée`,
       description: t`La date de publication programmée a changé.`,
       icon: <RotateCcw className="h-3.5 w-3.5" />,
       tone: 'neutral',

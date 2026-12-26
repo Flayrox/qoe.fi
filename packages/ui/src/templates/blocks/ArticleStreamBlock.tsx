@@ -248,7 +248,7 @@ export function ArticleStreamBlock({
     <BlockWrapper
       id={id}
       type="article-stream"
-      label="Flux de Publishers"
+      label="Flux de Publications"
       visible={visible}
       locked={locked}
       context={context}

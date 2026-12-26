@@ -174,7 +174,7 @@ export function useArticleSettings({
       syncBaseline(patch);
       setLastSavedAt(new Date());
       await onSavedRef.current?.();
-      toast.success(t`Publisher programmée`);
+      toast.success(t`Publication programmée`);
       return true;
     } catch (err) {
       const message = getErrorMessage(err, t`Échec de la programmation.`);

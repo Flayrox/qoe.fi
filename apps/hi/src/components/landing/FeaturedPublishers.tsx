@@ -172,7 +172,7 @@ export const FeaturedPublishers = ({ articles, config }: FeaturedPublishersProps
   }, [config]);
 
   const title =
-    config[`featured_title_${locale}`] || config['featured_title'] || t`Publishers récentes`;
+    config[`featured_title_${locale}`] || config['featured_title'] || t`Publications récentes`;
   const tagline =
     config[`featured_tagline_${locale}`] || config['featured_tagline'] || t`Écrits sélectionnés`;
 

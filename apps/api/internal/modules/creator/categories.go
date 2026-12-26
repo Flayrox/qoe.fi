@@ -36,7 +36,7 @@ func (h *Handler) categories(w http.ResponseWriter, r *http.Request) {
 		pubID, _ = middleware.PublisherID(r.Context())
 	}
 	if pubID == "" {
-		response.NotFound(w, "Publisher not found")
+		response.NotFound(w, "Publication introuvable")
 		return
 	}
 

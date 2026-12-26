@@ -58,7 +58,7 @@ func (h *Handler) setPublisherEmailPro(w http.ResponseWriter, r *http.Request) {
 	pro, err := h.svc.SetPublisherEmailPro(r.Context(), userID, chi.URLParam(r, "id"), *in.EmailPro)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			response.NotFound(w, "Publisher introuvable.")
+			response.NotFound(w, "Publication introuvable.")
 			return
 		}
 		h.handleErr(w, err)

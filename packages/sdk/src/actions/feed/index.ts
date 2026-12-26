@@ -765,7 +765,7 @@ export const updateProfileAction = safeAction<
     input.scope === 'personal' ? await goFetch<{ publisherId?: string }>('/v1/me/publisher') : null;
   const publisherId = input.scope === 'personal' ? personal?.publisherId : workspace?.publisherId;
   if (!publisherId) {
-    throw new Error('Publisher cible introuvable');
+    throw new Error('Publication cible introuvable');
   }
   const isPersonalTarget = input.scope === 'personal' || workspace?.type === 'PERSONAL';
 

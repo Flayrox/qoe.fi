@@ -710,7 +710,7 @@ func (h *Handler) removeFollower(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if pubID == "" {
-		response.NotFound(w, "Publisher introuvable")
+		response.NotFound(w, "Publication introuvable")
 		return
 	}
 

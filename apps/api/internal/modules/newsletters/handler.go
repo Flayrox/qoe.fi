@@ -775,7 +775,7 @@ func (h *Handler) confirm(w http.ResponseWriter, r *http.Request) {
 <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,0.04);padding:40px 32px;max-width:440px;width:100%;text-align:center;">
 <div style="width:48px;height:48px;background:#f0fdf4;border:1px solid #dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:22px;color:#16a34a;">✓</div>
 <h1 style="font-size:20px;font-weight:600;color:#111827;margin:0 0 8px;letter-spacing:-0.01em;">Abonnement confirmé !</h1>
-<p style="font-size:14px;line-height:1.6;color:#6b7280;margin:0 0 24px;">Votre adresse email est validée : vous recevrez désormais les nouvelles publishers. Chaque email contiendra un lien de désabonnement en un clic.</p>
+<p style="font-size:14px;line-height:1.6;color:#6b7280;margin:0 0 24px;">Votre adresse email est validée : vous recevrez désormais les nouvelles publications. Chaque email contiendra un lien de désabonnement en un clic.</p>
 <a href="https://qoe.fi" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;font-size:13px;font-weight:500;padding:10px 24px;border-radius:9999px;">Retourner à l'accueil</a>
 </div></body></html>`))
 }

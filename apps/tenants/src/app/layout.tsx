@@ -75,8 +75,8 @@ export async function generateMetadata(): Promise<Metadata> {
       })
     ),
     title: isFr
-      ? 'qoefi — Publishers et blogs indépendants'
-      : 'qoefi — Independent Publishers & Blogs',
+      ? 'qoefi — Publications et blogs indépendants'
+      : 'qoefi — Independent publications & blogs',
     description: isFr
       ? 'Découvrez les publications, articles et réflexions de créateurs indépendants propulsés par qoefi.'
       : 'Discover publications, articles, and insights from independent creators powered by qoefi.',

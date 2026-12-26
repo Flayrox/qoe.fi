@@ -40,7 +40,7 @@ export function SeoPreview({
 }: SeoPreviewProps) {
   const [view, setView] = useState<PreviewView>('search');
 
-  const domain = customDomain || `${subdomain || 'publisher'}.qoe.fi`;
+  const domain = customDomain || `${subdomain || 'publication'}.qoe.fi`;
 
   // Sans surcharge, l'aperçu montre ce que le site génère déjà : le nom et
   // le slogan. C'est exactement ce que le visiteur verra tant que les champs
@@ -48,10 +48,11 @@ export function SeoPreview({
   const title =
     seoTitle?.trim() ||
     `${name || t`Ma publication`}${heroText?.trim() ? ` — ${heroText.trim()}` : ''}`;
+  const publicationLabel = name || t`cette publication`;
   const description =
     seoDescription?.trim() ||
     heroText?.trim() ||
-    `Publishers, analyses et articles de ${name || t`cette publication`}.`;
+    t`Publications, analyses et articles de ${publicationLabel}.`;
 
   return (
     <StudioSection title={t`Aperçu`}>
@@ -86,7 +87,7 @@ export function SeoPreview({
             </div>
             <div className="min-w-0">
               <span className="block truncate text-xs font-medium leading-tight text-foreground">
-                {name || 'Publisher'}
+                {name || t`Publication`}
               </span>
               <span className="block truncate type-size-xs text-muted-foreground">{domain}</span>
             </div>
@@ -111,7 +112,9 @@ export function SeoPreview({
             ) : (
               <div className="flex size-full flex-col items-center justify-center gap-2 p-4 text-center">
                 <Globe className="size-6 text-muted-foreground/50" />
-                <span className="text-xs font-medium text-foreground">{name || 'Publisher'}</span>
+                <span className="text-xs font-medium text-foreground">
+                  {name || t`Publication`}
+                </span>
               </div>
             )}
           </div>

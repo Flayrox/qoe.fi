@@ -357,7 +357,7 @@ export default async function CreatorDashboardPage() {
       <section className="space-y-6">
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-bold text-foreground tracking-tight">
-            {t`Publishers récentes`}
+            {t`Publications récentes`}
           </h3>
           <a
             href="/articles"

@@ -1819,7 +1819,7 @@ export function Editor({
       setLastSaved(new Date());
       setHasUnsavedChanges(false);
       setShowSettings(false);
-      toast.success(t`Publisher programmée`);
+      toast.success(t`Publication programmée`);
     } catch (err: unknown) {
       setError(getErrorMessage(err, t`Échec de la programmation.`));
     } finally {

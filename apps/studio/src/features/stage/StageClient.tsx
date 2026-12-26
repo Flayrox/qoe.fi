@@ -26,7 +26,7 @@ function StageWorkbench({ sidebarProps }: { sidebarProps?: StageClientProps['sid
     <div className="fixed inset-0 w-screen h-screen flex flex-col bg-background overflow-hidden z-50">
       {/* ── 1. TopBar 40px ── */}
       <TopBar
-        publisherName={engine.publisher.name || t`Publisher`}
+        publisherName={engine.publisher.name || t`Publication`}
         domain={engine.publisher.domain || 'nom.qoe.fi'}
         mode={engine.editorMode === StageEditorMode.PREVIEW ? 'preview' : 'design'}
         onModeChange={(m) =>

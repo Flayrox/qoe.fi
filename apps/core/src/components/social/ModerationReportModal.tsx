@@ -138,7 +138,7 @@ export function ModerationReportModal({
                 <div>
                   <DialogTitle>{t`Signaler un contenu`}</DialogTitle>
                   <DialogDescription>
-                    {t`Pourquoi souhaitez-vous signaler cette publisher ?`}
+                    {t`Pourquoi souhaitez-vous signaler cette publication ?`}
                   </DialogDescription>
                 </div>
               </div>

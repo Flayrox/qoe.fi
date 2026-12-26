@@ -442,7 +442,7 @@ export function EditorSettingsDrawer(props: EditorSettingsDrawerProps) {
             <SectionTitle
               icon={<ArrowRightLeft className="h-3.5 w-3.5 text-primary stroke-[1.5]" />}
             >
-              {t`Publisher & Diffusion`}
+              {t`Publication & Diffusion`}
             </SectionTitle>
 
             {effectivePubName && (

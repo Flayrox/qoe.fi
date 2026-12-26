@@ -922,7 +922,7 @@ export function StageEngineProvider({
     try {
       const res = await publishSiteLayoutAction(pubId);
       if (!res.success) {
-        setSaveError(res.error ?? t`Publisher impossible`);
+        setSaveError(res.error ?? t`Publication impossible`);
         return;
       }
       setSaveError(null);

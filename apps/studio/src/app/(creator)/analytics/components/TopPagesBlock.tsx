@@ -21,7 +21,7 @@ export function TopPagesBlock({ topPages, articleTitlesMap, onSelectArticle }: T
       <div className="flex items-center justify-between mb-5">
         <div>
           <h3 className="text-lg font-semibold tracking-tight text-foreground">
-            {t`Publishers & Pages lues`}
+            {t`Publications & Pages lues`}
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             {t`Cliquez sur un article pour analyser ses métriques dédiées`}

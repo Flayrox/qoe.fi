@@ -78,7 +78,7 @@ export function RecommendedSection({ authorName, recommendations }: RecommendedS
           <h3 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight">
             {authorName
               ? t`Les lectures recommandées par ${authorName}`
-              : t`Publishers recommandées`}
+              : t`Publications recommandées`}
           </h3>
         </div>
 

@@ -68,7 +68,7 @@ export function SubscribeWithQoeFiClient({
   const confirm = async () => {
     if (!publisherId) {
       setStatus('error');
-      setMessage(t`Publisher introuvable. Revenez sur le site du créateur et réessayez.`);
+      setMessage(t`Publication introuvable. Revenez sur le site du créateur et réessayez.`);
       return;
     }
     setStatus('loading');

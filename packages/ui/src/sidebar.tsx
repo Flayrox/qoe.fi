@@ -847,7 +847,7 @@ export function Sidebar({
 
                       <DropdownMenuGroup>
                         <DropdownMenuLabel>
-                          {userType === 'MEDIA' ? t`Publisher` : t`Compte`}
+                          {userType === 'MEDIA' ? t`Publication` : t`Compte`}
                         </DropdownMenuLabel>
                         {/* Un seul point d’entrée vers les réglages, qui reste dans
                             l’application courante : surface sobre (bg-secondary au focus),
