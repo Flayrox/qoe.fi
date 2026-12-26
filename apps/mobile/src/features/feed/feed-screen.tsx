@@ -224,13 +224,7 @@ export function FeedScreen() {
     if (articles.hasNextPage && !articles.isFetching && !articles.isRefetching) {
       void articles.fetchNextPage();
     }
-  }, [
-    hasNextPage,
-    isFetching,
-    isRefetching,
-    fetchNextPage,
-    articles,
-  ]);
+  }, [hasNextPage, isFetching, isRefetching, fetchNextPage, articles]);
 
   const onRefresh = useCallback(async () => {
     setAdopted([]);
@@ -289,7 +283,7 @@ export function FeedScreen() {
       <EdgeFadeView
         mode="blur"
         top={headerTopEdge}
-        bottom={96}
+        bottom={0}
         blurRadius={18}
         curve={{ type: 'stops', values: [1, 0.7, 0.38, 0.14, 0.04, 0] }}
         style={styles.container}
@@ -301,7 +295,9 @@ export function FeedScreen() {
           automaticallyAdjustContentInsets={false}
           automaticallyAdjustsScrollIndicatorInsets={false}
           scrollsToTop
-          keyExtractor={(row) => (row.kind === 'thought' ? row.slice.id : `article-${row.article.id}`)}
+          keyExtractor={(row) =>
+            row.kind === 'thought' ? row.slice.id : `article-${row.article.id}`
+          }
           renderItem={({ item }) =>
             item.kind === 'thought' ? (
               <ThoughtFeedSlice slice={item.slice} />
@@ -346,7 +342,9 @@ export function FeedScreen() {
             onPress={flushNew}
             accessibilityRole="button"
             accessibilityLabel={t('feed.new_thoughts', 'Nouvelles pensées')}
-            style={({ pressed }) => (pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null)}
+            style={({ pressed }) =>
+              pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null
+            }
           >
             <NativeGlassSurface
               tier="chrome"

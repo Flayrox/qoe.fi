@@ -206,11 +206,11 @@ export function NotificationsScreen() {
         </ScrollView>
       </View>
 
-      {/* ─── Liste plein écran avec flou progressif bas sous LiquidTabBar ─── */}
+      {/* ─── Liste plein écran sans flou bas permanent (le verre de la tab bar réfracte net) ─── */}
       <EdgeFadeView
         mode="blur"
         top={topFadeDepth}
-        bottom={96}
+        bottom={0}
         blurRadius={18}
         curve={{ type: 'stops', values: [1, 0.7, 0.38, 0.14, 0.04, 0] }}
         style={styles.container}

@@ -40,13 +40,13 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
 
       scrollY.value = currentY;
 
-      if (currentY <= 15) {
+      if (currentY <= 24) {
         isScrollingDown.value = false;
         hasTriggeredCompact.value = false;
-      } else if (diff > 3) {
+      } else if (diff > 6) {
         isScrollingDown.value = true;
         hasTriggeredCompact.value = true;
-      } else if (diff < -8) {
+      } else if (diff < -6) {
         isScrollingDown.value = false;
         hasTriggeredCompact.value = false;
       }

@@ -683,7 +683,7 @@ export function ProfileScreen({
     );
   };
 
-  const bottomFade = isTabRoot ? 96 : Math.max(insets.bottom, 16);
+  const bottomFade = isTabRoot ? 0 : Math.max(insets.bottom, 16);
   const bottomPadding = isTabRoot ? 112 : Math.max(insets.bottom + 24, 32);
 
   return (

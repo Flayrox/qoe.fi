@@ -18,6 +18,7 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
   runOnJS,
@@ -66,8 +67,9 @@ const DEFAULT_MAX_WIDTH = 324;
 const TRACK_PADDING = 5;
 const PILL_VERTICAL_PADDING = 4;
 const DRAG_THRESHOLD = 5;
-const BAR_RETRACT_Y = 74;
-const FAB_RETRACT_Y = 56;
+const BAR_RETRACT_Y = 88;
+const FAB_RETRACT_Y = 72;
+const RETRACT_EASING = Easing.bezier(0.22, 1, 0.36, 1);
 
 const computeBrakingBreach = (overdrag: number) => {
   'worklet';
@@ -461,31 +463,34 @@ export function LiquidTabBar({
     const interacting = isInteracting.value || activeFocus.value > 0;
     const shouldRetract =
       !interacting &&
-      scrollY.value > 24 &&
+      scrollY.value > 40 &&
       (isScrollingDown.value || (hasTriggeredCompact.value && isDragging.value));
     const target = shouldRetract ? 1 : 0;
-    return reduceMotion ? target : withSpring(target, SPRING_SNAPPY);
+    return reduceMotion
+      ? target
+      : withTiming(target, {
+          duration: shouldRetract ? 220 : 240,
+          easing: RETRACT_EASING,
+        });
   }, [reduceMotion]);
 
   const barContainerStyle = useAnimatedStyle(() => {
     const dp = drawerProgress ? drawerProgress.value : 0;
     const rp = retractProgress.value;
 
-    const drawerOpacity = interpolate(dp, [0, 0.55], [1, 0], Extrapolation.CLAMP);
-    const drawerScale = interpolate(dp, [0, 1], [1, 0.84], Extrapolation.CLAMP);
-    const drawerX = interpolate(dp, [0, 1], [0, 28], Extrapolation.CLAMP);
-    const drawerY = interpolate(dp, [0, 1], [0, 20], Extrapolation.CLAMP);
+    const drawerOpacity = interpolate(dp, [0, 0.35], [1, 0], Extrapolation.CLAMP);
+    const drawerScale = interpolate(dp, [0, 1], [1, 0.92], Extrapolation.CLAMP);
 
-    const scrollOpacity = interpolate(rp, [0, 0.85], [1, 0], Extrapolation.CLAMP);
-    const scrollScale = interpolate(rp, [0, 1], [1, 0.86], Extrapolation.CLAMP);
+    const scrollOpacity = interpolate(rp, [0, 0.78], [1, 0], Extrapolation.CLAMP);
+    const scrollScale = interpolate(rp, [0, 1], [1, 0.92], Extrapolation.CLAMP);
     const scrollYOffset = interpolate(rp, [0, 1], [0, BAR_RETRACT_Y], Extrapolation.CLAMP);
 
     return {
       zIndex: activeFocus.value === 1 ? 30 : 10,
       opacity: drawerOpacity * scrollOpacity,
       transform: [
-        { translateX: barTranslateX.value + drawerX },
-        { translateY: drawerY + scrollYOffset },
+        { translateX: barTranslateX.value },
+        { translateY: scrollYOffset },
         { scale: barScale.value * drawerScale * scrollScale },
         { scaleX: barScaleX.value },
       ],
@@ -496,19 +501,18 @@ export function LiquidTabBar({
     const dp = drawerProgress ? drawerProgress.value : 0;
     const rp = retractProgress.value;
 
-    const drawerOpacity = interpolate(dp, [0, 0.5], [1, 0], Extrapolation.CLAMP);
-    const drawerScale = interpolate(dp, [0, 1], [1, 0.55], Extrapolation.CLAMP);
-    const drawerX = interpolate(dp, [0, 1], [0, 24], Extrapolation.CLAMP);
+    const drawerOpacity = interpolate(dp, [0, 0.3], [1, 0], Extrapolation.CLAMP);
+    const drawerScale = interpolate(dp, [0, 1], [1, 0.72], Extrapolation.CLAMP);
 
     const scrollYOffset = interpolate(rp, [0, 1], [0, FAB_RETRACT_Y], Extrapolation.CLAMP);
-    const scrollScale = interpolate(rp, [0, 1], [1, 0.78], Extrapolation.CLAMP);
-    const scrollOpacity = interpolate(rp, [0, 1], [1, 0.9], Extrapolation.CLAMP);
+    const scrollScale = interpolate(rp, [0, 1], [1, 0.8], Extrapolation.CLAMP);
+    const scrollOpacity = interpolate(rp, [0, 0.72], [1, 0], Extrapolation.CLAMP);
 
     return {
       zIndex: activeFocus.value === 2 ? 30 : 20,
       opacity: drawerOpacity * scrollOpacity,
       transform: [
-        { translateX: composeTranslateX.value + drawerX },
+        { translateX: composeTranslateX.value },
         { translateY: composeTranslateY.value + scrollYOffset },
         { scale: composeScale.value * drawerScale * scrollScale },
       ],

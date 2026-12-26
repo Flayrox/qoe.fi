@@ -1239,7 +1239,7 @@ export function ExploreScreen() {
       ) : (
         <EdgeFadeView
           mode="blur"
-          bottom={96}
+          bottom={0}
           blurRadius={18}
           curve={FADE_CURVE}
           style={styles.listWrap}
