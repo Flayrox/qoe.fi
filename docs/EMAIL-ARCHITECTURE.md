@@ -6,10 +6,11 @@ Document de référence pour l'architecture d'envoi multi-publications
 code), [`docs/EMAIL-INFRA-PLAYBOOK.md`](EMAIL-INFRA-PLAYBOOK.md) (exploitation
 Stalwart) et [`docs/EMAIL-TRACKING.md`](EMAIL-TRACKING.md) (suivi).
 
-Dernière mise à jour : 2026-12-26. **Aucune modification de DNS, de Stalwart ni
-du code de production n'a été faite pour ce document.** Les constats DNS sont
-issus de `dig` réels (résolveurs publics et NS Hetzner) ; les constats code
-sont issus du dépôt, branche `dev`.
+Dernière mise à jour : 2026-12-26 (compléments Mehmoud : identité d'expédition
+fixe, supervision admin, support, logo/BIMI, sous-domaines). **Aucune
+modification de DNS, de Stalwart ni du code de production n'a été faite pour ce
+document.** Les constats DNS sont issus de `dig` réels (résolveurs publics et NS
+Hetzner) ; les constats code sont issus du dépôt, branche `dev`.
 
 ---
 
@@ -142,12 +143,10 @@ ciblés. C'est le lot le plus structurant (mais pas le plus long).
   `identifier.IsReserved` couvre déjà une partie ; il faut la recouper avec une
   liste e-mail dédiée.
 - **Collision de slugs qui ne diffèrent que par `-` / `.`** : deux publications
-  `le-media` et `lemedia` donnent deux local-parts distincts (`le-media` et
-  `lemedia`), mais une future normalisation par point les confondrait. Garder le
-  slug tel quel, sans normalisation, et ne pas casser les renommages : un
-  changement de slug change l'adresse d'expédition. **Décision produit à
-  prendre** : figer l'adresse à la première newsletter (`senderSlug`), ou la
-  laisser suivre le slug.
+  `le-media` et   `lemedia` donnent deux local-parts distincts (`le-media` et `lemedia`), mais une future normalisation par point les confondrait. Garder le
+  slug tel quel, sans normalisation. L'adresse d'expédition est un **identifiant
+  fixe** (voir §2.10) : elle ne change pas au renommage. **Décision ouverte,
+  recommandation : identifiant fixe, jamais réattribué.**
 - Plus-addressing : `bounce+<token>...` exige un local-part `bounce` réservé sur
   `send.qoe.fi` ; ne jamais laisser une publication prendre ce slug.
 
@@ -249,6 +248,125 @@ source) :
 Coût : une migration, des requêtes sqlc à ajouter, et un écran studio pour
 `bulkEnabled` / `replyTo`. Aucune table nouvelle n'est obligatoire si l'on
 accepte `emailSettings` JSONB ; le journal de preuve mérite des colonnes.
+Le registre des identités d'expédition (§2.10) est, lui, une table nouvelle.
+
+### 2.10 Identité d'expédition d'une publication : pseudo fixe, jamais réattribué
+
+**Recommandation forte** (réponse à la crainte de Mehmoud : une adresse
+`lemediaclair@send.qoe.fi` gênante si la publication est renommée, ou pire si
+le nom est repris par quelqu'un d'autre). L'adresse d'envoi est un **pseudo
+choisi une fois**, comme un nom d'utilisateur : elle identifie l'émetteur pour
+la vie, pas le nom marketing du moment.
+
+**Règles exactes proposées**
+
+1. **Unicité** : le pseudo est unique, insensible à la casse, normalisé en
+   minuscules. Un index unique sur le pseudo normalisé, dans un registre
+   dédié — pas seulement sur `Publisher.slug` (voir « ce qu'il faut en base »).
+2. **Choisi une fois** : à la création de la publication (ou à la première
+   activation des e-mails de masse), le créateur choisit ou reçoit un pseudo
+   (proposition par défaut : le slug puis un suffixe court si occupé). Le
+   créateur ne peut plus le modifier ensuite ; seul un administrateur peut le
+   corriger exceptionnellement, et cette correction est journalisée (qui,
+   quand, ancien, nouveau, motif) et **inverse l'ancien pseudo** (banni, jamais
+   réutilisable).
+3. **Adresse technique** : `From = <pseudo>@send.qoe.fi`, `List-Id` sur le même
+   domaine, `Message-ID` sur ce domaine. Le **nom affiché** dans le client
+   lecteur reste le nom de la publication : il **suit les renommages**,
+   librement, sans changer l'adresse.
+4. **Renommage de la publication** : le nom affiché et le contenu changent ; le
+   pseudo et donc l'adresse restent identiques. Les filtres, la réputation
+   locale-part et les règles de boîte des lecteurs survivent au renommage.
+5. **Réponse (Reply-To)** : elle suit la publication et peut changer (adresse
+   de la rédaction, adresse Pro, ou `reply+<pseudo>@qoe.fi`). Elle est lue sur
+   l'état courant de la publication, jamais figée dans l'historique d'envoi.
+6. **Suppression de la publication** : le pseudo est **réservé à vie**
+   (tombstone). La publication supprimée ne peut plus envoyer (l'identité est
+   désactivée), mais le pseudo reste bloqué : plus aucune autre publication ne
+   peut l'obtenir, ni maintenant ni après. Même règle en cas de fermeture du
+   compte d'un créateur.
+7. **Réservation à vie / réutilisation interdite** : un pseudo libéré (même
+   par décision admin, même après des années) reste dans le registre avec un
+   statut `retired` et un motif. Aucune réattribution automatique ; une
+   réattribution manuelle exceptionnelle est possible seulement si le
+   propriétaire d'origine est d'accord et est tracée comme un transfert
+   (hors cas normal). Par défaut : **jamais**.
+8. **Mots réservés** : liste e-mail dédiée (`abuse`, `admin`, `bounce`,
+   `dmarc`, `mailer-daemon`, `noreply`, `no-reply`, `postmaster`, `reply`,
+   `support`, `unsubscribe`, `news`, `relay`, `help`, `security`) interdite à la
+   création, insensible à la casse. Un pseudo qui entre en collision avec un
+   futur site `<pseudo>.send.qoe.fi` est déjà unique par construction.
+9. **Format** : `[a-z0-9]([a-z0-9.-]*[a-z0-9])?`, 1 à 64 octets (limite RFC 5321
+   du local-part), pas de double point, pas de point ou tiret en début/fin. Le
+   pseudo peut différer du `Publisher.slug` (liberté pour le créateur, stabilité
+   pour l'e-mail).
+10. **Pas de réutilisation du pseudo par un renommage de slug** : changer le
+    slug public d'une publication (URL, sous-domaine web) ne change ni le pseudo
+    e-mail ni l'adresse d'envoi. Le lien entre les deux est stocké une fois.
+
+**Ce qu'il faut en base**
+
+Table nouvelle `EmailSenderIdentity` (ou `PublisherEmailIdentity`), hors
+`Publisher` pour survivre à la suppression :
+
+| Colonne | Rôle |
+| --- | --- |
+| `publisherId` | Publication propriétaire (nullable après suppression, ou conservé comme référence historique). |
+| `addressLocal` | Pseudo normalisé (ex. `lemediaclair`). Unique global, `LOWER(addressLocal)` unique. |
+| `domain` | `send.qoe.fi` (constant lié à la config, pas en dur dans le code). |
+| `status` | `active`, `retired`, `reserved` (transféré/exceptionnel). |
+| `retiredAt`, `retiredReason` | Tombstone : date et motif de la mise au rebut. |
+| `createdAt`, `createdBy` | Traçabilité. |
+| `adminLocked` / `adminNote` | Correction exceptionnelle tracée. |
+| `replyTo` (ou lecture directe de la publication) | **Ne pas stocker la réponse ici** : elle suit la publication (règle 5). |
+
+Ajouts sur `Publisher` (ou `emailSettings`) : `senderIdentityId` (lien vers le
+registre), `displayName` (déjà `name`, modifiable), `bulkEnabled`, `replyTo`
+éditorial, plafonds. Une contrainte applicative interdit de supprimer la ligne
+`EmailSenderIdentity` quand la publication disparaît (soft-delete / statut
+`retired`). Le contrat de suppression RGPD doit prévoir : la publication et
+ses abonnés sont purgés, le **pseudo reste comme empreinte anti-réutilisation**
+(ou est anonymisé en `retired-<hash>` si l'on veut effacer toute donnée
+personnelle ; il reste alors non réattribuable).
+
+### 2.11 Code modulable : une seule porte d'entrée, zéro adresse en dur
+
+Recommandation d'architecture pour éviter un code rigide qui recopie
+`EMAIL_BULK_FROM` partout :
+
+- **Un seul résolveur** : une fonction pure (ex.
+  `emailidentity.ResolveSender(ctx, cfg, publisher)` ou un service dédié) qui
+  rend un `SenderPlan{HeaderFrom, EnvelopeFrom, Domain, ListID, ReplyTo}`. Tous
+  les workers (newsletter, parutions, imports, campagnes, inactivité, e-mail de
+  test studio, `email-sim`, `email-preview`) l'appellent ; aucun ne compose
+  `From`/`List-Id`/`Reply-To` à la main. `composeNewsletterEmail`,
+  `buildArticleReleaseEmail`, `import_send.go`, `staff_campaign*.go`,
+  `inactivity.go` deviennent des consommateurs du plan.
+- **Tous les réglages par publication en base** : domaine d'envoi, pseudo
+  (registre), nom affiché, Reply-To éditorial, `bulkEnabled`, plafonds,
+  palier de préchauffage, statut du premier envoi. Les variables
+  d'environnement ne portent que l'infrastructure (`EMAIL_PROVIDER`,
+  `EMAIL_BULK_DOMAIN=send.qoe.fi`, `EMAIL_FALLBACK_FROM`, secrets).
+- **Aucune adresse en dur** : supprimer les littéraux `noreply@qoe.fi`,
+  `support@qoe.fi` (repli `DefaultReplyTo`), le `.qoe.fi` de `listIDFor`, le
+  `default._domainkey` ou tout domaine d'envoi du code. Un garde de test peut
+  interdire ces littéraux hors configuration/tests.
+- **Tests à ajouter** (ciblés, dans les paquets concernés) :
+  1. `ResolveSender` par publication : slug → adresse, nom affiché correct,
+     domaine configuré, `List-Id`, `Message-ID` alignés ;
+  2. pseudo réservé refusé, format invalide refusé, casse normalisée ;
+  3. pseudo `retired` jamais réutilisable (même après suppression de la
+     publication) ; renommage de la publication → même adresse, nouveau nom ;
+  4. repli sans identité active : adresse de repli configurée, jamais un
+     littéral ;
+  5. `Reply-To` : adresse Pro si renseignée, sinon réponse éditoriale, sinon
+     `EMAIL_REPLY_TO` ; jamais vide, jamais l'adresse d'envoi par défaut ;
+  6. enveloppe : VERP si activé, sinon `EMAIL_BOUNCE_FROM`, jamais un From en
+     dur ;
+  7. non-régression transactionnel : `qoe.fi` / `noreply@qoe.fi` inchangé ;
+  8. coupe-feu par publication et plafond : un envoi bloqué ne touche pas les
+     autres publications ;
+  9. le garde « aucune adresse qoe.fi en dur » sur les paquets d'envoi.
 
 ---
 
@@ -347,7 +465,67 @@ casser les autres.
   ne les analyse. Prévoir `dmarc@qoe.fi` (alias) et, si le volume est réel, un
   outil type parsedmarc (hors dépôt).
 
-### 3.6 MTA-STS / TLS-RPT
+### 3.6 Sous-domaines : empêcher l'usurpation, que mettre pour ceux qui n'envoient jamais
+
+Question de Mehmoud : faut-il bloquer l'envoi depuis les autres sous-domaines ?
+Réponse précise :
+
+1. **Politique DMARC pour les sous-domaines** : `_dmarc.qoe.fi` s'applique à
+   `qoe.fi` et, par défaut, à **tous ses sous-domaines** qui n'ont pas leur
+   propre `_dmarc`. Aujourd'hui `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi`
+   sans `sp=` : un sous-domaine usurpé tombe donc en `quarantine`, pas en
+   rejet. Ajouter **`sp=reject`** sur `_dmarc.qoe.fi` (ex.
+   `v=DMARC1; p=quarantine; sp=reject; rua=mailto:admin@qoe.fi`) dit aux
+   récepteurs : « le domaine `qoe.fi` reste en quarantaine, mais un sous-domaine
+   sans politique propre est rejeté ». C'est la bonne réponse pour `www`, `api`,
+   `studio`, `admin`, `tenants`, etc.
+   - `send.qoe.fi` possède son propre `_dmarc.send.qoe.fi` : il n'est **pas**
+     concerné par `sp=reject` de `qoe.fi` (une politique propre gagne).
+   - **Précaution avant d'activer `sp=reject`** : recenser tous les flux qui
+     envoient depuis un sous-domaine de `qoe.fi` (GoTrue/Supabase, alertes,
+     outils, CI, `mail.admin.qoe.fi`…). Tant qu'un flux légitime part d'un
+     sous-domaine sans DKIM/SPF alignés, `sp=reject` le ferait rejeter. On peut
+     d'abord poser `sp=quarantine`, vérifier 2–3 semaines via `rua`, puis
+     `sp=reject`.
+2. **SPF explicite sur les sous-domaines qui n'envoient jamais** : `TXT`
+   `v=spf1 -all` sur chaque sous-domaine technique connu (`www`, `api`,
+   `studio`, `admin`, `tenants`…). Ce n'est pas obligatoire (l'absence de SPF
+   n'autorise personne à envoyer pour ce nom au sens DMARC), mais c'est un
+   signal clair et une preuve en audit. **Ne pas** mettre de wildcard TXT
+   `*.qoe.fi v=spf1 -all` : il s'appliquerait aussi à `mail.qoe.fi` (HELO du
+   serveur) et à tout futur sous-domaine, avec un risque de faux échec SPF sur
+   le HELO. Préférer des lignes nommées, documentées.
+3. **Sous-domaines qui ne reçoivent pas de courrier** : absence de MX ne suffit
+   pas — un serveur retombe sur l'enregistrement `A` (port 25). Pour `www`,
+   `api`, `studio`, `admin`, `tenants` (qui ont un `A`/`CNAME`), ajouter un
+   **null MX** `0 .` (RFC 7505) pour dire explicitement « aucun courrier ici ».
+   Ne pas en mettre sur `qoe.fi`, `mail.qoe.fi`, `send.qoe.fi`.
+4. **Sous-domaines qui envoient** : `qoe.fi` (transactionnel, DKIM existant),
+   `send.qoe.fi` (masse, DKIM dédié à créer), et plus tard
+   `<slug>.send.qoe.fi` au cas par cas avec ses propres clés. Rien d'autre ne
+   doit envoyer avec un From `@qoe.fi` ou `@send.qoe.fi`.
+5. **Rappel** : DMARC ne bloque pas l'envoi à la source ; il dit au
+   **destinataire** quoi faire d'un message non authentifié. La vraie blocage
+   est de ne pas laisser un tiers utiliser nos clés, et de retirer/rotationner
+   toute clé compromise.
+
+**Cas de l'entrée `A send.qoe.fi` → `159.195.110.239` (déjà présente)**
+
+- Elle n'est **pas nécessaire** pour recevoir ou envoyer du courrier : la
+  réception dépend du `MX` (à créer vers `mail.qoe.fi`), l'envoi dépend de
+  l'IP sortante du serveur et du SPF. Un `A` sur un domaine d'envoi n'est utile
+  que si un service web ou un vérificateur DNS l'interroge.
+- Elle est **inoffensive** si elle reste : elle n'empêche ni TXT ni MX au même
+  nom. Mais elle rend `send.qoe.fi` résolvable, et si aucun MX n'est ajouté, un
+  tiers qui écrit à `quelqu'un@send.qoe.fi` tentera la livraison sur le port 25
+  de l'IP.
+- **À faire avant de décider** : vérifier l'historique DNS chez Hetzner / la
+  raison de sa création (ancien test, autre outil ?). Si elle est inutilisée,
+  la **supprimer** après création du MX (garder le MX `10 mail.qoe.fi` est ce
+  qui compte). Si un outil s'en sert, la **garder**. Ne pas la supprimer à
+  l'aveugle ; ce document ne modifie rien.
+
+### 3.7 MTA-STS / TLS-RPT
 
 Optionnels et **indépendants de l'envoi** : MTA-STS et TLS-RPT protègent la
 réception du courrier entrant (un serveur distant qui livre à `qoe.fi`/`send.qoe.fi`
@@ -516,68 +694,347 @@ Aucun mécanisme du dépôt ne les gère aujourd'hui.
   Internet et engage l'IP. Les outils locaux refusent le distant sans
   `ALLOW_REMOTE=1` ; lire avant de confirmer.
 
+### 4.10 Supervision et modération dans l'admin mail
+
+Mehmoud veut « tout superviser et tout arrêter ». État réel au 2026-12-26 :
+
+**Ce qui existe déjà**
+
+- **Arrêt d'urgence global** : deux interrupteurs (feature flags, console
+  `/admin/config`) — `workers-email-kill` (coupe tous les e-mails) et
+  `workers-newsletter-dispatch` (coupe les newsletters et parutions, remet les
+  brouillons en DRAFT). Ils ne visent **pas** une publication précise.
+- **Campagnes staff** (`/admin/campaigns`) : cycle de vie brouillon → soumis →
+  approuvé → lancé → **suspendu** / annulé, avec preuve forte (N2) et audit.
+  Ce mécanisme ne s'applique **qu'aux campagnes staff**, pas aux newsletters
+  des créateurs.
+- **File d'abus** (`/admin/reports`, `RiskDecision`) : le verdict
+  `pause_sending` ou `suspend` existe et trace la décision, mais il ne coupe
+  **pas** les envois : il ne change que le palier de confiance et l'accès des
+  clés API (`trust`, `middleware/apikey.go`). Le faire évoluer pour couper aussi
+  l'e-mail serait un plus.
+- **Suspension de compte** (`User.isSuspended` via `/admin/users`) : bloque le
+  compte, mais aucun coupe-feu explicite côté workers d'envoi pour une newsletter
+  déjà programmée.
+- **Quarantaine API d'une publication** (`POST /v1/admin/publishers/{id}/api-quarantine`) :
+  ne concerne que l'API.
+- **`/admin/email-health`** : synthèse **globale** sur 30 jours (envois,
+  livrés, rebonds durs/mous, plaintes, taux + seuils, abonnés en pause, adresses
+  supprimées, clics, liens les plus cliqués), **liste de suppression** filtrable
+  par adresse (la portée est affichée : globale ou publication), retrait motivé
+  tracé dans `AdminAuditLog` ; capacités `admin.deliveries.read` et
+  `admin.subscriptions.write` (N2).
+- **`/admin/subscriptions`** : octrois, paiements, litiges, abonnés en pause
+  pour inactivité (liste + réactivation), export signé des abonnés.
+- **`AdminAuditLog`** : journal générique (qui, quoi, quand, avant/après) déjà
+  utilisé par les actions admin.
+- **Section suppression** : la liste globale et par publication **existe** dans
+  `EmailSuppression` (scope `global` ou `publisher`), mais l'admin ne peut
+  qu'afficher et retirer, pas **ajouter** une exclusion pour une publication.
+
+**Ce qui manque (à construire)**
+
+| Besoin | État | À faire |
+| --- | --- | --- |
+| Bouton **stop** par publication | Absent | Champ `publisherEmailPolicy.enabled/stoppedAt/stoppedReason` ; le résolveur et les workers vérifient ce drapeau **avant** chaque envoi de masse (newsletter, parution, import, campagne liée). Le transactionnel `qoe.fi` n'est pas coupé. |
+| **Mise en attente de la première newsletter** | Absent | Pour une publication qui n'a jamais envoyé de masse, la première newsletter passe en `pending_review` au lieu de `SENDING`. Un admin approuve (ou refuse avec motif) ; l'approbation débloque les suivantes (état `firstIssueApprovedAt`). |
+| **Plafond par publication** (quotidien et par campagne) | Absent (seulement débit global `NEWSLETTER_RATE_PER_MINUTE`, lot max 200, cooldown 2 h par publication) | `dailyCap` (par jour) et `campaignCap` (par envoi) lus par le worker ; le surplus n'est pas perdu, il est retardé/remis en file, ou marqué `DEFERRED` avec explication. |
+| **Plaintes et rebonds par publication** | Absent : la vue est globale | `GET /v1/admin/email-health?publisherId=` + tableau par publication (volume, rebonds durs/mous, plaintes, taux, clics, suppression). Les événements `EmailDeliverabilityEvent` doivent porter `publisherId` (aujourd'hui via le payload `mail-events` ou l'adresse VERP). |
+| **Liste d'exclusion globale et par publication** | Lecture + retrait oui ; ajout non | `POST /v1/admin/email-health/suppressions` (email, scope `global`/`publisher`, `publisherId`, motif obligatoire, N2, audit). |
+| **Suspendre une publication** (e-mail) | Absent au niveau publication (seule la suspension de compte existe) | Un état `suspended` par publication pour l'e-mail : coupe tous les envois de masse, les brouillons restent, réactivable. Distinct de la suppression et de la quarantaine API. |
+| **Journal des décisions** | Audit générique existe | Actions nommées et consultables par publication : `email.publisher.stop`, `.resume`, `.suspend`, `.limits.update`, `email.first_issue.approve/reject`, `email.suppression.add/remove`. Avant/après, acteur, motif, horodatage. |
+
+**Proposition de modèle** (une table ou des colonnes `Publisher` + JSONB, à
+trancher au lot) :
+
+```text
+PublisherEmailPolicy
+  publisherId (PK, FK Publisher)
+  enabled            bool      -- false = stop immédiat (bouton stop)
+  suspended          bool      -- suspension lourde (distincte du stop)
+  stoppedAt, stoppedReason, suspendedAt, suspendedReason
+  dailyCap           int       -- 0 = défaut plateforme
+  campaignCap        int       -- 0 = défaut plateforme (ex. 10 000)
+  firstIssueApprovedAt timestamptz
+  prewarmStage       text      -- ex. 'stage1'..'stage4'
+  updatedAt, updatedBy
+```
+
+Routes admin (capacité dédiée `admin.deliveries.write` ou réutilisation de
+`admin.subscriptions.write`, preuve forte N2 pour stop/suspend/approbation) :
+
+- `POST /v1/admin/publishers/{id}/email/stop` / `resume` ;
+- `POST /v1/admin/publishers/{id}/email/suspend` / `unsuspend` ;
+- `PATCH /v1/admin/publishers/{id}/email/policy` (plafonds, préchauffage) ;
+- `GET /v1/admin/email-health?publisherId=…` et
+  `GET /v1/admin/email-health/publishers` (classement par taux) ;
+- `GET /v1/admin/email-health/events?publisherId=…&type=hard_bounce|complaint` ;
+- `POST /v1/admin/email-health/suppressions` ;
+- `POST /v1/admin/newsletters/{issueId}/approve` / `reject` (première
+  newsletter) ;
+- journal : `GET /v1/admin/publishers/{id}/email/audit` (ou filtre du journal
+  d'audit existant).
+
+UI : `/admin/email-health` gagne un sélecteur de publication, un bouton stop et
+un tableau par publication ; la revue de première newsletter et la suspension
+peuvent vivre dans une page « E-mails de la publication » ou dans
+`/admin/publishers/{id}`. Chaque action dangereuse demande un motif et affiche
+le résultat réel (jamais un « ok » sans relecture).
+
+Coût : le plus gros morceau admin (1 migration, 2–3 handlers, workers à
+garder, UI + tests). À faire **après** le cœur d'envoi (§5, étape 4).
+
+### 4.11 Support : où arrivent les réponses des lecteurs
+
+**Aujourd'hui, ce qui se passe réellement** :
+
+- `support@qoe.fi` est un **alias sur `admin@qoe.fi`** dans Stalwart. Les
+  réponses aux newsletters (Reply-To par défaut `support@qoe.fi`) arrivent donc
+  dans la même boîte que l'administration, les rebonds (`bounce@qoe.fi`, même
+  alias) et les rapports DMARC (`rua=mailto:admin@qoe.fi`). Tout se mélange.
+- Le champ Pro `emailSettings.replyTo` existe mais n'est posé que sur les
+  e-mails d'abonnés (confirmation, bienvenue), **pas sur les newsletters**.
+- Pour le support lecteur (compte, paiement, signalement), le lien est déjà
+  `support@qoe.fi` dans les pieds de page ; côté site, `/support` est une page
+  d'aide et un formulaire (hors e-mail).
+
+**Solution simple recommandée** (deux tuyaux séparés, pas de nouvelle usine) :
+
+1. **Réponses éditoriales** : `Reply-To: reply+<pseudo>@qoe.fi` (avec le nom
+   de la publication en nom affiché si le client l'accepte). Dans Stalwart,
+   créer l'alias `reply@qoe.fi` (ou un catch-all du local-part `reply+…`) qui
+   verse dans une boîte dédiée `reponses@qoe.fi` (ou un alias vers une boîte
+   partagée de la rédaction). Le `+<pseudo>` permet de trier automatiquement
+   par publication (filtre sur le destinataire ou `X-Original-To`). Si la
+   publication a une adresse de réponse propre (option Pro, ou fut un champ
+   `contactEmail`), elle prend le pas.
+2. **Support plateforme** : `support@qoe.fi` reste pour les comptes et le
+   support ; le sortir de `admin@qoe.fi` (boîte dédiée ou transfert vers une
+   adresse d'équipe) dès que le volume le justifie. `bounce@` et `dmarc@` ne
+   doivent **pas** être lus à la main dans la même boîte : `dmarc@qoe.fi`
+   (alias/boîte à part) reçoit les rapports, `bounce@` alimente l'automate.
+3. **Ne pas perdre les réponses** : le tri se fait par dossier/étiquette
+   (destinataire `reply+…`, publication connue par le pseudo), pas par une
+   boîte par publication dans un premier temps. Une boîte par publication
+   (ou un transfert vers l'adresse du créateur) est l'étape suivante, pas le
+   point de départ.
+4. **Ce que le lecteur voit** : dans un client mail, « Répondre » écrit à
+   `reply+lemediaclair@qoe.fi` ; personne ne voit `mail.qoe.fi`, `bounce` ni
+   l'anti-usurpation. Le pied de page garde `support@qoe.fi` pour les problèmes
+   de compte.
+
+Coût : très faible côté code (poser `ReplyTo` sur les newsletters, calculer
+l'adresse à partir du pseudo) + deux alias/boîte dans Stalwart. À faire avec le
+lot « identité d'expédition ».
+
+### 4.12 Logo dans le mail et BIMI
+
+**Logo dans le corps du mail**
+
+- **Déjà possible** : `Publisher.emailSettings.logoUrl` (offre gratuite, non
+  retiré par `ApplyTier`), affiché dans l'en-tête de la coquille ; format
+  http(s) validé (`safeEmailURL`), il faut le servir en HTTPS public, avec
+  largeur raisonnable (≈ 160–200 px, 2× pour l'écran), `alt` = nom de la
+  publication, sans pixel de suivi. Héberger sur l'infra média/CDN existante
+  (règle de portabilité : pas d'hôte en dur). Limite : certains clients
+  bloquent les images par défaut (Gmail/Outlook) ; l'e-mail reste lisible sans.
+- **BIMI** (logo à côté de l'adresse dans Gmail/Apple Mail) : c'est une autre
+  chose, par **domaine**, pas par publication.
+  - Conditions : DMARC en **rejet strict** (Gmail exige `p=quarantine` avec
+    `pct=100` ou `p=reject` ; viser `p=reject` sur le domaine qui affiche le
+    logo) ; SPF **ou** DKIM aligné qui passe ; un logo SVG **Tiny P/S** carré
+    (sans texte fin, fond plein) hébergé en HTTPS ; un **certificat payant**
+    (VMC = logo déposé, ou CMC = logo non déposé exigé par Gmail) délivré par
+    un autorité accréditée (Entrust, DigiCert…), renouvelé chaque année ; le
+    prix dépend du certificat et du prestataire (ordre de grandeur : plusieurs
+    centaines d'euros à ~1 000 €/an — **à chiffrer chez le fournisseur**, ce
+    document n'invente pas de tarif).
+  - DNS : `default._bimi.send.qoe.fi TXT "v=BIMI1; l=https://…/logo.svg; a=https://…/certificat.pem"`
+    (et un enregistrement équivalent sur `_bimi.qoe.fi` si le transactionnel
+    affiche aussi un logo ; le sélecteur `default` est le plus courant).
+  - **Conséquence multi-publications** : BIMI s'affiche pour le **domaine de
+    l'expéditeur**. Avec `pseudo@send.qoe.fi`, toutes les newsletters
+    montreraient le même logo (celui de `send.qoe.fi`), pas celui de chaque
+    publication. Un logo BIMI par publication exigerait `<pseudo>.send.qoe.fi`
+    + un certificat par domaine → coût élevé, à ne pas prévoir maintenant.
+  - **Ordre recommandé** : (1) logo dans le corps du mail (déjà là, gratuit) ;
+    (2) DMARC `p=reject` sur `send.qoe.fi` après plusieurs semaines propres ;
+    (3) BIMI plus tard, quand le domaine est stable, pour l'image de marque
+    (BIMI ne rend pas les mails plus délivrables ; il améliore la visibilité et
+    la confiance).
+
+### 4.13 File d'attente, priorité et limites
+
+- Aujourd'hui : une file Redis/asynq avec des workers séparés (notifications,
+  newsletter, imports, campagnes) mais une **IP et un relais uniques**. Une
+  grosse newsletter consomme du temps de worker et du débit SMTP ; le
+  transactionnel (mot de passe, confirmation) doit passer devant.
+- Recommandations : (a) séparer les files ou donner une **priorité** aux
+  e-mails transactionnels ; (b) plafond par publication (quotidien et par
+  campagne, §4.10) en plus du débit global ; (c) préchauffage par domaine
+  (`send.qoe.fi`) et non plus par IP seule ; (d) surveiller la profondeur de
+  file et le retard des confirmations ; (e) en cas de saturation, différer les
+  nouvelles tâches de masse plutôt que de les perdre.
+- Rappel : l'IP est partagée entre `qoe.fi` et `send.qoe.fi` (§4.1). Un pic de
+  masse mal maîtrisé dégrade aussi la délivrabilité transactionnelle.
+
+### 4.14 Consentement, RGPD, plaintes, réputation : compléments
+
+- **Preuves RGPD** : ajouter à `Subscriber` la preuve de consentement (source,
+  IP hachée, user-agent, version du texte, date de confirmation déjà présente),
+  l'exporter dans la portabilité et prévoir la durée de conservation.
+- **Pseudo « à vie » et RGPD** : à la suppression d'une publication, les
+  données personnelles et abonnés partent ; le pseudo peut rester sous forme
+  d'empreinte anonyme non réattribuable (`retired-<hash>`) afin d'empêcher la
+  réutilisation sans conserver de donnée personnelle. À valider juridiquement.
+- **Plaintes (FBL)** : `mail-events` accepte `complaint`, mais rien n'alimente
+  aujourd'hui (pas de parseur ARF, Stalwart n'émet pas de FBL natif). Prévoir
+  une boîte FBL + parseur ou une source externe ; sans cela les plaintes
+  restent invisibles et seul le signal de désinscription est disponible.
+- **Réputation par publication sur une seule IP** : un domaine par publication
+  ne suffit pas à isoler l'IP ; plafonds, coupe-feu, arrêt automatique sur
+  seuil, préchauffage et, plus tard, IP dédiée pour la masse.
+- **Bounces** : le webhook Stalwart (§4.6) reste à faire ; sans lui, les
+  rebonds asynchrones ne remontent pas et `/admin/email-health` affiche des
+  zéros trompeurs.
+- **Suivi des clics** : garder `api.qoe.fi` au départ ; ne jamais passer
+  `List-Unsubscribe` ni les liens de désinscription par le redirecteur.
+
+### 4.15 Vérifications Stalwart spécifiques à ces compléments
+
+- Le domaine `send.qoe.fi` doit être créé dans Stalwart (il ne l'est pas) avec
+  ses clés DKIM : vérifier `x:Signature/get` avant de publier les TXT.
+- Le local-part `reply+…` et le local-part `bounce+…` demandent un alias ou un
+  catch-all sur `qoe.fi`/`send.qoe.fi` dans Stalwart. À défaut de support du
+  sous-adressage par Stalwart, créer un alias exact `reply@qoe.fi` et router
+  `reply+…@qoe.fi` par une règle de destination (à vérifier dans la version
+  0.16.22 avant de s'engager sur le `+`).
+- `admin@qoe.fi` est déjà à la fois superadmin, support, bounce et DMARC : à
+  mesure que le volume monte, séparer `reponses@qoe.fi`, `support@qoe.fi` et
+  `dmarc@qoe.fi` dans Stalwart (aliases/boîtes) sans changer les adresses
+  publiques.
+
 ---
 
 ## 5. Mini-plan par étapes
 
-### Étape 0 — Décisions à prendre par Mehmoud
+Ordre retenu : **code → DNS → VPS → admin**, puis mise en service et
+préchauffage. Les décisions de Mehmoud restent ouvertes ; à chaque point, la
+recommandation est indiquée.
 
-1. **Adresse de réponse des newsletters** : `reply+<slug>@qoe.fi` routé vers
-   la boîte rédaction (simple), ou adresse Pro `emailSettings.replyTo`
-   (déjà existante, réservée aux créateurs Pro), ou les deux (Pro prioritaire,
-   sinon `reply+<slug>`).
-2. **VERP** : `bounce+<token>@send.qoe.fi` (comptage par envoi et par
-   publication, plus de travail Stalwart) ou `bounce@send.qoe.fi` global avec
-   attribution par destinataire (plus simple, suffisant au début).
-3. **Stabilité de l'adresse From** : figer le slug d'envoi à la première
-   newsletter, ou suivre les renommages de slug.
-4. **Clés DKIM séparées pour `send.qoe.fi`** : recommandé (oui/non).
-5. **Sous-domaines par publication** (`<slug>.send.qoe.fi`) : confirmer que
-   c'est pour plus tard, au cas par cas.
-6. **Usage actuel de `A send.qoe.fi`** : à vérifier avant de toucher la zone.
+### Étape 0 — Décisions à prendre (ouvertes)
 
-### Étape 1 — DNS et Stalwart (sans code)
+1. **Adresse d'envoi fixe** : identifiant (pseudo) choisi une fois, jamais
+   réattribué, nom affiché modifiable. **Recommandation : oui, fortement**
+   (§2.10).
+2. **Adresse de réponse des newsletters** : `reply+<pseudo>@qoe.fi` routé vers
+   une boîte éditoriale dédiée, ou adresse Pro du créateur, ou les deux (Pro
+   prioritaire sinon `reply+<pseudo>`). **Recommandation : les deux** ; par
+   défaut `reply+<pseudo>@qoe.fi` vers une boîte « réponses » séparée de
+   `admin@qoe.fi` (§4.11).
+3. **VERP** : `bounce+<token>@send.qoe.fi` (précis, plus de travail Stalwart)
+   ou `bounce@send.qoe.fi` global (simple, suffisant au début).
+   **Recommandation : commencer par `bounce@send.qoe.fi`, prévoir le VERP dans
+   le code (champ enveloppe) pour l'activer sans refonte.**
+4. **Clés DKIM séparées pour `send.qoe.fi`** : **recommandation oui** (§3.3).
+5. **`<pseudo>.send.qoe.fi` par publication** : plus tard, au cas par cas ;
+   **ne rien publier en wildcard maintenant** (§3.4).
+6. **Modération** : faut-il approuver la première newsletter de **toute**
+   publication, ou seulement au démarrage (décision produit) ?
+   **Recommandation : première newsletter en attente, puis automatique.**
+7. **BIMI** : plus tard, après `p=reject` et chiffrage du certificat (§4.12).
+8. **`A send.qoe.fi`** : vérifier l'usage avant de décider de le garder ou
+   de le retirer (§3.6).
+
+### Étape 1 — Code (cœur d'envoi et identité)
+
+1. Table `EmailSenderIdentity` (pseudo unique, réservé à vie, tombstones,
+   statut actif/suspendu/retiré) + lien depuis `Publisher` + migration
+   `PublisherEmailPolicy` (réglages/plafonds, même si l'UI admin vient plus
+   tard).
+2. **Porte d'entrée unique** `ResolveSender` (From, domaine, List-Id,
+   Message-ID, Reply-To, enveloppe) et branchement de tous les workers ;
+   suppression des adresses en dur (`noreply@qoe.fi`, `.qoe.fi` de `listIDFor`,
+   `DefaultReplyTo` utilisé comme littéral non configurable).
+3. Champ `EnvelopeFrom` dans `comms.EmailMessage` (VERP prêt, activable par
+   configuration) ; adresse de repli configurable.
+4. `Reply-To` par publication (Pro prioritaire, sinon réponse éditoriale,
+   sinon `EMAIL_REPLY_TO`).
+5. Preuve de consentement RGPD sur `Subscriber` (source, IP hachée,
+   user-agent, version du texte) + export.
+6. Coupe-feu et plafonds par publication lus par les workers (même sans UI
+   admin) ; première newsletter en attente si la décision 6 est validée.
+7. Tests listés au §2.11 (identité fixe, mots réservés, repli, non-régression
+   transactionnel, plafonds, garde « aucune adresse en dur »).
+
+### Étape 2 — DNS
 
 1. Vérifier l'usage de `A send.qoe.fi`.
-2. Dans Stalwart : ajouter le domaine `send.qoe.fi`, générer RSA + Ed25519,
-   noter sélecteurs et clés publiques ; créer l'alias/catch-all de rebond si
-   VERP retenu.
-3. Chez Hetzner DNS : créer MX `send.qoe.fi → 10 mail.qoe.fi`, TXT SPF
-   `v=spf1 a:mail.qoe.fi -all`, TXT `_dmarc.send.qoe.fi`, les deux TXT DKIM
-   exacts. Vérifier avec `dig` et un test d'envoi vers une boîte Gmail témoin.
-4. Configurer le webhook `mail-events` (ou le relais) et `QOE_INTERNAL_SECRET`.
-5. Mettre à jour `.env.docker` : `EMAIL_BULK_FROM=news@send.qoe.fi` (ou
-   `EMAIL_BULK_DOMAIN=send.qoe.fi` après l'étape 2), `EMAIL_BOUNCE_FROM`,
+2. Créer chez Hetzner DNS : MX `send.qoe.fi → 10 mail.qoe.fi`,
+   `TXT send.qoe.fi = v=spf1 a:mail.qoe.fi -all`,
+   `TXT _dmarc.send.qoe.fi = v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi; adkim=r; aspf=r`.
+   (Les TXT DKIM viennent de l'étape 3, après génération des clés dans
+   Stalwart : ne jamais inventer une clé.)
+3. Politique sous-domaines : ajouter `sp=quarantine` puis `sp=reject` à
+   `_dmarc.qoe.fi` après recensement des flux ; TXT `v=spf1 -all` sur les
+   sous-domaines techniques connus ; null MX `0 .` sur ceux qui ne reçoivent
+   pas de courrier (§3.6).
+4. Créer les alias/boîtes : `reply@qoe.fi` → boîte « réponses »,
+   `support@qoe.fi` séparé de l'admin, `dmarc@qoe.fi` pour les rapports.
+5. MTA-STS / TLS-RPT : plus tard, sans effet sur l'envoi (§3.7).
+
+### Étape 3 — VPS / Stalwart
+
+1. Ajouter le domaine `send.qoe.fi` dans Stalwart ; générer RSA + Ed25519,
+   noter les sélecteurs et clés publiques ; publier les TXT DKIM exacts puis
+   vérifier avec `dig` et un message de test.
+2. Créer les alias/catch-all de rebond (`bounce@send.qoe.fi`, et `bounce+…`
+   si le VERP est activé) ; vérifier le sous-adressage `reply+…` en 0.16.22.
+3. Configurer le webhook `mail-events` (ou le relais de format §4.6) et
+   **`QOE_INTERNAL_SECRET`** dans `/var/www/qoe.fi/.env.docker` ; aligner
+   l'en-tête secret.
+4. Mettre à jour l'environnement de production : `EMAIL_PROVIDER=smtp`,
+   `SMTP_HOST=mail.qoe.fi`, `EMAIL_FROM=noreply@qoe.fi`,
+   `EMAIL_BULK_DOMAIN=send.qoe.fi`, `EMAIL_REPLY_TO=support@qoe.fi`,
+   `EMAIL_BOUNCE_FROM=bounce@send.qoe.fi`,
    `NEWSLETTER_RATE_PER_MINUTE=5` pour le préchauffage.
+5. Vérifier logs SMTP, TLS, port 25 sortant, sauvegarde de la config Stalwart
+   avant modification.
 
-### Étape 2 — Code (un lot dédié, testé)
+### Étape 4 — Admin (supervision et arrêt)
 
-1. Champ `EnvelopeFrom` dans `comms.EmailMessage` + résolution (VERP ou global).
-2. Fonction unique `SenderAddressForPublisher` (slug → adresse, mots réservés,
-   longueur) + câblage newsletter, parutions, imports, campagnes, inactivité,
-   e-mail de test studio.
-3. `List-Id` sur le domaine d'envoi ; `Reply-To` éditorial par publication
-   (Pro ou `reply+<slug>@qoe.fi`).
-4. Migration : `senderSlug`/`senderDomain`, `bulkEnabled`, `replyToEditorial`,
-   preuve de consentement (`source`, `ipHash`, `userAgent`, `consentVersion`).
-5. Plafond par publication + coupe-feu par publication.
-6. `/admin/email-health` : ventilation par publication.
-7. Tests : adresse par publication, mots réservés, enveloppe, Reply-To,
-   `List-Id`, non-régression transactionnel (`qoe.fi`).
+1. `GET /v1/admin/email-health?publisherId=` + tableau par publication
+   (volume, rebonds, plaintes, taux, clics) ; filtre du journal des
+   événements par publication.
+2. Bouton **stop** par publication (`POST …/email/stop` + `resume`) et
+   suspension lourde ; plafonds quotidien/campagne éditables
+   (`PATCH …/email/policy`) ; décision sur la première newsletter
+   (`approve`/`reject`).
+3. Liste d'exclusion : ajout manuel global ou par publication
+   (`POST …/suppressions`), en plus du retrait existant ; filtre par
+   publication.
+4. Journal des décisions par publication (acteur, motif, avant/après,
+   horodatage) via `AdminAuditLog` ; preuve forte N2 sur stop/suspend/approbation.
+5. Tests d'interface et d'API : un stop ne coupe que la publication visée ;
+   le transactionnel continue ; une publication suspendue ne peut plus envoyer ;
+   les plaintes/rebonds sont bien attribués à la bonne publication.
 
-### Étape 3 — Bascule et préchauffage
+### Étape 5 — Mise en service et préchauffage
 
-1. Envoyer avec `email:sim` vers des boîtes témoins, puis une vraie newsletter
-   à un petit lot d'abonnés volontaires.
-2. Vérifier Gmail « Afficher l'original » : `SPF: PASS`, `DKIM: PASS`
-   `d=send.qoe.fi`, `DMARC: PASS`, `Reply-To` correct, `List-Unsubscribe` +
-   `List-Unsubscribe-Post`, `Precedence: bulk`, partie texte.
-3. Monter le volume par paliers (`NEWSLETTER_RATE_PER_MINUTE` 5 → 10 → 15-20
-   → 30), surveiller rebonds/plaintes sur `/admin/email-health`.
-4. Après 2–4 semaines propres : `_dmarc.send.qoe.fi` en `p=reject`.
+1. `pnpm email:sim` vers des boîtes témoins, puis une vraie newsletter à un
+   petit lot d'abonnés volontaires ; vérifier Gmail « Afficher l'original » :
+   `SPF: PASS`, `DKIM: PASS` `d=send.qoe.fi`, `DMARC: PASS`, `Reply-To`
+   correct, `List-Unsubscribe` + `List-Unsubscribe-Post`, `Precedence: bulk`,
+   partie texte.
+2. Monter le volume par paliers (`NEWSLETTER_RATE_PER_MINUTE` 5 → 10 →
+   15–20 → 30), surveiller `/admin/email-health` par publication.
+3. Après 2–4 semaines propres : `_dmarc.send.qoe.fi` en `p=reject`, puis
+   `sp=reject` sur `qoe.fi` ; ensuite seulement, étudier BIMI.
 
 ### Ce qui reste hors périmètre
 
 - IP dédiée ou sous-domaine par publication : plus tard, sur décision.
 - MTA-STS / TLS-RPT : plus tard, sans effet sur l'envoi.
 - Analyse automatique des rapports DMARC : outil externe ou lot dédié.
+- BIMI (certificat payant, par domaine) : après DMARC en rejet et stabilité.
+- FBL/plaintes automatiques : parseur ARF ou source externe, plus tard.
