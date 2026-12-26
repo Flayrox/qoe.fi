@@ -34,11 +34,14 @@ type DB interface {
 // moins MinAgeDays d'ancienneté ET au moins MinDelivered envois réussis, et
 // qu'elle est plus jeune que MaxAgeDays (ou exactement le dernier palier).
 type CapTier struct {
-	MaxAgeDays  int `json:"maxAgeDays"`
-	MinAgeDays  int `json:"minAgeDays"`
-	MinDelivered int `json:"minDelivered"`
-	DailyCap    int `json:"dailyCap"`
-	CampaignCap int `json:"campaignCap"`
+	MaxAgeDays   int     `json:"maxAgeDays"`
+	MinAgeDays   int     `json:"minAgeDays"`
+	MinDelivered int     `json:"minDelivered"`
+	// MaxBadRate borne le taux de plaintes/rebonds (0..1) accepté pour ce
+	// palier ; 0 = seuil par défaut (2 %).
+	MaxBadRate  float64 `json:"maxBadRate,omitempty"`
+	DailyCap    int     `json:"dailyCap"`
+	CampaignCap int     `json:"campaignCap"`
 }
 
 // CapsPolicy est le barème complet, modifiable par l'admin.
@@ -49,11 +52,14 @@ type CapsPolicy struct {
 // DefaultCaps : nouveau compte = petit plafond ; paliers suivants à mesure de
 // l'ancienneté et des envois réussis. Surchargés par EmailPolicySetting.
 var DefaultCaps = CapsPolicy{Tiers: []CapTier{
-	{MaxAgeDays: 7, MinAgeDays: 0, MinDelivered: 0, DailyCap: 100, CampaignCap: 200},
-	{MaxAgeDays: 30, MinAgeDays: 3, MinDelivered: 100, DailyCap: 500, CampaignCap: 1000},
-	{MaxAgeDays: 90, MinAgeDays: 14, MinDelivered: 500, DailyCap: 2000, CampaignCap: 5000},
-	{MaxAgeDays: 365, MinAgeDays: 45, MinDelivered: 2000, DailyCap: 10000, CampaignCap: 20000},
-	{MaxAgeDays: 100000, MinAgeDays: 90, MinDelivered: 10000, DailyCap: 50000, CampaignCap: 100000},
+	// Nouveau compte : 100/jour et 300/campagne.
+	{MaxAgeDays: 7, MinAgeDays: 0, MinDelivered: 0, MaxBadRate: 0.02, DailyCap: 100, CampaignCap: 300},
+	// Établi : ≥ 7 jours et ≥ 100 envois réussis.
+	{MaxAgeDays: 100000, MinAgeDays: 7, MinDelivered: 100, MaxBadRate: 0.02, DailyCap: 500, CampaignCap: 2000},
+	// Confirmé : ≥ 30 jours, ≥ 1 000 envois réussis, taux < 2 %.
+	{MaxAgeDays: 100000, MinAgeDays: 30, MinDelivered: 1000, MaxBadRate: 0.02, DailyCap: 2000, CampaignCap: 10000},
+	// Premium : ≥ 90 jours, ≥ 5 000 envois réussis, taux < 0,5 %.
+	{MaxAgeDays: 100000, MinAgeDays: 90, MinDelivered: 5000, MaxBadRate: 0.005, DailyCap: 10000, CampaignCap: 50000},
 }}
 
 // DefaultForbiddenNames : marques et mots sensibles refusés pour un nom
@@ -68,6 +74,13 @@ var DefaultForbiddenNames = []string{
 	"tf1", "france 2", "france 3", "france 5", "arte", "canal plus",
 	"google", "gmail", "facebook", "instagram", "twitter", "tiktok", "youtube",
 	"amazon", "apple", "microsoft", "banque", "impots", "ameli", "cpam",
+	// Insultes et termes grossiers (comparaison normalisée ; un terme de
+	// 4 caractères ou plus est aussi refusé s'il est contenu dans le nom).
+	"merde", "putain", "pute", "connard", "connasse", "salope", "salaud",
+	"enculé", "encule", "enfoiré", "enfoire", "batard", "couillon", "abruti",
+	"débile", "crétin", "ordure", "pourriture", "pédophile", "violeur",
+	"nazi", "hitler", "porno", "pornographie", "bordel", "foutre", "couille",
+	"trouduc", "fdp", "ntm",
 }
 
 // RetentionPolicy : durées de conservation e-mail (mois pour les traces,
@@ -174,13 +187,20 @@ func WebhookStaleHours(ctx context.Context, db DB) int {
 // l'âge reste sous MaxAgeDays. Un taux de plainte/rebond mauvais bloque la
 // montée : on reste au premier palier.
 func EffectiveCaps(p CapsPolicy, ageDays, delivered int, badRate float64, dailyOverride, campaignOverride *int) (daily, campaign int) {
-	tier := CapTier{MaxAgeDays: 7, MinAgeDays: 0, MinDelivered: 0, DailyCap: 100, CampaignCap: 200}
+	tier := CapTier{MaxAgeDays: 7, MinAgeDays: 0, MinDelivered: 0, DailyCap: 100, CampaignCap: 300}
 	if len(p.Tiers) > 0 {
 		tier = p.Tiers[0]
 	}
-	if badRate <= 0.02 && ageDays >= 0 {
+	if ageDays >= 0 {
 		for _, t := range p.Tiers {
-			if ageDays >= t.MinAgeDays && delivered >= t.MinDelivered && ageDays <= t.MaxAgeDays {
+			if ageDays < t.MinAgeDays || ageDays > t.MaxAgeDays || delivered < t.MinDelivered {
+				continue
+			}
+			maxBad := t.MaxBadRate
+			if maxBad <= 0 {
+				maxBad = 0.02
+			}
+			if badRate <= maxBad {
 				tier = t
 			}
 		}
