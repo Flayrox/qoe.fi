@@ -71,3 +71,17 @@ Variables de délivrabilité (`EMAIL_BULK_FROM`, `EMAIL_REPLY_TO`,
 `EMAIL_BOUNCE_FROM`, `RESEND_WEBHOOK_SECRET`), enregistrements DNS SPF/DKIM/DMARC,
 webhook Resend signé Svix, préchauffage et procédure de vérification : voir
 [`docs/EMAIL-DELIVERABILITY.md`](EMAIL-DELIVERABILITY.md).
+
+Exploitation du serveur Stalwart, réputation, préchauffage depuis 0 utilisateur et
+checklist de lancement : [`docs/EMAIL-INFRA-PLAYBOOK.md`](EMAIL-INFRA-PLAYBOOK.md).
+
+Simulation des 8 parcours e-mail vers vos propres boîtes de test (puits local par
+defaut, Stalwart uniquement avec `EMAIL_SIM_ALLOW_REMOTE=1`) :
+
+```bash
+pnpm mail:dev
+EMAIL_SIM_TO="moi@exemple.test" pnpm email:sim
+```
+
+Le rapport est écrit dans `.mail-sim/report.json` et les messages locaux dans
+`.mail-outbox/*.eml`.

@@ -191,6 +191,9 @@ docs-*.cjs
 # Aperçus locaux des modèles d'e-mails (pnpm email:preview)
 .mail-preview/
 
+# Rapports de simulation e-mail (pnpm email:sim)
+.mail-sim/
+
 # PostgreSQL de test local (scripts/db-local.sh)
 .dev/postgres-test/
 .dev/postgres-test-sock/
