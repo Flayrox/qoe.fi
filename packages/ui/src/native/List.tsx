@@ -213,7 +213,10 @@ export function NativeToggleRow({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
-  const { palette } = useNativeTheme();
+  const { palette, scheme } = useNativeTheme();
+  const isDark = scheme === 'dark';
+  const offTrack = isDark ? palette.surfaceSelected : palette.borderStrong;
+  const offThumb = isDark ? palette.textSecondary : palette.card;
   return (
     <View
       style={[
@@ -236,9 +239,9 @@ export function NativeToggleRow({
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
-        trackColor={{ false: palette.borderStrong, true: palette.primary }}
-        thumbColor={palette.card}
-        ios_backgroundColor={palette.borderStrong}
+        trackColor={{ false: offTrack, true: palette.primary }}
+        thumbColor={value ? palette.onPrimary : offThumb}
+        ios_backgroundColor={offTrack}
       />
     </View>
   );

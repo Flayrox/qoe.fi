@@ -29,12 +29,15 @@ export function ProfileMenuButton({
   username,
   isOwn,
   targetUserId,
+  trigger,
   customButton,
 }: {
   username: string;
   isOwn?: boolean;
   /** User.id du profil cible (masquer/bloquer/signaler). */
   targetUserId?: string | null;
+  /** Déclencheur visuel encapsulé directement dans `NativeDropdownMenu` (UIMenu). */
+  trigger?: ReactNode;
   customButton?: (props: { onPress: () => void }) => ReactNode;
 }) {
   const { palette } = useNativeTheme();
@@ -174,7 +177,11 @@ export function ProfileMenuButton({
 
   return (
     <>
-      {customButton ? (
+      {trigger ? (
+        <NativeDropdownMenu actions={menuActions} onSelect={handleSelect}>
+          {trigger}
+        </NativeDropdownMenu>
+      ) : customButton ? (
         <>
           {customButton({
             onPress: () => {

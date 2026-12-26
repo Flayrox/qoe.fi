@@ -12,8 +12,9 @@
 // - Onglets racines `(tabs)`   → `'tabs-morph'` (pillule ↔ cercle + FAB `+`).
 // - Profil d'un tiers `/user/*`→ `'profile-dock'` (MÊME pillule persistante,
 //                                 morphing identique, FAB `+` → `@` en place).
-// - Fil de pensée `/thought/*` → `'reply-capsule'` (barre glisse hors champ,
-//                                 capsule verre de réponse dédiée).
+// - Fil de pensée `/thought/*` → `'reply-capsule'` (MÊME pillule persistante
+//                                 sans FAB + capsule verre de réponse `10 pt`
+//                                 au-dessus, qui s'étend en carte au clavier).
 // - Article `/article/*`       → `'reader-toolbar'` (barre de lecture).
 // - Modale `/compose`          → `'compose-modal'` (barre figée derrière la
 //                                 modale native sans saut ni clignotement).
@@ -83,10 +84,10 @@ const POLICY_BY_MODE: Record<BottomChromeMode, BottomChromeConfig> = {
   },
   'reply-capsule': {
     mode: 'reply-capsule',
-    showsTabBar: false,
+    showsTabBar: true,
     fabMode: 'none',
     freezesTabBar: false,
-    morphsOnScroll: false,
+    morphsOnScroll: true,
     hidesHeaderOnScroll: true,
     usesBottomEdgeBlur: false,
   },

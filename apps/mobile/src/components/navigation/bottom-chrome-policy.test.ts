@@ -36,7 +36,9 @@ describe('bottom-chrome-policy', () => {
     expect(composeModal.freezesTabBar).toBe(true);
 
     const reply = getBottomChromePolicy('reply-capsule');
-    expect(reply.showsTabBar).toBe(false);
+    expect(reply.showsTabBar).toBe(true);
+    expect(reply.fabMode).toBe('none');
+    expect(reply.morphsOnScroll).toBe(true);
     expect(reply.usesBottomEdgeBlur).toBe(false);
   });
 

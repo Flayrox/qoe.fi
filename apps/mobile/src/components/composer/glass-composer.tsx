@@ -68,6 +68,8 @@ export interface GlassComposerProps {
   floatingTop?: number;
   /** Hauteur développée (défaut 120). */
   expandedHeight?: number;
+  /** Marge basse quand le clavier est fermé (ex. au-dessus de `LiquidTabBar`). */
+  closedBottomOffset?: number;
   /** Action optionnelle pour le bouton `+` (mode bottom, défaut `/compose`). */
   onPressExpandCompose?: () => void;
 }
@@ -85,6 +87,7 @@ export function GlassComposer({
   initialExpanded = false,
   floatingTop = 0,
   expandedHeight = 120,
+  closedBottomOffset,
   onPressExpandCompose,
 }: GlassComposerProps) {
   const { palette, scheme } = useNativeTheme();
@@ -262,9 +265,16 @@ export function GlassComposer({
     transform: [{ scale: sendScale.value }],
   }));
 
+  const animatedQuotedChipStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(isExpanded.value, [0.25, 0.85], [0, 1], Extrapolation.CLAMP),
+    maxHeight: interpolate(isExpanded.value, [0, 0.65], [0, 46], Extrapolation.CLAMP),
+    marginBottom: interpolate(isExpanded.value, [0, 0.65], [0, 6], Extrapolation.CLAMP),
+    overflow: 'hidden',
+  }));
+
   const canSubmit = text.trim().length > 0 && text.trim().length <= charLimit && !isSubmitting;
-  const inputMaxHeight = quotedChip ? 44 : 60;
-  const bottomPadding = isKeyboardOpen ? 8 : Math.max(insets.bottom, 10);
+  const inputMaxHeight = quotedChip ? 48 : 60;
+  const bottomPadding = isKeyboardOpen ? 8 : (closedBottomOffset ?? Math.max(insets.bottom, 10));
 
   const renderToolbar = (showExpandCompose: boolean) => (
     <Animated.View style={[styles.bottomToolbar, animatedToolbarStyle]}>
@@ -346,7 +356,9 @@ export function GlassComposer({
           {collapsedSlot ? (
             <>
               <Animated.View style={[styles.composerContent, animatedContentStyle]}>
-                {quotedChip ? <View style={styles.chipContainer}>{quotedChip}</View> : null}
+                {quotedChip ? (
+                  <Animated.View style={animatedQuotedChipStyle}>{quotedChip}</Animated.View>
+                ) : null}
                 <TextInput
                   ref={inputRef}
                   value={text}
@@ -378,7 +390,9 @@ export function GlassComposer({
             </>
           ) : (
             <>
-              {quotedChip ? <View style={styles.chipContainer}>{quotedChip}</View> : null}
+              {quotedChip ? (
+                <Animated.View style={animatedQuotedChipStyle}>{quotedChip}</Animated.View>
+              ) : null}
 
               <View style={styles.inlineInputRow}>
                 {useInlineAvatar ? (
@@ -447,7 +461,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: 12,
+    paddingHorizontal: 18,
     paddingTop: 8,
     backgroundColor: 'transparent',
     zIndex: 99,

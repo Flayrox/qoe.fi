@@ -19,14 +19,17 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
-import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
-import { CHROME_METRICS } from '@/components/navigation/bottom-chrome-policy';
-import { applyScrollYWorklet } from '@/components/scroll/scroll-context';
+import {
+  CHROME_METRICS,
+  SCROLL_CHROME_THRESHOLDS,
+} from '@/components/navigation/bottom-chrome-policy';
+import { applyScrollYWorklet, useScrollCoordination } from '@/components/scroll/scroll-context';
 import { normalizeThought, type NormalizedThought } from '@/components/thought/normalize';
 import { PostMenuButton } from '@/components/thought/post-menu';
 import { ViewFullThread } from '@/components/thought/view-full-thread';
 import {
   ErrorMessage,
+  NativeGlassSurface,
   NativeText,
   PostFeedLoadingPlaceholder,
   useNativeTheme,
@@ -42,7 +45,7 @@ const MAX_VISIBLE_ANCESTORS = 2;
 const MAX_VISIBLE_REPLIES = 3;
 
 export function ThreadScreen({ postId }: { postId: string }) {
-  const { palette } = useNativeTheme();
+  const { palette, scheme } = useNativeTheme();
   const insets = useSafeAreaInsets();
 
   const scrollY = useSharedValue(0);
@@ -52,13 +55,28 @@ export function ThreadScreen({ postId }: { postId: string }) {
   const isScrollingDown = useSharedValue(false);
   const hasTriggeredCompact = useSharedValue(false);
 
-  // Header `CustomSubHeader` : mêmes seuils cumulés que les onglets racines
-  // (plus de disparition nerveuse sur un micro-geste de 6 px).
+  // Déstructuration stricte des SharedValues (jamais l'objet entier qui contient onScrollHandler).
+  const {
+    scrollY: tabScrollY,
+    lastScrollY: tabLastScrollY,
+    downAccum: tabDownAccum,
+    upAccum: tabUpAccum,
+    isScrollingDown: tabIsScrollingDown,
+    isDragging: tabIsDragging,
+    hasTriggeredCompact: tabHasTriggeredCompact,
+  } = useScrollCoordination();
+
+  // Synchronise à la fois le header `CustomSubHeader` et la `LiquidTabBar` persistante.
   const onScrollHandler = useAnimatedScrollHandler({
+    onBeginDrag: () => {
+      'worklet';
+      tabIsDragging.value = true;
+    },
     onScroll: (event) => {
       'worklet';
+      const y = event.contentOffset.y;
       applyScrollYWorklet(
-        event.contentOffset.y,
+        y,
         scrollY,
         lastScrollY,
         downAccum,
@@ -66,6 +84,29 @@ export function ThreadScreen({ postId }: { postId: string }) {
         isScrollingDown,
         hasTriggeredCompact
       );
+      applyScrollYWorklet(
+        y,
+        tabScrollY,
+        tabLastScrollY,
+        tabDownAccum,
+        tabUpAccum,
+        tabIsScrollingDown,
+        tabHasTriggeredCompact
+      );
+    },
+    onEndDrag: () => {
+      'worklet';
+      tabIsDragging.value = false;
+    },
+    onMomentumEnd: () => {
+      'worklet';
+      tabIsDragging.value = false;
+      if (scrollY.value <= SCROLL_CHROME_THRESHOLDS.topRestoreY) {
+        tabIsScrollingDown.value = false;
+        tabHasTriggeredCompact.value = false;
+        tabDownAccum.value = 0;
+        tabUpAccum.value = 0;
+      }
     },
   });
 
@@ -166,17 +207,18 @@ export function ThreadScreen({ postId }: { postId: string }) {
         rightComponent={
           <PostMenuButton
             post={root}
-            customButton={({ onPress }) => (
-              <LiquidElasticButton
-                size={CHROME_METRICS.buttonSize}
+            trigger={
+              <NativeGlassSurface
+                tier="chrome"
+                interactive
+                colorScheme={scheme}
                 borderRadius={CHROME_METRICS.buttonRadius}
-                onPress={onPress}
-                accessibilityLabel={t('post.more', 'Plus d’options')}
-                icon={
-                  <Ellipsis size={CHROME_METRICS.iconSize} color={palette.text} strokeWidth={2} />
-                }
-              />
-            )}
+                containerStyle={styles.headerGlassBtn}
+                style={styles.headerGlassBtn}
+              >
+                <Ellipsis size={CHROME_METRICS.iconSize} color={palette.text} strokeWidth={2} />
+              </NativeGlassSurface>
+            }
           />
         }
       />
@@ -193,7 +235,7 @@ export function ThreadScreen({ postId }: { postId: string }) {
           style={styles.flex}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingTop: contentTopPadding, paddingBottom: Math.max(insets.bottom, 16) + 96 },
+            { paddingTop: contentTopPadding, paddingBottom: Math.max(insets.bottom, 16) + 156 },
           ]}
           onScroll={onScrollHandler}
           scrollEventThrottle={16}
@@ -243,7 +285,12 @@ export function ThreadScreen({ postId }: { postId: string }) {
         </Animated.ScrollView>
       </EdgeFadeView>
 
-      <ThreadReplyComposer postId={root.id} replyingTo={root.author.username || root.author.name} />
+      <ThreadReplyComposer
+        postId={root.id}
+        replyingTo={root.author.username || root.author.name}
+        parentContent={root.content}
+        parentAuthor={root.author}
+      />
     </View>
   );
 }
@@ -342,5 +389,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: OUTER_SPACE,
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  headerGlassBtn: {
+    width: CHROME_METRICS.buttonSize,
+    height: CHROME_METRICS.buttonSize,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

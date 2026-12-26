@@ -1108,21 +1108,22 @@ export function ProfileScreen({
                   username={handle}
                   isOwn={false}
                   targetUserId={profile.ownerUserId ?? null}
-                  customButton={({ onPress }) => (
-                    <LiquidElasticButton
-                      size={CHROME_METRICS.buttonSize}
+                  trigger={
+                    <NativeGlassSurface
+                      tier="chrome"
+                      interactive
+                      colorScheme={scheme}
                       borderRadius={CHROME_METRICS.buttonRadius}
-                      onPress={onPress}
-                      accessibilityLabel={t('profile.more', 'Plus d’options')}
-                      icon={
-                        <Ellipsis
-                          size={CHROME_METRICS.iconSize - 1}
-                          color={palette.text}
-                          strokeWidth={2}
-                        />
-                      }
-                    />
-                  )}
+                      containerStyle={styles.headerGlassTrigger}
+                      style={styles.headerGlassTrigger}
+                    >
+                      <Ellipsis
+                        size={CHROME_METRICS.iconSize - 1}
+                        color={palette.text}
+                        strokeWidth={2}
+                      />
+                    </NativeGlassSurface>
+                  }
                 />
                 {/* Pilule Suivre compacte au bord droit uniquement après le repli de la bio */}
                 {stickyFollowInteractive ? (
@@ -1353,6 +1354,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   headerSideSlot: {
+    width: CHROME_METRICS.buttonSize,
+    height: CHROME_METRICS.buttonSize,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerGlassTrigger: {
     width: CHROME_METRICS.buttonSize,
     height: CHROME_METRICS.buttonSize,
     alignItems: 'center',

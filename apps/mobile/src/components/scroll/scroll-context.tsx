@@ -74,7 +74,8 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const segments = useSegments();
   const chromeMode = resolveBottomChromeMode(segments);
-  const tracksTabBarScroll = chromeMode === 'tabs-morph' || chromeMode === 'profile-dock';
+  const tracksTabBarScroll =
+    chromeMode === 'tabs-morph' || chromeMode === 'profile-dock' || chromeMode === 'reply-capsule';
   const prevTrackedPathRef = useRef<string | null>(null);
   const scrollY = useSharedValue(0);
   const isScrollingDown = useSharedValue(false);

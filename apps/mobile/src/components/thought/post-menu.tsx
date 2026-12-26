@@ -1,8 +1,9 @@
 // =====================================================================
-// ⋯ PostMenu — Menu d'actions d'une pensée (100 % Lucide, NativeSheet)
+// ⋯ PostMenu — Menu d'actions d'une pensée (UIMenu Liquid Glass / M3)
 // =====================================================================
-// Regroupe : stats réelles (auteur, 0 faux viewCount), épingler, supprimer,
-// copier texte/lien, traduire, masquer, muet, bloquer, signaler, feedback.
+// Utilise `NativeDropdownMenu` (popover verre liquide natif iOS 26 sous
+// le doigt, M3 Dropdown sur Android, fallback NativeSheet) + feuilles
+// modales dédiées pour les stats réelles et le signalement motivé.
 // =====================================================================
 
 import { formatCompactCount } from '@qoe/formatters';
@@ -30,14 +31,16 @@ import {
   TriangleAlert,
   VolumeX,
 } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+  NativeDropdownMenu,
   NativeSheet,
   NativeText,
   useNativeTheme,
+  type NativeMenuAction,
   type NativeSheetGroup,
 } from '@/components/ui';
 import { ReportSheet } from '@/components/ui/report-sheet';
@@ -159,14 +162,16 @@ export function ThoughtStatsSheet({
 
 export function PostMenuButton({
   post,
+  trigger,
   customButton,
 }: {
   post: NormalizedThought;
-  customButton?: (props: { onPress: () => void }) => React.ReactNode;
+  /** Déclencheur visuel encapsulé directement dans `NativeDropdownMenu` (UIMenu). */
+  trigger?: ReactNode;
+  /** @deprecated Conservé pour compatibilité ; préférer `trigger`. */
+  customButton?: (props: { onPress: () => void }) => ReactNode;
 }) {
   const { palette } = useNativeTheme();
-  const insets = useSafeAreaInsets();
-  const [open, setOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -177,28 +182,24 @@ export function PostMenuButton({
   const postUrl = `https://qoe.fi/${authorHandle}/thought/${post.id}`;
 
   const onCopyText = async () => {
-    setOpen(false);
     playHaptic('Light');
     await copyText(post.content);
     Toast.show(t('post.copied_text', 'Texte copié'), 'success');
   };
 
   const onCopyLink = async () => {
-    setOpen(false);
     playHaptic('Light');
     await copyText(postUrl);
     Toast.show(t('post.copied_link', 'Lien copié'), 'success');
   };
 
   const onTranslate = () => {
-    setOpen(false);
     void WebBrowser.openBrowserAsync(
       `https://translate.google.com/?sl=auto&tl=fr&text=${encodeURIComponent(post.content.slice(0, 900))}`
     );
   };
 
   const onDelete = async () => {
-    setOpen(false);
     if (busy) return;
     setBusy(true);
     const res = await apiClient.deleteThought(post.id);
@@ -215,7 +216,6 @@ export function PostMenuButton({
   };
 
   const onTogglePin = async () => {
-    setOpen(false);
     const res = await apiClient.togglePin(post.id);
     if (res.ok) {
       playHaptic('Success');
@@ -231,7 +231,6 @@ export function PostMenuButton({
   };
 
   const onShowMore = async () => {
-    setOpen(false);
     if (busy) return;
     setBusy(true);
     const res = await apiClient.showMore({ thoughtId: post.id });
@@ -247,12 +246,10 @@ export function PostMenuButton({
   };
 
   const onStub = (label: string) => {
-    setOpen(false);
     Toast.show(t('post.coming_soon', `${label} — bientôt disponible`));
   };
 
   const onShowLess = async () => {
-    setOpen(false);
     if (busy) return;
     setBusy(true);
     const res = await apiClient.showLess({ thoughtId: post.id });
@@ -268,7 +265,6 @@ export function PostMenuButton({
   };
 
   const onMute = async () => {
-    setOpen(false);
     if (busy) return;
     setBusy(true);
     const res = await apiClient.toggleMuteUser(post.author.id);
@@ -288,7 +284,6 @@ export function PostMenuButton({
   };
 
   const onBlock = async () => {
-    setOpen(false);
     if (busy) return;
     setBusy(true);
     const res = await apiClient.toggleBlockUser(post.author.id);
@@ -308,156 +303,198 @@ export function PostMenuButton({
     }
   };
 
-  const onReport = () => {
-    setOpen(false);
-    setReportOpen(true);
+  const handleSelect = (actionId: string) => {
+    switch (actionId) {
+      case 'stats':
+        setStatsOpen(true);
+        break;
+      case 'pin':
+        void onTogglePin();
+        break;
+      case 'delete':
+        void onDelete();
+        break;
+      case 'translate':
+        onTranslate();
+        break;
+      case 'copy_text':
+        void onCopyText();
+        break;
+      case 'copy_link':
+        void onCopyLink();
+        break;
+      case 'hide':
+        onStub(t('post.hide', 'Masquer cette pensée pour moi'));
+        break;
+      case 'muteThread':
+        onStub(t('post.mute_thread', 'Mettre le fil en sourdine'));
+        break;
+      case 'mute':
+        void onMute();
+        break;
+      case 'block':
+        void onBlock();
+        break;
+      case 'report':
+        setReportOpen(true);
+        break;
+      case 'more':
+        void onShowMore();
+        break;
+      case 'less':
+        void onShowLess();
+        break;
+    }
   };
 
-  const groups: NativeSheetGroup[] = [];
+  const menuActions: NativeMenuAction[] = [];
 
   if (isOwn) {
-    groups.push({
-      items: [
+    menuActions.push({
+      id: 'group_own',
+      title: '',
+      displayInline: true,
+      subactions: [
         {
-          key: 'stats',
-          label: t('post.stats', 'Voir les statistiques'),
-          icon: <BarChart2 size={18} color={palette.text} strokeWidth={1.9} />,
-          onPress: () => {
-            setOpen(false);
-            setStatsOpen(true);
-          },
+          id: 'stats',
+          title: t('post.stats', 'Voir les statistiques'),
+          icon: BarChart2,
+          sfSymbol: 'chart.bar',
         },
         {
-          key: 'pin',
-          label: post.isPinned
+          id: 'pin',
+          title: post.isPinned
             ? t('post.unpin', 'Désépingler du profil')
             : t('post.pin', 'Épingler au profil'),
-          icon: <Pin size={18} color={palette.text} strokeWidth={1.9} />,
-          onPress: () => void onTogglePin(),
+          icon: Pin,
+          sfSymbol: post.isPinned ? 'pin.slash' : 'pin',
           disabled: busy,
         },
         {
-          key: 'delete',
-          label: t('post.delete', 'Supprimer la pensée'),
-          icon: <Trash2 size={18} color={palette.destructive} strokeWidth={1.9} />,
+          id: 'delete',
+          title: t('post.delete', 'Supprimer la pensée'),
+          icon: Trash2,
+          sfSymbol: 'trash',
           destructive: true,
-          onPress: () => void onDelete(),
           disabled: busy,
         },
       ],
     });
   }
 
-  groups.push({
-    items: [
+  menuActions.push({
+    id: 'group_share',
+    title: '',
+    displayInline: true,
+    subactions: [
       {
-        key: 'translate',
-        label: t('post.translate', 'Traduire'),
-        icon: <Languages size={18} color={palette.text} strokeWidth={1.9} />,
-        onPress: onTranslate,
+        id: 'translate',
+        title: t('post.translate', 'Traduire'),
+        icon: Languages,
+        sfSymbol: 'globe',
       },
       {
-        key: 'copy_text',
-        label: t('post.copy_text', 'Copier le texte de la pensée'),
-        icon: <Copy size={18} color={palette.text} strokeWidth={1.9} />,
-        onPress: () => void onCopyText(),
+        id: 'copy_text',
+        title: t('post.copy_text', 'Copier le texte de la pensée'),
+        icon: Copy,
+        sfSymbol: 'doc.on.doc',
       },
       {
-        key: 'copy_link',
-        label: t('post.copy_link', 'Copier le lien vers la pensée'),
-        icon: <Link2 size={18} color={palette.text} strokeWidth={1.9} />,
-        onPress: () => void onCopyLink(),
+        id: 'copy_link',
+        title: t('post.copy_link', 'Copier le lien vers la pensée'),
+        icon: Link2,
+        sfSymbol: 'link',
       },
     ],
   });
 
   if (!isOwn) {
-    groups.push({
-      items: [
+    menuActions.push({
+      id: 'group_moderation',
+      title: '',
+      displayInline: true,
+      subactions: [
         {
-          key: 'hide',
-          label: t('post.hide', 'Masquer cette pensée pour moi'),
-          icon: <EyeOff size={18} color={palette.text} strokeWidth={1.9} />,
-          onPress: () => onStub(t('post.hide', 'Masquer cette pensée pour moi')),
+          id: 'hide',
+          title: t('post.hide', 'Masquer cette pensée pour moi'),
+          icon: EyeOff,
+          sfSymbol: 'eye.slash',
         },
         {
-          key: 'muteThread',
-          label: t('post.mute_thread', 'Mettre le fil en sourdine'),
-          icon: <VolumeX size={18} color={palette.text} strokeWidth={1.9} />,
-          onPress: () => onStub(t('post.mute_thread', 'Mettre le fil en sourdine')),
+          id: 'muteThread',
+          title: t('post.mute_thread', 'Mettre le fil en sourdine'),
+          icon: VolumeX,
+          sfSymbol: 'bell.slash',
         },
         {
-          key: 'mute',
-          label: t('post.mute_account', `Masquer @${post.author.username || '…'}`),
-          icon: <VolumeX size={18} color={palette.text} strokeWidth={1.9} />,
-          onPress: () => void onMute(),
+          id: 'mute',
+          title: t('post.mute_account', `Masquer @${post.author.username || '…'}`),
+          icon: VolumeX,
+          sfSymbol: 'speaker.slash',
           disabled: busy,
         },
         {
-          key: 'block',
-          label: t('post.block', `Bloquer @${post.author.username || '…'}`),
-          icon: <Ban size={18} color={palette.destructive} strokeWidth={1.9} />,
+          id: 'block',
+          title: t('post.block', `Bloquer @${post.author.username || '…'}`),
+          icon: Ban,
+          sfSymbol: 'person.crop.circle.badge.xmark',
           destructive: true,
-          onPress: () => void onBlock(),
           disabled: busy,
         },
         {
-          key: 'report',
-          label: t('post.report', 'Signaler la pensée'),
-          icon: <TriangleAlert size={18} color={palette.destructive} strokeWidth={1.9} />,
+          id: 'report',
+          title: t('post.report', 'Signaler la pensée'),
+          icon: TriangleAlert,
+          sfSymbol: 'exclamationmark.triangle',
           destructive: true,
-          onPress: onReport,
           disabled: busy,
         },
       ],
     });
   }
 
-  groups.push({
-    items: [
+  menuActions.push({
+    id: 'group_feedback',
+    title: '',
+    displayInline: true,
+    subactions: [
       {
-        key: 'more',
-        label: t('post.show_more', 'Voir plus de contenu comme ça'),
-        icon: <Smile size={18} color={palette.text} strokeWidth={1.9} />,
-        onPress: () => void onShowMore(),
+        id: 'more',
+        title: t('post.show_more', 'Voir plus de contenu comme ça'),
+        icon: Smile,
+        sfSymbol: 'hand.thumbsup',
         disabled: busy,
       },
       {
-        key: 'less',
-        label: t('post.show_less', 'Voir moins de contenu comme ça'),
-        icon: <Frown size={18} color={palette.text} strokeWidth={1.9} />,
-        onPress: () => void onShowLess(),
+        id: 'less',
+        title: t('post.show_less', 'Voir moins de contenu comme ça'),
+        icon: Frown,
+        sfSymbol: 'hand.thumbsdown',
         disabled: busy,
       },
     ],
   });
 
+  const triggerNode =
+    trigger ??
+    (customButton ? (
+      customButton({ onPress: () => {} })
+    ) : (
+      <View
+        style={styles.btn}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={t('post.more', 'Plus d’options')}
+      >
+        <Ellipsis size={18} color={palette.textSecondary} strokeWidth={1.9} />
+      </View>
+    ));
+
   return (
     <>
-      {customButton ? (
-        customButton({ onPress: () => setOpen(true) })
-      ) : (
-        <Pressable
-          onPress={() => {
-            playHaptic('Light');
-            setOpen(true);
-          }}
-          hitSlop={10}
-          style={({ pressed }) => [styles.btn, pressed ? styles.pressed : null]}
-          accessibilityRole="button"
-          accessibilityLabel={t('post.more', 'Plus d’options')}
-        >
-          <Ellipsis size={18} color={palette.textSecondary} strokeWidth={1.9} />
-        </Pressable>
-      )}
-      <NativeSheet
-        visible={open}
-        groups={groups}
-        bottomInset={insets.bottom}
-        cancelLabel={t('common.cancel', 'Annuler')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-        onClose={() => setOpen(false)}
-      />
+      <NativeDropdownMenu actions={menuActions} onSelect={handleSelect}>
+        {triggerNode}
+      </NativeDropdownMenu>
       <ThoughtStatsSheet post={post} visible={statsOpen} onClose={() => setStatsOpen(false)} />
       <ReportSheet
         visible={reportOpen}
