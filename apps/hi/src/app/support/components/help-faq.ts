@@ -70,6 +70,93 @@ const FAQ: FaqEntry[] = [
     qEn: 'How long until I get an answer?',
     aEn: 'Every case is read by a human. Delay varies with load — bumping does not help, writing in the open case does.',
   },
+  // ── E-mails : pages lecteur ──────────────────────────────────────────
+  {
+    id: 'mail-no-receipt',
+    qFr: "Je ne reçois plus les e-mails d'une publication",
+    aFr: "Vérifiez votre dossier spam, puis ajoutez l'expéditeur à vos contacts. Vous pouvez aussi vous réabonner sur la page de la publication. Si rien n'arrive, écrivez au support avec votre adresse et le nom de la publication.",
+    qEn: 'I no longer receive emails from a publication',
+    aEn: 'Check your spam folder, then add the sender to your contacts. You can also subscribe again on the publication page. If nothing arrives, write to support with your address and the publication name.',
+  },
+  {
+    id: 'mail-unsolicited',
+    qFr: "Je reçois une newsletter sans m'être inscrit",
+    aFr: "Aucun abonnement n'est créé sans votre clic : chaque inscription demande une confirmation par e-mail (double opt-in). Si vous n'avez rien confirmé, signalez le message comme spam et utilisez le lien de désinscription en un clic.",
+    qEn: 'I receive a newsletter I never signed up for',
+    aEn: 'No subscription is created without your click: every sign-up asks for an email confirmation (double opt-in). If you confirmed nothing, report the message as spam and use the one-click unsubscribe link.',
+  },
+  {
+    id: 'mail-unsubscribe',
+    qFr: 'Comment me désinscrire d’une newsletter ?',
+    aFr: "Utilisez le lien en bas de chaque e-mail, ou le bouton « Se désinscrire » de votre messagerie. Vous pouvez aussi répondre « stop » à l'e-mail. La désinscription est immédiate.",
+    qEn: 'How do I unsubscribe from a newsletter?',
+    aEn: 'Use the link at the bottom of each email, or the “Unsubscribe” button in your mail app. You can also reply “stop” to the email. The unsubscribe takes effect immediately.',
+  },
+  {
+    id: 'mail-confirm',
+    qFr: "Je n'arrive pas à confirmer mon inscription",
+    aFr: "Le lien de confirmation a peut-être expiré ou servi une seule fois. Refaites la demande d'inscription pour recevoir un nouvel e-mail, puis vérifiez l'adresse saisie. Pensez à regarder vos spams.",
+    qEn: "I can't confirm my subscription",
+    aEn: 'The confirmation link may have expired or was already used once. Sign up again to receive a new email, then check the address you typed. Also look in your spam folder.',
+  },
+  {
+    id: 'mail-why-qoefi',
+    qFr: 'Pourquoi cette publication utilise-t-elle qoefi ?',
+    aFr: "qoefi héberge la newsletter et l'envoi des e-mails. L'expéditeur que vous voyez est la publication, pas qoefi. qoefi reste joignable via le support pour les questions techniques.",
+    qEn: 'Why does this publication use qoefi?',
+    aEn: 'qoefi hosts the newsletter and email delivery. The sender you see is the publication, not qoefi. qoefi stays reachable through support for technical questions.',
+  },
+  {
+    id: 'mail-gdpr',
+    qFr: 'Mes données et mes droits (RGPD)',
+    aFr: "Vous pouvez demander l'accès, la rectification, l'effacement ou l'opposition en écrivant au support. Les traces d'e-mails (destinataires, liens suivis, clics) sont conservées 24 mois, et les notifications 90 jours.",
+    qEn: 'My data and my rights (GDPR)',
+    aEn: 'You can ask for access, correction, deletion or objection by writing to support. Email records (recipients, tracked links, clicks) are kept for 24 months, and notifications for 90 days.',
+  },
+  {
+    id: 'mail-who-sees',
+    qFr: 'Qui voit mon adresse e-mail ?',
+    aFr: "La publication à laquelle vous êtes abonné, et l'équipe support qoefi pour la délivrabilité. Votre adresse n'est jamais vendue ni transmise à des tiers.",
+    qEn: 'Who can see my email address?',
+    aEn: 'The publication you subscribed to, and the qoefi support team for deliverability. Your address is never sold or passed to third parties.',
+  },
+  // ── Règles créateur ─────────────────────────────────────────────────
+  {
+    id: 'creator-email-rules',
+    qFr: 'Ce qu’un créateur doit savoir avant d’envoyer des e-mails',
+    aFr: "Le double opt-in est obligatoire, sauf l'abonnement explicite d'un compte connecté. La première newsletter est relue par un humain. Les plafonds d'envoi augmentent progressivement. Un import de liste passe seulement par une demande au staff : pas de liste achetée. Le HTML est nettoyé avant envoi. Les noms qui usurpent un média ou une marque sont interdits. Un créateur qui quitte qoefi ne peut pas exporter ses abonnés : seul le support traite une demande conforme.",
+    qEn: 'What a creator must know before sending emails',
+    aEn: 'Double opt-in is required, except the explicit subscription of a logged-in account. The first newsletter is reviewed by a human. Sending caps rise gradually. List imports go only through a staff request: no bought lists. HTML is cleaned before sending. Names that impersonate a media or a brand are forbidden. A creator who leaves qoefi cannot export subscribers: only support handles a compliant request.',
+  },
+  // ── Modèles de réponse support ───────────────────────────────────────
+  {
+    id: 'support-tpl-unsolicited',
+    qFr: 'Modèle support — réclamation d’envoi non sollicité',
+    aFr: "Bonjour, nous avons bien reçu votre signalement. Aucun abonnement n'est créé sans confirmation par e-mail. Nous avons désinscrit votre adresse et vérifions l'origine de l'envoi avec la publication. Merci de nous indiquer l'adresse concernée et la date du message.",
+    qEn: 'Support template — unsolicited sending complaint',
+    aEn: 'Hello, we received your report. No subscription is created without email confirmation. We have unsubscribed your address and are checking the origin of the sending with the publication. Please tell us the address concerned and the date of the message.',
+  },
+  {
+    id: 'support-tpl-unsubscribe',
+    qFr: 'Modèle support — demande de désinscription d’un lecteur',
+    aFr: 'Bonjour, votre désinscription est enregistrée immédiatement. Chaque e-mail contient aussi un lien de désinscription en un clic et le bouton « Se désinscrire » de votre messagerie fonctionne. Si vous recevez encore un message de cette publication, répondez à ce dossier.',
+    qEn: 'Support template — reader unsubscribe request',
+    aEn: 'Hello, your unsubscribe is recorded immediately. Each email also has a one-click unsubscribe link and the “Unsubscribe” button in your mail app works. If you still receive a message from this publication, reply to this case.',
+  },
+  {
+    id: 'support-tpl-export',
+    qFr: 'Modèle support — demande d’export d’abonnés par un créateur qui part',
+    aFr: "Bonjour, un créateur qui quitte qoefi ne peut pas exporter la liste de ses abonnés. Seul le support peut traiter une demande d'export conforme, avec vérification de vos droits et des consentements. Merci d'ouvrir un dossier avec le nom de votre publication.",
+    qEn: 'Support template — subscriber export request from a leaving creator',
+    aEn: 'Hello, a creator who leaves qoefi cannot export their subscriber list. Only support can handle a compliant export request, after checking your rights and the consents. Please open a case with your publication name.',
+  },
+  {
+    id: 'support-tpl-impostor',
+    qFr: 'Modèle support — signalement d’un nom ou d’une publication trompeuse',
+    aFr: 'Bonjour, merci pour votre signalement. Nous vérifions le nom et la publication concernés : usurper un média ou une marque est interdit et entraîne la suspension des envois. Nous vous tenons informé dès la fin de la vérification.',
+    qEn: 'Support template — report of a misleading name or publication',
+    aEn: 'Hello, thank you for your report. We are checking the name and the publication: impersonating a media or a brand is forbidden and leads to sending suspension. We will keep you informed once the check is done.',
+  },
 ];
 
 // filterFaq : recherche insensible à la casse, FR+EN mélangés — un
