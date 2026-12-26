@@ -53,6 +53,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArticleCard } from '@/components/article/article-card';
+import { applyScrollYWorklet, useScrollCoordination } from '@/components/scroll/scroll-context';
 import { ThoughtFeedSlice } from '@/components/thought/thought-feed-slice';
 import {
   NATIVE_RADII,
@@ -156,10 +157,44 @@ export function ProfileScreen({
   const headerHeight = insets.top + HEADER_BAR_HEIGHT;
   const scrollY = useSharedValue(0);
   const tabsOffsetY = useSharedValue(0);
+  const tabScroll = useScrollCoordination();
 
   const onScrollHandler = useAnimatedScrollHandler({
+    onBeginDrag: () => {
+      'worklet';
+      if (isTabRoot) tabScroll.isDragging.value = true;
+    },
     onScroll: (event) => {
-      scrollY.value = event.contentOffset.y;
+      'worklet';
+      const y = event.contentOffset.y;
+      scrollY.value = y;
+      if (isTabRoot) {
+        applyScrollYWorklet(
+          y,
+          tabScroll.scrollY,
+          tabScroll.lastScrollY,
+          tabScroll.downAccum,
+          tabScroll.upAccum,
+          tabScroll.isScrollingDown,
+          tabScroll.hasTriggeredCompact
+        );
+      }
+    },
+    onEndDrag: () => {
+      'worklet';
+      if (isTabRoot) tabScroll.isDragging.value = false;
+    },
+    onMomentumEnd: () => {
+      'worklet';
+      if (isTabRoot) {
+        tabScroll.isDragging.value = false;
+        if (scrollY.value <= 30) {
+          tabScroll.isScrollingDown.value = false;
+          tabScroll.hasTriggeredCompact.value = false;
+          tabScroll.downAccum.value = 0;
+          tabScroll.upAccum.value = 0;
+        }
+      }
     },
   });
 

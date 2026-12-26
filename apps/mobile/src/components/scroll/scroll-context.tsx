@@ -10,6 +10,9 @@ type AnimatedScrollHandler = ReturnType<typeof useAnimatedScrollHandler>;
 
 interface ScrollContextType {
   scrollY: SharedValue<number>;
+  lastScrollY: SharedValue<number>;
+  downAccum: SharedValue<number>;
+  upAccum: SharedValue<number>;
   isScrollingDown: SharedValue<boolean>;
   isDragging: SharedValue<boolean>;
   hasTriggeredCompact: SharedValue<boolean>;
@@ -20,6 +23,48 @@ interface ScrollContextType {
 
 const ScrollContext = createContext<ScrollContextType | null>(null);
 
+const TOP_RESTORE_Y = 30;
+const COLLAPSE_MIN_Y = 80;
+const DOWN_ACCUM_THRESHOLD = 64;
+const UP_ACCUM_THRESHOLD = 32;
+
+export function applyScrollYWorklet(
+  currentY: number,
+  scrollY: SharedValue<number>,
+  lastScrollY: SharedValue<number>,
+  downAccum: SharedValue<number>,
+  upAccum: SharedValue<number>,
+  isScrollingDown: SharedValue<boolean>,
+  hasTriggeredCompact: SharedValue<boolean>
+) {
+  'worklet';
+  const diff = currentY - lastScrollY.value;
+  scrollY.value = currentY;
+
+  if (currentY <= TOP_RESTORE_Y) {
+    isScrollingDown.value = false;
+    hasTriggeredCompact.value = false;
+    downAccum.value = 0;
+    upAccum.value = 0;
+  } else if (diff > 0) {
+    downAccum.value += diff;
+    upAccum.value = 0;
+    if (currentY > COLLAPSE_MIN_Y && downAccum.value >= DOWN_ACCUM_THRESHOLD) {
+      isScrollingDown.value = true;
+      hasTriggeredCompact.value = true;
+    }
+  } else if (diff < 0) {
+    upAccum.value += -diff;
+    downAccum.value = 0;
+    if (upAccum.value >= UP_ACCUM_THRESHOLD) {
+      isScrollingDown.value = false;
+      hasTriggeredCompact.value = false;
+    }
+  }
+
+  lastScrollY.value = currentY;
+}
+
 export function ScrollProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const scrollY = useSharedValue(0);
@@ -27,6 +72,8 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
   const isDragging = useSharedValue(false);
   const hasTriggeredCompact = useSharedValue(false);
   const lastScrollY = useSharedValue(0);
+  const downAccum = useSharedValue(0);
+  const upAccum = useSharedValue(0);
 
   const onScrollHandler = useAnimatedScrollHandler({
     onBeginDrag: () => {
@@ -35,23 +82,15 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     },
     onScroll: (event) => {
       'worklet';
-      const currentY = event.contentOffset.y;
-      const diff = currentY - lastScrollY.value;
-
-      scrollY.value = currentY;
-
-      if (currentY <= 24) {
-        isScrollingDown.value = false;
-        hasTriggeredCompact.value = false;
-      } else if (diff > 6) {
-        isScrollingDown.value = true;
-        hasTriggeredCompact.value = true;
-      } else if (diff < -6) {
-        isScrollingDown.value = false;
-        hasTriggeredCompact.value = false;
-      }
-
-      lastScrollY.value = currentY;
+      applyScrollYWorklet(
+        event.contentOffset.y,
+        scrollY,
+        lastScrollY,
+        downAccum,
+        upAccum,
+        isScrollingDown,
+        hasTriggeredCompact
+      );
     },
     onEndDrag: () => {
       'worklet';
@@ -60,9 +99,11 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     onMomentumEnd: () => {
       'worklet';
       isDragging.value = false;
-      if (scrollY.value <= 15) {
+      if (scrollY.value <= TOP_RESTORE_Y) {
         isScrollingDown.value = false;
         hasTriggeredCompact.value = false;
+        downAccum.value = 0;
+        upAccum.value = 0;
       }
     },
   });
@@ -72,15 +113,19 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     isScrollingDown.value = false;
     hasTriggeredCompact.value = false;
     isDragging.value = false;
-  }, [isScrollingDown, hasTriggeredCompact, isDragging]);
+    downAccum.value = 0;
+    upAccum.value = 0;
+  }, [isScrollingDown, hasTriggeredCompact, isDragging, downAccum, upAccum]);
 
   const resetScroll = useCallback(() => {
     scrollY.value = 0;
     lastScrollY.value = 0;
+    downAccum.value = 0;
+    upAccum.value = 0;
     isScrollingDown.value = false;
     hasTriggeredCompact.value = false;
     isDragging.value = false;
-  }, [scrollY, lastScrollY, isScrollingDown, hasTriggeredCompact, isDragging]);
+  }, [scrollY, lastScrollY, downAccum, upAccum, isScrollingDown, hasTriggeredCompact, isDragging]);
 
   // Réinitialise l'état de scroll à chaque changement d'onglet actif pour
   // éviter toute fuite d'état compact/masqué entre onglets.
@@ -91,6 +136,9 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<ScrollContextType>(
     () => ({
       scrollY,
+      lastScrollY,
+      downAccum,
+      upAccum,
       isScrollingDown,
       isDragging,
       hasTriggeredCompact,
@@ -100,6 +148,9 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       scrollY,
+      lastScrollY,
+      downAccum,
+      upAccum,
       isScrollingDown,
       isDragging,
       hasTriggeredCompact,
@@ -117,6 +168,9 @@ export function useScrollCoordination() {
   // retour conditionnel.
   const ctx = useContext(ScrollContext);
   const dummyY = useSharedValue(0);
+  const dummyLastY = useSharedValue(0);
+  const dummyDownAccum = useSharedValue(0);
+  const dummyUpAccum = useSharedValue(0);
   const dummyDown = useSharedValue(false);
   const dummyDrag = useSharedValue(false);
   const dummyCompact = useSharedValue(false);
@@ -124,6 +178,9 @@ export function useScrollCoordination() {
   if (!ctx) {
     return {
       scrollY: dummyY,
+      lastScrollY: dummyLastY,
+      downAccum: dummyDownAccum,
+      upAccum: dummyUpAccum,
       isScrollingDown: dummyDown,
       isDragging: dummyDrag,
       hasTriggeredCompact: dummyCompact,

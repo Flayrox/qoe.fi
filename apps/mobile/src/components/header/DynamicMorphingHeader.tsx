@@ -104,23 +104,23 @@ export function DynamicMorphingHeader({
   );
 
   const headerContainerAnimatedStyle = useAnimatedStyle(() => {
-    const isAtTop = scrollY.value <= 10;
+    const isAtTop = scrollY.value <= 30;
     const isVisible = isAtTop || !isScrollingDown.value;
-    const moveDuration = reduceMotion ? 0 : 220;
-    const fadeDuration = reduceMotion ? 0 : 180;
+    const moveDuration = reduceMotion ? 0 : isVisible ? 280 : 320;
+    const fadeDuration = reduceMotion ? 0 : isVisible ? 240 : 260;
 
     return {
       transform: [
         {
           translateY: withTiming(isVisible ? 0 : -(HEADER_HEIGHT + 24), {
             duration: moveDuration,
-            easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+            easing: Easing.bezier(0.22, 1, 0.36, 1),
           }),
         },
       ],
       opacity: withTiming(isVisible ? 1 : 0, {
         duration: fadeDuration,
-        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
       }),
     };
   });

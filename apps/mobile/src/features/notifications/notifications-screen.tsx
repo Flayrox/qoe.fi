@@ -10,16 +10,18 @@
 // =====================================================================
 
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListProps } from '@shopify/flash-list';
 import { Bell, CheckCheck } from 'lucide-react-native';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ComponentType } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { EdgeFadeView } from 'react-native-edge-fade';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { notificationKeys, type NotificationResult } from '@qoe/sdk/mobile';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
+import { useScrollCoordination } from '@/components/scroll/scroll-context';
 import {
   NativeEmptyState,
   NativeErrorState,
@@ -42,6 +44,10 @@ import { NotificationItem } from './notification-item';
 
 type NotificationFilter = '' | 'mentions' | 'replies' | 'likes' | 'collaborations';
 
+const AnimatedFlashList = Animated.createAnimatedComponent(
+  FlashList as ComponentType<FlashListProps<NotificationListItem>>
+);
+
 const FILTERS: readonly { key: NotificationFilter; labelKey: string; label: string }[] = [
   { key: '', labelKey: 'notif.filter_all', label: 'Toutes' },
   { key: 'mentions', labelKey: 'notif.filter_mentions', label: 'Mentions' },
@@ -56,6 +62,7 @@ export function NotificationsScreen() {
   const { palette } = useNativeTheme();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const { onScrollHandler } = useScrollCoordination();
   const [filter, setFilter] = useState<NotificationFilter>('');
 
   const {
@@ -228,8 +235,10 @@ export function NotificationsScreen() {
             />
           </View>
         ) : (
-          <FlashList<NotificationListItem>
+          <AnimatedFlashList
             data={listData}
+            onScroll={onScrollHandler}
+            scrollEventThrottle={16}
             keyExtractor={(entry) => entry.id}
             getItemType={(entry) => entry.kind}
             renderItem={({ item, index }) => {

@@ -18,7 +18,6 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  Easing,
   Extrapolation,
   interpolate,
   runOnJS,
@@ -27,6 +26,7 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
+  type SharedValue,
   type WithSpringConfig,
 } from 'react-native-reanimated';
 
@@ -59,17 +59,29 @@ const TAB_LABELS: Record<string, string> = {
   profile: t('tabs.profile', 'Profil'),
 };
 
-const COMPOSE_SIZE = 52;
-const COMPOSE_GAP_ABOVE_BAR = 68;
+// Géométrie mesurée sur iOS 26 (430pt @3x) :
+// - Pillule étendue : 60pt de haut, marges 18pt, 4 onglets égaux.
+// - État réduit au scroll : cercle verre 49×49pt ancré en bas à gauche (onglet actif)
+//   + FAB `+` 49×49pt qui descend s'aligner au pixel en bas à droite.
+const EXPANDED_HEIGHT = 60;
+const COLLAPSED_SIZE = 49;
+const COMPOSE_SIZE = 49;
+const FAB_ABOVE_GAP = 14;
+const FAB_BASE_BOTTOM = EXPANDED_HEIGHT + FAB_ABOVE_GAP; // 74pt au-dessus du bas de la pillule
 const ISLAND_GAP = 10;
-const HORIZONTAL_MARGIN = 16;
-const DEFAULT_MAX_WIDTH = 324;
+const HORIZONTAL_MARGIN = 18;
+const DEFAULT_MAX_WIDTH = 404;
 const TRACK_PADDING = 5;
-const PILL_VERTICAL_PADDING = 4;
+const PILL_VERTICAL_PADDING = 5;
 const DRAG_THRESHOLD = 5;
-const BAR_RETRACT_Y = 88;
-const FAB_RETRACT_Y = 72;
-const RETRACT_EASING = Easing.bezier(0.22, 1, 0.36, 1);
+
+// Ressort liquide amorti (~380ms, zéro rebond sec) fidèle à UITabBar iOS 26.
+const SPRING_LIQUID_MORPH: WithSpringConfig = {
+  mass: 0.9,
+  damping: 24,
+  stiffness: 205,
+  overshootClamping: true,
+};
 
 const computeBrakingBreach = (overdrag: number) => {
   'worklet';
@@ -167,6 +179,86 @@ function TabIcon({
   return <View style={styles.tabItem}>{content}</View>;
 }
 
+/**
+ * Cellule d'onglet animée pendant le morphing :
+ * - Onglet actif : glisse au centre exact du cercle verre `49×49pt` et reste net.
+ * - Autres onglets : s'effacent en douceur avant le passage du bord droit.
+ */
+function AnimatedTabCell({
+  route,
+  index,
+  isFocused,
+  tabWidth,
+  morphProgress,
+  iconConfig,
+  activeColor,
+  inactiveColor,
+  unreadNotifications,
+  badgeColor,
+  badgeBorderColor,
+  userAvatar,
+}: {
+  route: NavigationRoute;
+  index: number;
+  isFocused: boolean;
+  tabWidth: number;
+  morphProgress: SharedValue<number>;
+  iconConfig?: TabIconConfig;
+  activeColor: string;
+  inactiveColor: string;
+  unreadNotifications: number;
+  badgeColor: string;
+  badgeBorderColor: string;
+  userAvatar: TabAvatarProps;
+}) {
+  // Décalage X pour centrer exactement cet onglet dans le cercle gauche `COLLAPSED_SIZE`.
+  const expandedCenterX = TRACK_PADDING + index * tabWidth + tabWidth / 2;
+  const collapseShiftX = COLLAPSED_SIZE / 2 - expandedCenterX;
+
+  const cellStyle = useAnimatedStyle(() => {
+    const mp = morphProgress.value;
+    if (isFocused) {
+      return {
+        opacity: 1,
+        transform: [
+          { translateX: interpolate(mp, [0, 1], [0, collapseShiftX], Extrapolation.CLAMP) },
+          { scale: interpolate(mp, [0, 1], [1, 0.92], Extrapolation.CLAMP) },
+        ],
+      };
+    }
+
+    return {
+      opacity: interpolate(mp, [0, 0.42], [1, 0], Extrapolation.CLAMP),
+      transform: [
+        { translateX: interpolate(mp, [0, 0.5], [0, -14], Extrapolation.CLAMP) },
+        { scale: interpolate(mp, [0, 0.5], [1, 0.72], Extrapolation.CLAMP) },
+      ],
+    };
+  }, [isFocused, collapseShiftX]);
+
+  return (
+    <Animated.View
+      style={[styles.tabItemCell, { width: tabWidth }, cellStyle]}
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={TAB_LABELS[route.name] ?? route.name}
+      accessibilityState={{ selected: isFocused }}
+    >
+      <TabIcon
+        name={route.name}
+        isFocused={isFocused}
+        iconConfig={iconConfig}
+        activeColor={activeColor}
+        inactiveColor={inactiveColor}
+        unreadNotifications={unreadNotifications}
+        badgeColor={badgeColor}
+        badgeBorderColor={badgeBorderColor}
+        userAvatar={userAvatar}
+      />
+    </Animated.View>
+  );
+}
+
 export function LiquidTabBar({
   state,
   navigation,
@@ -208,7 +300,7 @@ export function LiquidTabBar({
 
   const bottomOffset =
     customBottomOffset ??
-    (Platform.OS === 'ios' ? (insets?.bottom && insets.bottom > 0 ? insets.bottom - 14 : 14) : 16);
+    (Platform.OS === 'ios' ? (insets?.bottom && insets.bottom > 0 ? insets.bottom - 14 : 18) : 16);
 
   const resolvedActiveColor = activeTintColor ?? palette.text;
   const resolvedInactiveColor = inactiveTintColor ?? palette.textSecondary;
@@ -244,13 +336,16 @@ export function LiquidTabBar({
     visibleRoutes.findIndex((r) => r.name === state?.routes?.[state.index]?.name)
   );
 
-  // 4 onglets strictement égaux dans une pillule centrée et symétrique
-  // (le FAB `+` flotte au-dessus à droite et ne rogne plus la largeur de la barre).
+  // Largeur complète de la pillule (calibrée `screenWidth - 36pt`, plafonnée à `maxWidth`).
+  const fullBarWidth = useMemo(
+    () => Math.max(COLLAPSED_SIZE, Math.min(screenWidth - HORIZONTAL_MARGIN * 2, maxWidth)),
+    [screenWidth, maxWidth]
+  );
+
   const tabWidth = useMemo(() => {
-    const barWidth = Math.max(0, Math.min(screenWidth - HORIZONTAL_MARGIN * 2, maxWidth));
-    const trackWidth = Math.max(0, barWidth - TRACK_PADDING * 2);
+    const trackWidth = Math.max(0, fullBarWidth - TRACK_PADDING * 2);
     return trackWidth > 0 ? trackWidth / Math.max(1, tabCount) : 68;
-  }, [screenWidth, maxWidth, tabCount]);
+  }, [fullBarWidth, tabCount]);
 
   const pillTranslateX = useSharedValue(currentVisibleIndex * tabWidth);
   const pillScale = useSharedValue(1);
@@ -264,7 +359,6 @@ export function LiquidTabBar({
   const composeScale = useSharedValue(1);
   const didComposeLongPress = useSharedValue(false);
   const hasCollidedBar = useSharedValue(false);
-  const hasCollidedCompose = useSharedValue(false);
   const isInteracting = useSharedValue(false);
   const hasMoved = useSharedValue(false);
   const startX = useSharedValue(0);
@@ -282,6 +376,11 @@ export function LiquidTabBar({
   const openQuickCreate = () => {
     playHaptic('Rigid');
     setQuickCreateOpen(true);
+  };
+
+  const expandFromCollapsed = () => {
+    playHaptic('Light');
+    forceExpandTabBar();
   };
 
   const triggerNavigation = (targetIndex: number) => {
@@ -315,6 +414,17 @@ export function LiquidTabBar({
     state,
   ]);
 
+  // 0 = pillule complète + FAB au-dessus ; 1 = cercle verre gauche + FAB aligné en bas à droite.
+  const morphProgress = useDerivedValue<number>(() => {
+    const interacting = isInteracting.value || activeFocus.value > 0;
+    const shouldCollapse =
+      !interacting &&
+      scrollY.value > 80 &&
+      (isScrollingDown.value || (hasTriggeredCompact.value && isDragging.value));
+    const target: number = shouldCollapse ? 1 : 0;
+    return reduceMotion ? target : withSpring(target, SPRING_LIQUID_MORPH);
+  }, [reduceMotion]);
+
   const panGesture = Gesture.Pan()
     .minDistance(0)
     .onTouchesDown((_event, manager) => {
@@ -332,10 +442,11 @@ export function LiquidTabBar({
         barScale.value = withSpring(1.025, SPRING_SNAPPY);
         pillScale.value = withSpring(1.03, SPRING_SNAPPY);
       }
-      pillOpacity.value = withTiming(0.88, reduceMotion ? { duration: 0 } : TIMING_MICRO);
+      pillOpacity.value = withTiming(0.92, reduceMotion ? { duration: 0 } : TIMING_MICRO);
     })
     .onUpdate((e) => {
       if (drawerProgress && drawerProgress.value > 0.05) return;
+      if (morphProgress.value > 0.5) return;
       if (Math.abs(e.x - startX.value) > DRAG_THRESHOLD) hasMoved.value = true;
       if (!hasMoved.value || tabCount <= 0) return;
 
@@ -357,7 +468,6 @@ export function LiquidTabBar({
           reduceMotion
         );
         barScaleX.value = springOrSnap(1 + (overdrag / 360) * 0.035, SPRING_SNAPPY, reduceMotion);
-        composeTranslateX.value = springOrSnap(0, SPRING_SNAPPY, reduceMotion);
       } else if (idealPillX > maxBound) {
         const overdrag = idealPillX - maxBound;
         const barPush = reduceMotion ? 0 : Math.pow(overdrag, 0.6) * 0.4;
@@ -368,21 +478,16 @@ export function LiquidTabBar({
         );
         barTranslateX.value = springOrSnap(barPush, SPRING_SNAPPY, reduceMotion);
         barScaleX.value = springOrSnap(1 + (overdrag / 360) * 0.035, SPRING_SNAPPY, reduceMotion);
-        if (barPush > 6) {
-          composeTranslateX.value = withSpring((barPush - 6) * 0.65, SPRING_SNAPPY);
-          if (!hasCollidedBar.value) {
-            hasCollidedBar.value = true;
-            runOnJS(triggerCollisionHaptic)();
-          }
-        } else {
-          composeTranslateX.value = springOrSnap(0, SPRING_SNAPPY, reduceMotion);
+        if (barPush > 6 && !hasCollidedBar.value) {
+          hasCollidedBar.value = true;
+          runOnJS(triggerCollisionHaptic)();
+        } else if (barPush <= 6) {
           hasCollidedBar.value = false;
         }
       } else {
         pillTranslateX.value = springOrSnap(idealPillX, SPRING_SNAPPY, reduceMotion);
         barTranslateX.value = springOrSnap(0, SPRING_SNAPPY, reduceMotion);
         barScaleX.value = springOrSnap(1, SPRING_SNAPPY, reduceMotion);
-        composeTranslateX.value = springOrSnap(0, SPRING_SNAPPY, reduceMotion);
         hasCollidedBar.value = false;
       }
 
@@ -393,14 +498,21 @@ export function LiquidTabBar({
     })
     .onFinalize((e) => {
       if (drawerProgress && drawerProgress.value > 0.05) return;
+      const wasCollapsed = morphProgress.value > 0.5;
       activeFocus.value = 0;
       isInteracting.value = false;
       barScale.value = springOrSnap(1, SPRING_SNAPPY, reduceMotion);
       barScaleX.value = springOrSnap(1, SPRING_SNAPPY, reduceMotion);
       pillScale.value = springOrSnap(1, SPRING_SNAPPY, reduceMotion);
       barTranslateX.value = springOrSnap(0, SPRING_SNAPPY, reduceMotion);
-      composeTranslateX.value = springOrSnap(0, SPRING_SNAPPY, reduceMotion);
       pillOpacity.value = withTiming(0.86, reduceMotion ? { duration: 0 } : TIMING_MICRO);
+
+      // En mode réduit (cercle gauche), un tap ré-étend la barre en douceur.
+      if (wasCollapsed) {
+        runOnJS(expandFromCollapsed)();
+        hasMoved.value = false;
+        return;
+      }
 
       const releaseIndex = Math.max(
         0,
@@ -425,27 +537,15 @@ export function LiquidTabBar({
     .onBegin(() => {
       activeFocus.value = 2;
       didComposeLongPress.value = false;
-      hasCollidedCompose.value = false;
       composeScale.value = springOrSnap(1.06, SPRING_SNAPPY, reduceMotion);
       runOnJS(triggerLightHaptic)();
     })
     .onUpdate((e) => {
       if (reduceMotion) return;
       const dist = Math.sqrt(e.translationX * e.translationX + e.translationY * e.translationY);
-      const factor = (1 / (1 + dist / 40)) * 0.65;
-      const dx = e.translationX * factor;
-      composeTranslateX.value = withSpring(dx, SPRING_SNAPPY);
+      const factor = (1 / (1 + dist / 40)) * 0.55;
+      composeTranslateX.value = withSpring(e.translationX * factor, SPRING_SNAPPY);
       composeTranslateY.value = withSpring(e.translationY * factor, SPRING_SNAPPY);
-      if (dx < -8) {
-        barTranslateX.value = withSpring(-(Math.abs(dx) - 8) * 0.45, SPRING_SNAPPY);
-        if (!hasCollidedCompose.value) {
-          hasCollidedCompose.value = true;
-          runOnJS(triggerCollisionHaptic)();
-        }
-      } else {
-        barTranslateX.value = withSpring(0, SPRING_SNAPPY);
-        hasCollidedCompose.value = false;
-      }
     })
     .onFinalize((e) => {
       const dist = Math.sqrt(e.translationX * e.translationX + e.translationY * e.translationY);
@@ -453,77 +553,67 @@ export function LiquidTabBar({
       composeTranslateX.value = springOrSnap(0, SPRING_ELASTIC, reduceMotion);
       composeTranslateY.value = springOrSnap(0, SPRING_ELASTIC, reduceMotion);
       composeScale.value = springOrSnap(1, SPRING_ELASTIC, reduceMotion);
-      barTranslateX.value = springOrSnap(0, SPRING_ELASTIC, reduceMotion);
       if (!didComposeLongPress.value && dist < 38) runOnJS(openCompose)();
     });
 
   const composedActionGesture = Gesture.Simultaneous(composeLongPressGesture, composePanGesture);
 
-  const retractProgress = useDerivedValue(() => {
-    const interacting = isInteracting.value || activeFocus.value > 0;
-    const shouldRetract =
-      !interacting &&
-      scrollY.value > 40 &&
-      (isScrollingDown.value || (hasTriggeredCompact.value && isDragging.value));
-    const target = shouldRetract ? 1 : 0;
-    return reduceMotion
-      ? target
-      : withTiming(target, {
-          duration: shouldRetract ? 220 : 240,
-          easing: RETRACT_EASING,
-        });
-  }, [reduceMotion]);
-
+  // Morphing de la pillule : pleine largeur 60pt → cercle verre 49×49pt ancré à gauche.
+  // À l'ouverture de la sidebar, la barre glisse avec le deck et s'estompe sur [0.15 → 0.85].
   const barContainerStyle = useAnimatedStyle(() => {
     const dp = drawerProgress ? drawerProgress.value : 0;
-    const rp = retractProgress.value;
+    const mp = morphProgress.value;
 
-    const drawerOpacity = interpolate(dp, [0, 0.35], [1, 0], Extrapolation.CLAMP);
-    const drawerScale = interpolate(dp, [0, 1], [1, 0.92], Extrapolation.CLAMP);
+    const drawerOpacity = interpolate(dp, [0.15, 0.85], [1, 0], Extrapolation.CLAMP);
+    const drawerScale = interpolate(dp, [0, 1], [1, 0.94], Extrapolation.CLAMP);
 
-    const scrollOpacity = interpolate(rp, [0, 0.78], [1, 0], Extrapolation.CLAMP);
-    const scrollScale = interpolate(rp, [0, 1], [1, 0.92], Extrapolation.CLAMP);
-    const scrollYOffset = interpolate(rp, [0, 1], [0, BAR_RETRACT_Y], Extrapolation.CLAMP);
+    const width = interpolate(mp, [0, 1], [fullBarWidth, COLLAPSED_SIZE], Extrapolation.CLAMP);
+    const height = interpolate(mp, [0, 1], [EXPANDED_HEIGHT, COLLAPSED_SIZE], Extrapolation.CLAMP);
 
     return {
       zIndex: activeFocus.value === 1 ? 30 : 10,
-      opacity: drawerOpacity * scrollOpacity,
+      width,
+      height,
+      opacity: drawerOpacity,
       transform: [
         { translateX: barTranslateX.value },
-        { translateY: scrollYOffset },
-        { scale: barScale.value * drawerScale * scrollScale },
+        { scale: barScale.value * drawerScale },
         { scaleX: barScaleX.value },
       ],
     };
-  });
+  }, [fullBarWidth]);
 
+  // Le FAB `+` ne disparaît jamais au scroll : il descend s'aligner au pixel avec le cercle gauche.
   const composeContainerStyle = useAnimatedStyle(() => {
     const dp = drawerProgress ? drawerProgress.value : 0;
-    const rp = retractProgress.value;
+    const mp = morphProgress.value;
 
-    const drawerOpacity = interpolate(dp, [0, 0.3], [1, 0], Extrapolation.CLAMP);
-    const drawerScale = interpolate(dp, [0, 1], [1, 0.72], Extrapolation.CLAMP);
+    const drawerOpacity = interpolate(dp, [0.15, 0.85], [1, 0], Extrapolation.CLAMP);
+    const drawerScale = interpolate(dp, [0, 1], [1, 0.86], Extrapolation.CLAMP);
 
-    const scrollYOffset = interpolate(rp, [0, 1], [0, FAB_RETRACT_Y], Extrapolation.CLAMP);
-    const scrollScale = interpolate(rp, [0, 1], [1, 0.8], Extrapolation.CLAMP);
-    const scrollOpacity = interpolate(rp, [0, 0.72], [1, 0], Extrapolation.CLAMP);
+    const morphY = interpolate(mp, [0, 1], [0, FAB_BASE_BOTTOM], Extrapolation.CLAMP);
 
     return {
       zIndex: activeFocus.value === 2 ? 30 : 20,
-      opacity: drawerOpacity * scrollOpacity,
+      opacity: drawerOpacity,
       transform: [
         { translateX: composeTranslateX.value },
-        { translateY: composeTranslateY.value + scrollYOffset },
-        { scale: composeScale.value * drawerScale * scrollScale },
+        { translateY: composeTranslateY.value + morphY },
+        { scale: composeScale.value * drawerScale },
       ],
     };
   });
 
-  const pillAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: pillOpacity.value,
-    width: tabWidth,
-    transform: [{ translateX: pillTranslateX.value }, { scale: pillScale.value }],
-  }));
+  // L'indicateur interne s'efface pendant la contraction : le cercle verre 49×49pt devient le cadre.
+  const pillAnimatedStyle = useAnimatedStyle(() => {
+    const mp = morphProgress.value;
+    const morphFade = interpolate(mp, [0, 0.35], [1, 0], Extrapolation.CLAMP);
+    return {
+      opacity: pillOpacity.value * morphFade,
+      width: tabWidth,
+      transform: [{ translateX: pillTranslateX.value }, { scale: pillScale.value }],
+    };
+  }, [tabWidth]);
 
   const resolvedGlassVariant = variant === 'regular' && scheme === 'dark' ? 'clear' : variant;
 
@@ -573,10 +663,10 @@ export function LiquidTabBar({
         style={[styles.wrapper, { bottom: bottomOffset }, containerStyle]}
         pointerEvents="box-none"
       >
-        <View style={styles.islandOuter} pointerEvents="box-none">
+        <View style={[styles.islandOuter, { maxWidth }]} pointerEvents="box-none">
           <GestureDetector gesture={composedActionGesture}>
             <Animated.View
-              style={[styles.composeButtonWrapper, styles.composeFloat, composeContainerStyle]}
+              style={[styles.composeFloat, composeContainerStyle]}
               accessible
               accessibilityRole="button"
               accessibilityLabel={t('tabs.compose', 'Écrire une pensée')}
@@ -598,23 +688,24 @@ export function LiquidTabBar({
                   },
                 ]}
               >
-                <Plus size={25} color={palette.onPrimary} strokeWidth={2.5} />
+                <Plus size={24} color={palette.onPrimary} strokeWidth={2.5} />
               </View>
             </Animated.View>
           </GestureDetector>
 
           <NativeGlassGroup spacing={ISLAND_GAP} style={styles.islandRow} pointerEvents="box-none">
             <GestureDetector gesture={panGesture}>
-              <Animated.View style={[styles.mainBarWrapper, { maxWidth }, barContainerStyle]}>
+              <Animated.View style={[styles.mainBarWrapper, barContainerStyle]}>
                 <NativeGlassSurface
                   tier="hero"
                   variant={resolvedGlassVariant}
                   colorScheme={scheme}
                   interactive={false}
                   intensity={34}
-                  borderRadius={34}
+                  borderRadius={EXPANDED_HEIGHT / 2}
                   tintColor={glassTintColor}
                   glassProps={glassProps}
+                  containerStyle={styles.fillGlass}
                   style={styles.barSurface}
                 >
                   <View style={styles.trackContainer}>
@@ -625,32 +716,29 @@ export function LiquidTabBar({
                         pillAnimatedStyle,
                       ]}
                     />
-                    <View style={styles.tabsRow}>
-                      {visibleRoutes.map((route: NavigationRoute, index: number) => {
-                        const isFocused = currentVisibleIndex === index;
-                        return (
-                          <View
-                            key={route.key}
-                            style={[styles.tabItemCell, { width: tabWidth }]}
-                            accessible
-                            accessibilityRole="button"
-                            accessibilityLabel={TAB_LABELS[route.name] ?? route.name}
-                            accessibilityState={{ selected: isFocused }}
-                          >
-                            <TabIcon
-                              name={route.name}
-                              isFocused={isFocused}
-                              iconConfig={iconsMap?.[route.name]}
-                              activeColor={resolvedActiveColor}
-                              inactiveColor={resolvedInactiveColor}
-                              unreadNotifications={unreadNotifications}
-                              badgeColor={palette.primary}
-                              badgeBorderColor={palette.background}
-                              userAvatar={userAvatar}
-                            />
-                          </View>
-                        );
-                      })}
+                    <View
+                      style={[
+                        styles.tabsRow,
+                        { width: Math.max(0, fullBarWidth - TRACK_PADDING * 2) },
+                      ]}
+                    >
+                      {visibleRoutes.map((route: NavigationRoute, index: number) => (
+                        <AnimatedTabCell
+                          key={route.key}
+                          route={route}
+                          index={index}
+                          isFocused={currentVisibleIndex === index}
+                          tabWidth={tabWidth}
+                          morphProgress={morphProgress}
+                          iconConfig={iconsMap?.[route.name]}
+                          activeColor={resolvedActiveColor}
+                          inactiveColor={resolvedInactiveColor}
+                          unreadNotifications={unreadNotifications}
+                          badgeColor={palette.primary}
+                          badgeBorderColor={palette.background}
+                          userAvatar={userAvatar}
+                        />
+                      ))}
                     </View>
                   </View>
                 </NativeGlassSurface>
@@ -680,36 +768,65 @@ const styles = StyleSheet.create({
     right: HORIZONTAL_MARGIN,
     alignItems: 'center',
   },
-  islandOuter: { width: '100%', alignItems: 'center', position: 'relative' },
+  islandOuter: {
+    width: '100%',
+    alignItems: 'flex-start',
+    justifyContent: 'flex-end',
+    position: 'relative',
+  },
   islandRow: {
     width: '100%',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    justifyContent: 'flex-end',
+  },
+  mainBarWrapper: {
+    position: 'relative',
+    overflow: 'hidden',
+    borderRadius: EXPANDED_HEIGHT / 2,
+    borderCurve: 'continuous',
+  },
+  fillGlass: {
+    width: '100%',
+    height: '100%',
+  },
+  barSurface: {
+    width: '100%',
+    height: '100%',
+    paddingHorizontal: TRACK_PADDING,
     justifyContent: 'center',
   },
-  mainBarWrapper: { width: '100%', position: 'relative', alignSelf: 'center' },
-  barSurface: { paddingHorizontal: TRACK_PADDING },
   trackContainer: {
     position: 'relative',
     width: '100%',
-    borderRadius: 34,
-    borderCurve: 'continuous',
+    height: '100%',
+    justifyContent: 'center',
   },
   activePill: {
     position: 'absolute',
     left: 0,
     top: PILL_VERTICAL_PADDING,
     bottom: PILL_VERTICAL_PADDING,
-    borderRadius: 28,
+    borderRadius: (EXPANDED_HEIGHT - PILL_VERTICAL_PADDING * 2) / 2,
     borderCurve: 'continuous',
     zIndex: 1,
   },
-  tabsRow: { flexDirection: 'row', width: '100%', zIndex: 2 },
-  tabItemCell: { alignItems: 'center', justifyContent: 'center' },
-  tabItem: {
-    width: '100%',
+  tabsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: '100%',
+    zIndex: 2,
+  },
+  tabItemCell: {
+    height: '100%',
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 13,
+  },
+  tabItem: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
     position: 'relative',
   },
   iconWrapper: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
@@ -722,11 +839,10 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     borderWidth: 1.5,
   },
-  composeButtonWrapper: { position: 'relative' },
   composeFloat: {
     position: 'absolute',
     right: 0,
-    bottom: COMPOSE_GAP_ABOVE_BAR,
+    bottom: FAB_BASE_BOTTOM,
   },
   composeFab: {
     width: COMPOSE_SIZE,
