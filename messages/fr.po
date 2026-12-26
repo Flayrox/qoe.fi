@@ -1724,6 +1724,12 @@ msgstr "Ancien reporter, spécialisé dans l'impact écologique des infrastructu
 msgid "Anglais"
 msgstr "Anglais"
 
+msgid "Annoncer un article"
+msgstr "Annoncer un article"
+
+msgid "Annoncez un article à vos abonnés, ou préparez un résumé de plusieurs articles."
+msgstr "Annoncez un article à vos abonnés, ou préparez un résumé de plusieurs articles."
+
 msgid "annotation"
 msgstr "annotation"
 
@@ -2001,6 +2007,12 @@ msgstr "Article"
 msgid "Article · {category}"
 msgstr "Article · {category}"
 
+msgid "Article à annoncer"
+msgstr "Article à annoncer"
+
+msgid "Article annoncé"
+msgstr "Article annoncé"
+
 msgid "Article approuvé et publié."
 msgstr "Article approuvé et publié."
 
@@ -2102,6 +2114,9 @@ msgstr "Articles & Brouillons"
 msgid "Articles à reprendre"
 msgstr "Articles à reprendre"
 
+msgid "Articles indisponibles"
+msgstr "Articles indisponibles"
+
 msgid "Articles les plus engageants"
 msgstr "Articles les plus engageants"
 
@@ -2192,6 +2207,9 @@ msgstr "Aucun article publié pour l'instant."
 msgid "Aucun article publié pour le moment"
 msgstr "Aucun article publié pour le moment"
 
+msgid "Aucun article publié pour le moment. Publiez un article pour l'annoncer par newsletter."
+msgstr "Aucun article publié pour le moment. Publiez un article pour l'annoncer par newsletter."
+
 msgid "Aucun article publié."
 msgstr "Aucun article publié."
 
@@ -2210,8 +2228,8 @@ msgstr "Aucun asset ne correspond à cette recherche."
 msgid "Aucun brouillon ancien, aucune couverture manquante."
 msgstr "Aucun brouillon ancien, aucune couverture manquante."
 
-msgid "Aucun brouillon."
-msgstr "Aucun brouillon."
+#~ msgid "Aucun brouillon."
+#~ msgstr "Aucun brouillon."
 
 msgid "Aucun calque ne correspond."
 msgstr "Aucun calque ne correspond."
@@ -3394,6 +3412,9 @@ msgstr "Choisir la couverture de l'article"
 msgid "Choisir la newsletter"
 msgstr "Choisir la newsletter"
 
+msgid "Choisir un article"
+msgstr "Choisir un article"
+
 msgid "Choisir un chapitre"
 msgstr "Choisir un chapitre"
 
@@ -3432,6 +3453,15 @@ msgstr "Choisissez les publications que vous recevez par e-mail ou désabonnez-v
 
 msgid "Choisissez si votre identité apparaît dans les listes de personnes ayant aimé une pensée."
 msgstr "Choisissez si votre identité apparaît dans les listes de personnes ayant aimé une pensée."
+
+msgid "Choisissez un article : son titre devient l'objet et son lien est ajouté au message."
+msgstr "Choisissez un article : son titre devient l'objet et son lien est ajouté au message."
+
+msgid "Choisissez un article à annoncer."
+msgstr "Choisissez un article à annoncer."
+
+msgid "Choisissez un article publié : l'objet reprend son titre et le message met son lien."
+msgstr "Choisissez un article publié : l'objet reprend son titre et le message met son lien."
 
 msgid "Choisissez un créateur dans la liste pour l'ajouter à l'équipe."
 msgstr "Choisissez un créateur dans la liste pour l'ajouter à l'équipe."
@@ -3804,8 +3834,11 @@ msgstr "Composants"
 msgid "Composer un livre EPUB à partir de vos articles."
 msgstr "Composer un livre EPUB à partir de vos articles."
 
-msgid "Composer un message direct"
-msgstr "Composer un message direct"
+#~ msgid "Composer un message direct"
+#~ msgstr "Composer un message direct"
+
+msgid "Composer un message libre"
+msgstr "Composer un message libre"
 
 msgid "Compte"
 msgstr "Compte"
@@ -4340,8 +4373,8 @@ msgstr "Créer un compte"
 msgid "Créer un compte sur qoefi"
 msgstr "Créer un compte sur qoefi"
 
-msgid "Créer un digest"
-msgstr "Créer un digest"
+#~ msgid "Créer un digest"
+#~ msgstr "Créer un digest"
 
 msgid "Créer un média"
 msgstr "Créer un média"
@@ -5325,8 +5358,11 @@ msgstr "Écrire au dossier…"
 msgid "Écrire un article"
 msgstr "Écrire un article"
 
-msgid "Écrire un message"
-msgstr "Écrire un message"
+#~ msgid "Écrire un message"
+#~ msgstr "Écrire un message"
+
+msgid "Écrire un message libre"
+msgstr "Écrire un message libre"
 
 msgid "Écrire un message…"
 msgstr "Écrire un message…"
@@ -5769,6 +5805,9 @@ msgstr "Envoyer un test"
 
 msgid "Envoyer un test à mon adresse"
 msgstr "Envoyer un test à mon adresse"
+
+msgid "Envoyer une newsletter"
+msgstr "Envoyer une newsletter"
 
 msgid "Envoyer via Chat"
 msgstr "Envoyer via Chat"
@@ -7557,8 +7596,8 @@ msgstr "L’Auteur"
 msgid "L’auteur principal reste toujours affiché. Les autres rôles peuvent être masqués de la signature publique sans perdre la collaboration interne."
 msgstr "L’auteur principal reste toujours affiché. Les autres rôles peuvent être masqués de la signature publique sans perdre la collaboration interne."
 
-msgid "L'envoi de vos articles est inclus dans toutes les offres. Rédiger un message sans article demande le forfait PRO."
-msgstr "L'envoi de vos articles est inclus dans toutes les offres. Rédiger un message sans article demande le forfait PRO."
+#~ msgid "L'envoi de vos articles est inclus dans toutes les offres. Rédiger un message sans article demande le forfait PRO."
+#~ msgstr "L'envoi de vos articles est inclus dans toutes les offres. Rédiger un message sans article demande le forfait PRO."
 
 msgid "L'envoi part à tous les abonnés actifs et ne peut pas être annulé."
 msgstr "L'envoi part à tous les abonnés actifs et ne peut pas être annulé."
@@ -7831,6 +7870,9 @@ msgstr "Le lien que vous avez suivi est incorrect ou l'écrit a été retiré pa
 
 msgid "Le livre"
 msgstr "Le livre"
+
+msgid "Le message libre sans article est réservé au forfait PRO."
+msgstr "Le message libre sans article est réservé au forfait PRO."
 
 msgid "Le module de recharge sécurisé Stripe sera disponible dans la prochaine mise à jour."
 msgstr "Le module de recharge sécurisé Stripe sera disponible dans la prochaine mise à jour."
@@ -8214,6 +8256,9 @@ msgstr "Lien de collaboration"
 
 msgid "Lien de contact / Support"
 msgstr "Lien de contact / Support"
+
+msgid "Lien de l'article :"
+msgstr "Lien de l'article :"
 
 msgid "Lien du site ou du dépôt (optionnel)"
 msgstr "Lien du site ou du dépôt (optionnel)"
@@ -8675,14 +8720,20 @@ msgstr "Mes recours"
 msgid "Message direct"
 msgstr "Message direct"
 
+msgid "Message libre"
+msgstr "Message libre"
+
+msgid "Message sans article : réservé au forfait PRO."
+msgstr "Message sans article : réservé au forfait PRO."
+
 msgid "Message supprimé"
 msgstr "Message supprimé"
 
 msgid "Messages"
 msgstr "Messages"
 
-msgid "Messages directs"
-msgstr "Messages directs"
+#~ msgid "Messages directs"
+#~ msgstr "Messages directs"
 
 msgid "Mesure confirmée"
 msgstr "Mesure confirmée"
@@ -8868,11 +8919,14 @@ msgstr "Modifier la note d'auteur"
 msgid "Modifier la programmation"
 msgstr "Modifier la programmation"
 
+msgid "Modifier le brouillon"
+msgstr "Modifier le brouillon"
+
 msgid "Modifier le lien"
 msgstr "Modifier le lien"
 
-msgid "Modifier le message direct"
-msgstr "Modifier le message direct"
+#~ msgid "Modifier le message direct"
+#~ msgstr "Modifier le message direct"
 
 msgid "Modifier le texte"
 msgstr "Modifier le texte"
@@ -9291,8 +9345,8 @@ msgstr "Nouveau lien"
 msgid "Nouveau message"
 msgstr "Nouveau message"
 
-msgid "Nouveau message direct"
-msgstr "Nouveau message direct"
+#~ msgid "Nouveau message direct"
+#~ msgstr "Nouveau message direct"
 
 msgid "Nouveau mot de passe"
 msgstr "Nouveau mot de passe"
@@ -10304,6 +10358,12 @@ msgstr "Préparation et envoi des images ({0}/{1})..."
 msgid "Préparation…"
 msgstr "Préparation…"
 
+msgid "Préparer la newsletter"
+msgstr "Préparer la newsletter"
+
+msgid "Préparer une newsletter qui annonce cet article"
+msgstr "Préparer une newsletter qui annonce cet article"
+
 msgid "Près de 0% (Soutien direct via Wallet, frais de réseau uniquement)"
 msgstr "Près de 0% (Soutien direct via Wallet, frais de réseau uniquement)"
 
@@ -11012,6 +11072,9 @@ msgstr "Rédiger ou modifier la page À propos de la publication"
 msgid "Rédiger un article"
 msgstr "Rédiger un article"
 
+msgid "Rédiger un message sans article demande le forfait PRO. Envoyer vos articles reste inclus dans toutes les offres."
+msgstr "Rédiger un message sans article demande le forfait PRO. Envoyer vos articles reste inclus dans toutes les offres."
+
 msgid "Rédiger une annotation"
 msgstr "Rédiger une annotation"
 
@@ -11402,6 +11465,9 @@ msgstr "Résumé de l'article."
 
 msgid "Résumé de la Page"
 msgstr "Résumé de la Page"
+
+msgid "Résumé de plusieurs articles"
+msgstr "Résumé de plusieurs articles"
 
 msgid "Résumé IA — lire l'article ci-dessous"
 msgstr "Résumé IA — lire l'article ci-dessous"

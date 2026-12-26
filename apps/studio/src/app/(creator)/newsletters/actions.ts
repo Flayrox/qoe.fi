@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { getActiveWorkspace } from '@/lib/active-workspace';
 import { goFetch } from '@qoe/sdk/actions/utils/go-client';
 import { t } from '@lingui/core/macro';
+import { normalizeNewsletterArticles, type NewsletterArticleOption } from './newsletter-article';
 
 /**
  * Échec d'action : conserve le code du garde d'autorisation Go
@@ -65,6 +66,8 @@ export interface NewsletterIssue {
   subject: string;
   previewText: string | null;
   html: string;
+  /** Article annoncé. null = message libre (Pro) ou digest. */
+  articleId: string | null;
   status: string;
   totalRecipients: number;
   sentCount: number;
@@ -126,10 +129,25 @@ export async function getNewsletterClickStatsAction(): Promise<
   }
 }
 
+export async function listNewsletterArticlesAction(): Promise<
+  { success: true; items: NewsletterArticleOption[] } | { success: false; error: string }
+> {
+  const { publisherId } = await getContext();
+  try {
+    const res = await goFetch<{ items?: unknown }>(
+      `/v1/newsletters/articles?publisherId=${encodeURIComponent(publisherId)}`
+    );
+    return { success: true as const, items: normalizeNewsletterArticles(res.items) };
+  } catch (err) {
+    return failure(err, t`Articles indisponibles`);
+  }
+}
+
 export async function createNewsletterAction(input: {
   subject: string;
   previewText: string;
   html: string;
+  articleId?: string | null;
 }) {
   const { publisherId } = await getContext();
   const subject = input.subject?.trim();
@@ -139,7 +157,13 @@ export async function createNewsletterAction(input: {
   try {
     const issue = await goFetch<NewsletterIssue>('/v1/newsletters', {
       method: 'POST',
-      body: { publisherId, subject, previewText: input.previewText?.trim() ?? '', html },
+      body: {
+        publisherId,
+        subject,
+        previewText: input.previewText?.trim() ?? '',
+        html,
+        articleId: input.articleId ?? null,
+      },
     });
     revalidatePath('/newsletters');
     // L'issue créée est renvoyée : le compositeur peut enchaîner sur un
@@ -166,7 +190,7 @@ export async function createDigestAction(days = 7) {
 
 export async function updateNewsletterAction(
   id: string,
-  input: { subject: string; previewText: string; html: string }
+  input: { subject: string; previewText: string; html: string; articleId?: string | null }
 ) {
   const { publisherId } = await getContext();
   const subject = input.subject?.trim();
@@ -176,7 +200,13 @@ export async function updateNewsletterAction(
   try {
     const issue = await goFetch<NewsletterIssue>(`/v1/newsletters/${encodeURIComponent(id)}`, {
       method: 'PATCH',
-      body: { publisherId, subject, previewText: input.previewText?.trim() ?? '', html },
+      body: {
+        publisherId,
+        subject,
+        previewText: input.previewText?.trim() ?? '',
+        html,
+        articleId: input.articleId ?? null,
+      },
     });
     revalidatePath('/newsletters');
     return { success: true as const, issue };

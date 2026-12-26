@@ -25,7 +25,11 @@ vi.mock('@qoe/sdk/actions/utils/go-client', () => ({
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
-import { getNewsletterClickStatsAction } from '../actions';
+import {
+  createNewsletterAction,
+  getNewsletterClickStatsAction,
+  listNewsletterArticlesAction,
+} from '../actions';
 
 describe('getNewsletterClickStatsAction', () => {
   beforeEach(() => {
@@ -80,5 +84,74 @@ describe('getNewsletterClickStatsAction', () => {
     const res = await getNewsletterClickStatsAction();
     expect(res.success).toBe(false);
     if (!res.success) expect(res.error).toContain('API down');
+  });
+});
+
+describe('listNewsletterArticlesAction', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getUser.mockResolvedValue({ data: { user: { id: 'user_1' } } });
+    mocks.getActiveWorkspace.mockResolvedValue({ publisherId: 'pub_test', name: 'Test' });
+  });
+
+  it('liste les articles publiés rattachables avec leur URL', async () => {
+    mocks.goFetch.mockResolvedValue({
+      items: [{ id: 'a1', title: 'Titre', excerpt: 'Extrait', url: 'https://exemple.test/a' }],
+    });
+    const res = await listNewsletterArticlesAction();
+    expect(mocks.goFetch).toHaveBeenCalledWith('/v1/newsletters/articles?publisherId=pub_test');
+    expect(res.success).toBe(true);
+    if (res.success) {
+      expect(res.items).toEqual([
+        { id: 'a1', title: 'Titre', excerpt: 'Extrait', url: 'https://exemple.test/a' },
+      ]);
+    }
+  });
+
+  it('signale une lecture indisponible sans lever', async () => {
+    mocks.goFetch.mockRejectedValue(new Error('API down'));
+    const res = await listNewsletterArticlesAction();
+    expect(res.success).toBe(false);
+  });
+});
+
+describe('createNewsletterAction', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getUser.mockResolvedValue({ data: { user: { id: 'user_1' } } });
+    mocks.getActiveWorkspace.mockResolvedValue({ publisherId: 'pub_test', name: 'Test' });
+  });
+
+  it('transmet articleId au serveur', async () => {
+    mocks.goFetch.mockResolvedValue({ id: 'n1', articleId: 'a1', subject: 'Titre' });
+    await createNewsletterAction({
+      subject: 'Titre',
+      previewText: '',
+      html: '<p>Texte</p>',
+      articleId: 'a1',
+    });
+    expect(mocks.goFetch).toHaveBeenCalledWith(
+      '/v1/newsletters',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.objectContaining({ articleId: 'a1', publisherId: 'pub_test' }),
+      })
+    );
+  });
+
+  it('envoie articleId null pour un message libre', async () => {
+    mocks.goFetch.mockResolvedValue({ id: 'n2', articleId: null, subject: 'Libre' });
+    await createNewsletterAction({
+      subject: 'Libre',
+      previewText: '',
+      html: '<p>Texte</p>',
+      articleId: null,
+    });
+    expect(mocks.goFetch).toHaveBeenCalledWith(
+      '/v1/newsletters',
+      expect.objectContaining({
+        body: expect.objectContaining({ articleId: null }),
+      })
+    );
   });
 });

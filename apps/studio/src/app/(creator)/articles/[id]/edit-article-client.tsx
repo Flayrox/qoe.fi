@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { useRouter } from 'next/navigation';
-import { Building2, UserRound } from 'lucide-react';
+import Link from 'next/link';
+import { Building2, Mail, UserRound } from 'lucide-react';
 import { Button } from '@qoe/ui/button';
 import { Editor } from '@/features/editor/components/Editor';
 import type { ArticleAttributionDraft } from '@/features/editor/components/ArticleAttributionEditor';
@@ -162,31 +163,51 @@ export function EditArticleClient({ article, categories, capabilities }: EditArt
       }
     : undefined;
 
+  const isPublished = article.published || article.status === 'PUBLISHED';
+
   return (
     <div className="w-full">
-      {target && (
+      {(target || isPublished) && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-muted-foreground">{t`Publier dans`}</span>
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => {
-              (
-                document.querySelector(
-                  'button[aria-label="Programmer"]'
-                ) as HTMLButtonElement | null
-              )?.click();
-            }}
-            className="gap-1.5 rounded-chip px-2.5 py-0.5 text-xs font-medium"
-            title={t`Ouvrir les paramètres de publication`}
-          >
-            {target.type === 'MEDIA' ? (
-              <Building2 className="size-3.5 text-primary" strokeWidth={1.5} />
-            ) : (
-              <UserRound className="size-3.5 text-muted-foreground" strokeWidth={1.5} />
-            )}
-            <span>{target.name}</span>
-          </Button>
+          {target && (
+            <>
+              <span className="text-muted-foreground">{t`Publier dans`}</span>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => {
+                  (
+                    document.querySelector(
+                      'button[aria-label="Programmer"]'
+                    ) as HTMLButtonElement | null
+                  )?.click();
+                }}
+                className="gap-1.5 rounded-chip px-2.5 py-0.5 text-xs font-medium"
+                title={t`Ouvrir les paramètres de publication`}
+              >
+                {target.type === 'MEDIA' ? (
+                  <Building2 className="size-3.5 text-primary" strokeWidth={1.5} />
+                ) : (
+                  <UserRound className="size-3.5 text-muted-foreground" strokeWidth={1.5} />
+                )}
+                <span>{target.name}</span>
+              </Button>
+            </>
+          )}
+          {isPublished && (
+            <Button
+              asChild
+              variant="outline"
+              size="xs"
+              className="gap-1.5 rounded-chip px-2.5 py-0.5 text-xs font-medium"
+              title={t`Préparer une newsletter qui annonce cet article`}
+            >
+              <Link href={`/newsletters?articleId=${encodeURIComponent(article.id)}`}>
+                <Mail className="size-3.5 text-primary" strokeWidth={1.5} />
+                <span>{t`Envoyer une newsletter`}</span>
+              </Link>
+            </Button>
+          )}
         </div>
       )}
       <Editor

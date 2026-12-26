@@ -10,6 +10,7 @@ import { requireUser } from '@qoe/auth/current-user';
 import { getActiveWorkspace } from '@/lib/active-workspace';
 import {
   getNewsletterClickStatsAction,
+  listNewsletterArticlesAction,
   listNewslettersAction,
   type NewsletterClickStats,
   type NewsletterIssue,
@@ -18,15 +19,21 @@ import { getEmailSettingsAction, type PublisherEmailSettings } from '@/features/
 import { NewsletterClient } from './NewsletterClient';
 import { t } from '@lingui/core/macro';
 
-export default async function NewslettersPage() {
+interface NewslettersPageProps {
+  searchParams?: Promise<{ articleId?: string }>;
+}
+
+export default async function NewslettersPage({ searchParams }: NewslettersPageProps) {
   const user = await requireUser();
   if (!user) redirect('/login');
+  const { articleId } = (await searchParams) ?? {};
 
   const workspace = await getActiveWorkspace(user.id);
-  const [newslettersRes, emailSettingsRes, clickStatsRes] = await Promise.all([
+  const [newslettersRes, emailSettingsRes, clickStatsRes, articlesRes] = await Promise.all([
     listNewslettersAction(),
     getEmailSettingsAction(workspace.publisherId).catch(() => null),
     getNewsletterClickStatsAction().catch(() => null),
+    listNewsletterArticlesAction().catch(() => null),
   ]);
 
   const items: NewsletterIssue[] = newslettersRes.success ? newslettersRes.items : [];
@@ -38,10 +45,13 @@ export default async function NewslettersPage() {
     : null;
   const emailPro = Boolean(emailSettingsRes?.emailPro);
   const publisherName = emailSettingsRes?.publisherName || workspace.name || t`Votre média`;
+  const articles = articlesRes?.success ? articlesRes.items : [];
 
   return (
     <NewsletterClient
       initialIssues={items}
+      initialArticles={articles}
+      initialArticleId={articleId ?? null}
       initialClickStats={clickStats}
       publisherId={workspace.publisherId}
       publisherName={publisherName}

@@ -30,6 +30,7 @@ import { Button } from '@qoe/ui/button';
 import { useConfirmAction } from '@/lib/use-confirm-action';
 import { Dropdown, type DropdownItem } from '@qoe/ui/dropdown';
 import { Input, Textarea } from '@qoe/ui/input';
+import { Select } from '@qoe/ui';
 import { Switch } from '@qoe/ui/switch';
 import { Tab, TabList, Tabs } from '@qoe/ui/tabs';
 import {
@@ -59,6 +60,7 @@ import {
   type NewsletterClickStats,
   type NewsletterIssue,
 } from './actions';
+import { buildArticleNewsletterHtml, type NewsletterArticleOption } from './newsletter-article';
 import {
   previewEmailSettingsAction,
   sendTestEmailAction,
@@ -71,6 +73,10 @@ import { formatDate } from '@qoe/formatters';
 
 interface NewsletterClientProps {
   initialIssues: NewsletterIssue[];
+  /** Articles publiés proposés pour annoncer un article. */
+  initialArticles?: NewsletterArticleOption[];
+  /** Article préchoisi depuis la page d'un article (/newsletters?articleId=…). */
+  initialArticleId?: string | null;
   /** Clics suivis (sans pixel) : absents si la lecture a échoué. */
   initialClickStats?: NewsletterClickStats | null;
   publisherId: string;
@@ -178,6 +184,8 @@ function ProBadge() {
 
 export function NewsletterClient({
   initialIssues,
+  initialArticles = [],
+  initialArticleId = null,
   initialClickStats = null,
   publisherId,
   publisherName,
@@ -215,12 +223,17 @@ export function NewsletterClient({
   const [showTextVersion, setShowTextVersion] = useState(false);
   const previewRequest = useRef(0);
 
-  // ─── Compositeur de message direct ───
+  // ─── Compositeur de newsletter ───
   const [showComposer, setShowComposer] = useState(false);
   const [editingIssue, setEditingIssue] = useState<NewsletterIssue | null>(null);
   const [composerSubject, setComposerSubject] = useState('');
   const [composerPreviewText, setComposerPreviewText] = useState('');
   const [composerHtml, setComposerHtml] = useState('');
+  // Mode du compositeur : article (défaut, ouvert à tous) ou message libre
+  // sans article (forfait Pro).
+  const [composerFree, setComposerFree] = useState(false);
+  const [composerArticleId, setComposerArticleId] = useState<string | null>(null);
+  const [selectedArticleId, setSelectedArticleId] = useState<string>('');
   const [isSubmittingCampaign, setIsSubmittingCampaign] = useState(false);
   const [isCreatingDigest, setIsCreatingDigest] = useState(false);
   const [busyActionId, setBusyActionId] = useState<string | null>(null);
@@ -318,14 +331,55 @@ export function NewsletterClient({
     }
   };
 
+  /** Préremplit le compositeur avec un article : objet = titre, corps = titre + extrait + lien. */
+  const applyArticleDefaults = (article: NewsletterArticleOption) => {
+    setComposerArticleId(article.id);
+    setComposerSubject(article.title);
+    setComposerHtml(buildArticleNewsletterHtml(article));
+  };
+
+  const handleOpenArticleComposer = (articleId?: string) => {
+    const article = articleId ? initialArticles.find((item) => item.id === articleId) : undefined;
+    setEditingIssue(null);
+    setComposerFree(false);
+    setComposerArticleId(article?.id ?? null);
+    setComposerSubject(article?.title ?? '');
+    setComposerPreviewText('');
+    setComposerHtml(article ? buildArticleNewsletterHtml(article) : '');
+    setSelectedArticleId(article?.id ?? '');
+    setActiveSection('direct');
+    setShowComposer(true);
+  };
+
+  const handleOpenFreeComposer = () => {
+    if (!emailPro) {
+      toast.error(t`Le message libre sans article est réservé au forfait PRO.`);
+      return;
+    }
+    setEditingIssue(null);
+    setComposerFree(true);
+    setComposerArticleId(null);
+    setComposerSubject('');
+    setComposerPreviewText('');
+    setComposerHtml('');
+    setActiveSection('direct');
+    setShowComposer(true);
+  };
+
   const handleOpenComposer = (issue?: NewsletterIssue) => {
     if (issue) {
       setEditingIssue(issue);
+      setComposerFree(!issue.articleId);
+      setComposerArticleId(issue.articleId ?? null);
+      setSelectedArticleId(issue.articleId ?? '');
       setComposerSubject(issue.subject);
       setComposerPreviewText(issue.previewText ?? '');
       setComposerHtml(issue.html);
     } else {
       setEditingIssue(null);
+      setComposerFree(false);
+      setComposerArticleId(null);
+      setSelectedArticleId('');
       setComposerSubject('');
       setComposerPreviewText('');
       setComposerHtml('');
@@ -336,11 +390,32 @@ export function NewsletterClient({
     setShowComposer(true);
   };
 
+  const handleSelectArticle = (articleId: string) => {
+    setSelectedArticleId(articleId);
+    const article = initialArticles.find((item) => item.id === articleId);
+    if (article) applyArticleDefaults(article);
+  };
+
+  // Ouverture directe depuis la page d'un article (/newsletters?articleId=…).
+  const initialArticleHandled = useRef(false);
+  useEffect(() => {
+    if (initialArticleHandled.current || !initialArticleId) return;
+    const article = initialArticles.find((item) => item.id === initialArticleId);
+    if (!article) return;
+    initialArticleHandled.current = true;
+    handleOpenArticleComposer(article.id);
+  }, [initialArticleId, initialArticles]);
+
   const handleSaveComposer = async (options?: { sendAfter?: boolean }) => {
+    if (!composerFree && !composerArticleId) {
+      toast.error(t`Choisissez un article à annoncer.`);
+      return;
+    }
     if (!composerSubject.trim() || !composerHtml.trim()) {
       toast.error(t`Sujet et contenu de l'email requis.`);
       return;
     }
+    const articleId = composerFree ? null : composerArticleId;
     setIsSubmittingCampaign(true);
     try {
       const res = await attemptWithStepUp(
@@ -350,11 +425,13 @@ export function NewsletterClient({
                 subject: composerSubject,
                 previewText: composerPreviewText,
                 html: composerHtml,
+                articleId,
               })
             : createNewsletterAction({
                 subject: composerSubject,
                 previewText: composerPreviewText,
                 html: composerHtml,
+                articleId,
               }),
         { fallback: t`Erreur lors de la sauvegarde du brouillon` }
       );
@@ -389,7 +466,7 @@ export function NewsletterClient({
   };
 
   const handleSendIssue = (issue: NewsletterIssue) => {
-    if (!emailPro) {
+    if (!issue.articleId && !emailPro) {
       toast.error(t`L'envoi sans article est réservé au forfait PRO.`);
       return;
     }
@@ -877,187 +954,277 @@ export function NewsletterClient({
       {/* ═══ Onglet 2 : message direct ═══ */}
       {activeSection === 'direct' && (
         <div className="space-y-5">
-          {!emailPro ? (
-            <div className="max-w-2xl rounded-xl border border-border/50 bg-card p-5 shadow-2xs">
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" size="xs">
-                  {'PRO'}
-                </Badge>
-                <h2 className="text-sm font-semibold text-foreground">{t`Messages directs`}</h2>
-              </div>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {t`L'envoi de vos articles est inclus dans toutes les offres. Rédiger un message sans article demande le forfait PRO.`}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">{t`Newsletters`}</h2>
+              <p className="text-xs text-muted-foreground">
+                {t`Annoncez un article à vos abonnés, ou préparez un résumé de plusieurs articles.`}
               </p>
-              <Button asChild variant="outline" size="sm" className="mt-4">
-                <Link href="/pricing">{t`Voir les offres`}</Link>
-              </Button>
             </div>
-          ) : (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-semibold text-foreground">{t`Messages directs`}</h2>
-                  <p className="text-xs text-muted-foreground">
-                    {t`Un email à vos abonnés, sans article.`}
-                  </p>
-                </div>
-                {!showComposer && (
-                  <div className="flex flex-wrap items-center gap-2">
+            {!showComposer && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCreateDigest}
+                  disabled={isCreatingDigest}
+                  className="gap-2"
+                >
+                  {isCreatingDigest ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <FileText className="h-4 w-4" />
+                  )}
+                  <span>{t`Résumé de plusieurs articles`}</span>
+                </Button>
+                <Button
+                  variant="solid"
+                  tone="brand"
+                  size="sm"
+                  onClick={() => handleOpenArticleComposer(selectedArticleId || undefined)}
+                  className="gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{t`Annoncer un article`}</span>
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {!showComposer && (
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <section className="rounded-xl border border-border/60 bg-card p-5 shadow-2xs">
+                <h3 className="text-sm font-semibold text-foreground">{t`Annoncer un article`}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {t`Choisissez un article publié : l'objet reprend son titre et le message met son lien.`}
+                </p>
+                {initialArticles.length > 0 ? (
+                  <div className="mt-4 space-y-3">
+                    <Select
+                      label={t`Article à annoncer`}
+                      size="sm"
+                      options={initialArticles.map((article) => ({
+                        id: article.id,
+                        label: article.title,
+                      }))}
+                      value={selectedArticleId || undefined}
+                      onValueChange={setSelectedArticleId}
+                      placeholder={t`Choisir un article`}
+                    />
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={handleCreateDigest}
-                      disabled={isCreatingDigest}
+                      onClick={() => handleOpenArticleComposer(selectedArticleId || undefined)}
                       className="gap-2"
                     >
-                      {isCreatingDigest ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <FileText className="h-4 w-4" />
-                      )}
-                      <span>{t`Créer un digest`}</span>
+                      <Send className="h-3.5 w-3.5" />
+                      <span>{t`Préparer la newsletter`}</span>
                     </Button>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    {t`Aucun article publié pour le moment. Publiez un article pour l'annoncer par newsletter.`}
+                  </p>
+                )}
+              </section>
+
+              <section className="rounded-xl border border-border/60 bg-card p-5 shadow-2xs">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">{t`Message libre`}</h3>
+                  {!emailPro ? (
+                    <Badge variant="outline" size="xs">
+                      {'PRO'}
+                    </Badge>
+                  ) : null}
+                </div>
+                {emailPro ? (
+                  <>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {t`Un email à vos abonnés, sans article.`}
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleOpenFreeComposer}
+                      className="mt-4 gap-2"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>{t`Écrire un message libre`}</span>
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {t`Rédiger un message sans article demande le forfait PRO. Envoyer vos articles reste inclus dans toutes les offres.`}
+                    </p>
+                    <Button asChild variant="outline" size="sm" className="mt-4">
+                      <Link href="/pricing">{t`Voir les offres`}</Link>
+                    </Button>
+                  </>
+                )}
+              </section>
+            </div>
+          )}
+
+          {showComposer && (
+            <div className="rounded-xl border border-border/60 bg-card p-5 sm:p-6">
+              <div className="mb-4 flex items-center justify-between gap-3 border-b border-border/40 pb-3">
+                <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                  {editingIssue
+                    ? t`Modifier le brouillon`
+                    : composerFree
+                      ? t`Composer un message libre`
+                      : t`Annoncer un article`}
+                  {composerFree ? (
+                    <Badge variant="outline" size="xs">
+                      {'PRO'}
+                    </Badge>
+                  ) : null}
+                </h3>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setShowComposer(false)}
+                  className="text-muted-foreground"
+                >
+                  {t`Fermer`}
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                {!composerFree && (
+                  <div className="space-y-1.5">
+                    <Select
+                      label={t`Article annoncé`}
+                      size="sm"
+                      options={initialArticles.map((article) => ({
+                        id: article.id,
+                        label: article.title,
+                      }))}
+                      value={composerArticleId ?? undefined}
+                      onValueChange={handleSelectArticle}
+                      placeholder={t`Choisir un article`}
+                      disabled={initialArticles.length === 0}
+                    />
+                    {composerArticleId ? (
+                      <p className="type-size-xs text-muted-foreground">
+                        {t`Lien de l'article :`}{' '}
+                        <a
+                          href={initialArticles.find((a) => a.id === composerArticleId)?.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary underline break-all"
+                        >
+                          {initialArticles.find((a) => a.id === composerArticleId)?.url}
+                        </a>
+                      </p>
+                    ) : (
+                      <p className="type-size-xs text-muted-foreground">
+                        {t`Choisissez un article : son titre devient l'objet et son lien est ajouté au message.`}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {composerFree && (
+                  <p className="type-size-xs text-muted-foreground">
+                    {t`Message sans article : réservé au forfait PRO.`}
+                  </p>
+                )}
+                <Field
+                  id="composer-subject"
+                  label={t`Objet du message`}
+                  aside={
+                    <span className="font-mono type-size-micro text-muted-foreground">
+                      {composerSubject.length}/120
+                    </span>
+                  }
+                >
+                  <Input
+                    id="composer-subject"
+                    size="sm"
+                    value={composerSubject}
+                    maxLength={120}
+                    onChange={(e) => setComposerSubject(e.target.value)}
+                    placeholder={t`Nouvelles de la rédaction`}
+                  />
+                </Field>
+
+                <Field
+                  id="composer-preheader"
+                  label={t`Texte d'aperçu`}
+                  aside={
+                    <span className="font-mono type-size-micro text-muted-foreground">
+                      {composerPreviewText.length}/140
+                    </span>
+                  }
+                >
+                  <Input
+                    id="composer-preheader"
+                    size="sm"
+                    value={composerPreviewText}
+                    maxLength={140}
+                    onChange={(e) => setComposerPreviewText(e.target.value)}
+                    placeholder={t`Visible avant ouverture.`}
+                  />
+                </Field>
+
+                <Field
+                  id="composer-html"
+                  label={t`Contenu du message`}
+                  hint={t`Contenu injecté dans le gabarit email de la publication.`}
+                >
+                  <Textarea
+                    id="composer-html"
+                    size="sm"
+                    rows={12}
+                    value={composerHtml}
+                    onChange={(e) => setComposerHtml(e.target.value)}
+                    placeholder={t`<p>Chers abonnés, voici les dernières nouvelles…</p>`}
+                    className="font-mono text-xs leading-relaxed"
+                  />
+                </Field>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowComposer(false)}
+                    disabled={isSubmittingCampaign}
+                  >
+                    {t`Annuler`}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleSaveComposer()}
+                    disabled={isSubmittingCampaign}
+                    className="gap-2"
+                  >
+                    {isSubmittingCampaign ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <FileText className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {editingIssue ? t`Mettre à jour le brouillon` : t`Créer le brouillon`}
+                    </span>
+                  </Button>
+
+                  {(editingIssue?.status === 'DRAFT' || editingIssue?.status === 'FAILED') && (
                     <Button
                       variant="solid"
                       tone="brand"
                       size="sm"
-                      onClick={() => handleOpenComposer()}
+                      onClick={() => void handleSaveComposer({ sendAfter: true })}
+                      disabled={isSubmittingCampaign}
                       className="gap-2"
                     >
-                      <Plus className="h-4 w-4" />
-                      <span>{t`Nouveau message direct`}</span>
+                      <Send className="h-3.5 w-3.5" />
+                      <span>{t`Enregistrer et envoyer`}</span>
                     </Button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-
-              {showComposer ? (
-                <div className="rounded-xl border border-border/60 bg-card p-5 sm:p-6">
-                  <div className="mb-4 flex items-center justify-between gap-3 border-b border-border/40 pb-3">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      {editingIssue ? t`Modifier le message direct` : t`Composer un message direct`}
-                    </h3>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => setShowComposer(false)}
-                      className="text-muted-foreground"
-                    >
-                      {t`Fermer`}
-                    </Button>
-                  </div>
-
-                  <div className="space-y-4">
-                    <Field
-                      id="composer-subject"
-                      label={t`Objet du message`}
-                      aside={
-                        <span className="font-mono type-size-micro text-muted-foreground">
-                          {composerSubject.length}/120
-                        </span>
-                      }
-                    >
-                      <Input
-                        id="composer-subject"
-                        size="sm"
-                        value={composerSubject}
-                        maxLength={120}
-                        onChange={(e) => setComposerSubject(e.target.value)}
-                        placeholder={t`Nouvelles de la rédaction`}
-                      />
-                    </Field>
-
-                    <Field
-                      id="composer-preheader"
-                      label={t`Texte d'aperçu`}
-                      aside={
-                        <span className="font-mono type-size-micro text-muted-foreground">
-                          {composerPreviewText.length}/140
-                        </span>
-                      }
-                    >
-                      <Input
-                        id="composer-preheader"
-                        size="sm"
-                        value={composerPreviewText}
-                        maxLength={140}
-                        onChange={(e) => setComposerPreviewText(e.target.value)}
-                        placeholder={t`Visible avant ouverture.`}
-                      />
-                    </Field>
-
-                    <Field
-                      id="composer-html"
-                      label={t`Contenu du message`}
-                      hint={t`Contenu injecté dans le gabarit email de la publication.`}
-                    >
-                      <Textarea
-                        id="composer-html"
-                        size="sm"
-                        rows={12}
-                        value={composerHtml}
-                        onChange={(e) => setComposerHtml(e.target.value)}
-                        placeholder={t`<p>Chers abonnés, voici les dernières nouvelles…</p>`}
-                        className="font-mono text-xs leading-relaxed"
-                      />
-                    </Field>
-
-                    <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setShowComposer(false)}
-                        disabled={isSubmittingCampaign}
-                      >
-                        {t`Annuler`}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void handleSaveComposer()}
-                        disabled={isSubmittingCampaign}
-                        className="gap-2"
-                      >
-                        {isSubmittingCampaign ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <FileText className="h-3.5 w-3.5" />
-                        )}
-                        <span>
-                          {editingIssue ? t`Mettre à jour le brouillon` : t`Créer le brouillon`}
-                        </span>
-                      </Button>
-
-                      {(editingIssue?.status === 'DRAFT' || editingIssue?.status === 'FAILED') && (
-                        <Button
-                          variant="solid"
-                          tone="brand"
-                          size="sm"
-                          onClick={() => void handleSaveComposer({ sendAfter: true })}
-                          disabled={isSubmittingCampaign}
-                          className="gap-2"
-                        >
-                          <Send className="h-3.5 w-3.5" />
-                          <span>{t`Enregistrer et envoyer`}</span>
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-dashed border-border p-6 text-center">
-                  <p className="text-xs text-muted-foreground">{t`Aucun brouillon.`}</p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleOpenComposer()}
-                    className="mt-3 gap-2"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>{t`Écrire un message`}</span>
-                  </Button>
-                </div>
-              )}
             </div>
           )}
         </div>

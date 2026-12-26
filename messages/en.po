@@ -1725,6 +1725,12 @@ msgstr "Former reporter, specializing in the ecological impact of digital infras
 msgid "Anglais"
 msgstr "English"
 
+msgid "Annoncer un article"
+msgstr "Announce a post"
+
+msgid "Annoncez un article à vos abonnés, ou préparez un résumé de plusieurs articles."
+msgstr "Announce a post to your subscribers, or prepare a summary of several posts."
+
 msgid "annotation"
 msgstr "annotation"
 
@@ -2002,6 +2008,12 @@ msgstr "Article"
 msgid "Article · {category}"
 msgstr "Post · {category}"
 
+msgid "Article à annoncer"
+msgstr "Post to announce"
+
+msgid "Article annoncé"
+msgstr "Announced post"
+
 msgid "Article approuvé et publié."
 msgstr "Post approved and published."
 
@@ -2103,6 +2115,9 @@ msgstr "Articles & Drafts"
 msgid "Articles à reprendre"
 msgstr "Posts to revise"
 
+msgid "Articles indisponibles"
+msgstr "Posts unavailable"
+
 msgid "Articles les plus engageants"
 msgstr "Most engaging posts"
 
@@ -2193,6 +2208,9 @@ msgstr "No published posts yet."
 msgid "Aucun article publié pour le moment"
 msgstr "No published posts yet"
 
+msgid "Aucun article publié pour le moment. Publiez un article pour l'annoncer par newsletter."
+msgstr "No published posts yet. Publish a post to announce it by newsletter."
+
 msgid "Aucun article publié."
 msgstr "No published posts."
 
@@ -2211,8 +2229,8 @@ msgstr "No asset matches this search."
 msgid "Aucun brouillon ancien, aucune couverture manquante."
 msgstr "No old drafts, no missing cover images."
 
-msgid "Aucun brouillon."
-msgstr "No drafts."
+#~ msgid "Aucun brouillon."
+#~ msgstr "No drafts."
 
 msgid "Aucun calque ne correspond."
 msgstr "No layer matches."
@@ -3395,6 +3413,9 @@ msgstr "Choose the post cover"
 msgid "Choisir la newsletter"
 msgstr "Choose the newsletter"
 
+msgid "Choisir un article"
+msgstr "Choose a post"
+
 msgid "Choisir un chapitre"
 msgstr "Choose a chapter"
 
@@ -3433,6 +3454,15 @@ msgstr "Choose the publications you receive by email, or unsubscribe in one clic
 
 msgid "Choisissez si votre identité apparaît dans les listes de personnes ayant aimé une pensée."
 msgstr "Choose whether your identity appears in the list of people who liked a thought."
+
+msgid "Choisissez un article : son titre devient l'objet et son lien est ajouté au message."
+msgstr "Choose a post: its title becomes the subject and its link is added to the message."
+
+msgid "Choisissez un article à annoncer."
+msgstr "Choose a post to announce."
+
+msgid "Choisissez un article publié : l'objet reprend son titre et le message met son lien."
+msgstr "Choose a published post: the subject takes its title and the message adds its link."
 
 msgid "Choisissez un créateur dans la liste pour l'ajouter à l'équipe."
 msgstr "Choose a creator from the list to add them to the team."
@@ -3805,8 +3835,11 @@ msgstr "Components"
 msgid "Composer un livre EPUB à partir de vos articles."
 msgstr "Build an EPUB book from your posts."
 
-msgid "Composer un message direct"
-msgstr "Compose a direct message"
+#~ msgid "Composer un message direct"
+#~ msgstr "Compose a direct message"
+
+msgid "Composer un message libre"
+msgstr "Compose a free message"
 
 msgid "Compte"
 msgstr "Account"
@@ -4341,8 +4374,8 @@ msgstr "Create an account"
 msgid "Créer un compte sur qoefi"
 msgstr "Create a qoefi account"
 
-msgid "Créer un digest"
-msgstr "Create a digest"
+#~ msgid "Créer un digest"
+#~ msgstr "Create a digest"
 
 msgid "Créer un média"
 msgstr "Create a media"
@@ -5326,8 +5359,11 @@ msgstr "Write to the folder…"
 msgid "Écrire un article"
 msgstr "Write a post"
 
-msgid "Écrire un message"
-msgstr "Write a message"
+#~ msgid "Écrire un message"
+#~ msgstr "Write a message"
+
+msgid "Écrire un message libre"
+msgstr "Write a free message"
 
 msgid "Écrire un message…"
 msgstr "Write a message…"
@@ -5770,6 +5806,9 @@ msgstr "Send a test"
 
 msgid "Envoyer un test à mon adresse"
 msgstr "Send a test to my address"
+
+msgid "Envoyer une newsletter"
+msgstr "Send a newsletter"
 
 msgid "Envoyer via Chat"
 msgstr "Send via Chat"
@@ -7558,8 +7597,8 @@ msgstr "The Author"
 msgid "L’auteur principal reste toujours affiché. Les autres rôles peuvent être masqués de la signature publique sans perdre la collaboration interne."
 msgstr "The lead author is always displayed. Other roles can be hidden from the public signature without losing internal collaboration."
 
-msgid "L'envoi de vos articles est inclus dans toutes les offres. Rédiger un message sans article demande le forfait PRO."
-msgstr "Sending your posts is included in all plans. Writing a message without a post requires the PRO plan."
+#~ msgid "L'envoi de vos articles est inclus dans toutes les offres. Rédiger un message sans article demande le forfait PRO."
+#~ msgstr "Sending your posts is included in all plans. Writing a message without a post requires the PRO plan."
 
 msgid "L'envoi part à tous les abonnés actifs et ne peut pas être annulé."
 msgstr "The send goes to all active subscribers and cannot be cancelled."
@@ -7832,6 +7871,9 @@ msgstr "The link you followed is incorrect or the post was removed by "
 
 msgid "Le livre"
 msgstr "The book"
+
+msgid "Le message libre sans article est réservé au forfait PRO."
+msgstr "A free message without a post requires the PRO plan."
 
 msgid "Le module de recharge sécurisé Stripe sera disponible dans la prochaine mise à jour."
 msgstr "The secure Stripe top-up module will be available in the next update."
@@ -8215,6 +8257,9 @@ msgstr "Collaboration link"
 
 msgid "Lien de contact / Support"
 msgstr "Contact / Support link"
+
+msgid "Lien de l'article :"
+msgstr "Post link:"
 
 msgid "Lien du site ou du dépôt (optionnel)"
 msgstr "Site or repository link (optional)"
@@ -8676,14 +8721,20 @@ msgstr "My appeals"
 msgid "Message direct"
 msgstr "Direct message"
 
+msgid "Message libre"
+msgstr "Free message"
+
+msgid "Message sans article : réservé au forfait PRO."
+msgstr "Message without a post: reserved for the PRO plan."
+
 msgid "Message supprimé"
 msgstr "Message deleted"
 
 msgid "Messages"
 msgstr "Messages"
 
-msgid "Messages directs"
-msgstr "Direct messages"
+#~ msgid "Messages directs"
+#~ msgstr "Direct messages"
 
 msgid "Mesure confirmée"
 msgstr "Action upheld"
@@ -8869,11 +8920,14 @@ msgstr "Edit the author note"
 msgid "Modifier la programmation"
 msgstr "Reschedule"
 
+msgid "Modifier le brouillon"
+msgstr "Edit draft"
+
 msgid "Modifier le lien"
 msgstr "Edit the link"
 
-msgid "Modifier le message direct"
-msgstr "Edit the direct message"
+#~ msgid "Modifier le message direct"
+#~ msgstr "Edit the direct message"
 
 msgid "Modifier le texte"
 msgstr "Edit the text"
@@ -9292,8 +9346,8 @@ msgstr "New link"
 msgid "Nouveau message"
 msgstr "New message"
 
-msgid "Nouveau message direct"
-msgstr "New direct message"
+#~ msgid "Nouveau message direct"
+#~ msgstr "New direct message"
 
 msgid "Nouveau mot de passe"
 msgstr "New password"
@@ -10305,6 +10359,12 @@ msgstr "Preparing and uploading images ({0}/{1})..."
 msgid "Préparation…"
 msgstr "Preparing…"
 
+msgid "Préparer la newsletter"
+msgstr "Prepare the newsletter"
+
+msgid "Préparer une newsletter qui annonce cet article"
+msgstr "Prepare a newsletter that announces this post"
+
 msgid "Près de 0% (Soutien direct via Wallet, frais de réseau uniquement)"
 msgstr "Close to 0% (Direct support via Wallet, network fees only)"
 
@@ -11013,6 +11073,9 @@ msgstr "Write or edit the publication's About page"
 msgid "Rédiger un article"
 msgstr "Write an article"
 
+msgid "Rédiger un message sans article demande le forfait PRO. Envoyer vos articles reste inclus dans toutes les offres."
+msgstr "Writing a message without a post requires the PRO plan. Sending your posts is still included in all plans."
+
 msgid "Rédiger une annotation"
 msgstr "Write an annotation"
 
@@ -11403,6 +11466,9 @@ msgstr "Post summary."
 
 msgid "Résumé de la Page"
 msgstr "Page summary"
+
+msgid "Résumé de plusieurs articles"
+msgstr "Summary of several posts"
 
 msgid "Résumé IA — lire l'article ci-dessous"
 msgstr "AI summary — read the post below"
