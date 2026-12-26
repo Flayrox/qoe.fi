@@ -922,6 +922,24 @@ Ordre retenu : **code → DNS → VPS → admin**, puis mise en service et
 préchauffage. Les décisions de Mehmoud restent ouvertes ; à chaque point, la
 recommandation est indiquée.
 
+> **Mise à jour après le red-team (`docs/EMAIL-REDTEAM.md`).** Plusieurs
+garde-fous sont désormais **bloquants avant lancement** et ne peuvent pas
+attendre l'étape 4 : revue de la première newsletter (contenu, nom, pseudo),
+assainissement du HTML côté serveur, plafonds par publication + bouton stop
+accessible avant le moindre envoi de masse, file/priorité du transactionnel,
+reprise des erreurs transitoires (ne pas marquer `FAILED` sur une panne
+Stalwart), désinscription disponible même si l'API est dégradée, rétention
+étendue aux tables e-mail, et ajout manuel à la liste d'exclusion. Concrètement :
+- l'étape 1 (code) intègre en plus : assainissement HTML, garde de revue du
+  premier envoi, plafonds et coupe-feu par publication, reprise des échecs
+  transitoires, priorité transactionnelle, rétention e-mail, preuves RGPD ;
+- l'étape 4 (admin) complète l'existant avec les écrans et routes de ces
+  garde-fous ; le fonctionnement minimal (coupe-feu via drapeau/base) doit être
+  prêt dès l'étape 1 ;
+- l'étape 5 (mise en service) ne commence qu'après validation des « 10
+garde-fous minimum » du red-team, et nos propres publications servent de banc
+d'essai avant l'ouverture aux créateurs tiers.
+
 ### Étape 0 — Décisions à prendre (ouvertes)
 
 1. **Adresse d'envoi fixe** : identifiant (pseudo) choisi une fois, jamais
