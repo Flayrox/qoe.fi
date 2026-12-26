@@ -44,9 +44,36 @@ export function readMessage(source: unknown): string | null {
  * @param failure `{ error, code }`, `{ ok:false, error:{ code, message } }` ou `Error`
  * @param fallback message générique si le serveur n'en fournit aucun
  */
+function rawFailureCode(source: unknown): string | null {
+  if (!source || typeof source !== 'object') return null;
+  const value = source as { code?: unknown; error?: { code?: unknown } | string };
+  const candidates: unknown[] = [value.code];
+  if (value.error && typeof value.error === 'object') candidates.push(value.error.code);
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate) return candidate;
+  }
+  return null;
+}
+
 export function notifyActionFailure(failure: unknown, fallback: string): void {
   const code = authzCodeOf(failure);
   const message = readMessage(failure);
+
+  // Double authentification requise avant le premier envoi de newsletter : le
+  // message du serveur dit quoi faire, et l'action ouvre les réglages de
+  // sécurité où l'enregistrer.
+  if (rawFailureCode(failure) === 'mfa_required') {
+    toast.error(message ?? t`Envoi impossible`, {
+      duration: 12000,
+      action: {
+        label: t`Gérer mes facteurs`,
+        onClick: () => {
+          window.open(authzSecurityHref(), '_blank', 'noopener,noreferrer');
+        },
+      },
+    });
+    return;
+  }
 
   if (isStepUpCode(code)) {
     const guidance = authzGuidance(code);

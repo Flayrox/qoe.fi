@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"log"
 	"strings"
 	"time"
 
@@ -29,7 +30,52 @@ var (
 	errForbiddenName = errors.New("nom d'expéditeur ou de publication interdit")
 	// errCampaignCap : campagne plus grosse que le plafond de la publication.
 	errCampaignCap = errors.New("cette campagne dépasse le plafond de destinataires de la publication")
+	// errMFARequired : le compte du créateur n'a pas de double authentification
+	// vérifiée (TOTP/passkey) ; exigée avant tout envoi de newsletter.
+	errMFARequired = errors.New("activez la double authentification (application d'authentification) dans vos réglages de sécurité avant d'envoyer une newsletter")
 )
+
+// mfaVerifier indique si un compte possède un facteur fort vérifié. Interface
+// pour rester injectable en test sans base GoTrue.
+type mfaVerifier interface {
+	HasVerifiedMFA(ctx context.Context, userID string) (bool, error)
+}
+
+// checkMFA exige un facteur fort vérifié pour le compte qui envoie. Sans
+// vérificateur injecté, la lecture se fait dans auth.mfa_factors (table
+// GoTrue). Si le schéma auth n'existe pas (base de test sans GoTrue), la règle
+// ne peut pas être évaluée : on le journalise et on laisse passer plutôt que
+// de bloquer tous les envois sur une table absente.
+func (s *Service) checkMFA(ctx context.Context, userID string) error {
+	if s.mfaVerifier != nil {
+		ok, err := s.mfaVerifier.HasVerifiedMFA(ctx, userID)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return errMFARequired
+		}
+		return nil
+	}
+	db, ok := s.policyDB()
+	if !ok || strings.TrimSpace(userID) == "" {
+		return nil
+	}
+	var verified bool
+	err := db.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM auth.mfa_factors
+			WHERE user_id::text = $1 AND status = 'verified'
+		)`, userID).Scan(&verified)
+	if err != nil {
+		log.Printf("[newsletters] vérification MFA indisponible (schéma auth absent ?) : %v", err)
+		return nil
+	}
+	if !verified {
+		return errMFARequired
+	}
+	return nil
+}
 
 type policyDB interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row

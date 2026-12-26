@@ -138,6 +138,21 @@ describe('notifyActionFailure', () => {
     expect(options.action?.label).toBe('Vérifier un facteur');
   });
 
+  it('propose d’ouvrir les réglages de sécurité quand la 2FA est requise', () => {
+    notifyActionFailure(
+      {
+        success: false,
+        code: 'mfa_required',
+        error: "activez la double authentification avant d'envoyer une newsletter",
+      },
+      'échec'
+    );
+
+    const [title, options] = toastError.mock.calls[0] as [string, { action?: { label: string } }];
+    expect(title).toContain('double authentification');
+    expect(options.action?.label).toBe('Gérer mes facteurs');
+  });
+
   it('affiche le motif réel plutôt qu’un message générique', () => {
     notifyActionFailure(denied('deny_phone_not_verified'), 'échec');
 

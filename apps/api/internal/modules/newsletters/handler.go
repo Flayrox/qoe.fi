@@ -138,6 +138,8 @@ func (h *Handler) handleErr(w http.ResponseWriter, err error) {
 		response.ErrorCode(w, http.StatusBadRequest, "forbidden_name", err.Error())
 	case errors.Is(err, errCampaignCap):
 		response.ErrorCode(w, http.StatusConflict, "campaign_cap", err.Error())
+	case errors.Is(err, errMFARequired):
+		response.ErrorCode(w, http.StatusForbidden, "mfa_required", err.Error())
 	case errors.Is(err, errNotFound):
 		response.NotFound(w, "Newsletter introuvable.")
 	case errors.Is(err, errSubscriptionNotFound):

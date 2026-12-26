@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	db "github.com/qoefi/api/internal/database"
@@ -343,5 +344,51 @@ func TestNewsletterSend_ProRequired(t *testing.T) {
 	}
 	if err := svc.Send(ctx, ownerID, issue.ID); err != nil {
 		t.Fatalf("send avec pro et validation: %v", err)
+	}
+}
+
+type stubMFA struct {
+	verified bool
+	err      error
+}
+
+func (s stubMFA) HasVerifiedMFA(context.Context, string) (bool, error) {
+	return s.verified, s.err
+}
+
+// TestNewsletterSend_RequiresMFA — la 2FA du compte est exigée avant l'envoi
+// (et avant la programmation) ; sans facteur vérifié, refus explicite.
+func TestNewsletterSend_RequiresMFA(t *testing.T) {
+	ctx := context.Background()
+	seedNewsletterEnv(t, ctx)
+	svc := newTestService()
+	svc.SetPool(poolTest)
+	if _, err := poolTest.Exec(ctx, `
+		INSERT INTO "SubscriptionGrant" (id, "subjectType", "subjectId", plan, "startsAt", "grantedBy", note)
+		VALUES ('grant_mfa_test', 'publisher', $1, 'pro', now() - INTERVAL '1 hour', 'test', 'test pro grant')
+	`, pubID); err != nil {
+		t.Fatalf("grant pro: %v", err)
+	}
+	issue, err := svc.CreateDraft(ctx, ownerID, CreateInput{
+		PublisherID: pubID, Subject: "Sans 2FA", Html: "<p>Texte</p>",
+	})
+	if err != nil {
+		t.Fatalf("create draft: %v", err)
+	}
+	if _, err := poolTest.Exec(ctx, `UPDATE "NewsletterIssue" SET "reviewStatus" = 'approved' WHERE id = $1`, issue.ID); err != nil {
+		t.Fatalf("approve issue: %v", err)
+	}
+
+	svc.SetMFAVerifier(stubMFA{verified: false})
+	if err := svc.Send(ctx, ownerID, issue.ID); !errors.Is(err, errMFARequired) {
+		t.Fatalf("send sans 2FA = %v, attendu errMFARequired", err)
+	}
+	if _, err := svc.Schedule(ctx, ownerID, issue.ID, time.Now().UTC().Add(24*time.Hour)); !errors.Is(err, errMFARequired) {
+		t.Fatalf("schedule sans 2FA = %v, attendu errMFARequired", err)
+	}
+
+	svc.SetMFAVerifier(stubMFA{verified: true})
+	if err := svc.Send(ctx, ownerID, issue.ID); err != nil {
+		t.Fatalf("send avec 2FA: %v", err)
 	}
 }

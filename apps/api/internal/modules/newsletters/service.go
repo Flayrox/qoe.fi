@@ -64,6 +64,9 @@ type Service struct {
 	onReconfirmConfirmed func(ctx context.Context, publisherID, email string) error
 	// budgetPool (optionnel) : plafonne les e-mails de confirmation.
 	budgetPool abuse.BudgetDB
+	// mfaVerifier (optionnel) : vérifie le facteur fort du compte (2FA exigée
+	// avant tout envoi de newsletter). Nil = lecture auth.mfa_factors.
+	mfaVerifier mfaVerifier
 }
 
 // SetReconfirmConfirmedHook branche le constat de confirmation (module
@@ -88,6 +91,18 @@ func (s *Service) SetEmailVerifier(v emailVerifier) { s.emailVerifier = v }
 // environnements sans base directe). abuse n'importe aucun module métier :
 // pas de cycle d'import.
 func (s *Service) SetBudgetPool(p abuse.BudgetDB) { s.budgetPool = p }
+
+// SetMFAVerifier branche le vérificateur de facteur fort (2FA avant envoi).
+// Nil = lecture auth.mfa_factors (table GoTrue).
+func (s *Service) SetMFAVerifier(v interface {
+	HasVerifiedMFA(ctx context.Context, userID string) (bool, error)
+}) {
+	if v == nil {
+		s.mfaVerifier = nil
+		return
+	}
+	s.mfaVerifier = mfaVerifier(v)
+}
 
 // SetPool branche la base pour les vérifications de droits (ex. statut PRO).
 func (s *Service) SetPool(p subscriptions.HasDB) { s.pool = p }
@@ -387,6 +402,10 @@ func (s *Service) Send(ctx context.Context, userID, issueID string) error {
 	if issue.Status != "DRAFT" && issue.Status != "FAILED" {
 		return errNotDraft
 	}
+	// 2FA du compte expediteur : exigee avant tout envoi de newsletter.
+	if err := s.checkMFA(ctx, userID); err != nil {
+		return err
+	}
 	// Garde-fous par publication : coupe-feu/suspension, revue humaine de la
 	// première newsletter, noms interdits, plafond par campagne.
 	if _, err := s.checkSendAllowed(ctx, issue.PublisherId, issueID); err != nil {
@@ -456,6 +475,11 @@ func (s *Service) Schedule(ctx context.Context, userID, issueID string, schedule
 	}
 	if issue.Status != "DRAFT" && issue.Status != "FAILED" {
 		return nil, errNotDraft
+	}
+	// Même exigence de 2FA qu'un envoi immédiat (l'envoi programmé enverra
+	// plus tard avec les mêmes droits).
+	if err := s.checkMFA(ctx, userID); err != nil {
+		return nil, err
 	}
 	row, err := s.q.ScheduleNewsletterIssue(ctx, db.ScheduleNewsletterIssueParams{
 		ID:          issueID,
