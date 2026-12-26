@@ -93,6 +93,7 @@ import type {
   StudioOAuthClient,
   StudioPendingMediaInvite,
   StudioMediaWorkspace,
+  StudioNewsletterArticle,
   StudioNewsletterIssue,
   StudioNewsletterStats,
   StudioPublisherSettings,
@@ -1870,12 +1871,21 @@ export class QoeApiClient {
     });
   }
 
+  /** GET /v1/newsletters/articles?publisherId= — articles publiés rattachables. */
+  public async getNewsletterArticles(publisherId: string) {
+    const query = new URLSearchParams({ publisherId });
+    return this.request<{ items: StudioNewsletterArticle[] }>(
+      `/v1/newsletters/articles?${query.toString()}`
+    );
+  }
+
   /** POST /v1/newsletters — crée un brouillon de newsletter. */
   public async createNewsletter(input: {
     publisherId: string;
     subject: string;
     previewText?: string;
     html?: string;
+    articleId?: string | null;
   }) {
     return this.request<StudioNewsletterIssue>('/v1/newsletters', {
       method: 'POST',
@@ -1898,7 +1908,13 @@ export class QoeApiClient {
   /** PATCH /v1/newsletters/{id} — modifie un brouillon. */
   public async updateNewsletter(
     newsletterId: string,
-    input: { publisherId?: string; subject?: string; previewText?: string; html?: string }
+    input: {
+      publisherId?: string;
+      subject?: string;
+      previewText?: string;
+      html?: string;
+      articleId?: string | null;
+    }
   ) {
     return this.request<StudioNewsletterIssue>(
       `/v1/newsletters/${encodeURIComponent(newsletterId)}`,

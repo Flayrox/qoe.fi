@@ -68,6 +68,13 @@ function defaultScheduleDate(): Date {
   return date;
 }
 
+/** Corps par défaut d'une newsletter qui annonce un article. */
+function buildArticleHtml(article: { title: string; url: string }): string {
+  const link = article.url.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const title = article.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<h2><a href="${link}">${title}</a></h2>\n<p><a href="${link}">Lire l'article</a></p>`;
+}
+
 function issueStatusTone(status: string): 'success' | 'warning' | 'danger' | 'neutral' {
   switch (status) {
     case 'SENT':
@@ -99,6 +106,8 @@ function NewslettersContent({
   const [subject, setSubject] = useState('');
   const [previewText, setPreviewText] = useState('');
   const [html, setHtml] = useState('');
+  // Article annoncé (optionnel) : absent = message libre (Pro) ou digest.
+  const [articleId, setArticleId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [digesting, setDigesting] = useState(false);
@@ -120,6 +129,15 @@ function NewslettersContent({
     queryKey: ['studio', 'audience', 'newsletters', publisherId],
     queryFn: async () => {
       const res = await apiClient.getNewsletterIssues(publisherId);
+      if (!res.ok) throw new Error(res.error);
+      return res.data.items ?? [];
+    },
+  });
+
+  const articlesQuery = useQuery({
+    queryKey: ['studio', 'audience', 'newsletter-articles', publisherId],
+    queryFn: async () => {
+      const res = await apiClient.getNewsletterArticles(publisherId);
       if (!res.ok) throw new Error(res.error);
       return res.data.items ?? [];
     },
@@ -149,9 +167,23 @@ function NewslettersContent({
     setSubject('');
     setPreviewText('');
     setHtml('');
+    setArticleId(null);
     setEditingId(null);
     setFormError(null);
     setComposeOpen(false);
+  };
+
+  const selectArticle = (nextArticleId: string) => {
+    if (!nextArticleId) {
+      setArticleId(null);
+      return;
+    }
+    const article = (articlesQuery.data ?? []).find((item) => item.id === nextArticleId);
+    setArticleId(nextArticleId);
+    if (article) {
+      if (!subject.trim()) setSubject(article.title);
+      if (!html.trim()) setHtml(buildArticleHtml(article));
+    }
   };
 
   const saveNewsletter = async () => {
@@ -173,6 +205,7 @@ function NewslettersContent({
         subject: subject.trim(),
         previewText: previewText.trim(),
         html,
+        articleId,
       };
       const res = editingId
         ? await apiClient.updateNewsletter(editingId, payload)
@@ -205,11 +238,13 @@ function NewslettersContent({
     subject: string;
     previewText: string | null;
     html?: string;
+    articleId?: string | null;
   }) => {
     setEditingId(issue.id);
     setSubject(issue.subject ?? '');
     setPreviewText(issue.previewText ?? '');
     setHtml(issue.html ?? '');
+    setArticleId(issue.articleId ?? null);
     setFormError(null);
     setComposeOpen(true);
   };
@@ -586,6 +621,37 @@ function NewslettersContent({
       >
         <View style={styles.sheetForm}>
           {formError ? <NativeInlineMessage message={formError} tone="danger" /> : null}
+          <NativeDropdownMenu
+            title={t('studio.newsletter_article_pick', 'Choisir un article')}
+            actions={[
+              {
+                id: '',
+                title: t('studio.newsletter_article_none', 'Sans article (message libre Pro)'),
+                selected: !articleId,
+              },
+              ...(articlesQuery.data ?? []).map((article) => ({
+                id: article.id,
+                title: article.title,
+                selected: articleId === article.id,
+              })),
+            ]}
+            disabled={saving}
+            onSelect={selectArticle}
+          >
+            <NativeButton
+              label={
+                articleId
+                  ? t('studio.newsletter_article_selected', 'Article : {title}', {
+                      title:
+                        (articlesQuery.data ?? []).find((item) => item.id === articleId)?.title ??
+                        '',
+                    })
+                  : t('studio.newsletter_article_choose', 'Choisir un article à annoncer')
+              }
+              variant="secondary"
+              fullWidth
+            />
+          </NativeDropdownMenu>
           <NativeTextField
             label={t('studio.newsletter_subject', 'Sujet')}
             value={subject}

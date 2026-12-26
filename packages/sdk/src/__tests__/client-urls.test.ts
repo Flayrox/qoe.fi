@@ -296,6 +296,10 @@ describe('QoeApiClient — contrat d’URL des méthodes', () => {
       '/v1/analytics/audience/subscribers?publisherId=p1'
     );
     await expectCall(() => client.getNewsletterIssues('p1'), '/v1/newsletters?publisherId=p1');
+    await expectCall(
+      () => client.getNewsletterArticles('p1'),
+      '/v1/newsletters/articles?publisherId=p1'
+    );
     await expectCall(() => client.getNewsletterStats('p1'), '/v1/newsletters/stats?publisherId=p1');
     await expectCall(
       () => client.listMediaAssets({ q: 'photo', limit: 24 }),

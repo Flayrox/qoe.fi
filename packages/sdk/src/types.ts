@@ -1378,6 +1378,8 @@ export interface StudioNewsletterIssue {
   subject: string;
   previewText: string | null;
   html?: string;
+  /** Article annoncé. null = message libre (Pro) ou digest. */
+  articleId?: string | null;
   status: string;
   totalRecipients: number;
   sentCount: number;
@@ -1386,6 +1388,13 @@ export interface StudioNewsletterIssue {
   updatedAt: string;
   sentAt: string | null;
   scheduledAt?: string | null;
+}
+
+export interface StudioNewsletterArticle {
+  id: string;
+  title: string;
+  excerpt: string;
+  url: string;
 }
 
 export interface StudioNewsletterStats {
