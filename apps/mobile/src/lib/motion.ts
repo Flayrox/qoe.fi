@@ -62,6 +62,7 @@ export function resolveMotionDuration(
   reduceMotion: boolean,
   reducedMs = 0
 ): number {
+  'worklet';
   if (!reduceMotion) {
     return Math.max(0, durationMs);
   }
