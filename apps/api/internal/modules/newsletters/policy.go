@@ -149,10 +149,10 @@ func (s *Service) loadIssuePolicy(ctx context.Context, publisherID, issueID stri
 		return issuePolicy{BulkEnabled: true, ReviewStatus: "approved"}, nil
 	}
 	var (
-		pol          issuePolicy
-		emailRaw     []byte
-		daily, camp  *int
-		suspendedAt  *time.Time
+		pol         issuePolicy
+		emailRaw    []byte
+		daily, camp *int
+		suspendedAt *time.Time
 	)
 	err := db.QueryRow(ctx, `
 		SELECT p.name, p."createdAt", COALESCE(p."emailSettings", '{}'::jsonb),
