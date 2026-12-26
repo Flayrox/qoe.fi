@@ -15,8 +15,10 @@ describe('LiquidTabBar — navigation annonçable et Liquid Glass v2', () => {
     expect(source).toContain('accessibilityState={{ selected: isFocused }}');
   });
 
-  it('le bouton composer est annoncé et traduit', () => {
-    expect(source).toMatch(/accessibilityLabel=\{t\('tabs\.compose'/);
+  it('le bouton composer / mentionner est annoncé et traduit', () => {
+    expect(source).toContain("t('tabs.compose'");
+    expect(source).toContain("t('profile.mention_user'");
+    expect(source).toContain('accessibilityLabel={composeA11yLabel}');
   });
 
   it('utilise NativeGlassGroup + NativeGlassSurface tier hero sans BlurView empilé', () => {

@@ -13,6 +13,10 @@ import { ChevronLeft } from 'lucide-react-native';
 import { router } from 'expo-router';
 
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
+import {
+  CHROME_METRICS,
+  SCROLL_CHROME_THRESHOLDS,
+} from '@/components/navigation/bottom-chrome-policy';
 import { NativeText, useNativeTheme } from '@/components/ui';
 import { useReduceMotion } from '@/hooks/use-user-settings';
 import { t } from '@/lib/i18n';
@@ -72,23 +76,27 @@ export function CustomSubHeader({
     }
 
     if (isScrollingDown) {
-      const isAtTop = scrollY ? scrollY.value <= 10 : true;
+      const isAtTop = scrollY ? scrollY.value <= SCROLL_CHROME_THRESHOLDS.topRestoreY : true;
       const isVisible = isAtTop || !isScrollingDown.value;
-      const moveDuration = reduceMotion ? 0 : 220;
-      const fadeDuration = reduceMotion ? 0 : 180;
+      const moveDuration = reduceMotion
+        ? 0
+        : isVisible
+          ? CHROME_METRICS.headerShowMs
+          : CHROME_METRICS.headerHideMs;
+      const fadeDuration = reduceMotion ? 0 : isVisible ? 240 : 260;
 
       return {
         transform: [
           {
             translateY: withTiming(isVisible ? 0 : -68, {
               duration: moveDuration,
-              easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+              easing: Easing.bezier(0.22, 1, 0.36, 1),
             }),
           },
         ],
         opacity: withTiming(isVisible ? 1 : 0, {
           duration: fadeDuration,
-          easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+          easing: Easing.bezier(0.22, 1, 0.36, 1),
         }),
       };
     }
@@ -137,11 +145,13 @@ export function CustomSubHeader({
       <View style={styles.sideSection} pointerEvents="box-none">
         {!hideBackButton ? (
           <LiquidElasticButton
-            size={42}
-            borderRadius={21}
+            size={CHROME_METRICS.buttonSize}
+            borderRadius={CHROME_METRICS.buttonRadius}
             onPress={handleBack}
             accessibilityLabel={t('common.back', 'Retour')}
-            icon={<ChevronLeft size={22} color={palette.text} strokeWidth={2.2} />}
+            icon={
+              <ChevronLeft size={CHROME_METRICS.iconSize} color={palette.text} strokeWidth={2.2} />
+            }
           />
         ) : (
           <View style={styles.sidePlaceholder} />
@@ -196,8 +206,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sidePlaceholder: {
-    width: 42,
-    height: 42,
+    width: CHROME_METRICS.buttonSize,
+    height: CHROME_METRICS.buttonSize,
   },
   centerSection: {
     flex: 1,

@@ -6,7 +6,10 @@ import {
   useAnimatedScrollHandler,
 } from 'react-native-reanimated';
 
-import { SCROLL_CHROME_THRESHOLDS } from '@/components/navigation/bottom-chrome-policy';
+import {
+  SCROLL_CHROME_THRESHOLDS,
+  resolveBottomChromeMode,
+} from '@/components/navigation/bottom-chrome-policy';
 
 type AnimatedScrollHandler = ReturnType<typeof useAnimatedScrollHandler>;
 
@@ -70,8 +73,9 @@ export function applyScrollYWorklet(
 export function ScrollProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const segments = useSegments();
-  const isOnTabs = segments[0] === '(tabs)';
-  const prevTabPathRef = useRef<string | null>(null);
+  const chromeMode = resolveBottomChromeMode(segments);
+  const tracksTabBarScroll = chromeMode === 'tabs-morph' || chromeMode === 'profile-dock';
+  const prevTrackedPathRef = useRef<string | null>(null);
   const scrollY = useSharedValue(0);
   const isScrollingDown = useSharedValue(false);
   const isDragging = useSharedValue(false);
@@ -132,15 +136,15 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     isDragging.value = false;
   }, [scrollY, lastScrollY, downAccum, upAccum, isScrollingDown, hasTriggeredCompact, isDragging]);
 
-  // Réinitialise l'état de scroll uniquement lors d'un changement d'onglet racine
-  // `(tabs)`, jamais à l'ouverture d'une modale/route poussée (`/compose`, etc.).
+  // Réinitialise l'état de scroll lors d'un changement d'onglet ou à l'ouverture
+  // d'un profil tiers, mais JAMAIS lors de l'ouverture de la modale `/compose`.
   useEffect(() => {
-    if (!isOnTabs) return;
-    if (prevTabPathRef.current !== null && prevTabPathRef.current !== pathname) {
+    if (!tracksTabBarScroll) return;
+    if (prevTrackedPathRef.current !== null && prevTrackedPathRef.current !== pathname) {
       resetScroll();
     }
-    prevTabPathRef.current = pathname;
-  }, [isOnTabs, pathname, resetScroll]);
+    prevTrackedPathRef.current = pathname;
+  }, [tracksTabBarScroll, pathname, resetScroll]);
 
   const value = useMemo<ScrollContextType>(
     () => ({

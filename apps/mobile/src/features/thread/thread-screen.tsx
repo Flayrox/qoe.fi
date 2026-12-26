@@ -20,6 +20,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
+import { CHROME_METRICS } from '@/components/navigation/bottom-chrome-policy';
 import { applyScrollYWorklet } from '@/components/scroll/scroll-context';
 import { normalizeThought, type NormalizedThought } from '@/components/thought/normalize';
 import { PostMenuButton } from '@/components/thought/post-menu';
@@ -167,11 +168,13 @@ export function ThreadScreen({ postId }: { postId: string }) {
             post={root}
             customButton={({ onPress }) => (
               <LiquidElasticButton
-                size={42}
-                borderRadius={21}
+                size={CHROME_METRICS.buttonSize}
+                borderRadius={CHROME_METRICS.buttonRadius}
                 onPress={onPress}
                 accessibilityLabel={t('post.more', 'Plus d’options')}
-                icon={<Ellipsis size={20} color={palette.text} strokeWidth={2} />}
+                icon={
+                  <Ellipsis size={CHROME_METRICS.iconSize} color={palette.text} strokeWidth={2} />
+                }
               />
             )}
           />

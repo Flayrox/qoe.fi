@@ -21,6 +21,10 @@ import { useDrawer } from '@/components/drawer/drawer-context';
 import { QoeLogo } from '@/components/header/QoeLogo';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
+  CHROME_METRICS,
+  SCROLL_CHROME_THRESHOLDS,
+} from '@/components/navigation/bottom-chrome-policy';
+import {
   NativeAvatar,
   NativeGlassSurface,
   NativeSheet,
@@ -49,7 +53,7 @@ interface DynamicMorphingHeaderProps {
 }
 
 const HEADER_HEIGHT = 48;
-const BUTTON_SIZE = 44;
+const BUTTON_SIZE = CHROME_METRICS.buttonSize;
 
 export function DynamicMorphingHeader({
   activeTab,
@@ -104,9 +108,13 @@ export function DynamicMorphingHeader({
   );
 
   const headerContainerAnimatedStyle = useAnimatedStyle(() => {
-    const isAtTop = scrollY.value <= 30;
+    const isAtTop = scrollY.value <= SCROLL_CHROME_THRESHOLDS.topRestoreY;
     const isVisible = isAtTop || !isScrollingDown.value;
-    const moveDuration = reduceMotion ? 0 : isVisible ? 280 : 320;
+    const moveDuration = reduceMotion
+      ? 0
+      : isVisible
+        ? CHROME_METRICS.headerShowMs
+        : CHROME_METRICS.headerHideMs;
     const fadeDuration = reduceMotion ? 0 : isVisible ? 240 : 260;
 
     return {

@@ -3,6 +3,7 @@ import { notificationKeys } from '@qoe/sdk/mobile';
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import {
+  AtSign,
   Bell,
   CalendarDays,
   Circle,
@@ -18,6 +19,7 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
   runOnJS,
@@ -74,6 +76,9 @@ const DEFAULT_MAX_WIDTH = 404;
 const TRACK_PADDING = 5;
 const PILL_VERTICAL_PADDING = 5;
 const DRAG_THRESHOLD = 5;
+
+const HIDE_SLIDE_Y = 96;
+const VISIBILITY_EASING = Easing.bezier(0.22, 1, 0.36, 1);
 
 // Ressort liquide amorti (~380ms, zéro rebond sec) fidèle à UITabBar iOS 26.
 const SPRING_LIQUID_MORPH: WithSpringConfig = {
@@ -272,6 +277,10 @@ export function LiquidTabBar({
   bottomOffset: customBottomOffset,
   maxWidth = DEFAULT_MAX_WIDTH,
   containerStyle,
+  visible = true,
+  fabMode = 'compose',
+  mentionHandle = '',
+  isNestedOnStack = false,
 }: LiquidTabBarProps) {
   const { palette, scheme } = useNativeTheme();
   const reduceMotion = useReduceMotion();
@@ -368,8 +377,28 @@ export function LiquidTabBar({
   const triggerCollisionHaptic = () => playHaptic('Rigid');
   const triggerLightHaptic = () => playHaptic('Light');
 
+  const visibilityProgress = useSharedValue(visible ? 1 : 0);
+
+  useEffect(() => {
+    const target = visible ? 1 : 0;
+    visibilityProgress.value = reduceMotion
+      ? target
+      : withTiming(target, {
+          duration: visible ? 240 : 200,
+          easing: VISIBILITY_EASING,
+        });
+  }, [visible, reduceMotion, visibilityProgress]);
+
   const openCompose = () => {
     playHaptic('Medium');
+    if (fabMode === 'mention') {
+      const cleanHandle = mentionHandle.replace(/^@/, '').trim();
+      router.push({
+        pathname: '/compose',
+        params: cleanHandle ? { mention: cleanHandle } : undefined,
+      } as Href);
+      return;
+    }
     router.push(routes.mobile.compose() as Href);
   };
 
@@ -388,6 +417,23 @@ export function LiquidTabBar({
     const route = visibleRoutes[targetIndex];
     if (!route) return;
     const actualIndex = state.routes.findIndex((r) => r.name === route.name);
+
+    // Sur un écran empilé au-dessus de `(tabs)` (ex. `/user/[username]`), on
+    // bascule l'onglet sous-jacent puis on dépile proprement vers `(tabs)` :
+    // une seule transition native, jamais d'empilement de faux onglet.
+    if (isNestedOnStack) {
+      playHaptic('Light');
+      if (actualIndex !== state.index) {
+        navigation.navigate(route.name);
+      }
+      if (router.canDismiss()) {
+        router.dismissAll();
+      } else if (router.canGoBack()) {
+        router.back();
+      }
+      return;
+    }
+
     if (actualIndex !== state.index) {
       playHaptic('Light');
       navigation.navigate(route.name);
@@ -526,7 +572,7 @@ export function LiquidTabBar({
     });
 
   const composeLongPressGesture = Gesture.LongPress()
-    .enabled(isCreator)
+    .enabled(isCreator && fabMode === 'compose')
     .minDuration(380)
     .maxDistance(16)
     .onStart(() => {
@@ -565,9 +611,11 @@ export function LiquidTabBar({
   const barContainerStyle = useAnimatedStyle(() => {
     const dp = drawerProgress ? drawerProgress.value : 0;
     const mp = morphProgress.value;
+    const vp = visibilityProgress.value;
 
     const drawerOpacity = interpolate(dp, [0.15, 0.85], [1, 0], Extrapolation.CLAMP);
     const drawerScale = interpolate(dp, [0, 1], [1, 0.94], Extrapolation.CLAMP);
+    const hideY = interpolate(vp, [0, 1], [HIDE_SLIDE_Y, 0], Extrapolation.CLAMP);
 
     const width = interpolate(mp, [0, 1], [fullBarWidth, COLLAPSED_SIZE], Extrapolation.CLAMP);
     const height = interpolate(mp, [0, 1], [EXPANDED_HEIGHT, COLLAPSED_SIZE], Extrapolation.CLAMP);
@@ -576,31 +624,35 @@ export function LiquidTabBar({
       zIndex: activeFocus.value === 1 ? 30 : 10,
       width,
       height,
-      opacity: drawerOpacity,
+      opacity: drawerOpacity * vp,
       transform: [
         { translateX: barTranslateX.value },
+        { translateY: hideY },
         { scale: barScale.value * drawerScale },
         { scaleX: barScaleX.value },
       ],
     };
   }, [fullBarWidth]);
 
-  // Le FAB `+` ne disparaît jamais au scroll : il descend s'aligner au pixel avec le cercle gauche.
+  // Le FAB ne disparaît jamais au scroll : il descend s'aligner au pixel avec le cercle gauche
+  // et son icône bascule en place (`+` sur onglets, `@` sur profil tiers).
   const composeContainerStyle = useAnimatedStyle(() => {
     const dp = drawerProgress ? drawerProgress.value : 0;
     const mp = morphProgress.value;
+    const vp = visibilityProgress.value;
 
     const drawerOpacity = interpolate(dp, [0.15, 0.85], [1, 0], Extrapolation.CLAMP);
     const drawerScale = interpolate(dp, [0, 1], [1, 0.86], Extrapolation.CLAMP);
+    const hideY = interpolate(vp, [0, 1], [HIDE_SLIDE_Y, 0], Extrapolation.CLAMP);
 
     const morphY = interpolate(mp, [0, 1], [0, FAB_BASE_BOTTOM], Extrapolation.CLAMP);
 
     return {
       zIndex: activeFocus.value === 2 ? 30 : 20,
-      opacity: drawerOpacity,
+      opacity: drawerOpacity * vp,
       transform: [
         { translateX: composeTranslateX.value },
-        { translateY: composeTranslateY.value + morphY },
+        { translateY: composeTranslateY.value + morphY + hideY },
         { scale: composeScale.value * drawerScale },
       ],
     };
@@ -659,41 +711,56 @@ export function LiquidTabBar({
 
   if (!state || !state.routes) return null;
 
+  const cleanMentionHandle = mentionHandle.replace(/^@/, '').trim();
+  const composeA11yLabel =
+    fabMode === 'mention' && cleanMentionHandle
+      ? t('profile.mention_user', 'Mentionner @{handle}', { handle: cleanMentionHandle })
+      : t('tabs.compose', 'Écrire une pensée');
+
   return (
     <>
       <View
         style={[styles.wrapper, { bottom: bottomOffset }, containerStyle]}
-        pointerEvents="box-none"
+        pointerEvents={visible ? 'box-none' : 'none'}
       >
-        <View style={[styles.islandOuter, { maxWidth }]} pointerEvents="box-none">
-          <GestureDetector gesture={composedActionGesture}>
-            <Animated.View
-              style={[styles.composeFloat, composeContainerStyle]}
-              accessible
-              accessibilityRole="button"
-              accessibilityLabel={t('tabs.compose', 'Écrire une pensée')}
-              accessibilityHint={
-                isCreator
-                  ? t(
-                      'tabs.compose_creator_hint',
-                      'Appui long pour créer un article ou ouvrir vos brouillons'
-                    )
-                  : undefined
-              }
-            >
-              <View
-                style={[
-                  styles.composeFab,
-                  {
-                    backgroundColor: palette.primary,
-                    shadowColor: palette.shadow,
-                  },
-                ]}
+        <View
+          style={[styles.islandOuter, { maxWidth }]}
+          pointerEvents={visible ? 'box-none' : 'none'}
+        >
+          {fabMode !== 'none' ? (
+            <GestureDetector gesture={composedActionGesture}>
+              <Animated.View
+                style={[styles.composeFloat, composeContainerStyle]}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={composeA11yLabel}
+                accessibilityHint={
+                  isCreator && fabMode === 'compose'
+                    ? t(
+                        'tabs.compose_creator_hint',
+                        'Appui long pour créer un article ou ouvrir vos brouillons'
+                      )
+                    : undefined
+                }
               >
-                <Plus size={24} color={palette.onPrimary} strokeWidth={2.5} />
-              </View>
-            </Animated.View>
-          </GestureDetector>
+                <View
+                  style={[
+                    styles.composeFab,
+                    {
+                      backgroundColor: palette.primary,
+                      shadowColor: palette.shadow,
+                    },
+                  ]}
+                >
+                  {fabMode === 'mention' ? (
+                    <AtSign size={22} color={palette.onPrimary} strokeWidth={2.3} />
+                  ) : (
+                    <Plus size={24} color={palette.onPrimary} strokeWidth={2.5} />
+                  )}
+                </View>
+              </Animated.View>
+            </GestureDetector>
+          ) : null}
 
           <NativeGlassGroup spacing={ISLAND_GAP} style={styles.islandRow} pointerEvents="box-none">
             <GestureDetector gesture={panGesture}>

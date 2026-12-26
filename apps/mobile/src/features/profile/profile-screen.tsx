@@ -45,7 +45,11 @@ import { Pressable, Share, StyleSheet, View, type LayoutChangeEvent } from 'reac
 import { EdgeFadeView } from 'react-native-edge-fade';
 import Animated, {
   Extrapolation,
+  FadeIn,
+  FadeOut,
   interpolate,
+  runOnJS,
+  useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
@@ -53,6 +57,11 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArticleCard } from '@/components/article/article-card';
+import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
+import {
+  CHROME_METRICS,
+  SCROLL_CHROME_THRESHOLDS,
+} from '@/components/navigation/bottom-chrome-policy';
 import { applyScrollYWorklet, useScrollCoordination } from '@/components/scroll/scroll-context';
 import { ThoughtFeedSlice } from '@/components/thought/thought-feed-slice';
 import {
@@ -71,7 +80,6 @@ import {
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { ProfileAboutTab } from '@/features/profile/profile-about-tab';
-import { ProfileBottomDock } from '@/features/profile/profile-bottom-dock';
 import { ProfileCreatorCard } from '@/features/profile/profile-creator-card';
 import {
   buildProfileTabs,
@@ -154,6 +162,7 @@ export function ProfileScreen({
   const [subscribing, setSubscribing] = useState<string | null>(null);
   const [subscribeError, setSubscribeError] = useState<string | null>(null);
   const [tabsMeasured, setTabsMeasured] = useState(false);
+  const [stickyFollowInteractive, setStickyFollowInteractive] = useState(false);
 
   const headerHeight = insets.top + HEADER_BAR_HEIGHT;
   const scrollY = useSharedValue(0);
@@ -173,38 +182,34 @@ export function ProfileScreen({
   const onScrollHandler = useAnimatedScrollHandler({
     onBeginDrag: () => {
       'worklet';
-      if (isTabRoot) tabIsDragging.value = true;
+      tabIsDragging.value = true;
     },
     onScroll: (event) => {
       'worklet';
       const y = event.contentOffset.y;
       scrollY.value = y;
-      if (isTabRoot) {
-        applyScrollYWorklet(
-          y,
-          tabScrollY,
-          tabLastScrollY,
-          tabDownAccum,
-          tabUpAccum,
-          tabIsScrollingDown,
-          tabHasTriggeredCompact
-        );
-      }
+      applyScrollYWorklet(
+        y,
+        tabScrollY,
+        tabLastScrollY,
+        tabDownAccum,
+        tabUpAccum,
+        tabIsScrollingDown,
+        tabHasTriggeredCompact
+      );
     },
     onEndDrag: () => {
       'worklet';
-      if (isTabRoot) tabIsDragging.value = false;
+      tabIsDragging.value = false;
     },
     onMomentumEnd: () => {
       'worklet';
-      if (isTabRoot) {
-        tabIsDragging.value = false;
-        if (scrollY.value <= 30) {
-          tabIsScrollingDown.value = false;
-          tabHasTriggeredCompact.value = false;
-          tabDownAccum.value = 0;
-          tabUpAccum.value = 0;
-        }
+      tabIsDragging.value = false;
+      if (scrollY.value <= SCROLL_CHROME_THRESHOLDS.topRestoreY) {
+        tabIsScrollingDown.value = false;
+        tabHasTriggeredCompact.value = false;
+        tabDownAccum.value = 0;
+        tabUpAccum.value = 0;
       }
     },
   });
@@ -570,6 +575,16 @@ export function ProfileScreen({
     return { opacity, transform: [{ translateY }] };
   });
 
+  useAnimatedReaction(
+    () => scrollY.value >= collapseDistance + 24,
+    (active, prev) => {
+      if (active !== prev) {
+        runOnJS(setStickyFollowInteractive)(active);
+      }
+    },
+    [collapseDistance]
+  );
+
   const stickyTabsStyle = useAnimatedStyle(() => {
     const pinned = tabsOffsetY.value > 0 && scrollY.value >= tabsOffsetY.value - headerHeight;
     return {
@@ -730,7 +745,7 @@ export function ProfileScreen({
   };
 
   const bottomFade = 0;
-  const bottomPadding = isTabRoot ? 112 : Math.max(insets.bottom + 88, 104);
+  const bottomPadding = 112;
 
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
@@ -1038,26 +1053,22 @@ export function ProfileScreen({
         <View style={[styles.glassHeaderRow, { paddingTop: insets.top }]} pointerEvents="box-none">
           <View style={styles.headerSideSlot} pointerEvents="box-none">
             {!isTabRoot ? (
-              <Pressable
+              <LiquidElasticButton
+                size={CHROME_METRICS.buttonSize}
+                borderRadius={CHROME_METRICS.buttonRadius}
                 onPress={() => {
-                  playHaptic('Light');
                   if (onNavigateBack) onNavigateBack();
                   else router.back();
                 }}
-                hitSlop={6}
-                accessibilityRole="button"
                 accessibilityLabel={t('common.back', 'Retour')}
-                style={({ pressed }) => [pressed ? styles.iconPressed : null]}
-              >
-                <NativeGlassSurface
-                  tier="chrome"
-                  borderRadius={NATIVE_RADII.pill}
-                  colorScheme={scheme}
-                  style={styles.headerCircleBtn}
-                >
-                  <ChevronLeft size={21} color={palette.text} strokeWidth={2.2} />
-                </NativeGlassSurface>
-              </Pressable>
+                icon={
+                  <ChevronLeft
+                    size={CHROME_METRICS.iconSize}
+                    color={palette.text}
+                    strokeWidth={2.2}
+                  />
+                }
+              />
             ) : null}
           </View>
 
@@ -1076,58 +1087,89 @@ export function ProfileScreen({
             </NativeText>
           </Animated.View>
 
-          <View style={styles.headerSideSlot} pointerEvents="box-none">
+          <View style={styles.headerRightGroup} pointerEvents="box-none">
             {isOwn ? (
-              <Pressable
-                onPress={() => {
-                  playHaptic('Light');
-                  router.push('/settings');
-                }}
-                hitSlop={6}
-                accessibilityRole="button"
+              <LiquidElasticButton
+                size={CHROME_METRICS.buttonSize}
+                borderRadius={CHROME_METRICS.buttonRadius}
+                onPress={() => router.push('/settings')}
                 accessibilityLabel={t('profile.settings', 'Paramètres')}
-                style={({ pressed }) => [pressed ? styles.iconPressed : null]}
-              >
-                <NativeGlassSurface
-                  tier="chrome"
-                  borderRadius={NATIVE_RADII.pill}
-                  colorScheme={scheme}
-                  style={styles.headerCircleBtn}
-                >
-                  <Settings size={19} color={palette.text} strokeWidth={2} />
-                </NativeGlassSurface>
-              </Pressable>
-            ) : (
-              <ProfileMenuButton
-                username={handle}
-                isOwn={false}
-                targetUserId={profile.ownerUserId ?? null}
-                customButton={({ onPress }) => (
-                  <Pressable
-                    onPress={onPress}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('profile.more', 'Plus d’options')}
-                    style={({ pressed }) => [pressed ? styles.iconPressed : null]}
-                  >
-                    <NativeGlassSurface
-                      tier="chrome"
-                      borderRadius={NATIVE_RADII.pill}
-                      colorScheme={scheme}
-                      style={styles.headerCircleBtn}
-                    >
-                      <Ellipsis size={19} color={palette.text} strokeWidth={2} />
-                    </NativeGlassSurface>
-                  </Pressable>
-                )}
+                icon={
+                  <Settings
+                    size={CHROME_METRICS.iconSize - 1}
+                    color={palette.text}
+                    strokeWidth={2}
+                  />
+                }
               />
+            ) : (
+              <>
+                <ProfileMenuButton
+                  username={handle}
+                  isOwn={false}
+                  targetUserId={profile.ownerUserId ?? null}
+                  customButton={({ onPress }) => (
+                    <LiquidElasticButton
+                      size={CHROME_METRICS.buttonSize}
+                      borderRadius={CHROME_METRICS.buttonRadius}
+                      onPress={onPress}
+                      accessibilityLabel={t('profile.more', 'Plus d’options')}
+                      icon={
+                        <Ellipsis
+                          size={CHROME_METRICS.iconSize - 1}
+                          color={palette.text}
+                          strokeWidth={2}
+                        />
+                      }
+                    />
+                  )}
+                />
+                {/* Pilule Suivre compacte au bord droit uniquement après le repli de la bio */}
+                {stickyFollowInteractive ? (
+                  <Animated.View
+                    entering={reduceMotion ? undefined : FadeIn.duration(180)}
+                    exiting={reduceMotion ? undefined : FadeOut.duration(140)}
+                  >
+                    <Pressable
+                      onPress={() => void toggleFollow()}
+                      disabled={followBusy}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        isFollowing
+                          ? t('profile.following', 'Abonné')
+                          : followRequested
+                            ? t('profile.requested', 'Demandé')
+                            : t('profile.follow', 'Suivre')
+                      }
+                      style={({ pressed }) => [
+                        styles.stickyFollowPill,
+                        {
+                          backgroundColor: isFollowing ? palette.surfaceElevated : palette.text,
+                          borderColor: palette.border,
+                          borderWidth: isFollowing ? StyleSheet.hairlineWidth : 0,
+                        },
+                        pressed && styles.iconPressed,
+                      ]}
+                    >
+                      <NativeText
+                        variant="footnoteStrong"
+                        color={isFollowing ? palette.text : palette.background}
+                        numberOfLines={1}
+                      >
+                        {isFollowing
+                          ? t('profile.following', 'Abonné')
+                          : followRequested
+                            ? t('profile.requested', 'Demandé')
+                            : t('profile.follow', 'Suivre')}
+                      </NativeText>
+                    </Pressable>
+                  </Animated.View>
+                ) : null}
+              </>
             )}
           </View>
         </View>
       </View>
-
-      {/* ─── Dock flottant permanent + FAB contextuel `@` sur un profil tiers ─── */}
-      {!isTabRoot ? <ProfileBottomDock handle={handle} /> : null}
 
       {/* ─── Formules payantes en NativeSheet ─── */}
       {!isOwn && tiers.length > 0 ? (
@@ -1311,14 +1353,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   headerSideSlot: {
-    width: 44,
-    height: 44,
+    width: CHROME_METRICS.buttonSize,
+    height: CHROME_METRICS.buttonSize,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerCircleBtn: {
-    width: 38,
-    height: 38,
+  headerRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+    minWidth: CHROME_METRICS.buttonSize,
+  },
+  stickyFollowPill: {
+    height: 32,
+    paddingHorizontal: 14,
+    borderRadius: NATIVE_RADII.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

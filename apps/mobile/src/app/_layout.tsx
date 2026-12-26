@@ -13,7 +13,13 @@ import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { AppDrawer } from '@/components/drawer/app-drawer';
+import {
+  PersistentLiquidTabBar,
+  TabChromeProvider,
+} from '@/components/navigation/tab-chrome-context';
 import { AppProviders } from '@/components/providers/app-providers';
+import { ScrollProvider } from '@/components/scroll/scroll-context';
 import { NativeKeyboardProvider } from '@/components/ui/keyboard';
 import { ThemePreferenceProvider } from '@/context/theme-provider';
 import { useAuth } from '@/features/auth/auth-provider';
@@ -92,47 +98,54 @@ function RootNavigator() {
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: 'transparent' },
-      }}
-    >
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="messages" />
-      <Stack.Screen name="thought/[id]" />
-      <Stack.Screen name="post/[id]/[kind]" />
-      <Stack.Screen name="user/[username]" />
-      <Stack.Screen name="user/[username]/follow" />
-      <Stack.Screen name="article/[slug]" />
-      <Stack.Screen name="library" />
-      <Stack.Screen name="ebooks/index" />
-      <Stack.Screen name="ebooks/[id]" />
-      <Stack.Screen name="history" />
-      <Stack.Screen name="billing" />
-      <Stack.Screen name="support" />
-      <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
-      <Stack.Screen name="whats-new" />
-      <Stack.Screen name="auth/reset-password" />
-      <Stack.Screen name="join/media" />
-      <Stack.Screen name="join/collaborate" />
-      <Stack.Screen name="compose" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="studio" />
-      <Stack.Screen name="settings/index" />
-      <Stack.Screen name="settings/account" />
-      <Stack.Screen name="settings/accounts" />
-      <Stack.Screen name="settings/edit-profile" />
-      <Stack.Screen name="settings/notifications" />
-      <Stack.Screen name="settings/privacy" />
-      <Stack.Screen name="settings/appeals" />
-      <Stack.Screen name="settings/appearance" />
-      <Stack.Screen name="settings/language" />
-      <Stack.Screen name="settings/data" />
-      <Stack.Screen name="settings/security" />
-      <Stack.Screen name="legal" />
-      <Stack.Screen name="service-status" />
-      {__DEV__ ? <Stack.Screen name="dev/ui-lab" /> : null}
-    </Stack>
+    <ScrollProvider>
+      <TabChromeProvider>
+        <AppDrawer>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          >
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="messages" />
+            <Stack.Screen name="thought/[id]" />
+            <Stack.Screen name="post/[id]/[kind]" />
+            <Stack.Screen name="user/[username]" />
+            <Stack.Screen name="user/[username]/follow" />
+            <Stack.Screen name="article/[slug]" />
+            <Stack.Screen name="library" />
+            <Stack.Screen name="ebooks/index" />
+            <Stack.Screen name="ebooks/[id]" />
+            <Stack.Screen name="history" />
+            <Stack.Screen name="billing" />
+            <Stack.Screen name="support" />
+            <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
+            <Stack.Screen name="whats-new" />
+            <Stack.Screen name="auth/reset-password" />
+            <Stack.Screen name="join/media" />
+            <Stack.Screen name="join/collaborate" />
+            <Stack.Screen name="compose" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="studio" />
+            <Stack.Screen name="settings/index" />
+            <Stack.Screen name="settings/account" />
+            <Stack.Screen name="settings/accounts" />
+            <Stack.Screen name="settings/edit-profile" />
+            <Stack.Screen name="settings/notifications" />
+            <Stack.Screen name="settings/privacy" />
+            <Stack.Screen name="settings/appeals" />
+            <Stack.Screen name="settings/appearance" />
+            <Stack.Screen name="settings/language" />
+            <Stack.Screen name="settings/data" />
+            <Stack.Screen name="settings/security" />
+            <Stack.Screen name="legal" />
+            <Stack.Screen name="service-status" />
+            {__DEV__ ? <Stack.Screen name="dev/ui-lab" /> : null}
+          </Stack>
+          <PersistentLiquidTabBar />
+        </AppDrawer>
+      </TabChromeProvider>
+    </ScrollProvider>
   );
 }
 

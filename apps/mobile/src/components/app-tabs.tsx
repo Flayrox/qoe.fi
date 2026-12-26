@@ -1,11 +1,12 @@
 import { Tabs } from 'expo-router';
 import { getMobileSurfaces, requireRouteName } from '@qoe/config/surfaces';
 
-import { LiquidTabBar } from '@/components/liquid-tab-bar';
+import { TabBarBridge } from '@/components/navigation/tab-chrome-context';
 
 // 📱 Les onglets viennent du manifeste partagé : aucun `Tabs.Screen` ni libellé
 // n'est recopié ici. `showOnNative` décide de la présence d'un onglet et
 // `nativeOrder` fixe l'ordre (`Accueil · Explorer · Activité · Profil`).
+// `TabBarBridge` alimente la `LiquidTabBar` unique montée dans le shell racine.
 export default function AppTabs() {
   const tabs = getMobileSurfaces('native');
   const feed = tabs.find((surface) => surface.id === 'mobile.feed');
@@ -15,7 +16,7 @@ export default function AppTabs() {
   return (
     <Tabs
       initialRouteName={initialRouteName}
-      tabBar={(props) => <LiquidTabBar {...props} />}
+      tabBar={(props) => <TabBarBridge {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarStyle: {

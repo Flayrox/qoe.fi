@@ -43,4 +43,12 @@ export interface LiquidTabBarProps {
   bottomOffset?: number;
   maxWidth?: number;
   containerStyle?: StyleProp<ViewStyle>;
+  /** Affiche ou masque en douceur la barre persistante selon l'écran courant. */
+  visible?: boolean;
+  /** Mode contextuel du FAB flottant (`+` composer, `@` mentionner, ou masqué). */
+  fabMode?: 'compose' | 'mention' | 'none';
+  /** Handle public ciblé lorsque `fabMode === 'mention'`. */
+  mentionHandle?: string;
+  /** Vrai lorsque la barre s'affiche au-dessus d'un écran poussé (ex. `/user/[username]`). */
+  isNestedOnStack?: boolean;
 }

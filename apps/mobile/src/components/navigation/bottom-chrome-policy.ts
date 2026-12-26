@@ -1,22 +1,38 @@
 // =====================================================================
-// 🧭 Politique centralisée du chrome bas & des seuils de scroll
+// 🧭 Politique centralisée du chrome (barre basse, boutons verre, scroll)
 // =====================================================================
-// Une seule source de vérité pour décider, selon l'écran, si la barre
-// flottante reste visible, se morph au scroll, cède sa place à une
-// capsule de réponse ou disparaît totalement.
+// Une seule source de vérité pour toute l'app :
+// - UNE seule `LiquidTabBar` persistante montée dans le shell racine
+//   (jamais recréée ni dupliquée sur les profils tiers).
+// - UN seul gabarit de boutons ronds Liquid Glass dans les en-têtes
+//   (`CHROME_BUTTON_SIZE = 40`, icône `20`).
+// - UN seul jeu de seuils cumulés et de durées d'animation de scroll.
 //
 // Règles inspirées de X iOS 26 :
 // - Onglets racines `(tabs)`   → `'tabs-morph'` (pillule ↔ cercle + FAB `+`).
-// - Profil d'un tiers `/user/*`→ `'profile-dock'` (pillule toujours visible
-//                                 + FAB contextuel `@` pour mentionner).
-// - Fil de pensée `/thought/*` → `'reply-capsule'` (capsule verre répondre,
-//                                 aucune tab bar ni flou bas parasite).
+// - Profil d'un tiers `/user/*`→ `'profile-dock'` (MÊME pillule persistante,
+//                                 morphing identique, FAB `+` → `@` en place).
+// - Fil de pensée `/thought/*` → `'reply-capsule'` (barre glisse hors champ,
+//                                 capsule verre de réponse dédiée).
 // - Article `/article/*`       → `'reader-toolbar'` (barre de lecture).
-// - Flux focalisés             → `'none'` (compose, DM, réglages, studio).
+// - Modale `/compose`          → `'compose-modal'` (barre figée derrière la
+//                                 modale native sans saut ni clignotement).
+// - Flux focalisés             → `'none'` (DM, réglages, studio).
 // =====================================================================
 
 export type BottomChromeMode =
-  'tabs-morph' | 'profile-dock' | 'reply-capsule' | 'reader-toolbar' | 'none';
+  'tabs-morph' | 'profile-dock' | 'reply-capsule' | 'reader-toolbar' | 'compose-modal' | 'none';
+
+export type BottomFabMode = 'compose' | 'mention' | 'none';
+
+/** Gabarit unique des boutons ronds Liquid Glass dans tous les headers. */
+export const CHROME_METRICS = {
+  buttonSize: 40,
+  buttonRadius: 20,
+  iconSize: 20,
+  headerShowMs: 280,
+  headerHideMs: 320,
+} as const;
 
 /** Seuils partagés entre tous les écrans qui masquent/réduisent leur chrome. */
 export const SCROLL_CHROME_THRESHOLDS = {
@@ -32,9 +48,13 @@ export const SCROLL_CHROME_THRESHOLDS = {
 
 export interface BottomChromeConfig {
   mode: BottomChromeMode;
-  /** Vrai si la barre inférieure doit rester ancrée et accessible. */
-  keepsBottomNav: boolean;
-  /** Vrai si le scroll peut réduire la barre inférieure. */
+  /** Vrai si la `LiquidTabBar` unique reste affichée sur cet écran. */
+  showsTabBar: boolean;
+  /** Mode du FAB flottant unique (`+` composer, `@` mentionner, ou masqué). */
+  fabMode: BottomFabMode;
+  /** Vrai si la barre reste figée dans son dernier état (modale par-dessus). */
+  freezesTabBar: boolean;
+  /** Vrai si le scroll réduit la barre en cercle gauche + FAB aligné. */
   morphsOnScroll: boolean;
   /** Vrai si le header supérieur peut s'effacer après `downAccumThreshold`. */
   hidesHeaderOnScroll: boolean;
@@ -45,35 +65,54 @@ export interface BottomChromeConfig {
 const POLICY_BY_MODE: Record<BottomChromeMode, BottomChromeConfig> = {
   'tabs-morph': {
     mode: 'tabs-morph',
-    keepsBottomNav: true,
+    showsTabBar: true,
+    fabMode: 'compose',
+    freezesTabBar: false,
     morphsOnScroll: true,
     hidesHeaderOnScroll: true,
     usesBottomEdgeBlur: false,
   },
   'profile-dock': {
     mode: 'profile-dock',
-    keepsBottomNav: true,
-    morphsOnScroll: false,
+    showsTabBar: true,
+    fabMode: 'mention',
+    freezesTabBar: false,
+    morphsOnScroll: true,
     hidesHeaderOnScroll: false,
     usesBottomEdgeBlur: false,
   },
   'reply-capsule': {
     mode: 'reply-capsule',
-    keepsBottomNav: false,
+    showsTabBar: false,
+    fabMode: 'none',
+    freezesTabBar: false,
     morphsOnScroll: false,
     hidesHeaderOnScroll: true,
     usesBottomEdgeBlur: false,
   },
   'reader-toolbar': {
     mode: 'reader-toolbar',
-    keepsBottomNav: false,
+    showsTabBar: false,
+    fabMode: 'none',
+    freezesTabBar: false,
     morphsOnScroll: false,
     hidesHeaderOnScroll: true,
     usesBottomEdgeBlur: false,
   },
+  'compose-modal': {
+    mode: 'compose-modal',
+    showsTabBar: true,
+    fabMode: 'compose',
+    freezesTabBar: true,
+    morphsOnScroll: false,
+    hidesHeaderOnScroll: false,
+    usesBottomEdgeBlur: false,
+  },
   none: {
     mode: 'none',
-    keepsBottomNav: false,
+    showsTabBar: false,
+    fabMode: 'none',
+    freezesTabBar: false,
     morphsOnScroll: false,
     hidesHeaderOnScroll: false,
     usesBottomEdgeBlur: false,
@@ -93,5 +132,6 @@ export function resolveBottomChromeMode(segments: readonly string[]): BottomChro
   if (root === 'user' && segments.length === 2) return 'profile-dock';
   if (root === 'thought') return 'reply-capsule';
   if (root === 'article') return 'reader-toolbar';
+  if (root === 'compose') return 'compose-modal';
   return 'none';
 }

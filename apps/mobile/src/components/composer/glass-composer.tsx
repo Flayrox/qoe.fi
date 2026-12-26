@@ -37,11 +37,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
-import {
-  NativeGlassSurface,
-  NativeKeyboardStickyView,
-  useNativeTheme,
-} from '@/components/ui';
+import { NativeGlassSurface, NativeKeyboardStickyView, useNativeTheme } from '@/components/ui';
 import { useReduceMotion } from '@/hooks/use-user-settings';
 import { useServerContentLimits } from '@/hooks/use-server-content-limits';
 import { playHaptic } from '@/lib/haptics';
@@ -168,10 +164,7 @@ export function GlassComposer({
         duration: 210,
         easing: Easing.bezier(0.16, 1, 0.3, 1),
       });
-      boxScale.value = withSequence(
-        withSpring(1.012, SPRING_FLUID),
-        withSpring(1.0, SPRING_FLUID)
-      );
+      boxScale.value = withSequence(withSpring(1.012, SPRING_FLUID), withSpring(1.0, SPRING_FLUID));
     }
     playHaptic('Light');
   };
@@ -221,15 +214,21 @@ export function GlassComposer({
   };
 
   const animatedBoxStyle = useAnimatedStyle(() => ({
-    height: interpolate(isExpanded.value, [0, 1], [50, expandedHeight]),
-    borderRadius: interpolate(isExpanded.value, [0, 1], [25, 18]),
+    height: interpolate(isExpanded.value, [0, 1], [46, expandedHeight]),
+    borderRadius: interpolate(isExpanded.value, [0, 1], [23, 20]),
     transform: [{ scale: boxScale.value }],
   }));
 
   const animatedAvatarSlotStyle = useAnimatedStyle(() => ({
-    width: interpolate(isExpanded.value, [0, 1], [50, 0], Extrapolation.CLAMP),
+    width: interpolate(isExpanded.value, [0, 1], [46, 0], Extrapolation.CLAMP),
     marginRight: interpolate(isExpanded.value, [0, 1], [8, 0], Extrapolation.CLAMP),
     opacity: interpolate(isExpanded.value, [0, 0.7], [1, 0], Extrapolation.CLAMP),
+  }));
+
+  const animatedInlineAvatarStyle = useAnimatedStyle(() => ({
+    width: interpolate(isExpanded.value, [0, 0.55], [30, 0], Extrapolation.CLAMP),
+    marginRight: interpolate(isExpanded.value, [0, 0.55], [8, 0], Extrapolation.CLAMP),
+    opacity: interpolate(isExpanded.value, [0, 0.45], [1, 0], Extrapolation.CLAMP),
   }));
 
   const animatedCollapsedHintStyle = useAnimatedStyle(() => ({
@@ -311,41 +310,33 @@ export function GlassComposer({
     </Animated.View>
   );
 
+  const useInlineAvatar = Boolean(avatar) && !onAvatarPress && !collapsedSlot;
+
   const composerBody = (
     <View style={styles.inputRow} pointerEvents="box-none">
-      {/* Avatar gauche (statique si `onAvatarPress` non fourni) */}
-      {avatar ? (
+      {/* Avatar externe uniquement s'il porte une action dédiée (`onAvatarPress`) */}
+      {avatar && !useInlineAvatar ? (
         <Animated.View
           style={[styles.sideButtonWrapper, animatedAvatarSlotStyle]}
           pointerEvents="box-none"
         >
-          {onAvatarPress ? (
-            <LiquidElasticButton
-              size={50}
-              borderRadius={25}
-              onPress={onAvatarPress}
-              accessibilityLabel={avatarAccessibilityLabel}
-            >
-              {avatar}
-            </LiquidElasticButton>
-          ) : (
-            <NativeGlassSurface
-              tier="chrome"
-              borderRadius={25}
-              colorScheme={scheme}
-              style={styles.staticAvatarPill}
-            >
-              {avatar}
-            </NativeGlassSurface>
-          )}
+          <LiquidElasticButton
+            size={46}
+            borderRadius={23}
+            onPress={onAvatarPress}
+            accessibilityLabel={avatarAccessibilityLabel}
+          >
+            {avatar}
+          </LiquidElasticButton>
         </Animated.View>
       ) : null}
 
-      {/* Boîte principale Liquid Glass */}
+      {/* Boîte principale Liquid Glass unifiée (capsule 46pt façon X iOS 26) */}
       <Animated.View style={[styles.mainBoxWrapper, animatedBoxStyle]}>
         <NativeGlassSurface
           tier="chrome"
-          borderRadius={25}
+          variant={scheme === 'dark' ? 'clear' : 'regular'}
+          borderRadius={23}
           colorScheme={scheme}
           containerStyle={StyleSheet.absoluteFill}
           style={StyleSheet.absoluteFill}
@@ -389,25 +380,37 @@ export function GlassComposer({
             <>
               {quotedChip ? <View style={styles.chipContainer}>{quotedChip}</View> : null}
 
-              <TextInput
-                ref={inputRef}
-                value={text}
-                onChangeText={setText}
-                placeholder={placeholder}
-                placeholderTextColor={palette.textTertiary}
-                onFocus={handleFocus}
-                onBlur={handleBlur}
-                maxLength={charLimit}
-                multiline
-                style={[styles.textInput, { color: palette.text, maxHeight: inputMaxHeight }]}
-              />
+              <View style={styles.inlineInputRow}>
+                {useInlineAvatar ? (
+                  <Animated.View style={[styles.inlineAvatarWrap, animatedInlineAvatarStyle]}>
+                    {avatar}
+                  </Animated.View>
+                ) : null}
+
+                <TextInput
+                  ref={inputRef}
+                  value={text}
+                  onChangeText={setText}
+                  placeholder={placeholder}
+                  placeholderTextColor={palette.textTertiary}
+                  onFocus={handleFocus}
+                  onBlur={handleBlur}
+                  maxLength={charLimit}
+                  multiline
+                  style={[
+                    styles.textInput,
+                    styles.inlineTextInput,
+                    { color: palette.text, maxHeight: inputMaxHeight },
+                  ]}
+                />
+              </View>
 
               <Animated.View
                 pointerEvents="none"
                 style={[styles.collapsedHintWrap, animatedCollapsedHintStyle]}
               >
                 <View style={[styles.hintCircle, { backgroundColor: palette.surfaceSelected }]}>
-                  <CornerDownLeft size={16} color={palette.textSecondary} strokeWidth={2} />
+                  <CornerDownLeft size={15} color={palette.textSecondary} strokeWidth={2} />
                 </View>
               </Animated.View>
 
@@ -421,10 +424,7 @@ export function GlassComposer({
 
   if (position === 'floating') {
     return (
-      <View
-        style={[styles.floatingContainer, { top: floatingTop }]}
-        pointerEvents="box-none"
-      >
+      <View style={[styles.floatingContainer, { top: floatingTop }]} pointerEvents="box-none">
         {composerBody}
       </View>
     );
@@ -473,11 +473,24 @@ const styles = StyleSheet.create({
   },
   mainContentContainer: {
     flex: 1,
-    paddingHorizontal: 14,
-    paddingTop: Platform.OS === 'ios' ? 14 : 9,
+    paddingHorizontal: 12,
+    paddingTop: Platform.OS === 'ios' ? 11 : 8,
     paddingBottom: 8,
     position: 'relative',
     zIndex: 2,
+  },
+  inlineInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  inlineAvatarWrap: {
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  inlineTextInput: {
+    flex: 1,
   },
   slotOverlay: {
     position: 'absolute',
@@ -503,13 +516,13 @@ const styles = StyleSheet.create({
   },
   collapsedHintWrap: {
     position: 'absolute',
-    right: 9,
-    top: 9,
+    right: 8,
+    top: 8,
   },
   hintCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -542,14 +555,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sideButtonWrapper: {
-    height: 50,
+    height: 46,
     overflow: 'hidden',
     flexShrink: 0,
-  },
-  staticAvatarPill: {
-    width: 50,
-    height: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

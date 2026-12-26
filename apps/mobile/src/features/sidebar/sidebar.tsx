@@ -1,4 +1,3 @@
-import { routes } from '@qoe/config/routes';
 import type { SurfaceDescriptor } from '@qoe/config/surfaces';
 import { router, usePathname, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -133,13 +132,8 @@ export function Sidebar() {
 
   const openProfile = () => {
     closeDrawer();
-    const target =
-      me?.username ||
-      me?.publisherId ||
-      (user?.user_metadata?.username as string | undefined) ||
-      (user?.email ? user.email.split('@')[0] : 'me');
-    const profilePath = routes.mobile.user().replace('[username]', encodeURIComponent(target));
-    router.push(profilePath as Href);
+    // Navigue directement sur le vrai onglet Profil (pas de profil empilé en doublon).
+    router.navigate('/(tabs)/profile' as Href);
   };
 
   const openFollowing = () => {

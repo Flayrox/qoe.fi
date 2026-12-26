@@ -1,13 +1,8 @@
 import AppTabs from '@/components/app-tabs';
-import { AppDrawer } from '@/components/drawer/app-drawer';
-import { ScrollProvider } from '@/components/scroll/scroll-context';
 
+// Le shell persistant (`ScrollProvider`, `TabChromeProvider`, `AppDrawer`,
+// `PersistentLiquidTabBar`) vit désormais dans `app/_layout.tsx` afin que la
+// même tab bar reste montée sur `(tabs)` et sur les profils tiers `/user/*`.
 export default function TabsLayout() {
-  return (
-    <ScrollProvider>
-      <AppDrawer>
-        <AppTabs />
-      </AppDrawer>
-    </ScrollProvider>
-  );
+  return <AppTabs />;
 }
