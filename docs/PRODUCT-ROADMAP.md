@@ -308,7 +308,10 @@ relire — à construire **dans `modules/newsletters`**, pas ailleurs.
   réservé au forfait Pro (`errProRequired`). Nouvelle route
   `GET /v1/newsletters/articles?publisherId=` pour le sélecteur d'article.
 - **Digest conservé** : `POST /v1/newsletters/digest` reste la deuxième façon
-  (plusieurs articles réunis) et garde la règle Pro à l'envoi.
+  (plusieurs articles réunis). Migration
+  `00125_newsletter_issue_digest.sql` ajoute `isDigest` sur `NewsletterIssue` :
+  le digest est ouvert à tous les forfaits à l'envoi, comme l'article annoncé.
+  Seul le message libre sans article reste réservé au forfait Pro.
 - **Studio web** : l'onglet Message direct propose « Annoncer un article »
   par défaut (sélecteur d'article, objet et lien préremplis), « Résumé de
   plusieurs articles » (digest) en second, et « Message libre » marqué Pro.
@@ -319,5 +322,5 @@ relire — à construire **dans `modules/newsletters`**, pas ailleurs.
 - **Vérifié** : `go build ./...`, `go test ./internal/modules/newsletters/`,
   `pnpm --filter @qoe/studio typecheck`, tests studio newsletters,
   `pnpm --filter @qoe/admin typecheck`, typecheck mobile, test SDK.
-- **À décider** : le digest sans article reste soumis au forfait Pro ;
-  confirmer s'il doit passer en accès libre.
+- **Décidé (2026-12-26)** : le digest passe en accès libre pour tous les
+  forfaits ; le forfait Pro ne garde que le message libre.

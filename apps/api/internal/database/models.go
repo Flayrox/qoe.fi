@@ -1395,6 +1395,7 @@ type NewsletterIssue struct {
 	SentAt          pgtype.Timestamp `json:"sentAt"`
 	ScheduledAt     pgtype.Timestamp `json:"scheduledAt"`
 	ArticleId       pgtype.Text      `json:"articleId"`
+	IsDigest        bool             `json:"isDigest"`
 }
 
 type Notification struct {

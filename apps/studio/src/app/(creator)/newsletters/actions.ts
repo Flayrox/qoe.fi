@@ -68,6 +68,8 @@ export interface NewsletterIssue {
   html: string;
   /** Article annoncé. null = message libre (Pro) ou digest. */
   articleId: string | null;
+  /** Brouillon généré depuis plusieurs articles (ouvert à tous). */
+  isDigest?: boolean;
   status: string;
   totalRecipients: number;
   sentCount: number;

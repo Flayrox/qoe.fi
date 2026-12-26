@@ -44,7 +44,7 @@ var (
 	errForbidden            = errors.New("vous ne gérez pas cette publication")
 	errNotDraft             = errors.New("seuls les brouillons ou les envois en échec peuvent être modifiés ou envoyés")
 	errConfirmInvalid       = errors.New("lien de confirmation invalide ou déjà utilisé")
-	errProRequired          = errors.New("l'envoi d'un message direct sans article public est réservé aux publishers Pro")
+	errProRequired          = errors.New("l'envoi d'un message direct sans article public est réservé aux publications Pro")
 	errDigestEmpty          = errors.New("aucun article publié sur la période : impossible de générer un digest")
 	errInvalidSchedule      = errors.New("date d'envoi programmée invalide")
 	errArticleNotFound      = errors.New("article introuvable")
@@ -160,7 +160,9 @@ type Issue struct {
 	ReviewStatus string  `json:"reviewStatus,omitempty"`
 	// ArticleID : article annoncé par la newsletter. Nil = message libre
 	// (Pro) ou digest multi-articles.
-	ArticleID       *string `json:"articleId"`
+	ArticleID *string `json:"articleId"`
+	// IsDigest : brouillon généré depuis plusieurs articles (ouvert à tous).
+	IsDigest        bool    `json:"isDigest"`
 	TotalRecipients int32   `json:"totalRecipients"`
 	SentCount       int32   `json:"sentCount"`
 	FailedCount     int32   `json:"failedCount"`
@@ -179,6 +181,9 @@ type CreateInput struct {
 	// ArticleID (optionnel) rattache le brouillon à un article de la même
 	// publication : chemin par défaut, ouvert à tous les comptes.
 	ArticleID *string `json:"articleId"`
+	// IsDigest (interne) marque un brouillon généré par CreateDigestDraft :
+	// jamais accepté depuis une requête cliente.
+	IsDigest bool `json:"-"`
 }
 
 // resolvePublication vérifie que l'utilisateur gère la publication (perso ou
@@ -241,6 +246,7 @@ func fromModel(r db.NewsletterIssue) Issue {
 		v := r.ArticleId.String
 		issue.ArticleID = &v
 	}
+	issue.IsDigest = r.IsDigest
 	return issue
 }
 
@@ -343,6 +349,7 @@ func (s *Service) CreateDraft(ctx context.Context, userID string, in CreateInput
 		PreviewText: preview,
 		Html:        in.Html,
 		ArticleId:   articleRef,
+		IsDigest:    in.IsDigest,
 	})
 	if err != nil {
 		return nil, err
@@ -423,15 +430,16 @@ func (s *Service) DeleteDraft(ctx context.Context, userID, issueID string) error
 // Send passe un brouillon ou une issue en échec en SENDING et enqueue la tâche de distribution.
 // Anti-spam : seuls les brouillons ou issues échouées peuvent être envoyés (une issue déjà
 // SENDING ou SENT renvoie errNotDraft) — pas de double envoi simultané.
-// Réservé aux comptes PRO (l'envoi d'un broadcast direct sans article public nécessite l'offre Pro).
+// Le message libre sans article est réservé au forfait Pro ; une newsletter
+// rattachée à un article et un digest multi-articles sont ouverts à tous.
 func (s *Service) Send(ctx context.Context, userID, issueID string) error {
 	issue, err := s.checkOwnership(ctx, userID, issueID)
 	if err != nil {
 		return err
 	}
-	// 🛡️ Garde PRO : l'envoi d'un broadcast libre sans article est STRICTEMENT PRO.
-	// Une newsletter rattachée à un article est ouverte à tous les comptes.
-	if !issue.ArticleId.Valid && s.pool != nil && !subscriptions.HasPro(ctx, s.pool, issue.PublisherId, time.Now()) {
+	// 🛡️ Garde PRO : seul l'envoi d'un message libre sans article l'exige.
+	// Un article annoncé ou un digest multi-articles est ouvert à tous.
+	if !issue.ArticleId.Valid && !issue.IsDigest && s.pool != nil && !subscriptions.HasPro(ctx, s.pool, issue.PublisherId, time.Now()) {
 		return errProRequired
 	}
 	if issue.Status != "DRAFT" && issue.Status != "FAILED" {
@@ -505,7 +513,7 @@ func (s *Service) Schedule(ctx context.Context, userID, issueID string, schedule
 	if err != nil {
 		return nil, err
 	}
-	if !issue.ArticleId.Valid && s.pool != nil && !subscriptions.HasPro(ctx, s.pool, issue.PublisherId, time.Now()) {
+	if !issue.ArticleId.Valid && !issue.IsDigest && s.pool != nil && !subscriptions.HasPro(ctx, s.pool, issue.PublisherId, time.Now()) {
 		return nil, errProRequired
 	}
 	if issue.Status != "DRAFT" && issue.Status != "FAILED" {
@@ -568,7 +576,8 @@ type DigestInput struct {
 
 // CreateDigestDraft génère un BROUILLON de newsletter à partir des articles
 // publiés récemment. Il ne déclenche aucun envoi : le créateur relit, modifie
-// puis utilise le flux d'envoi existant (garde PRO incluse).
+// puis utilise le flux d'envoi existant. Le digest est marqué `isDigest` et
+// reste ouvert à tous les forfaits à l'envoi.
 func (s *Service) CreateDigestDraft(ctx context.Context, userID string, in DigestInput) (*Issue, error) {
 	pubID, err := s.resolvePublisher(ctx, userID, in.PublisherID)
 	if err != nil {
@@ -622,6 +631,7 @@ func (s *Service) CreateDigestDraft(ctx context.Context, userID string, in Diges
 		Subject:     subject,
 		PreviewText: preview,
 		Html:        buildDigestHTML(rows, publisherName),
+		IsDigest:    true,
 	})
 }
 

@@ -1199,6 +1199,7 @@ CREATE TABLE "NewsletterIssue" (
     "sentAt" TIMESTAMP(3),
     "scheduledAt" TIMESTAMP(3),
     "articleId" TEXT,
+    "isDigest" BOOLEAN NOT NULL DEFAULT false,
 
     CONSTRAINT "NewsletterIssue_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "NewsletterIssue_articleId_fkey" FOREIGN KEY ("articleId") REFERENCES "Article"("id") ON UPDATE CASCADE ON DELETE SET NULL

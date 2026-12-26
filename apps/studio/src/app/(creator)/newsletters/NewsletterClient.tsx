@@ -229,9 +229,10 @@ export function NewsletterClient({
   const [composerSubject, setComposerSubject] = useState('');
   const [composerPreviewText, setComposerPreviewText] = useState('');
   const [composerHtml, setComposerHtml] = useState('');
-  // Mode du compositeur : article (défaut, ouvert à tous) ou message libre
-  // sans article (forfait Pro).
+  // Mode du compositeur : article (défaut, ouvert à tous), digest multi-articles
+  // (ouvert à tous) ou message libre sans article (forfait Pro).
   const [composerFree, setComposerFree] = useState(false);
+  const [composerDigest, setComposerDigest] = useState(false);
   const [composerArticleId, setComposerArticleId] = useState<string | null>(null);
   const [selectedArticleId, setSelectedArticleId] = useState<string>('');
   const [isSubmittingCampaign, setIsSubmittingCampaign] = useState(false);
@@ -342,6 +343,7 @@ export function NewsletterClient({
     const article = articleId ? initialArticles.find((item) => item.id === articleId) : undefined;
     setEditingIssue(null);
     setComposerFree(false);
+    setComposerDigest(false);
     setComposerArticleId(article?.id ?? null);
     setComposerSubject(article?.title ?? '');
     setComposerPreviewText('');
@@ -358,6 +360,7 @@ export function NewsletterClient({
     }
     setEditingIssue(null);
     setComposerFree(true);
+    setComposerDigest(false);
     setComposerArticleId(null);
     setComposerSubject('');
     setComposerPreviewText('');
@@ -368,8 +371,10 @@ export function NewsletterClient({
 
   const handleOpenComposer = (issue?: NewsletterIssue) => {
     if (issue) {
+      const digest = Boolean(issue.isDigest);
       setEditingIssue(issue);
-      setComposerFree(!issue.articleId);
+      setComposerFree(!issue.articleId && !digest);
+      setComposerDigest(digest);
       setComposerArticleId(issue.articleId ?? null);
       setSelectedArticleId(issue.articleId ?? '');
       setComposerSubject(issue.subject);
@@ -378,6 +383,7 @@ export function NewsletterClient({
     } else {
       setEditingIssue(null);
       setComposerFree(false);
+      setComposerDigest(false);
       setComposerArticleId(null);
       setSelectedArticleId('');
       setComposerSubject('');
@@ -407,7 +413,7 @@ export function NewsletterClient({
   }, [initialArticleId, initialArticles]);
 
   const handleSaveComposer = async (options?: { sendAfter?: boolean }) => {
-    if (!composerFree && !composerArticleId) {
+    if (!composerFree && !composerDigest && !composerArticleId) {
       toast.error(t`Choisissez un article à annoncer.`);
       return;
     }
@@ -415,7 +421,7 @@ export function NewsletterClient({
       toast.error(t`Sujet et contenu de l'email requis.`);
       return;
     }
-    const articleId = composerFree ? null : composerArticleId;
+    const articleId = composerFree || composerDigest ? null : composerArticleId;
     setIsSubmittingCampaign(true);
     try {
       const res = await attemptWithStepUp(
@@ -466,7 +472,7 @@ export function NewsletterClient({
   };
 
   const handleSendIssue = (issue: NewsletterIssue) => {
-    if (!issue.articleId && !emailPro) {
+    if (!issue.articleId && !issue.isDigest && !emailPro) {
       toast.error(t`L'envoi sans article est réservé au forfait PRO.`);
       return;
     }
@@ -1072,9 +1078,11 @@ export function NewsletterClient({
                 <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
                   {editingIssue
                     ? t`Modifier le brouillon`
-                    : composerFree
-                      ? t`Composer un message libre`
-                      : t`Annoncer un article`}
+                    : composerDigest
+                      ? t`Résumé de plusieurs articles`
+                      : composerFree
+                        ? t`Composer un message libre`
+                        : t`Annoncer un article`}
                   {composerFree ? (
                     <Badge variant="outline" size="xs">
                       {'PRO'}
@@ -1092,7 +1100,7 @@ export function NewsletterClient({
               </div>
 
               <div className="space-y-4">
-                {!composerFree && (
+                {!composerFree && !composerDigest && (
                   <div className="space-y-1.5">
                     <Select
                       label={t`Article annoncé`}

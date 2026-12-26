@@ -177,6 +177,21 @@ func TestNewsletterArticle_SansProEnvoiAutorise(t *testing.T) {
 		t.Fatalf("envoi lié sans Pro: %v, attendu succès", err)
 	}
 
+	// Digest multi-articles, sans Pro : ouvert à tous les forfaits.
+	digest, err := svc.CreateDigestDraft(ctx, ownerID, DigestInput{PublisherID: pubID})
+	if err != nil {
+		t.Fatalf("digest sans Pro: %v", err)
+	}
+	if !digest.IsDigest {
+		t.Fatalf("digest non marqué isDigest: %+v", digest)
+	}
+	if _, err := poolTest.Exec(ctx, `UPDATE "NewsletterIssue" SET "reviewStatus" = 'approved' WHERE id = $1`, digest.ID); err != nil {
+		t.Fatalf("approve digest: %v", err)
+	}
+	if err := svc.Send(ctx, ownerID, digest.ID); err != nil {
+		t.Fatalf("envoi du digest sans Pro: %v, attendu succès", err)
+	}
+
 	// Liste des articles rattachables : l'article publié est proposé avec son URL.
 	items, err := svc.ListLinkableArticles(ctx, ownerID, pubID)
 	if err != nil {

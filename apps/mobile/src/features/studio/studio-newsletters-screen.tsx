@@ -107,6 +107,7 @@ function NewslettersContent({
   const [previewText, setPreviewText] = useState('');
   const [html, setHtml] = useState('');
   // Article annoncé (optionnel) : absent = message libre (Pro) ou digest.
+  // Le digest garde articleId null et reste modifiable sans forfait Pro.
   const [articleId, setArticleId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);

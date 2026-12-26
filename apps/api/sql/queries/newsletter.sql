@@ -3,8 +3,8 @@
 -- =====================================================================
 
 -- name: CreateNewsletterIssue :one
-INSERT INTO "NewsletterIssue" (id, "publisherId", subject, "previewText", html, "articleId", "updatedAt")
-VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, now())
+INSERT INTO "NewsletterIssue" (id, "publisherId", subject, "previewText", html, "articleId", "isDigest", "updatedAt")
+VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6, now())
 RETURNING *;
 
 -- name: ListNewsletterIssuesByPublisher :many

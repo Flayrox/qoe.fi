@@ -58,6 +58,7 @@ func (f *fakeQuerier) CreateNewsletterIssue(_ context.Context, arg db.CreateNews
 		PreviewText: arg.PreviewText,
 		Html:        arg.Html,
 		ArticleId:   arg.ArticleId,
+		IsDigest:    arg.IsDigest,
 		Status:      "DRAFT",
 		CreatedAt:   now,
 		UpdatedAt:   now,
