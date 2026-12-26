@@ -60,7 +60,10 @@ export async function registerPushNotifications(): Promise<void> {
 
     const projectId = resolveProjectId();
     if (!projectId) {
-      console.warn('[push] projectId EAS absent : jeton push non demandé');
+      // Log informatif sans déclencher le bandeau LogBox en dev (aucun jeton tant que `eas init` n'est pas exécuté).
+      if (__DEV__) {
+        console.debug('[push] projectId EAS absent : jeton push non demandé');
+      }
       return;
     }
 

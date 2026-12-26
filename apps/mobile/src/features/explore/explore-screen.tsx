@@ -100,13 +100,18 @@ import {
 } from './explore-helpers';
 import { ExploreResultsSkeleton, ExploreSkeleton } from './explore-skeleton';
 import {
+  addRecentAccount,
   addRecentSearch,
   deleteRecentSearch,
+  loadRecentAccounts,
   loadRecentSearches,
   normalizeSearchQuery,
+  recordRecentAccount,
   recordRecentSearch,
   removeRecentSearch,
+  wipeRecentAccounts,
   wipeRecentSearches,
+  type RecentAccount,
 } from './recent-searches';
 
 const FADE_CURVE = {
@@ -150,6 +155,7 @@ export function ExploreScreen() {
   const [filters, setFilters] = useState<ExploreFilters>(DEFAULT_EXPLORE_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [recentAccounts, setRecentAccounts] = useState<RecentAccount[]>([]);
   const [followOverrides, setFollowOverrides] = useState<Record<string, FollowSnapshot>>({});
   const pendingFollowIds = useRef(new Set<string>());
   const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -166,6 +172,9 @@ export function ExploreScreen() {
     let active = true;
     void loadRecentSearches().then((items) => {
       if (active) setRecentSearches(items);
+    });
+    void loadRecentAccounts().then((items) => {
+      if (active) setRecentAccounts(items);
     });
     return () => {
       active = false;
@@ -237,7 +246,9 @@ export function ExploreScreen() {
     cancelBlurTimer();
     playHaptic('Medium');
     setRecentSearches([]);
+    setRecentAccounts([]);
     void wipeRecentSearches();
+    void wipeRecentAccounts();
   }, [cancelBlurTimer]);
 
   const handleSearchFocus = useCallback(() => {
@@ -471,9 +482,17 @@ export function ExploreScreen() {
   );
 
   const openProfile = useCallback(
-    (username?: string | null, fromSearch?: boolean) => {
+    (username?: string | null, fromSearch?: boolean, meta?: Omit<RecentAccount, 'username'>) => {
       if (!username) return;
       if (fromSearch && trimmedInput) commitRecentSearch(trimmedInput);
+      const entry: RecentAccount = {
+        username,
+        name: meta?.name?.trim() || username,
+        logoUrl: meta?.logoUrl ?? null,
+        type: meta?.type ?? null,
+      };
+      setRecentAccounts((prev) => addRecentAccount(prev, entry));
+      void recordRecentAccount(entry).then(setRecentAccounts);
       router.push({ pathname: '/user/[username]', params: { username } });
     },
     [commitRecentSearch, trimmedInput]
@@ -613,7 +632,13 @@ export function ExploreScreen() {
 
       return (
         <Pressable
-          onPress={() => openProfile(handleTarget, fromSearch)}
+          onPress={() =>
+            openProfile(handleTarget, fromSearch, {
+              name: creator.name,
+              logoUrl: creator.logoUrl,
+              type: creator.type,
+            })
+          }
           android_ripple={{ color: palette.scrim, borderless: false }}
           accessibilityRole="button"
           accessibilityLabel={creator.name || handleTarget || creator.id}
@@ -1158,7 +1183,7 @@ export function ExploreScreen() {
         >
           <View style={styles.recentsHeader}>
             <NativeText variant="subheading">{t('explore.recents_title', 'Récents')}</NativeText>
-            {recentSearches.length > 0 ? (
+            {recentSearches.length > 0 || recentAccounts.length > 0 ? (
               <Pressable
                 onPress={handleClearAllRecents}
                 hitSlop={8}
@@ -1174,7 +1199,56 @@ export function ExploreScreen() {
             ) : null}
           </View>
 
-          {recentSearches.length === 0 ? (
+          {recentAccounts.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.recentAvatarsRail}
+            >
+              {recentAccounts.map((acc) => (
+                <Pressable
+                  key={acc.username}
+                  onPress={() => {
+                    cancelBlurTimer();
+                    playHaptic('Light');
+                    openProfile(acc.username, false, {
+                      name: acc.name,
+                      logoUrl: acc.logoUrl,
+                      type: acc.type,
+                    });
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={acc.name || acc.username}
+                  style={({ pressed }) => [
+                    styles.recentAvatarItem,
+                    pressed ? { opacity: 0.7 } : null,
+                  ]}
+                >
+                  <NativeAvatar
+                    user={{
+                      name: acc.name,
+                      username: acc.username,
+                      logoUrl: acc.logoUrl,
+                      type: acc.type,
+                    }}
+                    size="lg"
+                  />
+                  <NativeText
+                    variant="micro"
+                    tone="secondary"
+                    numberOfLines={1}
+                    align="center"
+                    style={styles.recentAvatarLabel}
+                  >
+                    {acc.name || acc.username}
+                  </NativeText>
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
+
+          {recentSearches.length === 0 && recentAccounts.length === 0 ? (
             <NativeText variant="footnote" tone="tertiary" style={styles.recentsEmpty}>
               {t('explore.recents_empty', 'Vos recherches récentes apparaîtront ici.')}
             </NativeText>
@@ -1622,6 +1696,20 @@ const styles = StyleSheet.create({
   recentsEmpty: {
     paddingHorizontal: 16,
     paddingVertical: 12,
+  },
+  recentAvatarsRail: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 14,
+    gap: 14,
+  },
+  recentAvatarItem: {
+    width: 60,
+    alignItems: 'center',
+    gap: 6,
+  },
+  recentAvatarLabel: {
+    width: 60,
   },
   recentRow: {
     flexDirection: 'row',

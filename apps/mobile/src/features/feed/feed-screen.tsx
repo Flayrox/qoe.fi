@@ -34,7 +34,6 @@ import { ThoughtFeedSlice } from '@/components/thought/thought-feed-slice';
 import {
   NATIVE_RADII,
   NativeAvatarStack,
-  NativeGlassSurface,
   NativeLoadingState,
   NativeText,
   PostFeedLoadingPlaceholder,
@@ -58,7 +57,7 @@ const AnimatedFlashList = Animated.createAnimatedComponent(
 type FeedTab = 'for_you' | 'following';
 
 export function FeedScreen() {
-  const { palette, scheme } = useNativeTheme();
+  const { palette } = useNativeTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const [tab, setTab] = useState<FeedTab>('for_you');
@@ -330,7 +329,7 @@ export function FeedScreen() {
         />
       </EdgeFadeView>
 
-      {/* Pill temps réel Liquid Glass (jamais de saut de scroll avant le tap) */}
+      {/* Pill temps réel vermillon Qoe (façon X : ↑ [avatars] X nouvelles pensées) */}
       {unreadCount > 0 ? (
         <Animated.View
           entering={reduceMotion ? undefined : FadeInDown.duration(180)}
@@ -342,28 +341,31 @@ export function FeedScreen() {
             onPress={flushNew}
             accessibilityRole="button"
             accessibilityLabel={t('feed.new_thoughts', 'Nouvelles pensées')}
-            style={({ pressed }) =>
-              pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null
-            }
+            style={({ pressed }) => [
+              styles.pillSurface,
+              {
+                backgroundColor: palette.primary,
+                shadowColor: palette.shadow,
+              },
+              pressed ? { opacity: 0.88, transform: [{ scale: 0.96 }] } : null,
+            ]}
           >
-            <NativeGlassSurface
-              tier="chrome"
-              borderRadius={NATIVE_RADII.pill}
-              interactive
-              colorScheme={scheme}
-              style={styles.pillSurface}
-            >
-              <ArrowUp size={15} color={palette.primary} strokeWidth={2.4} />
-              {unreadAuthors.length > 0 ? (
-                <NativeAvatarStack users={unreadAuthors} size={20} max={3} showCount={false} />
-              ) : null}
-              <NativeText variant="footnoteStrong" tabularNums>
-                {unreadCount}{' '}
-                {unreadCount === 1
-                  ? t('feed.new_thought', 'nouvelle pensée')
-                  : t('feed.new_thoughts', 'nouvelles pensées')}
-              </NativeText>
-            </NativeGlassSurface>
+            <ArrowUp size={15} color={palette.onPrimary} strokeWidth={2.5} />
+            {unreadAuthors.length > 0 ? (
+              <NativeAvatarStack
+                users={unreadAuthors}
+                size={20}
+                max={3}
+                showCount={false}
+                cutoutColor={palette.primary}
+              />
+            ) : null}
+            <NativeText variant="footnoteStrong" color={palette.onPrimary} tabularNums>
+              {unreadCount}{' '}
+              {unreadCount === 1
+                ? t('feed.new_thought', 'nouvelle pensée')
+                : t('feed.new_thoughts', 'nouvelles pensées')}
+            </NativeText>
           </Pressable>
         </Animated.View>
       ) : null}
@@ -402,5 +404,10 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    borderRadius: NATIVE_RADII.pill,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    elevation: 6,
   },
 });
