@@ -211,7 +211,6 @@ type stalwartMailEvent struct {
 		Email       string `json:"email"`
 		Recipient   string `json:"recipient"`
 		Rcpt        string `json:"rcpt"`
-		To          string `json:"to"`
 		PublisherID string `json:"publisherId"`
 		Source      string `json:"source"`
 		Diagnostic  string `json:"diagnostic"`
@@ -228,13 +227,19 @@ func mapStalwartMailEvent(raw json.RawMessage) (mailEventPayload, bool) {
 		return mailEventPayload{}, false
 	}
 	t := strings.ToLower(strings.TrimSpace(ev.Type))
-	email := firstNonEmpty(ev.Data.Email, ev.Data.Recipient, ev.Data.Rcpt, ev.Data.To)
-	if email == "" {
-		var loose map[string]any
-		if json.Unmarshal(raw, &loose) == nil {
-			if data, ok := loose["data"].(map[string]any); ok {
+	email := firstNonEmpty(ev.Data.Email, ev.Data.Recipient, ev.Data.Rcpt)
+	// `to` peut être une chaîne ou un tableau selon Stalwart : lecture souple.
+	var loose map[string]any
+	if json.Unmarshal(raw, &loose) == nil {
+		if data, ok := loose["data"].(map[string]any); ok {
+			if email == "" {
 				email = firstNonEmpty(stringField(data, "email"), stringField(data, "recipient"),
-					stringField(data, "rcpt"), firstStringArray(data, "to"), firstStringArray(data, "recipients"))
+					stringField(data, "rcpt"), stringField(data, "to"),
+					firstStringArray(data, "to"), firstStringArray(data, "recipients"))
+			}
+			if ev.Data.Diagnostic == "" && ev.Data.Response == "" {
+				ev.Data.Diagnostic = firstNonEmpty(stringField(data, "diagnostic"), stringField(data, "details"),
+					stringField(data, "response"))
 			}
 		}
 	}
@@ -255,7 +260,11 @@ func mapStalwartMailEvent(raw json.RawMessage) (mailEventPayload, bool) {
 			p.Event = "soft_bounce"
 		}
 	case strings.Contains(t, "fail") || strings.Contains(t, "reject") || strings.Contains(t, "error"):
-		if ev.Data.Permanent || ev.Data.Status >= 500 || ev.Data.Code >= 500 || strings.Contains(t, "permanent") {
+		// Stalwart nomme le rejet définitif « delivery.dsn-perm-fail » ; un
+		// « delivery.failed » sans marqueur permanent est une panne passagère.
+		if ev.Data.Permanent || ev.Data.Status >= 500 || ev.Data.Code >= 500 ||
+			strings.Contains(t, "permanent") || strings.Contains(t, "perm-fail") ||
+			strings.Contains(t, "perm_fail") || strings.Contains(t, "dsn-perm") {
 			p.Event = "hard_bounce"
 		} else {
 			p.Event = "soft_bounce"

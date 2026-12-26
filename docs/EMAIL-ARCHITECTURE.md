@@ -630,18 +630,12 @@ Aucun mécanisme du dépôt ne les gère aujourd'hui.
 
 ### 4.6 Webhook Stalwart → `mail-events`
 
-- Toujours **à faire**. Aucune configuration Stalwart n'est versionnée dans le
-  dépôt.
-- Écart de format : Stalwart poste `{"events":[{type:"delivery.*",data:{...}}]}`
-  en lot, l'API attend un objet plat `{"event":"hard_bounce","email":"...",...}`
-  et répond 400 au format Stalwart.
-- Deux options : (a) un petit relais sur le VPS qui traduit chaque événement en
-  POST plat vers `https://api.qoe.fi/internal/events/mail-events` avec
-  `x-qoe-internal-secret`, et déduit `publisherId` de l'adresse VERP ; ou
-  (b) adapter l'API pour accepter le format Stalwart (lot + `delivery.*`) dans
-  un lot dédié. L'option (a) est plus rapide à mettre en place et ne touche pas
-  au code de production ; l'option (b) est plus propre à long terme (moins de
-  pièces mobiles).
+- **À déclarer côté VPS** (aucune configuration Stalwart n'est versionnée dans
+  le dépôt). Côté code, `POST /internal/events/mail-events` accepte désormais
+  le lot natif Stalwart `{"events":[{type:"delivery.*",data:{...}}]}` en plus
+  de l'objet plat historique : plus de relais nécessaire.
+- Marche à suivre exacte (UI, CLI `stalwart-cli`, JMAP, vérification et alias
+  `unsubscribe@qoe.fi`) : `docs/EMAIL-INFRA-PLAYBOOK.md` §11.
 - Sans ce webhook, `/admin/email-health` affiche des taux à zéro : c'est
   trompeur, pas rassurant.
 

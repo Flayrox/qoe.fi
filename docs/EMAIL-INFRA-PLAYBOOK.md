@@ -70,10 +70,11 @@ n'est faite par ce document.
   l'hôte du VPS (`/etc/stalwart/stalwart.env`, UI admin proxée par Caddy sur
   `mail.admin.qoe.fi`). Sélecteur et clé DKIM se lisent dans Stalwart
   (Domaines → `qoe.fi` → signatures DKIM, ou `x:Signature/get`).
-- **Webhook** : aucun webhook Stalwart déclaré dans le dépôt ; l'API attend un
-  objet JSON plat par requête sur `/internal/events/mail-events`, alors que
-  Stalwart poste un lot `{"events":[...]}` : un relais de traduction est
-  nécessaire (voir `docs/EMAIL-DELIVERABILITY.md` §4.4).
+- **Webhook** : rien n'est déclaré dans Stalwart aujourd'hui (configuration hors
+  dépôt). Côté code, `POST /internal/events/mail-events` accepte maintenant le
+  lot natif Stalwart `{"events":[{"type":"delivery.*","data":{...}}]}` en plus de
+  l'objet plat historique : aucun relais n'est nécessaire. Marche à suivre
+  exacte : §11 ci-dessous.
 
 ---
 
@@ -121,11 +122,11 @@ installée ; on note l'intention et la preuve à obtenir.
   (`qoe.fi` / `send.qoe.fi`), soit au minimum deux expéditeurs et un suivi
   distinct. Vérifier que Stalwart signe et gère le batching sans réécrire les
   en-têtes `List-Unsubscribe`.
-- [ ] **Webhook retours** : configurer Stalwart (si la version le permet) pour
-  appeler `POST https://api.qoe.fi/internal/events/mail-events` avec l'en-tête
-  `x-qoe-internal-secret: $QOE_INTERNAL_SECRET` sur les rebonds durs/mous et
-  plaintes. Les événements `delivered` ne remontent que si Stalwart est
-  explicitement configuré pour les émettre. En l'absence de hook configuré, la
+- [ ] **Webhook retours** : déclarer le webhook Stalwart vers
+  `POST https://api.qoe.fi/internal/events/mail-events` avec l'en-tête
+  `x-qoe-internal-secret: $QOE_INTERNAL_SECRET` (procédure exacte §11.1). Les
+  événements `delivered`, `delivery.failed` et `delivery.dsn-perm-fail` sont
+  émis si on les liste explicitement. En l'absence de hook configuré, la
   détection SMTP 5xx de `comms.Gateway` couvre les rebonds durs synchrones,
   mais **pas** les plaintes ni les rebonds asynchrones.
 - [ ] **Journalisation** : conserver les journaux SMTP sortants (expéditeur,
@@ -152,6 +153,12 @@ de clé DKIM. Une seule ligne SPF par nom (10 recherches DNS maximum).
 | `TXT` | `<selecteur>._domainkey.send.qoe.fi` | idem si le sous-domaine d'envoi de masse est utilisé |
 | `TXT` | `_dmarc.qoe.fi` | **état actuel publié** : `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi` |
 | `TXT` | `_dmarc.send.qoe.fi` | optionnel mais recommandé si `send.qoe.fi` existe : même politique ou `p=quarantine; rua=mailto:admin@qoe.fi` |
+
+Adresse de secours `unsubscribe@qoe.fi` : ce n'est **pas** un nouvel
+enregistrement DNS — le MX de `qoe.fi` (`10 mail.qoe.fi`) couvre déjà le domaine.
+C'est soit un alias sur la boîte `admin@qoe.fi` dans Stalwart, soit une boîte
+dédiée lue par le support. Procédure exacte : §11.2. Aucun changement DNS n'est
+nécessaire (ni pour `unsubscribe@`, ni pour `support@` / `bounce@`).
 
 État réel au 2026-12-26 : PTR, MX, SPF, DMARC et les deux TXT DKIM
 (`v1-rsa-20260831`, `v1-ed25519-20260831`) sont publiés ; `send.qoe.fi` n'est
@@ -380,8 +387,9 @@ pnpm email:sim
    `NEWSLETTER_UNSUB_SECRET`, `QOE_INTERNAL_SECRET`,
    `NOTIFICATION_DELIVERY_ENABLED=true`, `NEWSLETTER_RATE_PER_MINUTE=5`.
 5. [ ] Webhook Stalwart pointé vers `/internal/events/mail-events` avec le bon
-   secret ; test contrôlé avec une adresse de test (ou sur staging) :
-   réponse `200` et entrée dans `EmailSuppression` attendue.
+   secret (§11.1) ; test contrôlé avec une adresse de test (ou sur staging) :
+   réponse `200` et entrée dans `EmailSuppression` attendue. Alias
+   `unsubscribe@qoe.fi` créé sur `admin@qoe.fi` (§11.2).
 6. [ ] `pnpm email:preview` : relire les modèles (liens, textes, pieds de
    page).
 6 bis. [ ] DKIM publié et vérifié (aujourd'hui absent) ; si `EMAIL_BULK_FROM`
@@ -407,6 +415,110 @@ pnpm email:sim
 
 ---
 
+## 11. Webhook `mail-events` et adresse `unsubscribe@qoe.fi` — marche à suivre
+
+Cette section est la procédure **côté VPS** (non jouée par le dépôt ; à
+exécuter par l'ops avec les droits Stalwart). Version de Stalwart visée :
+0.16.x (celle installée, 0.16.22).
+
+### 11.1 Déclarer le webhook Stalwart vers `mail-events`
+
+Côté API (déjà dans le dépôt) :
+
+- route : `POST /internal/events/mail-events`, publique sur
+  `https://api.qoe.fi/internal/events/mail-events` (le proxy Caddy transmet
+  `/internal/*` au service `api`) ;
+- en-tête obligatoire : `x-qoe-internal-secret: <valeur de QOE_INTERNAL_SECRET>`
+  (même valeur dans `/var/www/qoe.fi/.env.docker` et dans Stalwart) ;
+- corps accepté : lot Stalwart
+  `{"events":[{"id":"…","createdAt":"…","type":"delivery.failed","data":{"to":["…"],"details":"…"}}]}`
+  (lu sans relais). Traduction interne : `delivery.delivered` → `delivered`,
+  `delivery.dsn-perm-fail` / `delivery.failed` avec code 5xx ou
+  `permanent` → `hard_bounce` (suppression globale), `delivery.failed`
+  transitoire → `soft_bounce`, `complain*`/`spam*`/`fbl*` → `complaint`,
+  `unsubscrib*` → `unsubscribe`. Un événement non reconnu est ignoré sans faire
+  échouer le lot (réponse `200`).
+
+Dans l'UI admin Stalwart (`https://mail.admin.qoe.fi`) :
+
+1. **Settings › Telemetry › Webhooks**, puis créer un webhook.
+2. `url` = `https://api.qoe.fi/internal/events/mail-events`.
+3. `httpHeaders` = `{"x-qoe-internal-secret": "<valeur de QOE_INTERNAL_SECRET>"}`
+   (en-tête personnalisé, pas d'authentification Basic/Bearer).
+4. `events` = liste explicite (les jokers ne sont pas acceptés) :
+   `delivery.delivered`, `delivery.failed`, `delivery.dsn-perm-fail` ;
+   `eventsPolicy` = `include`.
+5. `level` = `info` (défaut), `enable` = vrai. Laisser `signatureKey` à
+   `None` (l'API vérifie le secret partagé, pas une signature HMAC).
+
+Équivalent CLI (`stalwart-cli`) — adapter l'id du domaine et la secret :
+
+```bash
+stalwart-cli create WebHook \
+  --field url=https://api.qoe.fi/internal/events/mail-events \
+  --field 'events={"delivery.delivered":true,"delivery.failed":true,"delivery.dsn-perm-fail":true}' \
+  --field eventsPolicy=include \
+  --field 'httpHeaders={"x-qoe-internal-secret":"<valeur de QOE_INTERNAL_SECRET>"}' \
+  --field 'httpAuth={"@type":"Unauthenticated"}' \
+  --field 'signatureKey={"@type":"None"}'
+stalwart-cli query WebHook
+```
+
+Équivalent JMAP : `x:WebHook/set` avec les mêmes champs (`create`).
+
+Vérification :
+
+```bash
+# Depuis le VPS : envoi d'un lot simulé (remplace <secret> et une adresse de test)
+curl -sS -o /dev/null -w '%{http_code}\n' \
+  -H 'content-type: application/json' \
+  -H "x-qoe-internal-secret: <secret>" \
+  -d '{"events":[{"type":"delivery.dsn-perm-fail","data":{"to":["test@example.test"],"details":"550 test"}}]}' \
+  https://api.qoe.fi/internal/events/mail-events
+```
+
+Attendu : `200` avec `"accepted":true`. Attention : un `delivery.dsn-perm-fail`
+réel sur une adresse de test crée une ligne `EmailSuppression` (rebond dur
+`hard_bounce`) — utiliser une adresse jetable ou retirer la ligne ensuite depuis
+`/admin/email-health`. Vérifier aussi que `/admin/email-health` remonte un
+`lastEventAt` récent (alerte `eventsStale` sinon).
+
+Pour les plaintes (FBL) et désinscriptions : elles n'ont pas d'événement natif
+Stalwart. Les désinscriptions en un clic passent par la route signée
+`/v1/newsletters/unsubscribe` ; les plaintes restent à brancher (pas de parseur
+ARF dans le dépôt) ou à envoyer en lot `{"event":"complaint",...}`.
+
+### 11.2 Adresse `unsubscribe@qoe.fi` (lien `List-Unsubscribe` de secours)
+
+L'en-tête `List-Unsubscribe` des newsletters porte l'URL signée **et** une
+adresse de secours `mailto:unsubscribe@qoe.fi` (`internal/workers/email_provider.go`).
+Elle sert si l'API ou le lien signé est indisponible. Aucun changement DNS
+n'est requis (`qoe.fi` a déjà `MX 10 mail.qoe.fi`). Préparer la réception dans
+Stalwart :
+
+- **Recommandé (même modèle que `support@` et `bounce@`)** : ajouter l'alias
+  `unsubscribe@qoe.fi` sur le compte `admin@qoe.fi`. UI : **Management ›
+  Directory › Accounts**, ouvrir `admin@qoe.fi`, ajouter dans `aliases` une
+  entrée `unsubscribe` sur le domaine `qoe.fi` (`enabled` = vrai en 0.16).
+- **Équivalent JMAP** (remplacer `<account-id>` et `<domain-id>` lus par
+  `x:Account/get` / `x:Domain/get`) :
+
+  ```json
+  {"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],
+   "methodCalls":[["x:Account/set",{"update":{"<account-id>":{
+     "aliases/1":{"name":"unsubscribe","domainId":"<domain-id>","enabled":true}}}},"c1"]]}
+  ```
+
+- **Ou boîte dédiée** : créer `unsubscribe@qoe.fi` comme compte et la faire lire
+  par le support.
+
+Traitement côté support : une demande reçue sur `unsubscribe@qoe.fi` doit être
+ajoutée à la liste d'exclusion ou désinscrite manuellement (écran
+`/admin/email-moderation` → liste d'exclusion, ou `/admin/email-health`). Aucun
+parseur automatique de cette boîte n'existe dans le dépôt.
+
+---
+
 ## 10. Ce qui manque (à faire plus tard, nommé)
 
 - **Configuration Stalwart non versionnée** : aucun fichier d'infra dans le
@@ -420,9 +532,9 @@ pnpm email:sim
   alerte.
 - **FBL / ARF** : le circuit `mail-events` accepte `complaint`/`fbl`, mais
   aucun parseur ARF ni intégration de boucle de plainte n'est dans le dépôt.
-- **Format du webhook Stalwart** : l'API attend un objet plat par requête et
-  Stalwart envoie un lot `{"events":[...]}` avec des types `delivery.*` ; un
-  relais de traduction (ou une adaptation de l'API dans un lot dédié) manque.
+- **Webhook Stalwart encore à déclarer côté VPS** : l'API accepte le lot
+  `{"events":[...]}` (plus de relais nécessaire), mais la configuration Stalwart
+  elle-même reste à faire sur l'hôte (§11.1).
 - **Signature du webhook Stalwart** : authentification par secret partagé
   (`x-qoe-internal-secret`), pas de signature par requête (contrairement au
   webhook Resend signé Svix).

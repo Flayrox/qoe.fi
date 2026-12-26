@@ -182,3 +182,36 @@ func TestMailEvents(t *testing.T) {
 		t.Errorf("call 2 = %+v", calls[2])
 	}
 }
+
+// TestMailEvents_StalwartBatch — Stalwart poste un lot {"events":[...]} avec
+// des types delivery.* : le rejet définitif (dsn-perm-fail) est un rebond dur,
+// la panne passagère (delivery.failed) un rebond mou, delivered est acquitté.
+func TestMailEvents_StalwartBatch(t *testing.T) {
+	type recordedCall struct {
+		email, reason string
+	}
+	var calls []recordedCall
+	h := NewHandler(nil, "s3cret")
+	h.recordSuppressionFn = func(_ context.Context, email, _ string, _ *string, reason, _ string) error {
+		calls = append(calls, recordedCall{email, reason})
+		return nil
+	}
+	mux := chi.NewRouter()
+	h.Register(mux)
+
+	body := `{"events":[
+		{"id":"1","type":"delivery.dsn-perm-fail","data":{"to":["dur@example.com"],"details":"550 user unknown"}},
+		{"id":"2","type":"delivery.failed","data":{"to":["mou@example.com"],"details":"451 try again"}},
+		{"id":"3","type":"delivery.delivered","data":{"to":["ok@example.com"]}}
+	]}`
+	w := post(mux, "/internal/events/mail-events", "s3cret", body)
+	if w.Code != http.StatusOK {
+		t.Fatalf("lot Stalwart = %d %s, attendu 200", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), `"accepted":true`) {
+		t.Fatalf("lot Stalwart = %s, attendu accepted:true", w.Body.String())
+	}
+	if len(calls) != 1 || calls[0].email != "dur@example.com" || calls[0].reason != "hard_bounce" {
+		t.Fatalf("calls = %+v, attendu un seul rebond dur pour dur@example.com", calls)
+	}
+}

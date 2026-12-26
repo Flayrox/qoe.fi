@@ -405,12 +405,17 @@ Aucun sélecteur `default` n'est utilisé. Vérifier dans un e-mail réel que
   `admin` (`admin@qoe.fi`, rôle Admin) existe, et les alias `support@qoe.fi`
   (`EMAIL_REPLY_TO` par défaut) et `bounce@qoe.fi` (`EMAIL_BOUNCE_FROM`) ont
   été ajoutés sur ce compte. Les destinataires `support@` et `bounce@` sont
-  donc désormais lus dans la boîte `admin@qoe.fi`.
+  donc désormais lus dans la boîte `admin@qoe.fi`. L'alias
+  `unsubscribe@qoe.fi` (adresse de secours `mailto:` du `List-Unsubscribe`)
+  n'existe pas encore et reste à ajouter sur le même compte (procédure :
+  `docs/EMAIL-INFRA-PLAYBOOK.md` §11.2) ; aucun enregistrement DNS supplémentaire
+  n'est nécessaire.
 
 ### 4.4 Webhook `mail-events`
 
 Le dépôt **ne déclare pas** de webhook Stalwart (aucune configuration Stalwart
-versionnée). Ce qui est fixé par le dépôt :
+versionnée). Ce qui est fixé par le dépôt (et accepté par l'API aujourd'hui,
+lot natif Stalwart compris) :
 
 - route API : `POST /internal/events/mail-events`
   (`apps/api/internal/modules/events/handler.go`) ;
@@ -424,22 +429,22 @@ versionnée). Ce qui est fixé par le dépôt :
   `unsubscribe`, `soft_bounce`, `delivered`, `deferred` (acquitté sans
   écriture).
 
-À créer dans Stalwart (Settings › Telemetry › Webhooks, ou `x:WebHook/set`) :
-`url = https://api.qoe.fi/internal/events/mail-events`,
+À créer dans Stalwart (Settings › Telemetry › Webhooks, `stalwart-cli create
+WebHook` ou `x:WebHook/set`) : `url = https://api.qoe.fi/internal/events/mail-events`,
 `httpHeaders = {"x-qoe-internal-secret": "<valeur de QOE_INTERNAL_SECRET>"}`,
-`eventsPolicy = include`, événements natifs `delivery.delivered`,
-`delivery.failed`, `delivery.dsn-perm-fail` (noms exacts selon la version de
-Stalwart).
+`eventsPolicy = include`, `events = {"delivery.delivered":true,
+"delivery.failed":true,"delivery.dsn-perm-fail":true}`. Procédure complète
+(commandes CLI et vérification) : `docs/EMAIL-INFRA-PLAYBOOK.md` §11.1.
 
-> ⚠️ **Écart de format** : Stalwart poste un lot
+> ✅ **Format du lot** : l'API accepte le lot natif Stalwart
 > `{"events":[{"id":"…","createdAt":"…","type":"delivery.delivered","data":{"to":"…","details":"…"}}]}`
-> (plusieurs événements par requête, noms `delivery.*`), alors que l'API
-> n'accepte que l'objet plat ci-dessus et répond `400 event mail invalide` à un
-> lot Stalwart. Un petit relais sur le VPS (Stalwart → traduction du lot → un
-> POST plat par événement vers l'API, avec l'en-tête secret) est donc nécessaire,
-> ou une adaptation de l'API à faire dans un lot dédié. Les plaintes (FBL) et
-> désinscriptions ne sont pas des événements natifs Stalwart : elles arrivent
-> par la boîte `admin@qoe.fi` et les routes de désinscription.
+> en plus de l'objet plat historique : aucun relais de traduction n'est
+> nécessaire. `delivery.delivered` est enregistré comme `delivered`,
+> `delivery.dsn-perm-fail` (ou un `delivery.failed` permanent/5xx) comme rebond
+> dur global (`EmailSuppression`), `delivery.failed` transitoire comme rebond
+> mou. Les plaintes (FBL) et désinscriptions ne sont pas des événements natifs
+> Stalwart : les désinscriptions arrivent par la route signée, les plaintes
+> restent à brancher (pas de parseur ARF dans le dépôt).
 
 ### 4.5 Autres réglages Stalwart
 
