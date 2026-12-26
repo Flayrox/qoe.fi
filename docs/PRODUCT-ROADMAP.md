@@ -294,3 +294,30 @@ relire — à construire **dans `modules/newsletters`**, pas ailleurs.
 | 4   | Livres       | compilation EPUB livrée                                                                                                | persistance + vente                           |
 | 5   | Traduction   | aperçu IA livré                                                                                                        | versions localisées + hreflang                |
 | 6   | Portabilité  | archive ZIP + entrée réglages                                                                                          | médias + export asynchrone                    |
+
+## Journal — newsletter rattachée à un article (2026-12-26)
+
+- **Chemin par défaut** : une newsletter annonce un article de la publication.
+  Migration `00124_newsletter_issue_article.sql` ajoute `articleId` optionnel
+  sur `NewsletterIssue` (clé étrangère `Article`, `ON DELETE SET NULL`, index).
+- **API Go** : `POST /v1/newsletters` et `PATCH /v1/newsletters/{id}` acceptent
+  `articleId`. L'article doit appartenir à la même publication et ne pas être
+  masqué. Sans sujet ni contenu, le brouillon reprend le titre de l'article et
+  un corps avec titre, extrait court et lien public. Envoyer une newsletter
+  liée à un article est ouvert à tous ; le message libre sans article reste
+  réservé au forfait Pro (`errProRequired`). Nouvelle route
+  `GET /v1/newsletters/articles?publisherId=` pour le sélecteur d'article.
+- **Digest conservé** : `POST /v1/newsletters/digest` reste la deuxième façon
+  (plusieurs articles réunis) et garde la règle Pro à l'envoi.
+- **Studio web** : l'onglet Message direct propose « Annoncer un article »
+  par défaut (sélecteur d'article, objet et lien préremplis), « Résumé de
+  plusieurs articles » (digest) en second, et « Message libre » marqué Pro.
+  La page d'un article publié gagne un bouton « Envoyer une newsletter » vers
+  `/newsletters?articleId=…`.
+- **Mobile** : l'écran newsletters propose le choix d'un article (sujet et
+  lien préremplis) sans retirer le message libre ni le digest.
+- **Vérifié** : `go build ./...`, `go test ./internal/modules/newsletters/`,
+  `pnpm --filter @qoe/studio typecheck`, tests studio newsletters,
+  `pnpm --filter @qoe/admin typecheck`, typecheck mobile, test SDK.
+- **À décider** : le digest sans article reste soumis au forfait Pro ;
+  confirmer s'il doit passer en accès libre.
