@@ -11,7 +11,7 @@ import { ComposeScreen } from '@/features/compose/compose-screen';
 //   - `repostId` + `quotedAuthor`/`quotedText` → citer une pensée.
 // =====================================================================
 export default function ComposeRoute() {
-  const { mode, parentId, replyingTo, parentContent, repostId, quotedAuthor, quotedText } =
+  const { mode, parentId, replyingTo, parentContent, repostId, quotedAuthor, quotedText, mention } =
     useLocalSearchParams<{
       mode?: 'thought' | 'article';
       parentId?: string;
@@ -20,6 +20,7 @@ export default function ComposeRoute() {
       repostId?: string;
       quotedAuthor?: string;
       quotedText?: string;
+      mention?: string;
     }>();
 
   if (mode === 'article') {
@@ -34,6 +35,7 @@ export default function ComposeRoute() {
       repostId={repostId}
       quotedAuthor={quotedAuthor}
       quotedText={quotedText}
+      mention={mention}
     />
   );
 }

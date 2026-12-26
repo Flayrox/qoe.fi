@@ -71,6 +71,7 @@ import {
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { ProfileAboutTab } from '@/features/profile/profile-about-tab';
+import { ProfileBottomDock } from '@/features/profile/profile-bottom-dock';
 import { ProfileCreatorCard } from '@/features/profile/profile-creator-card';
 import {
   buildProfileTabs,
@@ -728,8 +729,8 @@ export function ProfileScreen({
     );
   };
 
-  const bottomFade = isTabRoot ? 0 : Math.max(insets.bottom, 16);
-  const bottomPadding = isTabRoot ? 112 : Math.max(insets.bottom + 24, 32);
+  const bottomFade = 0;
+  const bottomPadding = isTabRoot ? 112 : Math.max(insets.bottom + 88, 104);
 
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
@@ -1124,6 +1125,9 @@ export function ProfileScreen({
           </View>
         </View>
       </View>
+
+      {/* ─── Dock flottant permanent + FAB contextuel `@` sur un profil tiers ─── */}
+      {!isTabRoot ? <ProfileBottomDock handle={handle} /> : null}
 
       {/* ─── Formules payantes en NativeSheet ─── */}
       {!isOwn && tiers.length > 0 ? (

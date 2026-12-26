@@ -6,6 +6,8 @@ import {
   useAnimatedScrollHandler,
 } from 'react-native-reanimated';
 
+import { SCROLL_CHROME_THRESHOLDS } from '@/components/navigation/bottom-chrome-policy';
+
 type AnimatedScrollHandler = ReturnType<typeof useAnimatedScrollHandler>;
 
 interface ScrollContextType {
@@ -23,10 +25,10 @@ interface ScrollContextType {
 
 const ScrollContext = createContext<ScrollContextType | null>(null);
 
-const TOP_RESTORE_Y = 30;
-const COLLAPSE_MIN_Y = 80;
-const DOWN_ACCUM_THRESHOLD = 64;
-const UP_ACCUM_THRESHOLD = 32;
+const TOP_RESTORE_Y = SCROLL_CHROME_THRESHOLDS.topRestoreY;
+const COLLAPSE_MIN_Y = SCROLL_CHROME_THRESHOLDS.collapseMinY;
+const DOWN_ACCUM_THRESHOLD = SCROLL_CHROME_THRESHOLDS.downAccumThreshold;
+const UP_ACCUM_THRESHOLD = SCROLL_CHROME_THRESHOLDS.upAccumThreshold;
 
 export function applyScrollYWorklet(
   currentY: number,

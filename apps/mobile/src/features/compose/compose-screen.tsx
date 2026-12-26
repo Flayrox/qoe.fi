@@ -97,6 +97,7 @@ export function ComposeScreen({
   repostId,
   quotedAuthor,
   quotedText,
+  mention,
 }: {
   parentId?: string;
   replyingTo?: string;
@@ -104,6 +105,7 @@ export function ComposeScreen({
   repostId?: string;
   quotedAuthor?: string;
   quotedText?: string;
+  mention?: string;
 }) {
   const { palette } = useNativeTheme();
   const insets = useSafeAreaInsets();
@@ -112,10 +114,14 @@ export function ComposeScreen({
   const { isCreator } = useStudioWorkspace();
   const serverLimits = useServerContentLimits();
   const MAX_LENGTH = serverLimits.penseeCharLimit ?? DEFAULT_MAX_LENGTH;
-  const draftKey = parentId ?? repostId ?? 'new';
+  const cleanMention = mention ? mention.replace(/^@/, '').trim() : '';
+  const draftKey = parentId ?? repostId ?? (cleanMention ? `mention:${cleanMention}` : 'new');
 
+  const initialDraftText = getDraft(draftKey)?.text;
   const hasTypedRef = useRef(false);
-  const [text, setText] = useState(() => getDraft(draftKey)?.text ?? '');
+  const [text, setText] = useState(
+    () => initialDraftText ?? (cleanMention ? `@${cleanMention} ` : '')
+  );
   const [replyRestriction, setReplyRestriction] = useState<ReplyRestriction>('everyone');
   const [replySheetOpen, setReplySheetOpen] = useState(false);
   const [posting, setPosting] = useState(false);

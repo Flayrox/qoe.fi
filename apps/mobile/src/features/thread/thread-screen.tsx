@@ -20,6 +20,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
+import { applyScrollYWorklet } from '@/components/scroll/scroll-context';
 import { normalizeThought, type NormalizedThought } from '@/components/thought/normalize';
 import { PostMenuButton } from '@/components/thought/post-menu';
 import { ViewFullThread } from '@/components/thought/view-full-thread';
@@ -45,24 +46,25 @@ export function ThreadScreen({ postId }: { postId: string }) {
 
   const scrollY = useSharedValue(0);
   const lastScrollY = useSharedValue(0);
+  const downAccum = useSharedValue(0);
+  const upAccum = useSharedValue(0);
   const isScrollingDown = useSharedValue(false);
+  const hasTriggeredCompact = useSharedValue(false);
 
-  // Header `CustomSubHeader` : disparaît en douceur au scroll-down,
-  // réapparaît immédiatement au scroll-up (`deltaY < -6`) ou tout en haut.
+  // Header `CustomSubHeader` : mêmes seuils cumulés que les onglets racines
+  // (plus de disparition nerveuse sur un micro-geste de 6 px).
   const onScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
-      const y = event.contentOffset.y;
-      const deltaY = y - lastScrollY.value;
-      scrollY.value = y;
-      lastScrollY.value = y;
-
-      if (y <= 12) {
-        isScrollingDown.value = false;
-      } else if (deltaY > 6) {
-        isScrollingDown.value = true;
-      } else if (deltaY < -6) {
-        isScrollingDown.value = false;
-      }
+      'worklet';
+      applyScrollYWorklet(
+        event.contentOffset.y,
+        scrollY,
+        lastScrollY,
+        downAccum,
+        upAccum,
+        isScrollingDown,
+        hasTriggeredCompact
+      );
     },
   });
 
@@ -179,7 +181,7 @@ export function ThreadScreen({ postId }: { postId: string }) {
       <EdgeFadeView
         mode="blur"
         top={topFade}
-        bottom={90}
+        bottom={0}
         blurRadius={18}
         curve={{ type: 'stops', values: [1, 0.7, 0.38, 0.14, 0.04, 0] }}
         style={styles.flex}
@@ -238,10 +240,7 @@ export function ThreadScreen({ postId }: { postId: string }) {
         </Animated.ScrollView>
       </EdgeFadeView>
 
-      <ThreadReplyComposer
-        postId={root.id}
-        replyingTo={root.author.username || root.author.name}
-      />
+      <ThreadReplyComposer postId={root.id} replyingTo={root.author.username || root.author.name} />
     </View>
   );
 }
