@@ -6,7 +6,7 @@ fournisseur d'e-mail. **Aucune action DNS ou serveur de production n'est faite
 par le dépôt** : tout ce qui est chez l'hébergeur est listé ici, prêt à copier.
 
 Dernière mise à jour : 2026-12-26 (vérification Stalwart et DNS réels : MX,
-SPF, DMARC et PTR publiés ; DKIM et `send.qoe.fi` absents ; configuration
+SPF, DMARC, PTR et DKIM Stalwart publiés ; `send.qoe.fi` absent ; configuration
 Stalwart hors dépôt — voir §4).
 
 ---
@@ -232,9 +232,9 @@ publié. Le seed ne crée pas de boîte mail : créer la boîte ou l'alias
 
 ## 3. DNS — scénario Resend (alternative, non actif au 2026-12-26)
 
-> **État réel au 2026-12-26** : aucun TXT DKIM n'est publié (ni Resend ni
-> Stalwart) et `send.qoe.fi` n'existe pas dans les DNS. L'envoi actuel passe
-> par Stalwart sur `qoe.fi` (§4) ; les enregistrements ci-dessous sont la cible
+> **État réel au 2026-12-26** : les TXT DKIM Stalwart existent (voir §4.2),
+> mais aucun TXT Resend n'est publié et `send.qoe.fi` n'existe pas dans les DNS.
+> L'envoi actuel passe par Stalwart sur `qoe.fi` (§4) ; les enregistrements ci-dessous sont la cible
 > **si et seulement si** on bascule sur Resend (ou qu'on ouvre `send.qoe.fi`).
 
 Objectif : deux domaines d'envoi vérifiés dans Resend pour séparer la
@@ -355,13 +355,16 @@ Relevé du 2026-12-26 :
 | `MX qoe.fi`                         | `10 mail.qoe.fi`                                                                                     | ✅ publié                             |
 | `TXT qoe.fi` (SPF)                  | `v=spf1 mx a:mail.qoe.fi ~all`                                                                       | ✅ publié (couvre le VPS)             |
 | `TXT _dmarc.qoe.fi`                 | `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi`                                                    | ✅ publié                             |
-| `TXT <selecteur>._domainkey.qoe.fi` | aucun TXT sous `default`, `mail`, `stalwart`, `dkim`, `qoe`, `s1`, `smtp`, `selector1`, `selector2`… | ❌ manquant                           |
+| `TXT v1-rsa-20260831._domainkey.qoe.fi` | `v=DKIM1; k=rsa; h=sha256; p=MIIBIjAN…IDAQAB` (clé publique Stalwart) | ✅ publié (vérifié 2026-12-26) |
+| `TXT v1-ed25519-20260831._domainkey.qoe.fi` | `v=DKIM1; k=ed25519; h=sha256; p=OQFISSHTUori5sA6LBGcrJvyJVe2GxyKHI9hsvCPbAg=` | ✅ publié (vérifié 2026-12-26) |
+| `TXT default._domainkey.qoe.fi` | absent | ⚪ inutile (aucun sélecteur `default`) |
 | `send.qoe.fi` (A/MX/TXT)            | absent                                                                                               | ❌ non publié (inutilisé aujourd'hui) |
 
-Conséquence : MX, SPF, DMARC et PTR sont déjà en place ; **seul le DKIM
-manque**. En `p=quarantine`, un e-mail sans DKIM aligné (et sans SPF aligné)
-part en quarantaine. `send.qoe.fi` n'existe pas : rester sur des adresses
-`@qoe.fi` tant qu'il n'est pas publié.
+Conséquence : MX, SPF, DMARC, PTR et DKIM sont en place. Un message de test
+envoyé par `relay@qoe.fi` le 2026-12-26 porte deux `DKIM-Signature` (RSA et
+Ed25519) et les deux signatures valident avec les clés publiées (`dkimpy`).
+`send.qoe.fi` n'existe pas : rester sur des adresses `@qoe.fi` tant qu'il n'est
+pas publié.
 
 ### 4.2 DKIM (action principale)
 
@@ -374,10 +377,16 @@ Créer le TXT **exact** affiché par Stalwart :
 | ---- | ------------------------------- | ------------------------------------------------------------ |
 | TXT  | `<selecteur>._domainkey.qoe.fi` | `v=DKIM1; k=rsa; p=<clé publique>` (copier la valeur exacte) |
 
-Si aucune signature n'existe encore dans Stalwart, la créer avec le sélecteur
-`default` (celui prévu par l'ancien plan) : l'enregistrement sera alors
-`default._domainkey.qoe.fi`. Si une signature existe déjà avec un autre
-sélecteur, publier **ce** nom-là. Vérifier ensuite dans un e-mail réel que
+État au 2026-12-26 : deux signatures DKIM existent déjà dans Stalwart pour
+`qoe.fi` (sélecteurs `v1-rsa-20260831` et `v1-ed25519-20260831`, toutes deux
+`stage=active`) et sont réutilisées. Leurs TXT sont publiés :
+
+```
+v1-rsa-20260831._domainkey.qoe.fi     TXT  "v=DKIM1; k=rsa; h=sha256; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1Jgc5Gkce4+OA++UbKMMjTF6QnC93M22xmZrh+hNI7to3yCyfctKn5mGjxF/PiY3FgJdEuo9aVOFZR5iNP1lkEQ7y+L4qER3NX6SGV4OPFdkKOa8x2Jjqo5SWr8AqnYTshYfMyO7Odn/1c+gbSkDVmjolcstE645ot3FfDEi43okgFR/QeVH5yQQmUmfbSIvvFYImdRiMIzFr77SiQntWZgzSoGZAiZAMyGdlTrV8xAqyd7Tf3WxYZjh7+fFzc2qEzO7EsxbCTIlkY+s6vwNsaJT1gYyfFjUFCzJeI3g3ItqBR4mMhXtpev69t1mxpLw8OlHoHjHg9ycmSlaLGSlGwIDAQAB"
+v1-ed25519-20260831._domainkey.qoe.fi TXT  "v=DKIM1; k=ed25519; h=sha256; p=OQFISSHTUori5sA6LBGcrJvyJVe2GxyKHI9hsvCPbAg="
+```
+
+Aucun sélecteur `default` n'est utilisé. Vérifier dans un e-mail réel que
 `DKIM: PASS` avec `d=qoe.fi`.
 
 ### 4.3 SPF, DMARC et boîtes
@@ -392,10 +401,11 @@ sélecteur, publier **ce** nom-là. Vérifier ensuite dans un e-mail réel que
   de DKIM et SPF alignés à 100 %.
 - **`admin@qoe.fi`** : destinataire `rua` du DMARC publié et compte superadmin
   créé par le seed applicatif (`apps/api/internal/seed/seed.go`). Le seed crée
-  une ligne `User`, pas une boîte mail : vérifier dans Stalwart que la boîte (ou
-  l'alias) `admin@qoe.fi` existe et reçoit les rapports DMARC. Vérifier de même
-  `support@qoe.fi` (`EMAIL_REPLY_TO` par défaut) et, si `EMAIL_BOUNCE_FROM` est
-  utilisé, `bounce@qoe.fi`.
+  une ligne `User`, pas une boîte mail. État Stalwart au 2026-12-26 : le compte
+  `admin` (`admin@qoe.fi`, rôle Admin) existe, et les alias `support@qoe.fi`
+  (`EMAIL_REPLY_TO` par défaut) et `bounce@qoe.fi` (`EMAIL_BOUNCE_FROM`) ont
+  été ajoutés sur ce compte. Les destinataires `support@` et `bounce@` sont
+  donc désormais lus dans la boîte `admin@qoe.fi`.
 
 ### 4.4 Webhook `mail-events`
 

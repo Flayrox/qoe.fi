@@ -62,9 +62,10 @@ n'est faite par ce document.
 - **Publiés** : `PTR` → `mail.qoe.fi`, `MX 10 mail.qoe.fi`, SPF
   `v=spf1 mx a:mail.qoe.fi ~all`, DMARC
   `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi`.
-- **Manquant** : aucun TXT DKIM publié (tous sélecteurs testés) ;
-  `send.qoe.fi` n'existe pas dans les DNS. En `p=quarantine`, un e-mail sans
-  DKIM aligné peut partir en quarantaine.
+- **DKIM** : Stalwart (0.16.22) signe `qoe.fi` avec deux clés actives,
+  sélecteurs `v1-rsa-20260831` et `v1-ed25519-20260831`. Leurs TXT sont publiés
+  et vérifiés (message de test signé des deux signatures, validation PASS).
+  `default._domainkey.qoe.fi` n'existe pas. `send.qoe.fi` n'est pas publié.
 - **Hors dépôt** : aucune configuration Stalwart versionnée. Stalwart tourne sur
   l'hôte du VPS (`/etc/stalwart/stalwart.env`, UI admin proxée par Caddy sur
   `mail.admin.qoe.fi`). Sélecteur et clé DKIM se lisent dans Stalwart
@@ -152,9 +153,10 @@ de clé DKIM. Une seule ligne SPF par nom (10 recherches DNS maximum).
 | `TXT` | `_dmarc.qoe.fi` | **état actuel publié** : `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi` |
 | `TXT` | `_dmarc.send.qoe.fi` | optionnel mais recommandé si `send.qoe.fi` existe : même politique ou `p=quarantine; rua=mailto:admin@qoe.fi` |
 
-État réel au 2026-12-26 : PTR, MX, SPF et DMARC sont publiés ; **aucun TXT DKIM
-n'existe** et `send.qoe.fi` n'est pas publié. Tant que `send.qoe.fi` n'existe
-pas, garder `EMAIL_BULK_FROM` sur `@qoe.fi` (ex. `news@qoe.fi`).
+État réel au 2026-12-26 : PTR, MX, SPF, DMARC et les deux TXT DKIM
+(`v1-rsa-20260831`, `v1-ed25519-20260831`) sont publiés ; `send.qoe.fi` n'est
+pas publié. Tant que `send.qoe.fi` n'existe pas, garder `EMAIL_BULK_FROM` sur
+`@qoe.fi` (ex. `news@qoe.fi`).
 
 Recommandations :
 
