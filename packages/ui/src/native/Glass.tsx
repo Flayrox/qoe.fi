@@ -18,7 +18,7 @@
 //                         que `reduceTransparency` ou `highContrast` est actif.
 // ═══════════════════════════════════════════════════════════════════
 
-import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import {
   AccessibilityInfo,
   Platform,
@@ -262,7 +262,7 @@ export interface NativeGlassViewProps extends ViewProps {
   /** Palier visuel Android Material 3 Expressive (`hero` | `chrome` | `tonal`). */
   tier?: GlassTier;
   /** Cible Android `BlurTargetView` pour `expo-blur` (`dimezisBlurViewSdk31Plus`). */
-  blurTarget?: RefObject<View | null>;
+  blurTarget?: RefObject<ComponentRef<typeof View> | null>;
   colorScheme?: 'auto' | 'light' | 'dark';
   interactive?: boolean;
   intensity?: number;
@@ -461,7 +461,7 @@ export interface NativeGlassSurfaceProps {
   interactive?: boolean;
   variant?: GlassStyle;
   tier?: GlassTier;
-  blurTarget?: RefObject<View | null>;
+  blurTarget?: RefObject<ComponentRef<typeof View> | null>;
   tintColor?: ColorValue;
   colorScheme?: 'auto' | 'light' | 'dark';
   forceBlurFallback?: boolean;

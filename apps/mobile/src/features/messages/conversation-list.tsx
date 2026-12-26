@@ -175,7 +175,7 @@ export function ConversationRow({
       ref={swipeRef}
       overshootRight={false}
       rightThreshold={44}
-      dragOffsetFromRightEdge={16}
+      dragOffsetFromRight={16}
       renderRightActions={renderRightActions}
       onSwipeableOpen={(direction) => {
         if (direction === 'right') {

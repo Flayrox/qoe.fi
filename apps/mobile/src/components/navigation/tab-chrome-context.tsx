@@ -7,7 +7,7 @@
 // `/user/[username]` (sans jamais dupliquer la barre ni créer de saut).
 // =====================================================================
 
-import { useGlobalSearchParams, useSegments } from 'expo-router';
+import { Tabs, useGlobalSearchParams, useSegments } from 'expo-router';
 import React, {
   createContext,
   useCallback,
@@ -16,6 +16,7 @@ import React, {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
 } from 'react';
 import { Platform } from 'react-native';
 
@@ -27,6 +28,7 @@ import {
 } from '@/components/navigation/bottom-chrome-policy';
 
 type TabBridgeSnapshot = Pick<LiquidTabBarProps, 'state' | 'navigation' | 'insets'>;
+type ExpoRouterTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 interface TabChromeContextValue {
   snapshot: TabBridgeSnapshot | null;
@@ -56,16 +58,39 @@ export function TabChromeProvider({ children }: { children: React.ReactNode }) {
 /**
  * Pont invisible passé à `tabBar` de `<Tabs>` : ne rend rien localement,
  * synchronise l'état des onglets vers la `LiquidTabBar` unique du shell.
+ * Compatible Expo Router 58 (`navigateToTab` / `emitter`) tout en conservant
+ * l'interface `{ navigate, emit }` de `LiquidTabBar`.
  */
-export function TabBarBridge(props: TabBridgeSnapshot) {
+export function TabBarBridge(props: ExpoRouterTabBarProps) {
   const ctx = useContext(TabChromeContext);
   const syncSnapshot = ctx?.syncSnapshot;
-  const { state, navigation, insets } = props;
+  const { state, emitter, navigateToTab, insets } = props;
   const routeSig = state.routes.map((r) => r.key).join('|');
   const bottom = insets?.bottom ?? 0;
 
   useEffect(() => {
-    syncSnapshot?.({ state, navigation, insets });
+    const adapter: TabBridgeSnapshot['navigation'] = {
+      navigate: (name: string) => {
+        const target = state.routes.find((r) => r.name === name);
+        if (target) {
+          navigateToTab(target.key);
+        }
+      },
+      emit: (options) =>
+        emitter.emit({
+          type: options.type,
+          target: options.target,
+          canPreventDefault: options.canPreventDefault,
+        }),
+    };
+    syncSnapshot?.({
+      state: {
+        index: state.index,
+        routes: state.routes.map((r) => ({ key: r.key, name: r.name, params: r.params })),
+      },
+      navigation: adapter,
+      insets,
+    });
     // Dépendances primitives stables : empêche tout re-render cyclique.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [syncSnapshot, state.index, routeSig, bottom]);

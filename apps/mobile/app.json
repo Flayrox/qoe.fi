@@ -55,6 +55,10 @@
       "expo-notifications",
       "expo-sharing",
       "expo-updates",
+      "expo-image",
+      "expo-secure-store",
+      "expo-status-bar",
+      "expo-web-browser",
       [
         "expo-font",
         {

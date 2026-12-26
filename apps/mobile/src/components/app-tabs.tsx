@@ -11,11 +11,10 @@ export default function AppTabs() {
   const tabs = getMobileSurfaces('native');
   const feed = tabs.find((surface) => surface.id === 'mobile.feed');
   if (!feed) throw new Error('Onglet mobile.feed absent du manifeste de surfaces');
-  const initialRouteName = requireRouteName(feed);
+  void requireRouteName(feed);
 
   return (
     <Tabs
-      initialRouteName={initialRouteName}
       tabBar={(props) => <TabBarBridge {...props} />}
       screenOptions={{
         headerShown: false,

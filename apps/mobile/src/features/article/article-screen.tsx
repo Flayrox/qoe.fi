@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   Platform,
   Pressable,
@@ -174,8 +174,8 @@ export function ArticleScreen({
   const isScrollingDown = useSharedValue(false);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
-  const contentNodeRef = useRef<View | null>(null);
-  const contentRef = useCallback((node: View | null) => {
+  const contentNodeRef = useRef<ComponentRef<typeof View> | null>(null);
+  const contentRef = useCallback((node: ComponentRef<typeof View> | null) => {
     contentNodeRef.current = node;
   }, []);
 
@@ -268,7 +268,7 @@ export function ArticleScreen({
     (tokenWindowY: number) => {
       const contentNode = contentNodeRef.current;
       if (!contentNode) return;
-      contentNode.measureInWindow((_x, contentWindowY) => {
+      contentNode.measureInWindow((_x: number, contentWindowY: number) => {
         const yInContent = contentTopPadding + (tokenWindowY - contentWindowY) + scrollY.value;
         runOnUI(() => {
           'worklet';

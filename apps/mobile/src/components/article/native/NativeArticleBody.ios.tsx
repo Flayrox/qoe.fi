@@ -16,8 +16,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
-  type NativeSyntheticEvent,
-  type TextLayoutEventData,
+  type TextLayoutEvent,
 } from 'react-native';
 
 import { useNativeTheme } from '@/components/ui';
@@ -110,7 +109,7 @@ export function NativeArticleBodyIOS({
   );
 
   const handleTextLayout = useCallback(
-    (e: NativeSyntheticEvent<TextLayoutEventData>) => {
+    (e: TextLayoutEvent) => {
       let offset = 0;
       linesRef.current = (e.nativeEvent.lines ?? []).map((l: any, idx: number) => {
         const lineText = typeof l === 'string' ? l : (l?.text ?? '');

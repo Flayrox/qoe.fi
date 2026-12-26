@@ -5,7 +5,13 @@
 // pour garantir le bon fonctionnement d'Expo Web et de `expo export`.
 // =====================================================================
 
-import { forwardRef, Fragment, type PropsWithChildren, type ReactNode } from 'react';
+import {
+  forwardRef,
+  Fragment,
+  type ComponentRef,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
 import { ScrollView, View, type ScrollViewProps, type ViewProps } from 'react-native';
 
 export type NativeKeyboardProviderProps = PropsWithChildren<{
@@ -49,20 +55,21 @@ export function NativeKeyboardProvider({ children }: NativeKeyboardProviderProps
   return <Fragment>{children}</Fragment>;
 }
 
-export const NativeKeyboardStickyView = forwardRef<View, NativeKeyboardStickyViewProps>(
-  function NativeKeyboardStickyView(
-    { offset: _offset, enabled: _enabled, children, ...rest },
-    ref
-  ) {
-    void _offset;
-    void _enabled;
-    return (
-      <View ref={ref} {...rest}>
-        {children}
-      </View>
-    );
-  }
-);
+export const NativeKeyboardStickyView = forwardRef<
+  ComponentRef<typeof View>,
+  NativeKeyboardStickyViewProps
+>(function NativeKeyboardStickyView(
+  { offset: _offset, enabled: _enabled, children, ...rest },
+  ref
+) {
+  void _offset;
+  void _enabled;
+  return (
+    <View ref={ref} {...rest}>
+      {children}
+    </View>
+  );
+});
 
 export function NativeKeyboardToolbar({
   content,
@@ -87,7 +94,7 @@ export function NativeKeyboardToolbar({
 }
 
 export const NativeKeyboardAwareScrollView = forwardRef<
-  ScrollView,
+  ComponentRef<typeof ScrollView>,
   NativeKeyboardAwareScrollViewProps
 >(function NativeKeyboardAwareScrollView(
   {

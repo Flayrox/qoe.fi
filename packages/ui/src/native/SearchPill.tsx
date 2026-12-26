@@ -6,7 +6,7 @@
 // un cercle `18px`, bouton `Annuler` animé au focus (respecte `reduceMotion`).
 // ═══════════════════════════════════════════════════════════════════
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Search, X } from 'lucide-react-native';
 import {
   ActivityIndicator,
@@ -71,7 +71,7 @@ export function NativeSearchPill({
 }: NativeSearchPillProps) {
   const { palette, scheme, reduceMotion } = useNativeTheme();
   const [internalFocus, setInternalFocus] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const isFocused = focused ?? internalFocus;
   const shouldShowCancel = (showCancelOnFocus ?? Boolean(onCancel)) && isFocused;
 

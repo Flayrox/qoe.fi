@@ -27,7 +27,10 @@ describe('mobile clipboard copyText', () => {
 
   it('delegates to Share.share on native platform and returns false', async () => {
     Platform.OS = 'ios';
-    vi.mocked(Share.share).mockResolvedValueOnce({ action: 'sharedAction' });
+    vi.mocked(Share.share).mockResolvedValueOnce({
+      action: 'sharedAction',
+      activityType: undefined,
+    });
 
     const result = await copyText('Hello from Qoe native');
 
@@ -78,7 +81,10 @@ describe('mobile clipboard copyText', () => {
       writable: true,
     });
 
-    vi.mocked(Share.share).mockResolvedValueOnce({ action: 'sharedAction' });
+    vi.mocked(Share.share).mockResolvedValueOnce({
+      action: 'sharedAction',
+      activityType: undefined,
+    });
 
     const result = await copyText('Fallback text');
 

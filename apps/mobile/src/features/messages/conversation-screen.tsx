@@ -463,7 +463,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               <View style={styles.loadingOlderWrap}>
                 <NativeLoadingState inline />
               </View>
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
             <NativeEmptyState

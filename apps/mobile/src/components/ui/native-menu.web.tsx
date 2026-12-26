@@ -7,7 +7,14 @@
 // =====================================================================
 
 import { Check, type LucideIcon } from 'lucide-react-native';
-import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  isValidElement,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
 import {
   Modal,
   Pressable,
@@ -121,7 +128,7 @@ function NativeMenuWebBase({
 }: NativeMenuProps) {
   const { palette, scheme } = useNativeTheme();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
-  const triggerRef = useRef<View>(null);
+  const triggerRef = useRef<ComponentRef<typeof View>>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<AnchorRect | null>(null);
 
@@ -147,7 +154,7 @@ function NativeMenuWebBase({
   const openMenu = () => {
     const node = triggerRef.current;
     if (node && typeof node.measureInWindow === 'function') {
-      node.measureInWindow((x, y, width, height) => {
+      node.measureInWindow((x: number, y: number, width: number, height: number) => {
         setAnchor({ x, y, width, height });
         setOpen(true);
       });

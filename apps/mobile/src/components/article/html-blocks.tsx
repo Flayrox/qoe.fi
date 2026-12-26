@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   Platform,
   StyleSheet,
@@ -218,7 +218,7 @@ export function ArticleHtml({
   const activeRef = useRef(false);
   const liveRef = useRef<{ a: string; b: string } | null>(null);
 
-  const containerRef = useRef<View>(null);
+  const containerRef = useRef<ComponentRef<typeof View>>(null);
 
   const setBlock = (b: number) => (e: LayoutChangeEvent) => {
     blockRects.current.set(b, e.nativeEvent.layout);
@@ -262,7 +262,7 @@ export function ArticleHtml({
     const timer = setTimeout(() => {
       const rect = absoluteTokenRect(bundles(), firstId!);
       if (!rect || !containerRef.current) return;
-      containerRef.current.measureInWindow((_x, y) => {
+      containerRef.current.measureInWindow((_x: number, y: number) => {
         onSpotlightMeasured?.(y + rect.y);
       });
     }, 350);

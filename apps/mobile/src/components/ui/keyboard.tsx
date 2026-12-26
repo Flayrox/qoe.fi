@@ -11,6 +11,7 @@
 import {
   forwardRef,
   Fragment,
+  type ComponentRef,
   type ComponentType,
   type PropsWithChildren,
   type ReactNode,
@@ -63,12 +64,15 @@ export type NativeKeyboardAwareScrollViewProps = ScrollViewProps & {
   children?: ReactNode;
 };
 
+type ViewRef = ComponentRef<typeof View>;
+type ScrollViewRef = ComponentRef<typeof ScrollView>;
+
 interface KeyboardControllerModule {
   KeyboardProvider?: ComponentType<NativeKeyboardProviderProps>;
-  KeyboardStickyView?: ComponentType<NativeKeyboardStickyViewProps & { ref?: Ref<View> }>;
+  KeyboardStickyView?: ComponentType<NativeKeyboardStickyViewProps & { ref?: Ref<ViewRef> }>;
   KeyboardToolbar?: ComponentType<Record<string, unknown>>;
   KeyboardAwareScrollView?: ComponentType<
-    NativeKeyboardAwareScrollViewProps & { ref?: Ref<ScrollView> }
+    NativeKeyboardAwareScrollViewProps & { ref?: Ref<ScrollViewRef> }
   >;
 }
 
@@ -125,7 +129,7 @@ export function NativeKeyboardProvider({
   );
 }
 
-export const NativeKeyboardStickyView = forwardRef<View, NativeKeyboardStickyViewProps>(
+export const NativeKeyboardStickyView = forwardRef<ViewRef, NativeKeyboardStickyViewProps>(
   function NativeKeyboardStickyView({ offset, enabled = true, children, ...rest }, ref) {
     const mod = getKeyboardController();
     const Sticky = mod?.KeyboardStickyView;
@@ -178,7 +182,7 @@ export function NativeKeyboardToolbar({
 }
 
 export const NativeKeyboardAwareScrollView = forwardRef<
-  ScrollView,
+  ScrollViewRef,
   NativeKeyboardAwareScrollViewProps
 >(function NativeKeyboardAwareScrollView(
   {

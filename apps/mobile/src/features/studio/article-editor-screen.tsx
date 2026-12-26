@@ -43,8 +43,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
-  type NativeSyntheticEvent,
-  type TextInputSelectionChangeEventData,
+  type TextInputSelectionChangeEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -705,9 +704,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     return () => cancelAnimationFrame(frame);
   }, [forcedSelection]);
 
-  const handleSelectionChange = (
-    event: NativeSyntheticEvent<TextInputSelectionChangeEventData>
-  ) => {
+  const handleSelectionChange = (event: TextInputSelectionChangeEvent) => {
     const sel = event.nativeEvent.selection;
     selectionRef.current = sel;
   };
