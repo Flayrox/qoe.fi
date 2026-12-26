@@ -26,6 +26,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"log"
 	"net/url"
 	"strings"
@@ -86,6 +87,18 @@ func buildConfirmURL(base, pubID, email, token string) string {
 		url.QueryEscape(token), sig)
 }
 
+// injectConfirmLink remplace le placeholder « TOKEN » de la coquille par le
+// vrai lien signé. Dans le HTML, la coquille a échappé l'URL (&amp;) : on
+// remplace la forme échappée par la forme échappée du vrai lien, sinon le
+// placeholder token=TOKEN resterait dans l'e-mail envoyé.
+func injectConfirmLink(htmlPart, textPart, base, pubID, email, token string) (string, string) {
+	link := buildConfirmURL(base, pubID, email, token)
+	placeholder := buildConfirmURL(base, pubID, email, "TOKEN")
+	htmlPart = strings.ReplaceAll(htmlPart, html.EscapeString(placeholder), html.EscapeString(link))
+	textPart = strings.ReplaceAll(textPart, placeholder, link)
+	return htmlPart, textPart
+}
+
 // ── Worker de confirmation ───────────────────────────────────────────
 
 // ConfirmEmailWorker envoie les emails de confirmation (TaskSubscriberConfirm).
@@ -141,8 +154,6 @@ func (w *ConfirmEmailWorker) HandleSubscriberConfirm(ctx context.Context, t *asy
 		subscriptions.HasPro(ctx, w.pool, p.PublisherID, time.Now()))
 	pubURL := publicationPublicURL(info.Subdomain, info.CustomDomain)
 	base := publicurl.Base()
-	link := buildConfirmURL(base, p.PublisherID, p.Email, info.ConfirmationToken.String)
-
 	msg := BuildSubscriberEmail(&w.subscriberMailer, SubscriberEmailSpec{
 		Template: EmailTemplateConfirm,
 		Locale:   locale,
@@ -154,8 +165,7 @@ func (w *ConfirmEmailWorker) HandleSubscriberConfirm(ctx context.Context, t *asy
 		LogoURL:  PubLogoURL(info.LogoUrl),
 	}, prefs)
 	// Le vrai lien signé remplace le placeholder de la coquille confirm.
-	msg.HTML = strings.Replace(msg.HTML, buildConfirmURL(base, p.PublisherID, p.Email, "TOKEN"), link, 1)
-	msg.Text = strings.Replace(msg.Text, buildConfirmURL(base, p.PublisherID, p.Email, "TOKEN"), link, 1)
+	msg.HTML, msg.Text = injectConfirmLink(msg.HTML, msg.Text, base, p.PublisherID, p.Email, info.ConfirmationToken.String)
 
 	if err := w.provider.Send(ctx, msg); err != nil {
 		return fmt.Errorf("confirm: envoi à %s: %w", p.Email, err)
