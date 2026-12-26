@@ -18,8 +18,11 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  Extrapolation,
+  interpolate,
   runOnJS,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withSpring,
   withTiming,
@@ -55,13 +58,16 @@ const TAB_LABELS: Record<string, string> = {
   profile: t('tabs.profile', 'Profil'),
 };
 
-const COMPOSE_SIZE = 53;
+const COMPOSE_SIZE = 52;
+const COMPOSE_GAP_ABOVE_BAR = 68;
 const ISLAND_GAP = 10;
-const HORIZONTAL_MARGIN = 14;
-const DEFAULT_MAX_WIDTH = 420;
-const TRACK_PADDING = 6;
-const PILL_VERTICAL_PADDING = 5;
+const HORIZONTAL_MARGIN = 16;
+const DEFAULT_MAX_WIDTH = 324;
+const TRACK_PADDING = 5;
+const PILL_VERTICAL_PADDING = 4;
 const DRAG_THRESHOLD = 5;
+const BAR_RETRACT_Y = 74;
+const FAB_RETRACT_Y = 56;
 
 const computeBrakingBreach = (overdrag: number) => {
   'worklet';
@@ -236,18 +242,17 @@ export function LiquidTabBar({
     visibleRoutes.findIndex((r) => r.name === state?.routes?.[state.index]?.name)
   );
 
-  // 4 onglets strictement égaux, calibrés sur `Math.min(screenWidth, 420) - 28`
-  // (iPhone, iPad, tablette Android et paysage, sans décalage asymétrique).
+  // 4 onglets strictement égaux dans une pillule centrée et symétrique
+  // (le FAB `+` flotte au-dessus à droite et ne rogne plus la largeur de la barre).
   const tabWidth = useMemo(() => {
-    const rowWidth = Math.max(0, Math.min(screenWidth, maxWidth) - HORIZONTAL_MARGIN * 2);
-    const barWidth = Math.max(0, rowWidth - ISLAND_GAP - COMPOSE_SIZE);
+    const barWidth = Math.max(0, Math.min(screenWidth - HORIZONTAL_MARGIN * 2, maxWidth));
     const trackWidth = Math.max(0, barWidth - TRACK_PADDING * 2);
     return trackWidth > 0 ? trackWidth / Math.max(1, tabCount) : 68;
   }, [screenWidth, maxWidth, tabCount]);
 
   const pillTranslateX = useSharedValue(currentVisibleIndex * tabWidth);
   const pillScale = useSharedValue(1);
-  const pillOpacity = useSharedValue(0.62);
+  const pillOpacity = useSharedValue(0.86);
   const activeFocus = useSharedValue(0);
   const barScale = useSharedValue(1);
   const barTranslateX = useSharedValue(0);
@@ -393,7 +398,7 @@ export function LiquidTabBar({
       pillScale.value = springOrSnap(1, SPRING_SNAPPY, reduceMotion);
       barTranslateX.value = springOrSnap(0, SPRING_SNAPPY, reduceMotion);
       composeTranslateX.value = springOrSnap(0, SPRING_SNAPPY, reduceMotion);
-      pillOpacity.value = withTiming(0.62, reduceMotion ? { duration: 0 } : TIMING_MICRO);
+      pillOpacity.value = withTiming(0.86, reduceMotion ? { duration: 0 } : TIMING_MICRO);
 
       const releaseIndex = Math.max(
         0,
@@ -452,23 +457,63 @@ export function LiquidTabBar({
 
   const composedActionGesture = Gesture.Simultaneous(composeLongPressGesture, composePanGesture);
 
-  const barContainerStyle = useAnimatedStyle(() => ({
-    zIndex: activeFocus.value === 1 ? 30 : 10,
-    transform: [
-      { translateX: barTranslateX.value },
-      { scale: barScale.value },
-      { scaleX: barScaleX.value },
-    ],
-  }));
+  const retractProgress = useDerivedValue(() => {
+    const interacting = isInteracting.value || activeFocus.value > 0;
+    const shouldRetract =
+      !interacting &&
+      scrollY.value > 24 &&
+      (isScrollingDown.value || (hasTriggeredCompact.value && isDragging.value));
+    const target = shouldRetract ? 1 : 0;
+    return reduceMotion ? target : withSpring(target, SPRING_SNAPPY);
+  }, [reduceMotion]);
 
-  const composeContainerStyle = useAnimatedStyle(() => ({
-    zIndex: activeFocus.value === 2 ? 30 : 10,
-    transform: [
-      { translateX: composeTranslateX.value },
-      { translateY: composeTranslateY.value },
-      { scale: composeScale.value },
-    ],
-  }));
+  const barContainerStyle = useAnimatedStyle(() => {
+    const dp = drawerProgress ? drawerProgress.value : 0;
+    const rp = retractProgress.value;
+
+    const drawerOpacity = interpolate(dp, [0, 0.55], [1, 0], Extrapolation.CLAMP);
+    const drawerScale = interpolate(dp, [0, 1], [1, 0.84], Extrapolation.CLAMP);
+    const drawerX = interpolate(dp, [0, 1], [0, 28], Extrapolation.CLAMP);
+    const drawerY = interpolate(dp, [0, 1], [0, 20], Extrapolation.CLAMP);
+
+    const scrollOpacity = interpolate(rp, [0, 0.85], [1, 0], Extrapolation.CLAMP);
+    const scrollScale = interpolate(rp, [0, 1], [1, 0.86], Extrapolation.CLAMP);
+    const scrollYOffset = interpolate(rp, [0, 1], [0, BAR_RETRACT_Y], Extrapolation.CLAMP);
+
+    return {
+      zIndex: activeFocus.value === 1 ? 30 : 10,
+      opacity: drawerOpacity * scrollOpacity,
+      transform: [
+        { translateX: barTranslateX.value + drawerX },
+        { translateY: drawerY + scrollYOffset },
+        { scale: barScale.value * drawerScale * scrollScale },
+        { scaleX: barScaleX.value },
+      ],
+    };
+  });
+
+  const composeContainerStyle = useAnimatedStyle(() => {
+    const dp = drawerProgress ? drawerProgress.value : 0;
+    const rp = retractProgress.value;
+
+    const drawerOpacity = interpolate(dp, [0, 0.5], [1, 0], Extrapolation.CLAMP);
+    const drawerScale = interpolate(dp, [0, 1], [1, 0.55], Extrapolation.CLAMP);
+    const drawerX = interpolate(dp, [0, 1], [0, 24], Extrapolation.CLAMP);
+
+    const scrollYOffset = interpolate(rp, [0, 1], [0, FAB_RETRACT_Y], Extrapolation.CLAMP);
+    const scrollScale = interpolate(rp, [0, 1], [1, 0.78], Extrapolation.CLAMP);
+    const scrollOpacity = interpolate(rp, [0, 1], [1, 0.9], Extrapolation.CLAMP);
+
+    return {
+      zIndex: activeFocus.value === 2 ? 30 : 20,
+      opacity: drawerOpacity * scrollOpacity,
+      transform: [
+        { translateX: composeTranslateX.value + drawerX },
+        { translateY: composeTranslateY.value + scrollYOffset },
+        { scale: composeScale.value * drawerScale * scrollScale },
+      ],
+    };
+  });
 
   const pillAnimatedStyle = useAnimatedStyle(() => ({
     opacity: pillOpacity.value,
@@ -476,17 +521,7 @@ export function LiquidTabBar({
     transform: [{ translateX: pillTranslateX.value }, { scale: pillScale.value }],
   }));
 
-  const islandScrollAnimatedStyle = useAnimatedStyle(() => {
-    const interacting = isInteracting.value || activeFocus.value > 0;
-    const shouldCompact =
-      !interacting &&
-      scrollY.value > 20 &&
-      (isScrollingDown.value || (hasTriggeredCompact.value && isDragging.value));
-    const targetScale = shouldCompact ? 0.92 : 1;
-    return {
-      transform: [{ scale: springOrSnap(targetScale, SPRING_SNAPPY, reduceMotion) }],
-    };
-  });
+  const resolvedGlassVariant = variant === 'regular' && scheme === 'dark' ? 'clear' : variant;
 
   const quickCreateGroups = useMemo<NativeSheetGroup[]>(() => {
     const go = (path: string) => {
@@ -534,20 +569,46 @@ export function LiquidTabBar({
         style={[styles.wrapper, { bottom: bottomOffset }, containerStyle]}
         pointerEvents="box-none"
       >
-        <Animated.View
-          style={[styles.islandOuter, { maxWidth }, islandScrollAnimatedStyle]}
-          pointerEvents="box-none"
-        >
-          <NativeGlassGroup spacing={ISLAND_GAP} style={styles.islandRow}>
+        <View style={styles.islandOuter} pointerEvents="box-none">
+          <GestureDetector gesture={composedActionGesture}>
+            <Animated.View
+              style={[styles.composeButtonWrapper, styles.composeFloat, composeContainerStyle]}
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel={t('tabs.compose', 'Écrire une pensée')}
+              accessibilityHint={
+                isCreator
+                  ? t(
+                      'tabs.compose_creator_hint',
+                      'Appui long pour créer un article ou ouvrir vos brouillons'
+                    )
+                  : undefined
+              }
+            >
+              <View
+                style={[
+                  styles.composeFab,
+                  {
+                    backgroundColor: palette.primary,
+                    shadowColor: palette.shadow,
+                  },
+                ]}
+              >
+                <Plus size={25} color={palette.onPrimary} strokeWidth={2.5} />
+              </View>
+            </Animated.View>
+          </GestureDetector>
+
+          <NativeGlassGroup spacing={ISLAND_GAP} style={styles.islandRow} pointerEvents="box-none">
             <GestureDetector gesture={panGesture}>
-              <Animated.View style={[styles.mainBarWrapper, barContainerStyle]}>
+              <Animated.View style={[styles.mainBarWrapper, { maxWidth }, barContainerStyle]}>
                 <NativeGlassSurface
                   tier="hero"
-                  variant={variant}
+                  variant={resolvedGlassVariant}
                   colorScheme={scheme}
                   interactive={false}
-                  intensity={30}
-                  borderRadius={36}
+                  intensity={34}
+                  borderRadius={34}
                   tintColor={glassTintColor}
                   glassProps={glassProps}
                   style={styles.barSurface}
@@ -591,40 +652,8 @@ export function LiquidTabBar({
                 </NativeGlassSurface>
               </Animated.View>
             </GestureDetector>
-
-            <GestureDetector gesture={composedActionGesture}>
-              <Animated.View
-                style={[styles.composeButtonWrapper, composeContainerStyle]}
-                accessible
-                accessibilityRole="button"
-                accessibilityLabel={t('tabs.compose', 'Écrire une pensée')}
-                accessibilityHint={
-                  isCreator
-                    ? t(
-                        'tabs.compose_creator_hint',
-                        'Appui long pour créer un article ou ouvrir vos brouillons'
-                      )
-                    : undefined
-                }
-              >
-                <NativeGlassSurface
-                  tier="hero"
-                  variant={variant}
-                  colorScheme={scheme}
-                  interactive={true}
-                  intensity={35}
-                  borderRadius={COMPOSE_SIZE / 2}
-                  tintColor={glassTintColor}
-                  glassProps={glassProps}
-                  containerStyle={styles.composeSize}
-                  style={styles.composeCircleGlass}
-                >
-                  <Plus size={25} color={resolvedActiveColor} strokeWidth={2.25} />
-                </NativeGlassSurface>
-              </Animated.View>
-            </GestureDetector>
           </NativeGlassGroup>
-        </Animated.View>
+        </View>
       </View>
 
       {isCreator ? (
@@ -647,20 +676,18 @@ const styles = StyleSheet.create({
     right: HORIZONTAL_MARGIN,
     alignItems: 'center',
   },
-  islandOuter: { width: '100%' },
+  islandOuter: { width: '100%', alignItems: 'center', position: 'relative' },
   islandRow: {
-    flexDirection: 'row',
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '100%',
-    gap: ISLAND_GAP,
   },
-  mainBarWrapper: { flex: 1, position: 'relative' },
+  mainBarWrapper: { width: '100%', position: 'relative', alignSelf: 'center' },
   barSurface: { paddingHorizontal: TRACK_PADDING },
   trackContainer: {
     position: 'relative',
     width: '100%',
-    borderRadius: 36,
+    borderRadius: 34,
     borderCurve: 'continuous',
   },
   activePill: {
@@ -668,7 +695,7 @@ const styles = StyleSheet.create({
     left: 0,
     top: PILL_VERTICAL_PADDING,
     bottom: PILL_VERTICAL_PADDING,
-    borderRadius: 30,
+    borderRadius: 28,
     borderCurve: 'continuous',
     zIndex: 1,
   },
@@ -678,7 +705,7 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
+    paddingVertical: 13,
     position: 'relative',
   },
   iconWrapper: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
@@ -692,11 +719,20 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   composeButtonWrapper: { position: 'relative' },
-  composeSize: { width: COMPOSE_SIZE, height: COMPOSE_SIZE, borderRadius: COMPOSE_SIZE / 2 },
-  composeCircleGlass: {
+  composeFloat: {
+    position: 'absolute',
+    right: 0,
+    bottom: COMPOSE_GAP_ABOVE_BAR,
+  },
+  composeFab: {
     width: COMPOSE_SIZE,
     height: COMPOSE_SIZE,
+    borderRadius: COMPOSE_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.34,
+    shadowRadius: 12,
+    elevation: 8,
   },
 });
