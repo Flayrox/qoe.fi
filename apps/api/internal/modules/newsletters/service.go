@@ -47,6 +47,9 @@ var (
 	errProRequired          = errors.New("l'envoi d'un message direct sans article public est réservé aux publishers Pro")
 	errDigestEmpty          = errors.New("aucun article publié sur la période : impossible de générer un digest")
 	errInvalidSchedule      = errors.New("date d'envoi programmée invalide")
+	errArticleNotFound      = errors.New("article introuvable")
+	errArticleForbidden     = errors.New("cet article n'appartient pas à cette publication")
+	errArticleHidden        = errors.New("cet article est masqué par la modération")
 )
 
 // Service porte les opérations newsletters (côté créateur).
@@ -148,13 +151,16 @@ func (s *Service) RecordEmailClick(ctx context.Context, token string) (string, e
 
 // Issue est une newsletter (brouillon, en cours ou envoyée).
 type Issue struct {
-	ID              string  `json:"id"`
-	PublisherID     string  `json:"publisherId"`
-	Subject         string  `json:"subject"`
+	ID           string  `json:"id"`
+	PublisherID  string  `json:"publisherId"`
+	Subject      string  `json:"subject"`
 	PreviewText  *string `json:"previewText"`
 	Html         string  `json:"html"`
 	Status       string  `json:"status"`
 	ReviewStatus string  `json:"reviewStatus,omitempty"`
+	// ArticleID : article annoncé par la newsletter. Nil = message libre
+	// (Pro) ou digest multi-articles.
+	ArticleID       *string `json:"articleId"`
 	TotalRecipients int32   `json:"totalRecipients"`
 	SentCount       int32   `json:"sentCount"`
 	FailedCount     int32   `json:"failedCount"`
@@ -170,6 +176,9 @@ type CreateInput struct {
 	Subject     string `json:"subject"`
 	PreviewText string `json:"previewText"`
 	Html        string `json:"html"`
+	// ArticleID (optionnel) rattache le brouillon à un article de la même
+	// publication : chemin par défaut, ouvert à tous les comptes.
+	ArticleID *string `json:"articleId"`
 }
 
 // resolvePublication vérifie que l'utilisateur gère la publication (perso ou
@@ -227,6 +236,10 @@ func fromModel(r db.NewsletterIssue) Issue {
 	if r.ScheduledAt.Valid {
 		v := r.ScheduledAt.Time.UTC().Format(time.RFC3339)
 		issue.ScheduledAt = &v
+	}
+	if r.ArticleId.Valid && r.ArticleId.String != "" {
+		v := r.ArticleId.String
+		issue.ArticleID = &v
 	}
 	return issue
 }
@@ -297,12 +310,27 @@ func validateIssueInput(in *CreateInput) error {
 }
 
 // CreateDraft crée un brouillon de newsletter pour la publication du créateur.
+// Si un article est fourni, il doit appartenir à la même publication ; le
+// sujet par défaut reprend son titre et le corps par défaut porte le titre,
+// un extrait court et le lien public de l'article.
 func (s *Service) CreateDraft(ctx context.Context, userID string, in CreateInput) (*Issue, error) {
-	if err := validateIssueInput(&in); err != nil {
-		return nil, err
-	}
 	pubID, err := s.resolvePublisher(ctx, userID, in.PublisherID)
 	if err != nil {
+		return nil, err
+	}
+	articleRef, article, err := s.resolveNewsletterArticle(ctx, pubID, in.ArticleID)
+	if err != nil {
+		return nil, err
+	}
+	if article != nil {
+		if strings.TrimSpace(in.Subject) == "" {
+			in.Subject = article.Title
+		}
+		if strings.TrimSpace(in.Html) == "" {
+			in.Html = buildArticleNewsletterHTML(*article)
+		}
+	}
+	if err := validateIssueInput(&in); err != nil {
 		return nil, err
 	}
 	preview := pgtype.Text{}
@@ -314,6 +342,7 @@ func (s *Service) CreateDraft(ctx context.Context, userID string, in CreateInput
 		Subject:     in.Subject,
 		PreviewText: preview,
 		Html:        in.Html,
+		ArticleId:   articleRef,
 	})
 	if err != nil {
 		return nil, err
@@ -328,11 +357,15 @@ func (s *Service) CreateDraft(ctx context.Context, userID string, in CreateInput
 
 // UpdateDraft met à jour un brouillon (DRAFT ou FAILED).
 func (s *Service) UpdateDraft(ctx context.Context, userID, issueID string, in CreateInput) (*Issue, error) {
-	if err := validateIssueInput(&in); err != nil {
-		return nil, err
-	}
 	issue, err := s.checkOwnership(ctx, userID, issueID)
 	if err != nil {
+		return nil, err
+	}
+	articleRef, _, err := s.resolveNewsletterArticle(ctx, issue.PublisherId, in.ArticleID)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateIssueInput(&in); err != nil {
 		return nil, err
 	}
 	if issue.Status != "DRAFT" && issue.Status != "FAILED" {
@@ -347,6 +380,7 @@ func (s *Service) UpdateDraft(ctx context.Context, userID, issueID string, in Cr
 		Subject:     in.Subject,
 		PreviewText: preview,
 		Html:        in.Html,
+		ArticleId:   articleRef,
 	})
 	if err != nil {
 		// Hors DRAFT / FAILED (déjà envoyée ou en cours) ou issue inconnue : l'update est refusé
@@ -395,8 +429,9 @@ func (s *Service) Send(ctx context.Context, userID, issueID string) error {
 	if err != nil {
 		return err
 	}
-	// 🛡️ Garde PRO : l'envoi d'un broadcast libre sans article est STRICTEMENT PRO
-	if s.pool != nil && !subscriptions.HasPro(ctx, s.pool, issue.PublisherId, time.Now()) {
+	// 🛡️ Garde PRO : l'envoi d'un broadcast libre sans article est STRICTEMENT PRO.
+	// Une newsletter rattachée à un article est ouverte à tous les comptes.
+	if !issue.ArticleId.Valid && s.pool != nil && !subscriptions.HasPro(ctx, s.pool, issue.PublisherId, time.Now()) {
 		return errProRequired
 	}
 	if issue.Status != "DRAFT" && issue.Status != "FAILED" {
@@ -470,7 +505,7 @@ func (s *Service) Schedule(ctx context.Context, userID, issueID string, schedule
 	if err != nil {
 		return nil, err
 	}
-	if s.pool != nil && !subscriptions.HasPro(ctx, s.pool, issue.PublisherId, time.Now()) {
+	if !issue.ArticleId.Valid && s.pool != nil && !subscriptions.HasPro(ctx, s.pool, issue.PublisherId, time.Now()) {
 		return nil, errProRequired
 	}
 	if issue.Status != "DRAFT" && issue.Status != "FAILED" {
@@ -645,6 +680,88 @@ func buildDigestHTML(rows []db.ListArticlesForDigestRow, publisherName string) s
 		}
 		b.WriteString(`</p>`)
 	}
+	return b.String()
+}
+
+// resolveNewsletterArticle valide l'article éventuellement rattaché à une
+// newsletter : il doit exister, appartenir à la même publication et ne pas
+// être masqué par la modération. Un article non publié reste accepté pour
+// son créateur (il le lit dans le studio).
+func (s *Service) resolveNewsletterArticle(ctx context.Context, publisherID string, articleID *string) (pgtype.Text, *db.GetArticleForNewsletterRow, error) {
+	if articleID == nil || strings.TrimSpace(*articleID) == "" {
+		return pgtype.Text{}, nil, nil
+	}
+	id := strings.TrimSpace(*articleID)
+	row, err := s.q.GetArticleForNewsletter(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return pgtype.Text{}, nil, errArticleNotFound
+	}
+	if err != nil {
+		return pgtype.Text{}, nil, err
+	}
+	if row.PublisherId != publisherID {
+		return pgtype.Text{}, nil, errArticleForbidden
+	}
+	if row.IsHiddenByModerator {
+		return pgtype.Text{}, nil, errArticleHidden
+	}
+	return pgtype.Text{String: row.ID, Valid: true}, &row, nil
+}
+
+// LinkableArticle est un article que le créateur peut annoncer dans une
+// newsletter (publié, visible). L'URL publique est calculée par Go.
+type LinkableArticle struct {
+	ID      string `json:"id"`
+	Title   string `json:"title"`
+	Excerpt string `json:"excerpt"`
+	URL     string `json:"url"`
+}
+
+// ListLinkableArticles liste les articles publiés de la publication, du plus
+// récent au plus ancien, pour le sélecteur d'article du studio.
+func (s *Service) ListLinkableArticles(ctx context.Context, userID, publisherID string) ([]LinkableArticle, error) {
+	pubID, err := s.resolvePublisher(ctx, userID, publisherID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.q.ListArticlesForNewsletter(ctx, db.ListArticlesForNewsletterParams{
+		PublisherId: pubID,
+		Limit:       100,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]LinkableArticle, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, LinkableArticle{
+			ID:      r.ID,
+			Title:   r.Title,
+			Excerpt: digestExcerpt(r.Content),
+			URL:     digestArticleURL(r.CustomDomain, r.Subdomain, r.CategorySlug, r.Slug),
+		})
+	}
+	return out, nil
+}
+
+// buildArticleNewsletterHTML rend le corps par défaut d'une newsletter qui
+// annonce un article : titre cliquable, extrait court et bouton « Lire
+// l'article ». Tout le contenu vient de la base et est échappé ; les liens
+// seront réécrits au moment de l'envoi par le suivi de clics existant.
+func buildArticleNewsletterHTML(a db.GetArticleForNewsletterRow) string {
+	link := html.EscapeString(digestArticleURL(a.CustomDomain, a.Subdomain, a.CategorySlug, a.Slug))
+	var b strings.Builder
+	b.WriteString(`<h2><a href="` + link + `">` + html.EscapeString(a.Title) + `</a></h2>`)
+	if a.ImageUrl.Valid && a.ImageUrl.String != "" {
+		b.WriteString(`<p><a href="` + link + `"><img src="` + html.EscapeString(a.ImageUrl.String) + `" alt="" /></a></p>`)
+	}
+	if excerpt := digestExcerpt(a.Content); excerpt != "" {
+		b.WriteString(`<p>` + html.EscapeString(excerpt) + `</p>`)
+	}
+	b.WriteString(`<p><a href="` + link + `">Lire l'article</a>`)
+	if a.ReadingTime > 0 {
+		b.WriteString(fmt.Sprintf(` · %d min`, a.ReadingTime))
+	}
+	b.WriteString(`</p>`)
 	return b.String()
 }
 

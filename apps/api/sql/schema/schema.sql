@@ -1198,8 +1198,10 @@ CREATE TABLE "NewsletterIssue" (
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "sentAt" TIMESTAMP(3),
     "scheduledAt" TIMESTAMP(3),
+    "articleId" TEXT,
 
-    CONSTRAINT "NewsletterIssue_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "NewsletterIssue_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "NewsletterIssue_articleId_fkey" FOREIGN KEY ("articleId") REFERENCES "Article"("id") ON UPDATE CASCADE ON DELETE SET NULL
 );
 
 -- CreateTable
@@ -1693,6 +1695,9 @@ CREATE UNIQUE INDEX "ModerationReport_reporter_target_pending_key" ON "Moderatio
 
 -- CreateIndex
 CREATE INDEX "NewsletterIssue_publisherId_idx" ON "NewsletterIssue"("publisherId");
+
+-- CreateIndex
+CREATE INDEX "NewsletterIssue_articleId_idx" ON "NewsletterIssue"("articleId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "NewsletterDelivery_issueId_email_key" ON "NewsletterDelivery"("issueId", "email");

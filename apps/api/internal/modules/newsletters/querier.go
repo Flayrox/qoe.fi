@@ -23,6 +23,8 @@ type newsletterQuerier interface {
 	ListNewsletterIssuesByPublisher(ctx context.Context, arg db.ListNewsletterIssuesByPublisherParams) ([]db.NewsletterIssue, error)
 	ResetNewsletterIssueToDraft(ctx context.Context, id string) error
 	ListArticlesForDigest(ctx context.Context, arg db.ListArticlesForDigestParams) ([]db.ListArticlesForDigestRow, error)
+	GetArticleForNewsletter(ctx context.Context, id string) (db.GetArticleForNewsletterRow, error)
+	ListArticlesForNewsletter(ctx context.Context, arg db.ListArticlesForNewsletterParams) ([]db.ListArticlesForNewsletterRow, error)
 	ResetFailedNewsletterDeliveries(ctx context.Context, issueid string) error
 	SetNewsletterIssueSending(ctx context.Context, id string) (string, error)
 	UnsubscribeNewsletterSubscriber(ctx context.Context, arg db.UnsubscribeNewsletterSubscriberParams) error

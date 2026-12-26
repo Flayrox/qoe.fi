@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	db "github.com/qoefi/api/internal/database"
 )
@@ -28,6 +29,10 @@ type fakeQuerier struct {
 	owns        bool
 
 	created db.CreateNewsletterIssueParams
+
+	articles    map[string]db.GetArticleForNewsletterRow
+	linkable    []db.ListArticlesForNewsletterRow
+	linkableArg db.ListArticlesForNewsletterParams
 }
 
 func (f *fakeQuerier) GetUserPublisherID(_ context.Context, _ string) (string, error) {
@@ -52,10 +57,23 @@ func (f *fakeQuerier) CreateNewsletterIssue(_ context.Context, arg db.CreateNews
 		Subject:     arg.Subject,
 		PreviewText: arg.PreviewText,
 		Html:        arg.Html,
+		ArticleId:   arg.ArticleId,
 		Status:      "DRAFT",
 		CreatedAt:   now,
 		UpdatedAt:   now,
 	}, nil
+}
+
+func (f *fakeQuerier) GetArticleForNewsletter(_ context.Context, id string) (db.GetArticleForNewsletterRow, error) {
+	if row, ok := f.articles[id]; ok {
+		return row, nil
+	}
+	return db.GetArticleForNewsletterRow{}, pgx.ErrNoRows
+}
+
+func (f *fakeQuerier) ListArticlesForNewsletter(_ context.Context, arg db.ListArticlesForNewsletterParams) ([]db.ListArticlesForNewsletterRow, error) {
+	f.linkableArg = arg
+	return f.linkable, nil
 }
 
 func TestCreateDigestDraft_GenereBrouillonEditable(t *testing.T) {

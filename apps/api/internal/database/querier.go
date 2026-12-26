@@ -266,6 +266,9 @@ type Querier interface {
 	GetArticleEmbeddingText(ctx context.Context, id string) (string, error)
 	// Collaborations / attributions (migration de studio advanced/actions.ts).
 	GetArticleForCollaboration(ctx context.Context, id string) (GetArticleForCollaborationRow, error)
+	// Article joint à une newsletter (ou proposé à la création) : le créateur
+	// doit posséder la même publication. La catégorie sert à l'URL canonique.
+	GetArticleForNewsletter(ctx context.Context, id string) (GetArticleForNewsletterRow, error)
 	GetArticleForSearch(ctx context.Context, id string) (GetArticleForSearchRow, error)
 	// Dédoublonnage import RSS : un article existe déjà si publisherId + slug matchent.
 	GetArticleIdByPublisherAndSlug(ctx context.Context, arg GetArticleIdByPublisherAndSlugParams) (string, error)
@@ -595,6 +598,9 @@ type Querier interface {
 	// éditable. La catégorie sert à construire l'URL canonique
 	// /{categorie}/{slug} du site tenant.
 	ListArticlesForDigest(ctx context.Context, arg ListArticlesForDigestParams) ([]ListArticlesForDigestRow, error)
+	// Articles publiés d'une publication, proposés pour annoncer un article par
+	// newsletter. Même filtre que le digest : publié, visible, non masqué.
+	ListArticlesForNewsletter(ctx context.Context, arg ListArticlesForNewsletterParams) ([]ListArticlesForNewsletterRow, error)
 	ListArticlesForSettings(ctx context.Context, publisherid string) ([]ListArticlesForSettingsRow, error)
 	ListArticlesWithCategory(ctx context.Context, arg ListArticlesWithCategoryParams) ([]ListArticlesWithCategoryRow, error)
 	// Articles attribués à un créateur : publication directe OU co-signés via ArticleAttribution ACCEPTED + visible.

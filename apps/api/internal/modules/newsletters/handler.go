@@ -73,6 +73,9 @@ func (h *Handler) Register(r chi.Router) {
 	r.Delete("/v1/me/subscriptions/{id}", h.deleteMySubscription)
 	r.Post("/v1/newsletters", h.create)
 	r.Post("/v1/newsletters/digest", h.createDigest)
+	// Articles publiés de la publication, pour rattacher une newsletter à un
+	// article depuis le studio. Déclaré avant /{id} (routes statiques d'abord).
+	r.Get("/v1/newsletters/articles", h.listArticles)
 	r.Patch("/v1/newsletters/{id}", h.update)
 	r.Delete("/v1/newsletters/{id}", h.delete)
 
@@ -142,6 +145,10 @@ func (h *Handler) handleErr(w http.ResponseWriter, err error) {
 		response.ErrorCode(w, http.StatusForbidden, "mfa_required", err.Error())
 	case errors.Is(err, errNotFound):
 		response.NotFound(w, "Newsletter introuvable.")
+	case errors.Is(err, errArticleNotFound):
+		response.NotFound(w, "Article introuvable.")
+	case errors.Is(err, errArticleForbidden), errors.Is(err, errArticleHidden):
+		response.Forbidden(w, err.Error())
 	case errors.Is(err, errSubscriptionNotFound):
 		response.NotFound(w, "Abonnement introuvable.")
 	case errors.Is(err, errNotDraft), errors.Is(err, errDigestEmpty), errors.Is(err, errInvalidSchedule):
@@ -304,6 +311,21 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	items, err := h.svc.ListIssues(r.Context(), uid, r.URL.Query().Get("publisherId"))
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, map[string]any{"items": items})
+}
+
+// GET /v1/newsletters/articles?publisherId= — articles publiés rattachables
+// à une newsletter (sélecteur du studio).
+func (h *Handler) listArticles(w http.ResponseWriter, r *http.Request) {
+	uid, ok := h.userID(w, r)
+	if !ok {
+		return
+	}
+	items, err := h.svc.ListLinkableArticles(r.Context(), uid, r.URL.Query().Get("publisherId"))
 	if err != nil {
 		h.handleErr(w, err)
 		return

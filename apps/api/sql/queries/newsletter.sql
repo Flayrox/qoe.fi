@@ -3,8 +3,8 @@
 -- =====================================================================
 
 -- name: CreateNewsletterIssue :one
-INSERT INTO "NewsletterIssue" (id, "publisherId", subject, "previewText", html, "updatedAt")
-VALUES (gen_random_uuid()::text, $1, $2, $3, $4, now())
+INSERT INTO "NewsletterIssue" (id, "publisherId", subject, "previewText", html, "articleId", "updatedAt")
+VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, now())
 RETURNING *;
 
 -- name: ListNewsletterIssuesByPublisher :many
@@ -35,6 +35,7 @@ UPDATE "NewsletterIssue"
 SET subject       = $2,
     "previewText" = $3,
     html          = $4,
+    "articleId"   = $5,
     "updatedAt"   = now()
 WHERE id = $1
   AND (status = 'DRAFT' OR status = 'FAILED')
@@ -606,6 +607,34 @@ WHERE a."publisherId" = $1
   AND a."createdAt" >= $2
 ORDER BY a."createdAt" DESC, a.id DESC
 LIMIT $3;
+
+-- name: GetArticleForNewsletter :one
+-- Article joint à une newsletter (ou proposé à la création) : le créateur
+-- doit posséder la même publication. La catégorie sert à l'URL canonique.
+SELECT a.id, a.title, a.slug, a.content, a."imageUrl", a."readingTime",
+       a."publisherId", a.published, a.status, a."isHiddenByModerator",
+       p.subdomain, p."customDomain",
+       COALESCE(c.slug, 'uncategorized')::text AS category_slug
+FROM "Article" a
+JOIN "Publisher" p ON p.id = a."publisherId"
+LEFT JOIN "Category" c ON c.id = a."categoryId"
+WHERE a.id = $1;
+
+-- name: ListArticlesForNewsletter :many
+-- Articles publiés d'une publication, proposés pour annoncer un article par
+-- newsletter. Même filtre que le digest : publié, visible, non masqué.
+SELECT a.id, a.title, a.slug, a.content, a."imageUrl", a."readingTime",
+       p.subdomain, p."customDomain",
+       COALESCE(c.slug, 'uncategorized')::text AS category_slug
+FROM "Article" a
+JOIN "Publisher" p ON p.id = a."publisherId"
+LEFT JOIN "Category" c ON c.id = a."categoryId"
+WHERE a."publisherId" = $1
+  AND a.published = true
+  AND a.status = 'PUBLISHED'
+  AND a."isHiddenByModerator" = false
+ORDER BY a."createdAt" DESC, a.id DESC
+LIMIT $2;
 
 -- =====================================================================
 -- 📬 Gestion centralisée des abonnements newsletters côté lecteur
