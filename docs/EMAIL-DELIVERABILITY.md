@@ -5,9 +5,9 @@ enregistrements DNS à créer chez l'hébergeur et les réglages à faire chez l
 fournisseur d'e-mail. **Aucune action DNS ou serveur de production n'est faite
 par le dépôt** : tout ce qui est chez l'hébergeur est listé ici, prêt à copier.
 
-Dernière mise à jour : 2026-12-25 (migrations `00113_email_deliverability.sql`,
-`00114_notification_email_master.sql`, `00115_newsletter_inactivity.sql`,
-`00119_email_tracking.sql`).
+Dernière mise à jour : 2026-12-26 (vérification Stalwart et DNS réels : MX,
+SPF, DMARC et PTR publiés ; DKIM et `send.qoe.fi` absents ; configuration
+Stalwart hors dépôt — voir §4).
 
 ---
 
@@ -50,7 +50,8 @@ PROCESSING → SENT/FAILED`, et `SKIPPED` quand le destinataire a coupé les
   `import_exclusion`, `manual`, et désormais `soft_bounce`).
 - **Retours entrants** : `POST /internal/events/mail-events` (secret interne
   `x-qoe-internal-secret`) pour Stalwart : rebonds durs, plaintes,
-  désinscriptions.
+  désinscriptions. L'API attend un objet JSON plat par requête (contrat et
+  écart avec le format natif Stalwart : voir §4.4).
 - **Modèles** : coquille HTML responsive + texte brut pour confirmation et
   bienvenue (`email_content.go`), newsletters et releases d'articles
   (`newsletter.go`, `articles/email.go`), alertes de sécurité, campagnes,
@@ -90,7 +91,7 @@ PROCESSING → SENT/FAILED`, et `SKIPPED` quand le destinataire a coupé les
   - `EMAIL_REPLY_TO` (défaut `support@qoe.fi`) est posé par défaut, sauf
     `Reply-To` explicite du créateur (offre Pro).
   - `EMAIL_BOUNCE_FROM` (optionnel, SMTP) fixe l'adresse d'enveloppe
-    `Return-Path` (ex. `bounce@send.qoe.fi`).
+    `Return-Path` (ex. `bounce@qoe.fi`).
   - `Message-ID` utilise le domaine de l'expéditeur (`@send.qoe.fi` pour une
     newsletter, `@qoe.fi` pour le transactionnel).
   - `Auto-Submitted: auto-generated` sur tous les envois automatiques.
@@ -202,26 +203,39 @@ Côté console admin (`admin.subscriptions.read` / `.write`) :
 
 ## 2. Configuration (variables d'environnement)
 
-| Variable                        | Valeur recommandée                           | Rôle                                                                                                      |
-| ------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `EMAIL_PROVIDER`                | `resend` (ou `smtp` pour Stalwart)           | Transport actif.                                                                                          |
-| `RESEND_API_KEY`                | clé API Resend (envoi)                       | Authentifie l'API Resend.                                                                                 |
-| `EMAIL_FROM`                    | `noreply@qoe.fi`                             | Expéditeur des messages transactionnels.                                                                  |
-| `EMAIL_BULK_FROM`               | `news@send.qoe.fi`                           | Expéditeur des newsletters / releases / imports / campagnes (repli `EMAIL_FROM`).                         |
-| `EMAIL_REPLY_TO`                | `support@qoe.fi`                             | Adresse de réponse par défaut (défaut du code).                                                           |
-| `EMAIL_BOUNCE_FROM`             | `bounce@send.qoe.fi` (optionnel, SMTP)       | Enveloppe `Return-Path` / `MAIL FROM`.                                                                    |
-| `RESEND_WEBHOOK_SECRET`         | `whsec_...` (dashboard Resend)               | Vérifie la signature Svix du webhook.                                                                     |
-| `NEWSLETTER_UNSUB_SECRET`       | secret aléatoire ≥ 32 caractères             | Signe les liens de désinscription et de confirmation (exigé au démarrage si `EMAIL_PROVIDER` est défini). |
-| `NEWSLETTER_RATE_PER_MINUTE`    | `30` (défaut) ; `10` pendant le préchauffage | Débit des envois de masse.                                                                                |
-| `QOE_INTERNAL_SECRET`           | secret aléatoire                             | Protège `/internal/events/mail-events` (Stalwart).                                                        |
-| `NOTIFICATION_DELIVERY_ENABLED` | `true`                                       | Active le drain de la boîte d'envoi des notifications.                                                    |
+| Variable                        | Valeur recommandée                                                       | Rôle                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `EMAIL_PROVIDER`                | `resend` (ou `smtp` pour Stalwart)                                       | Transport actif.                                                                                          |
+| `RESEND_API_KEY`                | clé API Resend (envoi)                                                   | Authentifie l'API Resend.                                                                                 |
+| `EMAIL_FROM`                    | `noreply@qoe.fi`                                                         | Expéditeur des messages transactionnels.                                                                  |
+| `EMAIL_BULK_FROM`               | `news@qoe.fi` (ou `news@send.qoe.fi` après publication de `send.qoe.fi`) | Expéditeur des newsletters / releases / imports / campagnes (repli `EMAIL_FROM`).                         |
+| `EMAIL_REPLY_TO`                | `support@qoe.fi`                                                         | Adresse de réponse par défaut (défaut du code).                                                           |
+| `EMAIL_BOUNCE_FROM`             | `bounce@qoe.fi` (optionnel, SMTP)                                        | Enveloppe `Return-Path` / `MAIL FROM` (boîte ou alias réel sur le domaine).                               |
+| `RESEND_WEBHOOK_SECRET`         | `whsec_...` (dashboard Resend)                                           | Vérifie la signature Svix du webhook.                                                                     |
+| `NEWSLETTER_UNSUB_SECRET`       | secret aléatoire ≥ 32 caractères                                         | Signe les liens de désinscription et de confirmation (exigé au démarrage si `EMAIL_PROVIDER` est défini). |
+| `NEWSLETTER_RATE_PER_MINUTE`    | `30` (défaut) ; `10` pendant le préchauffage                             | Débit des envois de masse.                                                                                |
+| `QOE_INTERNAL_SECRET`           | secret aléatoire                                                         | Protège `/internal/events/*` et `/metrics` ; en-tête `x-qoe-internal-secret` du webhook Stalwart.         |
+| `NOTIFICATION_DELIVERY_ENABLED` | `true`                                                                   | Active le drain de la boîte d'envoi des notifications.                                                    |
 
 `EMAIL_REPLY_TO` doit être une boîte réelle : les réponses des lecteurs y
 arrivent. Créer `support@qoe.fi` (ou une redirection vers la boîte support).
+`QOE_INTERNAL_SECRET` doit être défini dans `/var/www/qoe.fi/.env.docker` sur le
+VPS (docker-compose le transmet au service `api`) et repris à l'identique dans
+l'en-tête du webhook Stalwart.
+
+L'adresse `admin@qoe.fi` est déjà le compte superadmin du seed applicatif
+(`apps/api/internal/seed/seed.go`) et le destinataire `rua` du DMARC réellement
+publié. Le seed ne crée pas de boîte mail : créer la boîte ou l'alias
+`admin@qoe.fi` dans Stalwart pour recevoir les rapports DMARC.
 
 ---
 
-## 3. DNS — scénario recommandé : Resend
+## 3. DNS — scénario Resend (alternative, non actif au 2026-12-26)
+
+> **État réel au 2026-12-26** : aucun TXT DKIM n'est publié (ni Resend ni
+> Stalwart) et `send.qoe.fi` n'existe pas dans les DNS. L'envoi actuel passe
+> par Stalwart sur `qoe.fi` (§4) ; les enregistrements ci-dessous sont la cible
+> **si et seulement si** on bascule sur Resend (ou qu'on ouvre `send.qoe.fi`).
 
 Objectif : deux domaines d'envoi vérifiés dans Resend pour séparer la
 réputation :
@@ -278,32 +292,31 @@ La réputation de l'envoi de masse est ainsi isolée de celle du transactionnel.
 
 ### 3.3 DMARC (sur `qoe.fi`, et explicitement sur `send.qoe.fi`)
 
-Phase 1 — observation, **à créer tout de suite** :
+État publié au 2026-12-26 :
+
+| Type | Nom             | Valeur                                                          |
+| ---- | --------------- | --------------------------------------------------------------- |
+| TXT  | `_dmarc.qoe.fi` | `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi` (déjà publié) |
+
+À créer avec `send.qoe.fi` le jour où ce sous-domaine est publié :
 
 | Type | Nom                  | Valeur                                                             |
 | ---- | -------------------- | ------------------------------------------------------------------ |
-| TXT  | `_dmarc.qoe.fi`      | `v=DMARC1; p=none; rua=mailto:dmarc@qoe.fi; adkim=r; aspf=r; fo=1` |
-| TXT  | `_dmarc.send.qoe.fi` | `v=DMARC1; p=none; rua=mailto:dmarc@qoe.fi; adkim=r; aspf=r; fo=1` |
+| TXT  | `_dmarc.send.qoe.fi` | `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi; adkim=r; aspf=r` |
 
-La boîte (ou l'alias) `dmarc@qoe.fi` doit exister pour recevoir les rapports
+La boîte (ou l'alias) `admin@qoe.fi` doit exister pour recevoir les rapports
 `rua`. Sans `_dmarc.send.qoe.fi`, les messages de `send.qoe.fi` retombent sur la
 politique du domaine organisationnel `qoe.fi`.
 
-Phase 2 — après 2 à 4 semaines de rapports montrant SPF et DKIM alignés à
-100 % (transactionnel et masse) :
+Ne pas remplacer la politique déjà publiée `p=quarantine` par `p=none`. Après
+2 à 4 semaines de rapports montrant SPF et DKIM alignés à 100 % (transactionnel
+et masse), garder `p=quarantine` puis passer à :
 
 ```text
-v=DMARC1; p=quarantine; pct=25; rua=mailto:dmarc@qoe.fi; adkim=r; aspf=r; fo=1
+v=DMARC1; p=reject; sp=reject; rua=mailto:admin@qoe.fi; adkim=r; aspf=r; fo=1
 ```
 
-puis `pct=100`. Phase 3 quand la quarantaine est propre (aucun faux positif
-signalé) :
-
-```text
-v=DMARC1; p=reject; sp=reject; rua=mailto:dmarc@qoe.fi; adkim=r; aspf=r; fo=1
-```
-
-Ne jamais sauter directement à `p=reject` sans période d'observation : un
+Ne jamais sauter directement à `p=reject` sans DKIM publié et vérifié : un
 enregistrement manquant (DKIM ou Return-Path) ferait rejeter les e-mails
 légitimes.
 
@@ -323,32 +336,110 @@ légitimes.
 
 ---
 
-## 4. Variante auto-hébergée : Stalwart sur le VPS
+## 4. Variante auto-hébergée : Stalwart sur le VPS (état réel au 2026-12-26)
 
-Si `EMAIL_PROVIDER=smtp` avec Stalwart local :
+**La configuration Stalwart n'est pas dans le dépôt** : aucun fichier de
+configuration Stalwart, aucun service `stalwart` dans `docker-compose.yml`.
+Stalwart tourne sur l'hôte du VPS (`/etc/stalwart/stalwart.env`, UI admin
+proxée par Caddy sur `mail.admin.qoe.fi` → `127.0.0.1:28080`). Le dépôt ne fixe
+donc **aucun sélecteur DKIM** ; seul l'ancien plan de déploiement (fichier
+retiré) prévoyait `default._domainkey.qoe.fi`.
 
-1. **DNS de `mail.qoe.fi`** : enregistrement `A` (et `AAAA` si IPv6) vers
-   l'IP publique du VPS ; `PTR` (reverse DNS) de l'IP → `mail.qoe.fi` chez
-   Hetzner (obligatoire pour Gmail/Outlook).
-2. **SPF** : sur `qoe.fi`, un seul TXT
-   `v=spf1 ip4:116.203.158.47 -all` (remplacer par l'IP egress réelle vérifiée
-   avec `curl -4 ifconfig.me` sur le VPS ; ajouter `include:` d'un éventuel
-   relais, jamais deux TXT `v=spf1`).
-   Sur `send.qoe.fi` : `v=spf1 ip4:116.203.158.47 -all`.
-3. **DKIM** : générer la clé dans Stalwart pour `qoe.fi` et `send.qoe.fi`,
-   puis créer les TXT `<selecteur>._domainkey.qoe.fi` et
-   `<selecteur>._domainkey.send.qoe.fi` avec la clé publique fournie
-   (`v=DKIM1; k=rsa; p=...`).
-4. **DMARC** : mêmes enregistrements `_dmarc.qoe.fi` et `_dmarc.send.qoe.fi`
-   que ci-dessus (phase progressive identique).
-5. **Webhook Stalwart** : pointer les bounces/plaintes vers
-   `https://api.qoe.fi/internal/events/mail-events` avec l'en-tête
-   `x-qoe-internal-secret: $QOE_INTERNAL_SECRET` (événements `hard_bounce`,
-   `soft_bounce`, `complaint`, `unsubscribe`, `delivered`).
-6. **Enveloppe** : définir `EMAIL_BOUNCE_FROM=bounce@send.qoe.fi` si le relais
-   accepte une enveloppe différente du `From` (adresse à créer ou alias
-   catch-all sur le domaine).
-7. **Préchauffage** : même progression qu'en section 6 ; Stalwart doit avoir
+### 4.1 Enregistrements réellement publiés
+
+Relevé du 2026-12-26 :
+
+| Enregistrement                      | Valeur réelle                                                                                        | Statut                                |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `PTR` de l'IP du VPS                | `mail.qoe.fi`                                                                                        | ✅ publié                             |
+| `MX qoe.fi`                         | `10 mail.qoe.fi`                                                                                     | ✅ publié                             |
+| `TXT qoe.fi` (SPF)                  | `v=spf1 mx a:mail.qoe.fi ~all`                                                                       | ✅ publié (couvre le VPS)             |
+| `TXT _dmarc.qoe.fi`                 | `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi`                                                    | ✅ publié                             |
+| `TXT <selecteur>._domainkey.qoe.fi` | aucun TXT sous `default`, `mail`, `stalwart`, `dkim`, `qoe`, `s1`, `smtp`, `selector1`, `selector2`… | ❌ manquant                           |
+| `send.qoe.fi` (A/MX/TXT)            | absent                                                                                               | ❌ non publié (inutilisé aujourd'hui) |
+
+Conséquence : MX, SPF, DMARC et PTR sont déjà en place ; **seul le DKIM
+manque**. En `p=quarantine`, un e-mail sans DKIM aligné (et sans SPF aligné)
+part en quarantaine. `send.qoe.fi` n'existe pas : rester sur des adresses
+`@qoe.fi` tant qu'il n'est pas publié.
+
+### 4.2 DKIM (action principale)
+
+Le sélecteur et la clé publique se lisent dans Stalwart (UI
+`https://mail.admin.qoe.fi` → Domaines → `qoe.fi` → signatures DKIM, ou
+`x:Signature/get` via JMAP). Aucune valeur n'est versionnée dans le dépôt.
+Créer le TXT **exact** affiché par Stalwart :
+
+| Type | Nom                             | Valeur                                                       |
+| ---- | ------------------------------- | ------------------------------------------------------------ |
+| TXT  | `<selecteur>._domainkey.qoe.fi` | `v=DKIM1; k=rsa; p=<clé publique>` (copier la valeur exacte) |
+
+Si aucune signature n'existe encore dans Stalwart, la créer avec le sélecteur
+`default` (celui prévu par l'ancien plan) : l'enregistrement sera alors
+`default._domainkey.qoe.fi`. Si une signature existe déjà avec un autre
+sélecteur, publier **ce** nom-là. Vérifier ensuite dans un e-mail réel que
+`DKIM: PASS` avec `d=qoe.fi`.
+
+### 4.3 SPF, DMARC et boîtes
+
+- **SPF** : conserver l'unique TXT déjà publié
+  `v=spf1 mx a:mail.qoe.fi ~all` (ne pas ajouter un second TXT `v=spf1` ni le
+  remplacer par une IP en dur). Si un relais (Resend, etc.) est ajouté plus tard,
+  fusionner son `include:` dans cette même ligne (maximum 10 recherches DNS).
+- **DMARC** : conserver le TXT déjà publié
+  `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi`. Ne pas le rétrograder en
+  `p=none` ; passer à `p=reject; sp=reject` seulement après plusieurs semaines
+  de DKIM et SPF alignés à 100 %.
+- **`admin@qoe.fi`** : destinataire `rua` du DMARC publié et compte superadmin
+  créé par le seed applicatif (`apps/api/internal/seed/seed.go`). Le seed crée
+  une ligne `User`, pas une boîte mail : vérifier dans Stalwart que la boîte (ou
+  l'alias) `admin@qoe.fi` existe et reçoit les rapports DMARC. Vérifier de même
+  `support@qoe.fi` (`EMAIL_REPLY_TO` par défaut) et, si `EMAIL_BOUNCE_FROM` est
+  utilisé, `bounce@qoe.fi`.
+
+### 4.4 Webhook `mail-events`
+
+Le dépôt **ne déclare pas** de webhook Stalwart (aucune configuration Stalwart
+versionnée). Ce qui est fixé par le dépôt :
+
+- route API : `POST /internal/events/mail-events`
+  (`apps/api/internal/modules/events/handler.go`) ;
+- en-tête : `x-qoe-internal-secret`, comparé en temps constant à
+  `QOE_INTERNAL_SECRET` (`docker-compose.yml` transmet la variable au service
+  `api` depuis `.env.docker` ; à définir dans `/var/www/qoe.fi/.env.docker`) ;
+- corps attendu : **un objet JSON plat par requête**,
+  `{"event":"…","email":"…","recipient":"…","publisherId":"…","source":"…","diagnostic":"…"}`
+  (`email` ou `recipient` requis). Événements acceptés : `hard_bounce` /
+  `bounce` / `permanent_bounce`, `complaint` / `spam_complaint` / `fbl`,
+  `unsubscribe`, `soft_bounce`, `delivered`, `deferred` (acquitté sans
+  écriture).
+
+À créer dans Stalwart (Settings › Telemetry › Webhooks, ou `x:WebHook/set`) :
+`url = https://api.qoe.fi/internal/events/mail-events`,
+`httpHeaders = {"x-qoe-internal-secret": "<valeur de QOE_INTERNAL_SECRET>"}`,
+`eventsPolicy = include`, événements natifs `delivery.delivered`,
+`delivery.failed`, `delivery.dsn-perm-fail` (noms exacts selon la version de
+Stalwart).
+
+> ⚠️ **Écart de format** : Stalwart poste un lot
+> `{"events":[{"id":"…","createdAt":"…","type":"delivery.delivered","data":{"to":"…","details":"…"}}]}`
+> (plusieurs événements par requête, noms `delivery.*`), alors que l'API
+> n'accepte que l'objet plat ci-dessus et répond `400 event mail invalide` à un
+> lot Stalwart. Un petit relais sur le VPS (Stalwart → traduction du lot → un
+> POST plat par événement vers l'API, avec l'en-tête secret) est donc nécessaire,
+> ou une adaptation de l'API à faire dans un lot dédié. Les plaintes (FBL) et
+> désinscriptions ne sont pas des événements natifs Stalwart : elles arrivent
+> par la boîte `admin@qoe.fi` et les routes de désinscription.
+
+### 4.5 Autres réglages Stalwart
+
+1. **Enveloppe** : définir `EMAIL_BOUNCE_FROM=bounce@qoe.fi` si le relais
+   accepte une enveloppe différente du `From` (créer la boîte ou l'alias
+   `bounce@qoe.fi`). Vide = l'enveloppe prend l'adresse du `From`.
+2. **Envois de masse** : `EMAIL_BULK_FROM` reste sur `qoe.fi` (ex.
+   `news@qoe.fi`) tant que `send.qoe.fi` n'est pas publié avec son SPF, son
+   DKIM et sa vérification chez le fournisseur.
+3. **Préchauffage** : même progression qu'en section 5 ; Stalwart doit avoir
    une IP propre (pas de liste noire) : vérifier sur MXToolbox / Google
    Postmaster Tools.
 
@@ -384,9 +475,15 @@ volume progressivement.
 ### DNS
 
 ```bash
+# Stalwart actif (qoe.fi)
+dig +short MX qoe.fi
+dig +short TXT qoe.fi
+dig +short TXT _dmarc.qoe.fi
+dig +short TXT default._domainkey.qoe.fi   # remplacer default par le sélecteur lu dans Stalwart
+dig -x <IP_DU_VPS> +short                  # doit renvoyer mail.qoe.fi.
+# Resend / send.qoe.fi (seulement si ce scénario est activé)
 dig +short TXT resend._domainkey.qoe.fi
 dig +short TXT resend._domainkey.send.qoe.fi
-dig +short TXT _dmarc.qoe.fi
 dig +short TXT _dmarc.send.qoe.fi
 dig +short MX send.qoe.fi
 dig +short TXT send.qoe.fi
@@ -394,25 +491,30 @@ dig +short MX send.send.qoe.fi
 dig +short TXT send.send.qoe.fi
 ```
 
-Attendu : clé `p=` non vide pour chaque DKIM, un seul TXT SPF par nom, DMARC
-`v=DMARC1` avec `rua=mailto:dmarc@qoe.fi`. (`dig` peut mettre en cache : TTL
-habituel 300–3600 s.)
+Attendu : un seul TXT SPF par nom (`v=spf1 mx a:mail.qoe.fi ~all` sur
+`qoe.fi`), DMARC `v=DMARC1` avec `rua=mailto:admin@qoe.fi`, clé `p=` non vide
+pour le DKIM sous le sélecteur réellement configuré dans Stalwart. (`dig` peut
+mettre en cache : TTL habituel 300–3600 s.)
 
 ### Envoi réel
 
 1. Depuis le studio, envoyer un e-mail de test puis une newsletter à une
    adresse Gmail/Outlook contrôlée.
 2. Gmail → « Afficher l'original » : `SPF: PASS`, `DKIM: PASS` (avec
-   `d=qoe.fi` pour le transactionnel, `d=send.qoe.fi` pour la masse),
-   `DMARC: PASS`. Vérifier `Reply-To: support@qoe.fi`,
+   `d=qoe.fi` pour le transactionnel, et `d=send.qoe.fi` pour la masse
+   seulement si ce sous-domaine est publié), `DMARC: PASS`. Vérifier
+   `Reply-To: support@qoe.fi`,
    `List-Unsubscribe` + `List-Unsubscribe-Post` (newsletter),
    `Precedence: bulk` (masse), `Auto-Submitted: auto-generated`, et la présence
    d'une partie `text/plain`.
-3. Resend → Logs : statut `delivered`, aucune erreur ; onglet Webhooks : les
-   événements arrivent en `200`.
+3. Resend (si utilisé) → Logs : statut `delivered`, aucune erreur ; onglet
+   Webhooks : les événements arrivent en `200`. Stalwart : vérifier dans les
+   logs que le webhook `mail-events` répond `200` (après pose du relais décrit
+   §4.4).
 4. Tester un rebond dur avec une adresse inexistante (`user@domaine-invalide.test`)
    → l'adresse doit apparaître dans `EmailSuppression` (raison `hard_bounce`)
-   après réception du webhook, et les envois suivants doivent la sauter.
+   après réception du webhook (Resend ou relais Stalwart), et les envois
+   suivants doivent la sauter.
 5. Optionnel : Google Postmaster Tools (ajouter `qoe.fi` et `send.qoe.fi`) pour
    suivre réputation, plaintes et taux de rebonds.
 
@@ -470,8 +572,13 @@ cd apps/api && go test ./cmd/server -run 'TestAPISurface|TestSecurityAudit'
 - **E-mail de test du studio** : utilise le fournisseur configuré et les
   valeurs par défaut (`Reply-To`, en-têtes) ; il n'a pas de désinscription
   (message de test initié par le créateur).
-- **DNS réels et VPS** : non touchés. Toute la section 3/4 est à appliquer
-  par Mehmoud chez le registrar et dans Resend/Stalwart.
+- **DNS réels et VPS** : non touchés. Les actions restantes (TXT DKIM, boîtes
+  `admin@qoe.fi` / `support@qoe.fi`, webhook Stalwart) sont à appliquer par
+  Mehmoud chez l'hébergeur DNS et sur le VPS.
+- **Stalwart hors dépôt** : sa configuration (sélecteur DKIM, webhook) vit sur
+  le VPS et n'est pas versionnée ; le dépôt ne peut donc pas garantir le
+  sélecteur DKIM. L'écart de format entre le webhook natif Stalwart et
+  `POST /internal/events/mail-events` est décrit §4.4.
 - **Santé e-mail** : les taux portent sur les événements de délivrabilité
   reçus des webhooks (Resend/Stalwart) ; sans webhook configuré, les rebonds et
   plaintes restent à zéro. Les rebonds mous sont comptés comme les rebonds durs
