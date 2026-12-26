@@ -57,18 +57,22 @@ n'est faite par ce document.
   `pnpm email:preview`, `pnpm email:test`, et désormais `pnpm email:sim`
   (simulation complète des 8 parcours, voir §8).
 
-### À vérifier / créer hors dépôt (non versionné ici)
+### État réel relevé le 2026-12-26 (détail : `docs/EMAIL-DELIVERABILITY.md` §4)
 
-- Aucune configuration Stalwart (fichier, script d'installation, sauvegarde de
-  configuration) n'est présente dans le dépôt : tout se règle dans l'interface
-  ou la CLI Stalwart du VPS.
-- Les sélecteurs DKIM Stalwart, les enregistrements DNS de `send.qoe.fi` et la
-  configuration du hook webhook Stalwart ne sont pas documentés dans le dépôt.
-- **Incohérence connue** : `docs/EMAIL-DELIVERABILITY.md` §4 (variante Stalwart)
-  cite l'IP `116.203.158.47` dans l'exemple SPF, alors que le serveur mail est
-  sur `159.195.110.239`. Ne pas recopier cette ligne telle quelle : vérifier
-  l'IP egress réelle du VPS mail (`curl -4 ifconfig.me` depuis le VPS mail)
-  avant de poser le SPF.
+- **Publiés** : `PTR` → `mail.qoe.fi`, `MX 10 mail.qoe.fi`, SPF
+  `v=spf1 mx a:mail.qoe.fi ~all`, DMARC
+  `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi`.
+- **Manquant** : aucun TXT DKIM publié (tous sélecteurs testés) ;
+  `send.qoe.fi` n'existe pas dans les DNS. En `p=quarantine`, un e-mail sans
+  DKIM aligné peut partir en quarantaine.
+- **Hors dépôt** : aucune configuration Stalwart versionnée. Stalwart tourne sur
+  l'hôte du VPS (`/etc/stalwart/stalwart.env`, UI admin proxée par Caddy sur
+  `mail.admin.qoe.fi`). Sélecteur et clé DKIM se lisent dans Stalwart
+  (Domaines → `qoe.fi` → signatures DKIM, ou `x:Signature/get`).
+- **Webhook** : aucun webhook Stalwart déclaré dans le dépôt ; l'API attend un
+  objet JSON plat par requête sur `/internal/events/mail-events`, alors que
+  Stalwart poste un lot `{"events":[...]}` : un relais de traduction est
+  nécessaire (voir `docs/EMAIL-DELIVERABILITY.md` §4.4).
 
 ---
 
@@ -145,8 +149,12 @@ de clé DKIM. Une seule ligne SPF par nom (10 recherches DNS maximum).
 | `TXT` | `send.qoe.fi` | si `EMAIL_BULK_FROM` utilise ce domaine : `v=spf1 a:mail.qoe.fi ip4:159.195.110.239 -all` (une seule ligne SPF), sinon pas de SPF orphelin. |
 | `TXT` | `<selecteur>._domainkey.qoe.fi` | `v=DKIM1; k=rsa; p=<clé publique lue dans Stalwart>` |
 | `TXT` | `<selecteur>._domainkey.send.qoe.fi` | idem si le sous-domaine d'envoi de masse est utilisé |
-| `TXT` | `_dmarc.qoe.fi` | **état actuel** : `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi` |
+| `TXT` | `_dmarc.qoe.fi` | **état actuel publié** : `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi` |
 | `TXT` | `_dmarc.send.qoe.fi` | optionnel mais recommandé si `send.qoe.fi` existe : même politique ou `p=quarantine; rua=mailto:admin@qoe.fi` |
+
+État réel au 2026-12-26 : PTR, MX, SPF et DMARC sont publiés ; **aucun TXT DKIM
+n'existe** et `send.qoe.fi` n'est pas publié. Tant que `send.qoe.fi` n'existe
+pas, garder `EMAIL_BULK_FROM` sur `@qoe.fi` (ex. `news@qoe.fi`).
 
 Recommandations :
 
@@ -374,6 +382,11 @@ pnpm email:sim
    réponse `200` et entrée dans `EmailSuppression` attendue.
 6. [ ] `pnpm email:preview` : relire les modèles (liens, textes, pieds de
    page).
+6 bis. [ ] DKIM publié et vérifié (aujourd'hui absent) ; si `EMAIL_BULK_FROM`
+   utilise `send.qoe.fi`, ce sous-domaine existe avec SPF/DKIM, sinon rester sur
+   `@qoe.fi`.
+6 ter. [ ] Relais (ou adaptation) du webhook Stalwart en place et testé, pour
+   que rebonds/plaintes arrivent réellement dans `EmailSuppression`.
 7. [ ] `EMAIL_SIM_TO=... EMAIL_SIM_ALLOW_REMOTE=1 … pnpm email:sim` : recevoir
    les 8 parcours dans vos boîtes ; contrôler SPF/DKIM/DMARC, désinscription
    en un clic, absence de pixel, version texte.
@@ -396,15 +409,18 @@ pnpm email:sim
 
 - **Configuration Stalwart non versionnée** : aucun fichier d'infra dans le
   dépôt (install, sauvegarde, sélecteurs DKIM, hook webhook). Tout est manuel
-  sur le VPS.
-- **IP incohérente** dans `docs/EMAIL-DELIVERABILITY.md` §4
-  (`116.203.158.47` vs `159.195.110.239`) : à corriger après vérification.
+  sur le VPS (`/etc/stalwart/stalwart.env`, UI `mail.admin.qoe.fi`).
+- **DKIM manquant et `send.qoe.fi` non publié** : action prioritaire avant tout
+  envoi réel (voir §2, §3 et `docs/EMAIL-DELIVERABILITY.md` §4.2).
 - **Collecte et analyse des rapports DMARC** : aucune ingestion de `rua` ;
   `admin@qoe.fi` reçoit les rapports sans outil de synthèse.
 - **Surveillance blacklist / Postmaster / SNDS** : aucune automatisation ni
   alerte.
 - **FBL / ARF** : le circuit `mail-events` accepte `complaint`/`fbl`, mais
   aucun parseur ARF ni intégration de boucle de plainte n'est dans le dépôt.
+- **Format du webhook Stalwart** : l'API attend un objet plat par requête et
+  Stalwart envoie un lot `{"events":[...]}` avec des types `delivery.*` ; un
+  relais de traduction (ou une adaptation de l'API dans un lot dédié) manque.
 - **Signature du webhook Stalwart** : authentification par secret partagé
   (`x-qoe-internal-secret`), pas de signature par requête (contrairement au
   webhook Resend signé Svix).
