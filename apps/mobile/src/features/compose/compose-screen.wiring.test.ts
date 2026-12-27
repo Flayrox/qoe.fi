@@ -1,0 +1,44 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const composeSource = readFileSync(
+  fileURLToPath(new URL('./compose-screen.tsx', import.meta.url)),
+  'utf8'
+);
+const whoCanReplySource = readFileSync(
+  fileURLToPath(new URL('../../components/thought/who-can-reply.tsx', import.meta.url)),
+  'utf8'
+);
+const glassComposerSource = readFileSync(
+  fileURLToPath(new URL('../../components/composer/glass-composer.tsx', import.meta.url)),
+  'utf8'
+);
+
+describe('Création de posts — réciprocité Go API, toile nue et Liquid Glass cohérent', () => {
+  it('aligne replyRestriction sur le vocabulaire fermé Go API (everyone, subscribers, following, mentioned)', () => {
+    expect(whoCanReplySource).toContain(
+      "export type ReplyRestriction = 'everyone' | 'subscribers' | 'following' | 'mentioned';"
+    );
+    expect(whoCanReplySource).not.toContain("'followed'");
+    expect(whoCanReplySource).not.toContain("'nobody'");
+    expect(composeSource).toContain('REPLY_RESTRICTIONS');
+    expect(composeSource).not.toContain("'followed'");
+    expect(composeSource).not.toContain("'nobody'");
+  });
+
+  it('préserve les contrats E2E et utilise une toile nue sans cadre NativeTextField', () => {
+    expect(composeSource).toContain("'Exprimez votre pensée…'");
+    expect(composeSource).toContain("'Brouillons ({count})'");
+    expect(composeSource).toContain('calculateWeightedCharCount');
+    expect(composeSource).toContain('triggerWarning');
+    expect(composeSource).toContain('durationHours: pollDurationHours');
+    expect(composeSource).not.toContain('textFieldContainer');
+  });
+
+  it('aligne GlassComposer sur la recette Liquid Glass iOS 26 de LiquidTabBar', () => {
+    expect(glassComposerSource).toContain('variant="regular"');
+    expect(glassComposerSource).not.toContain("scheme === 'dark' ? 'clear'");
+    expect(glassComposerSource).toContain('calculateWeightedCharCount');
+  });
+});

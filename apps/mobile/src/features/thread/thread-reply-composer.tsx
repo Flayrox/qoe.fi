@@ -9,6 +9,7 @@
 
 import { feedKeys } from '@qoe/sdk/mobile';
 import { useQueryClient } from '@tanstack/react-query';
+import { router, type Href } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -89,6 +90,17 @@ export function ThreadReplyComposer({
       </View>
     ) : undefined;
 
+  const openFullReplyComposer = () => {
+    router.push({
+      pathname: '/compose',
+      params: {
+        parentId: postId,
+        ...(cleanHandle ? { replyingTo: cleanHandle } : {}),
+        ...(trimmedSnippet ? { parentContent: trimmedSnippet.slice(0, 220) } : {}),
+      },
+    } as Href);
+  };
+
   return (
     <GlassComposer
       placeholder={
@@ -100,6 +112,7 @@ export function ThreadReplyComposer({
       quotedChip={parentPreview}
       closedBottomOffset={closedBottomOffset}
       expandedHeight={parentPreview ? 148 : 120}
+      onPressExpandCompose={openFullReplyComposer}
     />
   );
 }

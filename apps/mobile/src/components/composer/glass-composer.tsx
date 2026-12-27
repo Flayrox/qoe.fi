@@ -39,6 +39,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import { NativeGlassSurface, NativeKeyboardStickyView, useNativeTheme } from '@/components/ui';
+import { calculateWeightedCharCount } from '@/features/compose/char-count';
 import { useReduceMotion } from '@/hooks/use-user-settings';
 import { useServerContentLimits } from '@/hooks/use-server-content-limits';
 import { playHaptic } from '@/lib/haptics';
@@ -181,7 +182,8 @@ export function GlassComposer({
 
   const handleSubmit = async () => {
     const trimmed = text.trim();
-    if (!trimmed || trimmed.length > charLimit || isSubmitting) return;
+    const weightedCount = calculateWeightedCharCount(text);
+    if (!trimmed || weightedCount > charLimit || isSubmitting) return;
 
     setIsSubmitting(true);
     playHaptic('Light');
@@ -273,16 +275,25 @@ export function GlassComposer({
     overflow: 'hidden',
   }));
 
-  const canSubmit = text.trim().length > 0 && text.trim().length <= charLimit && !isSubmitting;
+  const weightedCount = calculateWeightedCharCount(text);
+  const canSubmit = text.trim().length > 0 && weightedCount <= charLimit && !isSubmitting;
   const inputMaxHeight = quotedChip ? 48 : 60;
   const bottomPadding = isKeyboardOpen ? 8 : (closedBottomOffset ?? Math.max(insets.bottom, 10));
+  // Même recette Liquid Glass iOS 26 que `LiquidTabBar` (zéro `clear` laiteux en sombre,
+  // surfaces tonales Material 3 intactes sur Android).
+  const glassTintColor =
+    Platform.OS === 'ios'
+      ? scheme === 'dark'
+        ? 'rgba(0, 0, 0, 0.14)'
+        : 'rgba(255, 255, 255, 0.24)'
+      : undefined;
 
   const renderToolbar = (showExpandCompose: boolean) => (
     <Animated.View style={[styles.bottomToolbar, animatedToolbarStyle]}>
       <View style={styles.leftActions}>
         {showExpandCompose ? (
           <TouchableOpacity
-            style={[styles.circleButton, { backgroundColor: palette.surfaceSelected }]}
+            style={[styles.circleButton, { backgroundColor: palette.scrim }]}
             activeOpacity={0.7}
             onPress={handleExpandCompose}
             accessibilityRole="button"
@@ -298,7 +309,7 @@ export function GlassComposer({
           style={[
             styles.sendButton,
             {
-              backgroundColor: canSubmit ? palette.primary : palette.surfaceSelected,
+              backgroundColor: canSubmit ? palette.primary : palette.scrim,
             },
           ]}
           disabled={!canSubmit}
@@ -346,7 +357,8 @@ export function GlassComposer({
       <Animated.View style={[styles.mainBoxWrapper, animatedBoxStyle]}>
         <NativeGlassSurface
           tier="chrome"
-          variant={scheme === 'dark' ? 'clear' : 'regular'}
+          variant="regular"
+          tintColor={glassTintColor}
           borderRadius={23}
           colorScheme={scheme}
           containerStyle={StyleSheet.absoluteFill}
@@ -424,7 +436,7 @@ export function GlassComposer({
                 pointerEvents="none"
                 style={[styles.collapsedHintWrap, animatedCollapsedHintStyle]}
               >
-                <View style={[styles.hintCircle, { backgroundColor: palette.surfaceSelected }]}>
+                <View style={[styles.hintCircle, { backgroundColor: palette.scrim }]}>
                   <CornerDownLeft size={15} color={palette.textSecondary} strokeWidth={2} />
                 </View>
               </Animated.View>

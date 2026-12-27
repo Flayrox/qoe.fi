@@ -1,65 +1,97 @@
 // =====================================================================
-// ⭕ CharProgress — Compteur circulaire de caractères (Design System v2)
+// ⭕ CharProgress — Anneau SVG progressif façon X / Bluesky
 // =====================================================================
-// Pastille compacte en `tabular-nums` sans SVG ni hex brut : bordure
-// vermillon (`palette.primary`), ambre (`palette.warning`) à <= 20 car.,
-// rouge (`palette.destructive`) en dépassement.
+// - Au repos : fin anneau discret (aucun chiffre bruitant).
+// - En frappe : se remplit progressivement en vermillon (`palette.primary`).
+// - <= 40 car. restants : passe en ambre (`palette.warning`).
+// - <= 20 car. restants (ou dépassement) : affiche le décompte `tabular-nums`.
 // =====================================================================
 
 import { StyleSheet, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
 import { PENSEE_CHAR_LIMIT } from '@qoe/schemas';
 import { NativeText, useNativeTheme } from '@/components/ui';
 import { t } from '@/lib/i18n';
 
-const SIZE = 30;
+const BASE_SIZE = 22;
+const ACTIVE_SIZE = 28;
+const STROKE_WIDTH = 2.2;
 
 export function CharProgress({ count, max = PENSEE_CHAR_LIMIT }: { count: number; max?: number }) {
   const { palette } = useNativeTheme();
   const remaining = max - count;
   const overLimit = remaining < 0;
-  const nearLimit = remaining <= 20;
+  const showNumber = remaining <= 20;
+  const nearLimit = remaining <= 40;
+  const progress = Math.min(1, Math.max(0, count / Math.max(1, max)));
+
+  const size = showNumber ? ACTIVE_SIZE : BASE_SIZE;
+  const radius = (size - STROKE_WIDTH) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference * (1 - progress);
 
   const ringColor = overLimit ? palette.destructive : nearLimit ? palette.warning : palette.primary;
-  const bgColor = overLimit || nearLimit ? palette.primarySoft : palette.surfaceElevated;
-  const textColor = overLimit
-    ? palette.destructive
-    : nearLimit
-      ? palette.warning
-      : palette.textSecondary;
+  const textColor = overLimit ? palette.destructive : palette.warning;
 
   return (
     <View
-      style={[
-        styles.wrap,
-        {
-          backgroundColor: bgColor,
-          borderColor: ringColor,
-        },
-      ]}
+      style={[styles.wrap, { width: size, height: size }]}
       accessibilityLabel={t('compose.chars_remaining', '{count} caractères restants', {
         count: remaining,
       })}
     >
-      <NativeText variant="micro" color={textColor} tabularNums scale={false} style={styles.count}>
-        {remaining}
-      </NativeText>
+      <Svg width={size} height={size} style={styles.svg}>
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={palette.border}
+          strokeWidth={STROKE_WIDTH}
+          fill="none"
+          opacity={count === 0 ? 0.55 : 0.9}
+        />
+        {count > 0 ? (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            stroke={ringColor}
+            strokeWidth={STROKE_WIDTH}
+            strokeLinecap="round"
+            fill="none"
+            strokeDasharray={`${circumference} ${circumference}`}
+            strokeDashoffset={strokeDashoffset}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        ) : null}
+      </Svg>
+
+      {showNumber ? (
+        <NativeText
+          variant="micro"
+          color={textColor}
+          tabularNums
+          scale={false}
+          style={styles.count}
+        >
+          {remaining}
+        </NativeText>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
-    minWidth: SIZE,
-    height: SIZE,
-    paddingHorizontal: 5,
-    borderRadius: SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
+  },
+  svg: {
+    position: 'absolute',
   },
   count: {
-    fontSize: 10.5,
+    fontSize: 10,
     lineHeight: 12,
     fontWeight: '700',
   },

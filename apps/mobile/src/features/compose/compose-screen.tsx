@@ -3,8 +3,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, type Href } from 'expo-router';
 import {
-  AtSign,
-  Ban,
+  AlertTriangle,
   BarChart2,
   Calendar,
   Check,
@@ -15,15 +14,19 @@ import {
   Plus,
   SquarePen,
   Trash2,
-  Users,
   X,
-  type LucideIcon,
 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { type ReplyRestriction } from '@/components/thought/who-can-reply';
+import {
+  REPLY_RESTRICTIONS,
+  REPLY_RESTRICTION_ICONS,
+  getReplyRestrictionLabel,
+  getReplyRestrictionShortLabel,
+  type ReplyRestriction,
+} from '@/components/thought/who-can-reply';
 import {
   NATIVE_RADII,
   NATIVE_SPACING,
@@ -42,6 +45,7 @@ import {
   type NativeSheetGroup,
   type NativeSheetItem,
 } from '@/components/ui';
+import { calculateWeightedCharCount } from '@/features/compose/char-count';
 import { CharProgress } from '@/features/compose/char-progress';
 import { deleteDraft, getDraft, listDrafts, saveDraft } from '@/features/compose/drafts';
 import { hydrateDrafts, persistDrafts } from '@/features/compose/drafts-storage';
@@ -60,35 +64,26 @@ import { feedKeys } from '@qoe/sdk/mobile';
 // =====================================================================
 // ✍️ ComposeScreen — Compositeur unifié façon X (Design System v2)
 // =====================================================================
-// - Toile 100 % opaque (`palette.background`, #000 OLED / #FFF).
-// - En-tête minimaliste : `Annuler` · sélecteur `Pensée ▾` (créateur) ·
-//   unique bouton pilule `Publier` (zéro doublon en bas).
-// - Barre d'outils collée au clavier (`NativeKeyboardStickyView`).
+// - Toile d'écriture nue 100 % opaque (aucun cadre/bordure autour du TextInput).
+// - Comptage pondéré exact (parité Go `validateContentLen`) + anneau SVG.
+// - Vocabulaire `replyRestriction` aligné sur Go (`everyone`, `subscribers`,
+//   `following`, `mentioned`) avec pilule visible au-dessus du clavier.
+// - Réciprocité complète : image, sondage avec durée, avertissement contenu
+//   (`triggerWarning`), brouillons `mention:*` isolés et confirmation d'abandon.
 // - Contrats E2E préservés (`parcours.spec.ts`) : placeholder exact
 //   `'Exprimez votre pensée…'` et libellé exact `Brouillons ({count})`.
 // =====================================================================
 
 const DEFAULT_MAX_LENGTH = PENSEE_CHAR_LIMIT;
+const TRIGGER_WARNING_MAX_LENGTH = 120;
 
-const REPLY_ICONS: Record<ReplyRestriction, LucideIcon> = {
-  everyone: Globe,
-  followed: Users,
-  mentioned: AtSign,
-  nobody: Ban,
-};
-
-function getReplyLabel(restriction: ReplyRestriction): string {
-  switch (restriction) {
-    case 'followed':
-      return t('reply.followed', 'Les comptes que je suis peuvent répondre');
-    case 'mentioned':
-      return t('reply.mentioned', 'Seuls les comptes mentionnés peuvent répondre');
-    case 'nobody':
-      return t('reply.nobody', 'Personne ne peut répondre');
-    default:
-      return t('reply.everyone', 'Tout le monde peut répondre');
-  }
-}
+const POLL_DURATION_OPTIONS: readonly { hours: number; label: string }[] = [
+  { hours: 1, label: '1 h' },
+  { hours: 6, label: '6 h' },
+  { hours: 24, label: '24 h' },
+  { hours: 72, label: '3 j' },
+  { hours: 168, label: '7 j' },
+];
 
 export function ComposeScreen({
   parentId,
@@ -132,7 +127,10 @@ export function ComposeScreen({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [pollEnabled, setPollEnabled] = useState(false);
   const [pollOptions, setPollOptions] = useState<string[]>(['', '']);
+  const [pollDurationHours, setPollDurationHours] = useState(24);
   const [pollError, setPollError] = useState<string | null>(null);
+  const [warningEnabled, setWarningEnabled] = useState(false);
+  const [triggerWarning, setTriggerWarning] = useState('');
 
   const isTopLevelThought = !parentId && !repostId;
   const canAttachMedia = isTopLevelThought;
@@ -157,13 +155,41 @@ export function ComposeScreen({
   const drafts = listDrafts();
   void draftsVersion;
 
-  const closeComposer = () => {
-    playHaptic('Light');
+  const hasUnsavedRichContent = Boolean(
+    imageUrl ||
+    (pollEnabled && pollOptions.some((o) => o.trim().length > 0)) ||
+    (warningEnabled && triggerWarning.trim().length > 0)
+  );
+
+  const navigateAway = () => {
     if (router.canGoBack()) {
       router.back();
     } else {
       router.replace('/');
     }
+  };
+
+  const closeComposer = () => {
+    playHaptic('Light');
+    if (hasUnsavedRichContent) {
+      Alert.alert(
+        t('compose.discard_title', 'Abandonner la publication ?'),
+        t(
+          'compose.discard_rich_body',
+          'L’image, le sondage ou l’avertissement de contenu ne sont pas enregistrés dans les brouillons locaux.'
+        ),
+        [
+          { text: t('compose.keep_editing', 'Continuer'), style: 'cancel' },
+          {
+            text: t('compose.discard_confirm', 'Abandonner'),
+            style: 'destructive',
+            onPress: navigateAway,
+          },
+        ]
+      );
+      return;
+    }
+    navigateAway();
   };
 
   const handleModeSelect = (actionId: string) => {
@@ -204,11 +230,13 @@ export function ComposeScreen({
       setText(draft.text);
       return;
     }
+    const mentionFromDraft = draft.id.startsWith('mention:') ? draft.id.slice(8) : undefined;
     router.replace({
       pathname: '/compose',
       params: {
         ...(draft.parentId ? { parentId: draft.parentId } : {}),
         ...(draft.repostId ? { repostId: draft.repostId } : {}),
+        ...(mentionFromDraft ? { mention: mentionFromDraft } : {}),
       },
     });
   };
@@ -221,7 +249,8 @@ export function ComposeScreen({
   };
 
   const trimmed = text.trim();
-  const canPost = trimmed.length > 0 && trimmed.length <= MAX_LENGTH && !posting && !uploadingImage;
+  const weightedCount = calculateWeightedCharCount(text);
+  const canPost = trimmed.length > 0 && weightedCount <= MAX_LENGTH && !posting && !uploadingImage;
 
   const pickImage = async () => {
     if (!canAttachMedia || uploadingImage) return;
@@ -285,6 +314,14 @@ export function ComposeScreen({
     setPollError(null);
   };
 
+  const toggleWarning = () => {
+    playHaptic('Selection');
+    setWarningEnabled((value) => {
+      if (value) setTriggerWarning('');
+      return !value;
+    });
+  };
+
   const submit = async () => {
     if (!canPost) return;
     setPosting(true);
@@ -311,14 +348,16 @@ export function ComposeScreen({
       }
       setPollError(null);
     }
+    const cleanWarning = warningEnabled ? triggerWarning.trim() : '';
     try {
       const res = await apiClient.createThought(trimmed, {
         ...(parentId ? { parentId } : {}),
         ...(repostId ? { repostId } : {}),
         ...(replyRestriction !== 'everyone' ? { replyRestriction } : {}),
         ...(canAttachMedia && imageUrl ? { imageUrl } : {}),
+        ...(cleanWarning ? { triggerWarning: cleanWarning } : {}),
         ...(canAttachMedia && pollEnabled && cleanPollOptions.length >= 2
-          ? { poll: { options: cleanPollOptions } }
+          ? { poll: { options: cleanPollOptions, durationHours: pollDurationHours } }
           : {}),
       });
       if (!res.ok) {
@@ -327,7 +366,7 @@ export function ComposeScreen({
         return;
       }
       trackAnalyticsEvent(EVENTS.POST_CREATED, {
-        length: trimmed.length,
+        length: weightedCount,
         kind: parentId ? 'reply' : repostId ? 'quote' : 'thought',
       });
       deleteDraft(draftKey);
@@ -339,17 +378,13 @@ export function ComposeScreen({
       }
       playHaptic('Success');
       Toast.show(t('compose.published_toast', 'Pensée publiée.'), 'success');
-      if (router.canGoBack()) {
-        router.back();
-      } else {
-        router.replace('/');
-      }
+      navigateAway();
     } finally {
       setPosting(false);
     }
   };
 
-  const ActiveReplyIcon = REPLY_ICONS[replyRestriction] ?? Globe;
+  const ActiveReplyIcon = REPLY_RESTRICTION_ICONS[replyRestriction] ?? Globe;
   const keyboardOpenedOffset = Math.max(insets.bottom - 10, 0);
 
   const draftSheetGroups: NativeSheetGroup[] = [];
@@ -365,7 +400,9 @@ export function ComposeScreen({
             ? t('compose.draft_kind_reply', 'Réponse')
             : draft.repostId
               ? t('compose.draft_kind_quote', 'Citation')
-              : t('compose.draft_kind_thought', 'Pensée'),
+              : draft.id.startsWith('mention:')
+                ? t('compose.draft_kind_mention', 'Mention')
+                : t('compose.draft_kind_thought', 'Pensée'),
           icon: FileText,
           onPress: () => openDraft(draft.id),
           right: (
@@ -409,14 +446,12 @@ export function ComposeScreen({
     });
   }
 
-  const replyItems: NativeSheetItem[] = (
-    ['everyone', 'followed', 'mentioned', 'nobody'] as ReplyRestriction[]
-  ).map((key) => {
-    const Icon = REPLY_ICONS[key];
+  const replyItems: NativeSheetItem[] = REPLY_RESTRICTIONS.map((key) => {
+    const Icon = REPLY_RESTRICTION_ICONS[key];
     const selected = key === replyRestriction;
     return {
       key,
-      label: getReplyLabel(key),
+      label: getReplyRestrictionLabel(key),
       icon: <Icon size={18} color={selected ? palette.primary : palette.text} strokeWidth={1.9} />,
       right: selected ? <Check size={18} color={palette.primary} strokeWidth={2.2} /> : undefined,
       onPress: () => {
@@ -501,7 +536,7 @@ export function ComposeScreen({
         </View>
       </View>
 
-      {/* ─── Toile d'écriture opaque fluide ─── */}
+      {/* ─── Toile d'écriture nue façon X (zéro cadre ni bordure) ─── */}
       <ScrollView
         style={styles.flex}
         contentContainerStyle={styles.scrollContent}
@@ -538,23 +573,24 @@ export function ComposeScreen({
             }}
           />
           <View style={styles.inputColumn}>
-            <NativeTextField
+            <TextInput
               value={text}
               onChangeText={(value) => {
                 hasTypedRef.current = true;
                 setText(value);
                 if (error) setError(null);
-                saveDraft({ text: value, parentId, repostId });
+                saveDraft({ id: draftKey, text: value, parentId, repostId });
                 void persistDrafts();
                 setDraftsVersion((prev) => prev + 1);
               }}
               placeholder={t('compose.placeholder', 'Exprimez votre pensée…')}
+              placeholderTextColor={palette.textTertiary}
+              selectionColor={palette.primary}
               accessibilityLabel={t('compose.placeholder', 'Exprimez votre pensée…')}
               multiline
-              maxLength={MAX_LENGTH + 50}
               autoFocus
-              containerStyle={styles.textFieldContainer}
-              inputStyle={styles.composerInput}
+              scrollEnabled={false}
+              style={[styles.composerInput, { color: palette.text }]}
             />
           </View>
         </View>
@@ -565,13 +601,50 @@ export function ComposeScreen({
           </View>
         ) : null}
 
+        {/* Avertissement de contenu (optionnel, aligné sur Go API max 120 car.) */}
+        {warningEnabled ? (
+          <View
+            style={[
+              styles.warningBox,
+              {
+                backgroundColor: palette.surfaceElevated,
+                borderColor: palette.warning,
+              },
+            ]}
+          >
+            <View style={styles.warningHeader}>
+              <View style={styles.warningTitleRow}>
+                <AlertTriangle size={14} color={palette.warning} strokeWidth={2.2} />
+                <NativeText variant="footnoteStrong" color={palette.warning}>
+                  {t('compose.trigger_warning_title', 'Avertissement de contenu')}
+                </NativeText>
+              </View>
+              <Pressable
+                onPress={toggleWarning}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('compose.remove_warning', 'Retirer l’avertissement')}
+              >
+                <X size={16} color={palette.textSecondary} strokeWidth={2.1} />
+              </Pressable>
+            </View>
+            <NativeTextField
+              value={triggerWarning}
+              onChangeText={setTriggerWarning}
+              placeholder={t('compose.trigger_warning_placeholder', 'Ex. spoiler, sujet sensible…')}
+              accessibilityLabel={t('compose.trigger_warning_title', 'Avertissement de contenu')}
+              maxLength={TRIGGER_WARNING_MAX_LENGTH}
+            />
+          </View>
+        ) : null}
+
         {/* Aperçu de la pensée citée */}
         {repostId && (quotedAuthor || quotedText) ? (
           <View
             style={[
               styles.quoteBox,
               {
-                backgroundColor: palette.surfaceElevated,
+                backgroundColor: palette.card,
                 borderColor: palette.border,
               },
             ]}
@@ -615,13 +688,13 @@ export function ComposeScreen({
           </View>
         ) : null}
 
-        {/* Sondage */}
+        {/* Sondage + durée */}
         {canAttachMedia && pollEnabled ? (
           <View
             style={[
               styles.pollBox,
               {
-                backgroundColor: palette.surfaceElevated,
+                backgroundColor: palette.card,
                 borderColor: palette.border,
               },
             ]}
@@ -679,6 +752,44 @@ export function ComposeScreen({
               </Pressable>
             ) : null}
 
+            {/* Durée du scrutin (parité Go API `durationHours`) */}
+            <View style={[styles.pollDurationRow, { borderTopColor: palette.border }]}>
+              <NativeText variant="caption" tone="secondary">
+                {t('compose.poll_duration', 'Durée')}
+              </NativeText>
+              <View style={styles.pollDurationChips}>
+                {POLL_DURATION_OPTIONS.map((opt) => {
+                  const selected = pollDurationHours === opt.hours;
+                  return (
+                    <Pressable
+                      key={opt.hours}
+                      onPress={() => {
+                        playHaptic('Selection');
+                        setPollDurationHours(opt.hours);
+                      }}
+                      style={[
+                        styles.durationChip,
+                        {
+                          backgroundColor: selected ? palette.primarySoft : palette.surfaceElevated,
+                          borderColor: selected ? palette.primary : palette.border,
+                        },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                    >
+                      <NativeText
+                        variant="micro"
+                        color={selected ? palette.primary : palette.textSecondary}
+                        tabularNums
+                      >
+                        {opt.label}
+                      </NativeText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
             {pollError ? (
               <NativeText variant="caption" tone="danger">
                 {pollError}
@@ -688,8 +799,46 @@ export function ComposeScreen({
         ) : null}
       </ScrollView>
 
-      {/* ─── Barre d'outils compacte collée au clavier (120Hz) ─── */}
+      {/* ─── Dock clavier : ligne visibilité de réponse + barre d'outils ─── */}
       <NativeKeyboardStickyView offset={{ closed: 0, opened: keyboardOpenedOffset }}>
+        {/* Ligne explicite façon X / Web : toujours visible avant publication */}
+        <View
+          style={[
+            styles.replyStrip,
+            {
+              backgroundColor: palette.background,
+              borderTopColor: palette.border,
+            },
+          ]}
+        >
+          <Pressable
+            onPress={() => {
+              playHaptic('Light');
+              setReplySheetOpen(true);
+            }}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={getReplyRestrictionLabel(replyRestriction)}
+            style={({ pressed }) => [
+              styles.replyStripBtn,
+              replyRestriction !== 'everyone' ? { backgroundColor: palette.primarySoft } : null,
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            <ActiveReplyIcon size={14} color={palette.primary} strokeWidth={2.1} />
+            <NativeText
+              variant="caption"
+              color={palette.primary}
+              numberOfLines={1}
+              style={styles.replyStripLabel}
+            >
+              {replyRestriction === 'everyone'
+                ? getReplyRestrictionLabel(replyRestriction)
+                : getReplyRestrictionShortLabel(replyRestriction)}
+            </NativeText>
+          </Pressable>
+        </View>
+
         <View
           style={[
             styles.toolbar,
@@ -751,22 +900,23 @@ export function ComposeScreen({
             ) : null}
 
             <Pressable
-              onPress={() => {
-                playHaptic('Light');
-                setReplySheetOpen(true);
-              }}
+              onPress={toggleWarning}
               hitSlop={6}
               accessibilityRole="button"
-              accessibilityLabel={getReplyLabel(replyRestriction)}
+              accessibilityLabel={
+                warningEnabled
+                  ? t('compose.remove_warning', 'Retirer l’avertissement')
+                  : t('compose.add_warning', 'Ajouter un avertissement de contenu')
+              }
               style={({ pressed }) => [
                 styles.toolBtn,
-                replyRestriction !== 'everyone' ? { backgroundColor: palette.primarySoft } : null,
+                warningEnabled ? { backgroundColor: palette.primarySoft } : null,
                 pressed ? styles.pressed : null,
               ]}
             >
-              <ActiveReplyIcon
+              <AlertTriangle
                 size={19}
-                color={replyRestriction !== 'everyone' ? palette.primary : palette.textSecondary}
+                color={warningEnabled ? palette.warning : palette.textSecondary}
                 strokeWidth={1.9}
               />
             </Pressable>
@@ -815,7 +965,7 @@ export function ComposeScreen({
             ) : null}
           </View>
 
-          <CharProgress count={text.length} max={MAX_LENGTH} />
+          <CharProgress count={weightedCount} max={MAX_LENGTH} />
         </View>
       </NativeKeyboardStickyView>
 
@@ -928,18 +1078,37 @@ const styles = StyleSheet.create({
   inputColumn: {
     flex: 1,
     minWidth: 0,
-  },
-  textFieldContainer: {
-    flex: 1,
+    paddingTop: 4,
   },
   composerInput: {
-    minHeight: 160,
-    fontSize: 17,
-    lineHeight: 24,
+    minHeight: 150,
+    fontSize: 18,
+    lineHeight: 25,
+    letterSpacing: -0.1,
     textAlignVertical: 'top',
+    paddingTop: 0,
+    paddingBottom: 0,
   },
   inlineSection: {
     paddingLeft: 52,
+  },
+  warningBox: {
+    marginLeft: 52,
+    padding: NATIVE_SPACING.gutter,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: NATIVE_SPACING.sm,
+  },
+  warningHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  warningTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   quoteBox: {
     marginLeft: 52,
@@ -1001,6 +1170,45 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 4,
     alignSelf: 'flex-start',
+  },
+  pollDurationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: NATIVE_SPACING.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: NATIVE_SPACING.sm,
+  },
+  pollDurationChips: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  durationChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: NATIVE_RADII.pill,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  replyStrip: {
+    paddingHorizontal: NATIVE_SPACING.md,
+    paddingVertical: 7,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    alignItems: 'flex-start',
+  },
+  replyStripBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginLeft: -8,
+    borderRadius: NATIVE_RADII.pill,
+    borderCurve: 'continuous',
+  },
+  replyStripLabel: {
+    fontWeight: '600',
   },
   toolbar: {
     flexDirection: 'row',
