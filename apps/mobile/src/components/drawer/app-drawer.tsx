@@ -87,6 +87,7 @@ export function AppDrawer({ children }: PropsWithChildren) {
 
   const drawerOffset = Math.min(width * 0.78, 340);
   const isOnTabsRoot = segments[0] === '(tabs)';
+  const isOnNotificationsTab = isOnTabsRoot && segments[1] === 'notifications';
   // Coins arrondis continus déjà présents au repos (invisibles sous la lunette physique
   // sur iPhone Face ID / Dynamic Island, immédiatement propres dès le premier pixel glissé).
   const deckRadius =
@@ -206,10 +207,18 @@ export function AppDrawer({ children }: PropsWithChildren) {
       .failOffsetY([-10, 10])
       .onTouchesDown((event, manager) => {
         // Fermé : swipe droite actif sur toute la largeur des onglets racine,
-        // sauf sur la zone basse réservée au scrub horizontal de la LiquidTabBar.
+        // sauf sur la zone basse réservée au scrub horizontal de la LiquidTabBar
+        // et sur la rangée de filtres horizontale de l'onglet Activité.
         const touchY = event.allTouches[0]?.y ?? 0;
-        if (progress.value < 0.5 && touchY > height - tabBarGuardHeight) {
-          manager.fail();
+        if (progress.value < 0.5) {
+          if (touchY > height - tabBarGuardHeight) {
+            manager.fail();
+            return;
+          }
+          if (isOnNotificationsTab && touchY >= insets.top + 52 && touchY <= insets.top + 108) {
+            manager.fail();
+            return;
+          }
         }
       })
       .onStart(() => {
@@ -266,9 +275,11 @@ export function AppDrawer({ children }: PropsWithChildren) {
     return isDrawerActive ? gesture.activeOffsetX([-14, 14]) : gesture.activeOffsetX(18);
   }, [
     isOnTabsRoot,
+    isOnNotificationsTab,
     isDrawerActive,
     drawerOffset,
     height,
+    insets.top,
     tabBarGuardHeight,
     progress,
     startProgress,

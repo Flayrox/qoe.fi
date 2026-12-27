@@ -5,9 +5,10 @@ import { describe, expect, it } from 'vitest';
 const source = readFileSync(fileURLToPath(new URL('./app-drawer.tsx', import.meta.url)), 'utf8');
 
 describe('AppDrawer — swipe pleine largeur, seuils souples et coins constants', () => {
-  it('autorise le swipe droite sur toute la largeur des onglets racine hors tab bar', () => {
+  it('autorise le swipe droite sur toute la largeur des onglets racine hors tab bar et filtres Activité', () => {
     expect(source).not.toContain('EDGE_SWIPE_WIDTH');
     expect(source).toContain('touchY > height - tabBarGuardHeight');
+    expect(source).toContain('isOnNotificationsTab');
     expect(source).toContain('enabled(isOnTabsRoot || isDrawerActive)');
     expect(source).toContain('gesture.activeOffsetX(18)');
   });

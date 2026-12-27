@@ -294,6 +294,7 @@ export function Sidebar() {
           <Pressable
             onPress={openProfile}
             hitSlop={8}
+            style={({ pressed }) => pressed && styles.pressed}
             accessibilityRole="button"
             accessibilityLabel={t('tabs.profile', 'Profil')}
           >
@@ -366,9 +367,13 @@ export function Sidebar() {
           />
         </View>
 
-        {/* ─── Compteurs façon X (`tabular-nums`) ─── */}
+        {/* ─── Compteurs compacts façon X (`tabular-nums`) ─── */}
         <View style={styles.statsRow}>
-          <Pressable onPress={openFollowing} hitSlop={6} style={styles.statTouch}>
+          <Pressable
+            onPress={openFollowing}
+            hitSlop={6}
+            style={({ pressed }) => [styles.statTouch, pressed && styles.pressed]}
+          >
             <NativeText variant="bodyStrong" tabularNums>
               {followingCount}
             </NativeText>
@@ -377,7 +382,11 @@ export function Sidebar() {
             </NativeText>
           </Pressable>
 
-          <Pressable onPress={openFollowers} hitSlop={6} style={styles.statTouch}>
+          <Pressable
+            onPress={openFollowers}
+            hitSlop={6}
+            style={({ pressed }) => [styles.statTouch, pressed && styles.pressed]}
+          >
             <NativeText variant="bodyStrong" tabularNums>
               {followersCount}
             </NativeText>
@@ -574,14 +583,16 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 24,
-    marginTop: 14,
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 16,
+    marginTop: 12,
     marginBottom: 14,
   },
   statTouch: {
-    alignItems: 'flex-start',
-    gap: 1,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 5,
   },
   creatorEntry: {
     flexDirection: 'row',
