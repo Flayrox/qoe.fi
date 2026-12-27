@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatResumePercent, resolveSourceCoverRect } from './article-morph';
+import {
+  extractReadingExcerpt,
+  formatResumePercent,
+  resolveSourceCoverRect,
+} from './article-morph';
 
 describe('article-morph', () => {
   const viewport = { width: 390, height: 844, topInset: 59 };
@@ -36,5 +40,31 @@ describe('article-morph', () => {
     expect(formatResumePercent(0.95)).toBe(95);
     expect(formatResumePercent(0.98)).toBeNull();
     expect(formatResumePercent(Number.NaN)).toBeNull();
+  });
+
+  it('extracts and cleans a reading excerpt matching the scroll ratio', () => {
+    const html =
+      '<p>Premi&egrave;re phrase assez longue pour compter.</p>' +
+      '<p>Deuxi&egrave;me phrase qui parle du silence le soir &agrave; table.</p>' +
+      '<p>Troisi&egrave;me phrase pour conclure la soir&eacute;e sans &eacute;cran.</p>';
+
+    expect(extractReadingExcerpt(null, 0.5)).toBeNull();
+    expect(extractReadingExcerpt('<p>Trop court.</p>', 0)).toBeNull();
+    expect(extractReadingExcerpt(html, 0)).toBe('Première phrase assez longue pour compter.');
+    expect(extractReadingExcerpt(html, 0.5)).toBe(
+      'Deuxième phrase qui parle du silence le soir à table.'
+    );
+    expect(extractReadingExcerpt(html, 1)).toBe(
+      'Troisième phrase pour conclure la soirée sans écran.'
+    );
+  });
+
+  it('truncates long excerpts cleanly at a word boundary', () => {
+    const longSentence =
+      'Une phrase volontairement très longue afin de vérifier que la troncature coupe proprement sur un espace sans casser le dernier mot affiché à l’écran.';
+    const result = extractReadingExcerpt(longSentence, 0, 80);
+    expect(result).not.toBeNull();
+    expect(result!.endsWith('…')).toBe(true);
+    expect(result!.length).toBeLessThanOrEqual(80);
   });
 });

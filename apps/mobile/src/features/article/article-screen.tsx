@@ -85,7 +85,11 @@ import {
   saveAnnotationLayer,
   type AnnotationLayer,
 } from '@/features/article/annotation-layers';
-import { resolveSourceCoverRect, type MorphRect } from '@/features/article/article-morph';
+import {
+  extractReadingExcerpt,
+  resolveSourceCoverRect,
+  type MorphRect,
+} from '@/features/article/article-morph';
 import { ArticleAnnotations } from '@/features/article/article-annotations';
 import {
   ArticleComments,
@@ -484,10 +488,10 @@ export function ArticleScreen({
   const srcY = useSharedValue(220);
   const srcW = useSharedValue(Math.max(120, windowWidth - 40));
   const srcH = useSharedValue(Math.round((Math.max(120, windowWidth - 40) * 9) / 16));
-  const dstX = useSharedValue(20);
-  const dstY = useSharedValue(contentTopPadding + 4);
-  const dstW = useSharedValue(Math.max(120, windowWidth - 40));
-  const dstH = useSharedValue(172);
+  const dstX = useSharedValue(0);
+  const dstY = useSharedValue(0);
+  const dstW = useSharedValue(windowWidth);
+  const dstH = useSharedValue(insets.top + 244);
   const srcWasVisible = useSharedValue(1);
   const [textSettingsOpen, setTextSettingsOpen] = useState(false);
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
@@ -516,11 +520,11 @@ export function ArticleScreen({
 
   const startMorphRects = async (mode: 'enter' | 'exit') => {
     const fallbackDst: MorphRect = {
-      x: 20,
-      y: contentTopPadding + 4,
-      width: Math.max(120, windowWidth - 40),
-      height: 172,
-      borderRadius: 20,
+      x: 0,
+      y: 0,
+      width: windowWidth,
+      height: insets.top + 244,
+      borderRadius: 0,
     };
 
     if (mode === 'enter') {
@@ -688,7 +692,7 @@ export function ArticleScreen({
       top: interpolate(travel, [0, 1], [srcY.value, dstY.value], Extrapolation.CLAMP),
       width: interpolate(travel, [0, 1], [srcW.value, dstW.value], Extrapolation.CLAMP),
       height: interpolate(travel, [0, 1], [srcH.value, dstH.value], Extrapolation.CLAMP),
-      borderRadius: interpolate(travel, [0, 1], [12, 20], Extrapolation.CLAMP),
+      borderRadius: interpolate(travel, [0, 1], [12, 0], Extrapolation.CLAMP),
       overflow: 'hidden' as const,
       opacity: active ? visOpacity : 0,
       zIndex: 140,
@@ -752,13 +756,13 @@ export function ArticleScreen({
   });
 
   const discussionTitleFadeStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(discussionScrollY.value, [120, 175], [1, 0], Extrapolation.CLAMP),
+    opacity: interpolate(discussionScrollY.value, [160, 215], [1, 0], Extrapolation.CLAMP),
   }));
 
   const discussionMiniPillStyle = useAnimatedStyle(() => {
     const progressRatio = interpolate(
       discussionScrollY.value,
-      [140, 195],
+      [180, 235],
       [0, 1],
       Extrapolation.CLAMP
     );
@@ -769,6 +773,15 @@ export function ArticleScreen({
         : [{ translateY: interpolate(progressRatio, [0, 1], [6, 0], Extrapolation.CLAMP) }],
     };
   });
+
+  const discussionStatusBarMaskStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      discussionScrollY.value,
+      [insets.top + 115, insets.top + 170],
+      [0, 1],
+      Extrapolation.CLAMP
+    ),
+  }));
 
   const handleSelect = (info: SelectionInfo | null) => {
     setSelection(info);
@@ -848,6 +861,24 @@ export function ArticleScreen({
   const visibleHighlights = useMemo(
     () => filterHighlightsByLayer(mergedHighlights, annotationLayer, myId, articleAuthorId),
     [mergedHighlights, annotationLayer, myId, articleAuthorId]
+  );
+
+  const highlightedPassages = useMemo(() => {
+    const items = (highlights ?? []).filter((h) => h.isOfficial || h.isPublic);
+    return [...items]
+      .sort((a, b) => {
+        if (Boolean(a.isOfficial) !== Boolean(b.isOfficial)) {
+          return a.isOfficial ? -1 : 1;
+        }
+        return (b.upvotesCount ?? 0) - (a.upvotesCount ?? 0);
+      })
+      .slice(0, 4);
+  }, [highlights]);
+
+  const rawArticleContent = data?.content ?? null;
+  const readingExcerpt = useMemo(
+    () => extractReadingExcerpt(rawArticleContent, liveReadingRatio),
+    [rawArticleContent, liveReadingRatio]
   );
 
   const annotationsCount = annotationLayer === 'off' ? layerCounts.all : visibleHighlights.length;
@@ -2024,11 +2055,12 @@ export function ArticleScreen({
           pointerEvents={discussionMode ? 'auto' : 'none'}
           style={[StyleSheet.absoluteFill, discussionBackdropStyle]}
         >
-          <View
+          <Animated.View
             pointerEvents="none"
             style={[
               styles.statusBarMask,
               { height: insets.top, backgroundColor: palette.background },
+              data.imageUrl ? discussionStatusBarMaskStyle : undefined,
             ]}
           />
           <Animated.View
@@ -2050,11 +2082,26 @@ export function ArticleScreen({
                     pointerEvents="none"
                     style={[{ alignItems: 'center' }, discussionTitleFadeStyle]}
                   >
-                    <NativeText variant="subheading" numberOfLines={1} align="center">
+                    <NativeText
+                      variant="subheading"
+                      color={
+                        data.imageUrl && scheme === 'dark' ? 'rgba(255,255,255,0.95)' : palette.text
+                      }
+                      numberOfLines={1}
+                      align="center"
+                    >
                       {t('comments.title', 'Discussion')}
                     </NativeText>
                     {commentsCount > 0 ? (
-                      <NativeText variant="micro" tone="secondary" numberOfLines={1}>
+                      <NativeText
+                        variant="micro"
+                        color={
+                          data.imageUrl && scheme === 'dark'
+                            ? 'rgba(255,255,255,0.72)'
+                            : palette.textSecondary
+                        }
+                        numberOfLines={1}
+                      >
                         {`${commentsCount} ${t('comments.count_suffix', 'commentaire(s)')}`}
                       </NativeText>
                     ) : null}
@@ -2125,9 +2172,10 @@ export function ArticleScreen({
           </Animated.View>
 
           <Animated.ScrollView
-            style={styles.container}
+            style={[styles.container, { backgroundColor: palette.background }]}
+            contentInsetAdjustmentBehavior="never"
             contentContainerStyle={{
-              paddingTop: contentTopPadding,
+              paddingTop: 0,
               paddingBottom: Math.max(insets.bottom, 16) + 128,
             }}
             onScroll={discussionScrollHandler}
@@ -2136,9 +2184,7 @@ export function ArticleScreen({
             showsVerticalScrollIndicator={false}
           >
             <GestureDetector gesture={retractPullGesture}>
-              <Animated.View
-                style={[{ backgroundColor: palette.background }, retractedCardAnimatedStyle]}
-              >
+              <Animated.View style={retractedCardAnimatedStyle}>
                 <ArticleRetractedPostCard
                   title={data.title}
                   subtitle={subtitle}
@@ -2154,6 +2200,28 @@ export function ArticleScreen({
                   dateLabel={dateLabel}
                   readingTime={data.readingTime}
                   readingProgress={liveReadingRatio}
+                  remainingMinutes={
+                    data.readingTime
+                      ? estimateRemainingMinutes(data.readingTime, liveReadingRatio)
+                      : null
+                  }
+                  topInset={insets.top}
+                  scrollY={discussionScrollY}
+                  highlightedPassages={highlightedPassages}
+                  onPressPassage={(hl) => {
+                    exitDiscussionMode();
+                    if (
+                      typeof hl.canonicalStart === 'number' &&
+                      typeof hl.canonicalEnd === 'number' &&
+                      hl.contentSha
+                    ) {
+                      setActiveSpotlight({
+                        start: hl.canonicalStart,
+                        end: hl.canonicalEnd,
+                        sha: hl.contentSha,
+                      });
+                    }
+                  }}
                   targetCoverRef={(node) => {
                     coverTargetNodeRef.current = node;
                   }}
@@ -2185,6 +2253,8 @@ export function ArticleScreen({
                   articleAuthorId={data.author?.id ?? null}
                   embeddedInSheet
                   showComposer={false}
+                  readingExcerpt={readingExcerpt}
+                  onQuoteExcerpt={(excerpt) => openArticleQuoteComposer(excerpt)}
                   onReplyRequest={(target) => setReplyTarget(target)}
                 />
               </Animated.View>

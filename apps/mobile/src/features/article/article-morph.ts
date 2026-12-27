@@ -64,3 +64,97 @@ export function formatResumePercent(progressRatio: number): number | null {
   if (progressRatio < 0.04 || progressRatio > 0.96) return null;
   return Math.round(progressRatio * 100);
 }
+
+const HTML_ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&nbsp;': ' ',
+  '&apos;': "'",
+  '&eacute;': 'é',
+  '&egrave;': 'è',
+  '&agrave;': 'à',
+  '&ccedil;': 'ç',
+  '&ucirc;': 'û',
+  '&ocirc;': 'ô',
+  '&ecirc;': 'ê',
+  '&icirc;': 'î',
+  '&acirc;': 'â',
+  '&laquo;': '«',
+  '&raquo;': '»',
+  '&mdash;': '—',
+  '&ndash;': '–',
+  '&hellip;': '…',
+  '&rsquo;': '’',
+  '&lsquo;': '‘',
+  '&ldquo;': '“',
+  '&rdquo;': '”',
+};
+
+function decodeHtmlEntities(input: string): string {
+  return input.replace(/&(?:#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (entity) => {
+    if (entity in HTML_ENTITIES) return HTML_ENTITIES[entity] as string;
+    if (entity.startsWith('&#x')) {
+      const code = Number.parseInt(entity.slice(3, -1), 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
+    }
+    if (entity.startsWith('&#')) {
+      const code = Number.parseInt(entity.slice(2, -1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
+    }
+    return entity;
+  });
+}
+
+/**
+ * Extrait une phrase réelle de l'article proche de la position de lecture
+ * (`ratio` dans `[0, 1]`), nettoyée du HTML et tronquée proprement.
+ */
+export function extractReadingExcerpt(
+  htmlOrText: string | null | undefined,
+  ratio: number,
+  maxLength = 150
+): string | null {
+  if (!htmlOrText) return null;
+  const cleaned = decodeHtmlEntities(
+    htmlOrText
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<br\s*\/?>/gi, ' ')
+      .replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi, '. ')
+      .replace(/<[^>]+>/g, ' ')
+  )
+    .replace(/\.\s*\./g, '.')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned) return null;
+
+  const sentences = cleaned
+    .split(/(?<=[.!?…])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 25);
+
+  const candidates = sentences.length > 0 ? sentences : cleaned.length >= 25 ? [cleaned] : [];
+  if (candidates.length === 0) return null;
+
+  const clamped = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
+  const index = Math.min(
+    candidates.length - 1,
+    Math.max(0, Math.floor(clamped * candidates.length))
+  );
+  const selected = candidates[index] ?? candidates[0] ?? '';
+
+  if (selected.length <= maxLength) return selected;
+
+  const limit = Math.max(20, maxLength - 1);
+  const sliced = selected.slice(0, limit);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const trimmed = (lastSpace > limit * 0.6 ? sliced.slice(0, lastSpace) : sliced).replace(
+    /[,;:.\s]+$/,
+    ''
+  );
+  return `${trimmed}…`;
+}
