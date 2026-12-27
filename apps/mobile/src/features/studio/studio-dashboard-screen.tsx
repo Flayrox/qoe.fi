@@ -55,6 +55,7 @@ import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
 import { buildDailySeriesBars } from './analytics/analytics-helpers';
+import { PendingCollaborationsCard } from './dashboard/pending-collaborations-card';
 import {
   formatStudioCount,
   formatStudioCurrency,
@@ -291,6 +292,9 @@ function StudioHubContent({
           {moodSubtitle}
         </NativeText>
       </View>
+
+      {/* ─── Invitations de co-écriture en attente (masqué si vide) ─── */}
+      <PendingCollaborationsCard />
 
       {/* ─── Carte « Reprendre l'écriture » chaleureuse si brouillon actif ─── */}
       {latestDraft ? (
