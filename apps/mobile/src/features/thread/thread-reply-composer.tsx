@@ -96,7 +96,7 @@ export function ThreadReplyComposer({
       params: {
         parentId: postId,
         ...(cleanHandle ? { replyingTo: cleanHandle } : {}),
-        ...(trimmedSnippet ? { parentContent: trimmedSnippet.slice(0, 220) } : {}),
+        ...(trimmedSnippet ? { parentContent: trimmedSnippet.slice(0, 280) } : {}),
       },
     } as Href);
   };

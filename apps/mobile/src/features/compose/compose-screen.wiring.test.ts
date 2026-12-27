@@ -41,4 +41,12 @@ describe('Création de posts — réciprocité Go API, toile nue et Liquid Glass
     expect(glassComposerSource).not.toContain("scheme === 'dark' ? 'clear'");
     expect(glassComposerSource).toContain('calculateWeightedCharCount');
   });
+
+  it('garde le clavier ouvert via NativeDropdownMenu et affiche le post parent complet', () => {
+    expect(composeSource).toContain('REPLY_RESTRICTION_SF_SYMBOLS');
+    expect(composeSource).toContain('actions={replyMenuActions}');
+    expect(composeSource).not.toContain('replySheetOpen');
+    expect(composeSource).toContain('apiClient.getThought(parentId!)');
+    expect(composeSource).toContain('showParentCard');
+  });
 });

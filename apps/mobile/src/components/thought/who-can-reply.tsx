@@ -4,22 +4,15 @@
 // Vocabulaire fermé serveur (`apps/api/internal/modules/posts/create.go`) :
 //   'everyone' | 'subscribers' | 'following' | 'mentioned'
 // Source unique partagée par `ComposeScreen`, `WhoCanReplyPicker` et
-// `WhoCanReplyBadge`.
+// `WhoCanReplyBadge`. Utilise `NativeDropdownMenu` (UIMenu iOS 26) pour
+// ne jamais fermer le clavier lors de la rédaction.
 // =====================================================================
 
-import { AtSign, Check, Crown, Globe, Users, type LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AtSign, Crown, Globe, Users, type LucideIcon } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
 
-import {
-  NATIVE_RADII,
-  NativeSheet,
-  NativeText,
-  useNativeTheme,
-  type NativeSheetItem,
-} from '@/components/ui';
-import { playHaptic } from '@/lib/haptics';
+import { NATIVE_RADII, NativeDropdownMenu, NativeText, useNativeTheme } from '@/components/ui';
+import type { NativeMenuAction } from '@/components/ui/native-menu';
 import { t } from '@/lib/i18n';
 
 export type ReplyRestriction = 'everyone' | 'subscribers' | 'following' | 'mentioned';
@@ -36,6 +29,13 @@ export const REPLY_RESTRICTION_ICONS: Record<ReplyRestriction, LucideIcon> = {
   subscribers: Crown,
   following: Users,
   mentioned: AtSign,
+};
+
+export const REPLY_RESTRICTION_SF_SYMBOLS: Record<ReplyRestriction, string> = {
+  everyone: 'globe',
+  subscribers: 'crown',
+  following: 'person.2',
+  mentioned: 'at',
 };
 
 export function getReplyRestrictionLabel(restriction: ReplyRestriction): string {
@@ -90,7 +90,7 @@ export function WhoCanReplyBadge({ restriction }: { restriction: string }) {
   );
 }
 
-/** Picker de restriction pour le composer. */
+/** Picker de restriction via menu natif ancré (ne ferme jamais le clavier). */
 export function WhoCanReplyPicker({
   value,
   onChange,
@@ -99,34 +99,27 @@ export function WhoCanReplyPicker({
   onChange: (v: ReplyRestriction) => void;
 }) {
   const { palette } = useNativeTheme();
-  const insets = useSafeAreaInsets();
-  const [open, setOpen] = useState(false);
-
   const ActiveIcon = REPLY_RESTRICTION_ICONS[value] ?? Globe;
 
-  const items: NativeSheetItem[] = REPLY_RESTRICTIONS.map((key) => {
-    const Icon = REPLY_RESTRICTION_ICONS[key];
-    const selected = key === value;
-    return {
-      key,
-      label: getReplyRestrictionLabel(key),
-      icon: <Icon size={18} color={selected ? palette.primary : palette.text} strokeWidth={1.9} />,
-      right: selected ? <Check size={18} color={palette.primary} strokeWidth={2.2} /> : undefined,
-      onPress: () => {
-        playHaptic('Selection');
-        onChange(key);
-        setOpen(false);
-      },
-    };
-  });
+  const actions: NativeMenuAction[] = REPLY_RESTRICTIONS.map((key) => ({
+    id: key,
+    title: getReplyRestrictionLabel(key),
+    icon: REPLY_RESTRICTION_ICONS[key],
+    sfSymbol: REPLY_RESTRICTION_SF_SYMBOLS[key],
+    selected: key === value,
+  }));
 
   return (
-    <>
-      <Pressable
-        onPress={() => {
-          playHaptic('Light');
-          setOpen(true);
-        }}
+    <NativeDropdownMenu
+      actions={actions}
+      title={t('reply.who', 'Qui peut répondre ?')}
+      onSelect={(id) => {
+        if (isReplyRestriction(id)) {
+          onChange(id);
+        }
+      }}
+    >
+      <View
         style={[
           styles.pickerBtn,
           {
@@ -134,7 +127,6 @@ export function WhoCanReplyPicker({
             backgroundColor: value !== 'everyone' ? palette.primarySoft : palette.surfaceElevated,
           },
         ]}
-        hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={getReplyRestrictionLabel(value)}
       >
@@ -150,18 +142,8 @@ export function WhoCanReplyPicker({
         >
           {getReplyRestrictionShortLabel(value)}
         </NativeText>
-      </Pressable>
-
-      <NativeSheet
-        visible={open}
-        title={t('reply.who', 'Qui peut répondre ?')}
-        groups={[{ items }]}
-        bottomInset={insets.bottom}
-        cancelLabel={t('common.cancel', 'Annuler')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-        onClose={() => setOpen(false)}
-      />
-    </>
+      </View>
+    </NativeDropdownMenu>
   );
 }
 

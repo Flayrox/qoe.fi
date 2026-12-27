@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, type Href } from 'expo-router';
@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   BarChart2,
   Calendar,
-  Check,
   ChevronDown,
   FileText,
   Globe,
@@ -20,11 +19,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { normalizeThought } from '@/components/thought/normalize';
 import {
   REPLY_RESTRICTIONS,
   REPLY_RESTRICTION_ICONS,
+  REPLY_RESTRICTION_SF_SYMBOLS,
   getReplyRestrictionLabel,
   getReplyRestrictionShortLabel,
+  isReplyRestriction,
   type ReplyRestriction,
 } from '@/components/thought/who-can-reply';
 import {
@@ -39,11 +41,11 @@ import {
   NativeSpinner,
   NativeText,
   NativeTextField,
+  NativeUserHandle,
   Toast,
   useNativeTheme,
   type NativeMenuAction,
   type NativeSheetGroup,
-  type NativeSheetItem,
 } from '@/components/ui';
 import { calculateWeightedCharCount } from '@/features/compose/char-count';
 import { CharProgress } from '@/features/compose/char-progress';
@@ -118,7 +120,7 @@ export function ComposeScreen({
     () => initialDraftText ?? (cleanMention ? `@${cleanMention} ` : '')
   );
   const [replyRestriction, setReplyRestriction] = useState<ReplyRestriction>('everyone');
-  const [replySheetOpen, setReplySheetOpen] = useState(false);
+  const [parentExpanded, setParentExpanded] = useState(false);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
@@ -134,6 +136,48 @@ export function ComposeScreen({
 
   const isTopLevelThought = !parentId && !repostId;
   const canAttachMedia = isTopLevelThought;
+
+  // Charge le post parent / cité complet pour une vraie vue large (avatar,
+  // nom, badge certifié, contenu intégral et image), avec fallback immédiat sur
+  // les paramètres de route en cas de cache froid.
+  const { data: parentPost } = useQuery({
+    queryKey: ['feed', 'thought', parentId ?? ''],
+    enabled: Boolean(parentId),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await apiClient.getThought(parentId!);
+      return res.ok ? normalizeThought(res.data) : null;
+    },
+  });
+
+  const { data: quotedPost } = useQuery({
+    queryKey: ['feed', 'thought', repostId ?? ''],
+    enabled: Boolean(repostId),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await apiClient.getThought(repostId!);
+      return res.ok ? normalizeThought(res.data) : null;
+    },
+  });
+
+  const resolvedParentHandle =
+    parentPost?.author?.username?.replace(/^@/, '').trim() ||
+    replyingTo?.replace(/^@/, '').trim() ||
+    '';
+  const resolvedParentContent = parentPost?.content?.trim() || parentContent?.trim() || '';
+  const resolvedParentImage = parentPost?.imageUrl || null;
+  const showParentCard = Boolean(
+    parentId && (parentPost || resolvedParentHandle || resolvedParentContent)
+  );
+
+  const resolvedQuotedHandle =
+    quotedPost?.author?.username?.replace(/^@/, '').trim() ||
+    quotedAuthor?.replace(/^@/, '').trim() ||
+    '';
+  const resolvedQuotedContent = quotedPost?.content?.trim() || quotedText?.trim() || '';
+  const showQuotedCard = Boolean(
+    repostId && (quotedPost || resolvedQuotedHandle || resolvedQuotedContent)
+  );
 
   // Réhydrate les brouillons persistants (AsyncStorage) à l'ouverture sans
   // écraser une saisie déjà commencée avant la fin de la lecture disque.
@@ -446,21 +490,13 @@ export function ComposeScreen({
     });
   }
 
-  const replyItems: NativeSheetItem[] = REPLY_RESTRICTIONS.map((key) => {
-    const Icon = REPLY_RESTRICTION_ICONS[key];
-    const selected = key === replyRestriction;
-    return {
-      key,
-      label: getReplyRestrictionLabel(key),
-      icon: <Icon size={18} color={selected ? palette.primary : palette.text} strokeWidth={1.9} />,
-      right: selected ? <Check size={18} color={palette.primary} strokeWidth={2.2} /> : undefined,
-      onPress: () => {
-        playHaptic('Selection');
-        setReplyRestriction(key);
-        setReplySheetOpen(false);
-      },
-    };
-  });
+  const replyMenuActions: NativeMenuAction[] = REPLY_RESTRICTIONS.map((key) => ({
+    id: key,
+    title: getReplyRestrictionLabel(key),
+    icon: REPLY_RESTRICTION_ICONS[key],
+    sfSymbol: REPLY_RESTRICTION_SF_SYMBOLS[key],
+    selected: key === replyRestriction,
+  }));
 
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
@@ -543,19 +579,60 @@ export function ComposeScreen({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
       >
-        {replyingTo ? (
+        {showParentCard ? (
           <View style={styles.replyContextRow}>
             <View style={styles.replyRailWrap}>
+              <NativeAvatar
+                size="feed"
+                user={{
+                  id: parentPost?.author?.id,
+                  name: parentPost?.author?.name || resolvedParentHandle,
+                  username: resolvedParentHandle,
+                  logoUrl: parentPost?.author?.logoUrl,
+                }}
+              />
               <View style={[styles.replyLine, { backgroundColor: palette.borderStrong }]} />
             </View>
             <View style={styles.replyContextBody}>
-              <NativeText variant="footnote" tone="secondary">
-                {t('compose.replying_to', 'En réponse à')}{' '}
-                <NativeText variant="footnoteStrong">@{replyingTo}</NativeText>
-              </NativeText>
-              {parentContent ? (
-                <NativeText variant="footnote" tone="secondary" numberOfLines={3}>
-                  {parentContent}
+              <NativeUserHandle
+                user={{
+                  name: parentPost?.author?.name ?? undefined,
+                  username: resolvedParentHandle || undefined,
+                  isCertified: parentPost?.author?.isCertified,
+                }}
+                fallbackName={resolvedParentHandle ? `@${resolvedParentHandle}` : undefined}
+                size="sm"
+                handle="inline"
+                numberOfLines={1}
+              />
+              {resolvedParentContent ? (
+                <Pressable
+                  onPress={() => setParentExpanded((value) => !value)}
+                  accessibilityRole="button"
+                >
+                  <NativeText
+                    variant="postBody"
+                    color={palette.text}
+                    numberOfLines={parentExpanded ? undefined : 6}
+                  >
+                    {resolvedParentContent}
+                  </NativeText>
+                </Pressable>
+              ) : null}
+              {resolvedParentImage ? (
+                <Image
+                  source={{ uri: resolvedParentImage }}
+                  style={[styles.parentImagePreview, { borderColor: palette.border }]}
+                  contentFit="cover"
+                  accessibilityLabel={t('compose.parent_image_label', 'Image du post parent')}
+                />
+              ) : null}
+              {resolvedParentHandle ? (
+                <NativeText variant="caption" tone="secondary" style={styles.replyingToTag}>
+                  {t('compose.replying_to', 'En réponse à')}{' '}
+                  <NativeText variant="caption" color={palette.primary}>
+                    @{resolvedParentHandle}
+                  </NativeText>
                 </NativeText>
               ) : null}
             </View>
@@ -638,8 +715,8 @@ export function ComposeScreen({
           </View>
         ) : null}
 
-        {/* Aperçu de la pensée citée */}
-        {repostId && (quotedAuthor || quotedText) ? (
+        {/* Aperçu complet de la pensée citée */}
+        {showQuotedCard ? (
           <View
             style={[
               styles.quoteBox,
@@ -649,14 +726,32 @@ export function ComposeScreen({
               },
             ]}
           >
-            {quotedAuthor ? (
-              <NativeText variant="footnoteStrong" numberOfLines={1}>
-                @{quotedAuthor}
-              </NativeText>
-            ) : null}
-            {quotedText ? (
+            <View style={styles.quoteAuthorRow}>
+              <NativeAvatar
+                size="2xs"
+                user={{
+                  id: quotedPost?.author?.id,
+                  name: quotedPost?.author?.name || resolvedQuotedHandle,
+                  username: resolvedQuotedHandle,
+                  logoUrl: quotedPost?.author?.logoUrl,
+                }}
+              />
+              <NativeUserHandle
+                user={{
+                  name: quotedPost?.author?.name ?? undefined,
+                  username: resolvedQuotedHandle || undefined,
+                  isCertified: quotedPost?.author?.isCertified,
+                }}
+                fallbackName={resolvedQuotedHandle ? `@${resolvedQuotedHandle}` : undefined}
+                size="xs"
+                handle="inline"
+                numberOfLines={1}
+                style={styles.flex}
+              />
+            </View>
+            {resolvedQuotedContent ? (
               <NativeText variant="footnote" tone="secondary" numberOfLines={4}>
-                {quotedText}
+                {resolvedQuotedContent}
               </NativeText>
             ) : null}
           </View>
@@ -801,7 +896,7 @@ export function ComposeScreen({
 
       {/* ─── Dock clavier : ligne visibilité de réponse + barre d'outils ─── */}
       <NativeKeyboardStickyView offset={{ closed: 0, opened: keyboardOpenedOffset }}>
-        {/* Ligne explicite façon X / Web : toujours visible avant publication */}
+        {/* Menu natif ancré (UIMenu iOS 26 / M3) : ne ferme jamais le clavier */}
         <View
           style={[
             styles.replyStrip,
@@ -811,32 +906,37 @@ export function ComposeScreen({
             },
           ]}
         >
-          <Pressable
-            onPress={() => {
-              playHaptic('Light');
-              setReplySheetOpen(true);
+          <NativeDropdownMenu
+            actions={replyMenuActions}
+            title={t('reply.who', 'Qui peut répondre ?')}
+            onSelect={(id) => {
+              if (isReplyRestriction(id)) {
+                setReplyRestriction(id);
+              }
             }}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={getReplyRestrictionLabel(replyRestriction)}
-            style={({ pressed }) => [
-              styles.replyStripBtn,
-              replyRestriction !== 'everyone' ? { backgroundColor: palette.primarySoft } : null,
-              pressed ? styles.pressed : null,
-            ]}
           >
-            <ActiveReplyIcon size={14} color={palette.primary} strokeWidth={2.1} />
-            <NativeText
-              variant="caption"
-              color={palette.primary}
-              numberOfLines={1}
-              style={styles.replyStripLabel}
+            <View
+              accessibilityRole="button"
+              accessibilityLabel={getReplyRestrictionLabel(replyRestriction)}
+              style={[
+                styles.replyStripBtn,
+                replyRestriction !== 'everyone' ? { backgroundColor: palette.primarySoft } : null,
+              ]}
             >
-              {replyRestriction === 'everyone'
-                ? getReplyRestrictionLabel(replyRestriction)
-                : getReplyRestrictionShortLabel(replyRestriction)}
-            </NativeText>
-          </Pressable>
+              <ActiveReplyIcon size={14} color={palette.primary} strokeWidth={2.1} />
+              <NativeText
+                variant="caption"
+                color={palette.primary}
+                numberOfLines={1}
+                style={styles.replyStripLabel}
+              >
+                {replyRestriction === 'everyone'
+                  ? getReplyRestrictionLabel(replyRestriction)
+                  : getReplyRestrictionShortLabel(replyRestriction)}
+              </NativeText>
+              <ChevronDown size={13} color={palette.primary} strokeWidth={2.2} />
+            </View>
+          </NativeDropdownMenu>
         </View>
 
         <View
@@ -980,17 +1080,6 @@ export function ComposeScreen({
         closeAccessibilityLabel={t('common.close', 'Fermer')}
         onClose={() => setDraftsOpen(false)}
       />
-
-      {/* ─── Sheet Qui peut répondre ─── */}
-      <NativeSheet
-        visible={replySheetOpen}
-        title={t('reply.who', 'Qui peut répondre ?')}
-        groups={[{ items: replyItems }]}
-        bottomInset={insets.bottom}
-        cancelLabel={t('common.cancel', 'Annuler')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-        onClose={() => setReplySheetOpen(false)}
-      />
     </View>
   );
 }
@@ -1057,18 +1146,35 @@ const styles = StyleSheet.create({
   replyRailWrap: {
     width: 40,
     alignItems: 'center',
-    paddingTop: 4,
+    gap: 6,
   },
   replyLine: {
     width: 2,
     flex: 1,
-    minHeight: 24,
+    minHeight: 28,
     borderRadius: 1,
   },
   replyContextBody: {
     flex: 1,
-    gap: 2,
-    paddingBottom: 4,
+    gap: 6,
+    paddingBottom: 14,
+  },
+  parentImagePreview: {
+    width: '100%',
+    maxHeight: 170,
+    aspectRatio: 16 / 9,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    marginTop: 2,
+  },
+  replyingToTag: {
+    marginTop: 2,
+  },
+  quoteAuthorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   composerRow: {
     flexDirection: 'row',

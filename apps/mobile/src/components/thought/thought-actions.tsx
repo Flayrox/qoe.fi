@@ -175,7 +175,11 @@ export function ThoughtActions({
     const handle = post.author?.username || post.author?.subdomain || undefined;
     router.push({
       pathname: '/compose',
-      params: { parentId: post.id, replyingTo: handle ?? '' },
+      params: {
+        parentId: post.id,
+        replyingTo: handle ?? '',
+        parentContent: (post.content ?? '').slice(0, 280),
+      },
     });
   };
 
