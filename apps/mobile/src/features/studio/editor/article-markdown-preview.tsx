@@ -14,9 +14,7 @@ import {
 } from '@/features/studio/markdown-insert';
 import { t } from '@/lib/i18n';
 
-function looksLikeHtml(value: string): boolean {
-  return /<\s*(p|h[1-6]|ul|ol|li|blockquote|strong|em|img|a|pre|code|br)\b/i.test(value);
-}
+import { looksLikeHtml } from './rich/editor-format';
 
 const EDITORIAL_TITLE_FONT =
   Platform.OS === 'web'

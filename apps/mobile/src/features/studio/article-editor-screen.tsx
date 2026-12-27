@@ -37,7 +37,6 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Alert,
-  AppState,
   Platform,
   Pressable,
   ScrollView,
@@ -98,6 +97,8 @@ import {
   type RichActiveFormats,
   type RichCollabState,
 } from '@/features/studio/editor/article-rich-editor';
+import { looksLikeHtml } from '@/features/studio/editor/rich/editor-format';
+import { useArticleCollabSession } from '@/features/studio/editor/use-article-collab-token';
 import { useArticleLocalDraft } from '@/features/studio/editor/use-article-local-draft';
 import {
   insertMarkdown,
@@ -109,18 +110,7 @@ import { apiClient } from '@/lib/api';
 import { env } from '@/lib/env';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { supabase } from '@/lib/supabase';
 import { uploadImage } from '@/lib/upload';
-
-function colorForUser(userId?: string | null): string {
-  if (!userId) return 'hsl(21, 90%, 48%)';
-  let hash = 0;
-  for (let i = 0; i < userId.length; i += 1) {
-    hash = (hash * 31 + userId.charCodeAt(i)) >>> 0;
-  }
-  const hue = hash % 360;
-  return `hsl(${hue}, 74%, 52%)`;
-}
 
 const DEFAULT_ACTIVE_FORMATS: RichActiveFormats = {
   bold: false,
@@ -221,53 +211,9 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   const [forcedSelection, setForcedSelection] = useState<TextSelection | undefined>(undefined);
   const [richFormats, setRichFormats] = useState<RichActiveFormats>(DEFAULT_ACTIVE_FORMATS);
   const [collabState, setCollabState] = useState<RichCollabState>(DEFAULT_COLLAB_STATE);
-  const [collabToken, setCollabToken] = useState<string>('');
   const useRichEditor = Platform.OS !== 'web';
   const collabEnabled = useRichEditor && !isNew && Boolean(articleId) && Boolean(env.collabUrl);
-
-  const collabUser = useMemo(
-    () =>
-      me?.id
-        ? {
-            name: me.name || me.username || t('studio.collab_editor_fallback', 'Éditeur'),
-            color: colorForUser(me.id),
-          }
-        : null,
-    [me?.id, me?.name, me?.username]
-  );
-
-  // Jeton Supabase frais pour le serveur Hocuspocus/Yjs (rafraîchi au premier plan).
-  useEffect(() => {
-    if (!collabEnabled) {
-      setCollabToken('');
-      return;
-    }
-    let cancelled = false;
-    const refreshToken = async () => {
-      try {
-        const { data } = await supabase.auth.getSession();
-        const session = data.session;
-        const nowSeconds = Math.floor(Date.now() / 1000);
-        if (session && (!session.expires_at || session.expires_at - 60 > nowSeconds)) {
-          if (!cancelled) setCollabToken(session.access_token);
-          return;
-        }
-        const { data: refreshed } = await supabase.auth.refreshSession();
-        const nextToken = refreshed.session?.access_token ?? session?.access_token ?? '';
-        if (!cancelled) setCollabToken(nextToken);
-      } catch {
-        // Silence : l'éditeur reste utilisable hors-ligne.
-      }
-    };
-    void refreshToken();
-    const sub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active') void refreshToken();
-    });
-    return () => {
-      cancelled = true;
-      sub.remove();
-    };
-  }, [collabEnabled]);
+  const { token: collabToken, collabUser } = useArticleCollabSession(collabEnabled, me);
 
   const selectedScheduleDate = useMemo(
     () => dateFromScheduleStrings(scheduleDate, scheduleTime),
@@ -402,11 +348,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     suppressAutoSaveFormRef.current = nextForm;
     applyFormToFields(nextForm);
     richEditorRef.current?.setContent(nextForm.content);
-    contentFormatRef.current = /<\s*(p|h[1-6]|ul|ol|li|blockquote|strong|em|img|a)\b/i.test(
-      nextForm.content
-    )
-      ? 'html'
-      : 'markdown';
+    contentFormatRef.current = looksLikeHtml(nextForm.content) ? 'html' : 'markdown';
     setMeta(metaFromArticle(next));
     serverUpdatedAtRef.current = next.updatedAt ?? null;
     cancelPendingLocalDraft();
@@ -1161,16 +1103,11 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
               {collabLabel ? `${autosaveLabel} · ${collabLabel}` : autosaveLabel}
             </NativeText>
             {collabState.peers.length > 0 ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 3 }}>
+              <View style={styles.peerDotsRow}>
                 {collabState.peers.slice(0, 3).map((peer, idx) => (
                   <View
                     key={`${peer.name}-${idx}`}
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: 3,
-                      backgroundColor: peer.color,
-                    }}
+                    style={[styles.peerDot, { backgroundColor: peer.color }]}
                   />
                 ))}
               </View>
@@ -1421,15 +1358,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
                 scrollEnabled={false}
                 maxLength={300}
                 editable={!busy}
-                inputStyle={{
-                  fontFamily: 'Newsreader_700Bold',
-                  fontSize: 29,
-                  lineHeight: 36,
-                  letterSpacing: -0.4,
-                  paddingTop: 0,
-                  paddingBottom: 6,
-                  textAlignVertical: 'top',
-                }}
+                inputStyle={styles.richTitleInput}
               />
               <NativeTextField
                 variant="bare"
@@ -1441,16 +1370,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
                 scrollEnabled={false}
                 maxLength={320}
                 editable={!busy}
-                inputStyle={{
-                  fontFamily: 'Newsreader_400Regular',
-                  fontSize: 17.5,
-                  lineHeight: 25,
-                  letterSpacing: -0.1,
-                  color: palette.textSecondary,
-                  paddingTop: 0,
-                  paddingBottom: 10,
-                  textAlignVertical: 'top',
-                }}
+                inputStyle={[styles.richChapoInput, { color: palette.textSecondary }]}
               />
               <ArticleRichEditor
                 ref={richEditorRef}
