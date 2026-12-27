@@ -9,10 +9,10 @@ import {
   List,
   Pencil,
   Quote,
+  Repeat2,
   Share as ShareIcon,
   ShieldCheck,
 } from 'lucide-react-native';
-import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -26,7 +26,6 @@ import {
   NativeSegmentedControl,
   NativeSheet,
   NativeText,
-  NativeTextField,
   useNativeTheme,
 } from '@/components/ui';
 import type { HighlightLike } from '@/components/article/html-blocks-core';
@@ -225,16 +224,20 @@ export function ArticleTextSettingsSheet({
 export function ArticleShareSheet({
   visible,
   bottomInset,
+  reposted = false,
   onClose,
   onSystemShare,
   onCopyLink,
+  onToggleRepost,
   onOpenQuote,
 }: {
   visible: boolean;
   bottomInset: number;
+  reposted?: boolean;
   onClose: () => void;
   onSystemShare: () => void;
   onCopyLink: () => void;
+  onToggleRepost?: () => void;
   onOpenQuote: () => void;
 }) {
   return (
@@ -246,6 +249,30 @@ export function ArticleShareSheet({
       groups={[
         {
           items: [
+            ...(onToggleRepost
+              ? [
+                  {
+                    key: 'repost',
+                    label: reposted
+                      ? t('feed.remove_repost', 'Retirer le repartage')
+                      : t('feed.repost', 'Repartager'),
+                    icon: Repeat2,
+                    onPress: () => {
+                      onClose();
+                      onToggleRepost();
+                    },
+                  },
+                ]
+              : []),
+            {
+              key: 'quote-thought',
+              label: t('article.quote_in_thought', 'Citer en pensée'),
+              icon: Quote,
+              onPress: () => {
+                onClose();
+                onOpenQuote();
+              },
+            },
             {
               key: 'system-share',
               label: t('article.share_system', 'Partager…'),
@@ -258,98 +285,12 @@ export function ArticleShareSheet({
               icon: Link2,
               onPress: onCopyLink,
             },
-            {
-              key: 'quote-thought',
-              label: t('article.quote_in_thought', 'Citer en pensée'),
-              icon: Quote,
-              onPress: () => {
-                onClose();
-                onOpenQuote();
-              },
-            },
           ],
         },
       ]}
       showCancel
       cancelLabel={t('common.cancel', 'Annuler')}
     />
-  );
-}
-
-export function ArticleQuoteSheet({
-  visible,
-  articleTitle,
-  commentary,
-  busy,
-  bottomInset,
-  onChangeCommentary,
-  onSubmit,
-  onClose,
-}: {
-  visible: boolean;
-  articleTitle: string;
-  commentary: string;
-  busy: boolean;
-  bottomInset: number;
-  onChangeCommentary: (value: string) => void;
-  onSubmit: () => void;
-  onClose: () => void;
-}) {
-  const { palette } = useNativeTheme();
-  const [cardTheme, setCardTheme] = useState<'paper' | 'oled'>('paper');
-  const cardBg = cardTheme === 'oled' ? 'hsl(0, 0%, 4%)' : 'hsl(39, 48%, 93%)';
-  const cardFg = cardTheme === 'oled' ? 'hsl(0, 0%, 96%)' : 'hsl(30, 22%, 17%)';
-  const cardMuted = cardTheme === 'oled' ? 'hsl(0, 0%, 62%)' : 'hsl(31, 14%, 40%)';
-
-  return (
-    <NativeSheet
-      visible={visible}
-      onClose={onClose}
-      title={t('article.quote_in_thought', 'Citer en pensée')}
-      subtitle={articleTitle}
-      bottomInset={bottomInset}
-    >
-      <View style={styles.quoteSheetBody}>
-        {/* Carte éditoriale de citation (aperçu Papier / OLED) */}
-        <Pressable
-          onPress={() => setCardTheme((prev) => (prev === 'paper' ? 'oled' : 'paper'))}
-          accessibilityRole="button"
-          accessibilityLabel={t('article.quote_card_toggle', 'Changer le fond de la carte')}
-          style={{
-            backgroundColor: cardBg,
-            borderColor: palette.border,
-            borderWidth: 1,
-            borderRadius: NATIVE_RADII.md,
-            padding: NATIVE_SPACING.md,
-            gap: NATIVE_SPACING.xs,
-          }}
-        >
-          <NativeText variant="editorialQuote" color={cardFg} numberOfLines={3}>
-            « {commentary.trim() || articleTitle} »
-          </NativeText>
-          <NativeText variant="micro" color={cardMuted} numberOfLines={1}>
-            {articleTitle} · {cardTheme === 'oled' ? 'OLED' : t('article.quote_paper', 'Papier')}
-          </NativeText>
-        </Pressable>
-
-        <NativeTextField
-          value={commentary}
-          onChangeText={onChangeCommentary}
-          placeholder={t('article.quote_placeholder', 'Ajoutez votre point de vue…')}
-          multiline
-          maxLength={500}
-          editable={!busy}
-        />
-        <NativeButton
-          label={t('article.publish_quote', 'Publier la pensée')}
-          variant="primary"
-          size="md"
-          loading={busy}
-          disabled={busy}
-          onPress={onSubmit}
-        />
-      </View>
-    </NativeSheet>
   );
 }
 

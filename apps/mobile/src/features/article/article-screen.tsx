@@ -93,7 +93,6 @@ import { readCachedArticle, writeCachedArticle } from '@/features/article/articl
 import { buildArticleShareMessage, buildArticleShareUrl } from '@/features/article/article-share';
 import {
   ArticleMoreSheet,
-  ArticleQuoteSheet,
   ArticleShareSheet,
   ArticleStatsSheet,
   ArticleTextSettingsSheet,
@@ -470,9 +469,6 @@ export function ArticleScreen({
   const savedReadScrollYRef = useRef(0);
   const [textSettingsOpen, setTextSettingsOpen] = useState(false);
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
-  const [quoteSheetOpen, setQuoteSheetOpen] = useState(false);
-  const [quoteCommentary, setQuoteCommentary] = useState('');
-  const [quoteBusy, setQuoteBusy] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [statsSheetOpen, setStatsSheetOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -746,6 +742,34 @@ export function ArticleScreen({
 
   // État Signet
   const [bookmarked, setBookmarked] = useState(false);
+  // État Repost article (optimiste)
+  const [reposted, setReposted] = useState(false);
+
+  const repostMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiClient.toggleRepost(id);
+      if (!res.ok) throw new Error(res.error);
+      return res.data.reposted;
+    },
+    onMutate: () => {
+      playHaptic('Light');
+      setReposted((v) => !v);
+    },
+    onError: () => {
+      setReposted((v) => !v);
+      Toast.show(t('article.repost_error', 'Repartage impossible.'), 'error');
+    },
+    onSuccess: (next) => {
+      setReposted(next);
+      void queryClient.invalidateQueries({ queryKey: feedKeys.all });
+      Toast.show(
+        next
+          ? t('article.repost_done', 'Article repartagé')
+          : t('article.repost_removed', 'Repartage retiré'),
+        'success'
+      );
+    },
+  });
   const bookmark = useMutation({
     mutationFn: async (id: string) => {
       const res = await apiClient.toggleBookmark(id, 'article');
@@ -932,28 +956,24 @@ export function ArticleScreen({
     }
   };
 
-  const handleSubmitArticleQuote = async () => {
-    if (quoteBusy) return;
-    playHaptic('Medium');
-    setQuoteBusy(true);
-    try {
-      const res = await apiClient.createThought(quoteCommentary.trim(), {
+  const openArticleQuoteComposer = (excerpt?: string) => {
+    const cleanDomain = (
+      data.publisher?.customDomain ||
+      data.publisher?.subdomain ||
+      'qoe.fi'
+    ).replace(/^https?:\/\//, '');
+    playHaptic('Light');
+    router.push({
+      pathname: '/compose',
+      params: {
         quotedArticleId: data.id,
-        quotedExcerpt: data.title,
-      });
-      if (!res.ok) {
-        Toast.show(res.error || t('article.selection_error', "Impossible d'envoyer"), 'error');
-        return;
-      }
-      setQuoteCommentary('');
-      setQuoteSheetOpen(false);
-      void queryClient.invalidateQueries({ queryKey: feedKeys.all });
-      Toast.show(t('article.quote_done', 'Article cité dans une pensée.'), 'success');
-    } catch {
-      Toast.show(t('article.selection_error', "Impossible d'envoyer"), 'error');
-    } finally {
-      setQuoteBusy(false);
-    }
+        quotedArticleTitle: data.title,
+        quotedArticleAuthor: authorName,
+        quotedArticleDomain: cleanDomain,
+        quotedArticleImage: data.imageUrl ?? '',
+        ...(excerpt ? { initialText: `« ${excerpt} »\n\n` } : {}),
+      },
+    });
   };
 
   const articleAllowsPublicAnnotations = data.allowPublicAnnotations !== false;
@@ -1036,7 +1056,7 @@ export function ArticleScreen({
               bookmarked={bookmarked}
               onExpandArticle={exitDiscussionMode}
               onToggleBookmark={() => bookmark.mutate(data.id)}
-              onOpenQuote={() => setQuoteSheetOpen(true)}
+              onOpenQuote={() => openArticleQuoteComposer()}
               onOpenShare={() => setShareSheetOpen(true)}
             />
             {data.id ? (
@@ -1461,7 +1481,7 @@ export function ArticleScreen({
                       : null
                   }
                   onToggleBookmark={() => bookmark.mutate(data.id)}
-                  onOpenQuote={() => setQuoteSheetOpen(true)}
+                  onOpenQuote={() => openArticleQuoteComposer()}
                   onOpenShare={() => setShareSheetOpen(true)}
                   onOpenDiscussion={() => {
                     playHaptic('Light');
@@ -1780,8 +1800,7 @@ export function ArticleScreen({
         }}
         onQuoteExcerpt={(text) => {
           setAuthorNoteHighlight(null);
-          setQuoteCommentary(`« ${text} »\n\n`);
-          setQuoteSheetOpen(true);
+          openArticleQuoteComposer(text);
         }}
         onOpenAllNotes={() => {
           setAuthorNoteHighlight(null);
@@ -1857,21 +1876,12 @@ export function ArticleScreen({
       <ArticleShareSheet
         visible={shareSheetOpen}
         bottomInset={insets.bottom}
+        reposted={reposted}
         onClose={() => setShareSheetOpen(false)}
         onSystemShare={() => void handleSystemShare()}
         onCopyLink={() => void handleCopyLink()}
-        onOpenQuote={() => setQuoteSheetOpen(true)}
-      />
-
-      <ArticleQuoteSheet
-        visible={quoteSheetOpen}
-        articleTitle={data.title}
-        commentary={quoteCommentary}
-        busy={quoteBusy}
-        bottomInset={insets.bottom}
-        onChangeCommentary={setQuoteCommentary}
-        onSubmit={() => void handleSubmitArticleQuote()}
-        onClose={() => setQuoteSheetOpen(false)}
+        onToggleRepost={() => repostMutation.mutate(data.id)}
+        onOpenQuote={() => openArticleQuoteComposer()}
       />
 
       <ArticleMoreSheet

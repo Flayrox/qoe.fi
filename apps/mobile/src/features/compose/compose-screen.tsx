@@ -103,6 +103,11 @@ export function ComposeScreen({
   repostId,
   quotedAuthor,
   quotedText,
+  quotedArticleId,
+  quotedArticleTitle,
+  quotedArticleAuthor,
+  quotedArticleDomain,
+  quotedArticleImage,
   mention,
   initialText,
 }: {
@@ -112,6 +117,11 @@ export function ComposeScreen({
   repostId?: string;
   quotedAuthor?: string;
   quotedText?: string;
+  quotedArticleId?: string;
+  quotedArticleTitle?: string;
+  quotedArticleAuthor?: string;
+  quotedArticleDomain?: string;
+  quotedArticleImage?: string;
   mention?: string;
   initialText?: string;
 }) {
@@ -123,7 +133,11 @@ export function ComposeScreen({
   const serverLimits = useServerContentLimits();
   const MAX_LENGTH = serverLimits.penseeCharLimit ?? DEFAULT_MAX_LENGTH;
   const cleanMention = mention ? mention.replace(/^@/, '').trim() : '';
-  const draftKey = parentId ?? repostId ?? (cleanMention ? `mention:${cleanMention}` : 'new');
+  const draftKey =
+    parentId ??
+    repostId ??
+    (quotedArticleId ? `article:${quotedArticleId}` : null) ??
+    (cleanMention ? `mention:${cleanMention}` : 'new');
 
   const initialDraftText = getDraft(draftKey)?.text;
   const hasTypedRef = useRef(false);
@@ -147,7 +161,7 @@ export function ComposeScreen({
   const [warningEnabled, setWarningEnabled] = useState(false);
   const [triggerWarning, setTriggerWarning] = useState('');
 
-  const isTopLevelThought = !parentId && !repostId;
+  const isTopLevelThought = !parentId && !repostId && !quotedArticleId;
   const canAttachMedia = isTopLevelThought;
 
   // Charge le post parent / cité complet pour une vraie vue large (avatar,
@@ -433,6 +447,7 @@ export function ComposeScreen({
       const res = await apiClient.createThought(trimmed, {
         ...(parentId ? { parentId } : {}),
         ...(repostId ? { repostId } : {}),
+        ...(quotedArticleId ? { quotedArticleId } : {}),
         ...(replyRestriction !== 'everyone' ? { replyRestriction } : {}),
         ...(canAttachMedia && imageUrl ? { imageUrl } : {}),
         ...(cleanWarning ? { triggerWarning: cleanWarning } : {}),
@@ -447,7 +462,7 @@ export function ComposeScreen({
       }
       trackAnalyticsEvent(EVENTS.POST_CREATED, {
         length: weightedCount,
-        kind: parentId ? 'reply' : repostId ? 'quote' : 'thought',
+        kind: parentId ? 'reply' : repostId || quotedArticleId ? 'quote' : 'thought',
       });
       deleteDraft(draftKey);
       void persistDrafts();
@@ -590,9 +605,11 @@ export function ComposeScreen({
             <NativeText variant="footnoteStrong" tone="secondary" numberOfLines={1}>
               {t('compose.mode_reply', 'Répondre')}
             </NativeText>
-          ) : repostId ? (
+          ) : repostId || quotedArticleId ? (
             <NativeText variant="footnoteStrong" tone="secondary" numberOfLines={1}>
-              {t('compose.mode_quote', 'Citer')}
+              {quotedArticleId
+                ? t('compose.mode_quote_article', 'Citer l’article')
+                : t('compose.mode_quote', 'Citer')}
             </NativeText>
           ) : null}
         </View>
@@ -797,6 +814,37 @@ export function ComposeScreen({
                 <NativeText variant="footnote" tone="secondary" numberOfLines={4}>
                   {resolvedQuotedContent}
                 </NativeText>
+              ) : null}
+            </View>
+          ) : null}
+
+          {/* Aperçu sobre de l'article cité */}
+          {quotedArticleId && quotedArticleTitle ? (
+            <View
+              style={[
+                styles.quoteBox,
+                styles.quotedArticleRow,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              <View style={styles.quotedArticleText}>
+                <NativeText variant="caption" tone="tertiary" numberOfLines={1}>
+                  {[quotedArticleDomain, quotedArticleAuthor].filter(Boolean).join(' · ') ||
+                    'qoe.fi'}
+                </NativeText>
+                <NativeText variant="bodyStrong" numberOfLines={2}>
+                  {quotedArticleTitle}
+                </NativeText>
+              </View>
+              {quotedArticleImage ? (
+                <Image
+                  source={{ uri: quotedArticleImage }}
+                  style={styles.quotedArticleThumb}
+                  contentFit="cover"
+                />
               ) : null}
             </View>
           ) : null}
@@ -1225,6 +1273,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+  },
+  quotedArticleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NATIVE_SPACING.sm,
+  },
+  quotedArticleText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  quotedArticleThumb: {
+    width: 60,
+    height: 60,
+    borderRadius: NATIVE_RADII.sm,
   },
   composerRow: {
     flexDirection: 'row',

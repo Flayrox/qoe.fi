@@ -19,6 +19,11 @@ export default function ComposeRoute() {
     repostId,
     quotedAuthor,
     quotedText,
+    quotedArticleId,
+    quotedArticleTitle,
+    quotedArticleAuthor,
+    quotedArticleDomain,
+    quotedArticleImage,
     mention,
     initialText,
   } = useLocalSearchParams<{
@@ -29,6 +34,11 @@ export default function ComposeRoute() {
     repostId?: string;
     quotedAuthor?: string;
     quotedText?: string;
+    quotedArticleId?: string;
+    quotedArticleTitle?: string;
+    quotedArticleAuthor?: string;
+    quotedArticleDomain?: string;
+    quotedArticleImage?: string;
     mention?: string;
     initialText?: string;
   }>();
@@ -45,6 +55,11 @@ export default function ComposeRoute() {
       repostId={repostId}
       quotedAuthor={quotedAuthor}
       quotedText={quotedText}
+      quotedArticleId={quotedArticleId}
+      quotedArticleTitle={quotedArticleTitle}
+      quotedArticleAuthor={quotedArticleAuthor}
+      quotedArticleDomain={quotedArticleDomain}
+      quotedArticleImage={quotedArticleImage}
       mention={mention}
       initialText={initialText}
     />
