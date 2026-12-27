@@ -1,16 +1,20 @@
 // =====================================================================
-// 🎛️ StudioDashboardScreen — Hub Créateur 4 pôles (unifié, sans indigo)
+// 🎛️ StudioDashboardScreen — Accueil Créateur vivant (unifié, sans doublon)
 // =====================================================================
-// Facette créateur de la même app Qoe : même fond OLED, même accent
-// vermillon, cartes calmes `creatorSurface`/`creatorBorder`, pilule
-// d'espace `CreatorWorkspacePill`, menu rapide `+` et onglets 4 pôles
-// (`Performance`, `Éditorial`, `Audience`, `Publication`) pilotés par
-// le contrat RBAC `@qoe/config` (`CREATOR_HUB_PILLARS`).
+// Les 4 pôles vivent désormais dans la `Sidebar` Studio et la `LiquidTabBar`
+// persistante (`Studio` · `Contenu` · `Stats` · `Audience`). Cet écran va
+// droit à l'essentiel façon Substack / Instagram Pro :
+//   - Synthèse 4 KPIs `tabular-nums` (calme `creatorSurface` / `creatorBorder`).
+//   - 4 raccourcis d'accès direct (`Agenda`, `Newsletters`, `Commentaires`, `Réglages`).
+//   - Dernier article publié actionnable.
+//   - File « À traiter » (brouillons, articles et pensées programmés).
+//   - Morphing 120 Hz de la `LiquidTabBar` branché sur `useScrollCoordination`.
 // =====================================================================
 
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import {
+  CalendarDays,
   ChevronRight,
   Clock,
   FileEdit,
@@ -18,24 +22,19 @@ import {
   Mail,
   MessageSquare,
   Plus,
-  Sparkles,
+  Settings,
+  type LucideIcon,
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import {
-  formatStudioCount,
-  formatStudioCurrency,
-  formatStudioDateTime,
-  formatStudioDay,
-} from './studio-format';
-import { getCreatorHubPillars, getStudioNavIconKey } from './studio-nav';
-import { STUDIO_NAV_ICONS } from './studio-nav-icons';
-import { StudioScreenShell } from './studio-shell';
+import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
+import { CHROME_METRICS } from '@/components/navigation/bottom-chrome-policy';
+import { useScrollCoordination } from '@/components/scroll/scroll-context';
 import {
   NATIVE_RADII,
   NativeBadge,
-  NativeButton,
   NativeDropdownMenu,
   NativeEditorialCard,
   NativeEmptyState,
@@ -44,95 +43,29 @@ import {
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
-  NativeStickyTabs,
   NativeText,
-  Toast,
   useNativeTheme,
   type NativeMenuAction,
 } from '@/components/ui';
-import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import type { CreatorHubPillar, SurfaceDescriptor } from '@qoe/config/surfaces';
 
-/** Routes prêtes dans le routeur mobile ; les autres sont marquées « Bientôt ». */
-const AVAILABLE_MOBILE_ROUTES = new Set<string>([
-  '/studio',
-  '/studio/analytics',
-  '/studio/articles',
-  '/studio/articles/new',
-  '/studio/agenda',
-  '/studio/books',
-  '/studio/comments',
-  '/studio/developer',
-  '/studio/assets',
-  '/studio/categories',
-  '/studio/audience',
-  '/studio/newsletters',
-  '/studio/revenue',
-  '/studio/settings',
-  '/studio/translate',
-  '/studio/media-admin',
-  '/studio/media-create',
-]);
+import {
+  formatStudioCount,
+  formatStudioCurrency,
+  formatStudioDateTime,
+  formatStudioDay,
+} from './studio-format';
+import { StudioScreenShell } from './studio-shell';
 
-function SurfaceRow({
-  surface,
-  workspaceType,
-  showDivider,
-  description,
-}: {
-  surface: SurfaceDescriptor;
-  workspaceType: 'PERSONAL' | 'MEDIA';
-  showDivider: boolean;
-  description?: string;
-}) {
-  const { palette } = useNativeTheme();
-  const Icon = STUDIO_NAV_ICONS[getStudioNavIconKey(surface.iconName)];
-  const isDeveloperInMedia = surface.path === '/studio/developer' && workspaceType === 'MEDIA';
-  const targetPath = isDeveloperInMedia ? '/studio/media-admin?tab=api-keys' : surface.path;
-  const isAvailable = AVAILABLE_MOBILE_ROUTES.has(surface.path) || isDeveloperInMedia;
-
-  const handlePress = () => {
-    playHaptic('Light');
-    if (isAvailable) {
-      router.push(targetPath as Href);
-      return;
-    }
-    Toast.show(
-      t('studio.hub_coming_soon_toast', '« {label} » arrive prochainement sur mobile.', {
-        label: surface.defaultLabel,
-      }),
-      'info'
-    );
-  };
-
-  return (
-    <View>
-      <NativeListRow
-        leading={
-          <View style={[styles.rowIconWrap, { backgroundColor: palette.primarySoft }]}>
-            <Icon size={17} color={palette.primary} strokeWidth={2} />
-          </View>
-        }
-        label={surface.defaultLabel}
-        description={description}
-        right={
-          isAvailable ? (
-            <ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />
-          ) : (
-            <NativeBadge label={t('studio.hub_soon', 'Bientôt')} tone="neutral" />
-          )
-        }
-        onPress={handlePress}
-        accessibilityLabel={surface.defaultLabel}
-      />
-      {showDivider ? <NativeListSeparator /> : null}
-    </View>
-  );
+interface QuickShortcut {
+  key: string;
+  label: string;
+  icon: LucideIcon;
+  path: Href;
 }
 
 function KpiCell({
@@ -173,23 +106,23 @@ function KpiCell({
       }}
       accessibilityRole="button"
       accessibilityLabel={`${label} ${value}`}
-      style={({ pressed }) => [styles.kpiPressable, pressed ? { opacity: 0.7 } : null]}
+      style={({ pressed }) => [styles.kpiPressable, pressed ? styles.pressed : null]}
     >
       {content}
     </Pressable>
   );
 }
 
-function PerformancePillar({
+function StudioHubContent({
   publisherId,
   workspaceType,
-  analyticsSurface,
 }: {
   publisherId: string;
   workspaceType: 'PERSONAL' | 'MEDIA';
-  analyticsSurface?: SurfaceDescriptor;
 }) {
   const { palette } = useNativeTheme();
+  const { onScrollHandler } = useScrollCoordination();
+
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['studio', 'dashboard', publisherId, workspaceType],
     queryFn: async () => {
@@ -199,23 +132,57 @@ function PerformancePillar({
     },
   });
 
+  const shortcuts = useMemo<QuickShortcut[]>(
+    () => [
+      {
+        key: 'agenda',
+        label: t('studio.shortcut_agenda', 'Agenda'),
+        icon: CalendarDays,
+        path: '/studio/agenda' as Href,
+      },
+      {
+        key: 'newsletters',
+        label: t('studio.shortcut_newsletters', 'Newsletters'),
+        icon: Mail,
+        path: '/studio/newsletters' as Href,
+      },
+      {
+        key: 'comments',
+        label: t('studio.shortcut_comments', 'Commentaires'),
+        icon: MessageSquare,
+        path: '/studio/comments' as Href,
+      },
+      {
+        key: 'settings',
+        label: t('studio.shortcut_settings', 'Réglages'),
+        icon: Settings,
+        path: '/studio/settings' as Href,
+      },
+    ],
+    []
+  );
+
   if (isPending) {
     return (
-      <NativeLoadingState label={t('studio.dashboard_loading', 'Chargement des performances…')} />
+      <View style={styles.statePad}>
+        <NativeLoadingState label={t('studio.dashboard_loading', 'Chargement des performances…')} />
+      </View>
     );
   }
 
   if (isError || !data) {
     return (
-      <NativeErrorState
-        message={
-          error instanceof Error
-            ? error.message
-            : t('studio.dashboard_error', 'Impossible de charger le tableau de bord.')
-        }
-        onRetry={() => void refetch()}
-        retryLabel={t('studio.retry', 'Réessayer')}
-      />
+      <View style={styles.statePad}>
+        <NativeErrorState
+          message={
+            error instanceof Error
+              ? error.message
+              : t('studio.dashboard_error', 'Impossible de charger le tableau de bord.')
+          }
+          onRetry={() => void refetch()}
+          retryLabel={t('studio.retry', 'Réessayer')}
+        />
+      </View>
     );
   }
 
@@ -226,8 +193,13 @@ function PerformancePillar({
   const todoCount = drafts.length + scheduledArticles.length + scheduledThoughts.length;
 
   return (
-    <View style={styles.pillarBody}>
-      {/* Bloc synthèse calme `creatorSurface` / `creatorBorder` (4 KPIs) */}
+    <Animated.ScrollView
+      onScroll={onScrollHandler}
+      scrollEventThrottle={16}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Synthèse calme `creatorSurface` / `creatorBorder` (4 KPIs) */}
       <View
         style={[
           styles.kpiSurface,
@@ -244,6 +216,7 @@ function PerformancePillar({
             hint={t('studio.stat_visitors_hint', '{count} visiteurs', {
               count: formatStudioCount(data.visitors30d ?? 0),
             })}
+            onPress={() => router.replace('/studio/analytics' as Href)}
           />
           <View style={[styles.kpiDividerV, { backgroundColor: palette.creatorBorder }]} />
           <KpiCell
@@ -252,7 +225,7 @@ function PerformancePillar({
             hint={t('studio.stat_published_hint', '{count} publiés', {
               count: formatStudioCount(data.publishedCount ?? 0),
             })}
-            onPress={() => router.push('/studio/audience' as Href)}
+            onPress={() => router.replace('/studio/audience' as Href)}
           />
         </View>
         <View style={[styles.kpiDividerH, { backgroundColor: palette.creatorBorder }]} />
@@ -260,7 +233,7 @@ function PerformancePillar({
           <KpiCell
             label={t('studio.stat_premium', 'Payants')}
             value={formatStudioCount(data.premiumSubscribersCount ?? 0)}
-            onPress={() => router.push('/studio/audience' as Href)}
+            onPress={() => router.replace('/studio/audience' as Href)}
           />
           <View style={[styles.kpiDividerV, { backgroundColor: palette.creatorBorder }]} />
           <KpiCell
@@ -269,6 +242,38 @@ function PerformancePillar({
             onPress={() => router.push('/studio/revenue' as Href)}
           />
         </View>
+      </View>
+
+      {/* 4 raccourcis directs compacts (les autres surfaces vivent dans la sidebar Studio) */}
+      <View style={styles.shortcutGrid}>
+        {shortcuts.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Pressable
+              key={item.key}
+              onPress={() => {
+                playHaptic('Light');
+                router.push(item.path);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              style={({ pressed }) => [
+                styles.shortcutTile,
+                {
+                  backgroundColor: pressed ? palette.surfaceSelected : palette.card,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              <View style={[styles.shortcutIcon, { backgroundColor: palette.primarySoft }]}>
+                <Icon size={17} color={palette.primary} strokeWidth={2} />
+              </View>
+              <NativeText variant="caption" numberOfLines={1} style={styles.shortcutLabel}>
+                {item.label}
+              </NativeText>
+            </Pressable>
+          );
+        })}
       </View>
 
       {/* Dernier article publié */}
@@ -290,7 +295,7 @@ function PerformancePillar({
               readingTimeLabel={t('studio.latest_reading_time', '{minutes} min', {
                 minutes: String(latest.readingTime ?? 1),
               })}
-              style={{ borderBottomWidth: 0, backgroundColor: 'transparent' }}
+              style={styles.latestCard}
               onPress={() =>
                 router.push({
                   pathname: '/studio/articles/[id]',
@@ -317,7 +322,7 @@ function PerformancePillar({
         </View>
       ) : null}
 
-      {/* Section « À traiter » */}
+      {/* File « À traiter » */}
       <NativeListSection
         title={t('studio.todo_title', 'À traiter')}
         footnote={
@@ -397,248 +402,25 @@ function PerformancePillar({
             {index < Math.min(scheduledThoughts.length, 2) - 1 ? <NativeListSeparator /> : null}
           </View>
         ))}
+
+        {todoCount > 0 ? (
+          <>
+            <NativeListSeparator />
+            <NativeListRow
+              label={t('studio.see_all_content', 'Voir tout le contenu')}
+              right={<ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />}
+              onPress={() => router.replace('/studio/articles' as Href)}
+            />
+          </>
+        ) : null}
       </NativeListSection>
-
-      {/* Entrée Analytics détaillés */}
-      {analyticsSurface ? (
-        <NativeListSection title={t('studio.analytics_section', 'Statistiques')}>
-          <SurfaceRow
-            surface={analyticsSurface}
-            workspaceType={workspaceType}
-            showDivider={false}
-            description={t(
-              'studio.analytics_row_desc',
-              'Courbes de lecture, sources de trafic et rétention'
-            )}
-          />
-        </NativeListSection>
-      ) : null}
-    </View>
-  );
-}
-
-function EditorialPillar({
-  items,
-  workspaceType,
-}: {
-  items: SurfaceDescriptor[];
-  workspaceType: 'PERSONAL' | 'MEDIA';
-}) {
-  const coreItems = items.filter((item) => AVAILABLE_MOBILE_ROUTES.has(item.path));
-  const toolItems = items.filter((item) => !AVAILABLE_MOBILE_ROUTES.has(item.path));
-
-  const describeSurface = (path: string): string | undefined => {
-    switch (path) {
-      case '/studio/articles':
-        return t('studio.shortcut_articles_desc', 'Publiés, brouillons et programmés');
-      case '/studio/agenda':
-        return t('studio.shortcut_agenda_desc', 'Programmation, idées et échéances');
-      case '/studio/comments':
-        return t('studio.shortcut_comments_desc', 'Modération par article');
-      case '/studio/assets':
-        return t('studio.shortcut_media_desc', 'Médiathèque et envois d’images');
-      case '/studio/categories':
-        return t('studio.shortcut_categories_desc', 'Créer et organiser les catégories');
-      case '/studio/books':
-        return t('studio.shortcut_books_desc', 'Compilation EPUB et recueils');
-      case '/studio/translate':
-        return t('studio.shortcut_translate_desc', 'Traduction assistée des articles');
-      default:
-        return undefined;
-    }
-  };
-
-  return (
-    <View style={styles.pillarBody}>
-      {coreItems.length > 0 ? (
-        <NativeListSection title={t('studio.pillar_editorial', 'Éditorial')}>
-          {coreItems.map((surface, index) => (
-            <SurfaceRow
-              key={surface.id}
-              surface={surface}
-              workspaceType={workspaceType}
-              showDivider={index < coreItems.length - 1}
-              description={describeSurface(surface.path)}
-            />
-          ))}
-        </NativeListSection>
-      ) : null}
-
-      {toolItems.length > 0 ? (
-        <NativeListSection title={t('studio.tools_section', 'Outils')}>
-          {toolItems.map((surface, index) => (
-            <SurfaceRow
-              key={surface.id}
-              surface={surface}
-              workspaceType={workspaceType}
-              showDivider={index < toolItems.length - 1}
-              description={describeSurface(surface.path)}
-            />
-          ))}
-        </NativeListSection>
-      ) : null}
-    </View>
-  );
-}
-
-function AudiencePillar({
-  items,
-  workspaceType,
-}: {
-  items: SurfaceDescriptor[];
-  workspaceType: 'PERSONAL' | 'MEDIA';
-}) {
-  const describeSurface = (path: string): string | undefined => {
-    switch (path) {
-      case '/studio/audience':
-        return t('studio.shortcut_audience_desc_v2', 'Abonnés gratuits, payants et filtres');
-      case '/studio/newsletters':
-        return t('studio.shortcut_newsletters_desc', 'Numéros, digest, programmation et clics');
-      case '/studio/revenue':
-        return t('studio.shortcut_revenue_desc', 'Gains, Stripe Connect et formules');
-      default:
-        return undefined;
-    }
-  };
-
-  return (
-    <View style={styles.pillarBody}>
-      <NativeListSection title={t('studio.pillar_audience', 'Audience & Revenus')}>
-        {items.map((surface, index) => (
-          <SurfaceRow
-            key={surface.id}
-            surface={surface}
-            workspaceType={workspaceType}
-            showDivider={index < items.length - 1}
-            description={describeSurface(surface.path)}
-          />
-        ))}
-      </NativeListSection>
-    </View>
-  );
-}
-
-function PublicationPillar({
-  items,
-  workspaceType,
-}: {
-  items: SurfaceDescriptor[];
-  workspaceType: 'PERSONAL' | 'MEDIA';
-}) {
-  const { palette } = useNativeTheme();
-  const isMedia = workspaceType === 'MEDIA';
-
-  const describeSurface = (path: string): string | undefined => {
-    switch (path) {
-      case '/studio/settings':
-        return t('studio.shortcut_settings_desc', 'Profil, navigation, réseaux et domaine');
-      case '/studio/media-admin':
-        return t(
-          'studio.shortcut_team_desc',
-          'Membres, invitations, clés API et journal d’activité'
-        );
-      case '/studio/developer':
-        return isMedia
-          ? t('studio.shortcut_dev_media_desc', 'Clés API de la publication média')
-          : t('studio.shortcut_dev_desc', 'Clés API, webhooks et OAuth');
-      case '/studio/media-create':
-        return t('studio.shortcut_media_create_desc', 'Nouvelle publication média et réglages');
-      default:
-        return undefined;
-    }
-  };
-
-  const mainItems = items.filter((item) => item.path !== '/studio/media-create');
-
-  return (
-    <View style={styles.pillarBody}>
-      {mainItems.length > 0 ? (
-        <NativeListSection title={t('studio.pillar_publication', 'Publication & Équipe')}>
-          {mainItems.map((surface, index) => (
-            <SurfaceRow
-              key={surface.id}
-              surface={surface}
-              workspaceType={workspaceType}
-              showDivider={index < mainItems.length - 1}
-              description={describeSurface(surface.path)}
-            />
-          ))}
-        </NativeListSection>
-      ) : null}
-
-      {/* En espace personnel, carte dédiée calme pour créer une publication média */}
-      {!isMedia ? (
-        <View
-          style={[
-            styles.calloutCard,
-            {
-              backgroundColor: palette.creatorSurface,
-              borderColor: palette.creatorBorder,
-            },
-          ]}
-        >
-          <View style={styles.calloutHeader}>
-            <Sparkles size={18} color={palette.primary} strokeWidth={2} />
-            <NativeText variant="subheading">
-              {t('studio.media_cta_title', 'Créer une publication média')}
-            </NativeText>
-          </View>
-          <NativeText variant="footnote" tone="secondary">
-            {t(
-              'studio.media_cta_desc',
-              'Publiez à plusieurs avec des rôles dédiés (propriétaire, éditeur, rédacteur), un journal d’audit et des clés API partagées.'
-            )}
-          </NativeText>
-          <NativeButton
-            label={t('studio.shortcut_media_create', 'Créer un média')}
-            variant="secondary"
-            size="sm"
-            onPress={() => router.push('/studio/media-create' as Href)}
-          />
-        </View>
-      ) : (
-        <NativeListSection title={t('studio.media_other_section', 'Nouvel espace')}>
-          <NativeListRow
-            leading={
-              <View style={[styles.rowIconWrap, { backgroundColor: palette.primarySoft }]}>
-                <Plus size={17} color={palette.primary} strokeWidth={2.2} />
-              </View>
-            }
-            label={t('studio.shortcut_media_create', 'Créer un média')}
-            description={t(
-              'studio.shortcut_media_create_desc',
-              'Nouvelle publication média et réglages'
-            )}
-            right={<ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />}
-            onPress={() => router.push('/studio/media-create' as Href)}
-          />
-        </NativeListSection>
-      )}
-    </View>
+    </Animated.ScrollView>
   );
 }
 
 export function StudioDashboardScreen() {
   const { palette } = useNativeTheme();
-  const { publisherId, workspaceType, selectedWorkspace, isCreator, isLoading, refetch } =
-    useStudioWorkspace();
-  const [selectedPillar, setSelectedPillar] = useState<CreatorHubPillar>('performance');
-
-  const pillars = useMemo(
-    () =>
-      getCreatorHubPillars({
-        workspaceType,
-        role: selectedWorkspace?.role,
-      }),
-    [workspaceType, selectedWorkspace?.role]
-  );
-
-  // Garantit qu'un changement d'espace (ou de rôle média) ne reste jamais sur un pôle masqué.
-  const activePillarKey: CreatorHubPillar = pillars.some((pillar) => pillar.key === selectedPillar)
-    ? selectedPillar
-    : (pillars[0]?.key ?? 'editorial');
-
-  const activePillar = pillars.find((pillar) => pillar.key === activePillarKey);
+  const { publisherId, workspaceType, isCreator, isLoading, refetch } = useStudioWorkspace();
 
   const quickCreateActions = useMemo<NativeMenuAction[]>(
     () => [
@@ -687,10 +469,12 @@ export function StudioDashboardScreen() {
             onSelect={handleQuickCreate}
           >
             <LiquidElasticButton
-              size={42}
-              borderRadius={21}
+              size={CHROME_METRICS.buttonSize}
+              borderRadius={CHROME_METRICS.buttonRadius}
               accessibilityLabel={t('studio.quick_create_title', 'Créer')}
-              icon={<Plus size={20} color={palette.primary} strokeWidth={2.3} />}
+              icon={
+                <Plus size={CHROME_METRICS.iconSize} color={palette.primary} strokeWidth={2.3} />
+              }
             />
           </NativeDropdownMenu>
         ) : undefined
@@ -726,66 +510,22 @@ export function StudioDashboardScreen() {
           />
         </View>
       ) : (
-        <View style={styles.flex}>
-          <NativeStickyTabs<CreatorHubPillar>
-            value={activePillarKey}
-            onChange={(next) => {
-              playHaptic('Selection');
-              setSelectedPillar(next);
-            }}
-            tone="brand"
-            scrollable
-            mode="label"
-            items={pillars.map((pillar) => ({
-              key: pillar.key,
-              label: t(pillar.shortLabelKey, pillar.shortLabelFallback),
-            }))}
-            style={styles.tabs}
-          />
-
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {activePillarKey === 'performance' ? (
-              <PerformancePillar
-                publisherId={publisherId}
-                workspaceType={workspaceType}
-                analyticsSurface={activePillar?.items[0]}
-              />
-            ) : null}
-            {activePillarKey === 'editorial' && activePillar ? (
-              <EditorialPillar items={activePillar.items} workspaceType={workspaceType} />
-            ) : null}
-            {activePillarKey === 'audience' && activePillar ? (
-              <AudiencePillar items={activePillar.items} workspaceType={workspaceType} />
-            ) : null}
-            {activePillarKey === 'publication' && activePillar ? (
-              <PublicationPillar items={activePillar.items} workspaceType={workspaceType} />
-            ) : null}
-          </ScrollView>
-        </View>
+        <StudioHubContent publisherId={publisherId} workspaceType={workspaceType} />
       )}
     </StudioScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
+  pressed: {
+    opacity: 0.72,
   },
   statePad: {
     paddingTop: Spacing.lg,
   },
-  tabs: {
-    marginHorizontal: -Spacing.md,
-  },
   scrollContent: {
-    paddingTop: Spacing.md,
-    paddingBottom: 96,
-  },
-  pillarBody: {
-    gap: Spacing.lg,
+    paddingBottom: 112,
+    gap: Spacing.md,
   },
   kpiSurface: {
     borderRadius: NATIVE_RADII.lg,
@@ -795,14 +535,13 @@ const styles = StyleSheet.create({
   },
   kpiRow: {
     flexDirection: 'row',
-    alignItems: 'stretch',
   },
   kpiPressable: {
     flex: 1,
   },
   kpiCell: {
     flex: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 14,
     gap: 2,
   },
@@ -811,6 +550,33 @@ const styles = StyleSheet.create({
   },
   kpiDividerH: {
     height: StyleSheet.hairlineWidth,
+  },
+  shortcutGrid: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  shortcutTile: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  shortcutIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shortcutLabel: {
+    fontWeight: '600',
   },
   sectionBlock: {
     gap: 8,
@@ -824,32 +590,24 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
+  latestCard: {
+    borderBottomWidth: 0,
+    backgroundColor: 'transparent',
+  },
   latestStats: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   rowIconWrap: {
     width: 32,
     height: 32,
-    borderRadius: NATIVE_RADII.sm,
+    borderRadius: 10,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  calloutCard: {
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    gap: 10,
-  },
-  calloutHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
 });
