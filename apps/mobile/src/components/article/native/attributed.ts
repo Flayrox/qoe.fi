@@ -41,6 +41,8 @@ export interface ColoredMark {
   startCp: number;
   endCp: number;
   color: number;
+  /** Soulignement éditorial discret (notes / passages expliqués par l'auteur). */
+  underline?: boolean;
 }
 
 /** Un run homogène du texte plat, en offsets UTF-16. */
@@ -92,7 +94,10 @@ export function buildPaintSpans(model: ArticleTextModel, marks: ColoredMark[] = 
   // bullet/number : rendus par le layout de paragraphe (marqueur).
 
   for (const m of marks) {
-    for (let cp = m.startCp; cp < m.endCp && cp < n; cp++) attrs[cp].bg = m.color;
+    for (let cp = m.startCp; cp < m.endCp && cp < n; cp++) {
+      attrs[cp].bg = m.color;
+      if (m.underline) attrs[cp].underline = true;
+    }
   }
 
   const same = (a: Attr, b: Attr) =>
@@ -177,8 +182,8 @@ export function buildParagraphLayouts(model: ArticleTextModel): ParagraphLayout[
 /** Couleurs ARGB des classes de marques (défaut spike — le rendu réel
  *  branchera la palette du thème en 3-c/4-c). */
 export const MARK_ARGB: Record<string, number> = {
-  official: 0x66facc15, // ambre (0x66 ≈ 40 %)
-  public: 0x4d3b82f6, // bleu (0x4D ≈ 30 %)
-  private: 0x40f59e0b, // ambre doux (0x40 ≈ 25 %)
-  spotlight: 0x6610b981, // émeraude (0x66 ≈ 40 %)
+  official: 0x33e85d35, // corail éditorial doux (≈ 20 %, distinct des surlignages lecteurs)
+  public: 0x423b82f6, // bleu lecteur (≈ 26 %)
+  private: 0x40f59e0b, // ambre doux (≈ 25 %)
+  spotlight: 0x6610b981, // émeraude (≈ 40 %)
 };

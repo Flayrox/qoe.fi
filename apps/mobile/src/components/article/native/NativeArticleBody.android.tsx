@@ -18,6 +18,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 
 import { useNativeTheme } from '@/components/ui';
+import { HIGHLIGHT_INK_ARGB } from '@/features/article/highlight-colors';
 
 import {
   ArticleTextView,
@@ -26,18 +27,34 @@ import {
   type ArticleTextViewSpotlightMeasured,
 } from '../../../../modules/article-text-view/src';
 import { buildArticleText, canonicalToDisplayCpRange, cpToUtf16 } from './article-text';
-import { buildPaintSpans, buildParagraphLayouts, MARK_ARGB } from './attributed';
+import { buildPaintSpans, buildParagraphLayouts } from './attributed';
 import {
   EDITORIAL_FONT_SIZE,
-  EDITORIAL_LINE_HEIGHT,
   buildHighlightRanges,
   estimateHighlightAtPoint,
   findHighlightByCaret,
   resolveTextPoint,
 } from './highlight-hit';
-import { buildNativeMarks } from './marks';
+import { buildColoredNativeMarks } from './marks';
 import { nativeSelectionToPopoverInfo } from './selection';
 import type { NativeArticleBodyProps } from './NativeArticleBody.types';
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const hp = (((h % 360) + 360) % 360) / 60;
+  const x = c * (1 - Math.abs((hp % 2) - 1));
+  let r1 = 0;
+  let g1 = 0;
+  let b1 = 0;
+  if (hp < 1) [r1, g1, b1] = [c, x, 0];
+  else if (hp < 2) [r1, g1, b1] = [x, c, 0];
+  else if (hp < 3) [r1, g1, b1] = [0, c, x];
+  else if (hp < 4) [r1, g1, b1] = [0, x, c];
+  else if (hp < 5) [r1, g1, b1] = [x, 0, c];
+  else [r1, g1, b1] = [c, 0, x];
+  const m = l - c / 2;
+  return [Math.round((r1 + m) * 255), Math.round((g1 + m) * 255), Math.round((b1 + m) * 255)];
+}
 
 function colorToArgb(input: string): number {
   const trimmed = input.trim();
@@ -62,12 +79,29 @@ function colorToArgb(input: string): number {
       rgba[4] !== undefined ? Math.round(Math.min(1, Math.max(0, Number(rgba[4]))) * 255) : 255;
     return ((a & 0xff) << 24) | ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff);
   }
+  const hsla =
+    /^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%(?:\s*[,/]\s*([\d.]+))?\s*\)$/i.exec(
+      trimmed
+    );
+  if (hsla) {
+    const h = Number(hsla[1]);
+    const s = Math.min(1, Math.max(0, Number(hsla[2]) / 100));
+    const l = Math.min(1, Math.max(0, Number(hsla[3]) / 100));
+    const a =
+      hsla[4] !== undefined ? Math.round(Math.min(1, Math.max(0, Number(hsla[4]))) * 255) : 255;
+    const [r, g, b] = hslToRgb(h, s, l);
+    return ((a & 0xff) << 24) | ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff);
+  }
   return 0xff09090b;
 }
 
 export function NativeArticleBodyAndroid({
   document,
   fontScale = 1,
+  lineHeightMultiplier = 1.65,
+  textColorOverride,
+  highlightInks,
+  includeDocumentOfficialMarks = true,
   highlights = [],
   selection,
   onSelect,
@@ -80,24 +114,27 @@ export function NativeArticleBodyAndroid({
   const [contentHeight, setContentHeight] = useState<number | null>(null);
 
   const fontSize = Math.round(EDITORIAL_FONT_SIZE * fontScale * 10) / 10;
-  const lineHeight = Math.round(EDITORIAL_LINE_HEIGHT * fontScale);
+  const lineHeight = Math.round(EDITORIAL_FONT_SIZE * lineHeightMultiplier * fontScale);
   const measureWidth = Math.max(0, screenWidth - 32);
 
   // 1. Modèle continu depuis le document canonique
   const model = useMemo(() => buildArticleText(document), [document]);
 
-  // 2. Marques (surlignages + spotlight optionnel)
-  const coloredMarks = useMemo(() => {
-    const nativeMarks = buildNativeMarks(model, {
-      highlights,
-      spotlight,
-    });
-    return nativeMarks.map((m) => ({
-      startCp: m.startCp,
-      endCp: m.endCp,
-      color: MARK_ARGB[m.kind] ?? 0,
-    }));
-  }, [model, highlights, spotlight]);
+  // 2. Marques (surlignages + encres locales + spotlight optionnel)
+  const coloredMarks = useMemo(
+    () =>
+      buildColoredNativeMarks(
+        model,
+        {
+          highlights,
+          spotlight,
+          includeDocumentOfficialMarks,
+        },
+        highlightInks,
+        HIGHLIGHT_INK_ARGB
+      ),
+    [model, highlights, spotlight, includeDocumentOfficialMarks, highlightInks]
+  );
 
   // 3. Spans de styles inline et fond des marques (bg absent = -1 car Kotlin n'accepte pas null dans Map)
   const spans = useMemo(
@@ -152,8 +189,9 @@ export function NativeArticleBodyAndroid({
     return cpToUtf16(model.text, r.startCp);
   }, [model, spotlight, document.sha]);
 
-  // 6. Couleurs du thème v2 converties en ARGB pour Android
-  const textColor = useMemo(() => colorToArgb(palette.text), [palette.text]);
+  // 6. Couleurs du thème v2 (ou papier Sépia/OLED) converties en ARGB pour Android
+  const resolvedTextColor = textColorOverride ?? palette.text;
+  const textColor = useMemo(() => colorToArgb(resolvedTextColor), [resolvedTextColor]);
   const linkColor = useMemo(() => colorToArgb(palette.link), [palette.link]);
   const selectionColor = useMemo(() => colorToArgb(palette.primary), [palette.primary]);
 

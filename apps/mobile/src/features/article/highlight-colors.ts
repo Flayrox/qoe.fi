@@ -41,6 +41,13 @@ export const HIGHLIGHT_INKS: readonly {
   },
 ];
 
+export const HIGHLIGHT_INK_ARGB: Record<HighlightInk, number> = {
+  coral: 0x3de85d35,
+  sand: 0x47e8b322,
+  sage: 0x424aa372,
+  sky: 0x3d3699db,
+};
+
 const STORAGE_KEY = 'qoe.highlight.inks.v1';
 
 export function resolveHighlightTint(ink?: HighlightInk | null): string | null {

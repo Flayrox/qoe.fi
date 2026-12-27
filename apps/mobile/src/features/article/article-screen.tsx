@@ -18,13 +18,17 @@ import {
   BarChart3,
   Crown,
   Ellipsis,
+  List,
   Pencil,
   ShieldCheck,
+  Type,
   UserCheck,
   UserPlus,
 } from 'lucide-react-native';
 import Animated, {
   Easing,
+  FadeInDown,
+  FadeOutDown,
   runOnJS,
   runOnUI,
   scrollTo,
@@ -44,6 +48,7 @@ import { SimilarArticles } from '@/components/article/similar-articles';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
+  NATIVE_RADII,
   NativeAvatar,
   NativeBadge,
   NativeButton,
@@ -51,6 +56,7 @@ import {
   NativeDivider,
   NativeErrorState,
   NativeFilterChip,
+  NativeGlassSurface,
   NativeInlineMessage,
   NativeKeyboardStickyView,
   NativeLoadingState,
@@ -62,6 +68,15 @@ import {
   Toast,
   useNativeTheme,
 } from '@/components/ui';
+import {
+  ANNOTATION_LAYER_ORDER,
+  countHighlightsByLayer,
+  filterHighlightsByLayer,
+  isAuthorExplanation,
+  loadAnnotationLayer,
+  saveAnnotationLayer,
+  type AnnotationLayer,
+} from '@/features/article/annotation-layers';
 import { ArticleAnnotations } from '@/features/article/article-annotations';
 import {
   ArticleCommentComposer,
@@ -77,6 +92,7 @@ import {
   ArticleShareSheet,
   ArticleStatsSheet,
   ArticleTextSettingsSheet,
+  AuthorNoteSheet,
   FONT_SCALE_OPTIONS,
 } from '@/features/article/article-sheets';
 import { articleStyles as styles } from '@/features/article/article-styles';
@@ -155,7 +171,7 @@ export function ArticleScreen({
   /** 🔦 Passage à mettre en avant (deep-link citation → article, 6-d). */
   spotlight?: { start: number; end: number; sha: string } | null;
 }) {
-  const { palette } = useNativeTheme();
+  const { palette, scheme } = useNativeTheme();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
@@ -184,6 +200,9 @@ export function ArticleScreen({
   const [replyTarget, setReplyTarget] = useState<CommentReplyTarget | null>(null);
   const [activeSpotlight, setActiveSpotlight] = useState(spotlight);
   const [readerPrefs, setReaderPrefs] = useState<ReaderPreferences>(DEFAULT_READER_PREFS);
+  const [annotationLayer, setAnnotationLayer] = useState<AnnotationLayer>('all');
+  const [layerPickerOpen, setLayerPickerOpen] = useState(false);
+  const [authorNoteHighlight, setAuthorNoteHighlight] = useState<HighlightLike | null>(null);
   const [highlightInks, setHighlightInks] = useState<Record<string, HighlightInk>>({});
   const [remainingMin, setRemainingMin] = useState<number | null>(null);
   const readingTimeRef = useRef(0);
@@ -197,6 +216,9 @@ export function ArticleScreen({
     void loadReaderPrefs().then((loaded) => {
       if (!cancelled) setReaderPrefs(loaded);
     });
+    void loadAnnotationLayer().then((layer) => {
+      if (!cancelled) setAnnotationLayer(layer);
+    });
     void loadHighlightInks().then((inks) => {
       if (!cancelled) setHighlightInks(inks);
     });
@@ -204,6 +226,23 @@ export function ArticleScreen({
       cancelled = true;
     };
   }, []);
+
+  const selectAnnotationLayer = (next: AnnotationLayer) => {
+    playHaptic('Selection');
+    setAnnotationLayer(next);
+    setLayerPickerOpen(false);
+    setSelection(null);
+    setHighlightTap(null);
+    void saveAnnotationLayer(next);
+    const labels: Record<AnnotationLayer, string> = {
+      all: t('annotations.layer_all', 'Toutes les notes'),
+      author: t('annotations.layer_author', 'Notes de l’auteur'),
+      mine: t('annotations.layer_mine', 'Mes notes'),
+      public: t('annotations.layer_public', 'Communauté'),
+      off: t('annotations.layer_off', 'Notes masquées'),
+    };
+    Toast.show(labels[next], 'info');
+  };
 
   const paperColors = resolvePaperColors(readerPrefs.paperTheme);
   const updateReaderPrefs = (next: ReaderPreferences) => {
@@ -410,10 +449,18 @@ export function ArticleScreen({
   const handleSelect = (info: SelectionInfo | null) => {
     setSelection(info);
     setHighlightTap(null);
+    if (info) setLayerPickerOpen(false);
   };
 
   const handleHighlightPress = (highlight: HighlightLike, point: { x: number; y: number }) => {
     setSelection(null);
+    setLayerPickerOpen(false);
+    if (isAuthorExplanation(highlight, data?.author?.id ?? null) && highlight.note?.trim()) {
+      playHaptic('Light');
+      setHighlightTap(null);
+      setAuthorNoteHighlight(highlight);
+      return;
+    }
     setHighlightTap({ highlight, point });
   };
 
@@ -468,13 +515,18 @@ export function ArticleScreen({
     return [...locals, ...(highlights ?? [])];
   }, [pendingCreates, highlights, myId, canonicalDocument]);
 
-  const annotationsCount = useMemo(
-    () =>
-      (highlights ?? []).filter(
-        (item) => item.isPublic || (myId !== null && item.readerId === myId)
-      ).length,
-    [highlights, myId]
+  const articleAuthorId = data?.author?.id ?? null;
+  const layerCounts = useMemo(
+    () => countHighlightsByLayer(mergedHighlights, myId, articleAuthorId),
+    [mergedHighlights, myId, articleAuthorId]
   );
+
+  const visibleHighlights = useMemo(
+    () => filterHighlightsByLayer(mergedHighlights, annotationLayer, myId, articleAuthorId),
+    [mergedHighlights, annotationLayer, myId, articleAuthorId]
+  );
+
+  const annotationsCount = annotationLayer === 'off' ? layerCounts.all : visibleHighlights.length;
 
   // Détermine si l'utilisateur connecté est l'auteur
   const isOwn = Boolean(
@@ -806,7 +858,7 @@ export function ArticleScreen({
         />
       </View>
 
-      {/* ─── Header flottant Liquid Glass (sans doublon Signet) ─── */}
+      {/* ─── Header flottant Liquid Glass (Aa + ⋯) ─── */}
       <CustomSubHeader
         title={data.title}
         subtitle={authorName}
@@ -815,16 +867,28 @@ export function ArticleScreen({
         showTitleOnScrollOnly
         scrollThreshold={80}
         rightComponent={
-          <LiquidElasticButton
-            size={42}
-            borderRadius={21}
-            onPress={() => {
-              playHaptic('Light');
-              setMoreSheetOpen(true);
-            }}
-            accessibilityLabel={t('article.more_options', 'Options de l’article')}
-            icon={<Ellipsis size={20} color={palette.text} strokeWidth={2} />}
-          />
+          <View style={styles.headerRightRow}>
+            <LiquidElasticButton
+              size={40}
+              borderRadius={20}
+              onPress={() => {
+                playHaptic('Light');
+                setTextSettingsOpen(true);
+              }}
+              accessibilityLabel={t('article.text_settings_title', 'Confort de lecture')}
+              icon={<Type size={18} color={palette.text} strokeWidth={2} />}
+            />
+            <LiquidElasticButton
+              size={40}
+              borderRadius={20}
+              onPress={() => {
+                playHaptic('Light');
+                setMoreSheetOpen(true);
+              }}
+              accessibilityLabel={t('article.more_options', 'Options de l’article')}
+              icon={<Ellipsis size={20} color={palette.text} strokeWidth={2} />}
+            />
+          </View>
         }
       />
 
@@ -1102,7 +1166,10 @@ export function ArticleScreen({
                   textColorOverride={paperColors?.text}
                   onBlockAnnotationsPress={() => setAnnotationsSheetOpen(true)}
                   highlightInks={highlightInks}
-                  highlights={mergedHighlights}
+                  includeDocumentOfficialMarks={
+                    annotationLayer === 'all' || annotationLayer === 'author'
+                  }
+                  highlights={visibleHighlights}
                   document={canonicalDocument ?? undefined}
                   selection={selection}
                   onSelect={handleSelect}
@@ -1275,21 +1342,160 @@ export function ArticleScreen({
         </View>
       </Animated.ScrollView>
 
-      {/* ─── Toolbar flottante basse Liquid Glass (5 actions) ─── */}
+      {/* ─── Pilule flottante de sélection de calque (1 tap) ─── */}
+      {layerPickerOpen && !isLocked ? (
+        <Animated.View
+          entering={reduceMotion ? undefined : FadeInDown.springify().damping(18).stiffness(280)}
+          exiting={reduceMotion ? undefined : FadeOutDown.duration(120)}
+          style={[styles.layerPickerOuter, { bottom: insets.bottom + 72 }]}
+        >
+          <NativeGlassSurface
+            tier="chrome"
+            borderRadius={NATIVE_RADII.pill}
+            colorScheme={scheme}
+            interactive
+            style={styles.layerPickerPill}
+          >
+            <Animated.ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.layerPickerScroll}
+            >
+              {ANNOTATION_LAYER_ORDER.map((layerKey) => {
+                const selected = annotationLayer === layerKey;
+                const label =
+                  layerKey === 'all'
+                    ? t('annotations.filter_all', 'Toutes')
+                    : layerKey === 'author'
+                      ? t('annotations.filter_author', 'Auteur')
+                      : layerKey === 'mine'
+                        ? t('annotations.filter_mine_short', 'Moi')
+                        : layerKey === 'public'
+                          ? t('annotations.filter_public_short', 'Public')
+                          : t('annotations.filter_off', 'Masqué');
+                const count =
+                  layerKey === 'all'
+                    ? layerCounts.all
+                    : layerKey === 'author'
+                      ? layerCounts.author
+                      : layerKey === 'mine'
+                        ? layerCounts.mine
+                        : layerKey === 'public'
+                          ? layerCounts.public
+                          : 0;
+                return (
+                  <Pressable
+                    key={layerKey}
+                    onPress={() => selectAnnotationLayer(layerKey)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    style={({ pressed }) => [
+                      styles.layerChip,
+                      selected && { backgroundColor: palette.primarySoft },
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <NativeText
+                      variant="caption"
+                      color={selected ? palette.primary : palette.text}
+                      numberOfLines={1}
+                    >
+                      {label}
+                    </NativeText>
+                    {layerKey !== 'off' && count > 0 ? (
+                      <NativeText
+                        variant="counter"
+                        color={selected ? palette.primary : palette.textTertiary}
+                        tabularNums
+                      >
+                        {count}
+                      </NativeText>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </Animated.ScrollView>
+            <View style={[styles.layerDivider, { backgroundColor: palette.border }]} />
+            <Pressable
+              onPress={() => {
+                playHaptic('Light');
+                setLayerPickerOpen(false);
+                setAnnotationsSheetOpen(true);
+              }}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={t('annotations.open_list', 'Ouvrir la liste des notes')}
+              style={({ pressed }) => [styles.layerChip, pressed && styles.pressed]}
+            >
+              <List size={15} color={palette.text} strokeWidth={2} />
+            </Pressable>
+          </NativeGlassSurface>
+        </Animated.View>
+      ) : null}
+
+      {/* ─── Toolbar flottante basse Liquid Glass (4 actions nettes) ─── */}
       <ArticleToolbar
         bottomInset={insets.bottom}
         animatedStyle={toolbarAnimatedStyle}
         hidden={isScrollingDown}
         isLocked={isLocked}
         annotationsCount={annotationsCount}
+        activeLayer={annotationLayer}
+        layerPickerOpen={layerPickerOpen}
         commentsCount={commentsCount}
         bookmarked={bookmarked}
         locale={locale}
-        onOpenAnnotations={() => setAnnotationsSheetOpen(true)}
-        onOpenComments={() => setCommentsSheetOpen(true)}
-        onOpenTextSettings={() => setTextSettingsOpen(true)}
+        onPressLayers={() => setLayerPickerOpen((open) => !open)}
+        onLongPressLayers={() => {
+          setLayerPickerOpen(false);
+          setAnnotationsSheetOpen(true);
+        }}
+        onOpenComments={() => {
+          setLayerPickerOpen(false);
+          setCommentsSheetOpen(true);
+        }}
         onToggleBookmark={() => bookmark.mutate(data.id)}
-        onOpenShare={() => setShareSheetOpen(true)}
+        onOpenShare={() => {
+          setLayerPickerOpen(false);
+          setShareSheetOpen(true);
+        }}
+      />
+
+      {/* ─── Carte d'explication dédiée à l'auteur ─── */}
+      <AuthorNoteSheet
+        visible={Boolean(authorNoteHighlight)}
+        highlight={authorNoteHighlight}
+        author={{
+          id: data.author?.id,
+          name: authorName,
+          username: data.author?.username ?? null,
+          logoUrl: data.author?.logoUrl ?? null,
+        }}
+        isOwn={isOwn}
+        bottomInset={insets.bottom}
+        onCopyExcerpt={(text) => {
+          void Clipboard.setStringAsync(text);
+          playHaptic('Light');
+          Toast.show(
+            t('article.selection_copied', 'Extrait copié dans le presse-papiers'),
+            'success'
+          );
+          setAuthorNoteHighlight(null);
+        }}
+        onQuoteExcerpt={(text) => {
+          setAuthorNoteHighlight(null);
+          setQuoteCommentary(`« ${text} »\n\n`);
+          setQuoteSheetOpen(true);
+        }}
+        onOpenAllNotes={() => {
+          setAuthorNoteHighlight(null);
+          setAnnotationsSheetOpen(true);
+        }}
+        onEdit={(hl) => {
+          setAuthorNoteHighlight(null);
+          setHighlightTap({ highlight: hl, point: { x: 160, y: 180 } });
+        }}
+        onClose={() => setAuthorNoteHighlight(null)}
       />
 
       {/* ─── Sheet Annotations ─── */}
@@ -1298,8 +1504,8 @@ export function ArticleScreen({
         onClose={() => setAnnotationsSheetOpen(false)}
         title={t('annotations.title', 'Annotations')}
         subtitle={
-          annotationsCount > 0
-            ? `${annotationsCount} ${t('annotations.count_suffix', 'passage(s)')}`
+          layerCounts.all > 0
+            ? `${layerCounts.all} ${t('annotations.count_suffix', 'passage(s)')}`
             : undefined
         }
         bottomInset={insets.bottom}
@@ -1309,7 +1515,15 @@ export function ArticleScreen({
           <ArticleAnnotations
             articleId={data.id}
             currentUserId={myId}
+            articleAuthorId={articleAuthorId}
             allowPublicAnnotations={articleAllowsPublicAnnotations}
+            initialFilter={
+              annotationLayer === 'author' ||
+              annotationLayer === 'public' ||
+              annotationLayer === 'mine'
+                ? annotationLayer
+                : 'all'
+            }
             embeddedInSheet
             onJumpToHighlight={(hl) => {
               setAnnotationsSheetOpen(false);

@@ -1,4 +1,5 @@
 import type { CanonicalDocument } from '@qoe/sdk/mobile';
+import type { HighlightInk } from '@/features/article/highlight-colors';
 import type { HighlightLike, SelectionInfo } from '../html-blocks-core';
 
 export interface NativeArticleBodyProps {
@@ -6,6 +7,16 @@ export interface NativeArticleBodyProps {
   document: CanonicalDocument;
   /** Échelle de lecture (préférence fontScale, 1 = standard). */
   fontScale?: number;
+  /** Famille typographique (serif Newsreader par défaut, sans système). */
+  fontFamily?: 'serif' | 'sans';
+  /** Multiplicateur de hauteur de ligne (défaut 1.65). */
+  lineHeightMultiplier?: number;
+  /** Surcharge de couleur du texte (ex. thème papier sépia ou OLED pur). */
+  textColorOverride?: string;
+  /** Couleurs d'encre locales par identifiant de surlignage. */
+  highlightInks?: Record<string, HighlightInk>;
+  /** Inclure les marques officielles embarquées dans le document canonique. */
+  includeDocumentOfficialMarks?: boolean;
   /** Surlignages de l'article (publics, privés, officiels). */
   highlights?: (HighlightLike | null | undefined)[];
   /** Sélection courante affichée. */

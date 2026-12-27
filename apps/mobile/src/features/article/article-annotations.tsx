@@ -44,7 +44,9 @@ import { queryClient as rootQueryClient } from '@/lib/query-client';
 import { getI18n } from '@qoe/i18n/core';
 import type { AnnotationComment, Highlight } from '@qoe/sdk/mobile';
 
-type AnnotationFilter = 'all' | 'public' | 'mine';
+import { isAuthorExplanation } from './annotation-layers';
+
+type AnnotationFilter = 'all' | 'author' | 'public' | 'mine';
 
 function displayName(author: Highlight['reader'] | undefined | null): string {
   return author?.name || author?.username || t('annotations.reader', 'Lecteur');
@@ -53,17 +55,25 @@ function displayName(author: Highlight['reader'] | undefined | null): string {
 export function ArticleAnnotations({
   articleId,
   currentUserId,
+  articleAuthorId = null,
   allowPublicAnnotations = true,
   embeddedInSheet = false,
+  initialFilter = 'all',
   onJumpToHighlight,
 }: {
   articleId: string;
   currentUserId: string | null;
+  articleAuthorId?: string | null;
   allowPublicAnnotations?: boolean;
   embeddedInSheet?: boolean;
+  initialFilter?: AnnotationFilter;
   onJumpToHighlight?: (highlight: Highlight) => void;
 }) {
-  const [filter, setFilter] = useState<AnnotationFilter>('all');
+  const [filter, setFilter] = useState<AnnotationFilter>(initialFilter);
+
+  useEffect(() => {
+    setFilter(initialFilter);
+  }, [initialFilter]);
 
   const query = useQuery({
     queryKey: ['article-annotations', articleId],
@@ -78,15 +88,22 @@ export function ArticleAnnotations({
 
   const all = query.data ?? [];
   const items = all.filter(
-    (item) => item.isPublic || (currentUserId !== null && item.readerId === currentUserId)
+    (item) =>
+      item.isOfficial ||
+      item.isPublic ||
+      (currentUserId !== null && item.readerId === currentUserId)
   );
-  const publicCount = items.filter((item) => item.isPublic).length;
+  const authorCount = items.filter((item) => isAuthorExplanation(item, articleAuthorId)).length;
+  const publicCount = items.filter(
+    (item) => item.isPublic && !isAuthorExplanation(item, articleAuthorId)
+  ).length;
   const mineCount = items.filter(
     (item) => currentUserId !== null && item.readerId === currentUserId
   ).length;
 
   const filteredItems = items.filter((item) => {
-    if (filter === 'public') return item.isPublic;
+    if (filter === 'author') return isAuthorExplanation(item, articleAuthorId);
+    if (filter === 'public') return item.isPublic && !isAuthorExplanation(item, articleAuthorId);
     if (filter === 'mine') return currentUserId !== null && item.readerId === currentUserId;
     return true;
   });
@@ -128,6 +145,17 @@ export function ArticleAnnotations({
               setFilter('all');
             }}
           />
+          {authorCount > 0 ? (
+            <NativeFilterChip
+              label={t('annotations.filter_author', 'Auteur')}
+              count={authorCount}
+              selected={filter === 'author'}
+              onPress={() => {
+                playHaptic('Selection');
+                setFilter('author');
+              }}
+            />
+          ) : null}
           <NativeFilterChip
             label={t('annotations.filter_public', 'Publiques')}
             count={publicCount}
@@ -199,6 +227,7 @@ export function ArticleAnnotations({
               highlight={highlight}
               articleId={articleId}
               currentUserId={currentUserId}
+              isAuthorNote={isAuthorExplanation(highlight, articleAuthorId)}
               allowPublicAnnotations={allowPublicAnnotations}
               onChanged={invalidate}
               onJumpToHighlight={onJumpToHighlight}
@@ -214,6 +243,7 @@ function AnnotationCard({
   highlight,
   articleId,
   currentUserId,
+  isAuthorNote,
   allowPublicAnnotations,
   onChanged,
   onJumpToHighlight,
@@ -221,6 +251,7 @@ function AnnotationCard({
   highlight: Highlight;
   articleId: string;
   currentUserId: string | null;
+  isAuthorNote: boolean;
   allowPublicAnnotations: boolean;
   onChanged: () => void;
   onJumpToHighlight?: (highlight: Highlight) => void;
@@ -448,7 +479,7 @@ function AnnotationCard({
           numberOfLines={1}
           style={styles.cardHandle}
         />
-        {highlight.isOfficial ? (
+        {isAuthorNote ? (
           <NativeBadge label={t('annotations.author_badge', 'Auteur')} tone="brand" size="sm" />
         ) : null}
         {!highlight.isPublic ? (
@@ -465,7 +496,7 @@ function AnnotationCard({
         }}
         style={[
           styles.quoteBar,
-          { borderLeftColor: highlight.isOfficial ? palette.primary : palette.borderStrong },
+          { borderLeftColor: isAuthorNote ? palette.primary : palette.borderStrong },
         ]}
       >
         <NativeText variant="editorialQuote" numberOfLines={5} style={styles.quoteText}>

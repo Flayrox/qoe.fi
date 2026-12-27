@@ -48,6 +48,7 @@ export interface ArticleBodyProps {
   textColorOverride?: string;
   onBlockAnnotationsPress?: () => void;
   highlightInks?: Record<string, HighlightInk>;
+  includeDocumentOfficialMarks?: boolean;
   highlights?: (HighlightLike | null | undefined)[];
   selection: SelectionInfo | null;
   onSelect: (info: SelectionInfo | null) => void;
@@ -73,6 +74,7 @@ export function ArticleBody(props: ArticleBodyProps) {
     textColorOverride,
     onBlockAnnotationsPress,
     highlightInks,
+    includeDocumentOfficialMarks = true,
     highlights,
     selection,
     onSelect,
@@ -102,20 +104,19 @@ export function ArticleBody(props: ArticleBodyProps) {
     />
   );
 
-  const hasCustomTypography =
-    fontFamily !== 'serif' ||
-    lineHeightMultiplier !== 1.65 ||
-    Boolean(textColorOverride) ||
-    Boolean(highlightInks && Object.keys(highlightInks).length > 0);
-
-  // Si le document canonique est disponible sans personnalisation typographique,
-  // on privilégie le moteur natif ; sinon ArticleHtml applique les réglages Aa.
-  if ((Platform.OS === 'android' || Platform.OS === 'ios') && document && !hasCustomTypography) {
+  // Sélection 100 % native en permanence (loupe, poignées, menu système) :
+  // police, interligne, thème papier et encres sont passés directement à NativeArticleBody.
+  if ((Platform.OS === 'android' || Platform.OS === 'ios') && document) {
     return (
       <NativeArticleErrorBoundary fallback={fallback}>
         <NativeArticleBody
           document={document}
           fontScale={fontScale}
+          fontFamily={fontFamily}
+          lineHeightMultiplier={lineHeightMultiplier}
+          textColorOverride={textColorOverride}
+          highlightInks={highlightInks}
+          includeDocumentOfficialMarks={includeDocumentOfficialMarks}
           highlights={highlights}
           selection={selection}
           onSelect={onSelect}

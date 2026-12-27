@@ -18,9 +18,12 @@ import {
   type ArticleTextModel,
   type NativeMark,
 } from './article-text';
+import { MARK_ARGB, type ColoredMark } from './attributed';
 
 /** Entrée de surlignage (même forme minimale qu'ArticleHtml aujourd'hui). */
 export interface MarkHighlightInput {
+  id?: string;
+  localId?: string;
   text?: string | null;
   quoteOrdinal?: number;
   canonicalStart?: number;
@@ -33,6 +36,8 @@ export interface MarkHighlightInput {
 export interface NativeMarksInput {
   highlights?: (MarkHighlightInput | null | undefined)[];
   spotlight?: { start: number; end: number; sha: string } | null;
+  /** Désactive les marques officielles embarquées dans le document (ex. calque « Masqué » / « Moi »). */
+  includeDocumentOfficialMarks?: boolean;
 }
 
 /**
@@ -41,7 +46,8 @@ export interface NativeMarksInput {
  * ré-édité ne produit jamais de faux surlignage).
  */
 export function buildNativeMarks(model: ArticleTextModel, input: NativeMarksInput): NativeMark[] {
-  const out: NativeMark[] = [...model.officialMarks];
+  const out: NativeMark[] =
+    input.includeDocumentOfficialMarks === false ? [] : [...model.officialMarks];
 
   const pushCanonical = (kind: NativeMark['kind'], cs: number, ce: number, sha?: string | null) => {
     if (typeof cs !== 'number' || typeof ce !== 'number' || !(ce > cs)) return;
@@ -64,6 +70,70 @@ export function buildNativeMarks(model: ArticleTextModel, input: NativeMarksInpu
 
   if (input.spotlight) {
     pushCanonical('spotlight', input.spotlight.start, input.spotlight.end, input.spotlight.sha);
+  }
+
+  return out;
+}
+
+/**
+ * Construit les marques colorées en résolvant les encres personnalisées
+ * locales (non-officiels) et le soulignement éditorial discret des notes
+ * officielles de l'auteur.
+ */
+export function buildColoredNativeMarks<TInk extends string>(
+  model: ArticleTextModel,
+  input: NativeMarksInput,
+  highlightInks?: Record<string, TInk>,
+  inkArgbMap?: Record<TInk, number>
+): ColoredMark[] {
+  const out: ColoredMark[] = [];
+
+  if (input.includeDocumentOfficialMarks !== false) {
+    for (const m of model.officialMarks) {
+      out.push({
+        startCp: m.startCp,
+        endCp: m.endCp,
+        color: MARK_ARGB[m.kind] ?? MARK_ARGB.official,
+        underline: m.kind === 'official',
+      });
+    }
+  }
+
+  for (const hl of input.highlights ?? []) {
+    if (!hl) continue;
+    if (typeof hl.canonicalStart !== 'number' || typeof hl.canonicalEnd !== 'number') continue;
+    if (hl.contentSha && hl.contentSha !== model.doc.sha) continue;
+    const r = canonicalToDisplayCpRange(model, hl.canonicalStart, hl.canonicalEnd);
+    if (!r) continue;
+    const kind: NativeMark['kind'] = hl.isOfficial
+      ? 'official'
+      : hl.isPublic
+        ? 'public'
+        : 'private';
+    const key = hl.id || hl.localId;
+    const customInk = key && highlightInks ? highlightInks[key] : undefined;
+    const customColor =
+      !hl.isOfficial && customInk && inkArgbMap ? inkArgbMap[customInk] : undefined;
+    out.push({
+      startCp: r.startCp,
+      endCp: r.endCp,
+      color: customColor ?? MARK_ARGB[kind] ?? 0,
+      underline: kind === 'official',
+    });
+  }
+
+  if (input.spotlight) {
+    const { start, end, sha } = input.spotlight;
+    if ((!sha || sha === model.doc.sha) && end > start) {
+      const r = canonicalToDisplayCpRange(model, start, end);
+      if (r) {
+        out.push({
+          startCp: r.startCp,
+          endCp: r.endCp,
+          color: MARK_ARGB.spotlight,
+        });
+      }
+    }
   }
 
   return out;

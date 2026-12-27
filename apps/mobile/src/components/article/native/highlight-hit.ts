@@ -53,6 +53,7 @@ export function resolveEditorialFontFamily(
     bold?: boolean;
     italic?: boolean;
     mono?: boolean;
+    family?: 'serif' | 'sans';
   },
   platformOS: string = 'ios'
 ): string | undefined {
@@ -60,6 +61,13 @@ export function resolveEditorialFontFamily(
     if (platformOS === 'ios') return 'Menlo';
     if (platformOS === 'android') return 'monospace';
     return 'ui-monospace, SFMono-Regular, Menlo, monospace';
+  }
+
+  if (options.family === 'sans') {
+    if (platformOS === 'web') {
+      return 'ui-sans-serif, system-ui, -apple-system, sans-serif';
+    }
+    return undefined;
   }
 
   if (platformOS === 'web') {

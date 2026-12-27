@@ -1,11 +1,5 @@
 import { formatCompactCount } from '@qoe/formatters';
-import {
-  Bookmark,
-  Highlighter,
-  MessageCircle,
-  Share as ShareIcon,
-  Type,
-} from 'lucide-react-native';
+import { Bookmark, Layers, MessageCircle, Share as ShareIcon } from 'lucide-react-native';
 import { Pressable, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedProps,
@@ -17,6 +11,7 @@ import { NATIVE_RADII, NativeGlassSurface, NativeText, useNativeTheme } from '@/
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
+import type { AnnotationLayer } from './annotation-layers';
 import { articleStyles as styles } from './article-styles';
 
 type ArticleToolbarProps = {
@@ -25,12 +20,14 @@ type ArticleToolbarProps = {
   hidden: SharedValue<boolean>;
   isLocked: boolean;
   annotationsCount: number;
+  activeLayer: AnnotationLayer;
+  layerPickerOpen: boolean;
   commentsCount: number;
   bookmarked: boolean;
   locale: string;
-  onOpenAnnotations: () => void;
+  onPressLayers: () => void;
+  onLongPressLayers: () => void;
   onOpenComments: () => void;
-  onOpenTextSettings: () => void;
   onToggleBookmark: () => void;
   onOpenShare: () => void;
 };
@@ -41,12 +38,14 @@ export function ArticleToolbar({
   hidden,
   isLocked,
   annotationsCount,
+  activeLayer,
+  layerPickerOpen,
   commentsCount,
   bookmarked,
   locale,
-  onOpenAnnotations,
+  onPressLayers,
+  onLongPressLayers,
   onOpenComments,
-  onOpenTextSettings,
   onToggleBookmark,
   onOpenShare,
 }: ArticleToolbarProps) {
@@ -54,6 +53,9 @@ export function ArticleToolbar({
   const animatedPointerProps = useAnimatedProps(() => ({
     pointerEvents: (hidden.value ? 'none' : 'box-none') as 'none' | 'box-none',
   }));
+
+  const layersActive = layerPickerOpen || (activeLayer !== 'all' && activeLayer !== 'off');
+  const layersMuted = activeLayer === 'off';
 
   return (
     <Animated.View
@@ -70,25 +72,41 @@ export function ArticleToolbar({
         <Pressable
           onPress={() => {
             playHaptic('Light');
-            onOpenAnnotations();
+            onPressLayers();
+          }}
+          onLongPress={() => {
+            playHaptic('Medium');
+            onLongPressLayers();
           }}
           disabled={isLocked}
           hitSlop={6}
           accessibilityRole="button"
-          accessibilityLabel={t('annotations.title', 'Annotations')}
+          accessibilityLabel={t('annotations.layers_label', 'Calques et notes')}
+          accessibilityState={{ expanded: layerPickerOpen }}
           style={({ pressed }) => [
             styles.toolbarAction,
+            layersActive && { backgroundColor: palette.primarySoft },
             pressed && styles.toolbarPressed,
             isLocked && styles.toolbarDisabled,
           ]}
         >
-          <Highlighter
+          <Layers
             size={19}
-            color={annotationsCount > 0 ? palette.primary : palette.text}
-            strokeWidth={1.9}
+            color={
+              layersMuted
+                ? palette.textTertiary
+                : layersActive || annotationsCount > 0
+                  ? palette.primary
+                  : palette.text
+            }
+            strokeWidth={layersActive ? 2.2 : 1.9}
           />
-          {annotationsCount > 0 ? (
-            <NativeText variant="counter" tone="secondary" tabularNums>
+          {!layersMuted && annotationsCount > 0 ? (
+            <NativeText
+              variant="counter"
+              color={layersActive ? palette.primary : palette.textSecondary}
+              tabularNums
+            >
               {formatCompactCount(annotationsCount, { locale })}
             </NativeText>
           ) : null}
@@ -115,19 +133,6 @@ export function ArticleToolbar({
               {formatCompactCount(commentsCount, { locale })}
             </NativeText>
           ) : null}
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            playHaptic('Light');
-            onOpenTextSettings();
-          }}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={t('article.text_size', 'Taille du texte')}
-          style={({ pressed }) => [styles.toolbarAction, pressed && styles.toolbarPressed]}
-        >
-          <Type size={19} color={palette.text} strokeWidth={1.9} />
         </Pressable>
 
         <Pressable

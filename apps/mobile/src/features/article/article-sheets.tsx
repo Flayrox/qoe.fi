@@ -3,8 +3,10 @@ import { router } from 'expo-router';
 import {
   BarChart3,
   Check,
+  Copy,
   Flag,
   Link2,
+  List,
   Pencil,
   Quote,
   Share as ShareIcon,
@@ -16,6 +18,8 @@ import { Pressable, View } from 'react-native';
 import {
   NATIVE_RADII,
   NATIVE_SPACING,
+  NativeAvatar,
+  NativeBadge,
   NativeButton,
   NativeInlineMessage,
   NativeLoadingState,
@@ -25,6 +29,7 @@ import {
   NativeTextField,
   useNativeTheme,
 } from '@/components/ui';
+import type { HighlightLike } from '@/components/article/html-blocks-core';
 import { t } from '@/lib/i18n';
 
 import { articleStyles as styles } from './article-styles';
@@ -506,6 +511,141 @@ export function ArticleStatsSheet({
           />
         </View>
       )}
+    </NativeSheet>
+  );
+}
+
+/**
+ * Carte dédiée aux passages expliqués par l'auteur (`isOfficial` / note auteur).
+ * S'ouvre au tap direct sur un passage souligné par l'auteur dans l'article.
+ */
+export function AuthorNoteSheet({
+  visible,
+  highlight,
+  author,
+  isOwn,
+  bottomInset,
+  onCopyExcerpt,
+  onQuoteExcerpt,
+  onOpenAllNotes,
+  onEdit,
+  onClose,
+}: {
+  visible: boolean;
+  highlight: HighlightLike | null;
+  author: { id?: string; name: string; username?: string | null; logoUrl?: string | null };
+  isOwn: boolean;
+  bottomInset: number;
+  onCopyExcerpt: (text: string) => void;
+  onQuoteExcerpt: (text: string) => void;
+  onOpenAllNotes: () => void;
+  onEdit?: (highlight: HighlightLike) => void;
+  onClose: () => void;
+}) {
+  const { palette } = useNativeTheme();
+  const excerpt = highlight?.text?.trim() ?? '';
+  const note = highlight?.note?.trim() ?? '';
+
+  return (
+    <NativeSheet
+      visible={visible && Boolean(highlight)}
+      onClose={onClose}
+      title={t('annotations.author_note_title', 'Note de l’auteur')}
+      bottomInset={bottomInset}
+    >
+      {highlight ? (
+        <View style={{ gap: NATIVE_SPACING.md, paddingBottom: NATIVE_SPACING.xs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: NATIVE_SPACING.sm }}>
+            <NativeAvatar
+              user={{
+                id: author.id,
+                name: author.name,
+                username: author.username ?? undefined,
+                logoUrl: author.logoUrl ?? undefined,
+              }}
+              size="sm"
+            />
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <NativeText variant="bodyStrong" numberOfLines={1}>
+                {author.name}
+              </NativeText>
+              {author.username ? (
+                <NativeText variant="caption" tone="secondary" numberOfLines={1}>
+                  @{author.username}
+                </NativeText>
+              ) : null}
+            </View>
+            <NativeBadge label={t('annotations.author_badge', 'Auteur')} tone="brand" size="sm" />
+          </View>
+
+          {excerpt ? (
+            <View
+              style={{
+                borderLeftWidth: 2,
+                borderLeftColor: palette.primary,
+                paddingLeft: NATIVE_SPACING.gutter,
+                paddingVertical: 4,
+              }}
+            >
+              <NativeText variant="editorialQuote" tone="secondary" numberOfLines={6}>
+                « {excerpt} »
+              </NativeText>
+            </View>
+          ) : null}
+
+          {note ? (
+            <NativeText variant="body">{note}</NativeText>
+          ) : (
+            <NativeText variant="footnote" tone="secondary" italic>
+              {t('annotations.author_highlight_only', 'Passage mis en avant par l’auteur.')}
+            </NativeText>
+          )}
+
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: NATIVE_SPACING.sm,
+              paddingTop: NATIVE_SPACING.xs,
+            }}
+          >
+            {excerpt ? (
+              <NativeButton
+                label={t('annotations.copy_excerpt', 'Copier')}
+                variant="secondary"
+                size="sm"
+                icon={<Copy size={14} color={palette.text} strokeWidth={2} />}
+                onPress={() => onCopyExcerpt(excerpt)}
+              />
+            ) : null}
+            {excerpt ? (
+              <NativeButton
+                label={t('article.quote', 'Citer')}
+                variant="secondary"
+                size="sm"
+                icon={<Quote size={14} color={palette.text} strokeWidth={2} />}
+                onPress={() => onQuoteExcerpt(excerpt)}
+              />
+            ) : null}
+            <NativeButton
+              label={t('annotations.all_notes', 'Toutes les notes')}
+              variant="ghost"
+              size="sm"
+              icon={<List size={14} color={palette.textSecondary} strokeWidth={2} />}
+              onPress={onOpenAllNotes}
+            />
+            {isOwn && onEdit ? (
+              <NativeButton
+                label={t('article.creator_edit', 'Modifier')}
+                variant="ghost"
+                size="sm"
+                icon={<Pencil size={14} color={palette.primary} strokeWidth={2} />}
+                onPress={() => onEdit(highlight)}
+              />
+            ) : null}
+          </View>
+        </View>
+      ) : null}
     </NativeSheet>
   );
 }

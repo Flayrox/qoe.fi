@@ -10,19 +10,21 @@
 // =====================================================================
 
 import { UITextView, type SelectionChangeEvent } from '@bsky.app/react-native-uitextview';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   Platform,
   StyleSheet,
   View,
   useWindowDimensions,
   type TextLayoutEvent,
+  type ViewInstance,
 } from 'react-native';
 
 import { useNativeTheme } from '@/components/ui';
+import { HIGHLIGHT_INK_ARGB } from '@/features/article/highlight-colors';
 
-import { buildArticleText } from './article-text';
-import { buildPaintSpans, MARK_ARGB, type PaintSpan } from './attributed';
+import { buildArticleText, canonicalToDisplayCpRange, cpToUtf16 } from './article-text';
+import { buildPaintSpans, type PaintSpan } from './attributed';
 import {
   EDITORIAL_FONT_SIZE,
   EDITORIAL_LINE_HEIGHT,
@@ -32,7 +34,7 @@ import {
   resolveTextPoint,
   type TextLineMetric,
 } from './highlight-hit';
-import { buildNativeMarks } from './marks';
+import { buildColoredNativeMarks } from './marks';
 import { nativeSelectionToInfo } from './selection';
 import type { NativeArticleBodyProps } from './NativeArticleBody.types';
 
@@ -45,22 +47,35 @@ function argbToRgba(argb: number): string {
   return `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
 }
 
-function spanStyle(s: PaintSpan, linkColor: string, fontSize: number, lineHeight: number): object {
+function spanStyle(
+  s: PaintSpan,
+  linkColor: string,
+  officialUnderlineColor: string,
+  fontSize: number,
+  lineHeight: number,
+  family: 'serif' | 'sans'
+): object {
   const fontFamily = resolveEditorialFontFamily(
     {
       bold: s.bold,
       italic: s.italic,
       mono: s.mono,
+      family,
     },
     Platform.OS
   );
 
   return [
     styles.run,
-    { fontSize, lineHeight, fontFamily },
+    fontFamily ? { fontSize, lineHeight, fontFamily } : { fontSize, lineHeight },
     s.bold && styles.bold,
     s.italic && styles.italic,
-    s.underline && styles.underline,
+    s.underline && !s.link
+      ? {
+          textDecorationLine: 'underline',
+          textDecorationColor: officialUnderlineColor,
+        }
+      : null,
     s.link && { textDecorationLine: 'underline', color: linkColor },
     s.mono && styles.mono,
     s.bg != null ? { backgroundColor: argbToRgba(s.bg) } : null,
@@ -70,34 +85,45 @@ function spanStyle(s: PaintSpan, linkColor: string, fontSize: number, lineHeight
 export function NativeArticleBodyIOS({
   document,
   fontScale = 1,
+  fontFamily = 'serif',
+  lineHeightMultiplier = 1.65,
+  textColorOverride,
+  highlightInks,
+  includeDocumentOfficialMarks = true,
   highlights = [],
   onSelect,
   onHighlightPress,
   spotlight,
+  onSpotlightMeasured,
 }: NativeArticleBodyProps) {
   const { palette } = useNativeTheme();
   const { width: screenWidth } = useWindowDimensions();
   const contentWidth = Math.max(0, screenWidth - 32);
   const fontSize = Math.round(EDITORIAL_FONT_SIZE * fontScale * 10) / 10;
-  const lineHeight = Math.round(EDITORIAL_LINE_HEIGHT * fontScale);
+  const lineHeight = Math.round(EDITORIAL_FONT_SIZE * lineHeightMultiplier * fontScale);
   const linesRef = useRef<TextLineMetric[]>([]);
+  const containerRef = useRef<ViewInstance | null>(null);
+  const lastSpotlightKeyRef = useRef<string | null>(null);
 
   // 1. Modèle continu depuis le document canonique
   const model = useMemo(() => buildArticleText(document), [document]);
   const text = model.text;
 
-  // 2. Marques unifiées (surlignages officiels, privés, publics, spotlight)
-  const coloredMarks = useMemo(() => {
-    const nativeMarks = buildNativeMarks(model, {
-      highlights,
-      spotlight,
-    });
-    return nativeMarks.map((m) => ({
-      startCp: m.startCp,
-      endCp: m.endCp,
-      color: MARK_ARGB[m.kind] ?? 0,
-    }));
-  }, [model, highlights, spotlight]);
+  // 2. Marques unifiées (surlignages officiels, privés, publics, encres locales, spotlight)
+  const coloredMarks = useMemo(
+    () =>
+      buildColoredNativeMarks(
+        model,
+        {
+          highlights,
+          spotlight,
+          includeDocumentOfficialMarks,
+        },
+        highlightInks,
+        HIGHLIGHT_INK_ARGB
+      ),
+    [model, highlights, spotlight, includeDocumentOfficialMarks, highlightInks]
+  );
 
   // 3. Runs homogènes prêts pour UITextView
   const spans = useMemo(() => buildPaintSpans(model, coloredMarks), [model, coloredMarks]);
@@ -130,6 +156,51 @@ export function NativeArticleBodyIOS({
     },
     [contentWidth, lineHeight]
   );
+
+  // 3-ter. Mesure spotlight sur iOS pour scrollTo précis depuis les annotations / citations.
+  const spotlightStart = spotlight?.start ?? null;
+  const spotlightEnd = spotlight?.end ?? null;
+  const spotlightSha = spotlight?.sha ?? null;
+
+  useEffect(() => {
+    if (spotlightStart === null || spotlightEnd === null || !spotlightSha || !onSpotlightMeasured) {
+      lastSpotlightKeyRef.current = null;
+      return;
+    }
+    if (spotlightSha !== model.doc.sha) return;
+    const key = `${spotlightSha}:${spotlightStart}:${spotlightEnd}`;
+    if (lastSpotlightKeyRef.current === key) return;
+    const range = canonicalToDisplayCpRange(model, spotlightStart, spotlightEnd);
+    if (!range) return;
+    const utf16Start = cpToUtf16(model.text, range.startCp);
+    const utf16End = cpToUtf16(model.text, range.endCp);
+
+    const timer = setTimeout(() => {
+      const node = containerRef.current;
+      if (!node || typeof node.measureInWindow !== 'function') return;
+      const point = resolveTextPoint(
+        linesRef.current,
+        utf16Start,
+        utf16End,
+        contentWidth,
+        lineHeight
+      );
+      node.measureInWindow((_x: number, winY: number) => {
+        lastSpotlightKeyRef.current = key;
+        onSpotlightMeasured(winY + point.y);
+      });
+    }, 60);
+
+    return () => clearTimeout(timer);
+  }, [
+    spotlightStart,
+    spotlightEnd,
+    spotlightSha,
+    model,
+    contentWidth,
+    lineHeight,
+    onSpotlightMeasured,
+  ]);
 
   // 4. Gestion de la sélection native iOS et du tap sur surlignage
   const handleSelectionChange = useCallback(
@@ -168,10 +239,11 @@ export function NativeArticleBodyIOS({
     [contentWidth, model, onSelect, onHighlightPress, highlightRanges, lineHeight]
   );
 
-  const bodyFontFamily = resolveEditorialFontFamily({}, Platform.OS);
+  const bodyFontFamily = resolveEditorialFontFamily({ family: fontFamily }, Platform.OS);
+  const resolvedTextColor = textColorOverride ?? palette.text;
 
   return (
-    <View style={styles.container}>
+    <View ref={containerRef} style={styles.container} collapsable={false}>
       <UITextView
         uiTextView
         selectable
@@ -180,18 +252,29 @@ export function NativeArticleBodyIOS({
         onTextLayout={handleTextLayout}
         style={[
           styles.article,
-          {
-            color: palette.text,
-            fontFamily: bodyFontFamily,
-            fontSize,
-            lineHeight,
-            width: contentWidth,
-            maxWidth: contentWidth,
-          },
+          bodyFontFamily
+            ? {
+                color: resolvedTextColor,
+                fontFamily: bodyFontFamily,
+                fontSize,
+                lineHeight,
+                width: contentWidth,
+                maxWidth: contentWidth,
+              }
+            : {
+                color: resolvedTextColor,
+                fontSize,
+                lineHeight,
+                width: contentWidth,
+                maxWidth: contentWidth,
+              },
         ]}
       >
         {spans.map((s, i) => (
-          <UITextView key={i} style={spanStyle(s, palette.link, fontSize, lineHeight)}>
+          <UITextView
+            key={i}
+            style={spanStyle(s, palette.link, palette.primary, fontSize, lineHeight, fontFamily)}
+          >
             {text.slice(s.start, s.end)}
           </UITextView>
         ))}
