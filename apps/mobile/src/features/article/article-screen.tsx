@@ -6,6 +6,7 @@ import {
   Pressable,
   RefreshControl,
   Share,
+  StyleSheet,
   View,
   useWindowDimensions,
   type ViewInstance,
@@ -32,8 +33,10 @@ import {
 } from 'lucide-react-native';
 import Animated, {
   Easing,
+  Extrapolation,
   FadeIn,
   FadeOut,
+  interpolate,
   runOnJS,
   runOnUI,
   scrollTo,
@@ -467,7 +470,7 @@ export function ArticleScreen({
   // Sheets & menus flottants
   const [annotationsSheetOpen, setAnnotationsSheetOpen] = useState(false);
   const [discussionMode, setDiscussionMode] = useState(false);
-  const savedReadScrollYRef = useRef(0);
+  const discussionProgress = useSharedValue(0);
   const [textSettingsOpen, setTextSettingsOpen] = useState(false);
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
@@ -483,7 +486,6 @@ export function ArticleScreen({
   const [scrollLock, setScrollLock] = useState(false);
 
   const enterDiscussionMode = (target?: CommentReplyTarget | null) => {
-    savedReadScrollYRef.current = latestScrollRef.current.y;
     setLayerPickerOpen(false);
     setSelection(null);
     setHighlightTap(null);
@@ -492,21 +494,72 @@ export function ArticleScreen({
     if (target) setReplyTarget(target);
     isScrollingDown.value = false;
     setDiscussionMode(true);
+    discussionProgress.value = withTiming(1, {
+      duration: reduceMotion ? 0 : 320,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+    });
   };
 
   const exitDiscussionMode = () => {
     setDiscussionMode(false);
     setReplyTarget(null);
-    const restoreY = savedReadScrollYRef.current;
-    if (restoreY > 0) {
-      setTimeout(() => {
-        runOnUI(() => {
-          'worklet';
-          scrollTo(scrollRef, 0, restoreY, false);
-        })();
-      }, 40);
-    }
+    discussionProgress.value = withTiming(0, {
+      duration: reduceMotion ? 0 : 280,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+    });
   };
+
+  const articleLayerStyle = useAnimatedStyle(() => {
+    const p = discussionProgress.value;
+    return {
+      opacity: interpolate(p, [0, 0.65, 1], [1, 0.25, 0], Extrapolation.CLAMP),
+      borderRadius: interpolate(p, [0, 1], [0, 20], Extrapolation.CLAMP),
+      overflow: 'hidden' as const,
+      transform: reduceMotion
+        ? []
+        : [
+            { translateY: interpolate(p, [0, 1], [0, -40], Extrapolation.CLAMP) },
+            { scale: interpolate(p, [0, 1], [1, 0.92], Extrapolation.CLAMP) },
+          ],
+    };
+  });
+
+  const discussionBackdropStyle = useAnimatedStyle(() => ({
+    opacity: discussionProgress.value,
+  }));
+
+  const retractedCardAnimatedStyle = useAnimatedStyle(() => {
+    const p = discussionProgress.value;
+    return {
+      opacity: interpolate(p, [0.15, 0.85, 1], [0, 0.9, 1], Extrapolation.CLAMP),
+      transform: reduceMotion
+        ? []
+        : [
+            { translateY: interpolate(p, [0, 1], [-22, 0], Extrapolation.CLAMP) },
+            { scale: interpolate(p, [0, 1], [1.05, 1], Extrapolation.CLAMP) },
+          ],
+    };
+  });
+
+  const discussionThreadAnimatedStyle = useAnimatedStyle(() => {
+    const p = discussionProgress.value;
+    return {
+      opacity: interpolate(p, [0.25, 1], [0, 1], Extrapolation.CLAMP),
+      transform: reduceMotion
+        ? []
+        : [{ translateY: interpolate(p, [0, 1], [56, 0], Extrapolation.CLAMP) }],
+    };
+  });
+
+  const discussionComposerAnimatedStyle = useAnimatedStyle(() => {
+    const p = discussionProgress.value;
+    return {
+      opacity: interpolate(p, [0.35, 1], [0, 1], Extrapolation.CLAMP),
+      transform: reduceMotion
+        ? []
+        : [{ translateY: interpolate(p, [0, 1], [32, 0], Extrapolation.CLAMP) }],
+    };
+  });
 
   const handleSelect = (info: SelectionInfo | null) => {
     setSelection(info);
@@ -743,8 +796,29 @@ export function ArticleScreen({
 
   // État Signet
   const [bookmarked, setBookmarked] = useState(false);
-  // État Repost article (optimiste)
+  // État Repost & J'aime article (optimistes)
   const [reposted, setReposted] = useState(false);
+  const [liked, setLiked] = useState(false);
+
+  const likeMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiClient.toggleLike(id);
+      if (!res.ok) throw new Error(res.error);
+      return res.data.liked;
+    },
+    onMutate: () => {
+      playHaptic('Light');
+      setLiked((v) => !v);
+    },
+    onError: () => {
+      setLiked((v) => !v);
+      Toast.show(t('article.like_error', 'Action impossible.'), 'error');
+    },
+    onSuccess: (next) => {
+      setLiked(next);
+      void queryClient.invalidateQueries({ queryKey: feedKeys.all });
+    },
+  });
 
   const repostMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -1006,12 +1080,748 @@ export function ArticleScreen({
     <View
       style={[styles.container, { backgroundColor: paperColors?.background ?? palette.background }]}
     >
-      {/* ─── Mode Discussion in-place : article rétracté en Post + fil façon Thought ─── */}
-      {discussionMode ? (
-        <Animated.View
-          entering={reduceMotion ? undefined : FadeIn.duration(170)}
-          style={[styles.container, { backgroundColor: palette.background }]}
+      {/* ─── Couche Lecture (reste montée : retour au pixel exact sans saut) ─── */}
+      <Animated.View
+        pointerEvents={discussionMode ? 'none' : 'auto'}
+        style={[styles.container, articleLayerStyle]}
+      >
+        {/* ─── Bandeau opaque status bar (zéro texte sous l'heure / Dynamic Island) ─── */}
+        <View
+          pointerEvents="none"
+          style={[
+            styles.statusBarMask,
+            {
+              height: insets.top,
+              backgroundColor: paperColors?.background ?? palette.background,
+            },
+          ]}
+        />
+
+        {/* ─── Barre de progression fine 2px (UI thread Reanimated 4) ─── */}
+        <View
+          pointerEvents="none"
+          style={[styles.progressTrack, { top: insets.top, backgroundColor: palette.border }]}
         >
+          <Animated.View
+            style={[styles.progressFill, { backgroundColor: palette.primary }, progressBarStyle]}
+          />
+        </View>
+
+        {/* ─── Header flottant Liquid Glass (Aa + ⋯) ─── */}
+        <CustomSubHeader
+          title={data.title}
+          subtitle={authorName}
+          scrollY={scrollY}
+          isScrollingDown={isScrollingDown}
+          showTitleOnScrollOnly
+          scrollThreshold={80}
+          rightComponent={
+            <View style={styles.headerRightRow}>
+              <LiquidElasticButton
+                size={40}
+                borderRadius={20}
+                onPress={() => {
+                  playHaptic('Light');
+                  setTextSettingsOpen(true);
+                }}
+                accessibilityLabel={t('article.text_settings_title', 'Confort de lecture')}
+                icon={<Type size={18} color={palette.text} strokeWidth={2} />}
+              />
+              <LiquidElasticButton
+                size={40}
+                borderRadius={20}
+                onPress={() => {
+                  playHaptic('Light');
+                  setMoreSheetOpen(true);
+                }}
+                accessibilityLabel={t('article.more_options', 'Options de l’article')}
+                icon={<Ellipsis size={20} color={palette.text} strokeWidth={2} />}
+              />
+            </View>
+          }
+        />
+
+        {/* ─── Surface de lecture 100 % opaque sans verre ─── */}
+        <EdgeFadeView
+          mode="blur"
+          top={insets.top + 18}
+          bottom={0}
+          blurRadius={14}
+          curve={{ type: 'stops', values: [1, 0.72, 0.36, 0.12, 0] }}
+          style={styles.container}
+        >
+          <Animated.ScrollView
+            ref={scrollRef}
+            style={{ backgroundColor: paperColors?.background ?? palette.background }}
+            contentContainerStyle={[
+              styles.content,
+              { paddingTop: contentTopPadding, paddingBottom: contentBottomPadding },
+            ]}
+            onScroll={scrollHandler}
+            scrollEventThrottle={16}
+            scrollEnabled={!scrollLock}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefetching}
+                onRefresh={() => {
+                  playHaptic('Light');
+                  void refetch();
+                }}
+                tintColor={palette.primary}
+                colors={[palette.primary]}
+              />
+            }
+          >
+            <View ref={contentRef} style={styles.contentInner} collapsable={false}>
+              {usingOfflineCache && cachedArticle ? (
+                <NativeCard
+                  variant="outlined"
+                  padding="sm"
+                  style={styles.offlineBanner}
+                  accessibilityLabel={t('article.offline_title', 'Version hors ligne')}
+                >
+                  <View
+                    style={styles.offlineBannerText}
+                    accessible
+                    accessibilityLiveRegion="polite"
+                  >
+                    <NativeText variant="footnoteStrong">
+                      {t('article.offline_title', 'Version hors ligne')}
+                    </NativeText>
+                    <NativeText variant="caption" tone="secondary">
+                      {t('article.offline_cached_at', 'Dernière version enregistrée le {date}.', {
+                        date: formatDateTime(
+                          new Date(cachedArticle.cachedAt).toISOString(),
+                          undefined,
+                          locale
+                        ),
+                      })}
+                    </NativeText>
+                  </View>
+                  <NativeButton
+                    label={t('common.retry', 'Réessayer')}
+                    variant="secondary"
+                    size="sm"
+                    loading={isRefetching}
+                    disabled={isRefetching}
+                    onPress={() => {
+                      playHaptic('Light');
+                      void refetch();
+                    }}
+                  />
+                </NativeCard>
+              ) : null}
+
+              {/* Zone neutre : tap simple affiche/masque le chrome immersif */}
+              <Pressable
+                onPress={() => {
+                  if (!selection && !highlightTap) toggleChrome();
+                }}
+                style={styles.headerBlock}
+              >
+                {/* Badges discrets */}
+                {data.category || data.isPremium ? (
+                  <View style={styles.badgeRow}>
+                    {data.category ? (
+                      <NativeBadge
+                        label={data.category.name}
+                        tone="neutral"
+                        size="sm"
+                        textStyle={{ color: palette.primary }}
+                      />
+                    ) : null}
+                    {data.isPremium ? (
+                      <NativeBadge
+                        label={t('article.premium', 'Premium')}
+                        tone="neutral"
+                        size="sm"
+                        icon={<Crown size={12} color={palette.textSecondary} strokeWidth={2} />}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {/* Titre éditorial Newsreader */}
+                <NativeText variant="editorialHero" color={paperColors?.text}>
+                  {data.title}
+                </NativeText>
+
+                {subtitle ? (
+                  <NativeText
+                    variant="editorialSubtitle"
+                    color={paperColors?.textSecondary ?? palette.textSecondary}
+                    style={styles.subtitle}
+                  >
+                    {subtitle}
+                  </NativeText>
+                ) : null}
+
+                {/* Byline unifiée cliquable : Avatar + Identité (+ publication) + Suivre */}
+                <View style={styles.byline}>
+                  <Pressable
+                    disabled={!data.author?.username && !data.publisher?.slug}
+                    onPress={() => {
+                      const target = data.author?.username || data.publisher?.slug;
+                      if (!target) return;
+                      playHaptic('Light');
+                      router.push(`/user/${encodeURIComponent(target)}`);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={authorName}
+                    style={({ pressed }) => [
+                      {
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 12,
+                        minWidth: 0,
+                      },
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <NativeAvatar
+                      user={{
+                        id: data.author?.id,
+                        name: authorName,
+                        username: data.author?.username ?? undefined,
+                        logoUrl: data.author?.logoUrl,
+                      }}
+                      size="feed"
+                    />
+                    <View style={styles.bylineText}>
+                      <NativeUserHandle
+                        user={{
+                          id: data.author?.id,
+                          name: authorName,
+                          username: data.author?.username ?? data.publisher?.slug,
+                          isCertified: authorCertified,
+                        }}
+                        size="sm"
+                        handle="hidden"
+                        publication={
+                          showPublication && data.publisher
+                            ? {
+                                name: data.publisher.name,
+                                slug: data.publisher.slug,
+                                logoUrl: data.publisher.logoUrl ?? undefined,
+                              }
+                            : null
+                        }
+                        publicationPrefix={t('article.in_publication', 'dans')}
+                        numberOfLines={1}
+                      />
+                      <NativeText variant="caption" tone="secondary" tabularNums numberOfLines={1}>
+                        {data.readingTime} {t('article.min_read', 'min de lecture')}
+                        {remainingMin !== null &&
+                        remainingMin > 0 &&
+                        remainingMin < data.readingTime
+                          ? ` · ${remainingMin} ${t('article.min_left', 'min rest.')}`
+                          : ''}
+                        {' · '}
+                        {dateLabel}
+                      </NativeText>
+                    </View>
+                  </Pressable>
+
+                  {!isOwn && followTargetId && myId ? (
+                    <NativeFilterChip
+                      label={
+                        isFollowing
+                          ? t('article.following', 'Suivi')
+                          : t('article.follow', 'Suivre')
+                      }
+                      selected={isFollowing}
+                      tone={isFollowing ? 'monochrome' : 'brand'}
+                      variant={isFollowing ? 'subtle' : 'outline'}
+                      icon={
+                        isFollowing ? (
+                          <UserCheck size={13} color={palette.background} strokeWidth={2} />
+                        ) : (
+                          <UserPlus size={13} color={palette.text} strokeWidth={2} />
+                        )
+                      }
+                      disabled={followMutation.isPending}
+                      onPress={() => followMutation.mutate(followTargetId)}
+                    />
+                  ) : null}
+                </View>
+              </Pressable>
+
+              {/* Facette Créateur inline discrète (papier chaud, zéro indigo) */}
+              {isOwn ? (
+                <View
+                  style={[
+                    styles.creatorBar,
+                    {
+                      backgroundColor: palette.creatorSurface,
+                      borderColor: palette.creatorBorder,
+                    },
+                  ]}
+                >
+                  <Pressable
+                    onPress={() => {
+                      playHaptic('Light');
+                      router.push({
+                        pathname: '/studio/articles/[id]',
+                        params: { id: data.id },
+                      });
+                    }}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.creatorAction, pressed && styles.pressed]}
+                  >
+                    <Pencil size={14} color={palette.primary} strokeWidth={2} />
+                    <NativeText variant="caption" color={palette.text}>
+                      {t('article.creator_edit', 'Modifier')}
+                    </NativeText>
+                  </Pressable>
+
+                  <View
+                    style={[styles.creatorDivider, { backgroundColor: palette.creatorBorder }]}
+                  />
+
+                  <Pressable
+                    onPress={() => {
+                      playHaptic('Light');
+                      router.push('/studio/comments');
+                    }}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.creatorAction, pressed && styles.pressed]}
+                  >
+                    <ShieldCheck size={14} color={palette.textSecondary} strokeWidth={1.9} />
+                    <NativeText variant="caption" tone="secondary">
+                      {t('article.creator_moderate', 'Modérer')}
+                    </NativeText>
+                  </Pressable>
+
+                  <View
+                    style={[styles.creatorDivider, { backgroundColor: palette.creatorBorder }]}
+                  />
+
+                  <Pressable
+                    onPress={() => {
+                      playHaptic('Light');
+                      setStatsSheetOpen(true);
+                    }}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.creatorAction, pressed && styles.pressed]}
+                  >
+                    <BarChart3 size={14} color={palette.textSecondary} strokeWidth={1.9} />
+                    <NativeText variant="caption" tone="secondary">
+                      {t('article.creator_stats', 'Statistiques')}
+                    </NativeText>
+                  </Pressable>
+                </View>
+              ) : null}
+
+              <NativeDivider style={styles.headerDivider} />
+
+              {/* Image de couverture 16:9 éditoriale */}
+              {data.imageUrl ? (
+                <Image
+                  source={{ uri: data.imageUrl }}
+                  style={[styles.coverImage, { borderColor: palette.border }]}
+                  contentFit="cover"
+                  accessibilityLabel={data.coverAlt || data.title}
+                />
+              ) : null}
+
+              {/* Contenu éditorial 100 % opaque */}
+              {data.content ? (
+                <View style={styles.body}>
+                  <View style={styles.articleWrap}>
+                    <ArticleBody
+                      html={data.content}
+                      fontScale={fontScale}
+                      fontFamily={readerPrefs.fontFamily}
+                      lineHeightMultiplier={READER_LINE_HEIGHT_MULTIPLIER[readerPrefs.lineHeight]}
+                      textColorOverride={paperColors?.text}
+                      onBlockAnnotationsPress={() => setAnnotationsSheetOpen(true)}
+                      highlightInks={highlightInks}
+                      includeDocumentOfficialMarks={
+                        annotationLayer === 'all' || annotationLayer === 'author'
+                      }
+                      highlights={visibleHighlights}
+                      document={canonicalDocument ?? undefined}
+                      selection={selection}
+                      onSelect={handleSelect}
+                      onHighlightPress={handleHighlightPress}
+                      onScrollLock={setScrollLock}
+                      spotlight={activeSpotlight}
+                      onSpotlightMeasured={onSpotlightMeasured}
+                    />
+                    {selection && data.id ? (
+                      <SelectionPopover
+                        selection={selection}
+                        articleId={data.id}
+                        fontScale={fontScale}
+                        allowPublicAnnotations={articleAllowsPublicAnnotations}
+                        onClose={() => setSelection(null)}
+                      />
+                    ) : null}
+                    {highlightTap && data.id ? (
+                      <HighlightActionsPopover
+                        highlight={highlightTap.highlight}
+                        articleId={data.id}
+                        fontScale={fontScale}
+                        point={highlightTap.point}
+                        allowPublicAnnotations={articleAllowsPublicAnnotations}
+                        currentInk={
+                          highlightInks[
+                            highlightTap.highlight.id || highlightTap.highlight.localId || ''
+                          ]
+                        }
+                        onSelectInk={(ink) => {
+                          const key = highlightTap.highlight.id || highlightTap.highlight.localId;
+                          if (!key) return;
+                          setHighlightInks((prev) => ({ ...prev, [key]: ink }));
+                          void setHighlightInk(key, ink);
+                        }}
+                        onClose={() => setHighlightTap(null)}
+                      />
+                    ) : null}
+                  </View>
+                </View>
+              ) : null}
+
+              {/* Discussion façon Post / Thought en fin d'article */}
+              {!isLocked && data.id ? (
+                <ArticleCommentsPreview
+                  articleId={data.id}
+                  articleAuthorId={data.author?.id ?? null}
+                  commentsCount={commentsCount}
+                  liked={liked}
+                  reposted={reposted}
+                  bookmarked={bookmarked}
+                  currentUser={
+                    me
+                      ? {
+                          id: me.id,
+                          name: me.name,
+                          username: me.username,
+                          logoUrl: me.logoUrl,
+                        }
+                      : null
+                  }
+                  onToggleLike={() => likeMutation.mutate(data.id)}
+                  onToggleRepost={() => repostMutation.mutate(data.id)}
+                  onToggleBookmark={() => bookmark.mutate(data.id)}
+                  onOpenQuote={() => openArticleQuoteComposer()}
+                  onOpenShare={() => setShareSheetOpen(true)}
+                  onOpenDiscussion={() => {
+                    playHaptic('Light');
+                    enterDiscussionMode();
+                  }}
+                />
+              ) : null}
+
+              {/* Paywall — juste après l'extrait, avant les recommandations */}
+              {isLocked ? (
+                <NativeCard variant="outlined" padding="lg" style={styles.paywall}>
+                  <NativeText variant="editorialTitle" align="center">
+                    {t('article.paywall_title', 'Contenu réservé aux abonnés')}
+                  </NativeText>
+                  <NativeText variant="footnote" tone="secondary" align="center">
+                    {t(
+                      'article.paywall_body',
+                      'Abonnez-vous pour lire la suite de cet article et soutenir l’auteur.'
+                    )}
+                  </NativeText>
+                  <NativeButton
+                    label={t('article.subscribe', 'S’abonner')}
+                    variant="primary"
+                    size="md"
+                    style={styles.subscribeButton}
+                    onPress={() => {
+                      setSubscribeError(null);
+                      setSubscribeOpen((value) => !value);
+                    }}
+                    disabled={checkoutBusy !== null}
+                  />
+                  {subscribeOpen ? (
+                    <View style={styles.subscribePanel}>
+                      {tiersQuery.isPending ? (
+                        <NativeLoadingState
+                          label={t('article.subscribe_loading', 'Chargement des formules…')}
+                          inline
+                          size="small"
+                        />
+                      ) : tiers.length > 0 ? (
+                        <>
+                          {hasYearlyTier ? (
+                            <NativeSegmentedControl
+                              options={[
+                                { key: 'month', label: t('article.billing_monthly', 'Mensuel') },
+                                { key: 'year', label: t('article.billing_yearly', 'Annuel') },
+                              ]}
+                              value={billingInterval}
+                              onChange={setBillingInterval}
+                            />
+                          ) : null}
+                          {tiers.map((tier) => {
+                            const priceCents =
+                              billingInterval === 'year'
+                                ? tier.yearlyPriceCents
+                                : tier.monthlyPriceCents;
+                            const available = typeof priceCents === 'number' && priceCents > 0;
+                            return (
+                              <NativeCard
+                                key={tier.id}
+                                variant="filled"
+                                padding="md"
+                                style={styles.tierCard}
+                              >
+                                <NativeText variant="bodyStrong">{tier.name}</NativeText>
+                                {tier.description ? (
+                                  <NativeText variant="footnote" tone="secondary">
+                                    {tier.description}
+                                  </NativeText>
+                                ) : null}
+                                <NativeText variant="footnoteStrong" tabularNums>
+                                  {available
+                                    ? `${formatPrice(priceCents as number)} ${
+                                        billingInterval === 'year'
+                                          ? t('article.per_year', '/ an')
+                                          : t('article.per_month', '/ mois')
+                                      }`
+                                    : t(
+                                        'article.tier_unavailable',
+                                        'Tarif indisponible pour cette cadence'
+                                      )}
+                                </NativeText>
+                                <NativeButton
+                                  label={t('article.subscribe_tier', 'S’abonner')}
+                                  onPress={() => void openCheckout(tier.id)}
+                                  variant="primary"
+                                  size="sm"
+                                  loading={checkoutBusy === tier.id}
+                                  disabled={!available || checkoutBusy !== null}
+                                />
+                              </NativeCard>
+                            );
+                          })}
+                        </>
+                      ) : (
+                        <>
+                          <NativeText variant="footnote" tone="secondary" align="center">
+                            {t(
+                              'article.subscribe_plus_hint',
+                              'Cette publication n’a pas de formule active. Vous pouvez soutenir Qoe avec Plus.'
+                            )}
+                          </NativeText>
+                          <NativeButton
+                            label={t('article.subscribe_plus', 'S’abonner à Qoe Plus')}
+                            onPress={() => void openCheckout()}
+                            variant="primary"
+                            size="md"
+                            loading={checkoutBusy === 'plus'}
+                            disabled={checkoutBusy !== null}
+                          />
+                        </>
+                      )}
+                      {subscribeError ? (
+                        <NativeInlineMessage message={subscribeError} tone="danger" />
+                      ) : null}
+                    </View>
+                  ) : null}
+                </NativeCard>
+              ) : null}
+
+              {/* Recommandations sémantiques */}
+              {data.id ? <SimilarArticles articleId={data.id} /> : null}
+            </View>
+          </Animated.ScrollView>
+        </EdgeFadeView>
+
+        {/* ─── Pilule discrète « Reprendre la lecture » ─── */}
+        {resumeCandidate && !layerPickerOpen && !isLocked ? (
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeIn.duration(150)}
+            exiting={reduceMotion ? undefined : FadeOut.duration(110)}
+            style={[styles.resumeOuter, { bottom: insets.bottom + 72 }]}
+          >
+            <NativeGlassSurface
+              tier="chrome"
+              borderRadius={NATIVE_RADII.pill}
+              colorScheme={scheme}
+              interactive
+              style={styles.resumePill}
+            >
+              <Pressable
+                onPress={handleResumeReading}
+                accessibilityRole="button"
+                accessibilityLabel={t(
+                  'article.resume_reading_aria',
+                  'Reprendre la lecture à {percent} %',
+                  {
+                    percent: Math.round(resumeCandidate.ratio * 100),
+                  }
+                )}
+                style={({ pressed }) => [styles.resumeMain, pressed && styles.pressed]}
+              >
+                <BookmarkCheck size={15} color={palette.primary} strokeWidth={2.1} />
+                <NativeText variant="caption" color={palette.text} tabularNums>
+                  {t('article.resume_reading', 'Reprendre · {percent} %', {
+                    percent: Math.round(resumeCandidate.ratio * 100),
+                  })}
+                </NativeText>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  resumeDismissedRef.current = true;
+                  setResumeCandidate(null);
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close', 'Fermer')}
+                style={({ pressed }) => [styles.resumeClose, pressed && styles.pressed]}
+              >
+                <X size={13} color={palette.textSecondary} strokeWidth={2.2} />
+              </Pressable>
+            </NativeGlassSurface>
+          </Animated.View>
+        ) : null}
+
+        {/* ─── Pilule flottante de sélection de calque (1 tap) ─── */}
+        {layerPickerOpen && !isLocked ? (
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeIn.duration(150)}
+            exiting={reduceMotion ? undefined : FadeOut.duration(110)}
+            style={[styles.layerPickerOuter, { bottom: insets.bottom + 72 }]}
+          >
+            <NativeGlassSurface
+              tier="chrome"
+              borderRadius={NATIVE_RADII.pill}
+              colorScheme={scheme}
+              interactive
+              style={styles.layerPickerPill}
+            >
+              <Animated.ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.layerPickerScroll}
+              >
+                {ANNOTATION_LAYER_ORDER.map((layerKey) => {
+                  const selected = annotationLayer === layerKey;
+                  const label =
+                    layerKey === 'all'
+                      ? t('annotations.filter_all', 'Toutes')
+                      : layerKey === 'author'
+                        ? t('annotations.filter_author', 'Auteur')
+                        : layerKey === 'mine'
+                          ? t('annotations.filter_mine_short', 'Moi')
+                          : layerKey === 'public'
+                            ? t('annotations.filter_public_short', 'Public')
+                            : t('annotations.filter_off', 'Masqué');
+                  const count =
+                    layerKey === 'all'
+                      ? layerCounts.all
+                      : layerKey === 'author'
+                        ? layerCounts.author
+                        : layerKey === 'mine'
+                          ? layerCounts.mine
+                          : layerKey === 'public'
+                            ? layerCounts.public
+                            : 0;
+                  return (
+                    <Pressable
+                      key={layerKey}
+                      onPress={() => selectAnnotationLayer(layerKey)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      style={({ pressed }) => [
+                        styles.layerChip,
+                        selected && { backgroundColor: palette.primarySoft },
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <NativeText
+                        variant="caption"
+                        color={selected ? palette.primary : palette.text}
+                        numberOfLines={1}
+                      >
+                        {label}
+                      </NativeText>
+                      {layerKey !== 'off' && count > 0 ? (
+                        <NativeText
+                          variant="counter"
+                          color={selected ? palette.primary : palette.textTertiary}
+                          tabularNums
+                        >
+                          {count}
+                        </NativeText>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </Animated.ScrollView>
+              <View style={[styles.layerDivider, { backgroundColor: palette.border }]} />
+              <Pressable
+                onPress={() => {
+                  playHaptic('Light');
+                  setLayerPickerOpen(false);
+                  setAnnotationsSheetOpen(true);
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t('annotations.open_list', 'Ouvrir la liste des notes')}
+                style={({ pressed }) => [styles.layerChip, pressed && styles.pressed]}
+              >
+                <List size={15} color={palette.text} strokeWidth={2} />
+              </Pressable>
+            </NativeGlassSurface>
+          </Animated.View>
+        ) : null}
+
+        {/* ─── Toolbar flottante basse Liquid Glass (4 actions nettes) ─── */}
+        <ArticleToolbar
+          bottomInset={insets.bottom}
+          animatedStyle={toolbarAnimatedStyle}
+          hidden={isScrollingDown}
+          isLocked={isLocked}
+          annotationsCount={annotationsCount}
+          activeLayer={annotationLayer}
+          layerPickerOpen={layerPickerOpen}
+          commentsCount={commentsCount}
+          bookmarked={bookmarked}
+          locale={locale}
+          onPressLayers={() => setLayerPickerOpen((open) => !open)}
+          onLongPressLayers={() => {
+            setLayerPickerOpen(false);
+            setAnnotationsSheetOpen(true);
+          }}
+          onOpenComments={() => {
+            enterDiscussionMode();
+          }}
+          onToggleBookmark={() => bookmark.mutate(data.id)}
+          onOpenShare={() => {
+            setLayerPickerOpen(false);
+            setShareSheetOpen(true);
+          }}
+        />
+      </Animated.View>
+
+      {/* ─── Couche Discussion morphée (rétraction continue Article → Post) ─── */}
+      {!isLocked ? (
+        <Animated.View
+          pointerEvents={discussionMode ? 'auto' : 'none'}
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: palette.background },
+            discussionBackdropStyle,
+          ]}
+        >
+          <View
+            pointerEvents="none"
+            style={[
+              styles.statusBarMask,
+              { height: insets.top, backgroundColor: palette.background },
+            ]}
+          />
           <CustomSubHeader
             title={t('comments.title', 'Discussion')}
             subtitle={
@@ -1040,28 +1850,34 @@ export function ArticleScreen({
             keyboardDismissMode="interactive"
             showsVerticalScrollIndicator={false}
           >
-            <ArticleRetractedPostCard
-              title={data.title}
-              subtitle={subtitle}
-              imageUrl={data.imageUrl}
-              author={{
-                id: data.author?.id,
-                name: authorName,
-                username: data.author?.username ?? null,
-                logoUrl: data.author?.logoUrl ?? null,
-                isCertified: authorCertified,
-              }}
-              dateLabel={dateLabel}
-              readingTime={data.readingTime}
-              commentsCount={commentsCount}
-              bookmarked={bookmarked}
-              onExpandArticle={exitDiscussionMode}
-              onToggleBookmark={() => bookmark.mutate(data.id)}
-              onOpenQuote={() => openArticleQuoteComposer()}
-              onOpenShare={() => setShareSheetOpen(true)}
-            />
+            <Animated.View style={retractedCardAnimatedStyle}>
+              <ArticleRetractedPostCard
+                title={data.title}
+                subtitle={subtitle}
+                imageUrl={data.imageUrl}
+                author={{
+                  id: data.author?.id,
+                  name: authorName,
+                  username: data.author?.username ?? null,
+                  logoUrl: data.author?.logoUrl ?? null,
+                  isCertified: authorCertified,
+                }}
+                dateLabel={dateLabel}
+                readingTime={data.readingTime}
+                commentsCount={commentsCount}
+                liked={liked}
+                reposted={reposted}
+                bookmarked={bookmarked}
+                onExpandArticle={exitDiscussionMode}
+                onToggleLike={() => likeMutation.mutate(data.id)}
+                onToggleRepost={() => repostMutation.mutate(data.id)}
+                onToggleBookmark={() => bookmark.mutate(data.id)}
+                onOpenQuote={() => openArticleQuoteComposer()}
+                onOpenShare={() => setShareSheetOpen(true)}
+              />
+            </Animated.View>
             {data.id ? (
-              <View style={styles.discussionThreadWrap}>
+              <Animated.View style={[styles.discussionThreadWrap, discussionThreadAnimatedStyle]}>
                 <ArticleComments
                   articleId={data.id}
                   currentUserId={myId}
@@ -1070,745 +1886,28 @@ export function ArticleScreen({
                   showComposer={false}
                   onReplyRequest={(target) => setReplyTarget(target)}
                 />
-              </View>
+              </Animated.View>
             ) : null}
           </Animated.ScrollView>
 
-          {data.id ? (
-            <ArticleDiscussionComposer
-              articleId={data.id}
-              currentUserId={myId}
-              articleTitle={data.title}
-              authorHandle={data.author?.username ?? null}
-              replyTarget={replyTarget}
-              onClearReply={() => setReplyTarget(null)}
-              bottomInset={insets.bottom}
-            />
+          {data.id && discussionMode ? (
+            <Animated.View
+              style={[StyleSheet.absoluteFill, discussionComposerAnimatedStyle]}
+              pointerEvents="box-none"
+            >
+              <ArticleDiscussionComposer
+                articleId={data.id}
+                currentUserId={myId}
+                articleTitle={data.title}
+                authorHandle={data.author?.username ?? null}
+                replyTarget={replyTarget}
+                onClearReply={() => setReplyTarget(null)}
+                bottomInset={insets.bottom}
+              />
+            </Animated.View>
           ) : null}
         </Animated.View>
-      ) : (
-        <>
-          {/* ─── Bandeau opaque status bar (zéro texte sous l'heure / Dynamic Island) ─── */}
-          <View
-            pointerEvents="none"
-            style={[
-              styles.statusBarMask,
-              {
-                height: insets.top,
-                backgroundColor: paperColors?.background ?? palette.background,
-              },
-            ]}
-          />
-
-          {/* ─── Barre de progression fine 2px (UI thread Reanimated 4) ─── */}
-          <View
-            pointerEvents="none"
-            style={[styles.progressTrack, { top: insets.top, backgroundColor: palette.border }]}
-          >
-            <Animated.View
-              style={[styles.progressFill, { backgroundColor: palette.primary }, progressBarStyle]}
-            />
-          </View>
-
-          {/* ─── Header flottant Liquid Glass (Aa + ⋯) ─── */}
-          <CustomSubHeader
-            title={data.title}
-            subtitle={authorName}
-            scrollY={scrollY}
-            isScrollingDown={isScrollingDown}
-            showTitleOnScrollOnly
-            scrollThreshold={80}
-            rightComponent={
-              <View style={styles.headerRightRow}>
-                <LiquidElasticButton
-                  size={40}
-                  borderRadius={20}
-                  onPress={() => {
-                    playHaptic('Light');
-                    setTextSettingsOpen(true);
-                  }}
-                  accessibilityLabel={t('article.text_settings_title', 'Confort de lecture')}
-                  icon={<Type size={18} color={palette.text} strokeWidth={2} />}
-                />
-                <LiquidElasticButton
-                  size={40}
-                  borderRadius={20}
-                  onPress={() => {
-                    playHaptic('Light');
-                    setMoreSheetOpen(true);
-                  }}
-                  accessibilityLabel={t('article.more_options', 'Options de l’article')}
-                  icon={<Ellipsis size={20} color={palette.text} strokeWidth={2} />}
-                />
-              </View>
-            }
-          />
-
-          {/* ─── Surface de lecture 100 % opaque sans verre ─── */}
-          <EdgeFadeView
-            mode="blur"
-            top={insets.top + 18}
-            bottom={0}
-            blurRadius={14}
-            curve={{ type: 'stops', values: [1, 0.72, 0.36, 0.12, 0] }}
-            style={styles.container}
-          >
-            <Animated.ScrollView
-              ref={scrollRef}
-              style={{ backgroundColor: paperColors?.background ?? palette.background }}
-              contentContainerStyle={[
-                styles.content,
-                { paddingTop: contentTopPadding, paddingBottom: contentBottomPadding },
-              ]}
-              onScroll={scrollHandler}
-              scrollEventThrottle={16}
-              scrollEnabled={!scrollLock}
-              showsVerticalScrollIndicator={false}
-              refreshControl={
-                <RefreshControl
-                  refreshing={isRefetching}
-                  onRefresh={() => {
-                    playHaptic('Light');
-                    void refetch();
-                  }}
-                  tintColor={palette.primary}
-                  colors={[palette.primary]}
-                />
-              }
-            >
-              <View ref={contentRef} style={styles.contentInner} collapsable={false}>
-                {usingOfflineCache && cachedArticle ? (
-                  <NativeCard
-                    variant="outlined"
-                    padding="sm"
-                    style={styles.offlineBanner}
-                    accessibilityLabel={t('article.offline_title', 'Version hors ligne')}
-                  >
-                    <View
-                      style={styles.offlineBannerText}
-                      accessible
-                      accessibilityLiveRegion="polite"
-                    >
-                      <NativeText variant="footnoteStrong">
-                        {t('article.offline_title', 'Version hors ligne')}
-                      </NativeText>
-                      <NativeText variant="caption" tone="secondary">
-                        {t('article.offline_cached_at', 'Dernière version enregistrée le {date}.', {
-                          date: formatDateTime(
-                            new Date(cachedArticle.cachedAt).toISOString(),
-                            undefined,
-                            locale
-                          ),
-                        })}
-                      </NativeText>
-                    </View>
-                    <NativeButton
-                      label={t('common.retry', 'Réessayer')}
-                      variant="secondary"
-                      size="sm"
-                      loading={isRefetching}
-                      disabled={isRefetching}
-                      onPress={() => {
-                        playHaptic('Light');
-                        void refetch();
-                      }}
-                    />
-                  </NativeCard>
-                ) : null}
-
-                {/* Zone neutre : tap simple affiche/masque le chrome immersif */}
-                <Pressable
-                  onPress={() => {
-                    if (!selection && !highlightTap) toggleChrome();
-                  }}
-                  style={styles.headerBlock}
-                >
-                  {/* Badges discrets */}
-                  {data.category || data.isPremium ? (
-                    <View style={styles.badgeRow}>
-                      {data.category ? (
-                        <NativeBadge
-                          label={data.category.name}
-                          tone="neutral"
-                          size="sm"
-                          textStyle={{ color: palette.primary }}
-                        />
-                      ) : null}
-                      {data.isPremium ? (
-                        <NativeBadge
-                          label={t('article.premium', 'Premium')}
-                          tone="neutral"
-                          size="sm"
-                          icon={<Crown size={12} color={palette.textSecondary} strokeWidth={2} />}
-                        />
-                      ) : null}
-                    </View>
-                  ) : null}
-
-                  {/* Titre éditorial Newsreader */}
-                  <NativeText variant="editorialHero" color={paperColors?.text}>
-                    {data.title}
-                  </NativeText>
-
-                  {subtitle ? (
-                    <NativeText
-                      variant="editorialSubtitle"
-                      color={paperColors?.textSecondary ?? palette.textSecondary}
-                      style={styles.subtitle}
-                    >
-                      {subtitle}
-                    </NativeText>
-                  ) : null}
-
-                  {/* Byline unifiée cliquable : Avatar + Identité (+ publication) + Suivre */}
-                  <View style={styles.byline}>
-                    <Pressable
-                      disabled={!data.author?.username && !data.publisher?.slug}
-                      onPress={() => {
-                        const target = data.author?.username || data.publisher?.slug;
-                        if (!target) return;
-                        playHaptic('Light');
-                        router.push(`/user/${encodeURIComponent(target)}`);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={authorName}
-                      style={({ pressed }) => [
-                        {
-                          flex: 1,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 12,
-                          minWidth: 0,
-                        },
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <NativeAvatar
-                        user={{
-                          id: data.author?.id,
-                          name: authorName,
-                          username: data.author?.username ?? undefined,
-                          logoUrl: data.author?.logoUrl,
-                        }}
-                        size="feed"
-                      />
-                      <View style={styles.bylineText}>
-                        <NativeUserHandle
-                          user={{
-                            id: data.author?.id,
-                            name: authorName,
-                            username: data.author?.username ?? data.publisher?.slug,
-                            isCertified: authorCertified,
-                          }}
-                          size="sm"
-                          handle="hidden"
-                          publication={
-                            showPublication && data.publisher
-                              ? {
-                                  name: data.publisher.name,
-                                  slug: data.publisher.slug,
-                                  logoUrl: data.publisher.logoUrl ?? undefined,
-                                }
-                              : null
-                          }
-                          publicationPrefix={t('article.in_publication', 'dans')}
-                          numberOfLines={1}
-                        />
-                        <NativeText
-                          variant="caption"
-                          tone="secondary"
-                          tabularNums
-                          numberOfLines={1}
-                        >
-                          {data.readingTime} {t('article.min_read', 'min de lecture')}
-                          {remainingMin !== null &&
-                          remainingMin > 0 &&
-                          remainingMin < data.readingTime
-                            ? ` · ${remainingMin} ${t('article.min_left', 'min rest.')}`
-                            : ''}
-                          {' · '}
-                          {dateLabel}
-                        </NativeText>
-                      </View>
-                    </Pressable>
-
-                    {!isOwn && followTargetId && myId ? (
-                      <NativeFilterChip
-                        label={
-                          isFollowing
-                            ? t('article.following', 'Suivi')
-                            : t('article.follow', 'Suivre')
-                        }
-                        selected={isFollowing}
-                        tone={isFollowing ? 'monochrome' : 'brand'}
-                        variant={isFollowing ? 'subtle' : 'outline'}
-                        icon={
-                          isFollowing ? (
-                            <UserCheck size={13} color={palette.background} strokeWidth={2} />
-                          ) : (
-                            <UserPlus size={13} color={palette.text} strokeWidth={2} />
-                          )
-                        }
-                        disabled={followMutation.isPending}
-                        onPress={() => followMutation.mutate(followTargetId)}
-                      />
-                    ) : null}
-                  </View>
-                </Pressable>
-
-                {/* Facette Créateur inline discrète (papier chaud, zéro indigo) */}
-                {isOwn ? (
-                  <View
-                    style={[
-                      styles.creatorBar,
-                      {
-                        backgroundColor: palette.creatorSurface,
-                        borderColor: palette.creatorBorder,
-                      },
-                    ]}
-                  >
-                    <Pressable
-                      onPress={() => {
-                        playHaptic('Light');
-                        router.push({
-                          pathname: '/studio/articles/[id]',
-                          params: { id: data.id },
-                        });
-                      }}
-                      hitSlop={6}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [styles.creatorAction, pressed && styles.pressed]}
-                    >
-                      <Pencil size={14} color={palette.primary} strokeWidth={2} />
-                      <NativeText variant="caption" color={palette.text}>
-                        {t('article.creator_edit', 'Modifier')}
-                      </NativeText>
-                    </Pressable>
-
-                    <View
-                      style={[styles.creatorDivider, { backgroundColor: palette.creatorBorder }]}
-                    />
-
-                    <Pressable
-                      onPress={() => {
-                        playHaptic('Light');
-                        router.push('/studio/comments');
-                      }}
-                      hitSlop={6}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [styles.creatorAction, pressed && styles.pressed]}
-                    >
-                      <ShieldCheck size={14} color={palette.textSecondary} strokeWidth={1.9} />
-                      <NativeText variant="caption" tone="secondary">
-                        {t('article.creator_moderate', 'Modérer')}
-                      </NativeText>
-                    </Pressable>
-
-                    <View
-                      style={[styles.creatorDivider, { backgroundColor: palette.creatorBorder }]}
-                    />
-
-                    <Pressable
-                      onPress={() => {
-                        playHaptic('Light');
-                        setStatsSheetOpen(true);
-                      }}
-                      hitSlop={6}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [styles.creatorAction, pressed && styles.pressed]}
-                    >
-                      <BarChart3 size={14} color={palette.textSecondary} strokeWidth={1.9} />
-                      <NativeText variant="caption" tone="secondary">
-                        {t('article.creator_stats', 'Statistiques')}
-                      </NativeText>
-                    </Pressable>
-                  </View>
-                ) : null}
-
-                <NativeDivider style={styles.headerDivider} />
-
-                {/* Image de couverture 16:9 éditoriale */}
-                {data.imageUrl ? (
-                  <Image
-                    source={{ uri: data.imageUrl }}
-                    style={[styles.coverImage, { borderColor: palette.border }]}
-                    contentFit="cover"
-                    accessibilityLabel={data.coverAlt || data.title}
-                  />
-                ) : null}
-
-                {/* Contenu éditorial 100 % opaque */}
-                {data.content ? (
-                  <View style={styles.body}>
-                    <View style={styles.articleWrap}>
-                      <ArticleBody
-                        html={data.content}
-                        fontScale={fontScale}
-                        fontFamily={readerPrefs.fontFamily}
-                        lineHeightMultiplier={READER_LINE_HEIGHT_MULTIPLIER[readerPrefs.lineHeight]}
-                        textColorOverride={paperColors?.text}
-                        onBlockAnnotationsPress={() => setAnnotationsSheetOpen(true)}
-                        highlightInks={highlightInks}
-                        includeDocumentOfficialMarks={
-                          annotationLayer === 'all' || annotationLayer === 'author'
-                        }
-                        highlights={visibleHighlights}
-                        document={canonicalDocument ?? undefined}
-                        selection={selection}
-                        onSelect={handleSelect}
-                        onHighlightPress={handleHighlightPress}
-                        onScrollLock={setScrollLock}
-                        spotlight={activeSpotlight}
-                        onSpotlightMeasured={onSpotlightMeasured}
-                      />
-                      {selection && data.id ? (
-                        <SelectionPopover
-                          selection={selection}
-                          articleId={data.id}
-                          fontScale={fontScale}
-                          allowPublicAnnotations={articleAllowsPublicAnnotations}
-                          onClose={() => setSelection(null)}
-                        />
-                      ) : null}
-                      {highlightTap && data.id ? (
-                        <HighlightActionsPopover
-                          highlight={highlightTap.highlight}
-                          articleId={data.id}
-                          fontScale={fontScale}
-                          point={highlightTap.point}
-                          allowPublicAnnotations={articleAllowsPublicAnnotations}
-                          currentInk={
-                            highlightInks[
-                              highlightTap.highlight.id || highlightTap.highlight.localId || ''
-                            ]
-                          }
-                          onSelectInk={(ink) => {
-                            const key = highlightTap.highlight.id || highlightTap.highlight.localId;
-                            if (!key) return;
-                            setHighlightInks((prev) => ({ ...prev, [key]: ink }));
-                            void setHighlightInk(key, ink);
-                          }}
-                          onClose={() => setHighlightTap(null)}
-                        />
-                      ) : null}
-                    </View>
-                  </View>
-                ) : null}
-
-                {/* Discussion façon Post / Thought en fin d'article */}
-                {!isLocked && data.id ? (
-                  <ArticleCommentsPreview
-                    articleId={data.id}
-                    articleAuthorId={data.author?.id ?? null}
-                    commentsCount={commentsCount}
-                    bookmarked={bookmarked}
-                    currentUser={
-                      me
-                        ? {
-                            id: me.id,
-                            name: me.name,
-                            username: me.username,
-                            logoUrl: me.logoUrl,
-                          }
-                        : null
-                    }
-                    onToggleBookmark={() => bookmark.mutate(data.id)}
-                    onOpenQuote={() => openArticleQuoteComposer()}
-                    onOpenShare={() => setShareSheetOpen(true)}
-                    onOpenDiscussion={() => {
-                      playHaptic('Light');
-                      enterDiscussionMode();
-                    }}
-                  />
-                ) : null}
-
-                {/* Paywall — juste après l'extrait, avant les recommandations */}
-                {isLocked ? (
-                  <NativeCard variant="outlined" padding="lg" style={styles.paywall}>
-                    <NativeText variant="editorialTitle" align="center">
-                      {t('article.paywall_title', 'Contenu réservé aux abonnés')}
-                    </NativeText>
-                    <NativeText variant="footnote" tone="secondary" align="center">
-                      {t(
-                        'article.paywall_body',
-                        'Abonnez-vous pour lire la suite de cet article et soutenir l’auteur.'
-                      )}
-                    </NativeText>
-                    <NativeButton
-                      label={t('article.subscribe', 'S’abonner')}
-                      variant="primary"
-                      size="md"
-                      style={styles.subscribeButton}
-                      onPress={() => {
-                        setSubscribeError(null);
-                        setSubscribeOpen((value) => !value);
-                      }}
-                      disabled={checkoutBusy !== null}
-                    />
-                    {subscribeOpen ? (
-                      <View style={styles.subscribePanel}>
-                        {tiersQuery.isPending ? (
-                          <NativeLoadingState
-                            label={t('article.subscribe_loading', 'Chargement des formules…')}
-                            inline
-                            size="small"
-                          />
-                        ) : tiers.length > 0 ? (
-                          <>
-                            {hasYearlyTier ? (
-                              <NativeSegmentedControl
-                                options={[
-                                  { key: 'month', label: t('article.billing_monthly', 'Mensuel') },
-                                  { key: 'year', label: t('article.billing_yearly', 'Annuel') },
-                                ]}
-                                value={billingInterval}
-                                onChange={setBillingInterval}
-                              />
-                            ) : null}
-                            {tiers.map((tier) => {
-                              const priceCents =
-                                billingInterval === 'year'
-                                  ? tier.yearlyPriceCents
-                                  : tier.monthlyPriceCents;
-                              const available = typeof priceCents === 'number' && priceCents > 0;
-                              return (
-                                <NativeCard
-                                  key={tier.id}
-                                  variant="filled"
-                                  padding="md"
-                                  style={styles.tierCard}
-                                >
-                                  <NativeText variant="bodyStrong">{tier.name}</NativeText>
-                                  {tier.description ? (
-                                    <NativeText variant="footnote" tone="secondary">
-                                      {tier.description}
-                                    </NativeText>
-                                  ) : null}
-                                  <NativeText variant="footnoteStrong" tabularNums>
-                                    {available
-                                      ? `${formatPrice(priceCents as number)} ${
-                                          billingInterval === 'year'
-                                            ? t('article.per_year', '/ an')
-                                            : t('article.per_month', '/ mois')
-                                        }`
-                                      : t(
-                                          'article.tier_unavailable',
-                                          'Tarif indisponible pour cette cadence'
-                                        )}
-                                  </NativeText>
-                                  <NativeButton
-                                    label={t('article.subscribe_tier', 'S’abonner')}
-                                    onPress={() => void openCheckout(tier.id)}
-                                    variant="primary"
-                                    size="sm"
-                                    loading={checkoutBusy === tier.id}
-                                    disabled={!available || checkoutBusy !== null}
-                                  />
-                                </NativeCard>
-                              );
-                            })}
-                          </>
-                        ) : (
-                          <>
-                            <NativeText variant="footnote" tone="secondary" align="center">
-                              {t(
-                                'article.subscribe_plus_hint',
-                                'Cette publication n’a pas de formule active. Vous pouvez soutenir Qoe avec Plus.'
-                              )}
-                            </NativeText>
-                            <NativeButton
-                              label={t('article.subscribe_plus', 'S’abonner à Qoe Plus')}
-                              onPress={() => void openCheckout()}
-                              variant="primary"
-                              size="md"
-                              loading={checkoutBusy === 'plus'}
-                              disabled={checkoutBusy !== null}
-                            />
-                          </>
-                        )}
-                        {subscribeError ? (
-                          <NativeInlineMessage message={subscribeError} tone="danger" />
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </NativeCard>
-                ) : null}
-
-                {/* Recommandations sémantiques */}
-                {data.id ? <SimilarArticles articleId={data.id} /> : null}
-              </View>
-            </Animated.ScrollView>
-          </EdgeFadeView>
-
-          {/* ─── Pilule discrète « Reprendre la lecture » ─── */}
-          {resumeCandidate && !layerPickerOpen && !isLocked ? (
-            <Animated.View
-              entering={reduceMotion ? undefined : FadeIn.duration(150)}
-              exiting={reduceMotion ? undefined : FadeOut.duration(110)}
-              style={[styles.resumeOuter, { bottom: insets.bottom + 72 }]}
-            >
-              <NativeGlassSurface
-                tier="chrome"
-                borderRadius={NATIVE_RADII.pill}
-                colorScheme={scheme}
-                interactive
-                style={styles.resumePill}
-              >
-                <Pressable
-                  onPress={handleResumeReading}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(
-                    'article.resume_reading_aria',
-                    'Reprendre la lecture à {percent} %',
-                    {
-                      percent: Math.round(resumeCandidate.ratio * 100),
-                    }
-                  )}
-                  style={({ pressed }) => [styles.resumeMain, pressed && styles.pressed]}
-                >
-                  <BookmarkCheck size={15} color={palette.primary} strokeWidth={2.1} />
-                  <NativeText variant="caption" color={palette.text} tabularNums>
-                    {t('article.resume_reading', 'Reprendre · {percent} %', {
-                      percent: Math.round(resumeCandidate.ratio * 100),
-                    })}
-                  </NativeText>
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    playHaptic('Light');
-                    resumeDismissedRef.current = true;
-                    setResumeCandidate(null);
-                  }}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('common.close', 'Fermer')}
-                  style={({ pressed }) => [styles.resumeClose, pressed && styles.pressed]}
-                >
-                  <X size={13} color={palette.textSecondary} strokeWidth={2.2} />
-                </Pressable>
-              </NativeGlassSurface>
-            </Animated.View>
-          ) : null}
-
-          {/* ─── Pilule flottante de sélection de calque (1 tap) ─── */}
-          {layerPickerOpen && !isLocked ? (
-            <Animated.View
-              entering={reduceMotion ? undefined : FadeIn.duration(150)}
-              exiting={reduceMotion ? undefined : FadeOut.duration(110)}
-              style={[styles.layerPickerOuter, { bottom: insets.bottom + 72 }]}
-            >
-              <NativeGlassSurface
-                tier="chrome"
-                borderRadius={NATIVE_RADII.pill}
-                colorScheme={scheme}
-                interactive
-                style={styles.layerPickerPill}
-              >
-                <Animated.ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.layerPickerScroll}
-                >
-                  {ANNOTATION_LAYER_ORDER.map((layerKey) => {
-                    const selected = annotationLayer === layerKey;
-                    const label =
-                      layerKey === 'all'
-                        ? t('annotations.filter_all', 'Toutes')
-                        : layerKey === 'author'
-                          ? t('annotations.filter_author', 'Auteur')
-                          : layerKey === 'mine'
-                            ? t('annotations.filter_mine_short', 'Moi')
-                            : layerKey === 'public'
-                              ? t('annotations.filter_public_short', 'Public')
-                              : t('annotations.filter_off', 'Masqué');
-                    const count =
-                      layerKey === 'all'
-                        ? layerCounts.all
-                        : layerKey === 'author'
-                          ? layerCounts.author
-                          : layerKey === 'mine'
-                            ? layerCounts.mine
-                            : layerKey === 'public'
-                              ? layerCounts.public
-                              : 0;
-                    return (
-                      <Pressable
-                        key={layerKey}
-                        onPress={() => selectAnnotationLayer(layerKey)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        style={({ pressed }) => [
-                          styles.layerChip,
-                          selected && { backgroundColor: palette.primarySoft },
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <NativeText
-                          variant="caption"
-                          color={selected ? palette.primary : palette.text}
-                          numberOfLines={1}
-                        >
-                          {label}
-                        </NativeText>
-                        {layerKey !== 'off' && count > 0 ? (
-                          <NativeText
-                            variant="counter"
-                            color={selected ? palette.primary : palette.textTertiary}
-                            tabularNums
-                          >
-                            {count}
-                          </NativeText>
-                        ) : null}
-                      </Pressable>
-                    );
-                  })}
-                </Animated.ScrollView>
-                <View style={[styles.layerDivider, { backgroundColor: palette.border }]} />
-                <Pressable
-                  onPress={() => {
-                    playHaptic('Light');
-                    setLayerPickerOpen(false);
-                    setAnnotationsSheetOpen(true);
-                  }}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('annotations.open_list', 'Ouvrir la liste des notes')}
-                  style={({ pressed }) => [styles.layerChip, pressed && styles.pressed]}
-                >
-                  <List size={15} color={palette.text} strokeWidth={2} />
-                </Pressable>
-              </NativeGlassSurface>
-            </Animated.View>
-          ) : null}
-
-          {/* ─── Toolbar flottante basse Liquid Glass (4 actions nettes) ─── */}
-          <ArticleToolbar
-            bottomInset={insets.bottom}
-            animatedStyle={toolbarAnimatedStyle}
-            hidden={isScrollingDown}
-            isLocked={isLocked}
-            annotationsCount={annotationsCount}
-            activeLayer={annotationLayer}
-            layerPickerOpen={layerPickerOpen}
-            commentsCount={commentsCount}
-            bookmarked={bookmarked}
-            locale={locale}
-            onPressLayers={() => setLayerPickerOpen((open) => !open)}
-            onLongPressLayers={() => {
-              setLayerPickerOpen(false);
-              setAnnotationsSheetOpen(true);
-            }}
-            onOpenComments={() => {
-              enterDiscussionMode();
-            }}
-            onToggleBookmark={() => bookmark.mutate(data.id)}
-            onOpenShare={() => {
-              setLayerPickerOpen(false);
-              setShareSheetOpen(true);
-            }}
-          />
-        </>
-      )}
+      ) : null}
 
       {/* ─── Carte d'explication dédiée à l'auteur ─── */}
       <AuthorNoteSheet

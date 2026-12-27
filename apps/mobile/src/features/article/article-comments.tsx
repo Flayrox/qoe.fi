@@ -22,6 +22,7 @@ import {
   Heart,
   MessageCircle,
   Quote,
+  Repeat2,
   Send,
   Share as ShareIcon,
   Trash2,
@@ -43,6 +44,7 @@ import {
   NativeBadge,
   NativeButton,
   NativeDivider,
+  NativeDropdownMenu,
   NativeFilterChip,
   NativeInlineMessage,
   NativeLoadingState,
@@ -53,6 +55,7 @@ import {
   NativeUserHandle,
   ReportSheet,
   Toast,
+  type NativeMenuAction,
   useNativeTheme,
 } from '@/components/ui';
 import { GlassComposer } from '@/components/composer/glass-composer';
@@ -294,10 +297,212 @@ export function ArticleComments({
   );
 }
 
+/** Barre d'engagement unifiée façon `ThoughtActions` (Répondre · Repartager/Citer · J'aime · Signet · Partager). */
+function ArticleEngagementBar({
+  commentsCount,
+  liked,
+  reposted,
+  bookmarked,
+  onPressReply,
+  onToggleLike,
+  onToggleRepost,
+  onOpenQuote,
+  onToggleBookmark,
+  onOpenShare,
+}: {
+  commentsCount: number;
+  liked?: boolean;
+  reposted?: boolean;
+  bookmarked?: boolean;
+  onPressReply?: () => void;
+  onToggleLike?: () => void;
+  onToggleRepost?: () => void;
+  onOpenQuote?: () => void;
+  onToggleBookmark?: () => void;
+  onOpenShare?: () => void;
+}) {
+  const { palette } = useNativeTheme();
+  const reduceMotion = useReduceMotion();
+  const locale = getI18n().locale || 'fr';
+
+  const likeScale = useSharedValue(1);
+  const repostScale = useSharedValue(1);
+  const bookmarkScale = useSharedValue(1);
+  const prevLiked = useRef(Boolean(liked));
+  const prevReposted = useRef(Boolean(reposted));
+  const prevBookmarked = useRef(Boolean(bookmarked));
+
+  useEffect(() => {
+    const was = prevLiked.current;
+    prevLiked.current = Boolean(liked);
+    if (liked && !was && !reduceMotion) {
+      likeScale.value = withSequence(withSpring(1.14, SPRING_SNAPPY), withSpring(1, SPRING_SNAPPY));
+    }
+  }, [liked, reduceMotion, likeScale]);
+
+  useEffect(() => {
+    const was = prevReposted.current;
+    prevReposted.current = Boolean(reposted);
+    if (reposted && !was && !reduceMotion) {
+      repostScale.value = withSequence(
+        withSpring(1.14, SPRING_SNAPPY),
+        withSpring(1, SPRING_SNAPPY)
+      );
+    }
+  }, [reposted, reduceMotion, repostScale]);
+
+  useEffect(() => {
+    const was = prevBookmarked.current;
+    prevBookmarked.current = Boolean(bookmarked);
+    if (bookmarked && !was && !reduceMotion) {
+      bookmarkScale.value = withSequence(
+        withSpring(1.14, SPRING_SNAPPY),
+        withSpring(1, SPRING_SNAPPY)
+      );
+    }
+  }, [bookmarked, reduceMotion, bookmarkScale]);
+
+  const likeStyle = useAnimatedStyle(() => ({ transform: [{ scale: likeScale.value }] }));
+  const repostStyle = useAnimatedStyle(() => ({ transform: [{ scale: repostScale.value }] }));
+  const bookmarkStyle = useAnimatedStyle(() => ({ transform: [{ scale: bookmarkScale.value }] }));
+
+  const repostActions: NativeMenuAction[] = [
+    ...(onToggleRepost
+      ? [
+          {
+            id: 'repost',
+            title: reposted
+              ? t('feed.remove_repost', 'Retirer le repartage')
+              : t('feed.repost', 'Repartager'),
+            icon: Repeat2,
+            sfSymbol: 'arrow.2.squarepath',
+            selected: Boolean(reposted),
+          },
+        ]
+      : []),
+    ...(onOpenQuote
+      ? [
+          {
+            id: 'quote',
+            title: t('article.quote_in_thought', 'Citer en pensée'),
+            icon: Quote,
+            sfSymbol: 'text.quote',
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <View style={styles.engagementBarInner}>
+      <Pressable
+        disabled={!onPressReply}
+        onPress={() => {
+          playHaptic('Light');
+          onPressReply?.();
+        }}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={t('comments.title', 'Discussion')}
+        style={({ pressed }) => [styles.engagementItem, pressed && onPressReply && styles.pressed]}
+      >
+        <MessageCircle size={18} color={palette.textSecondary} strokeWidth={1.8} />
+        {commentsCount > 0 ? (
+          <NativeText variant="counter" tone="secondary" tabularNums>
+            {formatCompactCount(commentsCount, { locale })}
+          </NativeText>
+        ) : null}
+      </Pressable>
+
+      {repostActions.length > 0 ? (
+        <NativeDropdownMenu
+          actions={repostActions}
+          onSelect={(actionId) => {
+            if (actionId === 'repost') onToggleRepost?.();
+            else if (actionId === 'quote') onOpenQuote?.();
+          }}
+        >
+          <View
+            style={styles.engagementItem}
+            accessibilityRole="button"
+            accessibilityLabel={t('feed.repost', 'Repartager')}
+            accessibilityState={{ selected: Boolean(reposted) }}
+          >
+            <Animated.View style={repostStyle}>
+              <Repeat2
+                size={18}
+                color={reposted ? palette.engagementRepost : palette.textSecondary}
+                strokeWidth={reposted ? 2.2 : 1.8}
+              />
+            </Animated.View>
+          </View>
+        </NativeDropdownMenu>
+      ) : null}
+
+      {onToggleLike ? (
+        <Pressable
+          onPress={onToggleLike}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('feed.like', 'J’aime')}
+          accessibilityState={{ selected: Boolean(liked) }}
+          style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
+        >
+          <Animated.View style={likeStyle}>
+            <Heart
+              size={18}
+              color={liked ? palette.engagementLike : palette.textSecondary}
+              fill={liked ? palette.engagementLike : 'transparent'}
+              strokeWidth={liked ? 2.2 : 1.8}
+            />
+          </Animated.View>
+        </Pressable>
+      ) : null}
+
+      {onToggleBookmark ? (
+        <Pressable
+          onPress={onToggleBookmark}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={
+            bookmarked
+              ? t('article.bookmark_remove', 'Retirer des signets')
+              : t('article.bookmark', 'Sauvegarder')
+          }
+          style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
+        >
+          <Animated.View style={bookmarkStyle}>
+            <Bookmark
+              size={18}
+              color={bookmarked ? palette.engagementBookmark : palette.textSecondary}
+              fill={bookmarked ? palette.engagementBookmark : 'transparent'}
+              strokeWidth={bookmarked ? 2.2 : 1.8}
+            />
+          </Animated.View>
+        </Pressable>
+      ) : null}
+
+      {onOpenShare ? (
+        <Pressable
+          onPress={() => {
+            playHaptic('Light');
+            onOpenShare();
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('article.share', 'Partager l’article')}
+          style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
+        >
+          <ShareIcon size={18} color={palette.textSecondary} strokeWidth={1.8} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 /**
  * Carte « article rétracté en Post » affichée en haut de la vue Discussion
- * in-place : l'article prend la forme d'un post compact avec bouton « Lire »,
- * barre d'engagement unifiée et accès immédiat au fil de réponses façon Thought.
+ * in-place : format compact horizontal épuré (texte à gauche, miniature carrée
+ * à droite), bouton « Lire » discret et barre d'engagement complète.
  */
 export function ArticleRetractedPostCard({
   title,
@@ -307,8 +512,12 @@ export function ArticleRetractedPostCard({
   dateLabel,
   readingTime,
   commentsCount,
+  liked = false,
+  reposted = false,
   bookmarked,
   onExpandArticle,
+  onToggleLike,
+  onToggleRepost,
   onToggleBookmark,
   onOpenQuote,
   onOpenShare,
@@ -326,33 +535,17 @@ export function ArticleRetractedPostCard({
   dateLabel?: string | null;
   readingTime?: number | null;
   commentsCount: number;
+  liked?: boolean;
+  reposted?: boolean;
   bookmarked: boolean;
   onExpandArticle: () => void;
+  onToggleLike?: () => void;
+  onToggleRepost?: () => void;
   onToggleBookmark: () => void;
   onOpenQuote: () => void;
   onOpenShare: () => void;
 }) {
   const { palette } = useNativeTheme();
-  const reduceMotion = useReduceMotion();
-  const locale = getI18n().locale || 'fr';
-  const bookmarkScale = useSharedValue(1);
-  const prevBookmarkedRef = useRef(bookmarked);
-
-  useEffect(() => {
-    const wasBookmarked = prevBookmarkedRef.current;
-    prevBookmarkedRef.current = bookmarked;
-    if (bookmarked && !wasBookmarked && !reduceMotion) {
-      bookmarkScale.value = withSequence(
-        withSpring(1.14, SPRING_SNAPPY),
-        withSpring(1, SPRING_SNAPPY)
-      );
-    }
-  }, [bookmarked, reduceMotion, bookmarkScale]);
-
-  const bookmarkStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: bookmarkScale.value }],
-  }));
-
   const metaParts: string[] = [];
   if (dateLabel) metaParts.push(dateLabel);
   if (readingTime) metaParts.push(`${readingTime} ${t('article.min_read_short', 'min')}`);
@@ -367,7 +560,7 @@ export function ArticleRetractedPostCard({
             username: author.username ?? undefined,
             logoUrl: author.logoUrl ?? undefined,
           }}
-          size="sm"
+          size="feed"
         />
         <View style={styles.retractedAuthorMeta}>
           <NativeUserHandle
@@ -428,9 +621,6 @@ export function ArticleRetractedPostCard({
           pressed && styles.pressed,
         ]}
       >
-        {imageUrl ? (
-          <Image source={{ uri: imageUrl }} style={styles.retractedCover} contentFit="cover" />
-        ) : null}
         <View style={styles.retractedCardBody}>
           <NativeText variant="editorialTitle" numberOfLines={3} style={styles.retractedTitle}>
             {title}
@@ -441,67 +631,23 @@ export function ArticleRetractedPostCard({
             </NativeText>
           ) : null}
         </View>
+        {imageUrl ? (
+          <Image source={{ uri: imageUrl }} style={styles.retractedCover} contentFit="cover" />
+        ) : null}
       </Pressable>
 
       <View style={[styles.retractedActions, { borderTopColor: palette.border }]}>
-        <View style={styles.engagementItem}>
-          <MessageCircle size={18} color={palette.textSecondary} strokeWidth={1.85} />
-          {commentsCount > 0 ? (
-            <NativeText variant="counter" tone="secondary" tabularNums>
-              {formatCompactCount(commentsCount, { locale })}
-            </NativeText>
-          ) : null}
-        </View>
-
-        <Pressable
-          onPress={() => {
-            playHaptic('Light');
-            onOpenQuote();
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('article.quote_in_thought', 'Citer en pensée')}
-          style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
-        >
-          <Quote size={18} color={palette.textSecondary} strokeWidth={1.85} />
-          <NativeText variant="caption" tone="secondary">
-            {t('article.quote', 'Citer')}
-          </NativeText>
-        </Pressable>
-
-        <Pressable
-          onPress={onToggleBookmark}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={
-            bookmarked
-              ? t('article.bookmark_remove', 'Retirer des signets')
-              : t('article.bookmark', 'Sauvegarder')
-          }
-          style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
-        >
-          <Animated.View style={bookmarkStyle}>
-            <Bookmark
-              size={18}
-              color={bookmarked ? palette.engagementBookmark : palette.textSecondary}
-              fill={bookmarked ? palette.engagementBookmark : 'transparent'}
-              strokeWidth={bookmarked ? 2.2 : 1.85}
-            />
-          </Animated.View>
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            playHaptic('Light');
-            onOpenShare();
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('article.share', 'Partager l’article')}
-          style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
-        >
-          <ShareIcon size={18} color={palette.textSecondary} strokeWidth={1.85} />
-        </Pressable>
+        <ArticleEngagementBar
+          commentsCount={commentsCount}
+          liked={liked}
+          reposted={reposted}
+          bookmarked={bookmarked}
+          onToggleLike={onToggleLike}
+          onToggleRepost={onToggleRepost}
+          onOpenQuote={onOpenQuote}
+          onToggleBookmark={onToggleBookmark}
+          onOpenShare={onOpenShare}
+        />
       </View>
     </View>
   );
@@ -621,8 +767,12 @@ export function ArticleCommentsPreview({
   articleId,
   articleAuthorId,
   commentsCount,
+  liked = false,
+  reposted = false,
   bookmarked = false,
   currentUser,
+  onToggleLike,
+  onToggleRepost,
   onToggleBookmark,
   onOpenQuote,
   onOpenShare,
@@ -631,6 +781,8 @@ export function ArticleCommentsPreview({
   articleId: string;
   articleAuthorId?: string | null;
   commentsCount: number;
+  liked?: boolean;
+  reposted?: boolean;
   bookmarked?: boolean;
   currentUser?: {
     id?: string;
@@ -638,31 +790,15 @@ export function ArticleCommentsPreview({
     username?: string | null;
     logoUrl?: string | null;
   } | null;
+  onToggleLike?: () => void;
+  onToggleRepost?: () => void;
   onToggleBookmark?: () => void;
   onOpenQuote?: () => void;
   onOpenShare?: () => void;
   onOpenDiscussion: () => void;
 }) {
   const { palette } = useNativeTheme();
-  const reduceMotion = useReduceMotion();
   const locale = getI18n().locale || 'fr';
-  const bookmarkScale = useSharedValue(1);
-  const prevBookmarkedRef = useRef(bookmarked);
-
-  useEffect(() => {
-    const wasBookmarked = prevBookmarkedRef.current;
-    prevBookmarkedRef.current = bookmarked;
-    if (bookmarked && !wasBookmarked && !reduceMotion) {
-      bookmarkScale.value = withSequence(
-        withSpring(1.14, SPRING_SNAPPY),
-        withSpring(1, SPRING_SNAPPY)
-      );
-    }
-  }, [bookmarked, reduceMotion, bookmarkScale]);
-
-  const bookmarkStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: bookmarkScale.value }],
-  }));
 
   const query = useInfiniteQuery({
     queryKey: ['article-comments', articleId],
@@ -683,81 +819,19 @@ export function ArticleCommentsPreview({
 
   return (
     <View style={[styles.previewRoot, { borderTopColor: palette.border }]}>
-      {/* Barre d'engagement unifiée façon Thought */}
       <View style={[styles.engagementBar, { borderBottomColor: palette.border }]}>
-        <Pressable
-          onPress={() => {
-            playHaptic('Light');
-            onOpenDiscussion();
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('comments.title', 'Discussion')}
-          style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
-        >
-          <MessageCircle size={18} color={palette.textSecondary} strokeWidth={1.85} />
-          {commentsCount > 0 ? (
-            <NativeText variant="counter" tone="secondary" tabularNums>
-              {formatCompactCount(commentsCount, { locale })}
-            </NativeText>
-          ) : null}
-        </Pressable>
-
-        {onOpenQuote ? (
-          <Pressable
-            onPress={() => {
-              playHaptic('Light');
-              onOpenQuote();
-            }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('article.quote_in_thought', 'Citer en pensée')}
-            style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
-          >
-            <Quote size={18} color={palette.textSecondary} strokeWidth={1.85} />
-            <NativeText variant="caption" tone="secondary">
-              {t('article.quote', 'Citer')}
-            </NativeText>
-          </Pressable>
-        ) : null}
-
-        {onToggleBookmark ? (
-          <Pressable
-            onPress={onToggleBookmark}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={
-              bookmarked
-                ? t('article.bookmark_remove', 'Retirer des signets')
-                : t('article.bookmark', 'Sauvegarder')
-            }
-            style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
-          >
-            <Animated.View style={bookmarkStyle}>
-              <Bookmark
-                size={18}
-                color={bookmarked ? palette.engagementBookmark : palette.textSecondary}
-                fill={bookmarked ? palette.engagementBookmark : 'transparent'}
-                strokeWidth={bookmarked ? 2.2 : 1.85}
-              />
-            </Animated.View>
-          </Pressable>
-        ) : null}
-
-        {onOpenShare ? (
-          <Pressable
-            onPress={() => {
-              playHaptic('Light');
-              onOpenShare();
-            }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('article.share', 'Partager l’article')}
-            style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
-          >
-            <ShareIcon size={18} color={palette.textSecondary} strokeWidth={1.85} />
-          </Pressable>
-        ) : null}
+        <ArticleEngagementBar
+          commentsCount={commentsCount}
+          liked={liked}
+          reposted={reposted}
+          bookmarked={bookmarked}
+          onPressReply={onOpenDiscussion}
+          onToggleLike={onToggleLike}
+          onToggleRepost={onToggleRepost}
+          onOpenQuote={onOpenQuote}
+          onToggleBookmark={onToggleBookmark}
+          onOpenShare={onOpenShare}
+        />
       </View>
 
       {/* En-tête Discussion + déclencheur rapide */}
@@ -1597,11 +1671,14 @@ const styles = StyleSheet.create({
     paddingVertical: NATIVE_SPACING.xs,
   },
   engagementBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
     paddingBottom: NATIVE_SPACING.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  engagementBarInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: NATIVE_SPACING.xs,
   },
   engagementItem: {
     flexDirection: 'row',
@@ -1665,27 +1742,30 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   retractedArticleCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NATIVE_SPACING.sm,
+    padding: NATIVE_SPACING.sm + 2,
     borderRadius: NATIVE_RADII.md,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
   },
   retractedCover: {
-    width: '100%',
-    height: 132,
+    width: 76,
+    height: 76,
+    borderRadius: NATIVE_RADII.sm,
+    flexShrink: 0,
   },
   retractedCardBody: {
-    padding: NATIVE_SPACING.sm + 2,
+    flex: 1,
+    minWidth: 0,
     gap: 4,
   },
   retractedTitle: {
-    fontSize: 18,
-    lineHeight: 23,
+    fontSize: 16.5,
+    lineHeight: 21,
   },
   retractedActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
     paddingTop: NATIVE_SPACING.xs,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
