@@ -9,52 +9,22 @@
 // dédiée avec bouton Copier (`expo-clipboard`).
 // =====================================================================
 
-import type {
-  PersonalApiKey,
-  StudioOAuthClient,
-  StudioWebhook,
-  StudioWebhookDelivery,
-} from '@qoe/sdk/mobile';
+import type { PersonalApiKey, StudioOAuthClient, StudioWebhook } from '@qoe/sdk/mobile';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
-import {
-  Activity,
-  AppWindow,
-  Check,
-  Copy,
-  Ellipsis,
-  KeyRound,
-  Plus,
-  RefreshCw,
-  Send,
-  ShieldAlert,
-  Trash2,
-  Webhook,
-} from 'lucide-react-native';
+import { AppWindow, KeyRound, Plus, Webhook } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatStudioDateOrDash, formatStudioDateTime } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
-  NativeBadge,
-  NativeButton,
-  NativeDropdownMenu,
   NativeEmptyState,
-  NativeErrorState,
-  NativeFilterChip,
-  NativeInlineMessage,
   NativeLoadingState,
-  NativeSheet,
   NativeStickyTabs,
-  NativeText,
-  NativeTextField,
-  NativeToggleRow,
   Toast,
   useNativeTheme,
-  type NativeMenuAction,
   type NativeStickyTabItem,
 } from '@/components/ui';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
@@ -62,18 +32,18 @@ import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
+import { DeveloperApiKeysTab } from './developer/api-keys-tab';
+import { type DeveloperTab, type SecretRevealState } from './developer/developer-helpers';
 import {
-  API_KEY_SCOPES,
-  OAUTH_SCOPES,
-  WEBHOOK_EVENTS,
-  deliveryStatusTone,
-  scopeLabel,
-  toggleString,
-  webhookEventLabel,
-  type DeveloperTab,
-  type SecretRevealState,
-} from './developer/developer-helpers';
+  DeveloperCreateKeySheet,
+  DeveloperCreateOAuthSheet,
+  DeveloperCreateWebhookSheet,
+  DeveloperDeliveriesSheet,
+  DeveloperSecretRevealSheet,
+} from './developer/developer-sheets';
 import { styles } from './developer/developer-styles';
+import { DeveloperOAuthTab } from './developer/oauth-tab';
+import { DeveloperWebhooksTab } from './developer/webhooks-tab';
 
 export function StudioDeveloperScreen() {
   const { palette } = useNativeTheme();
@@ -796,887 +766,117 @@ export function StudioDeveloperScreen() {
       />
 
       {tab === 'keys' ? (
-        <View style={styles.section}>
-          <View
-            style={[
-              styles.infoBanner,
-              { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
-            ]}
-          >
-            <KeyRound size={16} color={palette.primary} strokeWidth={2} />
-            <NativeText variant="footnote" tone="secondary" style={styles.flex}>
-              {t(
-                'studio.dev_keys_hint',
-                'Les clés API personnelles s’authentifient auprès de l’API Qoe selon les permissions accordées à votre compte.'
-              )}
-            </NativeText>
-          </View>
-
-          {keysQuery.isPending ? (
-            <NativeLoadingState label={t('studio.dev_keys_loading', 'Chargement des clés…')} />
-          ) : keysQuery.isError ? (
-            <NativeErrorState
-              message={t('studio.dev_keys_error', 'Impossible de charger vos clés API.')}
-              onRetry={() => void keysQuery.refetch()}
-              retryLabel={t('common.retry', 'Réessayer')}
-            />
-          ) : apiKeys.length === 0 ? (
-            <NativeEmptyState
-              icon={<KeyRound size={28} color={palette.textSecondary} strokeWidth={1.85} />}
-              title={t('studio.dev_keys_empty_title', 'Aucune clé API')}
-              message={t(
-                'studio.dev_keys_empty_message',
-                'Créez une clé personnelle pour automatiser vos publications ou lire vos statistiques.'
-              )}
-              action={{
-                label: t('studio.dev_new_key', 'Nouvelle clé API'),
-                onPress: openCreateForCurrentTab,
-              }}
-            />
-          ) : (
-            <View style={styles.cardList}>
-              {apiKeys.map((key) => {
-                const actions: NativeMenuAction[] = [
-                  {
-                    id: 'rotate',
-                    title: t('studio.dev_rotate', 'Régénérer'),
-                    icon: RefreshCw,
-                  },
-                  {
-                    id: 'revoke',
-                    title: t('studio.dev_revoke', 'Révoquer'),
-                    icon: Trash2,
-                    destructive: true,
-                  },
-                ];
-                return (
-                  <View
-                    key={key.id}
-                    style={[
-                      styles.card,
-                      { backgroundColor: palette.card, borderColor: palette.border },
-                      busyId === key.id ? styles.busyOpacity : null,
-                    ]}
-                  >
-                    <View style={styles.cardHeader}>
-                      <View style={styles.cardTitleWrap}>
-                        <NativeText variant="bodyStrong" numberOfLines={1}>
-                          {key.name}
-                        </NativeText>
-                        <NativeText
-                          variant="caption"
-                          tone="secondary"
-                          style={[styles.mono, { color: palette.textSecondary }]}
-                        >
-                          {`${key.keyPrefix}_••••••`}
-                        </NativeText>
-                      </View>
-                      <NativeDropdownMenu
-                        title={key.name}
-                        actions={actions}
-                        onSelect={(actionId) => {
-                          if (actionId === 'rotate') confirmRotateKey(key);
-                          if (actionId === 'revoke') confirmRevokeKey(key);
-                        }}
-                      >
-                        <View
-                          style={[styles.moreButton, { backgroundColor: palette.surfaceElevated }]}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('studio.dev_key_actions', 'Actions de la clé API')}
-                        >
-                          <Ellipsis size={18} color={palette.textSecondary} strokeWidth={2} />
-                        </View>
-                      </NativeDropdownMenu>
-                    </View>
-
-                    {key.scopes && key.scopes.length > 0 ? (
-                      <View style={styles.badgesRow}>
-                        {key.scopes.map((scope) => (
-                          <NativeBadge key={scope} label={scopeLabel(scope)} tone="neutral" />
-                        ))}
-                      </View>
-                    ) : null}
-
-                    <View style={styles.metaRow}>
-                      <NativeText variant="caption" tone="tertiary" tabularNums>
-                        {t('studio.dev_created_on', 'Créée le {date}', {
-                          date: formatStudioDateOrDash(key.createdAt),
-                        })}
-                      </NativeText>
-                      <NativeText variant="caption" tone="tertiary" tabularNums>
-                        {key.lastUsedAt
-                          ? t('studio.dev_last_used', 'Utilisée le {date}', {
-                              date: formatStudioDateOrDash(key.lastUsedAt),
-                            })
-                          : t('studio.dev_never_used', 'Jamais utilisée')}
-                      </NativeText>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </View>
+        <DeveloperApiKeysTab
+          apiKeys={apiKeys}
+          isPending={keysQuery.isPending}
+          isError={keysQuery.isError}
+          busyId={busyId}
+          onRetry={() => void keysQuery.refetch()}
+          onCreate={openCreateForCurrentTab}
+          onRotate={confirmRotateKey}
+          onRevoke={confirmRevokeKey}
+        />
       ) : null}
 
       {tab === 'webhooks' ? (
-        <View style={styles.section}>
-          <View
-            style={[
-              styles.infoBanner,
-              { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
-            ]}
-          >
-            <Webhook size={16} color={palette.primary} strokeWidth={2} />
-            <NativeText variant="footnote" tone="secondary" style={styles.flex}>
-              {t(
-                'studio.dev_webhooks_hint',
-                'Recevez des requêtes signées HMAC-SHA256 pour la publication active ({name}).',
-                { name: selectedWorkspace?.name || t('studio.workspace_default', 'Ma publication') }
-              )}
-            </NativeText>
-          </View>
-
-          {!publisherId ? (
-            <NativeEmptyState
-              icon={<Webhook size={28} color={palette.textSecondary} strokeWidth={1.85} />}
-              title={t('studio.dev_no_workspace_title', 'Aucune publication')}
-              message={t(
-                'studio.dev_webhook_need_workspace',
-                'Sélectionnez une publication pour gérer ses webhooks.'
-              )}
-            />
-          ) : webhooksQuery.isPending ? (
-            <NativeLoadingState
-              label={t('studio.dev_webhooks_loading', 'Chargement des webhooks…')}
-            />
-          ) : webhooksQuery.isError ? (
-            <NativeErrorState
-              message={t('studio.dev_webhooks_error', 'Impossible de charger les webhooks.')}
-              onRetry={() => void webhooksQuery.refetch()}
-              retryLabel={t('common.retry', 'Réessayer')}
-            />
-          ) : webhooks.length === 0 ? (
-            <NativeEmptyState
-              icon={<Webhook size={28} color={palette.textSecondary} strokeWidth={1.85} />}
-              title={t('studio.dev_webhooks_empty_title', 'Aucun webhook')}
-              message={t(
-                'studio.dev_webhooks_empty_message',
-                'Notifiez vos outils externes à chaque publication ou nouvel abonné.'
-              )}
-              action={{
-                label: t('studio.dev_new_webhook', 'Nouveau webhook'),
-                onPress: openCreateForCurrentTab,
-              }}
-            />
-          ) : (
-            <View style={styles.cardList}>
-              {webhooks.map((webhook) => {
-                const actions: NativeMenuAction[] = [
-                  {
-                    id: 'test',
-                    title: t('studio.dev_webhook_test', 'Tester'),
-                    icon: Send,
-                  },
-                  {
-                    id: 'deliveries',
-                    title: t('studio.dev_webhook_deliveries', 'Historique des livraisons'),
-                    icon: Activity,
-                  },
-                  {
-                    id: 'delete',
-                    title: t('common.delete', 'Supprimer'),
-                    icon: Trash2,
-                    destructive: true,
-                  },
-                ];
-                const last = webhook.lastDelivery;
-                return (
-                  <View
-                    key={webhook.id}
-                    style={[
-                      styles.card,
-                      { backgroundColor: palette.card, borderColor: palette.border },
-                      busyId === webhook.id ? styles.busyOpacity : null,
-                    ]}
-                  >
-                    <View style={styles.cardHeader}>
-                      <View style={styles.cardTitleWrap}>
-                        <View style={styles.titleWithBadge}>
-                          <NativeText
-                            variant="bodyStrong"
-                            numberOfLines={1}
-                            style={styles.flexShrink}
-                          >
-                            {webhook.name}
-                          </NativeText>
-                          <NativeBadge
-                            label={
-                              webhook.active
-                                ? t('studio.dev_active', 'Actif')
-                                : t('studio.dev_paused', 'En pause')
-                            }
-                            tone={webhook.active ? 'success' : 'neutral'}
-                          />
-                        </View>
-                        <NativeText
-                          variant="caption"
-                          tone="secondary"
-                          numberOfLines={1}
-                          style={[styles.mono, { color: palette.textSecondary }]}
-                        >
-                          {webhook.url}
-                        </NativeText>
-                      </View>
-                    </View>
-
-                    <NativeToggleRow
-                      label={t('studio.dev_webhook_toggle_label', 'Livraisons actives')}
-                      value={webhook.active}
-                      disabled={busyId === webhook.id}
-                      onValueChange={() => void handleToggleWebhook(webhook)}
-                      style={[
-                        styles.webhookToggleRow,
-                        { backgroundColor: palette.surfaceElevated },
-                      ]}
-                    />
-
-                    <View style={styles.badgesRow}>
-                      {webhook.events.map((event) => (
-                        <NativeBadge key={event} label={webhookEventLabel(event)} tone="neutral" />
-                      ))}
-                    </View>
-
-                    {last ? (
-                      <View style={styles.metaRow}>
-                        <NativeBadge
-                          label={last.httpStatus !== null ? `HTTP ${last.httpStatus}` : last.status}
-                          tone={deliveryStatusTone(last.status, last.httpStatus)}
-                        />
-                        <NativeText
-                          variant="caption"
-                          tone="tertiary"
-                          tabularNums
-                          style={styles.flex}
-                        >
-                          {`${webhookEventLabel(last.event)} · ${formatStudioDateTime(last.createdAt)}`}
-                        </NativeText>
-                      </View>
-                    ) : (
-                      <NativeText variant="caption" tone="tertiary">
-                        {t('studio.dev_webhook_no_delivery', 'Aucune livraison enregistrée.')}
-                      </NativeText>
-                    )}
-
-                    <View style={[styles.webhookFooter, { borderTopColor: palette.border }]}>
-                      <NativeButton
-                        label={t('studio.dev_webhook_test', 'Tester')}
-                        size="sm"
-                        variant="outline"
-                        icon={<Send size={14} color={palette.text} strokeWidth={2} />}
-                        disabled={busyId === webhook.id}
-                        onPress={() => void handleTestWebhook(webhook)}
-                      />
-                      <NativeButton
-                        label={t('studio.dev_webhook_logs_short', 'Livraisons')}
-                        size="sm"
-                        variant="ghost"
-                        icon={<Activity size={14} color={palette.textSecondary} strokeWidth={2} />}
-                        onPress={() => {
-                          playHaptic('Light');
-                          setDeliveriesWebhook(webhook);
-                        }}
-                      />
-                      <View style={styles.flex} />
-                      <NativeDropdownMenu
-                        title={webhook.name}
-                        actions={actions}
-                        onSelect={(actionId) => {
-                          if (actionId === 'test') void handleTestWebhook(webhook);
-                          if (actionId === 'deliveries') setDeliveriesWebhook(webhook);
-                          if (actionId === 'delete') confirmDeleteWebhook(webhook);
-                        }}
-                      >
-                        <View
-                          style={[styles.moreButton, { backgroundColor: palette.surfaceElevated }]}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('studio.dev_webhook_actions', 'Actions du webhook')}
-                        >
-                          <Ellipsis size={18} color={palette.textSecondary} strokeWidth={2} />
-                        </View>
-                      </NativeDropdownMenu>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </View>
+        <DeveloperWebhooksTab
+          publisherId={publisherId}
+          workspaceName={selectedWorkspace?.name}
+          webhooks={webhooks}
+          isPending={webhooksQuery.isPending}
+          isError={webhooksQuery.isError}
+          busyId={busyId}
+          onRetry={() => void webhooksQuery.refetch()}
+          onCreate={openCreateForCurrentTab}
+          onToggle={(webhook) => void handleToggleWebhook(webhook)}
+          onTest={(webhook) => void handleTestWebhook(webhook)}
+          onOpenDeliveries={setDeliveriesWebhook}
+          onDelete={confirmDeleteWebhook}
+        />
       ) : null}
 
       {tab === 'oauth' ? (
-        <View style={styles.section}>
-          <View
-            style={[
-              styles.infoBanner,
-              { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
-            ]}
-          >
-            <AppWindow size={16} color={palette.primary} strokeWidth={2} />
-            <NativeText variant="footnote" tone="secondary" style={styles.flex}>
-              {t(
-                'studio.dev_oauth_hint',
-                'Connectez des applications tierces via OAuth 2.1 / OpenID Connect avec signature ES256.'
-              )}
-            </NativeText>
-          </View>
-
-          {oauthQuery.isPending ? (
-            <NativeLoadingState
-              label={t('studio.dev_oauth_loading', 'Chargement des applications…')}
-            />
-          ) : oauthQuery.isError ? (
-            <NativeErrorState
-              message={t('studio.dev_oauth_error', 'Impossible de charger les applications OAuth.')}
-              onRetry={() => void oauthQuery.refetch()}
-              retryLabel={t('common.retry', 'Réessayer')}
-            />
-          ) : oauthClients.length === 0 ? (
-            <NativeEmptyState
-              icon={<AppWindow size={28} color={palette.textSecondary} strokeWidth={1.85} />}
-              title={t('studio.dev_oauth_empty_title', 'Aucune application OAuth')}
-              message={t(
-                'studio.dev_oauth_empty_message',
-                'Créez un client OAuth pour permettre la connexion via Qoe dans vos outils.'
-              )}
-              action={{
-                label: t('studio.dev_new_oauth', 'Nouvelle application OAuth'),
-                onPress: openCreateForCurrentTab,
-              }}
-            />
-          ) : (
-            <View style={styles.cardList}>
-              {oauthClients.map((client) => {
-                const isConfidential =
-                  client.clientType?.toUpperCase() === 'CONFIDENTIAL' || client.hasSecret;
-                const actions: NativeMenuAction[] = [
-                  {
-                    id: 'copy-id',
-                    title: t('studio.dev_oauth_copy_id', 'Copier le Client ID'),
-                    icon: Copy,
-                  },
-                  ...(isConfidential
-                    ? [
-                        {
-                          id: 'rotate',
-                          title: t('studio.dev_oauth_rotate_short', 'Régénérer le secret'),
-                          icon: RefreshCw,
-                        },
-                      ]
-                    : []),
-                  {
-                    id: 'revoke',
-                    title: t('studio.dev_revoke', 'Révoquer'),
-                    icon: Trash2,
-                    destructive: true,
-                  },
-                ];
-                return (
-                  <View
-                    key={client.id}
-                    style={[
-                      styles.card,
-                      { backgroundColor: palette.card, borderColor: palette.border },
-                      busyId === client.id ? styles.busyOpacity : null,
-                    ]}
-                  >
-                    <View style={styles.cardHeader}>
-                      <View style={styles.cardTitleWrap}>
-                        <View style={styles.titleWithBadge}>
-                          <NativeText
-                            variant="bodyStrong"
-                            numberOfLines={1}
-                            style={styles.flexShrink}
-                          >
-                            {client.name}
-                          </NativeText>
-                          <NativeBadge
-                            label={
-                              client.clientType?.toUpperCase() === 'PUBLIC'
-                                ? t('studio.dev_oauth_public', 'Publique')
-                                : t('studio.dev_oauth_confidential', 'Confidentielle')
-                            }
-                            tone="neutral"
-                          />
-                        </View>
-                        {client.description ? (
-                          <NativeText variant="footnote" tone="secondary" numberOfLines={2}>
-                            {client.description}
-                          </NativeText>
-                        ) : null}
-                      </View>
-                      <NativeDropdownMenu
-                        title={client.name}
-                        actions={actions}
-                        onSelect={(actionId) => {
-                          if (actionId === 'copy-id') {
-                            void copyValue(
-                              client.clientId,
-                              `client-${client.id}`,
-                              t('studio.dev_oauth_id_copied', 'Client ID copié.')
-                            );
-                          }
-                          if (actionId === 'rotate') confirmRotateOAuth(client);
-                          if (actionId === 'revoke') confirmRevokeOAuth(client);
-                        }}
-                      >
-                        <View
-                          style={[styles.moreButton, { backgroundColor: palette.surfaceElevated }]}
-                          accessibilityRole="button"
-                          accessibilityLabel={t(
-                            'studio.dev_oauth_actions',
-                            'Actions de l’application'
-                          )}
-                        >
-                          <Ellipsis size={18} color={palette.textSecondary} strokeWidth={2} />
-                        </View>
-                      </NativeDropdownMenu>
-                    </View>
-
-                    <Pressable
-                      onPress={() =>
-                        void copyValue(
-                          client.clientId,
-                          `client-${client.id}`,
-                          t('studio.dev_oauth_id_copied', 'Client ID copié.')
-                        )
-                      }
-                      style={[
-                        styles.secretInlineRow,
-                        { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
-                      ]}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('studio.dev_oauth_copy_id', 'Copier le Client ID')}
-                    >
-                      <NativeText
-                        variant="caption"
-                        numberOfLines={1}
-                        style={[styles.mono, styles.flex, { color: palette.text }]}
-                      >
-                        {client.clientId}
-                      </NativeText>
-                      {copiedKey === `client-${client.id}` ? (
-                        <Check size={14} color={palette.success} strokeWidth={2.4} />
-                      ) : (
-                        <Copy size={14} color={palette.textSecondary} strokeWidth={2} />
-                      )}
-                    </Pressable>
-
-                    {client.scopes && client.scopes.length > 0 ? (
-                      <View style={styles.badgesRow}>
-                        {client.scopes.map((scope) => (
-                          <NativeBadge key={scope} label={scope} tone="neutral" />
-                        ))}
-                      </View>
-                    ) : null}
-
-                    <View style={styles.metaRow}>
-                      <NativeText variant="caption" tone="tertiary" tabularNums>
-                        {t('studio.dev_oauth_redirects_count', '{count} URI de redirection', {
-                          count: client.redirectUris?.length ?? 0,
-                        })}
-                      </NativeText>
-                      <NativeText variant="caption" tone="tertiary" tabularNums>
-                        {formatStudioDateOrDash(client.createdAt)}
-                      </NativeText>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </View>
+        <DeveloperOAuthTab
+          oauthClients={oauthClients}
+          isPending={oauthQuery.isPending}
+          isError={oauthQuery.isError}
+          busyId={busyId}
+          copiedKey={copiedKey}
+          onRetry={() => void oauthQuery.refetch()}
+          onCreate={openCreateForCurrentTab}
+          onCopy={(value, keyId, toastMessage) => void copyValue(value, keyId, toastMessage)}
+          onRotate={confirmRotateOAuth}
+          onRevoke={confirmRevokeOAuth}
+        />
       ) : null}
 
-      {/* ── Sheet création clé API ─────────────────────────────────── */}
-      <NativeSheet
+      <DeveloperCreateKeySheet
         visible={keySheetOpen}
-        onClose={() => {
-          if (!keySubmitting) setKeySheetOpen(false);
-        }}
-        title={t('studio.dev_new_key', 'Nouvelle clé API')}
-        subtitle={t('studio.dev_key_sheet_subtitle', 'Nommez la clé et choisissez ses droits')}
         bottomInset={insets.bottom}
-        cancelLabel={t('common.cancel', 'Annuler')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-      >
-        <View style={styles.sheetForm}>
-          <NativeTextField
-            label={t('studio.dev_key_name_label', 'Nom de la clé')}
-            value={keyName}
-            onChangeText={setKeyName}
-            placeholder={t('studio.dev_key_name_placeholder', 'Ex. Automatisation newsletter')}
-            autoFocus
-            maxLength={80}
-          />
-          <View style={styles.fieldGroup}>
-            <NativeText variant="footnoteStrong" tone="secondary">
-              {t('studio.dev_scopes_label', 'Permissions (scopes)')}
-            </NativeText>
-            <View style={styles.chipsWrap}>
-              {API_KEY_SCOPES.map((scope) => (
-                <NativeFilterChip
-                  key={scope.value}
-                  label={scopeLabel(scope.value)}
-                  selected={keyScopes.includes(scope.value)}
-                  tone="brand"
-                  onPress={() => {
-                    playHaptic('Selection');
-                    setKeyScopes((prev) => toggleString(prev, scope.value));
-                  }}
-                />
-              ))}
-            </View>
-            <NativeText variant="caption" tone="tertiary">
-              {t(
-                'studio.dev_key_scopes_hint',
-                'Sans sélection, la clé hérite de tous les droits API accordés à votre compte.'
-              )}
-            </NativeText>
-          </View>
-          {keyError ? <NativeInlineMessage message={keyError} tone="danger" /> : null}
-          <NativeButton
-            label={t('studio.dev_create_key_cta', 'Générer la clé')}
-            variant="primary"
-            loading={keySubmitting}
-            disabled={keySubmitting}
-            onPress={() => void submitCreateKey()}
-            fullWidth
-          />
-        </View>
-      </NativeSheet>
+        keyName={keyName}
+        keyScopes={keyScopes}
+        submitting={keySubmitting}
+        error={keyError}
+        onChangeName={setKeyName}
+        onChangeScopes={setKeyScopes}
+        onSubmit={() => void submitCreateKey()}
+        onClose={() => setKeySheetOpen(false)}
+      />
 
-      {/* ── Sheet création webhook ─────────────────────────────────── */}
-      <NativeSheet
+      <DeveloperCreateWebhookSheet
         visible={webhookSheetOpen}
-        onClose={() => {
-          if (!webhookSubmitting) setWebhookSheetOpen(false);
-        }}
-        title={t('studio.dev_new_webhook', 'Nouveau webhook')}
-        subtitle={selectedWorkspace?.name || undefined}
+        workspaceName={selectedWorkspace?.name}
         bottomInset={insets.bottom}
-        cancelLabel={t('common.cancel', 'Annuler')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-      >
-        <View style={styles.sheetForm}>
-          <NativeTextField
-            label={t('studio.dev_webhook_name_label', 'Nom')}
-            value={webhookName}
-            onChangeText={setWebhookName}
-            placeholder={t('studio.dev_webhook_name_placeholder', 'Ex. Déploiement site')}
-            maxLength={80}
-          />
-          <NativeTextField
-            label={t('studio.dev_webhook_url_label', 'URL de destination')}
-            value={webhookUrl}
-            onChangeText={setWebhookUrl}
-            placeholder="https://example.com/webhooks/qoe"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
-          <View style={styles.fieldGroup}>
-            <NativeText variant="footnoteStrong" tone="secondary">
-              {t('studio.dev_webhook_events_label', 'Événements')}
-            </NativeText>
-            <View style={styles.chipsWrap}>
-              {WEBHOOK_EVENTS.map((event) => (
-                <NativeFilterChip
-                  key={event.value}
-                  label={webhookEventLabel(event.value)}
-                  selected={webhookEvents.includes(event.value)}
-                  tone="brand"
-                  onPress={() => {
-                    playHaptic('Selection');
-                    setWebhookEvents((prev) => toggleString(prev, event.value));
-                  }}
-                />
-              ))}
-            </View>
-          </View>
-          {webhookError ? <NativeInlineMessage message={webhookError} tone="danger" /> : null}
-          <NativeButton
-            label={t('studio.dev_create_webhook_cta', 'Ajouter le webhook')}
-            variant="primary"
-            loading={webhookSubmitting}
-            disabled={webhookSubmitting}
-            onPress={() => void submitCreateWebhook()}
-            fullWidth
-          />
-        </View>
-      </NativeSheet>
+        webhookName={webhookName}
+        webhookUrl={webhookUrl}
+        webhookEvents={webhookEvents}
+        submitting={webhookSubmitting}
+        error={webhookError}
+        onChangeName={setWebhookName}
+        onChangeUrl={setWebhookUrl}
+        onChangeEvents={setWebhookEvents}
+        onSubmit={() => void submitCreateWebhook()}
+        onClose={() => setWebhookSheetOpen(false)}
+      />
 
-      {/* ── Sheet historique des livraisons webhook ────────────────── */}
-      <NativeSheet
-        visible={Boolean(deliveriesWebhook)}
+      <DeveloperDeliveriesSheet
+        webhook={deliveriesWebhook}
+        deliveries={deliveriesQuery.data ?? []}
+        isPending={deliveriesQuery.isPending}
+        isError={deliveriesQuery.isError}
+        bottomInset={insets.bottom}
+        onRetry={() => void deliveriesQuery.refetch()}
         onClose={() => setDeliveriesWebhook(null)}
-        title={t('studio.dev_webhook_deliveries', 'Historique des livraisons')}
-        subtitle={deliveriesWebhook?.name}
-        bottomInset={insets.bottom}
-        cancelLabel={t('common.close', 'Fermer')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-        showCancel
-      >
-        {deliveriesQuery.isPending ? (
-          <NativeLoadingState
-            label={t('studio.dev_deliveries_loading', 'Chargement des livraisons…')}
-          />
-        ) : deliveriesQuery.isError ? (
-          <NativeErrorState
-            message={t('studio.dev_deliveries_error', 'Impossible de charger les livraisons.')}
-            onRetry={() => void deliveriesQuery.refetch()}
-            retryLabel={t('common.retry', 'Réessayer')}
-          />
-        ) : (deliveriesQuery.data ?? []).length === 0 ? (
-          <NativeEmptyState
-            compact
-            icon={<Activity size={24} color={palette.textSecondary} strokeWidth={1.85} />}
-            title={t('studio.dev_deliveries_empty_title', 'Aucune livraison')}
-            message={t(
-              'studio.dev_deliveries_empty_message',
-              'Envoyez un événement de test pour vérifier votre point de terminaison.'
-            )}
-          />
-        ) : (
-          <ScrollView style={styles.deliveriesScroll} showsVerticalScrollIndicator={false}>
-            <View style={styles.cardList}>
-              {(deliveriesQuery.data as StudioWebhookDelivery[]).map((delivery) => (
-                <View
-                  key={delivery.id}
-                  style={[
-                    styles.deliveryCard,
-                    { backgroundColor: palette.card, borderColor: palette.border },
-                  ]}
-                >
-                  <View style={styles.metaRow}>
-                    <NativeBadge
-                      label={
-                        delivery.httpStatus !== null
-                          ? `HTTP ${delivery.httpStatus}`
-                          : delivery.status
-                      }
-                      tone={deliveryStatusTone(delivery.status, delivery.httpStatus)}
-                    />
-                    <NativeText variant="footnoteStrong" numberOfLines={1} style={styles.flex}>
-                      {webhookEventLabel(delivery.event)}
-                    </NativeText>
-                  </View>
-                  <View style={styles.metaRow}>
-                    <NativeText variant="caption" tone="tertiary" tabularNums>
-                      {formatStudioDateTime(delivery.createdAt)}
-                    </NativeText>
-                    {typeof delivery.attempts === 'number' && delivery.attempts > 0 ? (
-                      <NativeText variant="caption" tone="tertiary" tabularNums>
-                        {t('studio.dev_delivery_attempts', '{count} essai(s)', {
-                          count: delivery.attempts,
-                        })}
-                      </NativeText>
-                    ) : null}
-                  </View>
-                  {delivery.responseBody ? (
-                    <NativeText
-                      variant="caption"
-                      tone="secondary"
-                      numberOfLines={3}
-                      style={[styles.mono, { color: palette.textSecondary }]}
-                    >
-                      {delivery.responseBody}
-                    </NativeText>
-                  ) : null}
-                </View>
-              ))}
-            </View>
-          </ScrollView>
-        )}
-      </NativeSheet>
+      />
 
-      {/* ── Sheet création app OAuth ───────────────────────────────── */}
-      <NativeSheet
+      <DeveloperCreateOAuthSheet
         visible={oauthSheetOpen}
-        onClose={() => {
-          if (!oauthSubmitting) setOauthSheetOpen(false);
-        }}
-        title={t('studio.dev_new_oauth', 'Nouvelle application OAuth')}
-        subtitle={t('studio.dev_oauth_sheet_subtitle', 'Client OAuth 2.1 / OpenID Connect')}
         bottomInset={insets.bottom}
-        cancelLabel={t('common.cancel', 'Annuler')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-      >
-        <View style={styles.sheetForm}>
-          <NativeTextField
-            label={t('studio.dev_oauth_name_label', 'Nom de l’application')}
-            value={oauthName}
-            onChangeText={setOauthName}
-            placeholder={t('studio.dev_oauth_name_placeholder', 'Ex. Lecteur partenaire')}
-            maxLength={80}
-          />
-          <NativeTextField
-            label={t('studio.dev_oauth_description_label', 'Description (optionnel)')}
-            value={oauthDescription}
-            onChangeText={setOauthDescription}
-            placeholder={t(
-              'studio.dev_oauth_description_placeholder',
-              'Usage prévu de l’intégration'
-            )}
-          />
-          <NativeTextField
-            label={t('studio.dev_oauth_homepage_label', 'Site web (optionnel)')}
-            value={oauthHomepageUrl}
-            onChangeText={setOauthHomepageUrl}
-            placeholder="https://example.com"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
-          <NativeTextField
-            label={t('studio.dev_oauth_redirects_label', 'URIs de redirection (1 par ligne)')}
-            value={oauthRedirectUris}
-            onChangeText={setOauthRedirectUris}
-            placeholder="https://example.com/callback"
-            autoCapitalize="none"
-            autoCorrect={false}
-            multiline
-            numberOfLines={3}
-          />
-          <View style={styles.fieldGroup}>
-            <NativeText variant="footnoteStrong" tone="secondary">
-              {t('studio.dev_oauth_type_label', 'Type de client')}
-            </NativeText>
-            <View style={styles.chipsWrap}>
-              <NativeFilterChip
-                label={t('studio.dev_oauth_confidential', 'Confidentielle')}
-                selected={oauthClientType === 'CONFIDENTIAL'}
-                tone="monochrome"
-                onPress={() => {
-                  playHaptic('Selection');
-                  setOauthClientType('CONFIDENTIAL');
-                }}
-              />
-              <NativeFilterChip
-                label={t('studio.dev_oauth_public', 'Publique')}
-                selected={oauthClientType === 'PUBLIC'}
-                tone="monochrome"
-                onPress={() => {
-                  playHaptic('Selection');
-                  setOauthClientType('PUBLIC');
-                }}
-              />
-            </View>
-          </View>
-          <View style={styles.fieldGroup}>
-            <NativeText variant="footnoteStrong" tone="secondary">
-              {t('studio.dev_scopes_label', 'Permissions (scopes)')}
-            </NativeText>
-            <View style={styles.chipsWrap}>
-              {OAUTH_SCOPES.map((scope) => (
-                <NativeFilterChip
-                  key={scope.value}
-                  label={scope.label}
-                  selected={oauthScopes.includes(scope.value)}
-                  tone="brand"
-                  onPress={() => {
-                    playHaptic('Selection');
-                    setOauthScopes((prev) => toggleString(prev, scope.value));
-                  }}
-                />
-              ))}
-            </View>
-          </View>
-          {oauthError ? <NativeInlineMessage message={oauthError} tone="danger" /> : null}
-          <NativeButton
-            label={t('studio.dev_create_oauth_cta', 'Créer l’application')}
-            variant="primary"
-            loading={oauthSubmitting}
-            disabled={oauthSubmitting}
-            onPress={() => void submitCreateOAuth()}
-            fullWidth
-          />
-        </View>
-      </NativeSheet>
+        name={oauthName}
+        description={oauthDescription}
+        homepageUrl={oauthHomepageUrl}
+        redirectUris={oauthRedirectUris}
+        clientType={oauthClientType}
+        scopes={oauthScopes}
+        submitting={oauthSubmitting}
+        error={oauthError}
+        onChangeName={setOauthName}
+        onChangeDescription={setOauthDescription}
+        onChangeHomepageUrl={setOauthHomepageUrl}
+        onChangeRedirectUris={setOauthRedirectUris}
+        onChangeClientType={setOauthClientType}
+        onChangeScopes={setOauthScopes}
+        onSubmit={() => void submitCreateOAuth()}
+        onClose={() => setOauthSheetOpen(false)}
+      />
 
-      {/* ── Sheet révélation unique de secret ──────────────────────── */}
-      <NativeSheet
-        visible={Boolean(secretReveal)}
+      <DeveloperSecretRevealSheet
+        secretReveal={secretReveal}
+        copiedKey={copiedKey}
+        bottomInset={insets.bottom}
+        onCopy={(value, keyId) => void copyValue(value, keyId)}
         onClose={() => setSecretReveal(null)}
-        title={secretReveal?.title}
-        subtitle={secretReveal?.subtitle}
-        bottomInset={insets.bottom}
-        cancelLabel={t('studio.dev_secret_done', 'J’ai copié le secret')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-        showCancel
-      >
-        {secretReveal ? (
-          <View style={styles.sheetForm}>
-            <View
-              style={[
-                styles.warningBox,
-                { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
-              ]}
-            >
-              <ShieldAlert size={18} color={palette.primary} strokeWidth={2} />
-              <NativeText variant="footnote" tone="default" style={styles.flex}>
-                {secretReveal.warning}
-              </NativeText>
-            </View>
-
-            {secretReveal.entries.map((entry, idx) => {
-              const keyId = `reveal-${idx}`;
-              const isCopied = copiedKey === keyId;
-              return (
-                <View key={keyId} style={styles.fieldGroup}>
-                  <NativeText variant="footnoteStrong" tone="secondary">
-                    {entry.label}
-                  </NativeText>
-                  <View
-                    style={[
-                      styles.secretBox,
-                      {
-                        backgroundColor: palette.surfaceElevated,
-                        borderColor: palette.borderStrong,
-                      },
-                    ]}
-                  >
-                    <NativeText
-                      variant="footnote"
-                      selectable
-                      style={[styles.mono, styles.flex, { color: palette.text }]}
-                    >
-                      {entry.value}
-                    </NativeText>
-                  </View>
-                  <NativeButton
-                    label={
-                      isCopied
-                        ? t('studio.dev_copied_short', 'Copié')
-                        : t('studio.dev_copy', 'Copier')
-                    }
-                    variant={isCopied ? 'secondary' : 'primary'}
-                    size="sm"
-                    icon={
-                      isCopied ? (
-                        <Check size={15} color={palette.success} strokeWidth={2.3} />
-                      ) : (
-                        <Copy size={15} color={palette.onPrimary} strokeWidth={2} />
-                      )
-                    }
-                    onPress={() => void copyValue(entry.value, keyId)}
-                  />
-                </View>
-              );
-            })}
-          </View>
-        ) : null}
-      </NativeSheet>
+      />
     </>
   );
 }
