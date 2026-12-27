@@ -5,7 +5,6 @@ import {
   Pressable,
   RefreshControl,
   Share,
-  StyleSheet,
   View,
   useWindowDimensions,
   type ViewInstance,
@@ -16,19 +15,12 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
   BarChart3,
-  Bookmark,
-  Check,
   Crown,
   Ellipsis,
-  Flag,
   Highlighter,
-  Link2,
   MessageCircle,
   Pencil,
-  Quote,
-  Share as ShareIcon,
   ShieldCheck,
-  Type,
   UserCheck,
   UserPlus,
 } from 'lucide-react-native';
@@ -53,8 +45,6 @@ import { SimilarArticles } from '@/components/article/similar-articles';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
-  NATIVE_RADII,
-  NATIVE_SPACING,
   NativeAvatar,
   NativeBadge,
   NativeButton,
@@ -62,14 +52,12 @@ import {
   NativeDivider,
   NativeErrorState,
   NativeFilterChip,
-  NativeGlassSurface,
   NativeInlineMessage,
   NativeKeyboardStickyView,
   NativeLoadingState,
   NativeSegmentedControl,
   NativeSheet,
   NativeText,
-  NativeTextField,
   NativeUserHandle,
   ReportSheet,
   Toast,
@@ -79,6 +67,16 @@ import { ArticleAnnotations } from '@/features/article/article-annotations';
 import { ArticleCommentComposer, ArticleComments } from '@/features/article/article-comments';
 import { readCachedArticle, writeCachedArticle } from '@/features/article/article-offline';
 import { buildArticleShareMessage, buildArticleShareUrl } from '@/features/article/article-share';
+import {
+  ArticleMoreSheet,
+  ArticleQuoteSheet,
+  ArticleShareSheet,
+  ArticleStatsSheet,
+  ArticleTextSettingsSheet,
+  FONT_SCALE_OPTIONS,
+} from '@/features/article/article-sheets';
+import { articleStyles as styles } from '@/features/article/article-styles';
+import { ArticleToolbar } from '@/features/article/article-toolbar';
 import { useArticleAnalytics } from '@/features/article/use-article-analytics';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useMe } from '@/hooks/use-me';
@@ -113,7 +111,6 @@ import { feedKeys, type ArticleData } from '@qoe/sdk/mobile';
 //   quand l'utilisateur connecté est l'auteur (`isOwn`).
 // =====================================================================
 
-const FONT_SCALE_OPTIONS = [90, 100, 110, 125] as const;
 const IMMERSIVE_THRESHOLD = 120;
 const SCROLL_DELTA_TRIGGER = 6;
 
@@ -140,7 +137,7 @@ export function ArticleScreen({
   /** 🔦 Passage à mettre en avant (deep-link citation → article, 6-d). */
   spotlight?: { start: number; end: number; sha: string } | null;
 }) {
-  const { palette, scheme } = useNativeTheme();
+  const { palette } = useNativeTheme();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
@@ -1198,118 +1195,20 @@ export function ArticleScreen({
       </Animated.ScrollView>
 
       {/* ─── Toolbar flottante basse Liquid Glass (5 actions) ─── */}
-      <Animated.View
-        pointerEvents="box-none"
-        style={[styles.toolbarOuter, { bottom: insets.bottom + 12 }, toolbarAnimatedStyle]}
-      >
-        <NativeGlassSurface
-          tier="chrome"
-          borderRadius={NATIVE_RADII.pill}
-          colorScheme={scheme}
-          interactive
-          style={styles.toolbarPill}
-        >
-          {/* 1. Annotations (N) */}
-          <Pressable
-            onPress={() => {
-              playHaptic('Light');
-              setAnnotationsSheetOpen(true);
-            }}
-            disabled={isLocked}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={t('annotations.title', 'Annotations')}
-            style={({ pressed }) => [
-              styles.toolbarAction,
-              pressed && styles.toolbarPressed,
-              isLocked && styles.toolbarDisabled,
-            ]}
-          >
-            <Highlighter
-              size={19}
-              color={annotationsCount > 0 ? palette.primary : palette.text}
-              strokeWidth={1.9}
-            />
-            {annotationsCount > 0 ? (
-              <NativeText variant="counter" tone="secondary" tabularNums>
-                {formatCompactCount(annotationsCount, { locale })}
-              </NativeText>
-            ) : null}
-          </Pressable>
-
-          {/* 2. Discussion (N) */}
-          <Pressable
-            onPress={() => {
-              playHaptic('Light');
-              setCommentsSheetOpen(true);
-            }}
-            disabled={isLocked}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={t('comments.title', 'Discussion')}
-            style={({ pressed }) => [
-              styles.toolbarAction,
-              pressed && styles.toolbarPressed,
-              isLocked && styles.toolbarDisabled,
-            ]}
-          >
-            <MessageCircle size={19} color={palette.text} strokeWidth={1.9} />
-            {commentsCount > 0 ? (
-              <NativeText variant="counter" tone="secondary" tabularNums>
-                {formatCompactCount(commentsCount, { locale })}
-              </NativeText>
-            ) : null}
-          </Pressable>
-
-          {/* 3. Aa (échelle de lecture) */}
-          <Pressable
-            onPress={() => {
-              playHaptic('Light');
-              setTextSettingsOpen(true);
-            }}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={t('article.text_size', 'Taille du texte')}
-            style={({ pressed }) => [styles.toolbarAction, pressed && styles.toolbarPressed]}
-          >
-            <Type size={19} color={palette.text} strokeWidth={1.9} />
-          </Pressable>
-
-          {/* 4. Signet (unique source de vérité — doublon retiré du header) */}
-          <Pressable
-            onPress={() => bookmark.mutate(data.id)}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={
-              bookmarked
-                ? t('article.bookmark_remove', 'Retirer des signets')
-                : t('article.bookmark', 'Sauvegarder')
-            }
-            style={({ pressed }) => [styles.toolbarAction, pressed && styles.toolbarPressed]}
-          >
-            <Bookmark
-              size={19}
-              color={bookmarked ? palette.engagementBookmark : palette.text}
-              fill={bookmarked ? palette.engagementBookmark : 'transparent'}
-              strokeWidth={bookmarked ? 2.2 : 1.9}
-            />
-          </Pressable>
-
-          {/* 5. Partager (sheet : Partager / Copier / Citer en pensée) */}
-          <Pressable
-            onPress={() => {
-              playHaptic('Light');
-              setShareSheetOpen(true);
-            }}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={t('article.share', 'Partager l’article')}
-            style={({ pressed }) => [styles.toolbarAction, pressed && styles.toolbarPressed]}
-          >
-            <ShareIcon size={19} color={palette.text} strokeWidth={1.9} />
-          </Pressable>
-        </NativeGlassSurface>
-      </Animated.View>
+      <ArticleToolbar
+        bottomInset={insets.bottom}
+        animatedStyle={toolbarAnimatedStyle}
+        isLocked={isLocked}
+        annotationsCount={annotationsCount}
+        commentsCount={commentsCount}
+        bookmarked={bookmarked}
+        locale={locale}
+        onOpenAnnotations={() => setAnnotationsSheetOpen(true)}
+        onOpenComments={() => setCommentsSheetOpen(true)}
+        onOpenTextSettings={() => setTextSettingsOpen(true)}
+        onToggleBookmark={() => bookmark.mutate(data.id)}
+        onOpenShare={() => setShareSheetOpen(true)}
+      />
 
       {/* ─── Sheet Annotations ─── */}
       <NativeSheet
@@ -1362,240 +1261,55 @@ export function ArticleScreen({
         ) : null}
       </NativeSheet>
 
-      {/* ─── Sheet Réglage Aa (fontScale 90/100/110/125 %) ─── */}
-      <NativeSheet
+      <ArticleTextSettingsSheet
         visible={textSettingsOpen}
+        fontScalePercent={fontScalePercent}
+        bottomInset={insets.bottom}
+        onSelectScale={(percent) => void updateFontScale(percent)}
         onClose={() => setTextSettingsOpen(false)}
-        title={t('article.text_size', 'Taille du texte')}
-        subtitle={t('article.text_size_hint', 'Appliquée immédiatement à votre lecture')}
-        bottomInset={insets.bottom}
-      >
-        <View style={styles.scaleOptionsRow}>
-          {FONT_SCALE_OPTIONS.map((percent) => {
-            const active = Math.round(fontScalePercent) === percent;
-            return (
-              <Pressable
-                key={percent}
-                onPress={() => void updateFontScale(percent)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={({ pressed }) => [
-                  styles.scaleOption,
-                  {
-                    backgroundColor: active
-                      ? palette.primarySoft
-                      : pressed
-                        ? palette.surfaceSelected
-                        : palette.card,
-                    borderColor: active ? palette.primary : palette.border,
-                  },
-                ]}
-              >
-                <NativeText
-                  variant="editorialTitle"
-                  color={active ? palette.primary : palette.text}
-                  style={{ fontSize: Math.round(18 * (percent / 100)) }}
-                >
-                  Aa
-                </NativeText>
-                <NativeText
-                  variant="caption"
-                  color={active ? palette.primary : palette.textSecondary}
-                  tabularNums
-                >
-                  {percent} %
-                </NativeText>
-                {active ? <Check size={13} color={palette.primary} strokeWidth={2.5} /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      </NativeSheet>
+      />
 
-      {/* ─── Sheet Partage ─── */}
-      <NativeSheet
+      <ArticleShareSheet
         visible={shareSheetOpen}
+        bottomInset={insets.bottom}
         onClose={() => setShareSheetOpen(false)}
-        title={t('article.share', 'Partager l’article')}
-        bottomInset={insets.bottom}
-        groups={[
-          {
-            items: [
-              {
-                key: 'system-share',
-                label: t('article.share_system', 'Partager…'),
-                icon: ShareIcon,
-                onPress: () => void handleSystemShare(),
-              },
-              {
-                key: 'copy-link',
-                label: t('article.copy_link', 'Copier le lien'),
-                icon: Link2,
-                onPress: () => void handleCopyLink(),
-              },
-              {
-                key: 'quote-thought',
-                label: t('article.quote_in_thought', 'Citer en pensée'),
-                icon: Quote,
-                onPress: () => {
-                  setShareSheetOpen(false);
-                  setQuoteSheetOpen(true);
-                },
-              },
-            ],
-          },
-        ]}
-        showCancel
-        cancelLabel={t('common.cancel', 'Annuler')}
+        onSystemShare={() => void handleSystemShare()}
+        onCopyLink={() => void handleCopyLink()}
+        onOpenQuote={() => setQuoteSheetOpen(true)}
       />
 
-      {/* ─── Sheet Citer l'article en pensée ─── */}
-      <NativeSheet
+      <ArticleQuoteSheet
         visible={quoteSheetOpen}
+        articleTitle={data.title}
+        commentary={quoteCommentary}
+        busy={quoteBusy}
+        bottomInset={insets.bottom}
+        onChangeCommentary={setQuoteCommentary}
+        onSubmit={() => void handleSubmitArticleQuote()}
         onClose={() => setQuoteSheetOpen(false)}
-        title={t('article.quote_in_thought', 'Citer en pensée')}
-        subtitle={data.title}
-        bottomInset={insets.bottom}
-      >
-        <View style={styles.quoteSheetBody}>
-          <NativeTextField
-            value={quoteCommentary}
-            onChangeText={setQuoteCommentary}
-            placeholder={t('article.quote_placeholder', 'Ajoutez votre point de vue…')}
-            multiline
-            maxLength={500}
-            editable={!quoteBusy}
-          />
-          <NativeButton
-            label={t('article.publish_quote', 'Publier la pensée')}
-            variant="primary"
-            size="md"
-            loading={quoteBusy}
-            disabled={quoteBusy}
-            onPress={() => void handleSubmitArticleQuote()}
-          />
-        </View>
-      </NativeSheet>
-
-      {/* ─── Sheet Options header (⋯) ─── */}
-      <NativeSheet
-        visible={moreSheetOpen}
-        onClose={() => setMoreSheetOpen(false)}
-        title={data.title}
-        bottomInset={insets.bottom}
-        groups={[
-          ...(isOwn
-            ? [
-                {
-                  title: t('article.creator_section', 'Créateur'),
-                  items: [
-                    {
-                      key: 'edit',
-                      label: t('article.creator_edit', 'Modifier'),
-                      icon: Pencil,
-                      onPress: () => {
-                        setMoreSheetOpen(false);
-                        router.push({
-                          pathname: '/studio/articles/[id]',
-                          params: { id: data.id },
-                        });
-                      },
-                    },
-                    {
-                      key: 'moderate',
-                      label: t('article.creator_moderate', 'Modérer'),
-                      icon: ShieldCheck,
-                      onPress: () => {
-                        setMoreSheetOpen(false);
-                        router.push('/studio/comments');
-                      },
-                    },
-                    {
-                      key: 'stats',
-                      label: t('article.creator_stats', 'Statistiques'),
-                      icon: BarChart3,
-                      onPress: () => {
-                        setMoreSheetOpen(false);
-                        setStatsSheetOpen(true);
-                      },
-                    },
-                  ],
-                },
-              ]
-            : []),
-          {
-            items: [
-              {
-                key: 'copy-link',
-                label: t('article.copy_link', 'Copier le lien'),
-                icon: Link2,
-                onPress: () => void handleCopyLink(),
-              },
-              {
-                key: 'report',
-                label: t('article.report', 'Signaler l’article'),
-                icon: Flag,
-                destructive: true,
-                onPress: () => {
-                  setMoreSheetOpen(false);
-                  setReportOpen(true);
-                },
-              },
-            ],
-          },
-        ]}
-        showCancel
-        cancelLabel={t('common.cancel', 'Annuler')}
       />
 
-      {/* ─── Sheet Statistiques créateur (données SDK réelles) ─── */}
-      <NativeSheet
-        visible={statsSheetOpen}
-        onClose={() => setStatsSheetOpen(false)}
-        title={t('article.creator_stats', 'Statistiques')}
-        subtitle={t('article.stats_period', '30 derniers jours')}
+      <ArticleMoreSheet
+        visible={moreSheetOpen}
+        articleId={data.id}
+        articleTitle={data.title}
+        isOwn={isOwn}
         bottomInset={insets.bottom}
-      >
-        {statsQuery.isPending ? (
-          <NativeLoadingState
-            label={t('article.stats_loading', 'Chargement des statistiques…')}
-            inline
-            size="small"
-          />
-        ) : statsQuery.isError || !stats ? (
-          <NativeInlineMessage
-            message={t('article.stats_error', 'Statistiques indisponibles pour le moment.')}
-            tone="danger"
-          />
-        ) : (
-          <View style={styles.statsGrid}>
-            <StatTile
-              label={t('article.stat_views', 'Vues')}
-              value={formatCompactCount(stats.totalViews, { locale })}
-            />
-            <StatTile
-              label={t('article.stat_completion', 'Complétion')}
-              value={`${Math.round(stats.completionRate)}%`}
-            />
-            <StatTile
-              label={t('article.stat_likes', 'J’aime')}
-              value={formatCompactCount(stats.likes, { locale })}
-            />
-            <StatTile
-              label={t('article.stat_bookmarks', 'Signets')}
-              value={formatCompactCount(stats.bookmarks, { locale })}
-            />
-            <StatTile
-              label={t('article.stat_comments', 'Commentaires')}
-              value={formatCompactCount(stats.comments, { locale })}
-            />
-            <StatTile
-              label={t('article.stat_annotations', 'Annotations')}
-              value={formatCompactCount(stats.annotations, { locale })}
-            />
-          </View>
-        )}
-      </NativeSheet>
+        onClose={() => setMoreSheetOpen(false)}
+        onOpenStats={() => setStatsSheetOpen(true)}
+        onCopyLink={() => void handleCopyLink()}
+        onOpenReport={() => setReportOpen(true)}
+      />
+
+      <ArticleStatsSheet
+        visible={statsSheetOpen}
+        isPending={statsQuery.isPending}
+        isError={statsQuery.isError}
+        stats={stats}
+        locale={locale}
+        bottomInset={insets.bottom}
+        onClose={() => setStatsSheetOpen(false)}
+      />
 
       <ReportSheet
         visible={reportOpen}
@@ -1606,226 +1320,3 @@ export function ArticleScreen({
     </View>
   );
 }
-
-function StatTile({ label, value }: { label: string; value: string }) {
-  const { palette } = useNativeTheme();
-  return (
-    <View
-      style={[
-        styles.statTile,
-        { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
-      ]}
-    >
-      <NativeText variant="title" tabularNums>
-        {value}
-      </NativeText>
-      <NativeText variant="caption" tone="secondary" numberOfLines={1}>
-        {label}
-      </NativeText>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: NATIVE_SPACING.gutter,
-    padding: NATIVE_SPACING.md,
-  },
-  noHorizontalMargin: {
-    marginHorizontal: 0,
-  },
-  progressTrack: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 2,
-    zIndex: 120,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: 2,
-    width: '100%',
-    transformOrigin: 'left',
-  },
-  content: {
-    paddingHorizontal: NATIVE_SPACING.md,
-  },
-  contentInner: {
-    gap: NATIVE_SPACING.sm,
-  },
-  headerBlock: {
-    gap: NATIVE_SPACING.gutter,
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: NATIVE_SPACING.sm,
-    flexWrap: 'wrap',
-  },
-  subtitle: {
-    marginTop: -4,
-  },
-  byline: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: NATIVE_SPACING.gutter,
-    marginTop: NATIVE_SPACING.xs,
-  },
-  bylineText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  creatorBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 10,
-    paddingHorizontal: NATIVE_SPACING.sm,
-    marginTop: NATIVE_SPACING.xs,
-  },
-  creatorAction: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 28,
-  },
-  creatorDivider: {
-    width: StyleSheet.hairlineWidth,
-    height: 18,
-  },
-  headerDivider: {
-    marginTop: NATIVE_SPACING.sm,
-  },
-  offlineBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: NATIVE_SPACING.sm,
-  },
-  offlineBannerText: {
-    flex: 1,
-    gap: 2,
-  },
-  body: {
-    marginTop: NATIVE_SPACING.sm,
-  },
-  articleWrap: {
-    position: 'relative',
-  },
-  sheetTriggersRow: {
-    flexDirection: 'row',
-    gap: NATIVE_SPACING.sm,
-    marginTop: NATIVE_SPACING.lg,
-  },
-  sheetTriggerCard: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: NATIVE_SPACING.sm,
-    minHeight: 46,
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: NATIVE_SPACING.gutter,
-  },
-  toolbarOuter: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 110,
-  },
-  toolbarPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: NATIVE_SPACING.sm,
-    height: 50,
-    gap: 2,
-  },
-  toolbarAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 48,
-    minHeight: 44,
-    paddingHorizontal: 10,
-    gap: 5,
-    borderRadius: NATIVE_RADII.pill,
-  },
-  toolbarPressed: {
-    opacity: 0.6,
-  },
-  toolbarDisabled: {
-    opacity: 0.35,
-  },
-  commentsSheetBody: {
-    gap: NATIVE_SPACING.md,
-  },
-  scaleOptionsRow: {
-    flexDirection: 'row',
-    gap: NATIVE_SPACING.sm,
-    paddingVertical: NATIVE_SPACING.xs,
-  },
-  scaleOption: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: NATIVE_SPACING.gutter,
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    minHeight: 76,
-  },
-  quoteSheetBody: {
-    gap: NATIVE_SPACING.gutter,
-    paddingVertical: NATIVE_SPACING.xs,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: NATIVE_SPACING.sm,
-    paddingVertical: NATIVE_SPACING.xs,
-  },
-  statTile: {
-    width: '48%',
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: NATIVE_SPACING.gutter,
-    gap: 2,
-  },
-  paywall: {
-    marginTop: NATIVE_SPACING.lg,
-    alignItems: 'center',
-    gap: NATIVE_SPACING.sm,
-  },
-  subscribeButton: {
-    marginTop: NATIVE_SPACING.sm,
-    minWidth: 200,
-  },
-  subscribePanel: {
-    alignSelf: 'stretch',
-    gap: NATIVE_SPACING.sm,
-    marginTop: NATIVE_SPACING.sm,
-  },
-  tierCard: {
-    gap: 4,
-  },
-  pressed: {
-    opacity: 0.65,
-  },
-});
