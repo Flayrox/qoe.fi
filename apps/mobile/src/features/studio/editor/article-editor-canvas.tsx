@@ -7,15 +7,9 @@
 // =====================================================================
 
 import { useMemo } from 'react';
-import {
-  Platform,
-  StyleSheet,
-  TextInput,
-  View,
-  type TextInputSelectionChangeEvent,
-} from 'react-native';
+import { Platform, StyleSheet, View, type TextInputSelectionChangeEvent } from 'react-native';
 
-import { NATIVE_SPACING, NativeText, useNativeTheme } from '@/components/ui';
+import { NATIVE_SPACING, NativeText, NativeTextField, useNativeTheme } from '@/components/ui';
 import type { TextSelection } from '@/features/studio/markdown-insert';
 import { t } from '@/lib/i18n';
 
@@ -60,32 +54,30 @@ export function ArticleEditorCanvas({
 
   return (
     <View style={styles.stack}>
-      <TextInput
+      <NativeTextField
+        variant="bare"
         value={title}
         onChangeText={onChangeTitle}
         placeholder={t('studio.field_title_placeholder', 'Titre de l’article…')}
-        placeholderTextColor={palette.textTertiary}
-        selectionColor={palette.primary}
         accessibilityLabel={t('studio.field_title', 'Titre')}
         multiline
         scrollEnabled={false}
         maxLength={300}
         editable={!busy}
-        style={[styles.titleInput, { color: palette.text }]}
+        inputStyle={styles.titleInput}
       />
 
-      <TextInput
+      <NativeTextField
+        variant="bare"
         value={chapo}
         onChangeText={onChangeChapo}
         placeholder={t('studio.field_chapo_placeholder', 'Ajouter un chapô ou résumé…')}
-        placeholderTextColor={palette.textTertiary}
-        selectionColor={palette.primary}
         accessibilityLabel={t('studio.field_chapo', 'Chapô')}
         multiline
         scrollEnabled={false}
         maxLength={320}
         editable={!busy}
-        style={[styles.chapoInput, { color: palette.textSecondary }]}
+        inputStyle={[styles.chapoInput, { color: palette.textSecondary }]}
       />
 
       <View style={styles.metaRow}>
@@ -100,7 +92,8 @@ export function ArticleEditorCanvas({
         ) : null}
       </View>
 
-      <TextInput
+      <NativeTextField
+        variant="bare"
         value={content}
         onChangeText={onChangeContent}
         onSelectionChange={onSelectionChange}
@@ -109,13 +102,11 @@ export function ArticleEditorCanvas({
           'studio.field_content_placeholder',
           'Commencez à écrire votre article en Markdown…'
         )}
-        placeholderTextColor={palette.textTertiary}
-        selectionColor={palette.primary}
         accessibilityLabel={t('studio.field_content', 'Corps (Markdown)')}
         multiline
         scrollEnabled={false}
         editable={!busy}
-        style={[styles.bodyInput, { color: palette.text }]}
+        inputStyle={styles.bodyInput}
       />
     </View>
   );

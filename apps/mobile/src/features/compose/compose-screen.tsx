@@ -23,7 +23,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
   type ScrollViewInstance,
 } from 'react-native';
@@ -691,7 +690,8 @@ export function ComposeScreen({
               }}
             />
             <View style={styles.inputColumn}>
-              <TextInput
+              <NativeTextField
+                variant="bare"
                 value={text}
                 onChangeText={(value) => {
                   hasTypedRef.current = true;
@@ -702,13 +702,11 @@ export function ComposeScreen({
                   setDraftsVersion((prev) => prev + 1);
                 }}
                 placeholder={t('compose.placeholder', 'Exprimez votre pensée…')}
-                placeholderTextColor={palette.textTertiary}
-                selectionColor={palette.primary}
                 accessibilityLabel={t('compose.placeholder', 'Exprimez votre pensée…')}
                 multiline
                 autoFocus
                 scrollEnabled={false}
-                style={[styles.composerInput, { color: palette.text }]}
+                inputStyle={styles.composerInput}
               />
             </View>
           </View>

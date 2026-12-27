@@ -30,6 +30,8 @@ export interface NativeTextFieldProps extends Omit<TextInputProps, 'style'> {
   loading?: boolean;
   leftSlot?: ReactNode;
   rightSlot?: ReactNode;
+  /** `'boxed'` (formulaire par défaut) ou `'bare'` (toile d'écriture nue sans cadre). */
+  variant?: 'boxed' | 'bare';
   containerStyle?: StyleProp<ViewStyle>;
   inputStyle?: StyleProp<TextStyle>;
   labelStyle?: StyleProp<TextStyle>;
@@ -45,6 +47,7 @@ export function NativeTextField({
   loading = false,
   leftSlot,
   rightSlot,
+  variant = 'boxed',
   containerStyle,
   inputStyle,
   labelStyle,
@@ -62,6 +65,29 @@ export function NativeTextField({
   const active = focused ?? isFocused;
   const blocked = !editable || loading;
   const hasError = Boolean(error);
+
+  if (variant === 'bare') {
+    return (
+      <TextInput
+        {...rest}
+        testID={testID}
+        editable={!blocked}
+        multiline={multiline}
+        placeholder={placeholder}
+        placeholderTextColor={palette.textTertiary}
+        selectionColor={palette.primary}
+        onFocus={(event) => {
+          setIsFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setIsFocused(false);
+          onBlur?.(event);
+        }}
+        style={[styles.bareInput, { color: palette.text, opacity: blocked ? 0.55 : 1 }, inputStyle]}
+      />
+    );
+  }
 
   return (
     <View style={[styles.container, containerStyle]}>
@@ -225,5 +251,11 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     paddingVertical: 8,
+  },
+  bareInput: {
+    paddingTop: 0,
+    paddingBottom: 0,
+    paddingHorizontal: 0,
+    textAlignVertical: 'top',
   },
 });

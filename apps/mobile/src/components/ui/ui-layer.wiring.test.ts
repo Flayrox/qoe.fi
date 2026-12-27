@@ -187,7 +187,7 @@ function isTestFile(file: string): boolean {
 
 // Allowlist stricte des couleurs hex brutes (presets du sélecteur de couleur publication).
 const ALLOWED_HEX_BY_FILE: Record<string, ReadonlySet<string>> = {
-  'features/studio/studio-settings-screen.tsx': new Set([
+  'features/studio/settings/settings-helpers.ts': new Set([
     '#EE4B2B',
     '#10B981',
     '#3B82F6',
