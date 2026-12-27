@@ -11,7 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { MessageSquare, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import type { HighlightLike } from '@/components/article/html-blocks-core';
 import { GlassComposer } from '@/components/composer/glass-composer';
@@ -237,8 +237,8 @@ export function HighlightActionsPopover({
 
   return (
     <Animated.View
-      entering={reduceMotion ? undefined : FadeInDown.springify().damping(18).stiffness(260)}
-      exiting={reduceMotion ? undefined : FadeOutDown.duration(120)}
+      entering={reduceMotion ? undefined : FadeIn.duration(140)}
+      exiting={reduceMotion ? undefined : FadeOut.duration(100)}
       style={[styles.wrap, { top }]}
       pointerEvents="box-none"
       onLayout={(e) => {

@@ -15,7 +15,7 @@ import * as Clipboard from 'expo-clipboard';
 import { X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import type { SelectionInfo } from '@/components/article/html-blocks';
 import { GlassComposer } from '@/components/composer/glass-composer';
@@ -175,8 +175,8 @@ export function SelectionPopover({
 
   return (
     <Animated.View
-      entering={reduceMotion ? undefined : FadeInDown.springify().damping(18).stiffness(260)}
-      exiting={reduceMotion ? undefined : FadeOutDown.duration(120)}
+      entering={reduceMotion ? undefined : FadeIn.duration(140)}
+      exiting={reduceMotion ? undefined : FadeOut.duration(100)}
       style={[styles.wrap, { top }]}
       pointerEvents="box-none"
       onLayout={(e) => {

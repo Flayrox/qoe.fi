@@ -36,7 +36,7 @@ import { useReduceMotion } from '@/hooks/use-user-settings';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { SPRING_ELASTIC, TIMING_MICRO } from '@/lib/motion';
+import { SPRING_SNAPPY, TIMING_MICRO } from '@/lib/motion';
 
 export interface ThoughtActionsPost {
   id: string;
@@ -89,8 +89,8 @@ export function ThoughtActions({
     likeBurstOpacity.value = 1;
     likeBurstScale.value = 0.6;
     likeBurstScale.value = withSequence(
-      withSpring(1.38, SPRING_ELASTIC),
-      withSpring(1.0, SPRING_ELASTIC)
+      withSpring(1.14, SPRING_SNAPPY),
+      withSpring(1.0, SPRING_SNAPPY)
     );
     likeBurstOpacity.value = withDelay(180, withTiming(0, TIMING_MICRO));
   };
@@ -100,8 +100,8 @@ export function ThoughtActions({
     repostBurstOpacity.value = 1;
     repostBurstScale.value = 0.65;
     repostBurstScale.value = withSequence(
-      withSpring(1.32, SPRING_ELASTIC),
-      withSpring(1.0, SPRING_ELASTIC)
+      withSpring(1.14, SPRING_SNAPPY),
+      withSpring(1.0, SPRING_SNAPPY)
     );
     repostBurstOpacity.value = withDelay(180, withTiming(0, TIMING_MICRO));
   };
@@ -111,8 +111,8 @@ export function ThoughtActions({
     bookmarkBurstOpacity.value = 1;
     bookmarkBurstScale.value = 0.65;
     bookmarkBurstScale.value = withSequence(
-      withSpring(1.32, SPRING_ELASTIC),
-      withSpring(1.0, SPRING_ELASTIC)
+      withSpring(1.14, SPRING_SNAPPY),
+      withSpring(1.0, SPRING_SNAPPY)
     );
     bookmarkBurstOpacity.value = withDelay(180, withTiming(0, TIMING_MICRO));
   };

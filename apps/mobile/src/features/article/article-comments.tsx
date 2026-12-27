@@ -59,7 +59,7 @@ import { apiClient } from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { SPRING_ELASTIC } from '@/lib/motion';
+import { SPRING_SNAPPY } from '@/lib/motion';
 import { getI18n } from '@qoe/i18n/core';
 import type { ArticleCommentItem } from '@qoe/sdk/mobile';
 
@@ -387,8 +387,8 @@ export function ArticleCommentsPreview({
     prevBookmarkedRef.current = bookmarked;
     if (bookmarked && !wasBookmarked && !reduceMotion) {
       bookmarkScale.value = withSequence(
-        withSpring(1.3, SPRING_ELASTIC),
-        withSpring(1, SPRING_ELASTIC)
+        withSpring(1.14, SPRING_SNAPPY),
+        withSpring(1, SPRING_SNAPPY)
       );
     }
   }, [bookmarked, reduceMotion, bookmarkScale]);
@@ -900,8 +900,8 @@ function CommentNode({
     playHaptic('Medium');
     if (nextLiked && !reduceMotion) {
       heartScale.value = withSequence(
-        withSpring(1.36, SPRING_ELASTIC),
-        withSpring(1, SPRING_ELASTIC)
+        withSpring(1.14, SPRING_SNAPPY),
+        withSpring(1, SPRING_SNAPPY)
       );
     }
     setLiking(true);

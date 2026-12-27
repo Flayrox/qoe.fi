@@ -5,13 +5,13 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 
 import { NativeGlassSurface, useNativeTheme } from '@/components/ui';
 import { useReduceMotion } from '@/hooks/use-user-settings';
 import { playHaptic } from '@/lib/haptics';
-import { SPRING_ELASTIC, SPRING_SNAPPY } from '@/lib/motion';
+import { TIMING_MICRO } from '@/lib/motion';
 
 export interface LiquidElasticButtonProps {
   size?: number;
@@ -52,17 +52,11 @@ export function LiquidElasticButton({
   const { scheme } = useNativeTheme();
   const reduceMotion = useReduceMotion();
 
-  const translateX = useSharedValue(0);
-  const translateY = useSharedValue(0);
   const scale = useSharedValue(1);
   const didLongPress = useSharedValue(false);
 
-  const triggerLight = () => {
-    playHaptic('Light');
-  };
-
   const triggerPress = () => {
-    playHaptic('Medium');
+    playHaptic('Light');
     onPress?.();
   };
 
@@ -84,25 +78,13 @@ export function LiquidElasticButton({
     .minDistance(0)
     .onBegin(() => {
       didLongPress.value = false;
-      scale.value = reduceMotion ? 1.04 : withSpring(1.06, SPRING_SNAPPY);
-      runOnJS(triggerLight)();
-    })
-    .onUpdate((e) => {
-      if (reduceMotion) return;
-      const dist = Math.sqrt(e.translationX * e.translationX + e.translationY * e.translationY);
-      const rubberBand = 1 / (1 + dist / 40);
-
-      translateX.value = withSpring(e.translationX * rubberBand * 0.65, SPRING_SNAPPY);
-      translateY.value = withSpring(e.translationY * rubberBand * 0.65, SPRING_SNAPPY);
+      scale.value = reduceMotion ? 0.96 : withTiming(0.94, { duration: 100 });
     })
     .onFinalize((e) => {
       const dist = Math.sqrt(e.translationX * e.translationX + e.translationY * e.translationY);
+      scale.value = reduceMotion ? 1.0 : withTiming(1.0, TIMING_MICRO);
 
-      translateX.value = reduceMotion ? 0 : withSpring(0, SPRING_ELASTIC);
-      translateY.value = reduceMotion ? 0 : withSpring(0, SPRING_ELASTIC);
-      scale.value = reduceMotion ? 1.0 : withSpring(1.0, SPRING_ELASTIC);
-
-      if (!didLongPress.value && dist < 38 && onPress) {
+      if (!didLongPress.value && dist < 32 && onPress) {
         runOnJS(triggerPress)();
       }
     });
@@ -110,11 +92,7 @@ export function LiquidElasticButton({
   const composedGesture = Gesture.Simultaneous(longPressGesture, panGesture);
 
   const animatedContainerStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: translateX.value },
-      { translateY: translateY.value },
-      { scale: scale.value },
-    ],
+    transform: [{ scale: scale.value }],
   }));
 
   return (

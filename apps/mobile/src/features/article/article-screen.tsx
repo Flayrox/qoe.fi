@@ -30,8 +30,8 @@ import {
 } from 'lucide-react-native';
 import Animated, {
   Easing,
-  FadeInDown,
-  FadeOutDown,
+  FadeIn,
+  FadeOut,
   runOnJS,
   runOnUI,
   scrollTo,
@@ -50,6 +50,7 @@ import { SelectionPopover } from '@/components/article/selection-popover';
 import { SimilarArticles } from '@/components/article/similar-articles';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
+import { applyScrollYWorklet } from '@/components/scroll/scroll-context';
 import {
   NATIVE_RADII,
   NativeAvatar,
@@ -158,7 +159,6 @@ import { feedKeys, type ArticleData } from '@qoe/sdk/mobile';
 // =====================================================================
 
 const IMMERSIVE_THRESHOLD = 120;
-const SCROLL_DELTA_TRIGGER = 6;
 
 type ArticleWithOptionalFields = ArticleData & {
   subtitle?: string | null;
@@ -267,9 +267,12 @@ export function ArticleScreen({
     void saveReaderPrefs(next);
   };
 
-  // ── UI thread scroll state (progress + mode immersif)
+  // ── UI thread scroll state (progress + mode immersif avec hystérésis calme)
   const scrollY = useSharedValue(0);
   const lastScrollY = useSharedValue(0);
+  const downAccum = useSharedValue(0);
+  const upAccum = useSharedValue(0);
+  const hasTriggeredCompact = useSharedValue(false);
   const lastReportedMetricsY = useSharedValue(-999);
   const progress = useSharedValue(0);
   const isScrollingDown = useSharedValue(false);
@@ -317,20 +320,17 @@ export function ArticleScreen({
       const contentH = event.contentSize.height;
       const layoutH = event.layoutMeasurement.height;
       const maxScroll = Math.max(1, contentH - layoutH);
-      const dy = y - lastScrollY.value;
 
-      scrollY.value = y;
       progress.value = Math.min(1, Math.max(0, y / maxScroll));
-
-      if (y <= IMMERSIVE_THRESHOLD) {
-        isScrollingDown.value = false;
-      } else if (dy > SCROLL_DELTA_TRIGGER) {
-        isScrollingDown.value = true;
-      } else if (dy < -SCROLL_DELTA_TRIGGER) {
-        isScrollingDown.value = false;
-      }
-
-      lastScrollY.value = y;
+      applyScrollYWorklet(
+        y,
+        scrollY,
+        lastScrollY,
+        downAccum,
+        upAccum,
+        isScrollingDown,
+        hasTriggeredCompact
+      );
 
       if (Math.abs(y - lastReportedMetricsY.value) >= 24 || y <= 0 || y >= maxScroll - 8) {
         lastReportedMetricsY.value = y;
@@ -1469,8 +1469,8 @@ export function ArticleScreen({
       {/* ─── Pilule discrète « Reprendre la lecture » ─── */}
       {resumeCandidate && !layerPickerOpen && !isLocked ? (
         <Animated.View
-          entering={reduceMotion ? undefined : FadeInDown.springify().damping(18).stiffness(260)}
-          exiting={reduceMotion ? undefined : FadeOutDown.duration(120)}
+          entering={reduceMotion ? undefined : FadeIn.duration(150)}
+          exiting={reduceMotion ? undefined : FadeOut.duration(110)}
           style={[styles.resumeOuter, { bottom: insets.bottom + 72 }]}
         >
           <NativeGlassSurface
@@ -1519,8 +1519,8 @@ export function ArticleScreen({
       {/* ─── Pilule flottante de sélection de calque (1 tap) ─── */}
       {layerPickerOpen && !isLocked ? (
         <Animated.View
-          entering={reduceMotion ? undefined : FadeInDown.springify().damping(18).stiffness(280)}
-          exiting={reduceMotion ? undefined : FadeOutDown.duration(120)}
+          entering={reduceMotion ? undefined : FadeIn.duration(150)}
+          exiting={reduceMotion ? undefined : FadeOut.duration(110)}
           style={[styles.layerPickerOuter, { bottom: insets.bottom + 72 }]}
         >
           <NativeGlassSurface
