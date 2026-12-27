@@ -85,6 +85,7 @@ import {
   ArticleCommentComposer,
   ArticleComments,
   ArticleCommentsPreview,
+  ArticleDiscussionHeaderCard,
   type CommentReplyTarget,
 } from '@/features/article/article-comments';
 import { readCachedArticle, writeCachedArticle } from '@/features/article/article-offline';
@@ -1321,12 +1322,26 @@ export function ArticleScreen({
             </View>
           ) : null}
 
-          {/* Aperçu Discussion en fin d'article (remplace les 2 cartes redondantes) */}
+          {/* Discussion façon Post / Thought en fin d'article */}
           {!isLocked && data.id ? (
             <ArticleCommentsPreview
               articleId={data.id}
               articleAuthorId={data.author?.id ?? null}
               commentsCount={commentsCount}
+              bookmarked={bookmarked}
+              currentUser={
+                me
+                  ? {
+                      id: me.id,
+                      name: me.name,
+                      username: me.username,
+                      logoUrl: me.logoUrl,
+                    }
+                  : null
+              }
+              onToggleBookmark={() => bookmark.mutate(data.id)}
+              onOpenQuote={() => setQuoteSheetOpen(true)}
+              onOpenShare={() => setShareSheetOpen(true)}
               onOpenDiscussion={() => {
                 playHaptic('Light');
                 setCommentsSheetOpen(true);
@@ -1725,6 +1740,17 @@ export function ArticleScreen({
       >
         {data.id ? (
           <View style={styles.commentsSheetBody}>
+            <ArticleDiscussionHeaderCard
+              title={data.title}
+              imageUrl={data.imageUrl}
+              author={{
+                id: data.author?.id,
+                name: authorName,
+                username: data.author?.username ?? null,
+                logoUrl: data.author?.logoUrl ?? null,
+              }}
+              readingTime={data.readingTime}
+            />
             <ArticleComments
               articleId={data.id}
               currentUserId={myId}

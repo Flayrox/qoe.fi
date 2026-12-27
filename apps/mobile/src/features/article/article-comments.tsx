@@ -10,19 +10,30 @@
 //   de réponse dans `NativeKeyboardStickyView` depuis `ArticleScreen`.
 // =====================================================================
 
+import { formatCompactCount } from '@qoe/formatters';
+import { Image } from 'expo-image';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Bookmark,
   ChevronDown,
   ChevronUp,
   Flag,
   Heart,
   MessageCircle,
+  Quote,
   Send,
+  Share as ShareIcon,
   Trash2,
   X,
 } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+} from 'react-native-reanimated';
 
 import {
   NATIVE_RADII,
@@ -43,10 +54,12 @@ import {
   Toast,
   useNativeTheme,
 } from '@/components/ui';
+import { useReduceMotion } from '@/hooks/use-user-settings';
 import { apiClient } from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
+import { SPRING_ELASTIC } from '@/lib/motion';
 import { getI18n } from '@qoe/i18n/core';
 import type { ArticleCommentItem } from '@qoe/sdk/mobile';
 
@@ -279,20 +292,110 @@ export function ArticleComments({
   );
 }
 
-/** Aperçu compact (top 2 commentaires) affiché en fin d'article. */
+/**
+ * Carte d'en-tête compacte façon « Post / Thought » affichée en haut de la
+ * sheet Discussion pour donner l'effet de morphing continu depuis l'article.
+ */
+export function ArticleDiscussionHeaderCard({
+  title,
+  imageUrl,
+  author,
+  readingTime,
+}: {
+  title: string;
+  imageUrl?: string | null;
+  author: { id?: string; name: string; username?: string | null; logoUrl?: string | null };
+  readingTime?: number | null;
+}) {
+  const { palette } = useNativeTheme();
+  return (
+    <View
+      style={[
+        styles.morphCard,
+        {
+          backgroundColor: palette.surfaceElevated,
+          borderColor: palette.border,
+        },
+      ]}
+    >
+      <View style={styles.morphTextCol}>
+        <View style={styles.morphAuthorRow}>
+          <NativeAvatar
+            user={{
+              id: author.id,
+              name: author.name,
+              username: author.username ?? undefined,
+              logoUrl: author.logoUrl ?? undefined,
+            }}
+            size="xs"
+          />
+          <NativeText variant="caption" numberOfLines={1} style={styles.morphAuthorName}>
+            {author.name}
+          </NativeText>
+          {readingTime ? (
+            <NativeText variant="caption" tone="tertiary" tabularNums>
+              · {readingTime} {t('article.min_read_short', 'min')}
+            </NativeText>
+          ) : null}
+        </View>
+        <NativeText variant="editorialTitle" numberOfLines={2} style={styles.morphTitle}>
+          {title}
+        </NativeText>
+      </View>
+      {imageUrl ? (
+        <Image source={{ uri: imageUrl }} style={styles.morphThumb} contentFit="cover" />
+      ) : null}
+    </View>
+  );
+}
+
+/** Aperçu façon Post / Thought affiché en fin d'article (barre d'engagement + top 3). */
 export function ArticleCommentsPreview({
   articleId,
   articleAuthorId,
   commentsCount,
+  bookmarked = false,
+  currentUser,
+  onToggleBookmark,
+  onOpenQuote,
+  onOpenShare,
   onOpenDiscussion,
 }: {
   articleId: string;
   articleAuthorId?: string | null;
   commentsCount: number;
+  bookmarked?: boolean;
+  currentUser?: {
+    id?: string;
+    name?: string | null;
+    username?: string | null;
+    logoUrl?: string | null;
+  } | null;
+  onToggleBookmark?: () => void;
+  onOpenQuote?: () => void;
+  onOpenShare?: () => void;
   onOpenDiscussion: () => void;
 }) {
   const { palette } = useNativeTheme();
+  const reduceMotion = useReduceMotion();
   const locale = getI18n().locale || 'fr';
+  const bookmarkScale = useSharedValue(1);
+  const prevBookmarkedRef = useRef(bookmarked);
+
+  useEffect(() => {
+    const wasBookmarked = prevBookmarkedRef.current;
+    prevBookmarkedRef.current = bookmarked;
+    if (bookmarked && !wasBookmarked && !reduceMotion) {
+      bookmarkScale.value = withSequence(
+        withSpring(1.3, SPRING_ELASTIC),
+        withSpring(1, SPRING_ELASTIC)
+      );
+    }
+  }, [bookmarked, reduceMotion, bookmarkScale]);
+
+  const bookmarkStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: bookmarkScale.value }],
+  }));
 
   const query = useInfiniteQuery({
     queryKey: ['article-comments', articleId],
@@ -309,10 +412,88 @@ export function ArticleCommentsPreview({
       lastPage.hasMore && lastPage.nextCursor ? lastPage.nextCursor : undefined,
   });
 
-  const topItems = (query.data?.pages[0]?.items ?? []).filter((c) => !c.tombstone).slice(0, 2);
+  const topItems = (query.data?.pages[0]?.items ?? []).filter((c) => !c.tombstone).slice(0, 3);
 
   return (
     <View style={[styles.previewRoot, { borderTopColor: palette.border }]}>
+      {/* Barre d'engagement unifiée façon Thought */}
+      <View style={[styles.engagementBar, { borderBottomColor: palette.border }]}>
+        <Pressable
+          onPress={() => {
+            playHaptic('Light');
+            onOpenDiscussion();
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('comments.title', 'Discussion')}
+          style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
+        >
+          <MessageCircle size={18} color={palette.textSecondary} strokeWidth={1.85} />
+          {commentsCount > 0 ? (
+            <NativeText variant="counter" tone="secondary" tabularNums>
+              {formatCompactCount(commentsCount, { locale })}
+            </NativeText>
+          ) : null}
+        </Pressable>
+
+        {onOpenQuote ? (
+          <Pressable
+            onPress={() => {
+              playHaptic('Light');
+              onOpenQuote();
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('article.quote_in_thought', 'Citer en pensée')}
+            style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
+          >
+            <Quote size={18} color={palette.textSecondary} strokeWidth={1.85} />
+            <NativeText variant="caption" tone="secondary">
+              {t('article.quote', 'Citer')}
+            </NativeText>
+          </Pressable>
+        ) : null}
+
+        {onToggleBookmark ? (
+          <Pressable
+            onPress={onToggleBookmark}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={
+              bookmarked
+                ? t('article.bookmark_remove', 'Retirer des signets')
+                : t('article.bookmark', 'Sauvegarder')
+            }
+            style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
+          >
+            <Animated.View style={bookmarkStyle}>
+              <Bookmark
+                size={18}
+                color={bookmarked ? palette.engagementBookmark : palette.textSecondary}
+                fill={bookmarked ? palette.engagementBookmark : 'transparent'}
+                strokeWidth={bookmarked ? 2.2 : 1.85}
+              />
+            </Animated.View>
+          </Pressable>
+        ) : null}
+
+        {onOpenShare ? (
+          <Pressable
+            onPress={() => {
+              playHaptic('Light');
+              onOpenShare();
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('article.share', 'Partager l’article')}
+            style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
+          >
+            <ShareIcon size={18} color={palette.textSecondary} strokeWidth={1.85} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {/* En-tête Discussion + déclencheur rapide */}
       <View style={styles.previewHead}>
         <NativeText variant="subheading">
           {t('comments.title', 'Discussion')}
@@ -327,9 +508,39 @@ export function ArticleCommentsPreview({
         </Pressable>
       </View>
 
+      <Pressable
+        onPress={() => {
+          playHaptic('Light');
+          onOpenDiscussion();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={t('comments.placeholder', 'Ajouter un commentaire…')}
+        style={({ pressed }) => [
+          styles.quickReplyPill,
+          {
+            backgroundColor: palette.surfaceElevated,
+            borderColor: palette.border,
+          },
+          pressed && styles.pressed,
+        ]}
+      >
+        <NativeAvatar
+          user={{
+            id: currentUser?.id,
+            name: currentUser?.name ?? null,
+            username: currentUser?.username ?? null,
+            logoUrl: currentUser?.logoUrl ?? null,
+          }}
+          size="xs"
+        />
+        <NativeText variant="footnote" tone="tertiary" style={styles.quickReplyPlaceholder}>
+          {t('comments.placeholder', 'Ajouter un commentaire…')}
+        </NativeText>
+      </Pressable>
+
       {topItems.length > 0 ? (
         <View style={styles.previewList}>
-          {topItems.map((comment) => {
+          {topItems.map((comment, idx) => {
             const authorName =
               comment.author?.name || comment.author?.username || t('comments.reader', 'Lecteur');
             const isArticleAuthor = Boolean(
@@ -339,7 +550,15 @@ export function ArticleCommentsPreview({
               <Pressable
                 key={comment.id}
                 onPress={onOpenDiscussion}
-                style={({ pressed }) => [styles.previewItem, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.previewItem,
+                  idx < topItems.length - 1 && {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: palette.border,
+                    paddingBottom: NATIVE_SPACING.sm,
+                  },
+                  pressed && styles.pressed,
+                ]}
               >
                 <NativeAvatar
                   user={{
@@ -348,7 +567,7 @@ export function ArticleCommentsPreview({
                     username: comment.author?.username ?? null,
                     logoUrl: comment.author?.logoUrl ?? null,
                   }}
-                  size="xs"
+                  size="sm"
                 />
                 <View style={styles.previewBody}>
                   <View style={styles.commentHeader}>
@@ -360,12 +579,13 @@ export function ArticleCommentsPreview({
                         isCertified: comment.author?.isCertified,
                       }}
                       size="xs"
-                      handle="hidden"
+                      handle="inline"
                       timestamp={
                         <NativeTimestamp timestamp={comment.createdAt} dot locale={locale} />
                       }
                       fallbackName={authorName}
                       numberOfLines={1}
+                      style={styles.commentHandle}
                     />
                     {isArticleAuthor ? (
                       <NativeBadge
@@ -375,13 +595,45 @@ export function ArticleCommentsPreview({
                       />
                     ) : null}
                   </View>
-                  <NativeText variant="footnote" tone="secondary" numberOfLines={2}>
+                  <NativeText variant="body" numberOfLines={3}>
                     {comment.content}
                   </NativeText>
+                  <View style={styles.previewActionsRow}>
+                    <View style={styles.previewActionMetric}>
+                      <Heart size={13} color={palette.textTertiary} strokeWidth={1.8} />
+                      {(comment.likeCount ?? 0) > 0 ? (
+                        <NativeText variant="counter" tone="tertiary" tabularNums>
+                          {comment.likeCount}
+                        </NativeText>
+                      ) : null}
+                    </View>
+                    <View style={styles.previewActionMetric}>
+                      <MessageCircle size={13} color={palette.textTertiary} strokeWidth={1.8} />
+                      {(comment.replyCount ?? 0) > 0 ? (
+                        <NativeText variant="counter" tone="tertiary" tabularNums>
+                          {comment.replyCount}
+                        </NativeText>
+                      ) : null}
+                    </View>
+                  </View>
                 </View>
               </Pressable>
             );
           })}
+          {commentsCount > topItems.length ? (
+            <Pressable
+              onPress={onOpenDiscussion}
+              hitSlop={6}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.seeAllFooter, pressed && styles.pressed]}
+            >
+              <NativeText variant="footnoteStrong" tone="brand">
+                {t('comments.see_all_count', 'Voir toute la discussion ({count})', {
+                  count: commentsCount,
+                })}
+              </NativeText>
+            </Pressable>
+          ) : null}
         </View>
       ) : (
         <Pressable
@@ -561,7 +813,13 @@ function CommentNode({
 }) {
   const queryClient = useQueryClient();
   const { palette } = useNativeTheme();
+  const reduceMotion = useReduceMotion();
   const locale = getI18n().locale || 'fr';
+  const heartScale = useSharedValue(1);
+
+  const heartAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: heartScale.value }],
+  }));
 
   const [open, setOpen] = useState(false);
   const [replying, setReplying] = useState(false);
@@ -640,6 +898,12 @@ function CommentNode({
     }
     const nextLiked = !liked;
     playHaptic('Medium');
+    if (nextLiked && !reduceMotion) {
+      heartScale.value = withSequence(
+        withSpring(1.36, SPRING_ELASTIC),
+        withSpring(1, SPRING_ELASTIC)
+      );
+    }
     setLiking(true);
     setError(null);
     setLiked(nextLiked);
@@ -782,12 +1046,14 @@ function CommentNode({
                 }
                 style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
               >
-                <Heart
-                  size={15}
-                  color={likeColor}
-                  fill={liked ? likeColor : 'transparent'}
-                  strokeWidth={liked ? 2.2 : 1.85}
-                />
+                <Animated.View style={heartAnimatedStyle}>
+                  <Heart
+                    size={15}
+                    color={likeColor}
+                    fill={liked ? likeColor : 'transparent'}
+                    strokeWidth={liked ? 2.2 : 1.85}
+                  />
+                </Animated.View>
                 {likeCount > 0 ? (
                   <NativeText variant="counter" color={likeColor} tabularNums>
                     {likeCount}
@@ -1062,6 +1328,79 @@ const styles = StyleSheet.create({
   },
   previewEmpty: {
     paddingVertical: NATIVE_SPACING.xs,
+  },
+  engagementBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingBottom: NATIVE_SPACING.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  engagementItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: NATIVE_RADII.pill,
+  },
+  quickReplyPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NATIVE_SPACING.sm,
+    paddingHorizontal: NATIVE_SPACING.sm,
+    paddingVertical: 8,
+    borderRadius: NATIVE_RADII.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  quickReplyPlaceholder: {
+    flex: 1,
+  },
+  previewActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NATIVE_SPACING.md,
+    marginTop: 2,
+  },
+  previewActionMetric: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  seeAllFooter: {
+    paddingTop: 2,
+    alignSelf: 'flex-start',
+  },
+  morphCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NATIVE_SPACING.sm,
+    padding: NATIVE_SPACING.sm,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  morphTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  morphAuthorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  morphAuthorName: {
+    flexShrink: 1,
+  },
+  morphTitle: {
+    fontSize: 16,
+    lineHeight: 20,
+  },
+  morphThumb: {
+    width: 56,
+    height: 56,
+    borderRadius: NATIVE_RADII.sm,
   },
   stickyInputWrap: {
     flex: 1,
