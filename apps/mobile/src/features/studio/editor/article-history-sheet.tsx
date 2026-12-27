@@ -135,8 +135,11 @@ export function ArticleHistorySheet({
       visible={visible}
       onClose={onClose}
       title={t('studio.history_title', 'Versions & journal')}
+      bottomInset={bottomInset}
+      cancelLabel={t('common.cancel', 'Annuler')}
+      closeAccessibilityLabel={t('common.close', 'Fermer')}
     >
-      <View style={[styles.container, { paddingBottom: Math.max(bottomInset, 12) }]}>
+      <View style={styles.container}>
         <NativeStickyTabs
           items={[
             { key: 'versions', label: t('studio.history_tab_versions', 'Versions') },

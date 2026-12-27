@@ -284,8 +284,11 @@ export function ArticleCollaboratorsSheet({
       visible={visible}
       onClose={onClose}
       title={t('studio.collab_title', 'Collaborateurs')}
+      bottomInset={bottomInset}
+      cancelLabel={t('common.cancel', 'Annuler')}
+      closeAccessibilityLabel={t('common.close', 'Fermer')}
     >
-      <View style={[styles.container, { paddingBottom: Math.max(bottomInset, 12) }]}>
+      <View style={styles.container}>
         {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
 
         {/* ─── Inviter par @handle ─── */}
