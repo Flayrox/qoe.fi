@@ -26,6 +26,7 @@ import { scaleFontSize } from '@/lib/typography';
 import type { CanonicalDocument } from '@qoe/sdk/mobile';
 
 import { resolveEditorialFontFamily } from './native/highlight-hit';
+import { resolveHighlightTint, type HighlightInk } from '@/features/article/highlight-colors';
 
 import {
   absoluteTokenRect,
@@ -164,6 +165,8 @@ export interface ArticleHtmlProps {
   textColorOverride?: string;
   /** Tap sur la pastille d'annotations de marge d'un paragraphe. */
   onBlockAnnotationsPress?: () => void;
+  /** Couleurs d'encre locales par id/localId de surlignage. */
+  highlightInks?: Record<string, HighlightInk>;
   /**
    * Surlignages (publics + les miens) à rendre inline dans le texte —
    * mêmes entrées que GET /v1/articles/{id}/highlights.
@@ -201,6 +204,7 @@ export function ArticleHtml({
   lineHeightMultiplier = 1.65,
   textColorOverride,
   onBlockAnnotationsPress,
+  highlightInks,
   highlights = [],
   document,
   selection = null,
@@ -522,6 +526,8 @@ export function ArticleHtml({
                     kind={kind}
                     listItem
                     highlighted={highlightedTokens}
+                    highlightTokenMap={highlightTokenMap}
+                    highlightInks={highlightInks}
                     hcColor={hcColor}
                     spotlightTokens={spotlightTokens}
                     scColor={scColor}
@@ -536,6 +542,8 @@ export function ArticleHtml({
                   segment={segment}
                   kind={kind}
                   highlighted={highlightedTokens}
+                  highlightTokenMap={highlightTokenMap}
+                  highlightInks={highlightInks}
                   hcColor={hcColor}
                   spotlightTokens={spotlightTokens}
                   scColor={scColor}
@@ -551,6 +559,7 @@ export function ArticleHtml({
     index,
     highlightedTokens,
     highlightTokenMap,
+    highlightInks,
     hcColor,
     spotlightTokens,
     scColor,
@@ -636,6 +645,8 @@ function TokenFlow({
   kind,
   listItem,
   highlighted,
+  highlightTokenMap,
+  highlightInks,
   hcColor,
   spotlightTokens,
   scColor,
@@ -646,6 +657,8 @@ function TokenFlow({
   kind: KindStyles;
   listItem?: boolean;
   highlighted: Set<string>;
+  highlightTokenMap: Map<string, HighlightLike>;
+  highlightInks?: Record<string, HighlightInk>;
   hcColor: string;
   spotlightTokens?: Set<string>;
   scColor?: string;
@@ -653,11 +666,17 @@ function TokenFlow({
   onLayoutToken: (id: string) => (e: LayoutChangeEvent) => void;
 }) {
   const variant = kind.textVariant ?? 'editorialBody';
+  const colorForToken = (id: string): string => {
+    const hl = highlightTokenMap.get(id);
+    const key = hl?.id || hl?.localId;
+    const customTint = key ? resolveHighlightTint(highlightInks?.[key]) : null;
+    return customTint ?? hcColor;
+  };
   // Couleur de fond d'un mot : le passage deep-link (6-d) prime sur le
   // surlignage persistant ; ni l'un ni l'autre → transparent.
   const bgFor = (id: string): string | undefined => {
     if (spotlightTokens?.has(id) && scColor) return scColor;
-    if (highlighted.has(id)) return hcColor;
+    if (highlighted.has(id)) return colorForToken(id);
     return undefined;
   };
   // L'espace inter-mot porte la couleur quand SES DEUX voisins la portent
@@ -665,7 +684,7 @@ function TokenFlow({
   const spaceBg = (aId: string, bId: string): string | undefined => {
     const bothSpot = spotlightTokens?.has(aId) && spotlightTokens?.has(bId) && scColor;
     if (bothSpot) return scColor;
-    if (highlighted.has(aId) && highlighted.has(bId)) return hcColor;
+    if (highlighted.has(aId) && highlighted.has(bId)) return colorForToken(aId);
     return undefined;
   };
   return (

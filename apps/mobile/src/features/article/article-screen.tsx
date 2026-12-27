@@ -82,6 +82,11 @@ import {
 import { articleStyles as styles } from '@/features/article/article-styles';
 import { ArticleToolbar } from '@/features/article/article-toolbar';
 import {
+  loadHighlightInks,
+  setHighlightInk,
+  type HighlightInk,
+} from '@/features/article/highlight-colors';
+import {
   DEFAULT_READER_PREFS,
   READER_LINE_HEIGHT_MULTIPLIER,
   estimateRemainingMinutes,
@@ -179,6 +184,7 @@ export function ArticleScreen({
   const [replyTarget, setReplyTarget] = useState<CommentReplyTarget | null>(null);
   const [activeSpotlight, setActiveSpotlight] = useState(spotlight);
   const [readerPrefs, setReaderPrefs] = useState<ReaderPreferences>(DEFAULT_READER_PREFS);
+  const [highlightInks, setHighlightInks] = useState<Record<string, HighlightInk>>({});
   const [remainingMin, setRemainingMin] = useState<number | null>(null);
   const readingTimeRef = useRef(0);
 
@@ -190,6 +196,9 @@ export function ArticleScreen({
     let cancelled = false;
     void loadReaderPrefs().then((loaded) => {
       if (!cancelled) setReaderPrefs(loaded);
+    });
+    void loadHighlightInks().then((inks) => {
+      if (!cancelled) setHighlightInks(inks);
     });
     return () => {
       cancelled = true;
@@ -1092,6 +1101,7 @@ export function ArticleScreen({
                   lineHeightMultiplier={READER_LINE_HEIGHT_MULTIPLIER[readerPrefs.lineHeight]}
                   textColorOverride={paperColors?.text}
                   onBlockAnnotationsPress={() => setAnnotationsSheetOpen(true)}
+                  highlightInks={highlightInks}
                   highlights={mergedHighlights}
                   document={canonicalDocument ?? undefined}
                   selection={selection}
@@ -1117,6 +1127,17 @@ export function ArticleScreen({
                     fontScale={fontScale}
                     point={highlightTap.point}
                     allowPublicAnnotations={articleAllowsPublicAnnotations}
+                    currentInk={
+                      highlightInks[
+                        highlightTap.highlight.id || highlightTap.highlight.localId || ''
+                      ]
+                    }
+                    onSelectInk={(ink) => {
+                      const key = highlightTap.highlight.id || highlightTap.highlight.localId;
+                      if (!key) return;
+                      setHighlightInks((prev) => ({ ...prev, [key]: ink }));
+                      void setHighlightInk(key, ink);
+                    }}
                     onClose={() => setHighlightTap(null)}
                   />
                 ) : null}

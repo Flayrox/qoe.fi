@@ -5,6 +5,7 @@ import type { CanonicalDocument } from '@qoe/sdk/mobile';
 import { ArticleHtml, type SelectionInfo } from './html-blocks';
 import type { HighlightLike } from './html-blocks-core';
 import { NativeArticleBody } from './native';
+import type { HighlightInk } from '@/features/article/highlight-colors';
 
 interface ErrorBoundaryProps {
   fallback: ReactNode;
@@ -46,6 +47,7 @@ export interface ArticleBodyProps {
   lineHeightMultiplier?: number;
   textColorOverride?: string;
   onBlockAnnotationsPress?: () => void;
+  highlightInks?: Record<string, HighlightInk>;
   highlights?: (HighlightLike | null | undefined)[];
   selection: SelectionInfo | null;
   onSelect: (info: SelectionInfo | null) => void;
@@ -70,6 +72,7 @@ export function ArticleBody(props: ArticleBodyProps) {
     lineHeightMultiplier = 1.65,
     textColorOverride,
     onBlockAnnotationsPress,
+    highlightInks,
     highlights,
     selection,
     onSelect,
@@ -87,6 +90,7 @@ export function ArticleBody(props: ArticleBodyProps) {
       lineHeightMultiplier={lineHeightMultiplier}
       textColorOverride={textColorOverride}
       onBlockAnnotationsPress={onBlockAnnotationsPress}
+      highlightInks={highlightInks}
       highlights={highlights ?? []}
       document={document}
       selection={selection}
@@ -99,7 +103,10 @@ export function ArticleBody(props: ArticleBodyProps) {
   );
 
   const hasCustomTypography =
-    fontFamily !== 'serif' || lineHeightMultiplier !== 1.65 || Boolean(textColorOverride);
+    fontFamily !== 'serif' ||
+    lineHeightMultiplier !== 1.65 ||
+    Boolean(textColorOverride) ||
+    Boolean(highlightInks && Object.keys(highlightInks).length > 0);
 
   // Si le document canonique est disponible sans personnalisation typographique,
   // on privilégie le moteur natif ; sinon ArticleHtml applique les réglages Aa.

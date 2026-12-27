@@ -24,6 +24,7 @@ import {
   useNativeTheme,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
+import { HIGHLIGHT_INKS, type HighlightInk } from '@/features/article/highlight-colors';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { removePendingHighlight, updatePendingHighlightNote } from '@/lib/highlight-queue';
@@ -43,6 +44,8 @@ export function HighlightActionsPopover({
   onClose,
   allowPublicAnnotations = true,
   fontScale = 1,
+  currentInk,
+  onSelectInk,
 }: {
   highlight: HighlightLike;
   articleId: string;
@@ -50,6 +53,8 @@ export function HighlightActionsPopover({
   onClose: () => void;
   allowPublicAnnotations?: boolean;
   fontScale?: number;
+  currentInk?: HighlightInk;
+  onSelectInk?: (ink: HighlightInk) => void;
 }) {
   const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
@@ -256,6 +261,47 @@ export function HighlightActionsPopover({
               <NativeText variant="caption" numberOfLines={3} style={styles.noteText}>
                 {highlight.note}
               </NativeText>
+            </View>
+          ) : null}
+          {onSelectInk ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: palette.card,
+                borderWidth: StyleSheet.hairlineWidth,
+                borderColor: palette.borderStrong,
+                alignSelf: 'center',
+                marginBottom: 6,
+              }}
+            >
+              {HIGHLIGHT_INKS.map((ink) => {
+                const active = (currentInk ?? 'coral') === ink.key;
+                return (
+                  <Pressable
+                    key={ink.key}
+                    onPress={() => {
+                      playHaptic('Selection');
+                      onSelectInk(ink.key);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={ink.label}
+                    hitSlop={6}
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      backgroundColor: ink.swatch,
+                      borderWidth: active ? 2 : 0,
+                      borderColor: palette.text,
+                    }}
+                  />
+                );
+              })}
             </View>
           ) : null}
           <HighlightCallout

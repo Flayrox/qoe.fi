@@ -10,6 +10,7 @@ import {
   Share as ShareIcon,
   ShieldCheck,
 } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -289,6 +290,12 @@ export function ArticleQuoteSheet({
   onSubmit: () => void;
   onClose: () => void;
 }) {
+  const { palette } = useNativeTheme();
+  const [cardTheme, setCardTheme] = useState<'paper' | 'oled'>('paper');
+  const cardBg = cardTheme === 'oled' ? 'hsl(0, 0%, 4%)' : 'hsl(39, 48%, 93%)';
+  const cardFg = cardTheme === 'oled' ? 'hsl(0, 0%, 96%)' : 'hsl(30, 22%, 17%)';
+  const cardMuted = cardTheme === 'oled' ? 'hsl(0, 0%, 62%)' : 'hsl(31, 14%, 40%)';
+
   return (
     <NativeSheet
       visible={visible}
@@ -298,6 +305,28 @@ export function ArticleQuoteSheet({
       bottomInset={bottomInset}
     >
       <View style={styles.quoteSheetBody}>
+        {/* Carte éditoriale de citation (aperçu Papier / OLED) */}
+        <Pressable
+          onPress={() => setCardTheme((prev) => (prev === 'paper' ? 'oled' : 'paper'))}
+          accessibilityRole="button"
+          accessibilityLabel={t('article.quote_card_toggle', 'Changer le fond de la carte')}
+          style={{
+            backgroundColor: cardBg,
+            borderColor: palette.border,
+            borderWidth: 1,
+            borderRadius: NATIVE_RADII.md,
+            padding: NATIVE_SPACING.md,
+            gap: NATIVE_SPACING.xs,
+          }}
+        >
+          <NativeText variant="editorialQuote" color={cardFg} numberOfLines={3}>
+            « {commentary.trim() || articleTitle} »
+          </NativeText>
+          <NativeText variant="micro" color={cardMuted} numberOfLines={1}>
+            {articleTitle} · {cardTheme === 'oled' ? 'OLED' : t('article.quote_paper', 'Papier')}
+          </NativeText>
+        </Pressable>
+
         <NativeTextField
           value={commentary}
           onChangeText={onChangeCommentary}
