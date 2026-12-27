@@ -24,8 +24,13 @@ import {
   ShieldAlert,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
+import {
+  ArticleBreakdownSection,
+  ArticleMetricTile,
+} from './analytics/article-analytics-components';
+import { articleAnalyticsStyles as styles } from './analytics/article-analytics-styles';
 import {
   ANALYTICS_WINDOWS,
   buildDailySeriesBars,
@@ -33,13 +38,11 @@ import {
   formatPercentLocalized,
   normalizePercent,
   type AnalyticsWindow,
-  type BreakdownRow,
 } from './studio-analytics-screen';
 import { formatStudioCount, formatStudioDay, getActiveLocale } from './studio-format';
 import { resolveMediaPermissions } from './studio-nav';
 import { StudioScreenShell } from './studio-shell';
 import {
-  NATIVE_RADII,
   NativeBadge,
   NativeButton,
   NativeEmptyState,
@@ -123,103 +126,6 @@ function formatShortDay(isoDay: string): string {
   } catch {
     return isoDay.slice(5);
   }
-}
-
-function MetricTile({
-  label,
-  value,
-  hint,
-  accent,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  accent?: string;
-}) {
-  const { palette } = useNativeTheme();
-  return (
-    <View
-      style={[
-        styles.kpiTile,
-        { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
-      ]}
-    >
-      <NativeText variant="caption" tone="secondary" numberOfLines={1}>
-        {label}
-      </NativeText>
-      <NativeText
-        variant="title"
-        color={accent ?? palette.text}
-        tabularNums
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {value}
-      </NativeText>
-      {hint ? (
-        <NativeText variant="micro" tone="tertiary" tabularNums numberOfLines={1}>
-          {hint}
-        </NativeText>
-      ) : null}
-    </View>
-  );
-}
-
-function BreakdownSection({
-  title,
-  icon,
-  rows,
-  emptyLabel,
-  formatKey,
-}: {
-  title: string;
-  icon: React.ReactNode;
-  rows: readonly BreakdownRow[];
-  emptyLabel: string;
-  formatKey?: (key: string) => string;
-}) {
-  const { palette } = useNativeTheme();
-  return (
-    <View
-      style={[
-        styles.sectionCard,
-        { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
-      ]}
-    >
-      <View style={styles.sectionTitleRow}>
-        {icon}
-        <NativeText variant="bodyStrong">{title}</NativeText>
-      </View>
-      {rows.length === 0 ? (
-        <NativeText variant="footnote" tone="secondary">
-          {emptyLabel}
-        </NativeText>
-      ) : (
-        <View style={styles.barsList}>
-          {rows.map((row) => (
-            <View key={row.key} style={styles.barRow}>
-              <View style={styles.barRowHeader}>
-                <NativeText variant="footnoteStrong" numberOfLines={1} style={styles.barLabel}>
-                  {formatKey ? formatKey(row.key) : row.key}
-                </NativeText>
-                <NativeText variant="caption" tone="secondary" tabularNums>
-                  {formatStudioCount(row.count)} · {formatPercentLocalized(row.sharePercent)}
-                </NativeText>
-              </View>
-              <View style={[styles.barTrack, { backgroundColor: palette.surfaceElevated }]}>
-                <View
-                  style={[
-                    styles.barFill,
-                    { width: `${row.widthPercent}%`, backgroundColor: palette.primary },
-                  ]}
-                />
-              </View>
-            </View>
-          ))}
-        </View>
-      )}
-    </View>
-  );
 }
 
 export function StudioArticleAnalyticsScreen({ articleId }: { articleId?: string }) {
@@ -458,12 +364,12 @@ export function StudioArticleAnalyticsScreen({ articleId }: { articleId?: string
         <View style={styles.bodyStack}>
           {/* KPIs */}
           <View style={styles.kpiGrid}>
-            <MetricTile
+            <ArticleMetricTile
               label={t('studio.analytics_kpi_views', 'Lectures')}
               value={formatStudioCount(stats?.totalViews ?? 0)}
               accent={palette.primary}
             />
-            <MetricTile
+            <ArticleMetricTile
               label={t('studio.analytics_kpi_completion', 'Profondeur')}
               value={
                 quality.completionPercent > 0
@@ -473,7 +379,7 @@ export function StudioArticleAnalyticsScreen({ articleId }: { articleId?: string
               hint={qualityLabel}
               accent={quality.completionPercent > 0 ? qualityColor : undefined}
             />
-            <MetricTile
+            <ArticleMetricTile
               label={t('studio.analytics_kpi_reading_time', 'Temps estimé')}
               value={
                 article?.readingTime && article.readingTime > 0
@@ -484,7 +390,7 @@ export function StudioArticleAnalyticsScreen({ articleId }: { articleId?: string
               }
               hint={t('studio.analytics_kpi_reading_time_hint', 'temps de lecture')}
             />
-            <MetricTile
+            <ArticleMetricTile
               label={t('studio.analytics_kpi_interactions', 'Interactions')}
               value={formatStudioCount(stats?.totalInteractions ?? 0)}
               hint={t('studio.analytics_kpi_bookmarks_hint', '{count} signets', {
@@ -670,7 +576,7 @@ export function StudioArticleAnalyticsScreen({ articleId }: { articleId?: string
           </View>
 
           {/* Sources */}
-          <BreakdownSection
+          <ArticleBreakdownSection
             title={t('studio.analytics_sources_title', 'Sources de trafic')}
             icon={<Globe size={17} color={palette.info} strokeWidth={2} />}
             rows={sourceRows}
@@ -682,7 +588,7 @@ export function StudioArticleAnalyticsScreen({ articleId }: { articleId?: string
           />
 
           {hostnameRows.length > 0 ? (
-            <BreakdownSection
+            <ArticleBreakdownSection
               title={t('studio.analytics_domains_title', 'Domaines référents')}
               icon={<ExternalLink size={17} color={palette.textSecondary} strokeWidth={2} />}
               rows={hostnameRows}
@@ -694,156 +600,3 @@ export function StudioArticleAnalyticsScreen({ articleId }: { articleId?: string
     </StudioScreenShell>
   );
 }
-
-const styles = StyleSheet.create({
-  heroCard: {
-    padding: 16,
-    gap: 12,
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 8,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 2,
-  },
-  actionBtn: {
-    flexGrow: 1,
-  },
-  periodRow: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-    alignItems: 'center',
-  },
-  bodyStack: {
-    gap: Spacing.md,
-  },
-  kpiGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-  },
-  kpiTile: {
-    width: '48%',
-    flexGrow: 1,
-    minWidth: 148,
-    padding: 14,
-    gap: 4,
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  sectionCard: {
-    padding: 16,
-    gap: 12,
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.sm,
-  },
-  sectionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  depthTrack: {
-    height: 12,
-    borderRadius: NATIVE_RADII.pill,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  depthFill: {
-    height: '100%',
-    borderRadius: NATIVE_RADII.pill,
-  },
-  depthThreshold: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 1,
-    zIndex: 1,
-  },
-  scaleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  chartWrap: {
-    gap: 8,
-  },
-  chartPlot: {
-    height: 104,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 3,
-    paddingTop: 6,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  chartBarSlot: {
-    flex: 1,
-    height: '100%',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  chartBar: {
-    width: '100%',
-    minWidth: 3,
-    maxWidth: 14,
-    borderTopLeftRadius: 3,
-    borderTopRightRadius: 3,
-  },
-  chartAxisRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  engagementGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  engagementItem: {
-    width: '30%',
-    flexGrow: 1,
-    minWidth: 88,
-    alignItems: 'center',
-    gap: 3,
-    paddingVertical: 10,
-  },
-  barsList: {
-    gap: 10,
-  },
-  barRow: {
-    gap: 5,
-  },
-  barRowHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-  },
-  barLabel: {
-    flexShrink: 1,
-  },
-  barTrack: {
-    height: 7,
-    borderRadius: NATIVE_RADII.pill,
-    overflow: 'hidden',
-  },
-  barFill: {
-    height: '100%',
-    borderRadius: NATIVE_RADII.pill,
-  },
-});
