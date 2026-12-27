@@ -7,7 +7,7 @@
 // `/user/[username]` (sans jamais dupliquer la barre ni créer de saut).
 // =====================================================================
 
-import { Tabs, useGlobalSearchParams, useSegments } from 'expo-router';
+import { Tabs, router, useGlobalSearchParams, useSegments, type Href } from 'expo-router';
 import React, {
   createContext,
   useCallback,
@@ -22,8 +22,10 @@ import { Platform } from 'react-native';
 
 import { LiquidTabBar, type LiquidTabBarProps } from '@/components/liquid-tab-bar';
 import {
+  STUDIO_TAB_ROUTES,
   getBottomChromePolicy,
   resolveBottomChromeMode,
+  resolveStudioTabIndex,
   type BottomFabMode,
 } from '@/components/navigation/bottom-chrome-policy';
 
@@ -122,7 +124,9 @@ export function PersistentLiquidTabBar() {
 
   const mode = resolveBottomChromeMode(segments);
   const policy = getBottomChromePolicy(mode);
-  const isNestedOnStack = segments[0] !== '(tabs)' && !policy.freezesTabBar;
+  const isStudioMode = mode === 'studio-tabs';
+  const studioTabIndex = Math.max(0, resolveStudioTabIndex(segments));
+  const isNestedOnStack = segments[0] !== '(tabs)' && !isStudioMode && !policy.freezesTabBar;
   const rawUsername = typeof params.username === 'string' ? params.username : '';
 
   if (!policy.freezesTabBar) {
@@ -141,14 +145,34 @@ export function PersistentLiquidTabBar() {
         mention: mode === 'profile-dock' ? rawUsername : '',
       };
 
+  const studioNavAdapter: LiquidTabBarProps['navigation'] = {
+    navigate: (name: string) => {
+      const target = STUDIO_TAB_ROUTES.find((r) => r.name === name);
+      if (target) {
+        router.replace(target.path as Href);
+      }
+    },
+    emit: () => undefined,
+  };
+
+  const activeState: LiquidTabBarProps['state'] = isStudioMode
+    ? {
+        index: studioTabIndex,
+        routes: STUDIO_TAB_ROUTES.map((r) => ({ key: r.key, name: r.name })),
+      }
+    : ctx.snapshot.state;
+
+  const activeNavigation = isStudioMode ? studioNavAdapter : ctx.snapshot.navigation;
+
   return (
     <LiquidTabBar
-      state={ctx.snapshot.state}
-      navigation={ctx.snapshot.navigation}
+      state={activeState}
+      navigation={activeNavigation}
       insets={ctx.snapshot.insets}
       visible={effective.visible}
       fabMode={effective.fabMode}
       mentionHandle={effective.mention}
+      facet={isStudioMode ? 'creator' : 'reader'}
       isNestedOnStack={isNestedOnStack}
     />
   );

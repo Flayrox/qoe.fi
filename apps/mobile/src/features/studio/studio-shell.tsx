@@ -10,13 +10,15 @@
 // =====================================================================
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, type Href } from 'expo-router';
+import { router, useSegments, type Href } from 'expo-router';
 import { Check, ChevronDown, Plus, Sparkles } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDrawer } from '@/components/drawer/drawer-context';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
+import { isStudioRootRoute } from '@/components/navigation/bottom-chrome-policy';
 import {
   NATIVE_RADII,
   NativeAvatar,
@@ -309,6 +311,10 @@ export function StudioScreenShell({
 }: StudioScreenShellProps) {
   const { palette } = useNativeTheme();
   const insets = useSafeAreaInsets();
+  const segments = useSegments();
+  const { openDrawer } = useDrawer();
+  const { me, selectedWorkspace } = useStudioWorkspace();
+  const isRootTab = isStudioRootRoute(segments);
   const headerOffset = insets.top + 62;
 
   const handleBack = () => {
@@ -348,6 +354,24 @@ export function StudioScreenShell({
       <CustomSubHeader
         title={useWorkspacePill ? undefined : title}
         subtitle={useWorkspacePill ? undefined : subtitle}
+        hideBackButton={isRootTab && !onBackPress}
+        leftComponent={
+          isRootTab && !onBackPress ? (
+            <Pressable
+              onPress={openDrawer}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('tabs.menu', 'Ouvrir le menu')}
+              style={({ pressed }) => [pressed ? { opacity: 0.78 } : null]}
+            >
+              <NativeAvatar
+                user={workspaceUser(selectedWorkspace, me?.name ?? undefined)}
+                size="sm"
+                type={selectedWorkspace?.type ?? 'PERSONAL'}
+              />
+            </Pressable>
+          ) : undefined
+        }
         centerComponent={
           centerComponent ?? (useWorkspacePill ? <CreatorWorkspacePill /> : undefined)
         }

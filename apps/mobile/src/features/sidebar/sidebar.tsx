@@ -1,7 +1,9 @@
+import { routes } from '@qoe/config/routes';
 import type { SurfaceDescriptor } from '@qoe/config/surfaces';
 import { router, usePathname, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
+  ArrowLeft,
   Bell,
   Bookmark,
   ChartColumn,
@@ -46,6 +48,9 @@ import { AddAccountModal } from '@/features/auth/add-account-modal';
 import { useAuth } from '@/features/auth/auth-provider';
 import { getMobileNavEntries } from '@/features/sidebar/mobile-nav';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
+import { getCreatorHubPillars, getStudioNavIconKey } from '@/features/studio/studio-nav';
+import { STUDIO_NAV_ICONS } from '@/features/studio/studio-nav-icons';
+import { workspaceRoleLabel, workspaceUser } from '@/features/studio/studio-workspace-meta';
 import { useMe } from '@/hooks/use-me';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
@@ -83,8 +88,9 @@ const MOBILE_NAV_ICONS: Record<string, LucideIcon> = {
 
 export function Sidebar() {
   const { palette } = useNativeTheme();
-  const { selectedWorkspace, isCreator } = useStudioWorkspace();
+  const { workspaces, selectedWorkspace, selectWorkspace, isCreator } = useStudioWorkspace();
   const pathname = usePathname();
+  const isInStudioFacet = pathname.startsWith('/studio');
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { closeDrawer } = useDrawer();
@@ -283,6 +289,205 @@ export function Sidebar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [savedAccounts, currentUserId, displayHandle]
   );
+
+  const creatorPillars = useMemo(
+    () =>
+      getCreatorHubPillars({
+        workspaceType: selectedWorkspace?.type ?? 'PERSONAL',
+        role: selectedWorkspace?.role,
+      }),
+    [selectedWorkspace?.type, selectedWorkspace?.role]
+  );
+
+  const [workspaceSheetOpen, setWorkspaceSheetOpen] = useState(false);
+
+  const workspaceActionGroups = useMemo<NativeSheetGroup[]>(
+    () => [
+      {
+        items: workspaces.map((workspace) => {
+          const active = workspace.id === selectedWorkspace?.id;
+          const label =
+            workspace.name || workspace.slug || t('studio.workspace_default', 'Ma publication');
+          return {
+            key: workspace.id,
+            label,
+            description:
+              workspace.type === 'MEDIA'
+                ? workspaceRoleLabel(workspace.role)
+                : t('studio.workspace_personal', 'Profil personnel'),
+            right: active ? (
+              <Check size={18} color={palette.primary} strokeWidth={2.3} />
+            ) : undefined,
+            onPress: () => {
+              playHaptic('Selection');
+              selectWorkspace(workspace.id);
+              setWorkspaceSheetOpen(false);
+            },
+          };
+        }),
+      },
+      {
+        items: [
+          {
+            key: 'create-media',
+            label: t('studio.workspace_create_media', 'Créer une publication média'),
+            icon: Plus,
+            onPress: () => {
+              setWorkspaceSheetOpen(false);
+              closeDrawer();
+              router.push(routes.mobile.creator.mediaCreate() as Href);
+            },
+          },
+        ],
+      },
+    ],
+    [workspaces, selectedWorkspace?.id, palette.primary, selectWorkspace, closeDrawer]
+  );
+
+  const openReaderApp = () => {
+    closeDrawer();
+    router.replace(routes.mobile.feed() as Href);
+  };
+
+  if (isInStudioFacet) {
+    return (
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: palette.sidebar, width: sidebarWidth }]}
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          {/* ─── En-tête espace de travail dans la MÊME sidebar ─── */}
+          <Pressable
+            onPress={() => {
+              playHaptic('Light');
+              setWorkspaceSheetOpen(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('studio.workspace_switch', 'Changer d’espace de travail')}
+            style={({ pressed }) => [
+              styles.creatorEntry,
+              {
+                backgroundColor: pressed ? palette.surfaceSelected : palette.creatorSurface,
+                borderColor: palette.creatorBorder,
+                marginTop: Spacing.two,
+              },
+            ]}
+          >
+            <NativeAvatar
+              user={workspaceUser(selectedWorkspace, me?.name ?? undefined)}
+              size="sm"
+              type={selectedWorkspace?.type ?? 'PERSONAL'}
+            />
+            <View style={styles.creatorEntryText}>
+              <NativeText variant="bodyStrong" numberOfLines={1}>
+                {activeWorkspaceSubtitle}
+              </NativeText>
+              <NativeText variant="caption" tone="secondary" numberOfLines={1}>
+                {selectedWorkspace?.type === 'MEDIA'
+                  ? workspaceRoleLabel(selectedWorkspace.role)
+                  : t('studio.workspace_personal', 'Profil personnel')}
+              </NativeText>
+            </View>
+            <ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />
+          </Pressable>
+
+          {/* ─── 4 pôles Créateur filtrés RBAC ─── */}
+          {creatorPillars.map((pillar) => (
+            <View key={pillar.key} style={styles.studioPillarSection}>
+              <NativeText variant="overline" tone="secondary" style={styles.studioPillarLabel}>
+                {t(pillar.titleKey, pillar.titleFallback).toLocaleUpperCase()}
+              </NativeText>
+              <View style={styles.mainNav}>
+                {pillar.items.map((surface) => {
+                  const isDeveloperInMedia =
+                    surface.path === '/studio/developer' && selectedWorkspace?.type === 'MEDIA';
+                  const targetPath = isDeveloperInMedia
+                    ? '/studio/media-admin?tab=api-keys'
+                    : surface.path;
+                  const isActive = pathname === surface.path || pathname === targetPath;
+                  const Icon = STUDIO_NAV_ICONS[getStudioNavIconKey(surface.iconName)];
+                  return (
+                    <Pressable
+                      key={surface.id}
+                      onPress={() => {
+                        playHaptic('Light');
+                        closeDrawer();
+                        router.push(targetPath as Href);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isActive }}
+                      accessibilityLabel={surface.defaultLabel}
+                      style={({ pressed }) => [
+                        styles.navItem,
+                        {
+                          backgroundColor: isActive
+                            ? palette.primarySoft
+                            : pressed
+                              ? palette.surfaceSelected
+                              : 'transparent',
+                        },
+                      ]}
+                    >
+                      <View style={styles.navIconContainer}>
+                        <Icon
+                          size={20}
+                          color={isActive ? palette.primary : palette.text}
+                          strokeWidth={isActive ? 2.2 : 1.85}
+                        />
+                      </View>
+                      <NativeText
+                        variant={isActive ? 'bodyStrong' : 'body'}
+                        tone={isActive ? 'brand' : 'default'}
+                        numberOfLines={1}
+                        style={styles.navLabel}
+                      >
+                        {surface.defaultLabel}
+                      </NativeText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
+
+          <View style={[styles.divider, { backgroundColor: palette.border }]} />
+
+          {/* ─── Retour fluide vers la facette Lecture ─── */}
+          <Pressable
+            onPress={openReaderApp}
+            accessibilityRole="button"
+            accessibilityLabel={t('studio.return_reader', 'Retour à la lecture')}
+            style={({ pressed }) => [
+              styles.bottomNavItem,
+              { backgroundColor: pressed ? palette.surfaceSelected : 'transparent' },
+            ]}
+          >
+            <View style={styles.navIconContainer}>
+              <ArrowLeft size={20} color={palette.primary} strokeWidth={2.1} />
+            </View>
+            <NativeText
+              variant="bodyStrong"
+              tone="brand"
+              numberOfLines={1}
+              style={styles.bottomNavLabel}
+            >
+              {t('studio.return_reader', 'Retour à la lecture')}
+            </NativeText>
+          </Pressable>
+        </ScrollView>
+
+        <NativeSheet
+          visible={workspaceSheetOpen}
+          title={t('studio.workspace_title', 'Espace de publication')}
+          onClose={() => setWorkspaceSheetOpen(false)}
+          groups={workspaceActionGroups}
+          bottomInset={insets.bottom}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView
@@ -666,5 +871,12 @@ const styles = StyleSheet.create({
   },
   bottomNavLabel: {
     flex: 1,
+  },
+  studioPillarSection: {
+    marginTop: 14,
+  },
+  studioPillarLabel: {
+    paddingHorizontal: 10,
+    marginBottom: 4,
   },
 });

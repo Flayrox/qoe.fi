@@ -10,6 +10,8 @@
 //
 // Règles inspirées de X iOS 26 :
 // - Onglets racines `(tabs)`   → `'tabs-morph'` (pillule ↔ cercle + FAB `+`).
+// - Onglets racines Studio     → `'studio-tabs'` (MÊME pillule persistante,
+//                                 4 icônes Studio + FAB `+` Nouvel article).
 // - Profil d'un tiers `/user/*`→ `'profile-dock'` (MÊME pillule persistante,
 //                                 morphing identique, FAB `+` → `@` en place).
 // - Fil de pensée `/thought/*` → `'reply-capsule'` (MÊME pillule persistante
@@ -18,13 +20,43 @@
 // - Article `/article/*`       → `'reader-toolbar'` (barre de lecture).
 // - Modale `/compose`          → `'compose-modal'` (barre figée derrière la
 //                                 modale native sans saut ni clignotement).
-// - Flux focalisés             → `'none'` (DM, réglages, studio).
+// - Flux focalisés             → `'none'` (DM, réglages, éditeurs Studio).
 // =====================================================================
 
 export type BottomChromeMode =
-  'tabs-morph' | 'profile-dock' | 'reply-capsule' | 'reader-toolbar' | 'compose-modal' | 'none';
+  | 'tabs-morph'
+  | 'studio-tabs'
+  | 'profile-dock'
+  | 'reply-capsule'
+  | 'reader-toolbar'
+  | 'compose-modal'
+  | 'none';
 
-export type BottomFabMode = 'compose' | 'mention' | 'none';
+export type BottomFabMode = 'compose' | 'mention' | 'article' | 'none';
+
+/** Les 4 routes racines de la facette Créateur (partagées entre tab bar & drawer). */
+export const STUDIO_TAB_ROUTES = [
+  { key: 'studio-hub', name: 'studio-hub', path: '/studio' },
+  { key: 'studio-articles', name: 'studio-articles', path: '/studio/articles' },
+  { key: 'studio-analytics', name: 'studio-analytics', path: '/studio/analytics' },
+  { key: 'studio-audience', name: 'studio-audience', path: '/studio/audience' },
+] as const;
+
+/** Retourne l'index (0..3) de l'onglet Studio actif, ou `-1` hors des 4 racines Studio. */
+export function resolveStudioTabIndex(segments: readonly string[]): number {
+  if (segments[0] !== 'studio') return -1;
+  const sub = segments[1] ?? '';
+  const leaf = segments[2] ?? '';
+  if (sub === '' || sub === 'index') return 0;
+  if (sub === 'articles' && (leaf === '' || leaf === 'index')) return 1;
+  if (sub === 'analytics' && (leaf === '' || leaf === 'index')) return 2;
+  if (sub === 'audience' && (leaf === '' || leaf === 'index')) return 3;
+  return -1;
+}
+
+export function isStudioRootRoute(segments: readonly string[]): boolean {
+  return resolveStudioTabIndex(segments) >= 0;
+}
 
 /** Gabarit unique des boutons ronds Liquid Glass dans tous les headers. */
 export const CHROME_METRICS = {
@@ -71,6 +103,15 @@ const POLICY_BY_MODE: Record<BottomChromeMode, BottomChromeConfig> = {
     freezesTabBar: false,
     morphsOnScroll: true,
     hidesHeaderOnScroll: true,
+    usesBottomEdgeBlur: false,
+  },
+  'studio-tabs': {
+    mode: 'studio-tabs',
+    showsTabBar: true,
+    fabMode: 'article',
+    freezesTabBar: false,
+    morphsOnScroll: true,
+    hidesHeaderOnScroll: false,
     usesBottomEdgeBlur: false,
   },
   'profile-dock': {
@@ -130,6 +171,7 @@ export function getBottomChromePolicy(mode: BottomChromeMode): BottomChromeConfi
 export function resolveBottomChromeMode(segments: readonly string[]): BottomChromeMode {
   const root = segments[0] ?? '';
   if (root === '(tabs)') return 'tabs-morph';
+  if (isStudioRootRoute(segments)) return 'studio-tabs';
   if (root === 'user' && segments.length === 2) return 'profile-dock';
   if (root === 'thought') return 'reply-capsule';
   if (root === 'article') return 'reader-toolbar';

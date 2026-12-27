@@ -28,6 +28,8 @@ export interface CustomSubHeaderProps {
   subtitle?: string;
   /** Rendu personnalisé de la section centrale (onglets, dropdown, etc.) */
   centerComponent?: React.ReactNode;
+  /** Bouton ou élément d'action à gauche (remplace le bouton retour si fourni) */
+  leftComponent?: React.ReactNode;
   /** Bouton ou élément d'action à droite (ex: menu ⋯, partage, tout marquer lu) */
   rightComponent?: React.ReactNode;
   /** Callback optionnel pour le bouton retour (défaut: router.back()) */
@@ -55,6 +57,7 @@ export function CustomSubHeader({
   title,
   subtitle,
   centerComponent,
+  leftComponent,
   rightComponent,
   onBackPress,
   hideBackButton = false,
@@ -141,9 +144,11 @@ export function CustomSubHeader({
       style={[styles.headerContainer, { top: headerTop }, containerAnimatedStyle, style]}
       pointerEvents="box-none"
     >
-      {/* ─── Côté Gauche : Bouton Retour Liquid Glass ─── */}
+      {/* ─── Côté Gauche : Composant personnalisé ou Bouton Retour Liquid Glass ─── */}
       <View style={styles.sideSection} pointerEvents="box-none">
-        {!hideBackButton ? (
+        {leftComponent ? (
+          leftComponent
+        ) : !hideBackButton ? (
           <LiquidElasticButton
             size={CHROME_METRICS.buttonSize}
             borderRadius={CHROME_METRICS.buttonRadius}

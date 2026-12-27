@@ -6,14 +6,17 @@ import {
   AtSign,
   Bell,
   CalendarDays,
+  ChartColumn,
   Circle,
   Compass,
   Feather,
   FilePenLine,
   FileText,
   House,
+  LayoutDashboard,
   Plus,
   Send,
+  Users,
 } from 'lucide-react-native';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -59,6 +62,10 @@ const TAB_LABELS: Record<string, string> = {
   explore: t('tabs.explore', 'Explorer'),
   notifications: t('tabs.activity', 'Activité'),
   profile: t('tabs.profile', 'Profil'),
+  'studio-hub': t('studio.tab_hub', 'Studio'),
+  'studio-articles': t('studio.tab_content', 'Contenu'),
+  'studio-analytics': t('studio.tab_analytics', 'Statistiques'),
+  'studio-audience': t('studio.tab_audience', 'Audience'),
 };
 
 // Géométrie mesurée sur iOS 26 (430pt @3x) :
@@ -176,6 +183,18 @@ function TabIcon({
       break;
     case 'messages':
       content = <Send size={22} color={color} strokeWidth={strokeWidth} />;
+      break;
+    case 'studio-hub':
+      content = <LayoutDashboard size={22} color={color} strokeWidth={strokeWidth} />;
+      break;
+    case 'studio-articles':
+      content = <FileText size={22} color={color} strokeWidth={strokeWidth} />;
+      break;
+    case 'studio-analytics':
+      content = <ChartColumn size={22} color={color} strokeWidth={strokeWidth} />;
+      break;
+    case 'studio-audience':
+      content = <Users size={22} color={color} strokeWidth={strokeWidth} />;
       break;
     default:
       content = <Circle size={22} color={color} strokeWidth={strokeWidth} />;
@@ -395,6 +414,10 @@ export function LiquidTabBar({
 
   const openCompose = () => {
     playHaptic('Medium');
+    if (fabMode === 'article') {
+      router.push(routes.mobile.creator.newArticle() as Href);
+      return;
+    }
     if (fabMode === 'mention') {
       const cleanHandle = mentionHandle.replace(/^@/, '').trim();
       router.push({
@@ -579,7 +602,7 @@ export function LiquidTabBar({
     });
 
   const composeLongPressGesture = Gesture.LongPress()
-    .enabled(isCreator && fabMode === 'compose')
+    .enabled(isCreator && (fabMode === 'compose' || fabMode === 'article'))
     .minDuration(380)
     .maxDistance(16)
     .onStart(() => {
@@ -730,9 +753,11 @@ export function LiquidTabBar({
 
   const cleanMentionHandle = mentionHandle.replace(/^@/, '').trim();
   const composeA11yLabel =
-    fabMode === 'mention' && cleanMentionHandle
-      ? t('profile.mention_user', 'Mentionner @{handle}', { handle: cleanMentionHandle })
-      : t('tabs.compose', 'Écrire une pensée');
+    fabMode === 'article'
+      ? t('studio.new_article', 'Nouvel article')
+      : fabMode === 'mention' && cleanMentionHandle
+        ? t('profile.mention_user', 'Mentionner @{handle}', { handle: cleanMentionHandle })
+        : t('tabs.compose', 'Écrire une pensée');
 
   return (
     <>

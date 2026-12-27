@@ -11,7 +11,8 @@ describe('AppDrawer — swipe pleine largeur, seuils souples et coins constants'
     expect(source).toContain('isOnNotificationsTab');
     expect(source).toContain('isOnExploreTab');
     expect(source).toContain('horizontalLock.value > 0');
-    expect(source).toContain('enabled(isOnTabsRoot || isDrawerActive)');
+    expect(source).toContain('isStudioRootRoute');
+    expect(source).toContain('enabled(isDrawerAllowedRoot || isDrawerActive)');
     expect(source).toContain('gesture.activeOffsetX(18)');
   });
 

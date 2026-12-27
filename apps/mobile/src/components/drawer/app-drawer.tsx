@@ -15,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { isStudioRootRoute } from '@/components/navigation/bottom-chrome-policy';
 import { useNativeTheme } from '@/components/ui';
 import { Sidebar } from '@/features/sidebar/sidebar';
 import { useReduceMotion } from '@/hooks/use-user-settings';
@@ -88,6 +89,8 @@ export function AppDrawer({ children }: PropsWithChildren) {
 
   const drawerOffset = Math.min(width * 0.78, 340);
   const isOnTabsRoot = segments[0] === '(tabs)';
+  const isOnStudioRoot = isStudioRootRoute(segments);
+  const isDrawerAllowedRoot = isOnTabsRoot || isOnStudioRoot;
   const isOnNotificationsTab = isOnTabsRoot && segments[1] === 'notifications';
   const isOnExploreTab = isOnTabsRoot && segments[1] === 'explore';
   // Coins arrondis continus déjà présents au repos (invisibles sous la lunette physique
@@ -130,12 +133,12 @@ export function AppDrawer({ children }: PropsWithChildren) {
     };
   }, [openDrawer, closeDrawer]);
 
-  // Si l'utilisateur quitte `(tabs)` alors que le tiroir était ouvert, on referme proprement.
+  // Si l'utilisateur quitte les onglets racine (lecture ou Studio) alors que le tiroir était ouvert, on referme proprement.
   useEffect(() => {
-    if (!isOnTabsRoot && isDrawerActive) {
+    if (!isDrawerAllowedRoot && isDrawerActive) {
       closeDrawer();
     }
-  }, [isOnTabsRoot, isDrawerActive, closeDrawer]);
+  }, [isDrawerAllowedRoot, isDrawerActive, closeDrawer]);
 
   const value = useMemo(
     () => ({ openDrawer, closeDrawer, progress, horizontalLock }),
@@ -205,7 +208,7 @@ export function AppDrawer({ children }: PropsWithChildren) {
 
   const panGesture = useMemo(() => {
     const gesture = Gesture.Pan()
-      .enabled(isOnTabsRoot || isDrawerActive)
+      .enabled(isDrawerAllowedRoot || isDrawerActive)
       .failOffsetY([-10, 10])
       .onTouchesDown((event, manager) => {
         // Fermé : swipe droite actif sur toute la largeur des onglets racine,
@@ -285,7 +288,7 @@ export function AppDrawer({ children }: PropsWithChildren) {
     // les gestes swipe-gauche (notifications / carrousels) ; ouvert : les deux sens.
     return isDrawerActive ? gesture.activeOffsetX([-14, 14]) : gesture.activeOffsetX(18);
   }, [
-    isOnTabsRoot,
+    isDrawerAllowedRoot,
     isOnNotificationsTab,
     isOnExploreTab,
     isDrawerActive,
