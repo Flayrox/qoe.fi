@@ -11,14 +11,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
 import { ExternalLink, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { revenueStyles as styles } from './revenue/revenue-styles';
+import { RevenueCreateTierSheet } from './revenue/revenue-tier-sheet';
 import { formatStudioCurrency, formatStudioDay } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
-  NATIVE_RADII,
   NativeBadge,
   NativeButton,
   NativeCard,
@@ -29,13 +30,10 @@ import {
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
-  NativeSheet,
   NativeText,
-  NativeTextField,
   Toast,
   useNativeTheme,
 } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
@@ -497,65 +495,27 @@ function RevenueContent({
         />
       </NativeCard>
 
-      <NativeSheet
+      <RevenueCreateTierSheet
         visible={tierFormOpen}
+        bottomInset={insets.bottom}
+        creating={creatingTier}
+        error={tierError}
+        name={tierName}
+        description={tierDescription}
+        monthly={tierMonthly}
+        yearly={tierYearly}
+        onChangeName={setTierName}
+        onChangeDescription={setTierDescription}
+        onChangeMonthly={setTierMonthly}
+        onChangeYearly={setTierYearly}
+        onSubmit={() => void createTier()}
         onClose={() => {
           if (!creatingTier) {
             resetTierForm();
             setTierFormOpen(false);
           }
         }}
-        title={t('studio.revenue_tier_new_title', 'Nouvelle formule')}
-        bottomInset={insets.bottom}
-        cancelLabel={t('common.cancel', 'Annuler')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-      >
-        <View style={styles.sheetForm}>
-          {tierError ? <NativeInlineMessage message={tierError} tone="danger" /> : null}
-          <NativeTextField
-            label={t('studio.revenue_tier_name', 'Nom de la formule')}
-            value={tierName}
-            onChangeText={setTierName}
-            placeholder={t('studio.revenue_tier_name_placeholder', 'Soutien, Membre, Pro…')}
-            maxLength={80}
-            editable={!creatingTier}
-          />
-          <NativeTextField
-            label={t('studio.revenue_tier_description', 'Description (optionnelle)')}
-            value={tierDescription}
-            onChangeText={setTierDescription}
-            placeholder={t(
-              'studio.revenue_tier_description_placeholder',
-              'Avantages de la formule'
-            )}
-            multiline
-            maxLength={300}
-            editable={!creatingTier}
-          />
-          <NativeTextField
-            label={t('studio.revenue_tier_monthly', 'Prix mensuel (€)')}
-            value={tierMonthly}
-            onChangeText={setTierMonthly}
-            placeholder={t('studio.revenue_tier_price_placeholder', '5')}
-            keyboardType="decimal-pad"
-            editable={!creatingTier}
-          />
-          <NativeTextField
-            label={t('studio.revenue_tier_yearly', 'Prix annuel (€, optionnel)')}
-            value={tierYearly}
-            onChangeText={setTierYearly}
-            placeholder={t('studio.revenue_tier_year_placeholder', '50')}
-            keyboardType="decimal-pad"
-            editable={!creatingTier}
-          />
-          <NativeButton
-            label={t('studio.revenue_tier_create', 'Créer la formule')}
-            onPress={() => void createTier()}
-            loading={creatingTier}
-            fullWidth
-          />
-        </View>
-      </NativeSheet>
+      />
     </>
   );
 }
@@ -619,43 +579,3 @@ export function StudioRevenueScreen() {
     </StudioScreenShell>
   );
 }
-
-const styles = StyleSheet.create({
-  kpiSurface: {
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  kpiRow: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-  },
-  kpiCell: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 2,
-  },
-  kpiDividerV: {
-    width: StyleSheet.hairlineWidth,
-  },
-  kpiDividerH: {
-    height: StyleSheet.hairlineWidth,
-  },
-  card: {
-    gap: Spacing.sm,
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.xs,
-  },
-  padMd: {
-    paddingVertical: Spacing.md,
-  },
-  sheetForm: {
-    gap: Spacing.sm,
-    paddingTop: 4,
-  },
-});
