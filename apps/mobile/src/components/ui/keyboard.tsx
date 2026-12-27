@@ -18,11 +18,13 @@ import {
   type Ref,
 } from 'react';
 import {
+  KeyboardAvoidingView,
   NativeModules,
   Platform,
   ScrollView,
   TurboModuleRegistry,
   View,
+  type KeyboardAvoidingViewProps,
   type ScrollViewProps,
   type ViewProps,
 } from 'react-native';
@@ -64,12 +66,21 @@ export type NativeKeyboardAwareScrollViewProps = ScrollViewProps & {
   children?: ReactNode;
 };
 
+export type NativeKeyboardAvoidingViewProps = ViewProps & {
+  behavior?: 'height' | 'position' | 'padding' | 'translate-with-padding';
+  keyboardVerticalOffset?: number;
+  automaticOffset?: boolean;
+  enabled?: boolean;
+  children?: ReactNode;
+};
+
 type ViewRef = ComponentRef<typeof View>;
 type ScrollViewRef = ComponentRef<typeof ScrollView>;
 
 interface KeyboardControllerModule {
   KeyboardProvider?: ComponentType<NativeKeyboardProviderProps>;
   KeyboardStickyView?: ComponentType<NativeKeyboardStickyViewProps & { ref?: Ref<ViewRef> }>;
+  KeyboardAvoidingView?: ComponentType<NativeKeyboardAvoidingViewProps & { ref?: Ref<ViewRef> }>;
   KeyboardToolbar?: ComponentType<Record<string, unknown>>;
   KeyboardAwareScrollView?: ComponentType<
     NativeKeyboardAwareScrollViewProps & { ref?: Ref<ScrollViewRef> }
@@ -180,6 +191,52 @@ export function NativeKeyboardToolbar({
     </Toolbar>
   );
 }
+
+export const NativeKeyboardAvoidingView = forwardRef<ViewRef, NativeKeyboardAvoidingViewProps>(
+  function NativeKeyboardAvoidingView(
+    {
+      behavior = 'padding',
+      keyboardVerticalOffset = 0,
+      automaticOffset,
+      enabled = true,
+      children,
+      style,
+      ...rest
+    },
+    ref
+  ) {
+    const mod = getKeyboardController();
+    const Avoiding = mod?.KeyboardAvoidingView;
+    if (Avoiding) {
+      return (
+        <Avoiding
+          ref={ref}
+          behavior={behavior}
+          keyboardVerticalOffset={keyboardVerticalOffset}
+          automaticOffset={automaticOffset}
+          enabled={enabled}
+          style={style}
+          {...rest}
+        >
+          {children}
+        </Avoiding>
+      );
+    }
+    const rnBehavior: KeyboardAvoidingViewProps['behavior'] =
+      behavior === 'translate-with-padding' ? 'padding' : behavior;
+    return (
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? rnBehavior : 'height'}
+        keyboardVerticalOffset={keyboardVerticalOffset}
+        enabled={enabled}
+        style={style}
+        {...rest}
+      >
+        {children}
+      </KeyboardAvoidingView>
+    );
+  }
+);
 
 export const NativeKeyboardAwareScrollView = forwardRef<
   ScrollViewRef,

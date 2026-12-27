@@ -205,7 +205,7 @@ export function NativeSheet({
       </View>
 
       <ScrollView
-        bounces={false}
+        bounces
         showsVerticalScrollIndicator={false}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -364,16 +364,19 @@ const styles = StyleSheet.create({
   sheetWrapper: {
     width: '100%',
     maxWidth: 500,
+    maxHeight: '86%',
     alignSelf: 'center',
     paddingHorizontal: 10,
   },
   sheetContainer: {
     width: '100%',
+    flexShrink: 1,
   },
   sheetSurface: {
     padding: SHEET_PADDING,
     borderRadius: NATIVE_RADII.xl,
     borderCurve: 'continuous',
+    flexShrink: 1,
   },
   opaqueSheet: {
     borderWidth: StyleSheet.hairlineWidth,
@@ -395,6 +398,7 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 0,
+    flexShrink: 1,
   },
   scrollContent: {
     gap: 10,

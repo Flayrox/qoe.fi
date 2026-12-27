@@ -19,10 +19,12 @@ export * from '@qoe/ui/native';
 export {
   NativeKeyboardProvider,
   NativeKeyboardStickyView,
+  NativeKeyboardAvoidingView,
   NativeKeyboardToolbar,
   NativeKeyboardAwareScrollView,
   type NativeKeyboardProviderProps,
   type NativeKeyboardStickyViewProps,
+  type NativeKeyboardAvoidingViewProps,
   type NativeKeyboardToolbarProps,
   type NativeKeyboardAwareScrollViewProps,
 } from './keyboard';

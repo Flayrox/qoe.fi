@@ -49,4 +49,11 @@ describe('Création de posts — réciprocité Go API, toile nue et Liquid Glass
     expect(composeSource).toContain('apiClient.getThought(parentId!)');
     expect(composeSource).toContain('showParentCard');
   });
+
+  it('redimensionne le ScrollView avec NativeKeyboardAvoidingView sans double insets.top modal', () => {
+    expect(composeSource).toContain('NativeKeyboardAvoidingView');
+    expect(composeSource).toContain('automaticOffset');
+    expect(composeSource).toContain("Platform.OS === 'ios' ? 14 : insets.top + 8");
+    expect(composeSource).not.toContain('NativeKeyboardStickyView');
+  });
 });

@@ -59,7 +59,7 @@ import {
   NativeErrorState,
   NativeFilterChip,
   NativeInlineMessage,
-  NativeKeyboardStickyView,
+  NativeKeyboardAvoidingView,
   NativeLoadingState,
   NativeSheet,
   NativeSpinner,
@@ -1366,8 +1366,6 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     );
   }
 
-  const keyboardOpenedOffset = Math.max(insets.bottom - 10, 0);
-
   const toolbarItems: {
     key: string;
     label: string;
@@ -1424,70 +1422,70 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     <View style={[styles.container, { backgroundColor: palette.background }]}>
       {renderHeader(true)}
 
-      {/* ─── Toile d'écriture plein cadre opaque (#000 OLED / #FFF) ─── */}
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={[
-          styles.canvas,
-          {
-            paddingTop: insets.top + 68,
-            paddingBottom: NATIVE_SPACING.huge,
-          },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-      >
-        {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
+      <NativeKeyboardAvoidingView behavior="padding" automaticOffset style={styles.flex}>
+        {/* ─── Toile d'écriture plein cadre opaque (#000 OLED / #FFF) ─── */}
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={[
+            styles.canvas,
+            {
+              paddingTop: insets.top + 68,
+              paddingBottom: NATIVE_SPACING.xl,
+            },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+        >
+          {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
 
-        {previewMode ? (
-          <MarkdownPreview title={title} chapo={chapo} content={content} imageUrl={imageUrl} />
-        ) : (
-          <View style={styles.editorStack}>
-            <NativeTextField
-              value={title}
-              onChangeText={(value) => {
-                setTitle(value);
-                if (error) setError(null);
-              }}
-              placeholder={t('studio.field_title_placeholder', 'Titre de l’article…')}
-              accessibilityLabel={t('studio.field_title', 'Titre')}
-              multiline
-              maxLength={300}
-              editable={!busy}
-              inputStyle={styles.titleInput}
-            />
+          {previewMode ? (
+            <MarkdownPreview title={title} chapo={chapo} content={content} imageUrl={imageUrl} />
+          ) : (
+            <View style={styles.editorStack}>
+              <NativeTextField
+                value={title}
+                onChangeText={(value) => {
+                  setTitle(value);
+                  if (error) setError(null);
+                }}
+                placeholder={t('studio.field_title_placeholder', 'Titre de l’article…')}
+                accessibilityLabel={t('studio.field_title', 'Titre')}
+                multiline
+                maxLength={300}
+                editable={!busy}
+                inputStyle={styles.titleInput}
+              />
 
-            <NativeTextField
-              value={chapo}
-              onChangeText={setChapo}
-              placeholder={t('studio.field_chapo_placeholder', 'Chapô ou résumé (optionnel)…')}
-              accessibilityLabel={t('studio.field_chapo', 'Chapô')}
-              multiline
-              maxLength={320}
-              editable={!busy}
-              inputStyle={[styles.chapoInput, { color: palette.textSecondary }]}
-            />
+              <NativeTextField
+                value={chapo}
+                onChangeText={setChapo}
+                placeholder={t('studio.field_chapo_placeholder', 'Chapô ou résumé (optionnel)…')}
+                accessibilityLabel={t('studio.field_chapo', 'Chapô')}
+                multiline
+                maxLength={320}
+                editable={!busy}
+                inputStyle={[styles.chapoInput, { color: palette.textSecondary }]}
+              />
 
-            <NativeTextField
-              value={content}
-              onChangeText={setContent}
-              onSelectionChange={handleSelectionChange}
-              selection={forcedSelection}
-              placeholder={t(
-                'studio.field_content_placeholder',
-                'Commencez à écrire votre article en Markdown…'
-              )}
-              accessibilityLabel={t('studio.field_content', 'Corps (Markdown)')}
-              multiline
-              editable={!busy}
-              inputStyle={styles.bodyInput}
-            />
-          </View>
-        )}
-      </ScrollView>
+              <NativeTextField
+                value={content}
+                onChangeText={setContent}
+                onSelectionChange={handleSelectionChange}
+                selection={forcedSelection}
+                placeholder={t(
+                  'studio.field_content_placeholder',
+                  'Commencez à écrire votre article en Markdown…'
+                )}
+                accessibilityLabel={t('studio.field_content', 'Corps (Markdown)')}
+                multiline
+                editable={!busy}
+                inputStyle={styles.bodyInput}
+              />
+            </View>
+          )}
+        </ScrollView>
 
-      {/* ─── Barre d'outils Markdown collée au clavier (120Hz) ─── */}
-      <NativeKeyboardStickyView offset={{ closed: 0, opened: keyboardOpenedOffset }}>
+        {/* ─── Barre d'outils Markdown en flux normal (jamais par-dessus le texte) ─── */}
         <View
           style={[
             styles.toolbar,
@@ -1566,7 +1564,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
             </NativeText>
           </Pressable>
         </View>
-      </NativeKeyboardStickyView>
+      </NativeKeyboardAvoidingView>
 
       {/* ─── Sheet « Paramètres & Publication » ─── */}
       <NativeSheet

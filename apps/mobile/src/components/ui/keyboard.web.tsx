@@ -51,6 +51,14 @@ export type NativeKeyboardAwareScrollViewProps = ScrollViewProps & {
   children?: ReactNode;
 };
 
+export type NativeKeyboardAvoidingViewProps = ViewProps & {
+  behavior?: 'height' | 'position' | 'padding' | 'translate-with-padding';
+  keyboardVerticalOffset?: number;
+  automaticOffset?: boolean;
+  enabled?: boolean;
+  children?: ReactNode;
+};
+
 export function NativeKeyboardProvider({ children }: NativeKeyboardProviderProps) {
   return <Fragment>{children}</Fragment>;
 }
@@ -92,6 +100,31 @@ export function NativeKeyboardToolbar({
     </View>
   );
 }
+
+export const NativeKeyboardAvoidingView = forwardRef<
+  ComponentRef<typeof View>,
+  NativeKeyboardAvoidingViewProps
+>(function NativeKeyboardAvoidingView(
+  {
+    behavior: _behavior,
+    keyboardVerticalOffset: _keyboardVerticalOffset,
+    automaticOffset: _automaticOffset,
+    enabled: _enabled,
+    children,
+    ...rest
+  },
+  ref
+) {
+  void _behavior;
+  void _keyboardVerticalOffset;
+  void _automaticOffset;
+  void _enabled;
+  return (
+    <View ref={ref} {...rest}>
+      {children}
+    </View>
+  );
+});
 
 export const NativeKeyboardAwareScrollView = forwardRef<
   ComponentRef<typeof ScrollView>,

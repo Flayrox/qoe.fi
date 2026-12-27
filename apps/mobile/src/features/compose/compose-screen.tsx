@@ -16,7 +16,17 @@ import {
   X,
 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Alert,
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { normalizeThought } from '@/components/thought/normalize';
@@ -36,7 +46,7 @@ import {
   NativeButton,
   NativeDropdownMenu,
   NativeInlineMessage,
-  NativeKeyboardStickyView,
+  NativeKeyboardAvoidingView,
   NativeSheet,
   NativeSpinner,
   NativeText,
@@ -116,6 +126,8 @@ export function ComposeScreen({
 
   const initialDraftText = getDraft(draftKey)?.text;
   const hasTypedRef = useRef(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [text, setText] = useState(
     () => initialDraftText ?? (cleanMention ? `@${cleanMention} ` : '')
   );
@@ -198,6 +210,29 @@ export function ComposeScreen({
 
   const drafts = listDrafts();
   void draftsVersion;
+
+  // Suit l'état clavier pour ajuster la marge basse de la barre d'outils
+  // (0 safe-area quand le clavier est ouvert, insets.bottom quand fermé).
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setKeyboardOpen(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardOpen(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  // Quand on répond à un post, fait glisser le ScrollView vers la zone de saisie
+  // dès que le parent est affiché et que le clavier s'ouvre.
+  useEffect(() => {
+    if (!parentId || !keyboardOpen) return;
+    const timer = setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [parentId, keyboardOpen, parentPost?.id]);
 
   const hasUnsavedRichContent = Boolean(
     imageUrl ||
@@ -429,7 +464,10 @@ export function ComposeScreen({
   };
 
   const ActiveReplyIcon = REPLY_RESTRICTION_ICONS[replyRestriction] ?? Globe;
-  const keyboardOpenedOffset = Math.max(insets.bottom - 10, 0);
+  // iOS présente `/compose` en modale sheet (déjà sous la Dynamic Island) :
+  // ajouter insets.top créait ~67pt de vide inutile au-dessus de l'en-tête.
+  const headerTopPadding = Platform.OS === 'ios' ? 14 : insets.top + 8;
+  const toolbarBottomPadding = keyboardOpen ? 8 : Math.max(insets.bottom, 10);
 
   const draftSheetGroups: NativeSheetGroup[] = [];
   if (drafts.length > 0) {
@@ -505,7 +543,7 @@ export function ComposeScreen({
         style={[
           styles.header,
           {
-            paddingTop: insets.top + 8,
+            paddingTop: headerTopPadding,
             backgroundColor: palette.background,
             borderBottomColor: palette.border,
           },
@@ -572,331 +610,343 @@ export function ComposeScreen({
         </View>
       </View>
 
-      {/* ─── Toile d'écriture nue façon X (zéro cadre ni bordure) ─── */}
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-      >
-        {showParentCard ? (
-          <View style={styles.replyContextRow}>
-            <View style={styles.replyRailWrap}>
-              <NativeAvatar
-                size="feed"
-                user={{
-                  id: parentPost?.author?.id,
-                  name: parentPost?.author?.name || resolvedParentHandle,
-                  username: resolvedParentHandle,
-                  logoUrl: parentPost?.author?.logoUrl,
-                }}
-              />
-              <View style={[styles.replyLine, { backgroundColor: palette.borderStrong }]} />
-            </View>
-            <View style={styles.replyContextBody}>
-              <NativeUserHandle
-                user={{
-                  name: parentPost?.author?.name ?? undefined,
-                  username: resolvedParentHandle || undefined,
-                  isCertified: parentPost?.author?.isCertified,
-                }}
-                fallbackName={resolvedParentHandle ? `@${resolvedParentHandle}` : undefined}
-                size="sm"
-                handle="inline"
-                numberOfLines={1}
-              />
-              {resolvedParentContent ? (
-                <Pressable
-                  onPress={() => setParentExpanded((value) => !value)}
-                  accessibilityRole="button"
-                >
-                  <NativeText
-                    variant="postBody"
-                    color={palette.text}
-                    numberOfLines={parentExpanded ? undefined : 6}
+      {/* ─── Flux flex unique : le ScrollView se redimensionne avec le clavier ─── */}
+      <NativeKeyboardAvoidingView behavior="padding" automaticOffset style={styles.flex}>
+        {/* ─── Toile d'écriture nue façon X (zéro cadre ni bordure) ─── */}
+        <ScrollView
+          ref={scrollRef}
+          style={styles.flex}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+        >
+          {showParentCard ? (
+            <View style={styles.replyContextRow}>
+              <View style={styles.replyRailWrap}>
+                <NativeAvatar
+                  size="feed"
+                  user={{
+                    id: parentPost?.author?.id,
+                    name: parentPost?.author?.name || resolvedParentHandle,
+                    username: resolvedParentHandle,
+                    logoUrl: parentPost?.author?.logoUrl,
+                  }}
+                />
+                <View style={[styles.replyLine, { backgroundColor: palette.borderStrong }]} />
+              </View>
+              <View style={styles.replyContextBody}>
+                <NativeUserHandle
+                  user={{
+                    name: parentPost?.author?.name ?? undefined,
+                    username: resolvedParentHandle || undefined,
+                    isCertified: parentPost?.author?.isCertified,
+                  }}
+                  fallbackName={resolvedParentHandle ? `@${resolvedParentHandle}` : undefined}
+                  size="sm"
+                  handle="inline"
+                  numberOfLines={1}
+                />
+                {resolvedParentContent ? (
+                  <Pressable
+                    onPress={() => setParentExpanded((value) => !value)}
+                    accessibilityRole="button"
                   >
-                    {resolvedParentContent}
+                    <NativeText
+                      variant="postBody"
+                      color={palette.text}
+                      numberOfLines={parentExpanded ? undefined : 6}
+                    >
+                      {resolvedParentContent}
+                    </NativeText>
+                  </Pressable>
+                ) : null}
+                {resolvedParentImage ? (
+                  <Image
+                    source={{ uri: resolvedParentImage }}
+                    style={[styles.parentImagePreview, { borderColor: palette.border }]}
+                    contentFit="cover"
+                    accessibilityLabel={t('compose.parent_image_label', 'Image du post parent')}
+                  />
+                ) : null}
+                {resolvedParentHandle ? (
+                  <NativeText variant="caption" tone="secondary" style={styles.replyingToTag}>
+                    {t('compose.replying_to', 'En réponse à')}{' '}
+                    <NativeText variant="caption" color={palette.primary}>
+                      @{resolvedParentHandle}
+                    </NativeText>
+                  </NativeText>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+
+          <View style={styles.composerRow}>
+            <NativeAvatar
+              size="feed"
+              user={{
+                id: me?.id,
+                name: me?.name,
+                username: me?.username,
+                logoUrl: me?.logoUrl,
+              }}
+            />
+            <View style={styles.inputColumn}>
+              <TextInput
+                value={text}
+                onChangeText={(value) => {
+                  hasTypedRef.current = true;
+                  setText(value);
+                  if (error) setError(null);
+                  saveDraft({ id: draftKey, text: value, parentId, repostId });
+                  void persistDrafts();
+                  setDraftsVersion((prev) => prev + 1);
+                }}
+                placeholder={t('compose.placeholder', 'Exprimez votre pensée…')}
+                placeholderTextColor={palette.textTertiary}
+                selectionColor={palette.primary}
+                accessibilityLabel={t('compose.placeholder', 'Exprimez votre pensée…')}
+                multiline
+                autoFocus
+                scrollEnabled={false}
+                style={[styles.composerInput, { color: palette.text }]}
+              />
+            </View>
+          </View>
+
+          {error ? (
+            <View style={styles.inlineSection}>
+              <NativeInlineMessage message={error} tone="danger" />
+            </View>
+          ) : null}
+
+          {/* Avertissement de contenu (optionnel, aligné sur Go API max 120 car.) */}
+          {warningEnabled ? (
+            <View
+              style={[
+                styles.warningBox,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.warning,
+                },
+              ]}
+            >
+              <View style={styles.warningHeader}>
+                <View style={styles.warningTitleRow}>
+                  <AlertTriangle size={14} color={palette.warning} strokeWidth={2.2} />
+                  <NativeText variant="footnoteStrong" color={palette.warning}>
+                    {t('compose.trigger_warning_title', 'Avertissement de contenu')}
+                  </NativeText>
+                </View>
+                <Pressable
+                  onPress={toggleWarning}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('compose.remove_warning', 'Retirer l’avertissement')}
+                >
+                  <X size={16} color={palette.textSecondary} strokeWidth={2.1} />
+                </Pressable>
+              </View>
+              <NativeTextField
+                value={triggerWarning}
+                onChangeText={setTriggerWarning}
+                placeholder={t(
+                  'compose.trigger_warning_placeholder',
+                  'Ex. spoiler, sujet sensible…'
+                )}
+                accessibilityLabel={t('compose.trigger_warning_title', 'Avertissement de contenu')}
+                maxLength={TRIGGER_WARNING_MAX_LENGTH}
+              />
+            </View>
+          ) : null}
+
+          {/* Aperçu complet de la pensée citée */}
+          {showQuotedCard ? (
+            <View
+              style={[
+                styles.quoteBox,
+                {
+                  backgroundColor: palette.card,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              <View style={styles.quoteAuthorRow}>
+                <NativeAvatar
+                  size="2xs"
+                  user={{
+                    id: quotedPost?.author?.id,
+                    name: quotedPost?.author?.name || resolvedQuotedHandle,
+                    username: resolvedQuotedHandle,
+                    logoUrl: quotedPost?.author?.logoUrl,
+                  }}
+                />
+                <NativeUserHandle
+                  user={{
+                    name: quotedPost?.author?.name ?? undefined,
+                    username: resolvedQuotedHandle || undefined,
+                    isCertified: quotedPost?.author?.isCertified,
+                  }}
+                  fallbackName={resolvedQuotedHandle ? `@${resolvedQuotedHandle}` : undefined}
+                  size="xs"
+                  handle="inline"
+                  numberOfLines={1}
+                  style={styles.flex}
+                />
+              </View>
+              {resolvedQuotedContent ? (
+                <NativeText variant="footnote" tone="secondary" numberOfLines={4}>
+                  {resolvedQuotedContent}
+                </NativeText>
+              ) : null}
+            </View>
+          ) : null}
+
+          {/* Aperçu image jointe */}
+          {canAttachMedia && imageUrl ? (
+            <View style={styles.inlineSection}>
+              <View style={styles.imageFrame}>
+                <Image
+                  source={{ uri: imageUrl }}
+                  style={[styles.imagePreview, { borderColor: palette.border }]}
+                  contentFit="cover"
+                  accessibilityLabel={t('compose.image_preview_label', 'Aperçu de l’image jointe')}
+                />
+                <Pressable
+                  onPress={() => {
+                    playHaptic('Light');
+                    setImageUrl(null);
+                  }}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('compose.remove_image', 'Retirer l’image')}
+                  style={[styles.imageRemoveBtn, { backgroundColor: palette.mediaScrim }]}
+                >
+                  <X size={16} color={palette.onMedia} strokeWidth={2.4} />
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+
+          {/* Sondage + durée */}
+          {canAttachMedia && pollEnabled ? (
+            <View
+              style={[
+                styles.pollBox,
+                {
+                  backgroundColor: palette.card,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              <View style={styles.pollHeader}>
+                <NativeText variant="footnoteStrong">
+                  {t('compose.poll_title', 'Sondage')}
+                </NativeText>
+                <Pressable
+                  onPress={togglePoll}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('compose.remove_poll', 'Retirer le sondage')}
+                >
+                  <X size={16} color={palette.textSecondary} strokeWidth={2.1} />
+                </Pressable>
+              </View>
+
+              {pollOptions.map((option, index) => (
+                <View key={`poll-option-${index}`} style={styles.pollOptionRow}>
+                  <NativeTextField
+                    value={option}
+                    onChangeText={(value) => updatePollOption(index, value)}
+                    placeholder={t('compose.poll_option', 'Option {n}', { n: index + 1 })}
+                    accessibilityLabel={t('compose.poll_option', 'Option {n}', { n: index + 1 })}
+                    maxLength={100}
+                    containerStyle={styles.flex}
+                  />
+                  {pollOptions.length > 2 ? (
+                    <Pressable
+                      onPress={() => removePollOption(index)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={t(
+                        'compose.poll_remove_option_n',
+                        'Retirer l’option {n}',
+                        {
+                          n: index + 1,
+                        }
+                      )}
+                      style={styles.pollRemoveBtn}
+                    >
+                      <Trash2 size={16} color={palette.textSecondary} strokeWidth={1.9} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              ))}
+
+              {pollOptions.length < 6 ? (
+                <Pressable
+                  onPress={addPollOption}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('compose.poll_add_option', 'Ajouter une option')}
+                  style={styles.pollAddRow}
+                >
+                  <Plus size={15} color={palette.primary} strokeWidth={2.2} />
+                  <NativeText variant="footnoteStrong" tone="brand">
+                    {t('compose.poll_add_option', 'Ajouter une option')}
                   </NativeText>
                 </Pressable>
               ) : null}
-              {resolvedParentImage ? (
-                <Image
-                  source={{ uri: resolvedParentImage }}
-                  style={[styles.parentImagePreview, { borderColor: palette.border }]}
-                  contentFit="cover"
-                  accessibilityLabel={t('compose.parent_image_label', 'Image du post parent')}
-                />
-              ) : null}
-              {resolvedParentHandle ? (
-                <NativeText variant="caption" tone="secondary" style={styles.replyingToTag}>
-                  {t('compose.replying_to', 'En réponse à')}{' '}
-                  <NativeText variant="caption" color={palette.primary}>
-                    @{resolvedParentHandle}
-                  </NativeText>
+
+              {/* Durée du scrutin (parité Go API `durationHours`) */}
+              <View style={[styles.pollDurationRow, { borderTopColor: palette.border }]}>
+                <NativeText variant="caption" tone="secondary">
+                  {t('compose.poll_duration', 'Durée')}
                 </NativeText>
-              ) : null}
-            </View>
-          </View>
-        ) : null}
-
-        <View style={styles.composerRow}>
-          <NativeAvatar
-            size="feed"
-            user={{
-              id: me?.id,
-              name: me?.name,
-              username: me?.username,
-              logoUrl: me?.logoUrl,
-            }}
-          />
-          <View style={styles.inputColumn}>
-            <TextInput
-              value={text}
-              onChangeText={(value) => {
-                hasTypedRef.current = true;
-                setText(value);
-                if (error) setError(null);
-                saveDraft({ id: draftKey, text: value, parentId, repostId });
-                void persistDrafts();
-                setDraftsVersion((prev) => prev + 1);
-              }}
-              placeholder={t('compose.placeholder', 'Exprimez votre pensée…')}
-              placeholderTextColor={palette.textTertiary}
-              selectionColor={palette.primary}
-              accessibilityLabel={t('compose.placeholder', 'Exprimez votre pensée…')}
-              multiline
-              autoFocus
-              scrollEnabled={false}
-              style={[styles.composerInput, { color: palette.text }]}
-            />
-          </View>
-        </View>
-
-        {error ? (
-          <View style={styles.inlineSection}>
-            <NativeInlineMessage message={error} tone="danger" />
-          </View>
-        ) : null}
-
-        {/* Avertissement de contenu (optionnel, aligné sur Go API max 120 car.) */}
-        {warningEnabled ? (
-          <View
-            style={[
-              styles.warningBox,
-              {
-                backgroundColor: palette.surfaceElevated,
-                borderColor: palette.warning,
-              },
-            ]}
-          >
-            <View style={styles.warningHeader}>
-              <View style={styles.warningTitleRow}>
-                <AlertTriangle size={14} color={palette.warning} strokeWidth={2.2} />
-                <NativeText variant="footnoteStrong" color={palette.warning}>
-                  {t('compose.trigger_warning_title', 'Avertissement de contenu')}
-                </NativeText>
-              </View>
-              <Pressable
-                onPress={toggleWarning}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('compose.remove_warning', 'Retirer l’avertissement')}
-              >
-                <X size={16} color={palette.textSecondary} strokeWidth={2.1} />
-              </Pressable>
-            </View>
-            <NativeTextField
-              value={triggerWarning}
-              onChangeText={setTriggerWarning}
-              placeholder={t('compose.trigger_warning_placeholder', 'Ex. spoiler, sujet sensible…')}
-              accessibilityLabel={t('compose.trigger_warning_title', 'Avertissement de contenu')}
-              maxLength={TRIGGER_WARNING_MAX_LENGTH}
-            />
-          </View>
-        ) : null}
-
-        {/* Aperçu complet de la pensée citée */}
-        {showQuotedCard ? (
-          <View
-            style={[
-              styles.quoteBox,
-              {
-                backgroundColor: palette.card,
-                borderColor: palette.border,
-              },
-            ]}
-          >
-            <View style={styles.quoteAuthorRow}>
-              <NativeAvatar
-                size="2xs"
-                user={{
-                  id: quotedPost?.author?.id,
-                  name: quotedPost?.author?.name || resolvedQuotedHandle,
-                  username: resolvedQuotedHandle,
-                  logoUrl: quotedPost?.author?.logoUrl,
-                }}
-              />
-              <NativeUserHandle
-                user={{
-                  name: quotedPost?.author?.name ?? undefined,
-                  username: resolvedQuotedHandle || undefined,
-                  isCertified: quotedPost?.author?.isCertified,
-                }}
-                fallbackName={resolvedQuotedHandle ? `@${resolvedQuotedHandle}` : undefined}
-                size="xs"
-                handle="inline"
-                numberOfLines={1}
-                style={styles.flex}
-              />
-            </View>
-            {resolvedQuotedContent ? (
-              <NativeText variant="footnote" tone="secondary" numberOfLines={4}>
-                {resolvedQuotedContent}
-              </NativeText>
-            ) : null}
-          </View>
-        ) : null}
-
-        {/* Aperçu image jointe */}
-        {canAttachMedia && imageUrl ? (
-          <View style={styles.inlineSection}>
-            <View style={styles.imageFrame}>
-              <Image
-                source={{ uri: imageUrl }}
-                style={[styles.imagePreview, { borderColor: palette.border }]}
-                contentFit="cover"
-                accessibilityLabel={t('compose.image_preview_label', 'Aperçu de l’image jointe')}
-              />
-              <Pressable
-                onPress={() => {
-                  playHaptic('Light');
-                  setImageUrl(null);
-                }}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('compose.remove_image', 'Retirer l’image')}
-                style={[styles.imageRemoveBtn, { backgroundColor: palette.mediaScrim }]}
-              >
-                <X size={16} color={palette.onMedia} strokeWidth={2.4} />
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
-
-        {/* Sondage + durée */}
-        {canAttachMedia && pollEnabled ? (
-          <View
-            style={[
-              styles.pollBox,
-              {
-                backgroundColor: palette.card,
-                borderColor: palette.border,
-              },
-            ]}
-          >
-            <View style={styles.pollHeader}>
-              <NativeText variant="footnoteStrong">{t('compose.poll_title', 'Sondage')}</NativeText>
-              <Pressable
-                onPress={togglePoll}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('compose.remove_poll', 'Retirer le sondage')}
-              >
-                <X size={16} color={palette.textSecondary} strokeWidth={2.1} />
-              </Pressable>
-            </View>
-
-            {pollOptions.map((option, index) => (
-              <View key={`poll-option-${index}`} style={styles.pollOptionRow}>
-                <NativeTextField
-                  value={option}
-                  onChangeText={(value) => updatePollOption(index, value)}
-                  placeholder={t('compose.poll_option', 'Option {n}', { n: index + 1 })}
-                  accessibilityLabel={t('compose.poll_option', 'Option {n}', { n: index + 1 })}
-                  maxLength={100}
-                  containerStyle={styles.flex}
-                />
-                {pollOptions.length > 2 ? (
-                  <Pressable
-                    onPress={() => removePollOption(index)}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('compose.poll_remove_option_n', 'Retirer l’option {n}', {
-                      n: index + 1,
-                    })}
-                    style={styles.pollRemoveBtn}
-                  >
-                    <Trash2 size={16} color={palette.textSecondary} strokeWidth={1.9} />
-                  </Pressable>
-                ) : null}
-              </View>
-            ))}
-
-            {pollOptions.length < 6 ? (
-              <Pressable
-                onPress={addPollOption}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={t('compose.poll_add_option', 'Ajouter une option')}
-                style={styles.pollAddRow}
-              >
-                <Plus size={15} color={palette.primary} strokeWidth={2.2} />
-                <NativeText variant="footnoteStrong" tone="brand">
-                  {t('compose.poll_add_option', 'Ajouter une option')}
-                </NativeText>
-              </Pressable>
-            ) : null}
-
-            {/* Durée du scrutin (parité Go API `durationHours`) */}
-            <View style={[styles.pollDurationRow, { borderTopColor: palette.border }]}>
-              <NativeText variant="caption" tone="secondary">
-                {t('compose.poll_duration', 'Durée')}
-              </NativeText>
-              <View style={styles.pollDurationChips}>
-                {POLL_DURATION_OPTIONS.map((opt) => {
-                  const selected = pollDurationHours === opt.hours;
-                  return (
-                    <Pressable
-                      key={opt.hours}
-                      onPress={() => {
-                        playHaptic('Selection');
-                        setPollDurationHours(opt.hours);
-                      }}
-                      style={[
-                        styles.durationChip,
-                        {
-                          backgroundColor: selected ? palette.primarySoft : palette.surfaceElevated,
-                          borderColor: selected ? palette.primary : palette.border,
-                        },
-                      ]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                    >
-                      <NativeText
-                        variant="micro"
-                        color={selected ? palette.primary : palette.textSecondary}
-                        tabularNums
+                <View style={styles.pollDurationChips}>
+                  {POLL_DURATION_OPTIONS.map((opt) => {
+                    const selected = pollDurationHours === opt.hours;
+                    return (
+                      <Pressable
+                        key={opt.hours}
+                        onPress={() => {
+                          playHaptic('Selection');
+                          setPollDurationHours(opt.hours);
+                        }}
+                        style={[
+                          styles.durationChip,
+                          {
+                            backgroundColor: selected
+                              ? palette.primarySoft
+                              : palette.surfaceElevated,
+                            borderColor: selected ? palette.primary : palette.border,
+                          },
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
                       >
-                        {opt.label}
-                      </NativeText>
-                    </Pressable>
-                  );
-                })}
+                        <NativeText
+                          variant="micro"
+                          color={selected ? palette.primary : palette.textSecondary}
+                          tabularNums
+                        >
+                          {opt.label}
+                        </NativeText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
+
+              {pollError ? (
+                <NativeText variant="caption" tone="danger">
+                  {pollError}
+                </NativeText>
+              ) : null}
             </View>
+          ) : null}
+        </ScrollView>
 
-            {pollError ? (
-              <NativeText variant="caption" tone="danger">
-                {pollError}
-              </NativeText>
-            ) : null}
-          </View>
-        ) : null}
-      </ScrollView>
-
-      {/* ─── Dock clavier : ligne visibilité de réponse + barre d'outils ─── */}
-      <NativeKeyboardStickyView offset={{ closed: 0, opened: keyboardOpenedOffset }}>
-        {/* Menu natif ancré (UIMenu iOS 26 / M3) : ne ferme jamais le clavier */}
+        {/* ─── Barre en flux normal (jamais par-dessus le ScrollView) ─── */}
         <View
           style={[
             styles.replyStrip,
@@ -945,7 +995,7 @@ export function ComposeScreen({
             {
               backgroundColor: palette.background,
               borderTopColor: palette.border,
-              paddingBottom: Math.max(insets.bottom, 8),
+              paddingBottom: toolbarBottomPadding,
             },
           ]}
         >
@@ -1067,7 +1117,7 @@ export function ComposeScreen({
 
           <CharProgress count={weightedCount} max={MAX_LENGTH} />
         </View>
-      </NativeKeyboardStickyView>
+      </NativeKeyboardAvoidingView>
 
       {/* ─── Sheet Brouillons (pensées locales + accès créateur) ─── */}
       <NativeSheet
@@ -1161,7 +1211,7 @@ const styles = StyleSheet.create({
   },
   parentImagePreview: {
     width: '100%',
-    maxHeight: 170,
+    maxHeight: 124,
     aspectRatio: 16 / 9,
     borderRadius: NATIVE_RADII.md,
     borderCurve: 'continuous',
@@ -1187,7 +1237,7 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   composerInput: {
-    minHeight: 150,
+    minHeight: 110,
     fontSize: 18,
     lineHeight: 25,
     letterSpacing: -0.1,
