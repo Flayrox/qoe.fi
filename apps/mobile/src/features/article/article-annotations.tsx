@@ -8,7 +8,15 @@
 // =====================================================================
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowBigUp, Globe, Lock, MessageSquare, Pencil, Trash2 } from 'lucide-react-native';
+import {
+  ArrowBigUp,
+  CornerUpLeft,
+  Globe,
+  Lock,
+  MessageSquare,
+  Pencil,
+  Trash2,
+} from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -47,11 +55,13 @@ export function ArticleAnnotations({
   currentUserId,
   allowPublicAnnotations = true,
   embeddedInSheet = false,
+  onJumpToHighlight,
 }: {
   articleId: string;
   currentUserId: string | null;
   allowPublicAnnotations?: boolean;
   embeddedInSheet?: boolean;
+  onJumpToHighlight?: (highlight: Highlight) => void;
 }) {
   const [filter, setFilter] = useState<AnnotationFilter>('all');
 
@@ -191,6 +201,7 @@ export function ArticleAnnotations({
               currentUserId={currentUserId}
               allowPublicAnnotations={allowPublicAnnotations}
               onChanged={invalidate}
+              onJumpToHighlight={onJumpToHighlight}
             />
           ))}
         </View>
@@ -205,12 +216,14 @@ function AnnotationCard({
   currentUserId,
   allowPublicAnnotations,
   onChanged,
+  onJumpToHighlight,
 }: {
   highlight: Highlight;
   articleId: string;
   currentUserId: string | null;
   allowPublicAnnotations: boolean;
   onChanged: () => void;
+  onJumpToHighlight?: (highlight: Highlight) => void;
 }) {
   const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
@@ -443,7 +456,13 @@ function AnnotationCard({
         ) : null}
       </View>
 
-      <View
+      <Pressable
+        disabled={!onJumpToHighlight}
+        onPress={() => {
+          if (!onJumpToHighlight) return;
+          playHaptic('Light');
+          onJumpToHighlight(highlight);
+        }}
         style={[
           styles.quoteBar,
           { borderLeftColor: highlight.isOfficial ? palette.primary : palette.borderStrong },
@@ -452,7 +471,15 @@ function AnnotationCard({
         <NativeText variant="editorialQuote" numberOfLines={5} style={styles.quoteText}>
           « {highlight.text} »
         </NativeText>
-      </View>
+        {onJumpToHighlight ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+            <CornerUpLeft size={12} color={palette.primary} strokeWidth={2} />
+            <NativeText variant="caption" tone="brand">
+              {t('annotations.jump_to_text', 'Voir dans le texte')}
+            </NativeText>
+          </View>
+        ) : null}
+      </Pressable>
 
       {highlight.note?.trim() ? (
         <NativeText variant="body">{highlight.note}</NativeText>

@@ -44,11 +44,13 @@ export function SelectionPopover({
   articleId,
   onClose,
   allowPublicAnnotations = true,
+  fontScale = 1,
 }: {
   selection: SelectionInfo;
   articleId: string;
   onClose: () => void;
   allowPublicAnnotations?: boolean;
+  fontScale?: number;
 }) {
   const queryClient = useQueryClient();
   const { width: windowWidth } = useWindowDimensions();
@@ -56,10 +58,14 @@ export function SelectionPopover({
   const [mode, setMode] = useState<PopoverMode>('toolbar');
   const [visibility, setVisibility] = useState<'private' | 'public'>('private');
 
-  const isAbove = selection.y >= 46;
+  const scaledLineHeight = Math.round(LINE_HEIGHT * fontScale);
+  const isAbove = selection.y >= 46 + scaledLineHeight;
   const toolbarTop = isAbove
-    ? Math.max(8, Math.round(selection.y - LINE_HEIGHT / 2 - POPOVER_HEIGHT - CARET_HEIGHT - 6))
-    : Math.max(8, Math.round(selection.y + LINE_HEIGHT / 2 + 6));
+    ? Math.max(
+        8,
+        Math.round(selection.y - scaledLineHeight / 2 - POPOVER_HEIGHT - CARET_HEIGHT - 6)
+      )
+    : Math.max(8, Math.round(selection.y + scaledLineHeight / 2 + 6));
 
   const showVisibility = mode === 'note' && allowPublicAnnotations;
   const composerTop =

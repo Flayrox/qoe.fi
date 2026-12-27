@@ -42,12 +42,14 @@ export function HighlightActionsPopover({
   point,
   onClose,
   allowPublicAnnotations = true,
+  fontScale = 1,
 }: {
   highlight: HighlightLike;
   articleId: string;
   point: { x: number; y: number };
   onClose: () => void;
   allowPublicAnnotations?: boolean;
+  fontScale?: number;
 }) {
   const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
@@ -64,10 +66,11 @@ export function HighlightActionsPopover({
   const isPublic = highlight.isPublic === true;
   const canToggleVisibility = mine && !isPending && Boolean(highlight.id);
 
-  const isAbove = point.y >= 46;
+  const scaledLineHeight = Math.round(LINE_HEIGHT * fontScale);
+  const isAbove = point.y >= 46 + scaledLineHeight;
   const pillTop = isAbove
-    ? Math.max(8, Math.round(point.y - LINE_HEIGHT / 2 - POPOVER_HEIGHT - CARET_HEIGHT - 6))
-    : Math.max(8, Math.round(point.y + LINE_HEIGHT / 2 + 6));
+    ? Math.max(8, Math.round(point.y - scaledLineHeight / 2 - POPOVER_HEIGHT - CARET_HEIGHT - 6))
+    : Math.max(8, Math.round(point.y + scaledLineHeight / 2 + 6));
   const top =
     mode === 'menu' && hasNote && isAbove
       ? Math.max(8, pillTop - 76)

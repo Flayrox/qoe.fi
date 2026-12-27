@@ -18,8 +18,6 @@ import {
   BarChart3,
   Crown,
   Ellipsis,
-  Highlighter,
-  MessageCircle,
   Pencil,
   ShieldCheck,
   UserCheck,
@@ -65,7 +63,12 @@ import {
   useNativeTheme,
 } from '@/components/ui';
 import { ArticleAnnotations } from '@/features/article/article-annotations';
-import { ArticleCommentComposer, ArticleComments } from '@/features/article/article-comments';
+import {
+  ArticleCommentComposer,
+  ArticleComments,
+  ArticleCommentsPreview,
+  type CommentReplyTarget,
+} from '@/features/article/article-comments';
 import { readCachedArticle, writeCachedArticle } from '@/features/article/article-offline';
 import { buildArticleShareMessage, buildArticleShareUrl } from '@/features/article/article-share';
 import {
@@ -92,7 +95,7 @@ import { flushPendingHighlights, usePendingHighlightCreates } from '@/lib/highli
 import { toLocalHighlight } from '@/lib/highlight-queue-core';
 import { t } from '@/lib/i18n';
 import { normalizeFontScale } from '@/lib/typography';
-import { formatCompactCount, formatDate, formatDateTime } from '@qoe/formatters';
+import { formatDate, formatDateTime } from '@qoe/formatters';
 import { getI18n } from '@qoe/i18n/core';
 import { feedKeys, type ArticleData } from '@qoe/sdk/mobile';
 
@@ -164,6 +167,12 @@ export function ArticleScreen({
     article: ArticleData;
     cachedAt: number;
   } | null>(null);
+  const [replyTarget, setReplyTarget] = useState<CommentReplyTarget | null>(null);
+  const [activeSpotlight, setActiveSpotlight] = useState(spotlight);
+
+  useEffect(() => {
+    setActiveSpotlight(spotlight);
+  }, [spotlight]);
 
   // ── UI thread scroll state (progress + mode immersif)
   const scrollY = useSharedValue(0);
@@ -353,18 +362,15 @@ export function ArticleScreen({
   } | null>(null);
   const [scrollLock, setScrollLock] = useState(false);
 
-  const handleSelect = useCallback((info: SelectionInfo | null) => {
+  const handleSelect = (info: SelectionInfo | null) => {
     setSelection(info);
     setHighlightTap(null);
-  }, []);
+  };
 
-  const handleHighlightPress = useCallback(
-    (highlight: HighlightLike, point: { x: number; y: number }) => {
-      setSelection(null);
-      setHighlightTap({ highlight, point });
-    },
-    []
-  );
+  const handleHighlightPress = (highlight: HighlightLike, point: { x: number; y: number }) => {
+    setSelection(null);
+    setHighlightTap({ highlight, point });
+  };
 
   // Surlignages inline (publics + les miens) — partagé avec la toolbar & sheet
   const { data: highlights } = useQuery({
@@ -863,43 +869,59 @@ export function ArticleScreen({
               </NativeText>
             ) : null}
 
-            {/* Byline unifiée : Avatar + Identité (+ publication) + Suivre */}
+            {/* Byline unifiée cliquable : Avatar + Identité (+ publication) + Suivre */}
             <View style={styles.byline}>
-              <NativeAvatar
-                user={{
-                  id: data.author?.id,
-                  name: authorName,
-                  username: data.author?.username ?? undefined,
-                  logoUrl: data.author?.logoUrl,
+              <Pressable
+                disabled={!data.author?.username && !data.publisher?.slug}
+                onPress={() => {
+                  const target = data.author?.username || data.publisher?.slug;
+                  if (!target) return;
+                  playHaptic('Light');
+                  router.push(`/user/${encodeURIComponent(target)}`);
                 }}
-                size="feed"
-              />
-              <View style={styles.bylineText}>
-                <NativeUserHandle
+                accessibilityRole="button"
+                accessibilityLabel={authorName}
+                style={({ pressed }) => [
+                  { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <NativeAvatar
                   user={{
                     id: data.author?.id,
                     name: authorName,
-                    username: data.author?.username ?? data.publisher?.slug,
-                    isCertified: authorCertified,
+                    username: data.author?.username ?? undefined,
+                    logoUrl: data.author?.logoUrl,
                   }}
-                  size="sm"
-                  handle="hidden"
-                  publication={
-                    showPublication && data.publisher
-                      ? {
-                          name: data.publisher.name,
-                          slug: data.publisher.slug,
-                          logoUrl: data.publisher.logoUrl ?? undefined,
-                        }
-                      : null
-                  }
-                  publicationPrefix={t('article.in_publication', 'dans')}
-                  numberOfLines={1}
+                  size="feed"
                 />
-                <NativeText variant="caption" tone="secondary" tabularNums numberOfLines={1}>
-                  {data.readingTime} {t('article.min_read', 'min de lecture')} · {dateLabel}
-                </NativeText>
-              </View>
+                <View style={styles.bylineText}>
+                  <NativeUserHandle
+                    user={{
+                      id: data.author?.id,
+                      name: authorName,
+                      username: data.author?.username ?? data.publisher?.slug,
+                      isCertified: authorCertified,
+                    }}
+                    size="sm"
+                    handle="hidden"
+                    publication={
+                      showPublication && data.publisher
+                        ? {
+                            name: data.publisher.name,
+                            slug: data.publisher.slug,
+                            logoUrl: data.publisher.logoUrl ?? undefined,
+                          }
+                        : null
+                    }
+                    publicationPrefix={t('article.in_publication', 'dans')}
+                    numberOfLines={1}
+                  />
+                  <NativeText variant="caption" tone="secondary" tabularNums numberOfLines={1}>
+                    {data.readingTime} {t('article.min_read', 'min de lecture')} · {dateLabel}
+                  </NativeText>
+                </View>
+              </Pressable>
 
               {!isOwn && followTargetId && myId ? (
                 <NativeFilterChip
@@ -1013,13 +1035,14 @@ export function ArticleScreen({
                   onSelect={handleSelect}
                   onHighlightPress={handleHighlightPress}
                   onScrollLock={setScrollLock}
-                  spotlight={spotlight}
+                  spotlight={activeSpotlight}
                   onSpotlightMeasured={onSpotlightMeasured}
                 />
                 {selection && data.id ? (
                   <SelectionPopover
                     selection={selection}
                     articleId={data.id}
+                    fontScale={fontScale}
                     allowPublicAnnotations={articleAllowsPublicAnnotations}
                     onClose={() => setSelection(null)}
                   />
@@ -1028,6 +1051,7 @@ export function ArticleScreen({
                   <HighlightActionsPopover
                     highlight={highlightTap.highlight}
                     articleId={data.id}
+                    fontScale={fontScale}
                     point={highlightTap.point}
                     allowPublicAnnotations={articleAllowsPublicAnnotations}
                     onClose={() => setHighlightTap(null)}
@@ -1037,55 +1061,17 @@ export function ArticleScreen({
             </View>
           ) : null}
 
-          {/* Accès rapide fin d'article vers les sheets Discussion / Annotations */}
+          {/* Aperçu Discussion en fin d'article (remplace les 2 cartes redondantes) */}
           {!isLocked && data.id ? (
-            <View style={styles.sheetTriggersRow}>
-              <Pressable
-                onPress={() => {
-                  playHaptic('Light');
-                  setCommentsSheetOpen(true);
-                }}
-                android_ripple={{ color: palette.scrim, borderless: false }}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.sheetTriggerCard,
-                  {
-                    backgroundColor: pressed ? palette.surfaceSelected : palette.surfaceElevated,
-                    borderColor: palette.border,
-                  },
-                ]}
-              >
-                <MessageCircle size={17} color={palette.text} strokeWidth={1.85} />
-                <NativeText variant="footnoteStrong" tabularNums>
-                  {t('comments.title', 'Discussion')}
-                  {commentsCount > 0 ? ` · ${formatCompactCount(commentsCount, { locale })}` : ''}
-                </NativeText>
-              </Pressable>
-
-              <Pressable
-                onPress={() => {
-                  playHaptic('Light');
-                  setAnnotationsSheetOpen(true);
-                }}
-                android_ripple={{ color: palette.scrim, borderless: false }}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.sheetTriggerCard,
-                  {
-                    backgroundColor: pressed ? palette.surfaceSelected : palette.surfaceElevated,
-                    borderColor: palette.border,
-                  },
-                ]}
-              >
-                <Highlighter size={17} color={palette.text} strokeWidth={1.85} />
-                <NativeText variant="footnoteStrong" tabularNums>
-                  {t('annotations.title', 'Annotations')}
-                  {annotationsCount > 0
-                    ? ` · ${formatCompactCount(annotationsCount, { locale })}`
-                    : ''}
-                </NativeText>
-              </Pressable>
-            </View>
+            <ArticleCommentsPreview
+              articleId={data.id}
+              articleAuthorId={data.author?.id ?? null}
+              commentsCount={commentsCount}
+              onOpenDiscussion={() => {
+                playHaptic('Light');
+                setCommentsSheetOpen(true);
+              }}
+            />
           ) : null}
 
           {/* Paywall — juste après l'extrait, avant les recommandations */}
@@ -1241,6 +1227,25 @@ export function ArticleScreen({
             currentUserId={myId}
             allowPublicAnnotations={articleAllowsPublicAnnotations}
             embeddedInSheet
+            onJumpToHighlight={(hl) => {
+              setAnnotationsSheetOpen(false);
+              if (
+                typeof hl.canonicalStart === 'number' &&
+                typeof hl.canonicalEnd === 'number' &&
+                hl.contentSha
+              ) {
+                setActiveSpotlight({
+                  start: hl.canonicalStart,
+                  end: hl.canonicalEnd,
+                  sha: hl.contentSha,
+                });
+              } else {
+                Toast.show(
+                  t('annotations.jump_unavailable', 'Position du passage indisponible.'),
+                  'info'
+                );
+              }
+            }}
           />
         ) : null}
       </NativeSheet>
@@ -1248,7 +1253,10 @@ export function ArticleScreen({
       {/* ─── Sheet Discussion (champ réponse dans NativeKeyboardStickyView) ─── */}
       <NativeSheet
         visible={commentsSheetOpen}
-        onClose={() => setCommentsSheetOpen(false)}
+        onClose={() => {
+          setCommentsSheetOpen(false);
+          setReplyTarget(null);
+        }}
         title={t('comments.title', 'Discussion')}
         subtitle={
           commentsCount > 0
@@ -1263,11 +1271,18 @@ export function ArticleScreen({
             <ArticleComments
               articleId={data.id}
               currentUserId={myId}
+              articleAuthorId={data.author?.id ?? null}
               embeddedInSheet
               showComposer={false}
+              onReplyRequest={(target) => setReplyTarget(target)}
             />
             <NativeKeyboardStickyView offset={{ closed: 0, opened: insets.bottom }}>
-              <ArticleCommentComposer articleId={data.id} currentUserId={myId} />
+              <ArticleCommentComposer
+                articleId={data.id}
+                currentUserId={myId}
+                replyTarget={replyTarget}
+                onClearReply={() => setReplyTarget(null)}
+              />
             </NativeKeyboardStickyView>
           </View>
         ) : null}
