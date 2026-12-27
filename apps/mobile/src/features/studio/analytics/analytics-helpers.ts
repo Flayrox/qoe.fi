@@ -1,4 +1,4 @@
-import { formatStudioCount, getActiveLocale } from '@/features/studio/studio-format';
+import { getActiveLocale } from '@/features/studio/studio-format';
 import { t } from '@/lib/i18n';
 import type { AnalyticsDailySeriesPoint, AnalyticsProvenanceBucket } from '@qoe/sdk/mobile';
 
@@ -14,9 +14,6 @@ export const ANALYTICS_WINDOWS: readonly {
   { key: '30d', labelKey: 'studio.analytics_period_30d', fallback: '30j' },
   { key: '90d', labelKey: 'studio.analytics_period_90d', fallback: '90j' },
 ];
-
-const TOP_CONTENT_LIMIT = 25;
-const READING_QUALITY_SAMPLE_LIMIT = 8;
 
 export interface ReadingQualitySummary {
   /** Pourcentage de lectures profondes (completion >= 75 %). */
