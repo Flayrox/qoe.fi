@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type ViewInstance,
 } from 'react-native';
 
 import * as Clipboard from 'expo-clipboard';
@@ -174,8 +175,8 @@ export function ArticleScreen({
   const isScrollingDown = useSharedValue(false);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
-  const contentNodeRef = useRef<ComponentRef<typeof View> | null>(null);
-  const contentRef = useCallback((node: ComponentRef<typeof View> | null) => {
+  const contentNodeRef = useRef<ViewInstance | null>(null);
+  const contentRef = useCallback((node: ViewInstance | null) => {
     contentNodeRef.current = node;
   }, []);
 

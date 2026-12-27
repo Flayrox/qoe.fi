@@ -4,8 +4,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import React from 'react';
-import { type StyleProp, type ViewStyle } from 'react-native';
-import { LogoWordmark } from '@qoe/brand/native';
+import { LogoWordmark, type NativeBrandProps } from '@qoe/brand/native';
 
 import { useNativeTheme } from '@/components/ui';
 
@@ -17,7 +16,7 @@ export interface QoeLogoProps {
   /** Teinte du logo (par défaut : `palette.text` du thème courant) */
   color?: string;
   /** Style personnalisé pour le conteneur */
-  style?: StyleProp<ViewStyle>;
+  style?: NativeBrandProps['style'];
 }
 
 export function QoeLogo({ height = 28, width, color, style }: QoeLogoProps) {

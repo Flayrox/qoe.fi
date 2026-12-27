@@ -12,7 +12,7 @@
 
 import { router } from 'expo-router';
 import { CornerDownLeft, Plus, Send } from 'lucide-react-native';
-import React, { useEffect, useRef, useState, type ComponentRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -23,6 +23,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  type TextInputInstance,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -95,7 +96,7 @@ export function GlassComposer({
   const serverLimits = useServerContentLimits();
   const charLimit = serverLimits.penseeCharLimit;
   const reduceMotion = useReduceMotion();
-  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const [text, setText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);

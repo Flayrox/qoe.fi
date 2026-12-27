@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Platform,
   StyleSheet,
@@ -7,6 +7,7 @@ import {
   type LayoutChangeEvent,
   type StyleProp,
   type TextStyle,
+  type ViewInstance,
   type ViewStyle,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -218,7 +219,7 @@ export function ArticleHtml({
   const activeRef = useRef(false);
   const liveRef = useRef<{ a: string; b: string } | null>(null);
 
-  const containerRef = useRef<ComponentRef<typeof View>>(null);
+  const containerRef = useRef<ViewInstance>(null);
 
   const setBlock = (b: number) => (e: LayoutChangeEvent) => {
     blockRects.current.set(b, e.nativeEvent.layout);
