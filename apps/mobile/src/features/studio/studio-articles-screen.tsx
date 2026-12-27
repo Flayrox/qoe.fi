@@ -11,7 +11,18 @@
 import type { StudioArticle } from '@qoe/sdk/mobile';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, router, type Href } from 'expo-router';
-import { Ellipsis, ExternalLink, PenLine, Plus, Trash2 } from 'lucide-react-native';
+import {
+  BookOpen,
+  CalendarDays,
+  Ellipsis,
+  ExternalLink,
+  FolderTree,
+  Images,
+  Languages,
+  PenLine,
+  Plus,
+  Trash2,
+} from 'lucide-react-native';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -193,18 +204,78 @@ export function StudioArticlesScreen() {
     }
   }
 
+  const toolActions: NativeMenuAction[] = useMemo(
+    () => [
+      {
+        id: 'categories',
+        title: t('studio.categories_title', 'Catégories'),
+        icon: FolderTree,
+        sfSymbol: 'folder',
+      },
+      {
+        id: 'agenda',
+        title: t('studio.agenda_title', 'Agenda'),
+        icon: CalendarDays,
+        sfSymbol: 'calendar',
+      },
+      {
+        id: 'assets',
+        title: t('studio.assets_title', 'Médiathèque'),
+        icon: Images,
+        sfSymbol: 'photo.on.rectangle',
+      },
+      {
+        id: 'books',
+        title: t('studio.books_title', 'Livres EPUB'),
+        icon: BookOpen,
+        sfSymbol: 'book',
+      },
+      {
+        id: 'translate',
+        title: t('studio.translate_title', 'Traduire'),
+        icon: Languages,
+        sfSymbol: 'globe',
+      },
+    ],
+    []
+  );
+
+  function onSelectToolAction(actionId: string) {
+    playHaptic('Light');
+    if (actionId === 'categories') router.push('/studio/categories' as Href);
+    else if (actionId === 'agenda') router.push('/studio/agenda' as Href);
+    else if (actionId === 'assets') router.push('/studio/assets' as Href);
+    else if (actionId === 'books') router.push('/studio/books' as Href);
+    else if (actionId === 'translate') router.push('/studio/translate' as Href);
+  }
+
   const screen = (children: ReactNode) => (
     <StudioScreenShell
       title={t('studio.articles_title', 'Articles')}
       subtitle={t('studio.articles_subtitle', 'Espace créateur')}
       headerRight={
-        <LiquidElasticButton
-          size={42}
-          borderRadius={21}
-          accessibilityLabel={t('studio.new_article', 'Nouvel article')}
-          onPress={() => router.push('/studio/articles/new' as Href)}
-          icon={<Plus size={20} color={palette.primary} strokeWidth={2.3} />}
-        />
+        <View style={styles.headerActions}>
+          <NativeDropdownMenu
+            title={t('studio.articles_tools_title', 'Outils éditoriaux')}
+            actions={toolActions}
+            onSelect={onSelectToolAction}
+          >
+            <View
+              style={[styles.headerMoreButton, { backgroundColor: palette.surfaceElevated }]}
+              accessibilityRole="button"
+              accessibilityLabel={t('studio.articles_tools_title', 'Outils éditoriaux')}
+            >
+              <Ellipsis size={19} color={palette.text} strokeWidth={2} />
+            </View>
+          </NativeDropdownMenu>
+          <LiquidElasticButton
+            size={42}
+            borderRadius={21}
+            accessibilityLabel={t('studio.new_article', 'Nouvel article')}
+            onPress={() => router.push('/studio/articles/new' as Href)}
+            icon={<Plus size={20} color={palette.primary} strokeWidth={2.3} />}
+          />
+        </View>
       }
     >
       {children}
@@ -396,6 +467,18 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
     minWidth: 0,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerMoreButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chipsScroll: {
     marginHorizontal: -Spacing.md,

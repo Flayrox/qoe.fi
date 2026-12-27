@@ -9,7 +9,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { ChevronRight, Mail } from 'lucide-react-native';
+import { ChevronRight, Mail, Wallet } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -160,7 +160,7 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
         </View>
       </View>
 
-      {/* Raccourci vers la surface dédiée Newsletters */}
+      {/* Raccourcis vers Newsletters et Revenus */}
       <NativeListSection>
         <NativeListRow
           leading={
@@ -175,6 +175,18 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
           )}
           right={<ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />}
           onPress={() => router.push('/studio/newsletters' as Href)}
+        />
+        <NativeListSeparator />
+        <NativeListRow
+          leading={
+            <View style={[styles.rowIconWrap, { backgroundColor: palette.surfaceElevated }]}>
+              <Wallet size={17} color={palette.text} strokeWidth={2} />
+            </View>
+          }
+          label={t('studio.revenue_title', 'Revenus')}
+          description={t('studio.revenue_subtitle', 'Gains, Stripe et formules')}
+          right={<ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />}
+          onPress={() => router.push('/studio/revenue' as Href)}
         />
       </NativeListSection>
 

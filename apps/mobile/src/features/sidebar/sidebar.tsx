@@ -20,12 +20,14 @@ import {
   LifeBuoy,
   LogOut,
   Mail,
+  MessageSquare,
   Plus,
   Search,
   Settings,
   UserPlus,
   UserRound,
   Users,
+  UsersRound,
   Wallet,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -48,8 +50,6 @@ import { AddAccountModal } from '@/features/auth/add-account-modal';
 import { useAuth } from '@/features/auth/auth-provider';
 import { getMobileNavEntries } from '@/features/sidebar/mobile-nav';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
-import { getCreatorHubPillars, getStudioNavIconKey } from '@/features/studio/studio-nav';
-import { STUDIO_NAV_ICONS } from '@/features/studio/studio-nav-icons';
 import { workspaceRoleLabel, workspaceUser } from '@/features/studio/studio-workspace-meta';
 import { useMe } from '@/hooks/use-me';
 import { playHaptic } from '@/lib/haptics';
@@ -290,13 +290,32 @@ export function Sidebar() {
     [savedAccounts, currentUserId, displayHandle]
   );
 
-  const creatorPillars = useMemo(
-    () =>
-      getCreatorHubPillars({
-        workspaceType: selectedWorkspace?.type ?? 'PERSONAL',
-        role: selectedWorkspace?.role,
-      }),
-    [selectedWorkspace?.type, selectedWorkspace?.role]
+  const studioSidebarItems = useMemo(
+    () => [
+      {
+        key: 'comments',
+        label: t('studio.comments_title', 'Commentaires'),
+        icon: MessageSquare,
+        path: routes.mobile.creator.comments(),
+      },
+      ...(selectedWorkspace?.type === 'MEDIA'
+        ? [
+            {
+              key: 'team',
+              label: t('studio.team_title', 'Équipe & accès'),
+              icon: UsersRound,
+              path: routes.mobile.creator.mediaAdmin(),
+            },
+          ]
+        : []),
+      {
+        key: 'settings',
+        label: t('studio.settings_site_nav', 'Mon site & réglages'),
+        icon: Settings,
+        path: routes.mobile.creator.settings(),
+      },
+    ],
+    [selectedWorkspace?.type]
   );
 
   const [workspaceSheetOpen, setWorkspaceSheetOpen] = useState(false);
@@ -393,64 +412,54 @@ export function Sidebar() {
             <ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />
           </Pressable>
 
-          {/* ─── 4 pôles Créateur filtrés RBAC ─── */}
-          {creatorPillars.map((pillar) => (
-            <View key={pillar.key} style={styles.studioPillarSection}>
-              <NativeText variant="overline" tone="secondary" style={styles.studioPillarLabel}>
-                {t(pillar.titleKey, pillar.titleFallback).toLocaleUpperCase()}
-              </NativeText>
-              <View style={styles.mainNav}>
-                {pillar.items.map((surface) => {
-                  const isDeveloperInMedia =
-                    surface.path === '/studio/developer' && selectedWorkspace?.type === 'MEDIA';
-                  const targetPath = isDeveloperInMedia
-                    ? '/studio/media-admin?tab=api-keys'
-                    : surface.path;
-                  const isActive = pathname === surface.path || pathname === targetPath;
-                  const Icon = STUDIO_NAV_ICONS[getStudioNavIconKey(surface.iconName)];
-                  return (
-                    <Pressable
-                      key={surface.id}
-                      onPress={() => {
-                        playHaptic('Light');
-                        closeDrawer();
-                        router.push(targetPath as Href);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isActive }}
-                      accessibilityLabel={surface.defaultLabel}
-                      style={({ pressed }) => [
-                        styles.navItem,
-                        {
-                          backgroundColor: isActive
-                            ? palette.primarySoft
-                            : pressed
-                              ? palette.surfaceSelected
-                              : 'transparent',
-                        },
-                      ]}
+          {/* ─── Navigation Studio épurée (l'essentiel — outils rares dans Articles / Réglages) ─── */}
+          <View style={styles.studioPillarSection}>
+            <View style={styles.mainNav}>
+              {studioSidebarItems.map((item) => {
+                const isActive = pathname === item.path;
+                const Icon = item.icon;
+                return (
+                  <Pressable
+                    key={item.key}
+                    onPress={() => {
+                      playHaptic('Light');
+                      closeDrawer();
+                      router.push(item.path as Href);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    accessibilityLabel={item.label}
+                    style={({ pressed }) => [
+                      styles.navItem,
+                      {
+                        backgroundColor: isActive
+                          ? palette.primarySoft
+                          : pressed
+                            ? palette.surfaceSelected
+                            : 'transparent',
+                      },
+                    ]}
+                  >
+                    <View style={styles.navIconContainer}>
+                      <Icon
+                        size={20}
+                        color={isActive ? palette.primary : palette.text}
+                        strokeWidth={isActive ? 2.2 : 1.85}
+                      />
+                    </View>
+                    <NativeText
+                      variant={isActive ? 'bodyStrong' : 'body'}
+                      tone={isActive ? 'brand' : 'default'}
+                      numberOfLines={1}
+                      style={styles.navLabel}
                     >
-                      <View style={styles.navIconContainer}>
-                        <Icon
-                          size={20}
-                          color={isActive ? palette.primary : palette.text}
-                          strokeWidth={isActive ? 2.2 : 1.85}
-                        />
-                      </View>
-                      <NativeText
-                        variant={isActive ? 'bodyStrong' : 'body'}
-                        tone={isActive ? 'brand' : 'default'}
-                        numberOfLines={1}
-                        style={styles.navLabel}
-                      >
-                        {surface.defaultLabel}
-                      </NativeText>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                      {item.label}
+                    </NativeText>
+                  </Pressable>
+                );
+              })}
             </View>
-          ))}
+          </View>
 
           <View style={[styles.divider, { backgroundColor: palette.border }]} />
 

@@ -9,6 +9,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
+import { ChevronRight } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { StudioScreenShell } from './studio-shell';
@@ -26,6 +27,7 @@ import {
   NativeTextField,
   NativeToggleRow,
   Toast,
+  useNativeTheme,
 } from '@/components/ui';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
@@ -59,6 +61,7 @@ function StudioShell({ children }: { children: ReactNode }) {
 }
 
 function SettingsContent({ publisherId }: { publisherId: string }) {
+  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<SettingsForm | null>(null);
   const [navigation, setNavigation] = useState<NavLinkDraft[]>([]);
@@ -639,12 +642,38 @@ function SettingsContent({ publisherId }: { publisherId: string }) {
         fullWidth
       />
 
-      <NativeButton
-        label={t('studio.shortcut_media_create', 'Créer un média')}
-        variant="outline"
-        onPress={() => router.push('/studio/media-create' as Href)}
-        fullWidth
-      />
+      <NativeListSection title={t('studio.settings_advanced_title', 'Administration & avancé')}>
+        {settings.type === 'MEDIA' ? (
+          <>
+            <NativeListRow
+              label={t('studio.team_title', 'Équipe & accès')}
+              description={t('studio.team_desc_short', 'Membres, invitations et historique')}
+              right={<ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />}
+              onPress={() => router.push('/studio/media-admin' as Href)}
+            />
+            <NativeListSeparator />
+          </>
+        ) : null}
+        <NativeListRow
+          label={t('studio.developer_title', 'Développeur')}
+          description={t('studio.developer_desc_short', 'Clés API, webhooks et OAuth')}
+          right={<ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />}
+          onPress={() =>
+            router.push(
+              (settings.type === 'MEDIA'
+                ? '/studio/media-admin?tab=api-keys'
+                : '/studio/developer') as Href
+            )
+          }
+        />
+        <NativeListSeparator />
+        <NativeListRow
+          label={t('studio.shortcut_media_create', 'Créer un média')}
+          description={t('studio.media_create_desc_short', 'Lancer une publication collaborative')}
+          right={<ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />}
+          onPress={() => router.push('/studio/media-create' as Href)}
+        />
+      </NativeListSection>
 
       <NativeButton
         label={t('studio.settings_personal', 'Réglages du compte personnel')}
