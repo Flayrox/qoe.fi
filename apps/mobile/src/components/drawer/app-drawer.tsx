@@ -11,13 +11,14 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
+  type WithSpringConfig,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useNativeTheme } from '@/components/ui';
 import { Sidebar } from '@/features/sidebar/sidebar';
 import { useReduceMotion } from '@/hooks/use-user-settings';
-import { SPRING_FLUID } from '@/lib/motion';
+import { playHaptic } from '@/lib/haptics';
 
 import { DrawerContext, drawerController } from './drawer-context';
 
@@ -35,20 +36,41 @@ const OPEN_VELOCITY_THRESHOLD = 220;
 const CLOSE_VELOCITY_THRESHOLD = 220;
 const OPEN_PROGRESS_THRESHOLD = 0.22;
 const CLOSE_PROGRESS_THRESHOLD = 0.78;
-const SHADOW_OPEN = 0.16;
-const SHADOW_RADIUS = 12;
-const SHADOW_OFFSET_X = -4;
-const SIDEBAR_REST_OPACITY = 0.45;
-const SIDEBAR_REST_SCALE = 0.97;
-const POP_END = 0.65;
+const RUBBER_BAND_MAX = 0.085;
+const RUBBER_BAND_COEFF = 0.28;
+const SHADOW_OPEN = 0.18;
+const SHADOW_RADIUS = 14;
+const SHADOW_OFFSET_X = -6;
+const SCRIM_DARK = 0.42;
+const SCRIM_LIGHT = 0.16;
+const SIDEBAR_REST_OPACITY = 0.55;
+const SIDEBAR_REST_SCALE = 0.975;
+const SIDEBAR_REST_TRANSLATE_X = -38;
+const POP_END = 0.85;
 
-function clamp(value: number, min: number, max: number) {
+// Ressort dédié 120 Hz : ~30 % plus vif que SPRING_FLUID, arrêt net sans rebond.
+const SPRING_DRAWER: WithSpringConfig = {
+  damping: 32,
+  stiffness: 320,
+  mass: 0.85,
+  overshootClamping: true,
+};
+
+function rubberBandProgress(raw: number): number {
   'worklet';
-  return Math.min(Math.max(value, min), max);
+  if (raw > 1) {
+    const excess = raw - 1;
+    return 1 + RUBBER_BAND_MAX * (excess / (excess + RUBBER_BAND_COEFF));
+  }
+  if (raw < 0) {
+    const excess = -raw;
+    return -RUBBER_BAND_MAX * 0.4 * (excess / (excess + RUBBER_BAND_COEFF));
+  }
+  return raw;
 }
 
 export function AppDrawer({ children }: PropsWithChildren) {
-  const { palette } = useNativeTheme();
+  const { palette, scheme } = useNativeTheme();
   const reduceMotion = useReduceMotion();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -56,7 +78,12 @@ export function AppDrawer({ children }: PropsWithChildren) {
 
   const progress = useSharedValue(0);
   const startProgress = useSharedValue(0);
+  const crossedThreshold = useSharedValue(false);
   const [isDrawerActive, setIsDrawerActive] = useState(false);
+
+  const triggerThresholdHaptic = useCallback(() => {
+    playHaptic('Light');
+  }, []);
 
   const drawerOffset = Math.min(width * 0.78, 340);
   const isOnTabsRoot = segments[0] === '(tabs)';
@@ -82,11 +109,11 @@ export function AppDrawer({ children }: PropsWithChildren) {
   );
 
   const openDrawer = useCallback(() => {
-    progress.value = reduceMotion ? withTiming(1, { duration: 0 }) : withSpring(1, SPRING_FLUID);
+    progress.value = reduceMotion ? withTiming(1, { duration: 0 }) : withSpring(1, SPRING_DRAWER);
   }, [progress, reduceMotion]);
 
   const closeDrawer = useCallback(() => {
-    progress.value = reduceMotion ? withTiming(0, { duration: 0 }) : withSpring(0, SPRING_FLUID);
+    progress.value = reduceMotion ? withTiming(0, { duration: 0 }) : withSpring(0, SPRING_DRAWER);
   }, [progress, reduceMotion]);
 
   useEffect(() => {
@@ -134,9 +161,13 @@ export function AppDrawer({ children }: PropsWithChildren) {
     [deckRadius, isDrawerActive]
   );
 
-  const deckContentStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 1], [1, 0.45], Extrapolation.CLAMP),
-  }));
+  const scrimMaxOpacity = scheme === 'dark' ? SCRIM_DARK : SCRIM_LIGHT;
+  const dimScrimStyle = useAnimatedStyle(
+    () => ({
+      opacity: interpolate(progress.value, [0, 1], [0, scrimMaxOpacity], Extrapolation.CLAMP),
+    }),
+    [scrimMaxOpacity]
+  );
 
   const sidebarStyle = useAnimatedStyle(() => ({
     opacity: interpolate(
@@ -146,6 +177,14 @@ export function AppDrawer({ children }: PropsWithChildren) {
       Extrapolation.CLAMP
     ),
     transform: [
+      {
+        translateX: interpolate(
+          progress.value,
+          [0, 1],
+          [SIDEBAR_REST_TRANSLATE_X, 0],
+          Extrapolation.CLAMP
+        ),
+      },
       {
         scale: interpolate(
           progress.value,
@@ -172,11 +211,25 @@ export function AppDrawer({ children }: PropsWithChildren) {
       .onStart(() => {
         'worklet';
         startProgress.value = progress.value;
+        crossedThreshold.value = false;
       })
       .onUpdate((event) => {
         'worklet';
         if (drawerOffset <= 0) return;
-        progress.value = clamp(startProgress.value + event.translationX / drawerOffset, 0, 1);
+        const raw = startProgress.value + event.translationX / drawerOffset;
+        progress.value = rubberBandProgress(raw);
+
+        // Micro-tic haptique unique au franchissement du seuil de bascule.
+        if (!crossedThreshold.value) {
+          const wasMostlyOpen = startProgress.value > 0.5;
+          const didCross = wasMostlyOpen
+            ? raw < CLOSE_PROGRESS_THRESHOLD
+            : raw > OPEN_PROGRESS_THRESHOLD;
+          if (didCross) {
+            crossedThreshold.value = true;
+            runOnJS(triggerThresholdHaptic)();
+          }
+        }
       })
       .onEnd((event) => {
         'worklet';
@@ -194,7 +247,7 @@ export function AppDrawer({ children }: PropsWithChildren) {
           progress.value = withTiming(shouldOpen ? 1 : 0, { duration: 0 });
         } else {
           progress.value = withSpring(shouldOpen ? 1 : 0, {
-            ...SPRING_FLUID,
+            ...SPRING_DRAWER,
             velocity: drawerOffset > 0 ? event.velocityX / drawerOffset : 0,
           });
         }
@@ -211,6 +264,8 @@ export function AppDrawer({ children }: PropsWithChildren) {
     tabBarGuardHeight,
     progress,
     startProgress,
+    crossedThreshold,
+    triggerThresholdHaptic,
     reduceMotion,
   ]);
 
@@ -226,14 +281,28 @@ export function AppDrawer({ children }: PropsWithChildren) {
           </Pressable>
         </View>
 
-        {/* 2. Écran principal (deck) : coins continus déjà arrondis, ombre uniquement quand ouvert. */}
+        {/* 2. Écran principal (deck) : coins continus déjà arrondis, voile sombre net, filet OLED. */}
         <Animated.View style={[styles.deckShadow, { shadowColor: palette.shadow }, canvasStyle]}>
-          <View style={[styles.deck, { backgroundColor: palette.background }, deckClipStyle]}>
+          <View
+            style={[
+              styles.deck,
+              {
+                backgroundColor: palette.background,
+                borderWidth: deckRadius > 0 ? StyleSheet.hairlineWidth : 0,
+                borderColor: palette.border,
+              },
+              deckClipStyle,
+            ]}
+          >
             <GestureDetector gesture={panGesture}>
               <View style={styles.deckSurface}>
-                <Animated.View style={[styles.deckContent, deckContentStyle]}>
-                  {children}
-                </Animated.View>
+                <View style={styles.deckContent}>{children}</View>
+
+                {/* Voile sombre par-dessus le deck : photos/avatars restent 100 % opaques. */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={[styles.dimScrim, { backgroundColor: palette.shadow }, dimScrimStyle]}
+                />
 
                 {/* Bloqueur de clics géré par prop React (zéro pointerEvents dans useAnimatedStyle). */}
                 <View
@@ -304,5 +373,13 @@ const styles = StyleSheet.create({
   },
   deckContent: {
     flex: 1,
+  },
+  dimScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 998,
   },
 });

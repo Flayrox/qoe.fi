@@ -24,4 +24,13 @@ describe('AppDrawer — swipe pleine largeur, seuils souples et coins constants'
     expect(source).toContain("borderCurve: 'continuous'");
     expect(source).not.toContain('interpolate(progress.value, [0, 1], [0, DECK_RADIUS]');
   });
+
+  it('embarque la physique 120 Hz : voile sombre net, overdrag, parallaxe, haptique et ressort sec', () => {
+    expect(source).toContain('rubberBandProgress');
+    expect(source).toContain('SIDEBAR_REST_TRANSLATE_X = -38');
+    expect(source).toContain('dimScrimStyle');
+    expect(source).toContain("playHaptic('Light')");
+    expect(source).toContain('overshootClamping: true');
+    expect(source).not.toContain('interpolate(progress.value, [0, 1], [1, 0.45]');
+  });
 });
