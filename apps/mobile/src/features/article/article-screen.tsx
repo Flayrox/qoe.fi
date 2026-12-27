@@ -92,6 +92,7 @@ import {
   ArticleCommentsPreview,
   ArticleDiscussionComposer,
   ArticleRetractedPostCard,
+  ReadingProgressRing,
   type CommentReplyTarget,
 } from '@/features/article/article-comments';
 import { readCachedArticle, writeCachedArticle } from '@/features/article/article-offline';
@@ -472,6 +473,7 @@ export function ArticleScreen({
   const [annotationsSheetOpen, setAnnotationsSheetOpen] = useState(false);
   const [discussionMode, setDiscussionMode] = useState(false);
   const discussionProgress = useSharedValue(0);
+  const discussionScrollY = useSharedValue(0);
   const [liveReadingRatio, setLiveReadingRatio] = useState(0);
   const flightActive = useSharedValue(0);
   const cachedSrcRectRef = useRef<MorphRect | null>(null);
@@ -482,10 +484,10 @@ export function ArticleScreen({
   const srcY = useSharedValue(220);
   const srcW = useSharedValue(Math.max(120, windowWidth - 40));
   const srcH = useSharedValue(Math.round((Math.max(120, windowWidth - 40) * 9) / 16));
-  const dstX = useSharedValue(Math.max(20, windowWidth - 118));
-  const dstY = useSharedValue(contentTopPadding + 78);
-  const dstW = useSharedValue(88);
-  const dstH = useSharedValue(88);
+  const dstX = useSharedValue(20);
+  const dstY = useSharedValue(contentTopPadding + 4);
+  const dstW = useSharedValue(Math.max(120, windowWidth - 40));
+  const dstH = useSharedValue(172);
   const srcWasVisible = useSharedValue(1);
   const [textSettingsOpen, setTextSettingsOpen] = useState(false);
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
@@ -514,11 +516,11 @@ export function ArticleScreen({
 
   const startMorphRects = async (mode: 'enter' | 'exit') => {
     const fallbackDst: MorphRect = {
-      x: Math.max(20, windowWidth - 112),
-      y: contentTopPadding + 68,
-      width: 92,
-      height: 92,
-      borderRadius: 14,
+      x: 20,
+      y: contentTopPadding + 4,
+      width: Math.max(120, windowWidth - 40),
+      height: 172,
+      borderRadius: 20,
     };
 
     if (mode === 'enter') {
@@ -686,7 +688,7 @@ export function ArticleScreen({
       top: interpolate(travel, [0, 1], [srcY.value, dstY.value], Extrapolation.CLAMP),
       width: interpolate(travel, [0, 1], [srcW.value, dstW.value], Extrapolation.CLAMP),
       height: interpolate(travel, [0, 1], [srcH.value, dstH.value], Extrapolation.CLAMP),
-      borderRadius: interpolate(travel, [0, 1], [12, 14], Extrapolation.CLAMP),
+      borderRadius: interpolate(travel, [0, 1], [12, 20], Extrapolation.CLAMP),
       overflow: 'hidden' as const,
       opacity: active ? visOpacity : 0,
       zIndex: 140,
@@ -740,6 +742,31 @@ export function ArticleScreen({
       transform: reduceMotion
         ? []
         : [{ translateY: interpolate(p, [0, 1], [36, 0], Extrapolation.CLAMP) }],
+    };
+  });
+
+  const discussionScrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      discussionScrollY.value = event.contentOffset.y;
+    },
+  });
+
+  const discussionTitleFadeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(discussionScrollY.value, [120, 175], [1, 0], Extrapolation.CLAMP),
+  }));
+
+  const discussionMiniPillStyle = useAnimatedStyle(() => {
+    const progressRatio = interpolate(
+      discussionScrollY.value,
+      [140, 195],
+      [0, 1],
+      Extrapolation.CLAMP
+    );
+    return {
+      opacity: progressRatio,
+      transform: reduceMotion
+        ? []
+        : [{ translateY: interpolate(progressRatio, [0, 1], [6, 0], Extrapolation.CLAMP) }],
     };
   });
 
@@ -2009,13 +2036,82 @@ export function ArticleScreen({
             pointerEvents="box-none"
           >
             <CustomSubHeader
-              title={t('comments.title', 'Discussion')}
-              subtitle={
-                commentsCount > 0
-                  ? `${commentsCount} ${t('comments.count_suffix', 'commentaire(s)')}`
-                  : undefined
-              }
               onBackPress={exitDiscussionMode}
+              centerComponent={
+                <View
+                  style={{
+                    flex: 1,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    maxWidth: Math.max(120, windowWidth - 136),
+                  }}
+                >
+                  <Animated.View
+                    pointerEvents="none"
+                    style={[{ alignItems: 'center' }, discussionTitleFadeStyle]}
+                  >
+                    <NativeText variant="subheading" numberOfLines={1} align="center">
+                      {t('comments.title', 'Discussion')}
+                    </NativeText>
+                    {commentsCount > 0 ? (
+                      <NativeText variant="micro" tone="secondary" numberOfLines={1}>
+                        {`${commentsCount} ${t('comments.count_suffix', 'commentaire(s)')}`}
+                      </NativeText>
+                    ) : null}
+                  </Animated.View>
+                  <Animated.View
+                    style={[
+                      StyleSheet.absoluteFill,
+                      { alignItems: 'center', justifyContent: 'center' },
+                      discussionMiniPillStyle,
+                    ]}
+                  >
+                    <Pressable
+                      onPress={() => {
+                        playHaptic('Light');
+                        exitDiscussionMode();
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('article.read_full', 'Lire l’article')}
+                    >
+                      <NativeGlassSurface
+                        tier="chrome"
+                        borderRadius={NATIVE_RADII.pill}
+                        colorScheme={scheme}
+                        interactive
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 8,
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          maxWidth: Math.max(120, windowWidth - 144),
+                        }}
+                      >
+                        {data.imageUrl ? (
+                          <Image
+                            source={{ uri: data.imageUrl }}
+                            style={{ width: 22, height: 22, borderRadius: 6 }}
+                            contentFit="cover"
+                          />
+                        ) : null}
+                        <NativeText variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
+                          {data.title}
+                        </NativeText>
+                        {liveReadingRatio >= 0.04 && liveReadingRatio <= 0.96 ? (
+                          <ReadingProgressRing
+                            progress={liveReadingRatio}
+                            size={15}
+                            strokeWidth={2}
+                            trackColor={palette.border}
+                            fillColor={palette.primary}
+                          />
+                        ) : null}
+                      </NativeGlassSurface>
+                    </Pressable>
+                  </Animated.View>
+                </View>
+              }
               rightComponent={
                 <LiquidElasticButton
                   size={40}
@@ -2034,6 +2130,8 @@ export function ArticleScreen({
               paddingTop: contentTopPadding,
               paddingBottom: Math.max(insets.bottom, 16) + 128,
             }}
+            onScroll={discussionScrollHandler}
+            scrollEventThrottle={16}
             keyboardDismissMode="interactive"
             showsVerticalScrollIndicator={false}
           >

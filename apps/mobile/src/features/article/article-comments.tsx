@@ -12,6 +12,7 @@
 
 import { formatCompactCount } from '@qoe/formatters';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bookmark,
@@ -37,6 +38,7 @@ import Animated, {
   withSpring,
   type SharedValue,
 } from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
 
 import {
   NATIVE_RADII,
@@ -507,11 +509,58 @@ function ArticleEngagementBar({
   );
 }
 
+/** Anneau SVG circulaire de progression de lecture (départ 12h). */
+export function ReadingProgressRing({
+  progress,
+  size = 18,
+  strokeWidth = 2.2,
+  trackColor,
+  fillColor,
+}: {
+  progress: number;
+  size?: number;
+  strokeWidth?: number;
+  trackColor: string;
+  fillColor: string;
+}) {
+  const clamped = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - clamped);
+  const center = size / 2;
+
+  return (
+    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <Circle
+        cx={center}
+        cy={center}
+        r={radius}
+        stroke={trackColor}
+        strokeWidth={strokeWidth}
+        fill="none"
+      />
+      <Circle
+        cx={center}
+        cy={center}
+        r={radius}
+        stroke={fillColor}
+        strokeWidth={strokeWidth}
+        strokeDasharray={`${circumference} ${circumference}`}
+        strokeDashoffset={dashOffset}
+        strokeLinecap="round"
+        fill="none"
+        rotation={-90}
+        origin={`${center}, ${center}`}
+      />
+    </Svg>
+  );
+}
+
 /**
- * Carte « article rétracté en Post » affichée en haut de la vue Discussion
- * in-place : format compact horizontal épuré (eyebrow catégorie + titre
- * Newsreader à gauche, miniature 88×88 mesurable pour le vol shared-element
- * à droite), jauge de lecture 2px en bas et pilule « Reprendre · XX % ».
+ * Carte « article rétracté en Post » signature :
+ * couverture panoramique 20 px avec halo ambiant flouté, titre Newsreader
+ * posé sur dégradé éditorial, anneau circulaire de progression en verre,
+ * puis colonne auteur reliée au fil de commentaires par un filet vertical.
  */
 export function ArticleRetractedPostCard({
   title,
@@ -564,7 +613,7 @@ export function ArticleRetractedPostCard({
   onOpenQuote: () => void;
   onOpenShare: () => void;
 }) {
-  const { palette } = useNativeTheme();
+  const { palette, scheme } = useNativeTheme();
   const resumePct = formatResumePercent(readingProgress);
   const metaParts: string[] = [];
   if (dateLabel) metaParts.push(dateLabel);
@@ -575,17 +624,164 @@ export function ArticleRetractedPostCard({
 
   return (
     <View style={[styles.retractedRoot, { borderBottomColor: palette.border }]}>
-      <View style={styles.retractedAuthorRow}>
-        <NativeAvatar
-          user={{
-            id: author.id,
-            name: author.name,
-            username: author.username ?? undefined,
-            logoUrl: author.logoUrl ?? undefined,
-          }}
-          size="feed"
-        />
-        <View style={styles.retractedAuthorMeta}>
+      {/* Halo ambiant discret teinté par la couverture */}
+      {imageUrl ? (
+        <View pointerEvents="none" style={styles.ambientGlowWrap}>
+          <Image
+            source={{ uri: imageUrl }}
+            blurRadius={56}
+            contentFit="cover"
+            style={[StyleSheet.absoluteFill, { opacity: scheme === 'dark' ? 0.24 : 0.1 }]}
+          />
+          <LinearGradient
+            colors={['transparent', palette.background]}
+            locations={[0.15, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
+      ) : null}
+
+      {/* Carte panoramique ciné (cible exacte du vol vertical shared-element) */}
+      <Pressable
+        onPress={() => {
+          playHaptic('Light');
+          onExpandArticle();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={
+          resumePct !== null
+            ? t('article.resume_reading_aria', 'Reprendre la lecture à {percent} %', {
+                percent: resumePct,
+              })
+            : t('article.read_full', 'Lire l’article')
+        }
+        style={({ pressed }) => [
+          imageUrl
+            ? styles.cinematicCard
+            : [
+                styles.paperFallbackCard,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.border,
+                },
+              ],
+          pressed && styles.pressed,
+        ]}
+      >
+        {imageUrl ? (
+          <>
+            <Animated.View
+              ref={targetCoverRef}
+              collapsable={false}
+              style={[StyleSheet.absoluteFill, targetCoverAnimatedStyle]}
+            >
+              <Image
+                source={{ uri: imageUrl }}
+                style={[StyleSheet.absoluteFill, hideInlineCover && styles.hiddenCover]}
+                contentFit="cover"
+              />
+            </Animated.View>
+            <LinearGradient
+              colors={['rgba(0,0,0,0.08)', 'rgba(0,0,0,0.44)', 'rgba(0,0,0,0.88)']}
+              locations={[0, 0.45, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+          </>
+        ) : null}
+
+        <View style={styles.cinematicTopRow}>
+          {categoryName ? (
+            <View
+              style={[
+                styles.cinematicCategoryPill,
+                imageUrl
+                  ? styles.cinematicGlassChip
+                  : { backgroundColor: palette.background, borderColor: palette.border },
+              ]}
+            >
+              <NativeText
+                variant="micro"
+                color={imageUrl ? 'rgba(255,255,255,0.92)' : palette.primary}
+                numberOfLines={1}
+              >
+                {categoryName}
+              </NativeText>
+            </View>
+          ) : (
+            <View />
+          )}
+
+          <View
+            style={[
+              styles.cinematicResumePill,
+              imageUrl
+                ? styles.cinematicResumeGlass
+                : { backgroundColor: palette.background, borderColor: palette.border },
+            ]}
+          >
+            {resumePct !== null ? (
+              <ReadingProgressRing
+                progress={resumePct / 100}
+                size={15}
+                strokeWidth={2}
+                trackColor={imageUrl ? 'rgba(255,255,255,0.24)' : palette.border}
+                fillColor={palette.primary}
+              />
+            ) : (
+              <BookOpen
+                size={12}
+                color={imageUrl ? 'rgba(255,255,255,0.95)' : palette.text}
+                strokeWidth={2.1}
+              />
+            )}
+            <NativeText
+              variant="micro"
+              color={imageUrl ? 'rgba(255,255,255,0.95)' : palette.text}
+              tabularNums
+            >
+              {resumePct !== null
+                ? t('article.resume_pill_short', 'Reprendre · {percent} %', { percent: resumePct })
+                : t('article.read_short', 'Lire')}
+            </NativeText>
+          </View>
+        </View>
+
+        <View style={styles.cinematicBottomBlock}>
+          <NativeText
+            variant="editorialTitle"
+            color={imageUrl ? 'rgba(255,255,255,0.97)' : palette.text}
+            numberOfLines={2}
+            style={styles.cinematicTitle}
+          >
+            {title}
+          </NativeText>
+          {subtitle ? (
+            <NativeText
+              variant="caption"
+              color={imageUrl ? 'rgba(255,255,255,0.76)' : palette.textSecondary}
+              numberOfLines={1}
+            >
+              {subtitle}
+            </NativeText>
+          ) : null}
+        </View>
+      </Pressable>
+
+      {/* Auteur relié aux commentaires par un fil vertical (façon Thread) */}
+      <View style={styles.retractedThreadRow}>
+        <View style={styles.retractedAvatarCol}>
+          <NativeAvatar
+            user={{
+              id: author.id,
+              name: author.name,
+              username: author.username ?? undefined,
+              logoUrl: author.logoUrl ?? undefined,
+            }}
+            size="feed"
+          />
+          <View style={[styles.retractedThreadLine, { backgroundColor: palette.borderStrong }]} />
+        </View>
+        <View style={styles.retractedMetaCol}>
           <NativeUserHandle
             user={{
               id: author.id,
@@ -603,103 +799,20 @@ export function ArticleRetractedPostCard({
               {metaParts.join(' · ')}
             </NativeText>
           ) : null}
-        </View>
-        <Pressable
-          onPress={() => {
-            playHaptic('Light');
-            onExpandArticle();
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={
-            resumePct !== null
-              ? t('article.resume_reading_aria', 'Reprendre la lecture à {percent} %', {
-                  percent: resumePct,
-                })
-              : t('article.read_full', 'Lire l’article')
-          }
-          style={({ pressed }) => [
-            styles.readPill,
-            { backgroundColor: palette.surfaceElevated },
-            pressed && styles.pressed,
-          ]}
-        >
-          <BookOpen size={12} color={palette.text} strokeWidth={2} />
-          <NativeText variant="caption" color={palette.text} tabularNums>
-            {resumePct !== null
-              ? t('article.resume_pill_short', 'Reprendre · {percent} %', { percent: resumePct })
-              : t('article.read_short', 'Lire')}
-          </NativeText>
-        </Pressable>
-      </View>
-
-      <Pressable
-        onPress={() => {
-          playHaptic('Light');
-          onExpandArticle();
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={title}
-        style={({ pressed }) => [styles.retractedArticleCard, pressed && styles.pressed]}
-      >
-        <View style={styles.retractedCardBody}>
-          <NativeText variant="editorialTitle" numberOfLines={3} style={styles.retractedTitle}>
-            {title}
-          </NativeText>
-          {subtitle ? (
-            <NativeText variant="footnote" tone="secondary" numberOfLines={2}>
-              {subtitle}
-            </NativeText>
-          ) : null}
-          {categoryName ? (
-            <NativeText variant="caption" color={palette.primary} numberOfLines={1}>
-              {categoryName}
-            </NativeText>
-          ) : null}
-        </View>
-        {imageUrl ? (
-          <Animated.View
-            ref={targetCoverRef}
-            collapsable={false}
-            style={[
-              styles.retractedCoverWrap,
-              { borderColor: palette.border },
-              targetCoverAnimatedStyle,
-            ]}
-          >
-            <Image
-              source={{ uri: imageUrl }}
-              style={[styles.retractedCover, hideInlineCover && styles.hiddenCover]}
-              contentFit="cover"
+          <View style={styles.retractedActions}>
+            <ArticleEngagementBar
+              commentsCount={commentsCount}
+              liked={liked}
+              reposted={reposted}
+              bookmarked={bookmarked}
+              onToggleLike={onToggleLike}
+              onToggleRepost={onToggleRepost}
+              onOpenQuote={onOpenQuote}
+              onToggleBookmark={onToggleBookmark}
+              onOpenShare={onOpenShare}
             />
-          </Animated.View>
-        ) : null}
-      </Pressable>
-
-      {/* Filet séparateur qui intègre discrètement la jauge de lecture */}
-      <View style={[styles.retractedGaugeTrack, { backgroundColor: palette.border }]}>
-        {resumePct !== null ? (
-          <View
-            style={[
-              styles.retractedGaugeFill,
-              { backgroundColor: palette.primary, width: `${resumePct}%` },
-            ]}
-          />
-        ) : null}
-      </View>
-
-      <View style={styles.retractedActions}>
-        <ArticleEngagementBar
-          commentsCount={commentsCount}
-          liked={liked}
-          reposted={reposted}
-          bookmarked={bookmarked}
-          onToggleLike={onToggleLike}
-          onToggleRepost={onToggleRepost}
-          onOpenQuote={onOpenQuote}
-          onToggleBookmark={onToggleBookmark}
-          onOpenShare={onOpenShare}
-        />
+          </View>
+        </View>
       </View>
     </View>
   );
@@ -1784,70 +1897,105 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   retractedRoot: {
+    position: 'relative',
     paddingHorizontal: 20,
-    paddingTop: NATIVE_SPACING.xs,
+    paddingTop: 4,
     paddingBottom: NATIVE_SPACING.sm,
-    gap: NATIVE_SPACING.md,
+    gap: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  retractedAuthorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: NATIVE_SPACING.sm,
+  ambientGlowWrap: {
+    position: 'absolute',
+    top: -64,
+    left: 0,
+    right: 0,
+    height: 272,
+    overflow: 'hidden',
   },
-  retractedAuthorMeta: {
-    flex: 1,
-    minWidth: 0,
-    gap: 1,
+  cinematicCard: {
+    width: '100%',
+    height: 172,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    justifyContent: 'space-between',
   },
-  readPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: NATIVE_RADII.pill,
-  },
-  retractedArticleCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 14,
-  },
-  retractedCoverWrap: {
-    width: 92,
-    height: 92,
-    borderRadius: 14,
+  paperFallbackCard: {
+    width: '100%',
+    borderRadius: 20,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
-    flexShrink: 0,
+    gap: 18,
+    paddingBottom: 14,
   },
-  retractedCover: {
-    width: 92,
-    height: 92,
+  cinematicTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    gap: 8,
+  },
+  cinematicCategoryPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: NATIVE_RADII.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    maxWidth: '48%',
+  },
+  cinematicGlassChip: {
+    backgroundColor: 'rgba(16,16,20,0.52)',
+    borderColor: 'rgba(255,255,255,0.16)',
+  },
+  cinematicResumePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: NATIVE_RADII.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  cinematicResumeGlass: {
+    backgroundColor: 'rgba(16,16,20,0.62)',
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  cinematicBottomBlock: {
+    paddingHorizontal: 16,
+    paddingBottom: 15,
+    gap: 4,
+  },
+  cinematicTitle: {
+    fontSize: 21,
+    lineHeight: 26,
   },
   hiddenCover: {
     opacity: 0,
   },
-  retractedGaugeTrack: {
-    width: '100%',
-    height: StyleSheet.hairlineWidth,
-    overflow: 'visible',
-    justifyContent: 'center',
+  retractedThreadRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 12,
   },
-  retractedGaugeFill: {
-    height: 1.5,
+  retractedAvatarCol: {
+    width: 40,
+    alignItems: 'center',
   },
-  retractedCardBody: {
+  retractedThreadLine: {
+    width: 1.5,
+    flex: 1,
+    minHeight: 16,
+    marginTop: 6,
+    borderRadius: 1,
+  },
+  retractedMetaCol: {
     flex: 1,
     minWidth: 0,
-    gap: 6,
-  },
-  retractedTitle: {
-    fontSize: 20,
-    lineHeight: 25,
+    gap: 2,
   },
   retractedActions: {
-    paddingTop: 0,
+    paddingTop: 6,
+    marginLeft: -8,
   },
   discussionLoginBar: {
     position: 'absolute',
