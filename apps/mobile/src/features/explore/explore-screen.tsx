@@ -56,6 +56,7 @@ import { EdgeFadeView } from 'react-native-edge-fade';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDrawerHorizontalScrollProps } from '@/components/drawer/drawer-context';
 import { useScrollCoordination } from '@/components/scroll/scroll-context';
 import {
   NATIVE_RADII,
@@ -142,6 +143,7 @@ export function ExploreScreen() {
   const insets = useSafeAreaInsets();
   const { show: showToast } = useToast();
   const { onScrollHandler } = useScrollCoordination();
+  const horizontalScrollProps = useDrawerHorizontalScrollProps();
   const locale = getI18n().locale || 'fr';
 
   const params = useLocalSearchParams<{ q?: string }>();
@@ -753,6 +755,7 @@ export function ExploreScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.tagRail}
             style={{ backgroundColor: palette.background }}
+            {...horizontalScrollProps}
           >
             {item.tags.map((tag) => (
               <NativeFilterChip
@@ -873,7 +876,16 @@ export function ExploreScreen() {
 
       return renderCreatorRow(item.creator, false);
     },
-    [applyQuickQuery, locale, openArticle, openProfile, openThought, palette, renderCreatorRow]
+    [
+      applyQuickQuery,
+      horizontalScrollProps,
+      locale,
+      openArticle,
+      openProfile,
+      openThought,
+      palette,
+      renderCreatorRow,
+    ]
   );
 
   // ── Rendu résultat article (FlashList) ────────────────────────
@@ -1116,6 +1128,7 @@ export function ExploreScreen() {
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.singleChipRail}
+              {...horizontalScrollProps}
             >
               <NativeFilterChip
                 label={t('explore.filters_title', 'Filtres')}
@@ -1154,6 +1167,7 @@ export function ExploreScreen() {
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.singleChipRail}
+            {...horizontalScrollProps}
           >
             {DISCOVER_FILTERS.map((item) => {
               const label = t(item.labelKey, item.label);
@@ -1205,6 +1219,7 @@ export function ExploreScreen() {
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.recentAvatarsRail}
+              {...horizontalScrollProps}
             >
               {recentAccounts.map((acc) => (
                 <Pressable

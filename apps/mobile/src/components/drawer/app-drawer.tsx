@@ -78,6 +78,7 @@ export function AppDrawer({ children }: PropsWithChildren) {
 
   const progress = useSharedValue(0);
   const startProgress = useSharedValue(0);
+  const horizontalLock = useSharedValue(0);
   const crossedThreshold = useSharedValue(false);
   const [isDrawerActive, setIsDrawerActive] = useState(false);
 
@@ -88,6 +89,7 @@ export function AppDrawer({ children }: PropsWithChildren) {
   const drawerOffset = Math.min(width * 0.78, 340);
   const isOnTabsRoot = segments[0] === '(tabs)';
   const isOnNotificationsTab = isOnTabsRoot && segments[1] === 'notifications';
+  const isOnExploreTab = isOnTabsRoot && segments[1] === 'explore';
   // Coins arrondis continus déjà présents au repos (invisibles sous la lunette physique
   // sur iPhone Face ID / Dynamic Island, immédiatement propres dès le premier pixel glissé).
   const deckRadius =
@@ -136,8 +138,8 @@ export function AppDrawer({ children }: PropsWithChildren) {
   }, [isOnTabsRoot, isDrawerActive, closeDrawer]);
 
   const value = useMemo(
-    () => ({ openDrawer, closeDrawer, progress }),
-    [openDrawer, closeDrawer, progress]
+    () => ({ openDrawer, closeDrawer, progress, horizontalLock }),
+    [openDrawer, closeDrawer, progress, horizontalLock]
   );
 
   const canvasStyle = useAnimatedStyle(() => {
@@ -208,7 +210,7 @@ export function AppDrawer({ children }: PropsWithChildren) {
       .onTouchesDown((event, manager) => {
         // Fermé : swipe droite actif sur toute la largeur des onglets racine,
         // sauf sur la zone basse réservée au scrub horizontal de la LiquidTabBar
-        // et sur la rangée de filtres horizontale de l'onglet Activité.
+        // et sur les rangées de filtres horizontales d'Activité et Explorer.
         const touchY = event.allTouches[0]?.y ?? 0;
         if (progress.value < 0.5) {
           if (touchY > height - tabBarGuardHeight) {
@@ -216,6 +218,10 @@ export function AppDrawer({ children }: PropsWithChildren) {
             return;
           }
           if (isOnNotificationsTab && touchY >= insets.top + 52 && touchY <= insets.top + 108) {
+            manager.fail();
+            return;
+          }
+          if (isOnExploreTab && touchY >= insets.top + 88 && touchY <= insets.top + 178) {
             manager.fail();
             return;
           }
@@ -229,6 +235,11 @@ export function AppDrawer({ children }: PropsWithChildren) {
       .onUpdate((event) => {
         'worklet';
         if (drawerOffset <= 0) return;
+        // Si un ScrollView horizontal (rail de tags, comptes récents, filtres)
+        // possède le toucher, ne jamais ouvrir la sidebar.
+        if (startProgress.value < 0.5 && horizontalLock.value > 0) {
+          return;
+        }
         const raw = startProgress.value + event.translationX / drawerOffset;
         progress.value = rubberBandProgress(raw);
 
@@ -276,6 +287,7 @@ export function AppDrawer({ children }: PropsWithChildren) {
   }, [
     isOnTabsRoot,
     isOnNotificationsTab,
+    isOnExploreTab,
     isDrawerActive,
     drawerOffset,
     height,
@@ -283,6 +295,7 @@ export function AppDrawer({ children }: PropsWithChildren) {
     tabBarGuardHeight,
     progress,
     startProgress,
+    horizontalLock,
     crossedThreshold,
     triggerThresholdHaptic,
     reduceMotion,

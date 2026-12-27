@@ -19,6 +19,7 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { notificationKeys, type NotificationResult } from '@qoe/sdk/mobile';
 
+import { useDrawerHorizontalScrollProps } from '@/components/drawer/drawer-context';
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import { useScrollCoordination } from '@/components/scroll/scroll-context';
@@ -63,6 +64,7 @@ export function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { onScrollHandler } = useScrollCoordination();
+  const horizontalScrollProps = useDrawerHorizontalScrollProps();
   const [filter, setFilter] = useState<NotificationFilter>('');
 
   const {
@@ -191,6 +193,7 @@ export function NotificationsScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filtersRow}
+          {...horizontalScrollProps}
         >
           {FILTERS.map((item) => {
             const active = filter === item.key;
