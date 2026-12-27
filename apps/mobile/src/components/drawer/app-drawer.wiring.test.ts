@@ -1,0 +1,27 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const source = readFileSync(fileURLToPath(new URL('./app-drawer.tsx', import.meta.url)), 'utf8');
+
+describe('AppDrawer — swipe pleine largeur, seuils souples et coins constants', () => {
+  it('autorise le swipe droite sur toute la largeur des onglets racine hors tab bar', () => {
+    expect(source).not.toContain('EDGE_SWIPE_WIDTH');
+    expect(source).toContain('touchY > height - tabBarGuardHeight');
+    expect(source).toContain('enabled(isOnTabsRoot || isDrawerActive)');
+    expect(source).toContain('gesture.activeOffsetX(18)');
+  });
+
+  it('ouvre et ferme sans devoir tirer tout l’écran', () => {
+    expect(source).toContain('OPEN_PROGRESS_THRESHOLD = 0.22');
+    expect(source).toContain('CLOSE_PROGRESS_THRESHOLD = 0.78');
+    expect(source).toContain('OPEN_VELOCITY_THRESHOLD = 220');
+    expect(source).toContain('CLOSE_VELOCITY_THRESHOLD = 220');
+  });
+
+  it('conserve les coins continus arrondis dès le repos sans morphing carré → arrondi', () => {
+    expect(source).toContain('DECK_RADIUS_IOS_ROUNDED = 48');
+    expect(source).toContain("borderCurve: 'continuous'");
+    expect(source).not.toContain('interpolate(progress.value, [0, 1], [0, DECK_RADIUS]');
+  });
+});
