@@ -40,4 +40,12 @@ describe('AppDrawer — swipe pleine largeur, seuils souples et coins constants'
     expect(source).toContain('overshootClamping: true');
     expect(source).not.toContain('interpolate(progress.value, [0, 1], [1, 0.45]');
   });
+
+  it('permet de manipuler le tiroir directement depuis la sidebar ouverte sans fermeture au relâchement', () => {
+    expect(source).not.toContain('sidecarPressable');
+    const gestureIdx = source.indexOf('<GestureDetector gesture={panGesture}>');
+    const sidecarIdx = source.indexOf('styles.sidecarContainer');
+    expect(gestureIdx).toBeGreaterThan(-1);
+    expect(sidecarIdx).toBeGreaterThan(gestureIdx);
+  });
 });

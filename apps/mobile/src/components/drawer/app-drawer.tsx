@@ -303,30 +303,30 @@ export function AppDrawer({ children }: PropsWithChildren) {
 
   return (
     <DrawerContext.Provider value={value}>
-      <View style={[styles.container, { backgroundColor: palette.sidebar }]}>
-        {/* 1. Sidecar en arrière-plan. Taper en dehors du deck ferme le drawer. */}
-        <View style={styles.sidecarContainer}>
-          <Pressable style={styles.sidecarPressable} onPress={closeDrawer}>
+      {/* Un seul GestureDetector couvre la sidebar ET le deck : ouvert, on manipule
+          le tiroir au doigt directement depuis la sidebar sans fermeture parasite au relâchement. */}
+      <GestureDetector gesture={panGesture}>
+        <View style={[styles.container, { backgroundColor: palette.sidebar }]}>
+          {/* 1. Sidecar en arrière-plan (scroll vertical et clics libres ; le fond ne ferme plus). */}
+          <View style={styles.sidecarContainer}>
             <Animated.View style={[styles.sidecarInner, sidebarStyle]} pointerEvents="box-none">
               <Sidebar />
             </Animated.View>
-          </Pressable>
-        </View>
+          </View>
 
-        {/* 2. Écran principal (deck) : coins continus déjà arrondis, voile sombre net, filet OLED. */}
-        <Animated.View style={[styles.deckShadow, { shadowColor: palette.shadow }, canvasStyle]}>
-          <View
-            style={[
-              styles.deck,
-              {
-                backgroundColor: palette.background,
-                borderWidth: deckRadius > 0 ? StyleSheet.hairlineWidth : 0,
-                borderColor: palette.border,
-              },
-              deckClipStyle,
-            ]}
-          >
-            <GestureDetector gesture={panGesture}>
+          {/* 2. Écran principal (deck) : coins continus déjà arrondis, voile adaptatif, filet OLED. */}
+          <Animated.View style={[styles.deckShadow, { shadowColor: palette.shadow }, canvasStyle]}>
+            <View
+              style={[
+                styles.deck,
+                {
+                  backgroundColor: palette.background,
+                  borderWidth: deckRadius > 0 ? StyleSheet.hairlineWidth : 0,
+                  borderColor: palette.border,
+                },
+                deckClipStyle,
+              ]}
+            >
               <View style={styles.deckSurface}>
                 <View style={styles.deckContent}>{children}</View>
 
@@ -346,10 +346,10 @@ export function AppDrawer({ children }: PropsWithChildren) {
                   ) : null}
                 </View>
               </View>
-            </GestureDetector>
-          </View>
-        </Animated.View>
-      </View>
+            </View>
+          </Animated.View>
+        </View>
+      </GestureDetector>
     </DrawerContext.Provider>
   );
 }
@@ -374,13 +374,6 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: 1,
-  },
-  sidecarPressable: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
   },
   sidecarInner: {
     flex: 1,
