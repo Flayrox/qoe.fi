@@ -29,7 +29,6 @@ import { formatStudioDateTime, formatStudioRelative } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
 import { CHROME_METRICS } from '@/components/navigation/bottom-chrome-policy';
 import {
-  NATIVE_RADII,
   NativeBadge,
   NativeDropdownMenu,
   NativeEditorialCard,

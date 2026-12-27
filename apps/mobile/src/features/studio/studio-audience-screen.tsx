@@ -16,7 +16,6 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { formatStudioCount, formatStudioCurrency, formatStudioDay } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
 import {
-  NATIVE_RADII,
   NativeBadge,
   NativeEmptyState,
   NativeErrorState,
