@@ -81,6 +81,15 @@ import {
 } from '@/features/article/article-sheets';
 import { articleStyles as styles } from '@/features/article/article-styles';
 import { ArticleToolbar } from '@/features/article/article-toolbar';
+import {
+  DEFAULT_READER_PREFS,
+  READER_LINE_HEIGHT_MULTIPLIER,
+  estimateRemainingMinutes,
+  loadReaderPrefs,
+  resolvePaperColors,
+  saveReaderPrefs,
+  type ReaderPreferences,
+} from '@/features/article/reader-prefs';
 import { useArticleAnalytics } from '@/features/article/use-article-analytics';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useMe } from '@/hooks/use-me';
@@ -169,10 +178,29 @@ export function ArticleScreen({
   } | null>(null);
   const [replyTarget, setReplyTarget] = useState<CommentReplyTarget | null>(null);
   const [activeSpotlight, setActiveSpotlight] = useState(spotlight);
+  const [readerPrefs, setReaderPrefs] = useState<ReaderPreferences>(DEFAULT_READER_PREFS);
+  const [remainingMin, setRemainingMin] = useState<number | null>(null);
+  const readingTimeRef = useRef(0);
 
   useEffect(() => {
     setActiveSpotlight(spotlight);
   }, [spotlight]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadReaderPrefs().then((loaded) => {
+      if (!cancelled) setReaderPrefs(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const paperColors = resolvePaperColors(readerPrefs.paperTheme);
+  const updateReaderPrefs = (next: ReaderPreferences) => {
+    setReaderPrefs(next);
+    void saveReaderPrefs(next);
+  };
 
   // ── UI thread scroll state (progress + mode immersif)
   const scrollY = useSharedValue(0);
@@ -198,6 +226,10 @@ export function ArticleScreen({
   >(() => {});
 
   const forwardScrollMetrics = useCallback((y: number, contentH: number, layoutH: number) => {
+    const maxScroll = Math.max(1, contentH - layoutH);
+    const ratio = Math.min(1, Math.max(0, y / maxScroll));
+    const rem = estimateRemainingMinutes(readingTimeRef.current, ratio);
+    setRemainingMin((prev) => (prev === rem ? prev : rem));
     onScrollMetricsRef.current({
       nativeEvent: {
         contentOffset: { y },
@@ -317,6 +349,10 @@ export function ArticleScreen({
 
   const rawData = networkData ?? cachedArticle?.article;
   const data = rawData as ArticleWithOptionalFields | undefined;
+  const loadedReadingTime = data?.readingTime ?? 0;
+  useEffect(() => {
+    readingTimeRef.current = loadedReadingTime;
+  }, [loadedReadingTime]);
   const usingOfflineCache = Boolean(cachedArticle && !networkData && isError);
   const articleId = data?.id;
   const articleLocked = Boolean(data && (data.isTruncated || !data.accessGranted));
@@ -610,7 +646,12 @@ export function ArticleScreen({
 
   if (!data && isPending) {
     return (
-      <View style={[styles.container, { backgroundColor: palette.background }]}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: paperColors?.background ?? palette.background },
+        ]}
+      >
         <CustomSubHeader title={t('article.title', 'Article')} />
         <NativeLoadingState
           label={t('article.loading', 'Chargement de l’article…')}
@@ -622,7 +663,12 @@ export function ArticleScreen({
 
   if (!data) {
     return (
-      <View style={[styles.container, { backgroundColor: palette.background }]}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: paperColors?.background ?? palette.background },
+        ]}
+      >
         <CustomSubHeader title={t('article.title', 'Article')} />
         <View style={styles.center}>
           <NativeErrorState
@@ -738,7 +784,9 @@ export function ArticleScreen({
   const stats = statsQuery.data;
 
   return (
-    <View style={[styles.container, { backgroundColor: palette.background }]}>
+    <View
+      style={[styles.container, { backgroundColor: paperColors?.background ?? palette.background }]}
+    >
       {/* ─── Barre de progression fine 2px (UI thread Reanimated 4) ─── */}
       <View
         pointerEvents="none"
@@ -861,10 +909,16 @@ export function ArticleScreen({
             ) : null}
 
             {/* Titre éditorial Newsreader */}
-            <NativeText variant="editorialHero">{data.title}</NativeText>
+            <NativeText variant="editorialHero" color={paperColors?.text}>
+              {data.title}
+            </NativeText>
 
             {subtitle ? (
-              <NativeText variant="editorialSubtitle" tone="secondary" style={styles.subtitle}>
+              <NativeText
+                variant="editorialSubtitle"
+                color={paperColors?.textSecondary ?? palette.textSecondary}
+                style={styles.subtitle}
+              >
                 {subtitle}
               </NativeText>
             ) : null}
@@ -918,7 +972,12 @@ export function ArticleScreen({
                     numberOfLines={1}
                   />
                   <NativeText variant="caption" tone="secondary" tabularNums numberOfLines={1}>
-                    {data.readingTime} {t('article.min_read', 'min de lecture')} · {dateLabel}
+                    {data.readingTime} {t('article.min_read', 'min de lecture')}
+                    {remainingMin !== null && remainingMin > 0 && remainingMin < data.readingTime
+                      ? ` · ${remainingMin} ${t('article.min_left', 'min rest.')}`
+                      : ''}
+                    {' · '}
+                    {dateLabel}
                   </NativeText>
                 </View>
               </Pressable>
@@ -1029,6 +1088,10 @@ export function ArticleScreen({
                 <ArticleBody
                   html={data.content}
                   fontScale={fontScale}
+                  fontFamily={readerPrefs.fontFamily}
+                  lineHeightMultiplier={READER_LINE_HEIGHT_MULTIPLIER[readerPrefs.lineHeight]}
+                  textColorOverride={paperColors?.text}
+                  onBlockAnnotationsPress={() => setAnnotationsSheetOpen(true)}
                   highlights={mergedHighlights}
                   document={canonicalDocument ?? undefined}
                   selection={selection}
@@ -1291,8 +1354,10 @@ export function ArticleScreen({
       <ArticleTextSettingsSheet
         visible={textSettingsOpen}
         fontScalePercent={fontScalePercent}
+        readerPrefs={readerPrefs}
         bottomInset={insets.bottom}
         onSelectScale={(percent) => void updateFontScale(percent)}
+        onChangePrefs={updateReaderPrefs}
         onClose={() => setTextSettingsOpen(false)}
       />
 

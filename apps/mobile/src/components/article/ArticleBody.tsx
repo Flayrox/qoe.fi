@@ -42,6 +42,10 @@ export interface ArticleBodyProps {
   document?: CanonicalDocument;
   /** Échelle de lecture (préférence fontScale, 1 = standard). */
   fontScale?: number;
+  fontFamily?: 'serif' | 'sans';
+  lineHeightMultiplier?: number;
+  textColorOverride?: string;
+  onBlockAnnotationsPress?: () => void;
   highlights?: (HighlightLike | null | undefined)[];
   selection: SelectionInfo | null;
   onSelect: (info: SelectionInfo | null) => void;
@@ -62,6 +66,10 @@ export function ArticleBody(props: ArticleBodyProps) {
     html,
     document,
     fontScale = 1,
+    fontFamily = 'serif',
+    lineHeightMultiplier = 1.65,
+    textColorOverride,
+    onBlockAnnotationsPress,
     highlights,
     selection,
     onSelect,
@@ -75,6 +83,10 @@ export function ArticleBody(props: ArticleBodyProps) {
     <ArticleHtml
       html={html}
       fontScale={fontScale}
+      fontFamily={fontFamily}
+      lineHeightMultiplier={lineHeightMultiplier}
+      textColorOverride={textColorOverride}
+      onBlockAnnotationsPress={onBlockAnnotationsPress}
       highlights={highlights ?? []}
       document={document}
       selection={selection}
@@ -86,8 +98,12 @@ export function ArticleBody(props: ArticleBodyProps) {
     />
   );
 
-  // Si le document canonique est disponible sur iOS ou Android, on privilégie le moteur natif
-  if ((Platform.OS === 'android' || Platform.OS === 'ios') && document) {
+  const hasCustomTypography =
+    fontFamily !== 'serif' || lineHeightMultiplier !== 1.65 || Boolean(textColorOverride);
+
+  // Si le document canonique est disponible sans personnalisation typographique,
+  // on privilégie le moteur natif ; sinon ArticleHtml applique les réglages Aa.
+  if ((Platform.OS === 'android' || Platform.OS === 'ios') && document && !hasCustomTypography) {
     return (
       <NativeArticleErrorBoundary fallback={fallback}>
         <NativeArticleBody

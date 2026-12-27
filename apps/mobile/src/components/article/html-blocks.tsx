@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Platform,
+  Pressable,
   StyleSheet,
   View,
   type LayoutChangeEvent,
@@ -79,37 +80,43 @@ interface KindStyles {
 function kindStylesFor(
   block: Block,
   palette: { textSecondary: string; borderStrong: string; surfaceElevated: string },
-  fontScale: number
+  fontScale: number,
+  fontFamily: 'serif' | 'sans' = 'serif',
+  lineHeightMultiplier = 1.65,
+  textColorOverride?: string
 ): KindStyles {
   const fs = (n: number) => scaleFontSize(n, fontScale);
+  const sansFont = Platform.OS === 'ios' ? 'System' : 'sans-serif';
+  const bodyFont = fontFamily === 'sans' ? sansFont : resolveEditorialFontFamily({}, Platform.OS);
+  const bodyLineHeight = Math.round(fs(17.5) * lineHeightMultiplier);
   const serifBold = resolveEditorialFontFamily({ bold: true }, Platform.OS);
-  const serifRegular = resolveEditorialFontFamily({}, Platform.OS);
   const serifItalic = resolveEditorialFontFamily({ italic: true }, Platform.OS);
   const monoFont = resolveEditorialFontFamily({ mono: true }, Platform.OS);
+  const textColor = textColorOverride ? { color: textColorOverride } : undefined;
   switch (block.type) {
     case 'h1':
       return {
         wrap: { marginTop: NATIVE_SPACING.sm },
         textVariant: 'editorialHero',
-        tokenExtra: { fontFamily: serifBold, fontSize: fs(26), lineHeight: fs(32) },
+        tokenExtra: { fontFamily: serifBold, fontSize: fs(26), lineHeight: fs(32), ...textColor },
       };
     case 'h2':
       return {
         wrap: { marginTop: NATIVE_SPACING.sm },
         textVariant: 'editorialTitle',
-        tokenExtra: { fontFamily: serifBold, fontSize: fs(22), lineHeight: fs(28) },
+        tokenExtra: { fontFamily: serifBold, fontSize: fs(22), lineHeight: fs(28), ...textColor },
       };
     case 'h3':
       return {
         wrap: { marginTop: NATIVE_SPACING.sm },
         textVariant: 'editorialTitle',
-        tokenExtra: { fontFamily: serifBold, fontSize: fs(19), lineHeight: fs(25) },
+        tokenExtra: { fontFamily: serifBold, fontSize: fs(19), lineHeight: fs(25), ...textColor },
       };
     case 'h4':
       return {
         wrap: { marginTop: NATIVE_SPACING.sm },
         textVariant: 'editorialSubtitle',
-        tokenExtra: { fontFamily: serifBold, fontSize: fs(17), lineHeight: fs(23) },
+        tokenExtra: { fontFamily: serifBold, fontSize: fs(17), lineHeight: fs(23), ...textColor },
       };
     case 'blockquote':
       return {
@@ -118,20 +125,25 @@ function kindStylesFor(
         tokenExtra: {
           fontFamily: serifItalic,
           fontSize: fs(17),
-          lineHeight: fs(26),
-          color: palette.textSecondary,
+          lineHeight: Math.round(fs(17) * Math.max(1.45, lineHeightMultiplier - 0.1)),
+          color: textColorOverride ?? palette.textSecondary,
         },
       };
     case 'code':
       return {
         wrap: [styles.codeBlock, { backgroundColor: palette.surfaceElevated }],
-        tokenExtra: { ...styles.codeText, fontFamily: monoFont, lineHeight: fs(19) },
+        tokenExtra: { ...styles.codeText, fontFamily: monoFont, lineHeight: fs(19), ...textColor },
         textVariant: 'code',
       };
     default:
       return {
-        textVariant: 'editorialBody',
-        tokenExtra: { fontFamily: serifRegular, fontSize: fs(17.5), lineHeight: fs(28.5) },
+        textVariant: fontFamily === 'sans' ? 'body' : 'editorialBody',
+        tokenExtra: {
+          fontFamily: bodyFont,
+          fontSize: fs(17.5),
+          lineHeight: bodyLineHeight,
+          ...textColor,
+        },
       };
   }
 }
@@ -144,6 +156,14 @@ export interface ArticleHtmlProps {
   html: string;
   /** Échelle de lecture (préférence fontScale, 1 = standard). */
   fontScale?: number;
+  /** Police de lecture du corps (`serif` Newsreader ou `sans`). */
+  fontFamily?: 'serif' | 'sans';
+  /** Multiplicateur d'interligne (1.48 / 1.65 / 1.88). */
+  lineHeightMultiplier?: number;
+  /** Couleur de texte forcée (mode papier Sépia / OLED). */
+  textColorOverride?: string;
+  /** Tap sur la pastille d'annotations de marge d'un paragraphe. */
+  onBlockAnnotationsPress?: () => void;
   /**
    * Surlignages (publics + les miens) à rendre inline dans le texte —
    * mêmes entrées que GET /v1/articles/{id}/highlights.
@@ -177,6 +197,10 @@ export interface ArticleHtmlProps {
 export function ArticleHtml({
   html,
   fontScale = 1,
+  fontFamily = 'serif',
+  lineHeightMultiplier = 1.65,
+  textColorOverride,
+  onBlockAnnotationsPress,
   highlights = [],
   document,
   selection = null,
@@ -427,7 +451,22 @@ export function ArticleHtml({
         ) : null;
       }
       const list = blockIsList(block);
-      const kind = kindStylesFor(block, palette, fontScale);
+      const kind = kindStylesFor(
+        block,
+        palette,
+        fontScale,
+        fontFamily,
+        lineHeightMultiplier,
+        textColorOverride
+      );
+      const blockHighlightIds = new Set<string>();
+      for (const seg of segments) {
+        for (const tok of seg.tokens) {
+          const hl = highlightTokenMap.get(tok.id);
+          if (hl?.id) blockHighlightIds.add(hl.id);
+        }
+      }
+      const blockHighlightCount = blockHighlightIds.size;
       return (
         <View
           key={b}
@@ -437,6 +476,27 @@ export function ArticleHtml({
           style={[kind.wrap, list && styles.list]}
           onLayout={setBlock(b)}
         >
+          {blockHighlightCount > 0 && onBlockAnnotationsPress ? (
+            <Pressable
+              onPress={onBlockAnnotationsPress}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={{
+                position: 'absolute',
+                right: -6,
+                top: 2,
+                zIndex: 4,
+                paddingHorizontal: 5,
+                paddingVertical: 1,
+                borderRadius: 999,
+                backgroundColor: palette.primarySoft,
+              }}
+            >
+              <NativeText variant="micro" color={palette.primary} tabularNums>
+                +{blockHighlightCount}
+              </NativeText>
+            </Pressable>
+          ) : null}
           {list
             ? segments.map((segment) => (
                 <View
@@ -486,7 +546,21 @@ export function ArticleHtml({
         </View>
       );
     });
-  }, [blocks, index, highlightedTokens, hcColor, spotlightTokens, scColor, palette, fontScale]);
+  }, [
+    blocks,
+    index,
+    highlightedTokens,
+    highlightTokenMap,
+    hcColor,
+    spotlightTokens,
+    scColor,
+    palette,
+    fontScale,
+    fontFamily,
+    lineHeightMultiplier,
+    textColorOverride,
+    onBlockAnnotationsPress,
+  ]);
 
   // Overlay de sélection — BANDES CONTINUES par ligne (comme la sélection
   // native : un seul bloc entre les deux bornes, pas des « pastilles » mot

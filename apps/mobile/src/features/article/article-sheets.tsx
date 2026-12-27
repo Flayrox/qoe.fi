@@ -13,9 +13,12 @@ import {
 import { Pressable, View } from 'react-native';
 
 import {
+  NATIVE_RADII,
+  NATIVE_SPACING,
   NativeButton,
   NativeInlineMessage,
   NativeLoadingState,
+  NativeSegmentedControl,
   NativeSheet,
   NativeText,
   NativeTextField,
@@ -24,6 +27,15 @@ import {
 import { t } from '@/lib/i18n';
 
 import { articleStyles as styles } from './article-styles';
+import {
+  DEFAULT_READER_PREFS,
+  READER_LINE_HEIGHT_MULTIPLIER,
+  resolvePaperColors,
+  type ReaderFontFamily,
+  type ReaderLineHeightKey,
+  type ReaderPaperTheme,
+  type ReaderPreferences,
+} from './reader-prefs';
 
 export const FONT_SCALE_OPTIONS = [90, 100, 110, 125] as const;
 
@@ -58,65 +70,147 @@ function StatTile({ label, value }: { label: string; value: string }) {
 export function ArticleTextSettingsSheet({
   visible,
   fontScalePercent,
+  readerPrefs = DEFAULT_READER_PREFS,
   bottomInset,
   onSelectScale,
+  onChangePrefs,
   onClose,
 }: {
   visible: boolean;
   fontScalePercent: number;
+  readerPrefs?: ReaderPreferences;
   bottomInset: number;
   onSelectScale: (percent: (typeof FONT_SCALE_OPTIONS)[number]) => void;
+  onChangePrefs?: (next: ReaderPreferences) => void;
   onClose: () => void;
 }) {
   const { palette } = useNativeTheme();
+  const paper = resolvePaperColors(readerPrefs.paperTheme);
+  const previewBg = paper?.background ?? palette.card;
+  const previewFg = paper?.text ?? palette.text;
+  const previewFontSize = Math.round(16 * (fontScalePercent / 100));
+  const previewLineHeight = Math.round(
+    previewFontSize * READER_LINE_HEIGHT_MULTIPLIER[readerPrefs.lineHeight]
+  );
+
+  const setPref = <K extends keyof ReaderPreferences>(key: K, value: ReaderPreferences[K]) => {
+    onChangePrefs?.({ ...readerPrefs, [key]: value });
+  };
 
   return (
     <NativeSheet
       visible={visible}
       onClose={onClose}
-      title={t('article.text_size', 'Taille du texte')}
-      subtitle={t('article.text_size_hint', 'Appliquée immédiatement à votre lecture')}
+      title={t('article.text_settings_title', 'Confort de lecture')}
+      subtitle={t('article.text_size_hint', 'Appliqué immédiatement à votre lecture')}
       bottomInset={bottomInset}
     >
-      <View style={styles.scaleOptionsRow}>
-        {FONT_SCALE_OPTIONS.map((percent) => {
-          const active = Math.round(fontScalePercent) === percent;
-          return (
-            <Pressable
-              key={percent}
-              onPress={() => onSelectScale(percent)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              style={({ pressed }) => [
-                styles.scaleOption,
-                {
-                  backgroundColor: active
-                    ? palette.primarySoft
-                    : pressed
-                      ? palette.surfaceSelected
-                      : palette.card,
-                  borderColor: active ? palette.primary : palette.border,
-                },
+      <View style={{ gap: NATIVE_SPACING.md }}>
+        {/* Aperçu en direct */}
+        <View
+          style={{
+            backgroundColor: previewBg,
+            borderColor: palette.border,
+            borderWidth: 1,
+            borderRadius: NATIVE_RADII.md,
+            padding: NATIVE_SPACING.md,
+          }}
+        >
+          <NativeText
+            variant={readerPrefs.fontFamily === 'serif' ? 'editorialBody' : 'body'}
+            color={previewFg}
+            style={{ fontSize: previewFontSize, lineHeight: previewLineHeight }}
+          >
+            {t(
+              'article.reader_preview_sample',
+              '« La lecture longue mérite du calme, une belle marge et un papier qui repose les yeux. »'
+            )}
+          </NativeText>
+        </View>
+
+        {/* Taille */}
+        <View style={styles.scaleOptionsRow}>
+          {FONT_SCALE_OPTIONS.map((percent) => {
+            const active = Math.round(fontScalePercent) === percent;
+            return (
+              <Pressable
+                key={percent}
+                onPress={() => onSelectScale(percent)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.scaleOption,
+                  {
+                    backgroundColor: active
+                      ? palette.primarySoft
+                      : pressed
+                        ? palette.surfaceSelected
+                        : palette.card,
+                    borderColor: active ? palette.primary : palette.border,
+                  },
+                ]}
+              >
+                <NativeText
+                  variant="editorialTitle"
+                  color={active ? palette.primary : palette.text}
+                  style={{ fontSize: Math.round(18 * (percent / 100)) }}
+                >
+                  Aa
+                </NativeText>
+                <NativeText
+                  variant="caption"
+                  color={active ? palette.primary : palette.textSecondary}
+                  tabularNums
+                >
+                  {percent} %
+                </NativeText>
+                {active ? <Check size={13} color={palette.primary} strokeWidth={2.5} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {onChangePrefs ? (
+          <View style={{ gap: NATIVE_SPACING.sm }}>
+            <NativeText variant="caption" tone="secondary">
+              {t('article.reader_font_label', 'Police')}
+            </NativeText>
+            <NativeSegmentedControl<ReaderFontFamily>
+              options={[
+                { key: 'serif', label: t('article.reader_font_serif', 'Newsreader') },
+                { key: 'sans', label: t('article.reader_font_sans', 'Sans-serif') },
               ]}
-            >
-              <NativeText
-                variant="editorialTitle"
-                color={active ? palette.primary : palette.text}
-                style={{ fontSize: Math.round(18 * (percent / 100)) }}
-              >
-                Aa
-              </NativeText>
-              <NativeText
-                variant="caption"
-                color={active ? palette.primary : palette.textSecondary}
-                tabularNums
-              >
-                {percent} %
-              </NativeText>
-              {active ? <Check size={13} color={palette.primary} strokeWidth={2.5} /> : null}
-            </Pressable>
-          );
-        })}
+              value={readerPrefs.fontFamily}
+              onChange={(val) => setPref('fontFamily', val)}
+            />
+
+            <NativeText variant="caption" tone="secondary">
+              {t('article.reader_line_height_label', 'Interligne')}
+            </NativeText>
+            <NativeSegmentedControl<ReaderLineHeightKey>
+              options={[
+                { key: 'compact', label: t('article.reader_lh_compact', 'Compact') },
+                { key: 'normal', label: t('article.reader_lh_normal', 'Confort') },
+                { key: 'relaxed', label: t('article.reader_lh_relaxed', 'Aéré') },
+              ]}
+              value={readerPrefs.lineHeight}
+              onChange={(val) => setPref('lineHeight', val)}
+            />
+
+            <NativeText variant="caption" tone="secondary">
+              {t('article.reader_paper_label', 'Papier')}
+            </NativeText>
+            <NativeSegmentedControl<ReaderPaperTheme>
+              options={[
+                { key: 'default', label: t('article.reader_paper_default', 'Système') },
+                { key: 'sepia', label: t('article.reader_paper_sepia', 'Sépia') },
+                { key: 'oled', label: t('article.reader_paper_oled', 'OLED') },
+              ]}
+              value={readerPrefs.paperTheme}
+              onChange={(val) => setPref('paperTheme', val)}
+            />
+          </View>
+        ) : null}
       </View>
     </NativeSheet>
   );
