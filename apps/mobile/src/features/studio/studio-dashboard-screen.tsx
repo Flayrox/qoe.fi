@@ -11,19 +11,23 @@
 //   - Morphing 120 Hz de la `LiquidTabBar` branché sur `useScrollCoordination`.
 // =====================================================================
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import {
+  ArrowUp,
   CalendarDays,
   ChevronRight,
   Clock,
+  Eye,
+  EyeOff,
   FileEdit,
+  Lightbulb,
   Mail,
   MessageSquare,
   Settings,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -40,6 +44,8 @@ import {
   NativeListSeparator,
   NativeLoadingState,
   NativeText,
+  NativeTextField,
+  Toast,
   useNativeTheme,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -77,10 +83,12 @@ interface QuickShortcut {
 function StatItem({
   label,
   value,
+  labelAction,
   onPress,
 }: {
   label: string;
   value: string;
+  labelAction?: React.ReactNode;
   onPress?: () => void;
 }) {
   const { palette } = useNativeTheme();
@@ -89,9 +97,12 @@ function StatItem({
       <NativeText variant="bodyStrong" color={palette.text} tabularNums numberOfLines={1}>
         {value}
       </NativeText>
-      <NativeText variant="caption" tone="secondary" numberOfLines={1}>
-        {label}
-      </NativeText>
+      <View style={styles.statLabelRow}>
+        <NativeText variant="caption" tone="secondary" numberOfLines={1}>
+          {label}
+        </NativeText>
+        {labelAction}
+      </View>
     </View>
   );
 
@@ -122,7 +133,44 @@ function StudioHubContent({
   firstName?: string | null;
 }) {
   const { palette } = useNativeTheme();
+  const queryClient = useQueryClient();
   const { onScrollHandler } = useScrollCoordination();
+  const { hideFinancials, toggleHideFinancials } = useStudioWorkspace();
+  const [ideaDraft, setIdeaDraft] = useState('');
+  const [savingIdea, setSavingIdea] = useState(false);
+
+  const submitQuickIdea = async () => {
+    const clean = ideaDraft.trim();
+    if (!clean || savingIdea) return;
+    setSavingIdea(true);
+    try {
+      const res = await apiClient.createAgendaEntry({
+        publisherId,
+        kind: 'idea',
+        title: clean,
+      });
+      if (!res.ok) throw new Error(res.error);
+      setIdeaDraft('');
+      playHaptic('Success');
+      Toast.show(t('studio.quick_idea_saved', 'Idée ajoutée à l’agenda.'), 'success');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['studio', 'agenda', publisherId] }),
+        queryClient.invalidateQueries({
+          queryKey: ['studio', 'dashboard', publisherId, workspaceType],
+        }),
+      ]);
+    } catch (err) {
+      playHaptic('Error');
+      Toast.show(
+        err instanceof Error
+          ? err.message
+          : t('studio.quick_idea_error', 'Impossible d’enregistrer l’idée.'),
+        'error'
+      );
+    } finally {
+      setSavingIdea(false);
+    }
+  };
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['studio', 'dashboard', publisherId, workspaceType],
@@ -350,7 +398,29 @@ function StudioHubContent({
         <View style={[styles.statDivider, { backgroundColor: palette.border }]} />
         <StatItem
           label={t('studio.stat_revenue_short', 'Revenus')}
-          value={formatStudioCurrency(data.mrrCents ?? 0)}
+          value={hideFinancials ? '••• €' : formatStudioCurrency(data.mrrCents ?? 0)}
+          labelAction={
+            <Pressable
+              onPress={(event) => {
+                event.stopPropagation();
+                playHaptic('Selection');
+                toggleHideFinancials();
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={
+                hideFinancials
+                  ? t('studio.show_financials', 'Afficher les revenus')
+                  : t('studio.hide_financials', 'Masquer les revenus')
+              }
+            >
+              {hideFinancials ? (
+                <Eye size={13} color={palette.textTertiary} strokeWidth={2} />
+              ) : (
+                <EyeOff size={13} color={palette.textTertiary} strokeWidth={2} />
+              )}
+            </Pressable>
+          }
           onPress={() => router.push('/studio/revenue' as Href)}
         />
       </View>
@@ -416,6 +486,44 @@ function StudioHubContent({
           </View>
         </View>
       ) : null}
+
+      {/* Capture d'idée rapide en 1 ligne (connectée à l'agenda) */}
+      <View
+        style={[
+          styles.quickIdeaBar,
+          { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
+        ]}
+      >
+        <Lightbulb size={16} color={palette.textTertiary} strokeWidth={1.9} />
+        <View style={styles.quickIdeaField}>
+          <NativeTextField
+            variant="bare"
+            value={ideaDraft}
+            onChangeText={setIdeaDraft}
+            placeholder={t('studio.quick_idea_placeholder', 'Noter une idée d’article…')}
+            accessibilityLabel={t('studio.quick_idea_placeholder', 'Noter une idée d’article…')}
+            returnKeyType="done"
+            onSubmitEditing={() => void submitQuickIdea()}
+            editable={!savingIdea}
+            inputStyle={styles.quickIdeaInput}
+          />
+        </View>
+        {ideaDraft.trim().length > 0 ? (
+          <Pressable
+            onPress={() => void submitQuickIdea()}
+            disabled={savingIdea}
+            accessibilityRole="button"
+            accessibilityLabel={t('studio.quick_idea_submit', 'Ajouter à l’agenda')}
+            style={({ pressed }) => [
+              styles.quickIdeaBtn,
+              { backgroundColor: palette.primary },
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            <ArrowUp size={15} color={palette.onPrimary} strokeWidth={2.4} />
+          </Pressable>
+        ) : null}
+      </View>
 
       {/* File « À traiter » — liste éditoriale plate */}
       <View style={[styles.sectionBlock, { borderTopColor: palette.border }]}>
@@ -670,6 +778,39 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
     paddingHorizontal: 6,
+  },
+  statLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  quickIdeaBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 14,
+    paddingHorizontal: 14,
+    minHeight: 44,
+    borderRadius: NATIVE_RADII.pill,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  quickIdeaField: {
+    flex: 1,
+    minWidth: 0,
+  },
+  quickIdeaInput: {
+    minHeight: 38,
+    paddingVertical: 6,
+    fontSize: 15,
+  },
+  quickIdeaBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   statDivider: {
     width: StyleSheet.hairlineWidth,

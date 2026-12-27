@@ -23,6 +23,24 @@ vi.mock('react-native', () => ({
   ScrollView: 'ScrollView',
   StyleSheet: { create: <T>(styles: T) => styles, hairlineWidth: 0.5 },
   View: 'View',
+  findNodeHandle: vi.fn(),
+}));
+vi.mock('react-native-gesture-handler', () => ({
+  GestureDetector: 'GestureDetector',
+  Gesture: {
+    Pan: () => ({
+      activeOffsetX: () => ({
+        failOffsetY: () => ({
+          onBegin: () => ({ onUpdate: () => ({ onFinalize: () => ({}) }) }),
+        }),
+      }),
+    }),
+    Tap: () => ({ onEnd: () => ({}) }),
+    Race: () => ({}),
+  },
+}));
+vi.mock('react-native-reanimated', () => ({
+  runOnJS: <T extends (...args: never[]) => unknown>(fn: T) => fn,
 }));
 vi.mock('@tanstack/react-query', () => ({
   useQuery: vi.fn(),

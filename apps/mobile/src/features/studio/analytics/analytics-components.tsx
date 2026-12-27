@@ -1,7 +1,9 @@
 import { router, type Href } from 'expo-router';
-import { ArrowUpRight, Bookmark, ChevronRight, Eye, Gauge, Heart } from 'lucide-react-native';
-import { useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { Bookmark, ChevronRight, Eye, Gauge, Heart } from 'lucide-react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Pressable, View, type LayoutChangeEvent } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { runOnJS } from 'react-native-reanimated';
 
 import { NativeListSeparator, NativeText, useNativeTheme } from '@/components/ui';
 import { formatStudioCount, formatStudioDay } from '@/features/studio/studio-format';
@@ -9,19 +11,15 @@ import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 import type {
   AnalyticsDailySeriesPoint,
-  AnalyticsProvenanceBucket,
   AnalyticsTopContentItem,
   ArticleReadingStats,
 } from '@qoe/sdk/mobile';
 
 import {
   buildDailySeriesBars,
-  computeBreakdownRows,
-  formatDurationCompact,
   formatPercentLocalized,
   formatShortDay,
   normalizePercent,
-  sourceDisplayLabel,
   type BreakdownRow,
   type ReadingQualitySummary,
 } from './analytics-helpers';
@@ -100,6 +98,53 @@ export function DailyTrendChart({ points }: { points: readonly AnalyticsDailySer
   const { palette } = useNativeTheme();
   const bars = useMemo(() => buildDailySeriesBars(points, 30), [points]);
   const maxValue = useMemo(() => bars.reduce((acc, item) => Math.max(acc, item.count), 0), [bars]);
+  const [plotWidth, setPlotWidth] = useState(0);
+  const [scrubIndex, setScrubIndex] = useState<number | null>(null);
+  const lastIndexRef = useRef<number | null>(null);
+
+  const handleLayout = useCallback((event: LayoutChangeEvent) => {
+    setPlotWidth(event.nativeEvent.layout.width);
+  }, []);
+
+  const updateScrubFromX = useCallback(
+    (x: number) => {
+      if (bars.length === 0 || plotWidth <= 0) return;
+      const ratio = Math.max(0, Math.min(0.9999, x / plotWidth));
+      const idx = Math.floor(ratio * bars.length);
+      if (idx !== lastIndexRef.current) {
+        lastIndexRef.current = idx;
+        playHaptic('Selection');
+        setScrubIndex(idx);
+      }
+    },
+    [bars.length, plotWidth]
+  );
+
+  const clearScrub = useCallback(() => {
+    lastIndexRef.current = null;
+    setScrubIndex(null);
+  }, []);
+
+  const scrubGesture = useMemo(() => {
+    const pan = Gesture.Pan()
+      .activeOffsetX([-6, 6])
+      .failOffsetY([-14, 14])
+      .onBegin((e) => {
+        runOnJS(updateScrubFromX)(e.x);
+      })
+      .onUpdate((e) => {
+        runOnJS(updateScrubFromX)(e.x);
+      })
+      .onFinalize(() => {
+        runOnJS(clearScrub)();
+      });
+
+    const tap = Gesture.Tap().onEnd((e) => {
+      runOnJS(updateScrubFromX)(e.x);
+    });
+
+    return Gesture.Race(pan, tap);
+  }, [clearScrub, updateScrubFromX]);
 
   if (bars.length === 0 || maxValue === 0) {
     return (
@@ -114,31 +159,56 @@ export function DailyTrendChart({ points }: { points: readonly AnalyticsDailySer
 
   const firstDay = formatShortDay(bars[0].day);
   const lastDay = formatShortDay(bars[bars.length - 1].day);
+  const activeBar = scrubIndex !== null ? bars[scrubIndex] : null;
 
   return (
     <View style={styles.chartWrap}>
       <View style={styles.chartMetaRow}>
-        <NativeText variant="micro" tone="tertiary" tabularNums>
-          {t('studio.analytics_chart_peak', 'Pic : {count}', {
-            count: formatStudioCount(maxValue),
-          })}
-        </NativeText>
-      </View>
-      <View style={[styles.chartPlot, { borderBottomColor: palette.border }]}>
-        {bars.map((bar) => (
-          <View key={bar.day} style={styles.chartBarSlot}>
-            <View
-              style={[
-                styles.chartBar,
-                {
-                  height: `${bar.heightPercent}%`,
-                  backgroundColor: bar.count > 0 ? palette.primary : palette.surfaceElevated,
-                },
-              ]}
-            />
+        {activeBar ? (
+          <View style={styles.chartScrubReadout}>
+            <NativeText variant="footnoteStrong" color={palette.primary} tabularNums>
+              {t('studio.analytics_scrub_views', '{count} lectures', {
+                count: formatStudioCount(activeBar.count),
+              })}
+            </NativeText>
+            <NativeText variant="caption" tone="secondary" tabularNums>
+              · {formatShortDay(activeBar.day)}
+            </NativeText>
           </View>
-        ))}
+        ) : (
+          <NativeText variant="micro" tone="tertiary" tabularNums>
+            {t('studio.analytics_chart_peak', 'Pic : {count}', {
+              count: formatStudioCount(maxValue),
+            })}
+          </NativeText>
+        )}
       </View>
+      <GestureDetector gesture={scrubGesture}>
+        <View
+          onLayout={handleLayout}
+          style={[styles.chartPlot, { borderBottomColor: palette.border }]}
+        >
+          {bars.map((bar, idx) => {
+            const isSelected = scrubIndex === idx;
+            const isDimmed = scrubIndex !== null && !isSelected;
+            return (
+              <View key={bar.day} style={styles.chartBarSlot}>
+                <View
+                  style={[
+                    styles.chartBar,
+                    {
+                      height: `${bar.heightPercent}%`,
+                      backgroundColor:
+                        bar.count > 0 || isSelected ? palette.primary : palette.surfaceElevated,
+                      opacity: isDimmed ? 0.3 : 1,
+                    },
+                  ]}
+                />
+              </View>
+            );
+          })}
+        </View>
+      </GestureDetector>
       <View style={styles.chartAxisRow}>
         <NativeText variant="micro" tone="tertiary" tabularNums>
           {firstDay}

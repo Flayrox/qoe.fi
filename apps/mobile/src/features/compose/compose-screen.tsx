@@ -104,6 +104,7 @@ export function ComposeScreen({
   quotedAuthor,
   quotedText,
   mention,
+  initialText,
 }: {
   parentId?: string;
   replyingTo?: string;
@@ -112,6 +113,7 @@ export function ComposeScreen({
   quotedAuthor?: string;
   quotedText?: string;
   mention?: string;
+  initialText?: string;
 }) {
   const { palette } = useNativeTheme();
   const insets = useSafeAreaInsets();
@@ -128,7 +130,7 @@ export function ComposeScreen({
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [text, setText] = useState(
-    () => initialDraftText ?? (cleanMention ? `@${cleanMention} ` : '')
+    () => initialText ?? initialDraftText ?? (cleanMention ? `@${cleanMention} ` : '')
   );
   const [replyRestriction, setReplyRestriction] = useState<ReplyRestriction>('everyone');
   const [parentExpanded, setParentExpanded] = useState(false);

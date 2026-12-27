@@ -58,6 +58,13 @@ export const styles = StyleSheet.create({
   chartMetaRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
+    alignItems: 'center',
+    minHeight: 20,
+  },
+  chartScrubReadout: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 5,
   },
   chartPlot: {
     height: 112,

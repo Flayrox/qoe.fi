@@ -38,6 +38,7 @@ type SubscriberFilter = 'all' | 'active' | 'premium' | 'inactive';
 
 function AudienceContent({ publisherId }: { publisherId: string }) {
   const { palette } = useNativeTheme();
+  const { hideFinancials } = useStudioWorkspace();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<SubscriberFilter>('all');
 
@@ -133,7 +134,7 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
             ·
           </NativeText>
           <NativeText variant="footnote" tone="secondary" tabularNums>
-            {`LTV ${formatStudioCurrency(counts.ltvCents)}`}
+            {hideFinancials ? 'LTV ••• €' : `LTV ${formatStudioCurrency(counts.ltvCents)}`}
           </NativeText>
         </View>
       </View>

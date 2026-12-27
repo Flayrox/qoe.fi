@@ -53,6 +53,7 @@ import {
   Toast,
   useNativeTheme,
 } from '@/components/ui';
+import { buildArticleShareUrl } from '@/features/article/article-share';
 import {
   articleDraftKey,
   emptyArticleDraftForm,
@@ -76,6 +77,7 @@ import {
   type ArticleToolbarItem,
 } from '@/features/studio/editor/article-markdown-toolbar';
 import { ArticlePublishSheet } from '@/features/studio/editor/article-publish-sheet';
+import { ArticlePublishedSheet } from '@/features/studio/editor/article-published-sheet';
 import { useArticleLocalDraft } from '@/features/studio/editor/use-article-local-draft';
 import {
   insertMarkdown,
@@ -128,6 +130,12 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
 
   const [previewMode, setPreviewMode] = useState(false);
   const [publishSheetOpen, setPublishSheetOpen] = useState(false);
+  const [publishedCelebration, setPublishedCelebration] = useState<{
+    id: string;
+    title: string;
+    shareUrl: string | null;
+    replaceOnClose: boolean;
+  } | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingInlineImage, setUploadingInlineImage] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -533,13 +541,25 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       }));
       playHaptic('Success');
       setPublishSheetOpen(false);
-      Toast.show(
-        publishNow
-          ? t('studio.published_ok', 'Article publié.')
-          : t('studio.updated_live_ok', 'Article en ligne mis à jour.'),
-        'success'
-      );
-      if (isNew) router.replace(`/studio/articles/${id}` as Href);
+      if (publishNow) {
+        const shareSlug = saved?.slug || meta.slug || slugifyTitle(title);
+        const shareUrl = shareSlug
+          ? buildArticleShareUrl({
+              slug: shareSlug,
+              title: title.trim(),
+              publisher: { subdomain: selectedWorkspace?.slug },
+            })
+          : null;
+        setPublishedCelebration({
+          id,
+          title: title.trim(),
+          shareUrl,
+          replaceOnClose: isNew,
+        });
+      } else {
+        Toast.show(t('studio.updated_live_ok', 'Article en ligne mis à jour.'), 'success');
+        if (isNew) router.replace(`/studio/articles/${id}` as Href);
+      }
     } catch (err) {
       flushDraftRef.current();
       setError(
@@ -1075,6 +1095,20 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
         onSchedule={() => void handleSchedule()}
         onCancelSchedule={() => void handleCancelSchedule()}
         onDelete={confirmDelete}
+      />
+
+      <ArticlePublishedSheet
+        visible={Boolean(publishedCelebration)}
+        bottomInset={insets.bottom}
+        title={publishedCelebration?.title ?? ''}
+        shareUrl={publishedCelebration?.shareUrl}
+        onClose={() => {
+          const closing = publishedCelebration;
+          setPublishedCelebration(null);
+          if (closing?.replaceOnClose) {
+            router.replace(`/studio/articles/${closing.id}` as Href);
+          }
+        }}
       />
     </View>
   );

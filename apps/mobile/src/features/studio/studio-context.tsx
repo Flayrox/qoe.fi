@@ -48,6 +48,9 @@ export interface StudioWorkspace {
   selectedWorkspace: StudioWorkspaceItem | null;
   selectWorkspace: (workspaceId: string) => void;
   refreshWorkspaces: () => Promise<void>;
+  /** Mode discrétion : masque les montants financiers (`••• €`) dans le Studio. */
+  hideFinancials: boolean;
+  toggleHideFinancials: () => void;
   isCreator: boolean;
   isLoading: boolean;
   isError: boolean;
@@ -105,6 +108,10 @@ function useStudioWorkspaceState(enabled = true): StudioWorkspaceContextValue {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [hideFinancials, setHideFinancials] = useState(false);
+  const toggleHideFinancials = useCallback(() => {
+    setHideFinancials((prev) => !prev);
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -196,6 +203,8 @@ function useStudioWorkspaceState(enabled = true): StudioWorkspaceContextValue {
     selectedWorkspace,
     selectWorkspace,
     refreshWorkspaces,
+    hideFinancials,
+    toggleHideFinancials,
     isCreator,
     isLoading:
       enabled && (query.isPending || (Boolean(me) && workspacesQuery.isPending && !hydrated)),

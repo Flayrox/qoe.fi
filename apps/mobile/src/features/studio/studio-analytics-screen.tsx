@@ -95,6 +95,7 @@ export function StudioAnalyticsScreen() {
     publisherId,
     workspaceType,
     selectedWorkspace,
+    hideFinancials,
     isLoading: workspaceLoading,
     isError: workspaceError,
     refetch: refetchWorkspace,
@@ -647,18 +648,26 @@ export function StudioAnalyticsScreen() {
             <View style={[styles.kpiGrid, { borderColor: palette.border }]}>
               <KpiTile
                 label={t('studio.analytics_kpi_mrr', 'MRR')}
-                value={formatStudioCurrency(financialData?.mrrCents ?? 0)}
+                value={
+                  hideFinancials ? '••• €' : formatStudioCurrency(financialData?.mrrCents ?? 0)
+                }
                 hint={t('studio.analytics_kpi_mrr_hint', 'revenu mensuel')}
                 accent={palette.primary}
               />
               <KpiTile
                 label={t('studio.analytics_kpi_arr', 'ARR')}
-                value={formatStudioCurrency(financialData?.arrCents ?? 0)}
+                value={
+                  hideFinancials ? '••• €' : formatStudioCurrency(financialData?.arrCents ?? 0)
+                }
                 hint={t('studio.analytics_kpi_arr_hint', 'annualisé')}
               />
               <KpiTile
                 label={t('studio.analytics_kpi_gross', 'Volume brut')}
-                value={formatStudioCurrency(financialData?.grossVolumeCents ?? 0)}
+                value={
+                  hideFinancials
+                    ? '••• €'
+                    : formatStudioCurrency(financialData?.grossVolumeCents ?? 0)
+                }
                 hint={t('studio.analytics_kpi_gross_hint', 'cumulé')}
               />
               <KpiTile
