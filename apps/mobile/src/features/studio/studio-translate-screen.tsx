@@ -22,21 +22,19 @@ import {
   Sparkles,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatStudioRelative } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
+import { TranslateArticlePickerSheet } from './translate/translate-article-picker';
+import { translateStyles as styles } from './translate/translate-styles';
 import {
-  NATIVE_RADII,
   NativeBadge,
   NativeButton,
   NativeEmptyState,
-  NativeErrorState,
   NativeFilterChip,
   NativeInlineMessage,
   NativeLoadingState,
-  NativeSheet,
   NativeText,
   NativeTextField,
   Toast,
@@ -504,180 +502,17 @@ export function StudioTranslateScreen() {
         </View>
       ) : null}
 
-      {/* ── Sheet sélection article ────────────────────────────────── */}
-      <NativeSheet
+      <TranslateArticlePickerSheet
         visible={pickerOpen}
-        onClose={() => setPickerOpen(false)}
-        title={t('studio.translate_pick_article', 'Choisir un article')}
-        subtitle={t('studio.translate_pick_subtitle', 'Publiés et brouillons de la publication')}
         bottomInset={insets.bottom}
-        cancelLabel={t('common.cancel', 'Annuler')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-        showCancel
-      >
-        {articlesQuery.isPending ? (
-          <NativeLoadingState label={t('studio.loading_articles', 'Chargement des articles…')} />
-        ) : articlesQuery.isError ? (
-          <NativeErrorState
-            message={t('studio.error_articles', 'Impossible de charger vos articles.')}
-            onRetry={() => void articlesQuery.refetch()}
-            retryLabel={t('common.retry', 'Réessayer')}
-          />
-        ) : articles.length === 0 ? (
-          <NativeEmptyState
-            compact
-            icon={<FileText size={24} color={palette.textSecondary} strokeWidth={1.85} />}
-            title={t('studio.articles_empty_title', 'Aucun article')}
-            message={t(
-              'studio.translate_articles_empty',
-              'Écrivez un article ou basculez en mode Texte libre.'
-            )}
-          />
-        ) : (
-          <ScrollView style={styles.pickerScroll} showsVerticalScrollIndicator={false}>
-            <View
-              style={[
-                styles.pickerList,
-                { backgroundColor: palette.card, borderColor: palette.border },
-              ]}
-            >
-              {articles.map((article, index) => {
-                const isSelected = selectedArticle?.id === article.id;
-                return (
-                  <Pressable
-                    key={article.id}
-                    onPress={() => void selectArticle(article)}
-                    style={({ pressed }) => [
-                      styles.pickerRow,
-                      index > 0
-                        ? {
-                            borderTopWidth: StyleSheet.hairlineWidth,
-                            borderTopColor: palette.border,
-                          }
-                        : null,
-                      pressed ? { backgroundColor: palette.surfaceSelected } : null,
-                    ]}
-                  >
-                    <View style={styles.pickerInfo}>
-                      <NativeText variant="callout" numberOfLines={2}>
-                        {article.title || t('studio.untitled', 'Sans titre')}
-                      </NativeText>
-                      <NativeText variant="caption" tone="tertiary" tabularNums>
-                        {`${article.published ? t('studio.status_published', 'Publié') : t('studio.status_draft', 'Brouillon')} · ${formatStudioRelative(article.updatedAt || article.createdAt)}`}
-                      </NativeText>
-                    </View>
-                    {isSelected ? (
-                      <Check size={18} color={palette.primary} strokeWidth={2.4} />
-                    ) : null}
-                  </Pressable>
-                );
-              })}
-            </View>
-          </ScrollView>
-        )}
-      </NativeSheet>
+        articles={articles}
+        selectedArticleId={selectedArticle?.id}
+        isPending={articlesQuery.isPending}
+        isError={articlesQuery.isError}
+        onRetry={() => void articlesQuery.refetch()}
+        onSelect={(article) => void selectArticle(article)}
+        onClose={() => setPickerOpen(false)}
+      />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  modeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  section: {
-    gap: 8,
-  },
-  sectionLabel: {
-    paddingHorizontal: 4,
-  },
-  pickerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    minHeight: 64,
-  },
-  pickerIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: NATIVE_RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pickerInfo: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  freeTextInput: {
-    minHeight: 148,
-    textAlignVertical: 'top',
-  },
-  charMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 4,
-  },
-  chipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  resultCard: {
-    padding: 14,
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 12,
-  },
-  resultHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  resultTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  resultBody: {
-    padding: 12,
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  resultActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  pickerScroll: {
-    maxHeight: 380,
-  },
-  pickerList: {
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  pickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    minHeight: 56,
-  },
-  flex: {
-    flex: 1,
-  },
-});
