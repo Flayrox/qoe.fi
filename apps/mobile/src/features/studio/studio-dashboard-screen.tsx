@@ -48,6 +48,7 @@ import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
+import { buildDailySeriesBars } from './analytics/analytics-helpers';
 import {
   formatStudioCount,
   formatStudioCurrency,
@@ -55,6 +56,16 @@ import {
   formatStudioDay,
 } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
+
+function resolveGreeting(firstName?: string | null): string {
+  const hour = new Date().getHours();
+  const name = firstName?.trim().split(/\s+/)[0] ?? '';
+  const suffix = name ? `, ${name}` : '';
+  if (hour < 5) return `${t('studio.greet_night', 'Bonne nuit')}${suffix}`;
+  if (hour < 12) return `${t('studio.greet_morning', 'Bonjour')}${suffix}`;
+  if (hour < 18) return `${t('studio.greet_afternoon', 'Bon après-midi')}${suffix}`;
+  return `${t('studio.greet_evening', 'Belle soirée')}${suffix}`;
+}
 
 interface QuickShortcut {
   key: string;
@@ -104,9 +115,11 @@ function StatItem({
 function StudioHubContent({
   publisherId,
   workspaceType,
+  firstName,
 }: {
   publisherId: string;
   workspaceType: 'PERSONAL' | 'MEDIA';
+  firstName?: string | null;
 }) {
   const { palette } = useNativeTheme();
   const { onScrollHandler } = useScrollCoordination();
@@ -119,6 +132,23 @@ function StudioHubContent({
       return res.data;
     },
   });
+
+  // Mini-tendance réelle sur 7 jours (partage le cache React Query avec l'onglet Stats).
+  const trendQuery = useQuery({
+    queryKey: ['studio', 'analytics', 'creator', publisherId, '7d'],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await apiClient.getCreatorAnalytics(publisherId, { period: '7d' });
+      if (!res.ok) throw new Error(res.error);
+      return res.data;
+    },
+  });
+
+  const sparkBars = useMemo(
+    () => buildDailySeriesBars(trendQuery.data?.dailySeries ?? [], 7),
+    [trendQuery.data?.dailySeries]
+  );
+  const hasSparkSignal = useMemo(() => sparkBars.some((bar) => bar.count > 0), [sparkBars]);
 
   const shortcuts = useMemo<QuickShortcut[]>(
     () => [
@@ -180,6 +210,23 @@ function StudioHubContent({
   const latest = data.latestPublishedArticle;
   const todoCount = drafts.length + scheduledArticles.length + scheduledThoughts.length;
 
+  const latestDraft = drafts[0] ?? null;
+  const moodSubtitle =
+    drafts.length > 0 && scheduledArticles.length > 0
+      ? t('studio.mood_drafts_and_sched', '{drafts} brouillon(s) · {sched} programmé(s)', {
+          drafts: String(drafts.length),
+          sched: String(scheduledArticles.length),
+        })
+      : drafts.length > 0
+        ? t('studio.mood_drafts_only', '{count} brouillon(s) prêt(s) à reprendre', {
+            count: String(drafts.length),
+          })
+        : scheduledArticles.length > 0
+          ? t('studio.mood_sched_only', '{count} parution(s) programmée(s)', {
+              count: String(scheduledArticles.length),
+            })
+          : t('studio.mood_calm', 'Tout est calme et à jour — envie d’écrire ?');
+
   return (
     <Animated.ScrollView
       onScroll={onScrollHandler}
@@ -187,7 +234,57 @@ function StudioHubContent({
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      {/* ─── Héros éditorial plat (zéro boîte) ─── */}
+      {/* ─── Voix éditoriale humaine (Newsreader serif) ─── */}
+      <View style={styles.greetingBlock}>
+        <NativeText variant="editorialTitle" numberOfLines={1}>
+          {resolveGreeting(firstName)}
+        </NativeText>
+        <NativeText variant="footnote" tone="secondary" numberOfLines={1}>
+          {moodSubtitle}
+        </NativeText>
+      </View>
+
+      {/* ─── Carte « Reprendre l'écriture » chaleureuse si brouillon actif ─── */}
+      {latestDraft ? (
+        <Pressable
+          onPress={() => {
+            playHaptic('Light');
+            router.push({
+              pathname: '/studio/articles/[id]',
+              params: { id: latestDraft.id },
+            } as Href);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('studio.resume_draft_aria', 'Reprendre le brouillon {title}', {
+            title: latestDraft.title || t('studio.untitled', 'Sans titre'),
+          })}
+          style={({ pressed }) => [
+            styles.resumeCard,
+            {
+              backgroundColor: pressed ? palette.surfaceSelected : palette.creatorSurface,
+              borderColor: palette.creatorBorder,
+            },
+          ]}
+        >
+          <View style={styles.resumeContent}>
+            <View style={styles.resumeMetaRow}>
+              <View style={[styles.resumeDot, { backgroundColor: palette.primary }]} />
+              <NativeText variant="caption" color={palette.primary} style={styles.resumeEyebrow}>
+                {t('studio.resume_writing', 'Reprendre l’écriture')}
+              </NativeText>
+              <NativeText variant="caption" tone="tertiary" tabularNums>
+                · {formatStudioDay(latestDraft.updatedAt)}
+              </NativeText>
+            </View>
+            <NativeText variant="editorialSubtitle" numberOfLines={2}>
+              {latestDraft.title || t('studio.untitled', 'Sans titre')}
+            </NativeText>
+          </View>
+          <ChevronRight size={18} color={palette.textTertiary} strokeWidth={2} />
+        </Pressable>
+      ) : null}
+
+      {/* ─── Héros éditorial plat + mini-courbe 7 jours (dernière barre vermillon) ─── */}
       <Pressable
         onPress={() => {
           playHaptic('Light');
@@ -197,21 +294,44 @@ function StudioHubContent({
         accessibilityLabel={`${t('studio.stat_pageviews', 'Lectures 30 j')} ${formatStudioCount(data.pageviews30d ?? 0)}`}
         style={({ pressed }) => [styles.heroBlock, pressed ? styles.pressed : null]}
       >
-        <NativeText variant="caption" tone="secondary">
-          {t('studio.stat_pageviews', 'Lectures 30 j')}
-        </NativeText>
-        <NativeText style={styles.heroMetric} color={palette.text} tabularNums>
-          {formatStudioCount(data.pageviews30d ?? 0)}
-        </NativeText>
-        <NativeText variant="footnote" tone="tertiary" tabularNums>
-          {t('studio.stat_visitors_hint', '{count} visiteurs', {
-            count: formatStudioCount(data.visitors30d ?? 0),
-          })}
-          {' · '}
-          {t('studio.stat_published_hint', '{count} publiés', {
-            count: formatStudioCount(data.publishedCount ?? 0),
-          })}
-        </NativeText>
+        <View style={styles.heroLeft}>
+          <NativeText variant="caption" tone="secondary">
+            {t('studio.stat_pageviews', 'Lectures 30 j')}
+          </NativeText>
+          <NativeText style={styles.heroMetric} color={palette.text} tabularNums>
+            {formatStudioCount(data.pageviews30d ?? 0)}
+          </NativeText>
+          <NativeText variant="footnote" tone="tertiary" tabularNums>
+            {t('studio.stat_visitors_hint', '{count} visiteurs', {
+              count: formatStudioCount(data.visitors30d ?? 0),
+            })}
+            {' · '}
+            {t('studio.stat_published_hint', '{count} publiés', {
+              count: formatStudioCount(data.publishedCount ?? 0),
+            })}
+          </NativeText>
+        </View>
+        {hasSparkSignal ? (
+          <View style={styles.sparklineWrap} accessibilityElementsHidden>
+            {sparkBars.map((bar, idx) => {
+              const isToday = idx === sparkBars.length - 1;
+              return (
+                <View key={bar.day} style={styles.sparkSlot}>
+                  <View
+                    style={[
+                      styles.sparkBar,
+                      {
+                        height: `${Math.max(12, bar.heightPercent)}%`,
+                        backgroundColor: isToday ? palette.primary : palette.borderStrong,
+                        opacity: bar.count > 0 ? (isToday ? 1 : 0.72) : 0.28,
+                      },
+                    ]}
+                  />
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
       </Pressable>
 
       {/* 3 métriques secondaires en ligne, séparées par de fins filets */}
@@ -388,7 +508,7 @@ function StudioHubContent({
 
 export function StudioDashboardScreen() {
   const { palette } = useNativeTheme();
-  const { publisherId, workspaceType, isCreator, isLoading, refetch } = useStudioWorkspace();
+  const { me, publisherId, workspaceType, isCreator, isLoading, refetch } = useStudioWorkspace();
 
   return (
     <StudioScreenShell
@@ -442,7 +562,11 @@ export function StudioDashboardScreen() {
           />
         </View>
       ) : (
-        <StudioHubContent publisherId={publisherId} workspaceType={workspaceType} />
+        <StudioHubContent
+          publisherId={publisherId}
+          workspaceType={workspaceType}
+          firstName={me?.name}
+        />
       )}
     </StudioScreenShell>
   );
@@ -459,10 +583,70 @@ const styles = StyleSheet.create({
     paddingBottom: 120,
     gap: 0,
   },
-  heroBlock: {
-    paddingTop: 10,
-    paddingBottom: 18,
+  greetingBlock: {
+    paddingTop: 6,
+    paddingBottom: 14,
     gap: 4,
+  },
+  resumeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 15,
+    paddingVertical: 14,
+    marginBottom: 12,
+    borderRadius: NATIVE_RADII.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  resumeContent: {
+    flex: 1,
+    minWidth: 0,
+    gap: 6,
+  },
+  resumeMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  resumeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  resumeEyebrow: {
+    fontWeight: '600',
+  },
+  heroBlock: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: 14,
+    paddingTop: 8,
+    paddingBottom: 18,
+  },
+  heroLeft: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  sparklineWrap: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 4,
+    width: 82,
+    height: 44,
+    paddingBottom: 4,
+    flexShrink: 0,
+  },
+  sparkSlot: {
+    flex: 1,
+    height: '100%',
+    justifyContent: 'flex-end',
+  },
+  sparkBar: {
+    width: '100%',
+    borderRadius: 3,
   },
   heroMetric: {
     fontSize: 42,

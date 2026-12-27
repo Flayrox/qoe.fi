@@ -192,10 +192,17 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
 
       {visible.length === 0 ? (
         <NativeEmptyState
-          title={t('studio.audience_subscribers_empty_title', 'Aucun résultat')}
+          title={
+            subscribers.length === 0
+              ? t('studio.audience_subscribers_empty_warm_title', 'Vos premiers lecteurs arrivent')
+              : t('studio.audience_subscribers_empty_title', 'Aucun résultat')
+          }
           message={
             subscribers.length === 0
-              ? t('studio.audience_subscribers_empty', 'Aucun abonné pour le moment.')
+              ? t(
+                  'studio.audience_subscribers_empty_warm',
+                  'Partagez un article pour inviter vos lecteurs à suivre votre publication.'
+                )
               : t(
                   'studio.audience_filter_empty',
                   'Aucun abonné ne correspond à votre recherche ou à ce filtre.'

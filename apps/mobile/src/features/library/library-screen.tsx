@@ -189,10 +189,21 @@ export function LibraryScreen({ isTabRoot = false }: { isTabRoot?: boolean } = {
                     <Highlighter size={28} color={palette.textTertiary} strokeWidth={1.75} />
                   )
                 }
+                title={
+                  segment === 'bookmarks'
+                    ? t('library.no_bookmarks_title', 'Votre pile de lecture est prête')
+                    : t('library.no_highlights_title', 'Aucun passage surligné')
+                }
                 message={
                   segment === 'bookmarks'
-                    ? t('library.no_bookmarks', 'Aucun article sauvegardé')
-                    : t('library.no_highlights', 'Aucun surlignage pour le moment')
+                    ? t(
+                        'library.no_bookmarks_warm',
+                        'Touchez le signet sur un article pour le garder ici et le lire au calme.'
+                      )
+                    : t(
+                        'library.no_highlights_warm',
+                        'Surlignez une phrase qui vous touche en lisant pour la retrouver à tout moment.'
+                      )
                 }
               />
             </View>

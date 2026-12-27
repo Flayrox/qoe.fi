@@ -29,7 +29,6 @@ import { formatStudioDateTime, formatStudioRelative } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
 import { CHROME_METRICS } from '@/components/navigation/bottom-chrome-policy';
 import {
-  NativeBadge,
   NativeDropdownMenu,
   NativeEditorialCard,
   NativeEmptyState,
@@ -377,6 +376,14 @@ export function StudioArticlesScreen() {
         >
           {visible.map((article, index) => {
             const badge = statusInfo(article);
+            const dotColor =
+              badge.tone === 'success'
+                ? palette.success
+                : badge.tone === 'warning'
+                  ? palette.warning
+                  : badge.tone === 'info'
+                    ? palette.info
+                    : palette.textTertiary;
             const scheduled = isScheduled(article) && article.scheduledAt;
             const dateMeta = scheduled
               ? t('studio.article_scheduled_for', 'Parution prévue le {date}', {
@@ -413,12 +420,19 @@ export function StudioArticlesScreen() {
                 />
                 <View style={styles.metaFooter}>
                   <View style={styles.metaBadges}>
-                    <NativeBadge label={badge.label} tone={badge.tone} />
+                    <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
+                    <NativeText
+                      variant="caption"
+                      tone="secondary"
+                      style={styles.statusLabel}
+                      numberOfLines={1}
+                    >
+                      {badge.label}
+                    </NativeText>
                     {article.published && article.hasUnpublishedChanges ? (
-                      <NativeBadge
-                        label={t('studio.pending_changes_short', 'Modifications')}
-                        tone="info"
-                      />
+                      <NativeText variant="caption" tone="brand" numberOfLines={1}>
+                        · {t('studio.pending_changes_short', 'Modifié')}
+                      </NativeText>
                     ) : null}
                     <NativeText
                       variant="caption"
@@ -426,6 +440,7 @@ export function StudioArticlesScreen() {
                       numberOfLines={1}
                       style={styles.flex}
                     >
+                      {' · '}
                       {dateMeta}
                       {typeof article.commentsCount === 'number' && article.commentsCount > 0
                         ? ` · ${article.commentsCount}`
@@ -497,6 +512,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    flexShrink: 0,
+  },
+  statusLabel: {
+    fontWeight: '600',
   },
   moreButton: {
     width: 34,
