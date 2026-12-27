@@ -29,24 +29,12 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import {
-  Bookmark,
-  ChevronLeft,
-  Ellipsis,
-  Lock,
-  MapPin,
-  MessageCircle,
-  Settings,
-  Share2,
-  Sparkles,
-} from 'lucide-react-native';
+import { Bookmark, Lock, MapPin, MessageCircle, Share2, Sparkles } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
-import { Pressable, Share, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, Share, View, type LayoutChangeEvent } from 'react-native';
 import { EdgeFadeView } from 'react-native-edge-fade';
 import Animated, {
   Extrapolation,
-  FadeIn,
-  FadeOut,
   interpolate,
   runOnJS,
   useAnimatedReaction,
@@ -57,19 +45,13 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArticleCard } from '@/components/article/article-card';
-import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
-import {
-  CHROME_METRICS,
-  SCROLL_CHROME_THRESHOLDS,
-} from '@/components/navigation/bottom-chrome-policy';
+import { SCROLL_CHROME_THRESHOLDS } from '@/components/navigation/bottom-chrome-policy';
 import { applyScrollYWorklet, useScrollCoordination } from '@/components/scroll/scroll-context';
 import { ThoughtFeedSlice } from '@/components/thought/thought-feed-slice';
 import {
-  NATIVE_RADII,
   NativeAvatar,
   NativeButton,
   NativeEmptyState,
-  NativeGlassSurface,
   NativeLoadingState,
   NativeStickyTabs,
   NativeText,
@@ -78,9 +60,9 @@ import {
   useNativeTheme,
   type NativeStickyTabItem,
 } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
 import { ProfileAboutTab } from '@/features/profile/profile-about-tab';
 import { ProfileCreatorCard } from '@/features/profile/profile-creator-card';
+import { ProfileGlassHeader } from '@/features/profile/profile-glass-header';
 import {
   buildProfileTabs,
   formatProfileMetric,
@@ -89,16 +71,18 @@ import {
   resolveProfileHandle,
   type ProfileTabKey,
 } from '@/features/profile/profile-helpers';
-import { ProfileMenuButton } from '@/features/profile/profile-menu';
+import {
+  HEADER_BAR_HEIGHT,
+  TABS_HEIGHT,
+  profileStyles as styles,
+} from '@/features/profile/profile-styles';
 import { ProfileTiersSheet } from '@/features/profile/profile-tiers-sheet';
+import { SavedBookmarkRow } from '@/features/profile/saved-bookmark-row';
 import { useMe } from '@/hooks/use-me';
 import { useReduceMotion } from '@/hooks/use-user-settings';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-
-const HEADER_BAR_HEIGHT = 52;
-const TABS_HEIGHT = 46;
 
 type ProfileRow =
   | { kind: 'thought'; slice: FeedSlice }
@@ -145,7 +129,7 @@ export function ProfileScreen({
   /** Vrai lorsque l'écran est monté comme onglet racine `(tabs)/profile`. */
   isTabRoot?: boolean;
 }) {
-  const { palette, scheme } = useNativeTheme();
+  const { palette } = useNativeTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const locale = getI18n().locale || 'fr';
@@ -1040,137 +1024,25 @@ export function ProfileScreen({
       ) : null}
 
       {/* ─── Header flottant verre liquide qui apparaît au repli de la bannière ─── */}
-      <View style={[styles.glassHeaderRoot, { height: headerHeight }]} pointerEvents="box-none">
-        <Animated.View style={[StyleSheet.absoluteFill, glassHeaderBgStyle]} pointerEvents="none">
-          <NativeGlassSurface
-            tier="chrome"
-            borderRadius={0}
-            colorScheme={scheme}
-            style={[styles.glassHeaderSurface, { borderBottomColor: palette.border }]}
-          />
-        </Animated.View>
-
-        <View style={[styles.glassHeaderRow, { paddingTop: insets.top }]} pointerEvents="box-none">
-          <View style={styles.headerSideSlot} pointerEvents="box-none">
-            {!isTabRoot ? (
-              <LiquidElasticButton
-                size={CHROME_METRICS.buttonSize}
-                borderRadius={CHROME_METRICS.buttonRadius}
-                onPress={() => {
-                  if (onNavigateBack) onNavigateBack();
-                  else router.back();
-                }}
-                accessibilityLabel={t('common.back', 'Retour')}
-                icon={
-                  <ChevronLeft
-                    size={CHROME_METRICS.iconSize}
-                    color={palette.text}
-                    strokeWidth={2.2}
-                  />
-                }
-              />
-            ) : null}
-          </View>
-
-          <Animated.View style={[styles.headerTitleWrap, headerTitleStyle]} pointerEvents="none">
-            <NativeText variant="subheading" numberOfLines={1} align="center">
-              {profile.name || handle}
-            </NativeText>
-            <NativeText
-              variant="micro"
-              tone="secondary"
-              tabularNums
-              numberOfLines={1}
-              align="center"
-            >
-              {headerSubtitle}
-            </NativeText>
-          </Animated.View>
-
-          <View style={styles.headerRightGroup} pointerEvents="box-none">
-            {isOwn ? (
-              <LiquidElasticButton
-                size={CHROME_METRICS.buttonSize}
-                borderRadius={CHROME_METRICS.buttonRadius}
-                onPress={() => router.push('/settings')}
-                accessibilityLabel={t('profile.settings', 'Paramètres')}
-                icon={
-                  <Settings
-                    size={CHROME_METRICS.iconSize - 1}
-                    color={palette.text}
-                    strokeWidth={2}
-                  />
-                }
-              />
-            ) : (
-              <>
-                <ProfileMenuButton
-                  username={handle}
-                  isOwn={false}
-                  targetUserId={profile.ownerUserId ?? null}
-                  trigger={
-                    <NativeGlassSurface
-                      tier="chrome"
-                      interactive
-                      colorScheme={scheme}
-                      borderRadius={CHROME_METRICS.buttonRadius}
-                      containerStyle={styles.headerGlassTrigger}
-                      style={styles.headerGlassTrigger}
-                    >
-                      <Ellipsis
-                        size={CHROME_METRICS.iconSize - 1}
-                        color={palette.text}
-                        strokeWidth={2}
-                      />
-                    </NativeGlassSurface>
-                  }
-                />
-                {/* Pilule Suivre compacte au bord droit uniquement après le repli de la bio */}
-                {stickyFollowInteractive ? (
-                  <Animated.View
-                    entering={reduceMotion ? undefined : FadeIn.duration(180)}
-                    exiting={reduceMotion ? undefined : FadeOut.duration(140)}
-                  >
-                    <Pressable
-                      onPress={() => void toggleFollow()}
-                      disabled={followBusy}
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        isFollowing
-                          ? t('profile.following', 'Abonné')
-                          : followRequested
-                            ? t('profile.requested', 'Demandé')
-                            : t('profile.follow', 'Suivre')
-                      }
-                      style={({ pressed }) => [
-                        styles.stickyFollowPill,
-                        {
-                          backgroundColor: isFollowing ? palette.surfaceElevated : palette.text,
-                          borderColor: palette.border,
-                          borderWidth: isFollowing ? StyleSheet.hairlineWidth : 0,
-                        },
-                        pressed && styles.iconPressed,
-                      ]}
-                    >
-                      <NativeText
-                        variant="footnoteStrong"
-                        color={isFollowing ? palette.text : palette.background}
-                        numberOfLines={1}
-                      >
-                        {isFollowing
-                          ? t('profile.following', 'Abonné')
-                          : followRequested
-                            ? t('profile.requested', 'Demandé')
-                            : t('profile.follow', 'Suivre')}
-                      </NativeText>
-                    </Pressable>
-                  </Animated.View>
-                ) : null}
-              </>
-            )}
-          </View>
-        </View>
-      </View>
+      <ProfileGlassHeader
+        headerHeight={headerHeight}
+        topInset={insets.top}
+        isTabRoot={isTabRoot}
+        isOwn={isOwn}
+        handle={handle}
+        displayName={profile.name || handle}
+        headerSubtitle={headerSubtitle}
+        targetUserId={profile.ownerUserId ?? null}
+        isFollowing={isFollowing}
+        followRequested={followRequested}
+        followBusy={followBusy}
+        stickyFollowInteractive={stickyFollowInteractive}
+        reduceMotion={reduceMotion}
+        glassHeaderBgStyle={glassHeaderBgStyle}
+        headerTitleStyle={headerTitleStyle}
+        onNavigateBack={onNavigateBack}
+        onToggleFollow={() => void toggleFollow()}
+      />
 
       {/* ─── Formules payantes en NativeSheet ─── */}
       {!isOwn && tiers.length > 0 ? (
@@ -1187,229 +1059,3 @@ export function ProfileScreen({
     </View>
   );
 }
-
-function SavedBookmarkRow({ item }: { item: BookmarkItem }) {
-  const { palette } = useNativeTheme();
-  return (
-    <Pressable
-      onPress={() => {
-        playHaptic('Light');
-        router.push({
-          pathname: '/article/[slug]',
-          params: { slug: item.articleSlug, publisherId: item.publisherId },
-        });
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={item.articleTitle}
-      style={({ pressed }) => [
-        styles.savedRow,
-        {
-          backgroundColor: pressed ? palette.surfaceSelected : palette.background,
-          borderBottomColor: palette.border,
-        },
-      ]}
-    >
-      <View style={styles.savedBody}>
-        <NativeText variant="caption" tone="secondary" numberOfLines={1}>
-          {item.publisherName}
-        </NativeText>
-        <NativeText variant="bodyStrong" numberOfLines={2}>
-          {item.articleTitle}
-        </NativeText>
-        <View style={styles.savedMeta}>
-          <NativeText variant="micro" tone="secondary" tabularNums>
-            {`${item.readingTime} ${t('article.min_read', 'min')}`}
-          </NativeText>
-          {item.isPremium ? <Lock size={12} color={palette.textSecondary} strokeWidth={2} /> : null}
-        </View>
-      </View>
-      <Bookmark size={16} color={palette.primary} fill={palette.primary} strokeWidth={1.9} />
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
-    padding: Spacing.four,
-  },
-  content: {
-    flexGrow: 1,
-  },
-  headerWrapper: {
-    position: 'relative',
-  },
-  coverSlot: {
-    width: '100%',
-    zIndex: 1,
-  },
-  coverAnimated: {
-    width: '100%',
-    overflow: 'hidden',
-  },
-  coverImage: {
-    width: '100%',
-    height: '100%',
-  },
-  profileBody: {
-    zIndex: 2,
-  },
-  avatarRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingHorizontal: Spacing.three,
-    marginTop: -40,
-    zIndex: 3,
-  },
-  avatarAnimated: {
-    zIndex: 3,
-  },
-  actionWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: Spacing.two,
-    flexShrink: 1,
-    paddingBottom: 2,
-  },
-  pillButton: {
-    borderRadius: NATIVE_RADII.pill,
-  },
-  identity: {
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    gap: 6,
-  },
-  profileName: {
-    fontSize: 23,
-    lineHeight: 28,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-  },
-  bio: {
-    marginTop: 2,
-    lineHeight: 21,
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginTop: 2,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.four,
-    marginTop: Spacing.two,
-  },
-  stat: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
-  },
-  subscribePillWrap: {
-    marginTop: Spacing.two,
-    alignSelf: 'flex-start',
-  },
-  subscribePill: {
-    borderRadius: NATIVE_RADII.pill,
-  },
-  creatorCardWrap: {
-    marginTop: Spacing.three,
-  },
-  tabsPlaceholder: {
-    marginTop: Spacing.three,
-    minHeight: TABS_HEIGHT,
-  },
-  stickyTabsOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 40,
-  },
-  glassHeaderRoot: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 60,
-  },
-  glassHeaderSurface: {
-    flex: 1,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  glassHeaderRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-  },
-  headerSideSlot: {
-    width: CHROME_METRICS.buttonSize,
-    height: CHROME_METRICS.buttonSize,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerGlassTrigger: {
-    width: CHROME_METRICS.buttonSize,
-    height: CHROME_METRICS.buttonSize,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerRightGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 8,
-    minWidth: CHROME_METRICS.buttonSize,
-  },
-  stickyFollowPill: {
-    height: 32,
-    paddingHorizontal: 14,
-    borderRadius: NATIVE_RADII.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-    gap: 1,
-  },
-  iconPressed: {
-    opacity: 0.72,
-  },
-  tabStateWrap: {
-    paddingVertical: Spacing.four,
-    paddingHorizontal: Spacing.three,
-  },
-  savedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  savedBody: {
-    flex: 1,
-    minWidth: 0,
-    gap: 3,
-  },
-  savedMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-});
