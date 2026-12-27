@@ -1,8 +1,7 @@
 diff --git a/ios/RNUITextView.mm b/ios/RNUITextView.mm
-index 7dabee7a6713aa56d19b6cde4357e748a2ec2b64..4bc4861afe400cdd724654ad186c1714c7689759 100644
 --- a/ios/RNUITextView.mm
 +++ b/ios/RNUITextView.mm
-@@ -107,6 +107,18 @@ - (BOOL)canBePreventedByGestureRecognizer:(UIGestureRecognizer *)preventingGestu
+@@ -106,6 +106,18 @@
  
  @end
  
@@ -21,7 +20,7 @@ index 7dabee7a6713aa56d19b6cde4357e748a2ec2b64..4bc4861afe400cdd724654ad186c1714
  @interface RNUITextView () <RCTRNUITextViewViewProtocol, UIGestureRecognizerDelegate, UITextViewDelegate>
  
  @end
-@@ -159,9 +171,9 @@ - (instancetype)initWithFrame:(CGRect)frame
+@@ -159,9 +171,9 @@
        // This component relies on NSLayoutManager for measurement, hit-testing,
        // and press-highlight geometry. Opt into TextKit 1 up front instead of
        // making UITextView create TextKit 2 and fall back on first access.
@@ -32,11 +31,15 @@ index 7dabee7a6713aa56d19b6cde4357e748a2ec2b64..4bc4861afe400cdd724654ad186c1714
 +      _textView = [[RNCustomUITextView alloc] init];
      }
      _textView.scrollEnabled = false;
-     _textView.editable = false;
-@@ -371,12 +383,9 @@ - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecogni
+     // UITextView is a UIScrollView, so UIKit treats it as one when it overlaps
+@@ -393,16 +405,9 @@
  - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch
  {
    if (gestureRecognizer == _outsideTapRecognizer) {
+-    // Runs for every touch in the window, once per view; nothing to clear without a selection.
+-    if (_textView.selectedRange.length == 0) {
+-      return NO;
+-    }
 -    UIWindow *window = touch.window;
 -    if (!window) {
 -      return NO;
@@ -49,7 +52,7 @@ index 7dabee7a6713aa56d19b6cde4357e748a2ec2b64..4bc4861afe400cdd724654ad186c1714
    }
    if (gestureRecognizer == _pressGestureRecognizer) {
      const auto location = [touch locationInView:_textView];
-@@ -835,6 +844,13 @@ - (void)textViewDidChangeSelection:(UITextView *)textView
+@@ -876,6 +881,13 @@
      });
  }
  
