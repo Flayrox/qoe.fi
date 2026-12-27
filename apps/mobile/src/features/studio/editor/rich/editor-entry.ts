@@ -13,7 +13,7 @@
 // =====================================================================
 
 import { HocuspocusProvider } from '@hocuspocus/provider';
-import { Editor } from '@tiptap/core';
+import { Editor, Node, mergeAttributes } from '@tiptap/core';
 import { Collaboration } from '@tiptap/extension-collaboration';
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret';
 import { Image } from '@tiptap/extension-image';
@@ -22,6 +22,25 @@ import { StarterKit } from '@tiptap/starter-kit';
 import * as Y from 'yjs';
 
 import { countEditorWords, markdownToHtml, safeEditorUrl } from './editor-format';
+
+// Parité exacte avec apps/studio/src/features/editor/extensions/PaywallDivider.ts
+const PaywallDivider = Node.create({
+  name: 'paywallDivider',
+  group: 'block',
+  selectable: true,
+  atom: true,
+  parseHTML() {
+    return [{ tag: 'div[data-type="paywall-divider"]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'div',
+      mergeAttributes({ class: 'paywall-divider' }, HTMLAttributes, {
+        'data-type': 'paywall-divider',
+      }),
+    ];
+  },
+});
 
 type CollabStatus = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error';
 
@@ -55,8 +74,11 @@ interface ActiveFormats {
   bold: boolean;
   italic: boolean;
   h2: boolean;
+  h3: boolean;
   quote: boolean;
   list: boolean;
+  orderedList: boolean;
+  codeBlock: boolean;
   link: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -118,8 +140,11 @@ function emitSelection(instance: Editor) {
     bold: instance.isActive('bold'),
     italic: instance.isActive('italic'),
     h2: instance.isActive('heading', { level: 2 }),
+    h3: instance.isActive('heading', { level: 3 }),
     quote: instance.isActive('blockquote'),
     list: instance.isActive('bulletList'),
+    orderedList: instance.isActive('orderedList'),
+    codeBlock: instance.isActive('codeBlock'),
     link: instance.isActive('link'),
     canUndo: instance.can().undo(),
     canRedo: instance.can().redo(),
@@ -321,6 +346,7 @@ function initEditor(payload: EditorInitPayload) {
         placeholder: () => payload.placeholder || 'Commencez à écrire votre article…',
         emptyEditorClass: 'is-editor-empty',
       }),
+      PaywallDivider,
       ...(ydoc
         ? [
             Collaboration.configure({ document: ydoc, field: 'default' }),
@@ -362,11 +388,23 @@ function execCommand(command: string, payload?: Record<string, unknown>) {
     case 'h2':
       chain.toggleHeading({ level: 2 }).run();
       break;
+    case 'h3':
+      chain.toggleHeading({ level: 3 }).run();
+      break;
     case 'quote':
       chain.toggleBlockquote().run();
       break;
     case 'list':
       chain.toggleBulletList().run();
+      break;
+    case 'orderedList':
+      chain.toggleOrderedList().run();
+      break;
+    case 'codeBlock':
+      chain.toggleCodeBlock().run();
+      break;
+    case 'paywall':
+      chain.insertContent({ type: 'paywallDivider' }).run();
       break;
     case 'link': {
       const rawUrl = typeof payload?.url === 'string' ? payload.url : '';

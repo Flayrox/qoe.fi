@@ -1436,6 +1436,25 @@ export class QoeApiClient {
     );
   }
 
+  /** POST /v1/articles/{id}/send-email — déclenche l'envoi newsletter de l'article publié. */
+  public async sendArticleEmail(
+    articleId: string,
+    input: { subject?: string; previewText?: string; isMajorUpdate?: boolean } = {}
+  ) {
+    return this.request<{ ok: boolean }>(
+      `/v1/articles/${encodeURIComponent(articleId)}/send-email`,
+      { method: 'POST', body: JSON.stringify(input) }
+    );
+  }
+
+  /** POST /v1/articles/{id}/test-email — envoie un aperçu email à l'auteur connecté. */
+  public async sendArticleTestEmail(articleId: string) {
+    return this.request<{ ok: boolean }>(
+      `/v1/articles/${encodeURIComponent(articleId)}/test-email`,
+      { method: 'POST', body: '{}' }
+    );
+  }
+
   /** GET /v1/analytics/dashboard?publisherId= — tableau de bord créateur. */
   public async getAnalyticsDashboard(publisherId: string, workspaceType?: 'PERSONAL' | 'MEDIA') {
     const query = new URLSearchParams({ publisherId });

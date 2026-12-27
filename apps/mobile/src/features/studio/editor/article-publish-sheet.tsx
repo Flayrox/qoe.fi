@@ -59,6 +59,8 @@ type ArticlePublishSheetProps = {
   transferring?: boolean;
   reviewing?: boolean;
   forking?: boolean;
+  sendingEmail?: boolean;
+  sendingTestEmail?: boolean;
   scheduleEnabled: boolean;
   scheduleDate: string;
   selectedScheduleDate: Date;
@@ -76,6 +78,8 @@ type ArticlePublishSheetProps = {
   onTransferWorkspace: (targetPublisherId: string) => void;
   onForkPersonal: () => void;
   onReviewDecision: (approve: boolean, comment: string) => void;
+  onSendTestEmail: () => void;
+  onSendNewsletter: () => void;
   onToggleSchedule: (value: boolean) => void;
   onApplyScheduleDate: (date: Date) => void;
   onPublish: (immediate: boolean) => void;
@@ -116,6 +120,8 @@ export function ArticlePublishSheet({
   transferring,
   reviewing,
   forking,
+  sendingEmail,
+  sendingTestEmail,
   scheduleEnabled,
   scheduleDate,
   selectedScheduleDate,
@@ -133,6 +139,8 @@ export function ArticlePublishSheet({
   onTransferWorkspace,
   onForkPersonal,
   onReviewDecision,
+  onSendTestEmail,
+  onSendNewsletter,
   onToggleSchedule,
   onApplyScheduleDate,
   onPublish,
@@ -564,6 +572,53 @@ export function ArticlePublishSheet({
             </View>
           ) : null}
         </View>
+
+        {!isNew && meta.published ? (
+          <View style={styles.sheetSection}>
+            <NativeText variant="footnoteStrong" tone="secondary">
+              {t('studio.newsletter_section_title', 'Newsletter')}
+            </NativeText>
+            <View style={styles.pickerRow}>
+              <View style={styles.flex}>
+                <NativeButton
+                  label={t('studio.newsletter_test_cta', 'Email de test')}
+                  variant="outline"
+                  size="sm"
+                  fullWidth
+                  loading={sendingTestEmail}
+                  disabled={busy || sendingTestEmail}
+                  onPress={onSendTestEmail}
+                />
+              </View>
+              <View style={styles.flex}>
+                <NativeButton
+                  label={t('studio.newsletter_send_cta', 'Envoyer aux abonnés')}
+                  variant="secondary"
+                  size="sm"
+                  fullWidth
+                  loading={sendingEmail}
+                  disabled={busy || sendingEmail}
+                  onPress={() => {
+                    Alert.alert(
+                      t('studio.newsletter_confirm_title', 'Envoyer cette newsletter ?'),
+                      t(
+                        'studio.newsletter_confirm_message',
+                        'Cet article sera envoyé par email à vos abonnés.'
+                      ),
+                      [
+                        { text: t('common.cancel', 'Annuler'), style: 'cancel' },
+                        {
+                          text: t('studio.newsletter_send_now', 'Envoyer'),
+                          onPress: onSendNewsletter,
+                        },
+                      ]
+                    );
+                  }}
+                />
+              </View>
+            </View>
+          </View>
+        ) : null}
 
         <View style={styles.sheetActions}>
           {meta.published ? (

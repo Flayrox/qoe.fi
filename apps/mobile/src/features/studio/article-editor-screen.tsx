@@ -22,13 +22,17 @@ import {
   Bold,
   Check,
   CloudOff,
+  Code2,
   Ellipsis,
   Eye,
   Heading2,
+  Heading3,
   ImagePlus,
   Italic,
   Link2,
   List,
+  ListOrdered,
+  Lock,
   Quote,
   Redo2,
   Undo2,
@@ -118,8 +122,11 @@ const DEFAULT_ACTIVE_FORMATS: RichActiveFormats = {
   bold: false,
   italic: false,
   h2: false,
+  h3: false,
   quote: false,
   list: false,
+  orderedList: false,
+  codeBlock: false,
   link: false,
   canUndo: false,
   canRedo: false,
@@ -195,6 +202,8 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   const [transferring, setTransferring] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [forking, setForking] = useState(false);
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busy =
     saving ||
@@ -205,7 +214,9 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     deleting ||
     transferring ||
     reviewing ||
-    forking;
+    forking ||
+    sendingEmail ||
+    sendingTestEmail;
 
   const selectionRef = useRef<TextSelection>({ start: 0, end: 0 });
   const richEditorRef = useRef<ArticleRichEditorHandle | null>(null);
@@ -431,7 +442,41 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
         },
         'articles'
       );
-      applyMarkdownTool('image', { url, alt: t('studio.inline_image_alt', 'Illustration') });
+      if (useRichEditor) {
+        if (Platform.OS === 'ios') {
+          Alert.prompt(
+            t('studio.inline_image_alt_title', 'Texte alternatif (optionnel)'),
+            t('studio.inline_image_alt_help', 'Décrit l’image pour les lecteurs et le SEO.'),
+            [
+              {
+                text: t('common.skip', 'Passer'),
+                style: 'cancel',
+                onPress: () =>
+                  richEditorRef.current?.exec('image', {
+                    url,
+                    alt: t('studio.inline_image_alt', 'Illustration'),
+                  }),
+              },
+              {
+                text: t('common.insert', 'Insérer'),
+                onPress: (alt?: string) =>
+                  richEditorRef.current?.exec('image', {
+                    url,
+                    alt: (alt ?? '').trim() || t('studio.inline_image_alt', 'Illustration'),
+                  }),
+              },
+            ],
+            'plain-text'
+          );
+        } else {
+          richEditorRef.current?.exec('image', {
+            url,
+            alt: t('studio.inline_image_alt', 'Illustration'),
+          });
+        }
+      } else {
+        applyMarkdownTool('image', { url, alt: t('studio.inline_image_alt', 'Illustration') });
+      }
       playHaptic('Success');
     } catch (err) {
       Toast.show(
@@ -635,6 +680,54 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       );
     } finally {
       setReviewing(false);
+    }
+  }
+
+  async function handleSendTestEmail() {
+    if (!article || busy) return;
+    setSendingTestEmail(true);
+    setError(null);
+    try {
+      const res = await apiClient.sendArticleTestEmail(article.id);
+      if (!res.ok) throw new Error(res.error);
+      playHaptic('Success');
+      Toast.show(t('studio.test_email_sent', 'Email de test envoyé à votre adresse.'), 'success');
+    } catch (err) {
+      Toast.show(
+        err instanceof Error
+          ? err.message
+          : t('studio.test_email_error', 'Envoi de test impossible.'),
+        'error'
+      );
+    } finally {
+      setSendingTestEmail(false);
+    }
+  }
+
+  async function handleSendNewsletter() {
+    if (!article || busy) return;
+    setSendingEmail(true);
+    setError(null);
+    try {
+      const res = await apiClient.sendArticleEmail(article.id, {
+        subject: title.trim() || undefined,
+        previewText: chapo.trim() || undefined,
+      });
+      if (!res.ok) throw new Error(res.error);
+      playHaptic('Success');
+      Toast.show(
+        t('studio.newsletter_sent', 'Newsletter en cours d’envoi aux abonnés.'),
+        'success'
+      );
+    } catch (err) {
+      Toast.show(
+        err instanceof Error
+          ? err.message
+          : t('studio.newsletter_send_error', 'Envoi newsletter impossible.'),
+        'error'
+      );
+    } finally {
+      setSendingEmail(false);
     }
   }
 
@@ -1252,6 +1345,17 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       active: useRichEditor && richFormats.h2,
       onPress: () => applyMarkdownTool('h2'),
     },
+    ...(useRichEditor
+      ? [
+          {
+            key: 'h3',
+            label: t('studio.md_h3', 'Sous-titre H3'),
+            icon: Heading3,
+            active: richFormats.h3,
+            onPress: () => richEditorRef.current?.exec('h3'),
+          },
+        ]
+      : []),
     {
       key: 'bold',
       label: t('studio.md_bold', 'Gras'),
@@ -1280,6 +1384,33 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       active: useRichEditor && richFormats.list,
       onPress: () => applyMarkdownTool('list'),
     },
+    ...(useRichEditor
+      ? [
+          {
+            key: 'orderedList',
+            label: t('studio.md_ordered_list', 'Liste numérotée'),
+            icon: ListOrdered,
+            active: richFormats.orderedList,
+            onPress: () => richEditorRef.current?.exec('orderedList'),
+          },
+          {
+            key: 'codeBlock',
+            label: t('studio.md_code_block', 'Bloc de code'),
+            icon: Code2,
+            active: richFormats.codeBlock,
+            onPress: () => richEditorRef.current?.exec('codeBlock'),
+          },
+          {
+            key: 'paywall',
+            label: t('studio.md_paywall', 'Séparateur paywall'),
+            icon: Lock,
+            onPress: () => {
+              playHaptic('Light');
+              richEditorRef.current?.exec('paywall');
+            },
+          },
+        ]
+      : []),
     {
       key: 'link',
       label: t('studio.md_link', 'Lien'),
@@ -1486,6 +1617,8 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
         transferring={transferring}
         reviewing={reviewing}
         forking={forking}
+        sendingEmail={sendingEmail}
+        sendingTestEmail={sendingTestEmail}
         scheduleEnabled={scheduleEnabled}
         scheduleDate={scheduleDate}
         selectedScheduleDate={selectedScheduleDate}
@@ -1515,6 +1648,8 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
         onTransferWorkspace={(targetId) => void handleTransferWorkspace(targetId)}
         onForkPersonal={() => void handleForkPersonal()}
         onReviewDecision={(approve, comment) => void handleReviewDecision(approve, comment)}
+        onSendTestEmail={() => void handleSendTestEmail()}
+        onSendNewsletter={() => void handleSendNewsletter()}
         onToggleSchedule={setScheduleEnabled}
         onApplyScheduleDate={applyScheduleDateObject}
         onPublish={(immediate) => void publishArticle(immediate)}

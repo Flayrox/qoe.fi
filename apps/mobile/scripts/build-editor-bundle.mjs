@@ -104,7 +104,7 @@ const html = `<!doctype html>
     background: var(--quote-bg);
     border-radius: 0 6px 6px 0;
   }
-  .ProseMirror ul { padding-left: 22px; margin: 0.6em 0; }
+  .ProseMirror ul, .ProseMirror ol { padding-left: 22px; margin: 0.6em 0; }
   .ProseMirror li { margin: 0.25em 0; }
   .ProseMirror a { color: var(--accent); text-decoration: underline; }
   .ProseMirror code {
@@ -113,6 +113,41 @@ const html = `<!doctype html>
     padding: 1px 5px;
     border-radius: 5px;
     background: var(--quote-bg);
+  }
+  .ProseMirror pre {
+    margin: 0.9em 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--quote-bg);
+    overflow-x: auto;
+  }
+  .ProseMirror pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .ProseMirror .paywall-divider {
+    position: relative;
+    margin: 22px 0;
+    border-top: 1.5px dashed var(--accent);
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ProseMirror .paywall-divider::after {
+    content: "Réservé aux abonnés payants";
+    position: absolute;
+    top: -10px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
   }
   .ProseMirror img {
     display: block;

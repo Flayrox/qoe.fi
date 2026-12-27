@@ -56,8 +56,11 @@ export interface RichActiveFormats {
   bold: boolean;
   italic: boolean;
   h2: boolean;
+  h3: boolean;
   quote: boolean;
   list: boolean;
+  orderedList: boolean;
+  codeBlock: boolean;
   link: boolean;
   canUndo: boolean;
   canRedo: boolean;
