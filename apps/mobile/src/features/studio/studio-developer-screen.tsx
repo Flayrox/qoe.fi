@@ -39,7 +39,6 @@ import { formatStudioDateOrDash, formatStudioDateTime } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
 import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
 import {
-  NATIVE_RADII,
   NativeBadge,
   NativeButton,
   NativeDropdownMenu,
@@ -58,92 +57,23 @@ import {
   type NativeMenuAction,
   type NativeStickyTabItem,
 } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
-type DeveloperTab = 'keys' | 'webhooks' | 'oauth';
-
-const API_KEY_SCOPES: readonly { value: string; label: string }[] = [
-  { value: 'READ', label: 'Lecture' },
-  { value: 'WRITE', label: 'Écriture' },
-  { value: 'ANALYTICS', label: 'Analytics' },
-];
-
-const WEBHOOK_EVENTS: readonly { value: string; label: string }[] = [
-  { value: 'article.published', label: 'Article publié' },
-  { value: 'article.updated', label: 'Article modifié' },
-  { value: 'article.deleted', label: 'Article supprimé' },
-  { value: 'article.scheduled', label: 'Article programmé' },
-  { value: 'subscriber.created', label: 'Nouvel abonné' },
-];
-
-const OAUTH_SCOPES: readonly { value: string; label: string }[] = [
-  { value: 'openid', label: 'openid' },
-  { value: 'profile', label: 'profile' },
-  { value: 'email', label: 'email' },
-  { value: 'media', label: 'media' },
-];
-
-const MONO_FONT = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'monospace',
-});
-
-interface SecretRevealState {
-  title: string;
-  subtitle: string;
-  entries: { label: string; value: string }[];
-  warning: string;
-}
-
-function toggleString(list: string[], value: string): string[] {
-  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-}
-
-function scopeLabel(scope: string): string {
-  switch (scope) {
-    case 'READ':
-      return t('studio.dev_scope_read', 'Lecture');
-    case 'WRITE':
-      return t('studio.dev_scope_write', 'Écriture');
-    case 'ANALYTICS':
-      return t('studio.dev_scope_analytics', 'Analytics');
-    default:
-      return scope;
-  }
-}
-
-function webhookEventLabel(event: string): string {
-  switch (event) {
-    case 'article.published':
-      return t('studio.dev_event_published', 'Article publié');
-    case 'article.updated':
-      return t('studio.dev_event_updated', 'Article modifié');
-    case 'article.deleted':
-      return t('studio.dev_event_deleted', 'Article supprimé');
-    case 'article.scheduled':
-      return t('studio.dev_event_scheduled', 'Article programmé');
-    case 'subscriber.created':
-      return t('studio.dev_event_subscriber', 'Nouvel abonné');
-    default:
-      return event;
-  }
-}
-
-function deliveryStatusTone(
-  status: string,
-  httpStatus: number | null
-): 'success' | 'warning' | 'danger' | 'neutral' {
-  if (httpStatus !== null && httpStatus >= 200 && httpStatus < 300) return 'success';
-  if (status === 'SUCCESS' || status === 'DELIVERED') return 'success';
-  if (status === 'PENDING' || status === 'RETRYING') return 'warning';
-  if (status === 'FAILED' || (httpStatus !== null && httpStatus >= 400)) return 'danger';
-  return 'neutral';
-}
+import {
+  API_KEY_SCOPES,
+  OAUTH_SCOPES,
+  WEBHOOK_EVENTS,
+  deliveryStatusTone,
+  scopeLabel,
+  toggleString,
+  webhookEventLabel,
+  type DeveloperTab,
+  type SecretRevealState,
+} from './developer/developer-helpers';
+import { styles } from './developer/developer-styles';
 
 export function StudioDeveloperScreen() {
   const { palette } = useNativeTheme();
@@ -1750,139 +1680,3 @@ export function StudioDeveloperScreen() {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  tabs: {
-    marginHorizontal: -Spacing.md,
-  },
-  section: {
-    gap: Spacing.md,
-  },
-  infoBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  cardList: {
-    gap: 10,
-  },
-  card: {
-    padding: 14,
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 10,
-  },
-  deliveryCard: {
-    padding: 12,
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 6,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-  },
-  cardTitleWrap: {
-    flex: 1,
-    minWidth: 0,
-    gap: 3,
-  },
-  titleWithBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  badgesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    flexWrap: 'wrap',
-  },
-  webhookFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  webhookToggleRow: {
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    paddingVertical: 6,
-  },
-  moreButton: {
-    width: 34,
-    height: 34,
-    borderRadius: NATIVE_RADII.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secretInlineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  secretBox: {
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  warningBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  sheetForm: {
-    gap: Spacing.md,
-    paddingBottom: 6,
-  },
-  fieldGroup: {
-    gap: 8,
-  },
-  chipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  deliveriesScroll: {
-    maxHeight: 360,
-  },
-  busyOpacity: {
-    opacity: 0.55,
-  },
-  mono: {
-    fontFamily: MONO_FONT,
-  },
-  flex: {
-    flex: 1,
-  },
-  flexShrink: {
-    flexShrink: 1,
-  },
-});
