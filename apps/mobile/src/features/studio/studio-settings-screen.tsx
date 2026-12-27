@@ -10,7 +10,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
 
 import { StudioScreenShell } from './studio-shell';
 import {
@@ -23,37 +22,30 @@ import {
   NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
-  NativeSelectRow,
-  NativeSheet,
   NativeText,
   NativeTextField,
   NativeToggleRow,
   Toast,
-  useNativeTheme,
 } from '@/components/ui';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
-import type { StudioPublisherSettings } from '@qoe/sdk/mobile';
 
 import {
-  ACCENT_SWATCHES,
-  FONT_OPTIONS,
-  LAYOUT_OPTIONS,
-  SOCIAL_PLATFORMS,
-  THEME_OPTIONS,
-  fontLabel,
   formFromSettings,
-  layoutLabel,
-  socialPlatformLabel,
-  themeLabel,
   type NavLinkDraft,
   type SettingsForm,
   type SocialLinkDraft,
   type SubdomainCheckState,
   type ThemePicker,
 } from './settings/settings-helpers';
+import {
+  SettingsDomainSection,
+  SettingsNavigationSection,
+  SettingsSocialSection,
+} from './settings/settings-sections';
 import { styles } from './settings/settings-styles';
+import { SettingsThemePickerSheet, SettingsThemeSection } from './settings/settings-theme-section';
 
 function StudioShell({ children }: { children: ReactNode }) {
   return (
@@ -67,7 +59,6 @@ function StudioShell({ children }: { children: ReactNode }) {
 }
 
 function SettingsContent({ publisherId }: { publisherId: string }) {
-  const { palette } = useNativeTheme();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<SettingsForm | null>(null);
   const [navigation, setNavigation] = useState<NavLinkDraft[]>([]);
@@ -563,97 +554,12 @@ function SettingsContent({ publisherId }: { publisherId: string }) {
         />
       </NativeCard>
 
-      <NativeCard variant="outlined" padding="md" style={styles.formCard}>
-        <NativeText variant="heading">
-          {t('studio.settings_theme_title', 'Thème avancé du site')}
-        </NativeText>
-        <NativeTextField
-          label={t('studio.settings_accent', 'Couleur d’accent (hex)')}
-          description={t(
-            'studio.settings_accent_help',
-            'Format #RRGGBB, #RGB ou #RRGGBBAA. Vide = couleur par défaut.'
-          )}
-          value={form.accentColor}
-          onChangeText={(value) => update('accentColor', value)}
-          placeholder={ACCENT_SWATCHES[0].hex}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          editable={!saving}
-        />
-        <View style={styles.swatchRow}>
-          <View
-            accessibilityLabel={t(
-              'studio.settings_accent_preview',
-              'Aperçu de la couleur d’accent'
-            )}
-            style={[
-              styles.swatchPreview,
-              {
-                backgroundColor: /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(
-                  form.accentColor.trim()
-                )
-                  ? form.accentColor.trim()
-                  : palette.backgroundElement,
-                borderColor: palette.border,
-              },
-            ]}
-          />
-          {ACCENT_SWATCHES.map((swatch) => (
-            <NativeButton
-              key={swatch.hex}
-              label={t(swatch.key, swatch.fallback)}
-              accessibilityLabel={t('studio.settings_accent_swatch', 'Couleur {name}', {
-                name: t(swatch.key, swatch.fallback),
-              })}
-              size="sm"
-              variant="outline"
-              onPress={() => update('accentColor', swatch.hex)}
-              disabled={saving}
-            />
-          ))}
-        </View>
-        <NativeSelectRow
-          label={t('studio.settings_font_family', 'Police')}
-          description={t('studio.settings_font_family_help', 'Police utilisée sur le site public.')}
-          valueLabel={fontLabel(form.fontFamily || 'sans')}
-          onPress={() => setThemePicker('font')}
-          disabled={saving}
-        />
-        <NativeSelectRow
-          label={t('studio.settings_layout_style', 'Mise en page')}
-          description={t(
-            'studio.settings_layout_style_help',
-            'Disposition générale des pages du site.'
-          )}
-          valueLabel={layoutLabel(form.layoutStyle)}
-          onPress={() => setThemePicker('layout')}
-          disabled={saving}
-        />
-        <NativeSelectRow
-          label={t('studio.settings_theme_mode', 'Mode de thème')}
-          description={t(
-            'studio.settings_theme_mode_help',
-            'Clair, sombre ou selon les préférences du visiteur.'
-          )}
-          valueLabel={themeLabel(form.themeMode || 'system')}
-          onPress={() => setThemePicker('theme')}
-          disabled={saving}
-        />
-        <NativeTextField
-          label={t('studio.settings_header_image', 'Image d’en-tête (URL)')}
-          description={t(
-            'studio.settings_header_image_help',
-            'URL http(s) de l’image affichée en haut du site. Vide = aucune image.'
-          )}
-          value={form.headerImageUrl}
-          onChangeText={(value) => update('headerImageUrl', value)}
-          placeholder="https://…"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          editable={!saving}
-        />
-      </NativeCard>
+      <SettingsThemeSection
+        form={form}
+        saving={saving}
+        onUpdate={update}
+        onOpenPicker={setThemePicker}
+      />
 
       <NativeCard variant="outlined" padding="md" style={styles.formCard}>
         <NativeText variant="heading">
@@ -684,241 +590,45 @@ function SettingsContent({ publisherId }: { publisherId: string }) {
         />
       </NativeCard>
 
-      <NativeCard variant="outlined" padding="md" style={styles.formCard}>
-        <NativeText variant="heading">
-          {t('studio.settings_navigation_title', 'Navigation')}
-        </NativeText>
-        <NativeToggleRow
-          label={t('studio.settings_nav_home', 'Afficher « Accueil » dans le menu')}
-          value={showHomeInNav}
-          onValueChange={(value) => updateSiteOption('showHomeInNav', value)}
-          disabled={saving}
-        />
-        <NativeToggleRow
-          label={t('studio.settings_nav_thoughts', 'Afficher « Pensées » dans le menu')}
-          value={showThoughtsInNav}
-          onValueChange={(value) => updateSiteOption('showThoughtsInNav', value)}
-          disabled={saving}
-        />
-        <NativeToggleRow
-          label={t('studio.settings_nav_about', 'Afficher « À propos » dans le menu')}
-          value={showAboutInNav}
-          onValueChange={(value) => updateSiteOption('showAboutInNav', value)}
-          disabled={saving}
-        />
-        <NativeText variant="footnote" tone="secondary">
-          {t('studio.settings_nav_categories', 'Catégories visibles dans le menu')}
-        </NativeText>
-        {categories.length === 0 ? (
-          <NativeText variant="caption" tone="tertiary">
-            {t('studio.settings_nav_categories_empty', 'Aucune catégorie pour cette publication.')}
-          </NativeText>
-        ) : (
-          categories.map((category) => (
-            <NativeToggleRow
-              key={category.id}
-              label={category.name}
-              description={
-                category.parentId
-                  ? t('studio.settings_nav_category_parent', 'Sous-catégorie de {parent}', {
-                      parent: categoryById.get(category.parentId)?.name ?? '—',
-                    })
-                  : undefined
-              }
-              value={!isCategoryHidden(category.id)}
-              onValueChange={() => toggleCategoryHidden(category.id)}
-              disabled={saving}
-            />
-          ))
-        )}
-        <NativeText variant="footnote" tone="secondary" style={styles.subheading}>
-          {t('studio.settings_nav_links', 'Liens personnalisés')}
-        </NativeText>
-        {navigation.length === 0 ? (
-          <NativeText variant="caption" tone="tertiary">
-            {t('studio.settings_nav_links_empty', 'Aucun lien personnalisé.')}
-          </NativeText>
-        ) : (
-          navigation.map((item, index) => (
-            <View key={`nav-${index}`} style={styles.itemBlock}>
-              <View style={styles.itemHeader}>
-                <NativeText variant="footnote" tone="secondary">
-                  {t('studio.settings_nav_link_index', 'Lien {index}', {
-                    index: String(index + 1),
-                  })}
-                </NativeText>
-                <View style={styles.itemActions}>
-                  <NativeButton
-                    label="↑"
-                    accessibilityLabel={t('studio.settings_move_up', 'Monter')}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => moveNavLink(index, -1)}
-                    disabled={saving || index === 0}
-                  />
-                  <NativeButton
-                    label="↓"
-                    accessibilityLabel={t('studio.settings_move_down', 'Descendre')}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => moveNavLink(index, 1)}
-                    disabled={saving || index === navigation.length - 1}
-                  />
-                  <NativeButton
-                    label={t('studio.delete', 'Supprimer')}
-                    accessibilityLabel={t('studio.settings_remove_link', 'Supprimer le lien')}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => removeNavLink(index)}
-                    disabled={saving}
-                  />
-                </View>
-              </View>
-              <NativeTextField
-                label={t('studio.settings_nav_label', 'Libellé')}
-                value={item.label}
-                onChangeText={(value) => updateNavLink(index, 'label', value)}
-                placeholder={t('studio.settings_nav_label_placeholder', 'Mon lien')}
-                maxLength={80}
-                editable={!saving}
-              />
-              <NativeTextField
-                label={t('studio.settings_nav_url', 'URL (chemin ou https://…)')}
-                value={item.url}
-                onChangeText={(value) => updateNavLink(index, 'url', value)}
-                placeholder="/a-propos ou https://…"
-                autoCapitalize="none"
-                keyboardType="url"
-                editable={!saving}
-              />
-            </View>
-          ))
-        )}
-        <NativeButton
-          label={t('studio.settings_nav_add', 'Ajouter un lien')}
-          size="sm"
-          variant="outline"
-          onPress={addNavLink}
-          disabled={saving || navigation.length >= 20}
-        />
-      </NativeCard>
+      <SettingsNavigationSection
+        saving={saving}
+        showHomeInNav={showHomeInNav}
+        showThoughtsInNav={showThoughtsInNav}
+        showAboutInNav={showAboutInNav}
+        categories={categories}
+        categoryById={categoryById}
+        navigation={navigation}
+        isCategoryHidden={isCategoryHidden}
+        onUpdateSiteOption={updateSiteOption}
+        onToggleCategoryHidden={toggleCategoryHidden}
+        onMoveNavLink={moveNavLink}
+        onRemoveNavLink={removeNavLink}
+        onUpdateNavLink={updateNavLink}
+        onAddNavLink={addNavLink}
+      />
 
-      <NativeCard variant="outlined" padding="md" style={styles.formCard}>
-        <NativeText variant="heading">
-          {t('studio.settings_social_title', 'Réseaux sociaux')}
-        </NativeText>
-        {socialLinks.length === 0 ? (
-          <NativeText variant="caption" tone="tertiary">
-            {t('studio.settings_social_empty', 'Aucun réseau social configuré.')}
-          </NativeText>
-        ) : (
-          socialLinks.map((link, index) => (
-            <View key={`${link.platform}-${index}`} style={styles.itemBlock}>
-              <View style={styles.itemHeader}>
-                <NativeText variant="callout">{socialPlatformLabel(link.platform)}</NativeText>
-                <NativeButton
-                  label={t('studio.delete', 'Supprimer')}
-                  accessibilityLabel={t('studio.settings_remove_social', 'Supprimer {platform}', {
-                    platform: socialPlatformLabel(link.platform),
-                  })}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => removeSocialLink(index)}
-                  disabled={saving}
-                />
-              </View>
-              <NativeTextField
-                label={t('studio.settings_social_url', 'URL du profil')}
-                value={link.url}
-                onChangeText={(value) => updateSocialLink(index, value)}
-                placeholder="https://"
-                autoCapitalize="none"
-                keyboardType="url"
-                editable={!saving}
-              />
-            </View>
-          ))
-        )}
-        <NativeText variant="footnote" tone="secondary" style={styles.subheading}>
-          {t('studio.settings_social_add', 'Ajouter un réseau')}
-        </NativeText>
-        <View style={styles.chipsRow}>
-          {SOCIAL_PLATFORMS.filter(
-            (platform) => !socialLinks.some((link) => link.platform === platform.id)
-          ).map((platform) => (
-            <NativeButton
-              key={platform.id}
-              label={platform.label}
-              size="sm"
-              variant="outline"
-              onPress={() => addSocialLink(platform.id)}
-              disabled={saving || socialLinks.length >= 20}
-            />
-          ))}
-        </View>
-      </NativeCard>
+      <SettingsSocialSection
+        saving={saving}
+        socialLinks={socialLinks}
+        onRemoveSocialLink={removeSocialLink}
+        onUpdateSocialLink={updateSocialLink}
+        onAddSocialLink={addSocialLink}
+      />
 
-      <NativeCard variant="outlined" padding="md" style={styles.formCard}>
-        <NativeText variant="heading">{t('studio.settings_domain_title', 'Domaine')}</NativeText>
-        <NativeTextField
-          label={t('studio.settings_subdomain', 'Sous-domaine')}
-          value={subdomain}
-          onChangeText={(value) => {
-            setSubdomain(value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
-            setMessage(null);
-          }}
-          placeholder="mon-media"
-          autoCapitalize="none"
-          autoCorrect={false}
-          editable={!saving}
-          description={t('studio.settings_subdomain_hint', 'Adresse publique : {sub}.qoe.fi', {
-            sub: subdomain.trim().toLowerCase() || '…',
-          })}
-        />
-        {subdomainCheck.state === 'checking' ? (
-          <NativeText variant="caption" tone="secondary">
-            {t('studio.settings_subdomain_checking', 'Vérification de la disponibilité…')}
-          </NativeText>
-        ) : null}
-        {subdomainCheck.state === 'available' ? (
-          <NativeText variant="caption" tone="success">
-            {t('studio.settings_subdomain_available', 'Sous-domaine disponible.')}
-          </NativeText>
-        ) : null}
-        {subdomainCheck.state === 'unavailable' ? (
-          <NativeInlineMessage
-            tone="danger"
-            message={
-              subdomainCheck.reason ||
-              t('studio.settings_subdomain_unavailable', 'Sous-domaine indisponible.')
-            }
-          />
-        ) : null}
-        <NativeTextField
-          label={t('studio.settings_custom_domain', 'Domaine personnalisé')}
-          value={customDomain}
-          onChangeText={(value) => {
-            setCustomDomain(value.toLowerCase().replace(/\s+/g, ''));
-            setMessage(null);
-          }}
-          placeholder="monmedia.fr"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          editable={!saving}
-          description={t(
-            'studio.settings_custom_domain_hint',
-            'Pointez un enregistrement CNAME vers cname.qoe.fi, puis saisissez le domaine. Vide = aucun domaine personnalisé.'
-          )}
-        />
-        <NativeInlineMessage
-          tone="info"
-          message={t(
-            'studio.settings_custom_domain_personal',
-            'Domaine personnalisé disponible pour les médias et les profils personnels. Enregistrement CNAME : cname.qoe.fi.'
-          )}
-        />
-      </NativeCard>
+      <SettingsDomainSection
+        saving={saving}
+        subdomain={subdomain}
+        customDomain={customDomain}
+        subdomainCheck={subdomainCheck}
+        onChangeSubdomain={(value) => {
+          setSubdomain(value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+          setMessage(null);
+        }}
+        onChangeCustomDomain={(value) => {
+          setCustomDomain(value.toLowerCase().replace(/\s+/g, ''));
+          setMessage(null);
+        }}
+      />
 
       {message ? <NativeInlineMessage message={message.text} tone={message.tone} /> : null}
 
@@ -949,49 +659,10 @@ function SettingsContent({ publisherId }: { publisherId: string }) {
           'Les réglages du site (thème avancé, domaine, navigation et réseaux) sont enregistrés ici et s’appliquent au site public.'
         )}
       />
-      <NativeSheet
-        visible={themePicker !== null}
-        title={
-          themePicker === 'font'
-            ? t('studio.settings_font_family', 'Police')
-            : themePicker === 'layout'
-              ? t('studio.settings_layout_style', 'Mise en page')
-              : t('studio.settings_theme_mode', 'Mode de thème')
-        }
+      <SettingsThemePickerSheet
+        themePicker={themePicker}
         onClose={() => setThemePicker(null)}
-        cancelLabel={t('common.cancel', 'Annuler')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-        groups={[
-          {
-            items:
-              themePicker === 'font'
-                ? FONT_OPTIONS.map((option) => ({
-                    key: option.id,
-                    label: option.label,
-                    onPress: () => {
-                      update('fontFamily', option.id);
-                      setThemePicker(null);
-                    },
-                  }))
-                : themePicker === 'layout'
-                  ? LAYOUT_OPTIONS.map((option) => ({
-                      key: option.id,
-                      label: t(option.labelKey, option.fallback),
-                      onPress: () => {
-                        update('layoutStyle', option.id);
-                        setThemePicker(null);
-                      },
-                    }))
-                  : THEME_OPTIONS.map((option) => ({
-                      key: option.id,
-                      label: t(option.labelKey, option.fallback),
-                      onPress: () => {
-                        update('themeMode', option.id);
-                        setThemePicker(null);
-                      },
-                    })),
-          },
-        ]}
+        onSelect={update}
       />
     </>
   );
