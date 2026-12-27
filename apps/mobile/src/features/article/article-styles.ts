@@ -84,6 +84,14 @@ export const articleStyles = StyleSheet.create({
   headerDivider: {
     marginTop: NATIVE_SPACING.sm,
   },
+  coverImage: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    marginTop: NATIVE_SPACING.sm,
+  },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',

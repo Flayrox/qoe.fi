@@ -16,7 +16,10 @@ export function useMe() {
       try {
         const res = await apiClient.getMyProfile();
         if (!res.ok) {
-          console.warn('[useMe] getMyProfile failed:', res.error);
+          // 401 attendu tant que l'utilisateur n'est pas connecté (écran de login).
+          if (res.status !== 401) {
+            console.warn('[useMe] getMyProfile failed:', res.error);
+          }
           return null;
         }
         return res.data;

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import * as Clipboard from 'expo-clipboard';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
@@ -989,6 +990,16 @@ export function ArticleScreen({
 
           <NativeDivider style={styles.headerDivider} />
 
+          {/* Image de couverture 16:9 éditoriale */}
+          {data.imageUrl ? (
+            <Image
+              source={{ uri: data.imageUrl }}
+              style={[styles.coverImage, { borderColor: palette.border }]}
+              contentFit="cover"
+              accessibilityLabel={data.coverAlt || data.title}
+            />
+          ) : null}
+
           {/* Contenu éditorial 100 % opaque */}
           {data.content ? (
             <View style={styles.body}>
@@ -1077,10 +1088,7 @@ export function ArticleScreen({
             </View>
           ) : null}
 
-          {/* Recommandations sémantiques */}
-          {data.id ? <SimilarArticles articleId={data.id} /> : null}
-
-          {/* Paywall */}
+          {/* Paywall — juste après l'extrait, avant les recommandations */}
           {isLocked ? (
             <NativeCard variant="outlined" padding="lg" style={styles.paywall}>
               <NativeText variant="editorialTitle" align="center">
@@ -1191,6 +1199,9 @@ export function ArticleScreen({
               ) : null}
             </NativeCard>
           ) : null}
+
+          {/* Recommandations sémantiques */}
+          {data.id ? <SimilarArticles articleId={data.id} /> : null}
         </View>
       </Animated.ScrollView>
 
@@ -1198,6 +1209,7 @@ export function ArticleScreen({
       <ArticleToolbar
         bottomInset={insets.bottom}
         animatedStyle={toolbarAnimatedStyle}
+        hidden={isScrollingDown}
         isLocked={isLocked}
         annotationsCount={annotationsCount}
         commentsCount={commentsCount}

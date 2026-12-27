@@ -422,6 +422,9 @@ export interface ArticleData {
   visibility: 'PUBLIC' | 'MEMBERS_ONLY' | 'PAID_SUBSCRIBERS' | 'TIER_SPECIFIC';
   readingTime: number;
   isPremium: boolean;
+  imageUrl?: string | null;
+  coverAlt?: string;
+  seoDescription?: string | null;
   createdAt: string;
   updatedAt: string;
   originArticleId?: string | null;

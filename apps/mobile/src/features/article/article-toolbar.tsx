@@ -7,7 +7,11 @@ import {
   Type,
 } from 'lucide-react-native';
 import { Pressable, type ViewStyle } from 'react-native';
-import Animated, { type AnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedProps,
+  type AnimatedStyle,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import { NATIVE_RADII, NativeGlassSurface, NativeText, useNativeTheme } from '@/components/ui';
 import { playHaptic } from '@/lib/haptics';
@@ -18,6 +22,7 @@ import { articleStyles as styles } from './article-styles';
 type ArticleToolbarProps = {
   bottomInset: number;
   animatedStyle: AnimatedStyle<ViewStyle>;
+  hidden: SharedValue<boolean>;
   isLocked: boolean;
   annotationsCount: number;
   commentsCount: number;
@@ -33,6 +38,7 @@ type ArticleToolbarProps = {
 export function ArticleToolbar({
   bottomInset,
   animatedStyle,
+  hidden,
   isLocked,
   annotationsCount,
   commentsCount,
@@ -45,10 +51,13 @@ export function ArticleToolbar({
   onOpenShare,
 }: ArticleToolbarProps) {
   const { palette, scheme } = useNativeTheme();
+  const animatedPointerProps = useAnimatedProps(() => ({
+    pointerEvents: (hidden.value ? 'none' : 'box-none') as 'none' | 'box-none',
+  }));
 
   return (
     <Animated.View
-      pointerEvents="box-none"
+      animatedProps={animatedPointerProps}
       style={[styles.toolbarOuter, { bottom: bottomInset + 12 }, animatedStyle]}
     >
       <NativeGlassSurface
