@@ -24,13 +24,11 @@ import {
   Calendar,
   Check,
   CloudOff,
-  Eye,
   Heading2,
   ImagePlus,
   Italic,
   Link2,
   List,
-  Pencil,
   Quote,
   X,
 } from 'lucide-react-native';
@@ -38,7 +36,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   Alert,
   AppState,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -82,10 +79,25 @@ import {
   removeArticleLocalDraft,
   saveArticleLocalDraft,
 } from '@/features/studio/article-draft-storage';
+import { ArticleEditorCanvas } from '@/features/studio/editor/article-editor-canvas';
+import {
+  dateFromScheduleStrings,
+  defaultFutureDate,
+  formFromArticle,
+  formatScheduledLabel,
+  looksLikeNetworkError,
+  metaFromArticle,
+  pad2,
+  slugifyTitle,
+  type ArticleMeta,
+} from '@/features/studio/editor/article-editor-helpers';
+import { MarkdownPreview } from '@/features/studio/editor/article-markdown-preview';
+import {
+  ArticleMarkdownToolbar,
+  type ArticleToolbarItem,
+} from '@/features/studio/editor/article-markdown-toolbar';
 import {
   insertMarkdown,
-  parseMarkdownInlineSpans,
-  parseMarkdownPreviewBlocks,
   type MarkdownFormatKind,
   type TextSelection,
 } from '@/features/studio/markdown-insert';
@@ -95,282 +107,6 @@ import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 import { uploadImage } from '@/lib/upload';
-
-function pad2(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-function toDateInput(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-}
-
-function toTimeInput(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
-}
-
-function defaultFutureDate(): Date {
-  const next = new Date(Date.now() + 60 * 60 * 1000);
-  next.setMinutes(0, 0, 0);
-  if (next.getTime() <= Date.now() + 5 * 60 * 1000) {
-    next.setHours(next.getHours() + 1);
-  }
-  return next;
-}
-
-function dateFromScheduleStrings(dateValue: string, timeValue: string): Date {
-  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateValue.trim());
-  const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeValue.trim());
-  if (!dateMatch) return defaultFutureDate();
-  const year = Number(dateMatch[1]);
-  const month = Number(dateMatch[2]);
-  const day = Number(dateMatch[3]);
-  const hours = timeMatch ? Number(timeMatch[1]) : 9;
-  const minutes = timeMatch ? Number(timeMatch[2]) : 0;
-  const parsed = new Date(year, month - 1, day, hours, minutes, 0, 0);
-  return Number.isNaN(parsed.getTime()) ? defaultFutureDate() : parsed;
-}
-
-function formatScheduledLabel(value: string | Date | null | undefined): string {
-  if (!value) return '';
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return typeof value === 'string' ? value : '';
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(date);
-  } catch {
-    return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
-  }
-}
-
-function slugifyTitle(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)+/g, '')
-    .slice(0, 120);
-}
-
-function looksLikeNetworkError(message: string): boolean {
-  return /(r[ée]seau|network|fetch|timeout|d[ée]lai|abort|connexion|offline|joindre|r[ée]pond|indisponible)/i.test(
-    message
-  );
-}
-
-const EDITORIAL_TITLE_FONT =
-  Platform.OS === 'web'
-    ? '"Newsreader_700Bold", "Newsreader", ui-serif, Georgia, serif'
-    : 'Newsreader_700Bold';
-
-const EDITORIAL_SUBTITLE_FONT =
-  Platform.OS === 'web'
-    ? '"Newsreader_400Regular", "Newsreader", ui-serif, Georgia, serif'
-    : 'Newsreader_400Regular';
-
-interface ArticleMeta {
-  published: boolean;
-  status: string;
-  scheduledAt: string | null;
-  hasUnpublishedChanges: boolean;
-  slug: string;
-  seoTitle: string | null;
-}
-
-function metaFromArticle(article: StudioArticle): ArticleMeta {
-  return {
-    published: Boolean(article.published),
-    status: article.status || (article.published ? 'PUBLISHED' : 'DRAFT'),
-    scheduledAt: article.scheduledAt ?? null,
-    hasUnpublishedChanges: Boolean(article.hasUnpublishedChanges),
-    slug: article.slug,
-    seoTitle: article.seoTitle ?? null,
-  };
-}
-
-function formFromArticle(article: StudioArticle): ArticleDraftForm {
-  const scheduledAt = article.scheduledAt;
-  return {
-    title: article.title ?? '',
-    chapo: article.seoDescription ?? '',
-    content: article.content ?? '',
-    imageUrl: article.imageUrl ?? null,
-    categoryId: article.categoryId ?? article.category?.id ?? null,
-    isPremium: Boolean(article.isPremium),
-    scheduleDate: scheduledAt ? toDateInput(scheduledAt) : '',
-    scheduleTime: scheduledAt ? toTimeInput(scheduledAt) : '',
-  };
-}
-
-function MarkdownInlineText({
-  text,
-  variant = 'editorialBody',
-  italic = false,
-}: {
-  text: string;
-  variant?: 'editorialBody' | 'editorialQuote' | 'body';
-  italic?: boolean;
-}) {
-  const { palette } = useNativeTheme();
-  const spans = useMemo(() => parseMarkdownInlineSpans(text), [text]);
-  return (
-    <NativeText variant={variant} italic={italic}>
-      {spans.map((span, idx) => {
-        if (span.bold) {
-          return (
-            <NativeText key={idx} variant={variant} italic={italic} style={styles.mdBold}>
-              {span.text}
-            </NativeText>
-          );
-        }
-        if (span.italic) {
-          return (
-            <NativeText key={idx} variant={variant} italic>
-              {span.text}
-            </NativeText>
-          );
-        }
-        if (span.code) {
-          return (
-            <NativeText
-              key={idx}
-              variant="code"
-              color={palette.text}
-              style={[styles.mdCode, { backgroundColor: palette.surfaceElevated }]}
-            >
-              {span.text}
-            </NativeText>
-          );
-        }
-        if (span.link) {
-          return (
-            <NativeText key={idx} variant={variant} color={palette.link} style={styles.mdLink}>
-              {span.text}
-            </NativeText>
-          );
-        }
-        return span.text;
-      })}
-    </NativeText>
-  );
-}
-
-function MarkdownPreview({
-  title,
-  chapo,
-  content,
-  imageUrl,
-}: {
-  title: string;
-  chapo: string;
-  content: string;
-  imageUrl: string | null;
-}) {
-  const { palette } = useNativeTheme();
-  const blocks = useMemo(() => parseMarkdownPreviewBlocks(content), [content]);
-
-  return (
-    <View style={styles.previewWrap}>
-      {imageUrl ? (
-        <Image
-          source={{ uri: imageUrl }}
-          style={[styles.previewCover, { borderColor: palette.border }]}
-          contentFit="cover"
-          accessibilityLabel={t('studio.cover_title', 'Image de couverture')}
-        />
-      ) : null}
-
-      <NativeText variant="editorialHero" tone={title.trim() ? 'default' : 'tertiary'}>
-        {title.trim() || t('studio.preview_untitled', 'Sans titre')}
-      </NativeText>
-
-      {chapo.trim() ? (
-        <NativeText variant="editorialSubtitle" tone="secondary">
-          {chapo.trim()}
-        </NativeText>
-      ) : null}
-
-      <View style={[styles.previewDivider, { backgroundColor: palette.border }]} />
-
-      {blocks.length === 0 ? (
-        <NativeText variant="editorialBody" tone="tertiary">
-          {t('studio.preview_empty', 'Aucun contenu à prévisualiser pour l’instant.')}
-        </NativeText>
-      ) : (
-        <View style={styles.previewBlocks}>
-          {blocks.map((block, index) => {
-            if (block.type === 'heading') {
-              const variant =
-                block.level === 1
-                  ? 'editorialHero'
-                  : block.level === 2
-                    ? 'editorialTitle'
-                    : 'editorialSubtitle';
-              return (
-                <NativeText key={`md-h-${index}`} variant={variant} style={styles.mdHeading}>
-                  {block.text}
-                </NativeText>
-              );
-            }
-            if (block.type === 'quote') {
-              return (
-                <View
-                  key={`md-q-${index}`}
-                  style={[styles.mdQuote, { borderLeftColor: palette.primary }]}
-                >
-                  <MarkdownInlineText text={block.text} variant="editorialQuote" italic />
-                </View>
-              );
-            }
-            if (block.type === 'list') {
-              return (
-                <View key={`md-l-${index}`} style={styles.mdList}>
-                  {block.items.map((item, itemIdx) => (
-                    <View key={`md-li-${index}-${itemIdx}`} style={styles.mdListItem}>
-                      <NativeText variant="editorialBody" tone="brand">
-                        •
-                      </NativeText>
-                      <View style={styles.flex}>
-                        <MarkdownInlineText text={item} />
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              );
-            }
-            if (block.type === 'image') {
-              return (
-                <View key={`md-i-${index}`} style={styles.mdImageWrap}>
-                  <Image
-                    source={{ uri: block.url }}
-                    style={[styles.mdImage, { borderColor: palette.border }]}
-                    contentFit="cover"
-                    accessibilityLabel={block.alt || t('studio.cover_title', 'Image')}
-                  />
-                  {block.alt ? (
-                    <NativeText variant="caption" tone="secondary" align="center">
-                      {block.alt}
-                    </NativeText>
-                  ) : null}
-                </View>
-              );
-            }
-            return <MarkdownInlineText key={`md-p-${index}`} text={block.text} />;
-          })}
-        </View>
-      )}
-    </View>
-  );
-}
 
 export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   const { palette } = useNativeTheme();
@@ -1366,13 +1102,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     );
   }
 
-  const toolbarItems: {
-    key: string;
-    label: string;
-    icon: typeof Bold;
-    onPress: () => void;
-    loading?: boolean;
-  }[] = [
+  const toolbarItems: ArticleToolbarItem[] = [
     {
       key: 'h2',
       label: t('studio.md_h2', 'Sous-titre H2'),
@@ -1441,129 +1171,31 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
           {previewMode ? (
             <MarkdownPreview title={title} chapo={chapo} content={content} imageUrl={imageUrl} />
           ) : (
-            <View style={styles.editorStack}>
-              <NativeTextField
-                value={title}
-                onChangeText={(value) => {
-                  setTitle(value);
-                  if (error) setError(null);
-                }}
-                placeholder={t('studio.field_title_placeholder', 'Titre de l’article…')}
-                accessibilityLabel={t('studio.field_title', 'Titre')}
-                multiline
-                maxLength={300}
-                editable={!busy}
-                inputStyle={styles.titleInput}
-              />
-
-              <NativeTextField
-                value={chapo}
-                onChangeText={setChapo}
-                placeholder={t('studio.field_chapo_placeholder', 'Chapô ou résumé (optionnel)…')}
-                accessibilityLabel={t('studio.field_chapo', 'Chapô')}
-                multiline
-                maxLength={320}
-                editable={!busy}
-                inputStyle={[styles.chapoInput, { color: palette.textSecondary }]}
-              />
-
-              <NativeTextField
-                value={content}
-                onChangeText={setContent}
-                onSelectionChange={handleSelectionChange}
-                selection={forcedSelection}
-                placeholder={t(
-                  'studio.field_content_placeholder',
-                  'Commencez à écrire votre article en Markdown…'
-                )}
-                accessibilityLabel={t('studio.field_content', 'Corps (Markdown)')}
-                multiline
-                editable={!busy}
-                inputStyle={styles.bodyInput}
-              />
-            </View>
+            <ArticleEditorCanvas
+              title={title}
+              chapo={chapo}
+              content={content}
+              busy={busy}
+              forcedSelection={forcedSelection}
+              onChangeTitle={(value) => {
+                setTitle(value);
+                if (error) setError(null);
+              }}
+              onChangeChapo={setChapo}
+              onChangeContent={setContent}
+              onSelectionChange={handleSelectionChange}
+            />
           )}
         </ScrollView>
 
         {/* ─── Barre d'outils Markdown en flux normal (jamais par-dessus le texte) ─── */}
-        <View
-          style={[
-            styles.toolbar,
-            {
-              backgroundColor: palette.background,
-              borderTopColor: palette.border,
-              paddingBottom: Math.max(insets.bottom, 8),
-            },
-          ]}
-        >
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="always"
-            contentContainerStyle={styles.toolbarScroll}
-            style={styles.flex}
-          >
-            {toolbarItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Pressable
-                  key={item.key}
-                  onPress={item.onPress}
-                  disabled={busy || item.loading}
-                  hitSlop={4}
-                  accessibilityRole="button"
-                  accessibilityLabel={item.label}
-                  style={({ pressed }) => [styles.toolBtn, pressed ? styles.pressed : null]}
-                >
-                  {item.loading ? (
-                    <NativeSpinner size="small" color={palette.primary} />
-                  ) : (
-                    <Icon size={19} color={palette.textSecondary} strokeWidth={1.9} />
-                  )}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-
-          <View style={[styles.toolbarDivider, { backgroundColor: palette.border }]} />
-
-          <Pressable
-            onPress={() => {
-              playHaptic('Selection');
-              setPreviewMode((prev) => !prev);
-            }}
-            hitSlop={4}
-            accessibilityRole="button"
-            accessibilityLabel={
-              previewMode
-                ? t('studio.action_edit_mode', 'Revenir à l’écriture')
-                : t('studio.action_preview_mode', 'Aperçu')
-            }
-            style={({ pressed }) => [
-              styles.previewToggle,
-              {
-                backgroundColor: previewMode ? palette.primarySoft : palette.surfaceElevated,
-                borderColor: previewMode ? palette.primary : palette.border,
-              },
-              pressed ? styles.pressed : null,
-            ]}
-          >
-            {previewMode ? (
-              <Pencil size={15} color={palette.primary} strokeWidth={2.1} />
-            ) : (
-              <Eye size={15} color={palette.text} strokeWidth={2} />
-            )}
-            <NativeText
-              variant="caption"
-              color={previewMode ? palette.primary : palette.text}
-              style={styles.previewToggleLabel}
-            >
-              {previewMode
-                ? t('studio.write_short', 'Écrire')
-                : t('studio.preview_short', 'Aperçu')}
-            </NativeText>
-          </Pressable>
-        </View>
+        <ArticleMarkdownToolbar
+          items={toolbarItems}
+          busy={busy}
+          previewMode={previewMode}
+          bottomPadding={Math.max(insets.bottom, 8)}
+          onTogglePreview={() => setPreviewMode((prev) => !prev)}
+        />
       </NativeKeyboardAvoidingView>
 
       {/* ─── Sheet « Paramètres & Publication » ─── */}
@@ -1986,120 +1618,6 @@ const styles = StyleSheet.create({
   canvas: {
     paddingHorizontal: NATIVE_SPACING.md,
     gap: NATIVE_SPACING.md,
-  },
-  editorStack: {
-    gap: NATIVE_SPACING.gutter,
-  },
-  titleInput: {
-    fontFamily: EDITORIAL_TITLE_FONT,
-    fontSize: 27,
-    lineHeight: 33,
-    letterSpacing: -0.35,
-    minHeight: 54,
-    textAlignVertical: 'top',
-  },
-  chapoInput: {
-    fontFamily: EDITORIAL_SUBTITLE_FONT,
-    fontSize: 16.5,
-    lineHeight: 23,
-    minHeight: 48,
-    textAlignVertical: 'top',
-  },
-  bodyInput: {
-    fontSize: 16,
-    lineHeight: 25,
-    minHeight: 300,
-    textAlignVertical: 'top',
-  },
-  previewWrap: {
-    gap: NATIVE_SPACING.gutter,
-    paddingTop: NATIVE_SPACING.xs,
-  },
-  previewCover: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    borderRadius: NATIVE_RADII.md,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  previewDivider: {
-    height: StyleSheet.hairlineWidth,
-    marginVertical: NATIVE_SPACING.xs,
-  },
-  previewBlocks: {
-    gap: NATIVE_SPACING.gutter,
-  },
-  mdHeading: {
-    marginTop: NATIVE_SPACING.xs,
-  },
-  mdBold: {
-    fontFamily: EDITORIAL_TITLE_FONT,
-  },
-  mdCode: {
-    paddingHorizontal: 4,
-    borderRadius: 4,
-  },
-  mdLink: {
-    textDecorationLine: 'underline',
-  },
-  mdQuote: {
-    borderLeftWidth: 3,
-    paddingLeft: NATIVE_SPACING.gutter,
-    paddingVertical: 2,
-  },
-  mdList: {
-    gap: 6,
-  },
-  mdListItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  mdImageWrap: {
-    gap: 6,
-  },
-  mdImage: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    borderRadius: NATIVE_RADII.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  toolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: NATIVE_SPACING.sm,
-    paddingTop: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 6,
-  },
-  toolbarScroll: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  toolBtn: {
-    width: 38,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  toolbarDivider: {
-    width: StyleSheet.hairlineWidth,
-    height: 22,
-  },
-  previewToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    height: 32,
-    paddingHorizontal: 10,
-    borderRadius: NATIVE_RADII.pill,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    flexShrink: 0,
-  },
-  previewToggleLabel: {
-    fontWeight: '600',
   },
   sheetBody: {
     gap: NATIVE_SPACING.md,
