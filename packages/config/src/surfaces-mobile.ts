@@ -45,6 +45,22 @@ export const MOBILE_SURFACES: readonly SurfaceDescriptor[] = [
     webOrder: 1,
   },
   {
+    id: 'mobile.library',
+    scope: 'mobile',
+    path: routes.mobile.library(),
+    routeName: 'library',
+    iconName: 'Bookmark',
+    defaultLabel: 'Bibliothèque',
+    section: 'navigation',
+    keywords: ['bibliothèque', 'lire', 'signets', 'surlignages', 'livres', 'sauvegardés'],
+    showInSidebar: false,
+    showInCmdK: false,
+    showOnNative: true,
+    showOnWeb: true,
+    nativeOrder: 2,
+    webOrder: 2,
+  },
+  {
     id: 'mobile.notifications',
     scope: 'mobile',
     path: routes.mobile.notifications(),
@@ -57,8 +73,8 @@ export const MOBILE_SURFACES: readonly SurfaceDescriptor[] = [
     showInCmdK: false,
     showOnNative: true,
     showOnWeb: true,
-    nativeOrder: 2,
-    webOrder: 2,
+    nativeOrder: 3,
+    webOrder: 3,
   },
   {
     id: 'mobile.messages',
@@ -74,7 +90,7 @@ export const MOBILE_SURFACES: readonly SurfaceDescriptor[] = [
     // Ouvert depuis le bouton verre du header Feed en natif ; onglet autonome sur Expo Web.
     showOnNative: false,
     showOnWeb: true,
-    webOrder: 3,
+    webOrder: 4,
   },
   {
     id: 'mobile.profile',
@@ -89,8 +105,8 @@ export const MOBILE_SURFACES: readonly SurfaceDescriptor[] = [
     showInCmdK: false,
     showOnNative: true,
     showOnWeb: true,
-    nativeOrder: 3,
-    webOrder: 4,
+    nativeOrder: 4,
+    webOrder: 5,
   },
 
   // ── Sidebar du tiroir unifié (ordre de rendu, zéro doublon Tab Bar) ─
@@ -117,7 +133,8 @@ export const MOBILE_SURFACES: readonly SurfaceDescriptor[] = [
     defaultLabel: 'Bibliothèque',
     section: 'library',
     keywords: ['bibliothèque', 'signets', 'surlignages', 'livres', 'lecture'],
-    showInSidebar: true,
+    // Promue en onglet racine (`mobile.library`) pour un accès direct « Lire plus tard ».
+    showInSidebar: false,
     showInCmdK: false,
     showOnNative: false,
     showOnWeb: false,

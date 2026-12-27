@@ -7,27 +7,30 @@ import { getMobileSurfaces } from '@qoe/config/surfaces';
 // deux fichiers est verrouillé par `app-tabs.wiring.test.ts` et le check 11
 // d'`arch-audit.mjs`.
 describe('onglets mobile issus du manifeste', () => {
-  it('natif : feed, explorer, activité, profil', () => {
+  it('natif : feed, explorer, bibliothèque, activité, profil', () => {
     const tabs = getMobileSurfaces('native');
     expect(tabs.map((tab) => tab.id)).toEqual([
       'mobile.feed',
       'mobile.explore',
+      'mobile.library',
       'mobile.notifications',
       'mobile.profile',
     ]);
     expect(tabs.map((tab) => tab.routeName)).toEqual([
       'index',
       'explore',
+      'library',
       'notifications',
       'profile',
     ]);
   });
 
-  it('web : feed, explorer, activité, messages, profil', () => {
+  it('web : feed, explorer, bibliothèque, activité, messages, profil', () => {
     const tabs = getMobileSurfaces('web');
     expect(tabs.map((tab) => tab.id)).toEqual([
       'mobile.feed',
       'mobile.explore',
+      'mobile.library',
       'mobile.notifications',
       'mobile.messages',
       'mobile.profile',
@@ -35,6 +38,7 @@ describe('onglets mobile issus du manifeste', () => {
     expect(tabs.map((tab) => tab.routeName)).toEqual([
       'index',
       'explore',
+      'library',
       'notifications',
       'messages',
       'profile',
@@ -42,6 +46,7 @@ describe('onglets mobile issus du manifeste', () => {
     expect(tabs.map((tab) => tab.path)).toEqual([
       '/',
       '/explore',
+      '/library',
       '/notifications',
       '/messages',
       '/profile',

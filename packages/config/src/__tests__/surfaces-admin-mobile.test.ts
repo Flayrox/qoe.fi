@@ -44,27 +44,30 @@ describe('🛡️ surfaces admin', () => {
 });
 
 describe('📱 surfaces mobile', () => {
-  it('ordonne les 4 onglets natifs depuis le manifeste (Feed, Explorer, Activité, Profil)', () => {
+  it('ordonne les 5 onglets natifs depuis le manifeste (Feed, Explorer, Bibliothèque, Activité, Profil)', () => {
     const nativeTabs = getMobileSurfaces('native');
     expect(nativeTabs.map((surface) => surface.id)).toEqual([
       'mobile.feed',
       'mobile.explore',
+      'mobile.library',
       'mobile.notifications',
       'mobile.profile',
     ]);
     expect(nativeTabs.map((surface) => surface.defaultLabel)).toEqual([
       'Feed',
       'Explorer',
+      'Bibliothèque',
       'Activité',
       'Profil',
     ]);
   });
 
-  it('ordonne les 5 onglets web depuis le même manifeste (Messages 4e, Profil 5e)', () => {
+  it('ordonne les 6 onglets web depuis le même manifeste (Bibliothèque 3e, Messages 5e, Profil 6e)', () => {
     const webTabs = getMobileSurfaces('web');
     expect(webTabs.map((surface) => surface.id)).toEqual([
       'mobile.feed',
       'mobile.explore',
+      'mobile.library',
       'mobile.notifications',
       'mobile.messages',
       'mobile.profile',
@@ -72,6 +75,7 @@ describe('📱 surfaces mobile', () => {
     expect(webTabs.map((surface) => surface.defaultLabel)).toEqual([
       'Feed',
       'Explorer',
+      'Bibliothèque',
       'Activité',
       'Messages',
       'Profil',
@@ -83,6 +87,8 @@ describe('📱 surfaces mobile', () => {
     expect(byId.get('mobile.feed')?.routeName).toBe('index');
     expect(byId.get('mobile.feed')?.path).toBe(routes.mobile.feed());
     expect(byId.get('mobile.explore')?.routeName).toBe('explore');
+    expect(byId.get('mobile.library')?.routeName).toBe('library');
+    expect(byId.get('mobile.library')?.path).toBe(routes.mobile.library());
     expect(byId.get('mobile.notifications')?.routeName).toBe('notifications');
     expect(byId.get('mobile.messages')?.routeName).toBe('messages');
     expect(byId.get('mobile.profile')?.routeName).toBe('profile');
@@ -93,7 +99,6 @@ describe('📱 surfaces mobile', () => {
     const drawer = getSidebarSurfaces('mobile');
     expect(drawer.map((surface) => surface.id)).toEqual([
       'mobile.sidebar.creator',
-      'mobile.sidebar.library',
       'mobile.sidebar.history',
       'mobile.sidebar.billing',
       'mobile.sidebar.settings',

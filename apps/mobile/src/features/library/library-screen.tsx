@@ -40,7 +40,7 @@ import { t } from '@/lib/i18n';
 
 type Segment = 'bookmarks' | 'highlights';
 
-export function LibraryScreen() {
+export function LibraryScreen({ isTabRoot = false }: { isTabRoot?: boolean } = {}) {
   const { palette } = useNativeTheme();
   const insets = useSafeAreaInsets();
   const locale = getI18n().locale || 'fr';
@@ -91,6 +91,7 @@ export function LibraryScreen() {
       <CustomSubHeader
         title={t('library.title', 'Bibliothèque')}
         subtitle={t('library.subtitle', 'Sauvegardés & surlignages')}
+        hideBackButton={isTabRoot}
       />
 
       <View
@@ -197,7 +198,9 @@ export function LibraryScreen() {
             </View>
           }
           ListFooterComponent={query.hasNextPage ? <NativeLoadingState inline /> : null}
-          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 32 }}
+          contentContainerStyle={{
+            paddingBottom: isTabRoot ? 112 : Math.max(insets.bottom, 16) + 32,
+          }}
         />
       )}
     </View>

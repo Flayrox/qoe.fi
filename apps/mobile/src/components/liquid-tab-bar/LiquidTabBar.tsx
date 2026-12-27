@@ -5,6 +5,7 @@ import { router, type Href } from 'expo-router';
 import {
   AtSign,
   Bell,
+  Bookmark,
   CalendarDays,
   ChartColumn,
   Circle,
@@ -60,11 +61,12 @@ import type { LiquidTabBarProps, NavigationRoute, TabIconConfig } from './Liquid
 const TAB_LABELS: Record<string, string> = {
   index: t('tabs.home', 'Accueil'),
   explore: t('tabs.explore', 'Explorer'),
+  library: t('tabs.library', 'Bibliothèque'),
   notifications: t('tabs.activity', 'Activité'),
   profile: t('tabs.profile', 'Profil'),
   'studio-hub': t('studio.tab_hub', 'Studio'),
-  'studio-articles': t('studio.tab_content', 'Contenu'),
-  'studio-analytics': t('studio.tab_analytics', 'Statistiques'),
+  'studio-articles': t('studio.tab_content', 'Articles'),
+  'studio-analytics': t('studio.tab_analytics', 'Stats'),
   'studio-audience': t('studio.tab_audience', 'Audience'),
 };
 
@@ -157,6 +159,16 @@ function TabIcon({
       break;
     case 'explore':
       content = <Compass size={24} color={color} strokeWidth={strokeWidth} />;
+      break;
+    case 'library':
+      content = (
+        <Bookmark
+          size={23}
+          color={color}
+          strokeWidth={strokeWidth}
+          fill={isFocused ? color : 'none'}
+        />
+      );
       break;
     case 'notifications':
       content = (
