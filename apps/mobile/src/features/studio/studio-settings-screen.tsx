@@ -10,7 +10,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { StudioScreenShell } from './studio-shell';
 import {
@@ -31,58 +31,29 @@ import {
   Toast,
   useNativeTheme,
 } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import type { StudioPublisherSettings } from '@qoe/sdk/mobile';
 
-type ThemePicker = 'font' | 'layout' | 'theme' | null;
-
-const FONT_OPTIONS = [
-  { id: 'sans', label: 'Inter (Sans-serif)' },
-  { id: 'outfit', label: 'Outfit (Moderne)' },
-  { id: 'space-grotesk', label: 'Space Grotesk (Tech)' },
-  { id: 'serif', label: 'Playfair Display (Serif)' },
-] as const;
-
-const LAYOUT_OPTIONS = [
-  { id: 'minimal', labelKey: 'studio.settings_layout_minimal', fallback: 'Minimal' },
-  { id: 'magazine', labelKey: 'studio.settings_layout_magazine', fallback: 'Magazine' },
-  { id: 'brutalist', labelKey: 'studio.settings_layout_brutalist', fallback: 'Brutaliste' },
-] as const;
-
-const THEME_OPTIONS = [
-  { id: 'system', labelKey: 'studio.settings_theme_system', fallback: 'Système' },
-  { id: 'light', labelKey: 'studio.settings_theme_light', fallback: 'Clair' },
-  { id: 'dark', labelKey: 'studio.settings_theme_dark', fallback: 'Sombre' },
-] as const;
-
-// Presets couleur de thème publication (hex requis par le sélecteur couleur).
-const ACCENT_SWATCHES = [
-  { key: 'studio.settings_color_vermilion', fallback: 'Vermillon', hex: '#EE4B2B' },
-  { key: 'studio.settings_color_emerald', fallback: 'Émeraude', hex: '#10B981' },
-  { key: 'studio.settings_color_royal', fallback: 'Bleu royal', hex: '#3B82F6' },
-  { key: 'studio.settings_color_orchid', fallback: 'Orchidée', hex: '#D946EF' },
-  { key: 'studio.settings_color_amber', fallback: 'Ambre', hex: '#F59E0B' },
-  { key: 'studio.settings_color_charcoal', fallback: 'Anthracite', hex: '#3F3F46' },
-] as const;
-
-const SOCIAL_PLATFORMS = [
-  { id: 'twitter', label: 'X (Twitter)' },
-  { id: 'github', label: 'GitHub' },
-  { id: 'substack', label: 'Substack' },
-  { id: 'youtube', label: 'YouTube' },
-  { id: 'linkedin', label: 'LinkedIn' },
-  { id: 'instagram', label: 'Instagram' },
-  { id: 'bluesky', label: 'Bluesky' },
-  { id: 'mastodon', label: 'Mastodon' },
-  { id: 'threads', label: 'Threads' },
-] as const;
-
-function socialPlatformLabel(platform: string): string {
-  return SOCIAL_PLATFORMS.find((item) => item.id === platform)?.label ?? platform;
-}
+import {
+  ACCENT_SWATCHES,
+  FONT_OPTIONS,
+  LAYOUT_OPTIONS,
+  SOCIAL_PLATFORMS,
+  THEME_OPTIONS,
+  fontLabel,
+  formFromSettings,
+  layoutLabel,
+  socialPlatformLabel,
+  themeLabel,
+  type NavLinkDraft,
+  type SettingsForm,
+  type SocialLinkDraft,
+  type SubdomainCheckState,
+  type ThemePicker,
+} from './settings/settings-helpers';
+import { styles } from './settings/settings-styles';
 
 function StudioShell({ children }: { children: ReactNode }) {
   return (
@@ -93,69 +64,6 @@ function StudioShell({ children }: { children: ReactNode }) {
       {children}
     </StudioScreenShell>
   );
-}
-
-interface SettingsForm {
-  name: string;
-  heroText: string;
-  seoTitle: string;
-  seoDescription: string;
-  footerText: string;
-  supportUrl: string;
-  accentColor: string;
-  headerImageUrl: string;
-  fontFamily: string;
-  layoutStyle: string;
-  themeMode: string;
-  allowIndexing: boolean;
-}
-
-interface NavLinkDraft {
-  label: string;
-  url: string;
-}
-
-interface SocialLinkDraft {
-  platform: string;
-  url: string;
-}
-
-interface SubdomainCheckState {
-  state: 'idle' | 'checking' | 'available' | 'unavailable';
-  reason?: string;
-}
-
-function formFromSettings(settings: StudioPublisherSettings): SettingsForm {
-  return {
-    name: settings.name ?? '',
-    heroText: settings.heroText ?? '',
-    seoTitle: settings.seoTitle ?? '',
-    seoDescription: settings.seoDescription ?? '',
-    footerText: settings.footerText ?? '',
-    supportUrl: settings.supportUrl ?? '',
-    accentColor: settings.accentColor ?? '',
-    headerImageUrl: settings.headerImageUrl ?? '',
-    fontFamily: settings.fontFamily ?? '',
-    layoutStyle: settings.layoutStyle ?? '',
-    themeMode: settings.themeMode ?? '',
-    allowIndexing: settings.allowIndexing ?? true,
-  };
-}
-
-function fontLabel(id: string): string {
-  return FONT_OPTIONS.find((option) => option.id === id)?.label ?? id;
-}
-
-function layoutLabel(id: string): string {
-  if (!id) return t('studio.settings_layout_default', 'Par défaut');
-  const option = LAYOUT_OPTIONS.find((item) => item.id === id);
-  return option ? t(option.labelKey, option.fallback) : id;
-}
-
-function themeLabel(id: string): string {
-  if (!id) return t('studio.settings_theme_default', 'Par défaut');
-  const option = THEME_OPTIONS.find((item) => item.id === id);
-  return option ? t(option.labelKey, option.fallback) : id;
 }
 
 function SettingsContent({ publisherId }: { publisherId: string }) {
@@ -1123,44 +1031,3 @@ export function StudioSettingsScreen() {
     </StudioShell>
   );
 }
-
-const styles = StyleSheet.create({
-  formCard: {
-    gap: Spacing.sm,
-  },
-  subheading: {
-    marginTop: Spacing.sm,
-  },
-  itemBlock: {
-    gap: Spacing.xs,
-    paddingVertical: Spacing.xs,
-  },
-  itemHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.sm,
-  },
-  itemActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-  },
-  chipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.xs,
-  },
-  swatchRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: Spacing.xs,
-  },
-  swatchPreview: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-  },
-});
