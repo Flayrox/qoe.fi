@@ -18,21 +18,14 @@ import { formatCompactCount, timeAgoCompact } from '@qoe/formatters';
 import { getI18n } from '@qoe/i18n/core';
 import { FlashList, type FlashListProps } from '@shopify/flash-list';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ChevronRight,
-  Clock,
   Hash,
-  Heart,
-  MessageCircle,
-  Repeat2,
   RotateCcw,
   Search,
   SearchX,
   SlidersHorizontal,
-  Trash2,
-  X,
 } from 'lucide-react-native';
 import {
   startTransition,
@@ -43,15 +36,7 @@ import {
   useState,
   type ComponentType,
 } from 'react';
-import {
-  Keyboard,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Keyboard, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { EdgeFadeView } from 'react-native-edge-fade';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -60,7 +45,6 @@ import { useDrawerHorizontalScrollProps } from '@/components/drawer/drawer-conte
 import { useScrollCoordination } from '@/components/scroll/scroll-context';
 import {
   NATIVE_RADII,
-  NativeAvatar,
   NativeEditorialCard,
   NativeEmptyState,
   NativeErrorState,
@@ -71,8 +55,6 @@ import {
   NativeSearchPill,
   NativeStickyTabs,
   NativeText,
-  NativeTimestamp,
-  NativeUserHandle,
   useNativeTheme,
   useToast,
 } from '@/components/ui';
@@ -83,14 +65,12 @@ import { t } from '@/lib/i18n';
 import { ExploreFiltersSheet } from './explore-filters-sheet';
 import {
   buildDiscoverRows,
-  computeEngagementCount,
   countActiveFilters,
   DEFAULT_EXPLORE_FILTERS,
   DISCOVER_FILTERS,
   extractTrendingTags,
   formatReadingTimeLabel,
   normalizeArticleHit,
-  type DiscoverCreatorHit,
   type DiscoverFilter,
   type DiscoverRow,
   type ExploreFilters,
@@ -99,7 +79,15 @@ import {
   type SearchThoughtHit,
   type SearchUserHit,
 } from './explore-helpers';
+import { ExploreRecentsView } from './explore-recents-view';
+import {
+  ExploreCreatorRow,
+  ExploreThoughtHitRow,
+  ExploreTrendingPostRow,
+  type ExploreCreatorRowData,
+} from './explore-row-cards';
 import { ExploreResultsSkeleton, ExploreSkeleton } from './explore-skeleton';
+import { exploreStyles as styles } from './explore-styles';
 import {
   addRecentAccount,
   addRecentSearch,
@@ -576,64 +564,18 @@ export function ExploreScreen() {
     []
   );
 
-  // ── Rendu bouton Suivre inline optimiste ──────────────────────
-  const renderFollowButton = useCallback(
-    (publisherId: string, labelSeed?: string) => {
-      const snap = followOverrides[publisherId];
-      const following = snap?.following ?? false;
-      const label = following ? t('explore.following', 'Suivi') : t('explore.follow', 'Suivre');
-      return (
-        <Pressable
-          onPress={() => void handleToggleFollow(publisherId)}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={labelSeed ? `${label} ${labelSeed}` : label}
-          accessibilityState={{ selected: following }}
-          style={({ pressed }) => [
-            styles.followPill,
-            following
-              ? {
-                  backgroundColor: palette.surfaceElevated,
-                  borderColor: palette.borderStrong,
-                  borderWidth: StyleSheet.hairlineWidth,
-                }
-              : {
-                  backgroundColor: palette.text,
-                  borderColor: palette.text,
-                  borderWidth: StyleSheet.hairlineWidth,
-                },
-            pressed ? { opacity: 0.78 } : null,
-          ]}
-        >
-          <NativeText
-            variant="caption"
-            color={following ? palette.text : palette.background}
-            style={styles.followLabel}
-            numberOfLines={1}
-          >
-            {label}
-          </NativeText>
-        </Pressable>
-      );
-    },
-    [followOverrides, handleToggleFollow, palette]
-  );
-
   // ── Rendu ligne créateur ──────────────────────────────────────
   const renderCreatorRow = useCallback(
-    (
-      creator: Pick<
-        DiscoverCreatorHit,
-        'id' | 'name' | 'username' | 'logoUrl' | 'isCertified' | 'heroText' | 'subscribersCount'
-      > & { subdomain?: string | null; slug?: string | null; type?: string | null },
-      fromSearch: boolean
-    ) => {
-      const followersOverride = followOverrides[creator.id]?.followersCount;
-      const count = followersOverride ?? creator.subscribersCount ?? 0;
+    (creator: ExploreCreatorRowData, fromSearch: boolean) => {
+      const snap = followOverrides[creator.id];
       const handleTarget = creator.username || creator.slug || creator.subdomain;
 
       return (
-        <Pressable
+        <ExploreCreatorRow
+          creator={creator}
+          following={snap?.following ?? false}
+          followersCount={snap?.followersCount ?? creator.subscribersCount ?? 0}
+          locale={locale}
           onPress={() =>
             openProfile(handleTarget, fromSearch, {
               name: creator.name,
@@ -641,57 +583,11 @@ export function ExploreScreen() {
               type: creator.type,
             })
           }
-          android_ripple={{ color: palette.scrim, borderless: false }}
-          accessibilityRole="button"
-          accessibilityLabel={creator.name || handleTarget || creator.id}
-          style={({ pressed }) => [
-            styles.creatorRow,
-            {
-              backgroundColor: pressed ? palette.surfaceElevated : palette.background,
-              borderBottomColor: palette.border,
-            },
-          ]}
-        >
-          <NativeAvatar
-            user={{
-              name: creator.name,
-              username: creator.username,
-              logoUrl: creator.logoUrl,
-              type: creator.type ?? 'PERSONAL',
-            }}
-            size="md"
-            recyclingKey={creator.id}
-          />
-
-          <View style={styles.creatorBody}>
-            <NativeUserHandle
-              user={{
-                name: creator.name,
-                username: creator.username,
-                subdomain: creator.subdomain,
-                isCertified: creator.isCertified,
-                type: creator.type ?? 'PERSONAL',
-              }}
-              size="sm"
-              handle="below"
-              numberOfLines={1}
-            />
-            {count > 0 ? (
-              <NativeText variant="caption" tone="secondary" tabularNums numberOfLines={1}>
-                {`${formatCompactCount(count, { locale })} ${t('profile.subscribers', 'abonnés')}`}
-              </NativeText>
-            ) : creator.heroText ? (
-              <NativeText variant="caption" tone="secondary" numberOfLines={1}>
-                {creator.heroText}
-              </NativeText>
-            ) : null}
-          </View>
-
-          {renderFollowButton(creator.id, creator.name || creator.username || undefined)}
-        </Pressable>
+          onToggleFollow={(id) => void handleToggleFollow(id)}
+        />
       );
     },
-    [followOverrides, locale, openProfile, palette, renderFollowButton]
+    [followOverrides, handleToggleFollow, locale, openProfile]
   );
 
   // ── Rendu d'une ligne de découverte (FlashList) ───────────────
@@ -773,79 +669,12 @@ export function ExploreScreen() {
       }
 
       if (item.kind === 'trending_post') {
-        const post = item.post;
-        const engagement = computeEngagementCount(post);
-        const authorName = post.author?.name || post.author?.username || 'Qoe';
         return (
-          <Pressable
-            onPress={() => openThought(post.id, false)}
-            android_ripple={{ color: palette.scrim, borderless: false }}
-            accessibilityRole="button"
-            accessibilityLabel={`${authorName}: ${post.content}`}
-            style={({ pressed }) => [
-              styles.trendRow,
-              {
-                backgroundColor: pressed ? palette.surfaceElevated : palette.background,
-                borderBottomColor: palette.border,
-              },
-            ]}
-          >
-            <View style={styles.trendRank}>
-              <NativeText variant="footnoteStrong" tone="tertiary" tabularNums>
-                {item.rank}
-              </NativeText>
-            </View>
-            <View style={styles.trendBody}>
-              <View style={styles.trendMeta}>
-                <NativeText variant="caption" tone="secondary" numberOfLines={1}>
-                  {post.author?.username ? `@${post.author.username}` : authorName}
-                </NativeText>
-                {post.createdAt ? (
-                  <NativeTimestamp
-                    timestamp={post.createdAt}
-                    dot
-                    locale={locale}
-                    interactive={false}
-                  />
-                ) : null}
-              </View>
-              <NativeText variant="callout" numberOfLines={2}>
-                {post.content}
-              </NativeText>
-              <View style={styles.engagementRow}>
-                {(post.likeCount ?? 0) > 0 ? (
-                  <View style={styles.statItem}>
-                    <Heart size={13} color={palette.textTertiary} strokeWidth={1.85} />
-                    <NativeText variant="caption" tone="secondary" tabularNums>
-                      {formatCompactCount(post.likeCount ?? 0, { locale })}
-                    </NativeText>
-                  </View>
-                ) : null}
-                {(post.repostCount ?? 0) > 0 ? (
-                  <View style={styles.statItem}>
-                    <Repeat2 size={13} color={palette.textTertiary} strokeWidth={1.85} />
-                    <NativeText variant="caption" tone="secondary" tabularNums>
-                      {formatCompactCount(post.repostCount ?? 0, { locale })}
-                    </NativeText>
-                  </View>
-                ) : null}
-                {(post.replyCount ?? 0) > 0 ? (
-                  <View style={styles.statItem}>
-                    <MessageCircle size={13} color={palette.textTertiary} strokeWidth={1.85} />
-                    <NativeText variant="caption" tone="secondary" tabularNums>
-                      {formatCompactCount(post.replyCount ?? 0, { locale })}
-                    </NativeText>
-                  </View>
-                ) : null}
-                {engagement === 0 ? (
-                  <NativeText variant="caption" tone="tertiary">
-                    {t('explore.open_thought', 'Lire la pensée')}
-                  </NativeText>
-                ) : null}
-              </View>
-            </View>
-            <ChevronRight size={15} color={palette.textTertiary} strokeWidth={1.85} />
-          </Pressable>
+          <ExploreTrendingPostRow
+            item={item}
+            locale={locale}
+            onPress={() => openThought(item.post.id, false)}
+          />
         );
       }
 
@@ -927,86 +756,13 @@ export function ExploreScreen() {
   // ── Rendu résultat pensée (FlashList) ─────────────────────────
   const renderThoughtHit = useCallback(
     ({ item }: { item: SearchThoughtHit }) => (
-      <Pressable
+      <ExploreThoughtHitRow
+        item={item}
+        locale={locale}
         onPress={() => openThought(item.id, true)}
-        android_ripple={{ color: palette.scrim, borderless: false }}
-        accessibilityRole="button"
-        accessibilityLabel={item.content}
-        style={({ pressed }) => [
-          styles.thoughtHitRow,
-          {
-            backgroundColor: pressed ? palette.surfaceElevated : palette.background,
-            borderBottomColor: palette.border,
-          },
-        ]}
-      >
-        <NativeAvatar
-          user={{
-            name: item.authorName,
-            username: item.authorUsername,
-            logoUrl: item.authorLogo,
-            type: 'PERSONAL',
-          }}
-          size="sm"
-          recyclingKey={`search-thought-${item.id}`}
-        />
-        <View style={styles.thoughtHitBody}>
-          <NativeUserHandle
-            user={{
-              name: item.authorName,
-              username: item.authorUsername,
-              isCertified: item.isCertified,
-              type: 'PERSONAL',
-            }}
-            size="sm"
-            handle="inline"
-            timestamp={item.createdAt ? timeAgoCompact(item.createdAt, { locale }) : undefined}
-          />
-          <NativeText variant="callout" numberOfLines={3}>
-            {item.content}
-          </NativeText>
-          {item.imageUrl ? (
-            <Image
-              source={{ uri: item.imageUrl }}
-              recyclingKey={`search-thought-img-${item.id}`}
-              style={[
-                styles.thoughtThumb,
-                { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
-              ]}
-              contentFit="cover"
-              transition={160}
-            />
-          ) : null}
-          <View style={styles.engagementRow}>
-            {item.likeCount > 0 ? (
-              <View style={styles.statItem}>
-                <Heart size={13} color={palette.textTertiary} strokeWidth={1.85} />
-                <NativeText variant="caption" tone="secondary" tabularNums>
-                  {formatCompactCount(item.likeCount, { locale })}
-                </NativeText>
-              </View>
-            ) : null}
-            {item.repostCount > 0 ? (
-              <View style={styles.statItem}>
-                <Repeat2 size={13} color={palette.textTertiary} strokeWidth={1.85} />
-                <NativeText variant="caption" tone="secondary" tabularNums>
-                  {formatCompactCount(item.repostCount, { locale })}
-                </NativeText>
-              </View>
-            ) : null}
-            {item.replyCount > 0 ? (
-              <View style={styles.statItem}>
-                <MessageCircle size={13} color={palette.textTertiary} strokeWidth={1.85} />
-                <NativeText variant="caption" tone="secondary" tabularNums>
-                  {formatCompactCount(item.replyCount, { locale })}
-                </NativeText>
-              </View>
-            ) : null}
-          </View>
-        </View>
-      </Pressable>
+      />
     ),
-    [locale, openThought, palette]
+    [locale, openThought]
   );
 
   // ── Rendu résultat compte (FlashList) ─────────────────────────
@@ -1190,141 +946,16 @@ export function ExploreScreen() {
 
       {/* ─── Corps principal ─── */}
       {showRecentsView ? (
-        <ScrollView
-          style={{ flex: 1, backgroundColor: palette.background }}
-          contentContainerStyle={styles.recentsContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.recentsHeader}>
-            <NativeText variant="subheading">{t('explore.recents_title', 'Récents')}</NativeText>
-            {recentSearches.length > 0 || recentAccounts.length > 0 ? (
-              <Pressable
-                onPress={handleClearAllRecents}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('explore.recents_clear_all', 'Tout effacer')}
-                style={({ pressed }) => [styles.clearAllBtn, pressed ? { opacity: 0.65 } : null]}
-              >
-                <Trash2 size={14} color={palette.textSecondary} strokeWidth={1.9} />
-                <NativeText variant="footnoteStrong" tone="secondary">
-                  {t('explore.recents_clear_all', 'Tout effacer')}
-                </NativeText>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {recentAccounts.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.recentAvatarsRail}
-              {...horizontalScrollProps}
-            >
-              {recentAccounts.map((acc) => (
-                <Pressable
-                  key={acc.username}
-                  onPress={() => {
-                    cancelBlurTimer();
-                    playHaptic('Light');
-                    openProfile(acc.username, false, {
-                      name: acc.name,
-                      logoUrl: acc.logoUrl,
-                      type: acc.type,
-                    });
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={acc.name || acc.username}
-                  style={({ pressed }) => [
-                    styles.recentAvatarItem,
-                    pressed ? { opacity: 0.7 } : null,
-                  ]}
-                >
-                  <NativeAvatar
-                    user={{
-                      name: acc.name,
-                      username: acc.username,
-                      logoUrl: acc.logoUrl,
-                      type: acc.type,
-                    }}
-                    size="lg"
-                  />
-                  <NativeText
-                    variant="micro"
-                    tone="secondary"
-                    numberOfLines={1}
-                    align="center"
-                    style={styles.recentAvatarLabel}
-                  >
-                    {acc.name || acc.username}
-                  </NativeText>
-                </Pressable>
-              ))}
-            </ScrollView>
-          ) : null}
-
-          {recentSearches.length === 0 && recentAccounts.length === 0 ? (
-            <NativeText variant="footnote" tone="tertiary" style={styles.recentsEmpty}>
-              {t('explore.recents_empty', 'Vos recherches récentes apparaîtront ici.')}
-            </NativeText>
-          ) : (
-            <View>
-              {recentSearches.map((entry) => (
-                <View key={entry} style={[styles.recentRow, { borderBottomColor: palette.border }]}>
-                  <Pressable
-                    onPress={() => applyQuickQuery(entry)}
-                    accessibilityRole="button"
-                    accessibilityLabel={entry}
-                    style={({ pressed }) => [
-                      styles.recentRowMain,
-                      pressed ? { opacity: 0.7 } : null,
-                    ]}
-                  >
-                    <Clock size={16} color={palette.textTertiary} strokeWidth={1.85} />
-                    <NativeText variant="callout" numberOfLines={1} style={styles.recentText}>
-                      {entry}
-                    </NativeText>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => handleRemoveRecent(entry)}
-                    hitSlop={10}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('explore.recents_remove', 'Retirer {query}', {
-                      query: entry,
-                    })}
-                    style={({ pressed }) => [
-                      styles.recentRemoveBtn,
-                      pressed ? { opacity: 0.6 } : null,
-                    ]}
-                  >
-                    <X size={16} color={palette.textTertiary} strokeWidth={2} />
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {trendingTags.length > 0 ? (
-            <View style={styles.quickTagsSection}>
-              <NativeText variant="overline" tone="secondary" style={styles.quickTagsLabel}>
-                {t('explore.trending_tags_title', 'Hashtags tendance').toLocaleUpperCase()}
-              </NativeText>
-              <View style={styles.quickTagsWrap}>
-                {trendingTags.map((tag) => (
-                  <NativeFilterChip
-                    key={tag}
-                    label={tag}
-                    icon={<Hash size={13} color={palette.textSecondary} strokeWidth={2} />}
-                    onPress={() => applyQuickQuery(`#${tag}`)}
-                    accessibilityLabel={t('explore.trending_tag', 'Rechercher le hashtag {tag}', {
-                      tag,
-                    })}
-                  />
-                ))}
-              </View>
-            </View>
-          ) : null}
-        </ScrollView>
+        <ExploreRecentsView
+          recentSearches={recentSearches}
+          recentAccounts={recentAccounts}
+          trendingTags={trendingTags}
+          onClearAll={handleClearAllRecents}
+          onCancelBlur={cancelBlurTimer}
+          onOpenProfile={openProfile}
+          onApplyQuickQuery={applyQuickQuery}
+          onRemoveRecent={handleRemoveRecent}
+        />
       ) : (
         <EdgeFadeView
           mode="blur"
@@ -1516,254 +1147,3 @@ export function ExploreScreen() {
     </NativeScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  headerContainer: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  titleRow: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
-  searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  searchPillFlex: {
-    flex: 1,
-    minWidth: 0,
-  },
-  filterIconWrap: {
-    position: 'relative',
-    width: 38,
-    height: 38,
-    flexShrink: 0,
-  },
-  filterIconSurface: {
-    width: 38,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeDot: {
-    position: 'absolute',
-    top: -3,
-    right: -3,
-    minWidth: 17,
-    height: 17,
-    borderRadius: NATIVE_RADII.pill,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  singleChipRail: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  listWrap: {
-    flex: 1,
-  },
-  listContent: {
-    paddingBottom: 112,
-  },
-  heroWrap: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 18,
-    paddingBottom: 8,
-    gap: 12,
-  },
-  sectionTitle: {
-    flex: 1,
-    minWidth: 0,
-  },
-  seeMoreBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    flexShrink: 0,
-  },
-  tagRail: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  trendRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  trendRank: {
-    width: 18,
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    paddingTop: 2,
-    flexShrink: 0,
-  },
-  trendBody: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
-  },
-  trendMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  engagementRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    marginTop: 2,
-  },
-  statItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  creatorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  creatorBody: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  followPill: {
-    minHeight: 32,
-    paddingHorizontal: 14,
-    borderRadius: NATIVE_RADII.pill,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  followLabel: {
-    fontWeight: '600',
-  },
-  thoughtHitRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  thoughtHitBody: {
-    flex: 1,
-    minWidth: 0,
-    gap: 6,
-  },
-  thoughtThumb: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    marginTop: 2,
-  },
-  countNote: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 6,
-  },
-  footerLoader: {
-    paddingVertical: 16,
-  },
-  recentsContent: {
-    paddingBottom: 112,
-  },
-  recentsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 8,
-  },
-  clearAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  recentsEmpty: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  recentAvatarsRail: {
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 14,
-    gap: 14,
-  },
-  recentAvatarItem: {
-    width: 60,
-    alignItems: 'center',
-    gap: 6,
-  },
-  recentAvatarLabel: {
-    width: 60,
-  },
-  recentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 16,
-    paddingRight: 8,
-    minHeight: 48,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  recentRowMain: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-  },
-  recentText: {
-    flex: 1,
-    minWidth: 0,
-  },
-  recentRemoveBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  quickTagsSection: {
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    gap: 10,
-  },
-  quickTagsLabel: {
-    paddingBottom: 2,
-  },
-  quickTagsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-});
