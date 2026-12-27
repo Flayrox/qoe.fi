@@ -412,6 +412,8 @@ export class QoeApiClient {
       quotedArticleId?: string;
       quotedExcerpt?: string;
       poll?: { options: string[]; durationHours?: number };
+      isDraft?: boolean;
+      scheduledAt?: string;
     }
   ) {
     return this.request<Thought>('/v1/posts', {
@@ -423,9 +425,12 @@ export class QoeApiClient {
         ...(options?.repostId ? { repostId: options.repostId } : {}),
         ...(options?.tags ? { tags: options.tags } : {}),
         ...(options?.imageUrl ? { imageUrl: options.imageUrl } : {}),
+        ...(options?.triggerWarning ? { triggerWarning: options.triggerWarning } : {}),
         ...(options?.replyRestriction ? { replyRestriction: options.replyRestriction } : {}),
         ...(options?.quotedArticleId ? { quotedArticleId: options.quotedArticleId } : {}),
         ...(options?.quotedExcerpt ? { quotedExcerpt: options.quotedExcerpt } : {}),
+        ...(options?.isDraft !== undefined ? { isDraft: options.isDraft } : {}),
+        ...(options?.scheduledAt ? { scheduledAt: options.scheduledAt } : {}),
       }),
     });
   }

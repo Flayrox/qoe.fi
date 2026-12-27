@@ -1,8 +1,13 @@
 // =====================================================================
-// 🗣️ WhoCanReply — Restriction de réponse (100 % Lucide, NativeSheet)
+// 🗣️ WhoCanReply — Restriction de réponse alignée sur Go API
+// =====================================================================
+// Vocabulaire fermé serveur (`apps/api/internal/modules/posts/create.go`) :
+//   'everyone' | 'subscribers' | 'following' | 'mentioned'
+// Source unique partagée par `ComposeScreen`, `WhoCanReplyPicker` et
+// `WhoCanReplyBadge`.
 // =====================================================================
 
-import { AtSign, Ban, Check, Globe, MessageCircle, Users, type LucideIcon } from 'lucide-react-native';
+import { AtSign, Check, Crown, Globe, Users, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,32 +22,69 @@ import {
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
-export type ReplyRestriction = 'everyone' | 'followed' | 'mentioned' | 'nobody';
+export type ReplyRestriction = 'everyone' | 'subscribers' | 'following' | 'mentioned';
 
-const LABELS: Record<ReplyRestriction, string> = {
-  everyone: t('reply.everyone', 'Tout le monde peut répondre'),
-  followed: t('reply.followed', 'Les comptes que je suis peuvent répondre'),
-  mentioned: t('reply.mentioned', 'Seuls les comptes mentionnés peuvent répondre'),
-  nobody: t('reply.nobody', 'Personne ne peut répondre'),
-};
+export const REPLY_RESTRICTIONS: readonly ReplyRestriction[] = [
+  'everyone',
+  'subscribers',
+  'following',
+  'mentioned',
+];
 
-const ICONS: Record<ReplyRestriction, LucideIcon> = {
+export const REPLY_RESTRICTION_ICONS: Record<ReplyRestriction, LucideIcon> = {
   everyone: Globe,
-  followed: Users,
+  subscribers: Crown,
+  following: Users,
   mentioned: AtSign,
-  nobody: Ban,
 };
+
+export function getReplyRestrictionLabel(restriction: ReplyRestriction): string {
+  switch (restriction) {
+    case 'subscribers':
+      return t('reply.subscribers', 'Abonnés uniquement');
+    case 'following':
+      return t('reply.following', 'Personnes suivies uniquement');
+    case 'mentioned':
+      return t('reply.mentioned', 'Personnes mentionnées uniquement');
+    default:
+      return t('reply.everyone', 'Tout le monde peut répondre');
+  }
+}
+
+export function getReplyRestrictionShortLabel(restriction: ReplyRestriction): string {
+  switch (restriction) {
+    case 'subscribers':
+      return t('reply.subscribers_short', 'Abonnés');
+    case 'following':
+      return t('reply.following_short', 'Comptes suivis');
+    case 'mentioned':
+      return t('reply.mentioned_short', 'Mentions');
+    default:
+      return t('reply.everyone', 'Tout le monde peut répondre');
+  }
+}
+
+export function isReplyRestriction(value: string): value is ReplyRestriction {
+  return (
+    value === 'everyone' ||
+    value === 'subscribers' ||
+    value === 'following' ||
+    value === 'mentioned'
+  );
+}
 
 /** Badge « restriction de réponse » affiché sous un post. */
 export function WhoCanReplyBadge({ restriction }: { restriction: string }) {
   const { palette } = useNativeTheme();
-  if (!restriction || restriction === 'everyone') return null;
+  if (!restriction || restriction === 'everyone' || !isReplyRestriction(restriction)) return null;
+
+  const Icon = REPLY_RESTRICTION_ICONS[restriction];
 
   return (
     <View style={styles.badgeRow}>
-      <MessageCircle size={12} color={palette.textSecondary} strokeWidth={1.9} />
+      <Icon size={12} color={palette.textSecondary} strokeWidth={1.9} />
       <NativeText variant="caption" tone="secondary">
-        {LABELS[restriction as ReplyRestriction] ?? LABELS.everyone}
+        {getReplyRestrictionLabel(restriction)}
       </NativeText>
     </View>
   );
@@ -60,17 +102,15 @@ export function WhoCanReplyPicker({
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
 
-  const ActiveIcon = ICONS[value] ?? Globe;
+  const ActiveIcon = REPLY_RESTRICTION_ICONS[value] ?? Globe;
 
-  const items: NativeSheetItem[] = (Object.keys(LABELS) as ReplyRestriction[]).map((key) => {
-    const Icon = ICONS[key];
+  const items: NativeSheetItem[] = REPLY_RESTRICTIONS.map((key) => {
+    const Icon = REPLY_RESTRICTION_ICONS[key];
     const selected = key === value;
     return {
       key,
-      label: LABELS[key],
-      icon: (
-        <Icon size={18} color={selected ? palette.primary : palette.text} strokeWidth={1.9} />
-      ),
+      label: getReplyRestrictionLabel(key),
+      icon: <Icon size={18} color={selected ? palette.primary : palette.text} strokeWidth={1.9} />,
       right: selected ? <Check size={18} color={palette.primary} strokeWidth={2.2} /> : undefined,
       onPress: () => {
         playHaptic('Selection');
@@ -90,16 +130,25 @@ export function WhoCanReplyPicker({
         style={[
           styles.pickerBtn,
           {
-            borderColor: palette.border,
-            backgroundColor: palette.surfaceElevated,
+            borderColor: value !== 'everyone' ? palette.primary : palette.border,
+            backgroundColor: value !== 'everyone' ? palette.primarySoft : palette.surfaceElevated,
           },
         ]}
         hitSlop={8}
         accessibilityRole="button"
+        accessibilityLabel={getReplyRestrictionLabel(value)}
       >
-        <ActiveIcon size={15} color={palette.primary} strokeWidth={2} />
-        <NativeText variant="caption" tone="brand" numberOfLines={1}>
-          {LABELS[value]}
+        <ActiveIcon
+          size={14}
+          color={value !== 'everyone' ? palette.primary : palette.textSecondary}
+          strokeWidth={2}
+        />
+        <NativeText
+          variant="caption"
+          color={value !== 'everyone' ? palette.primary : palette.textSecondary}
+          numberOfLines={1}
+        >
+          {getReplyRestrictionShortLabel(value)}
         </NativeText>
       </Pressable>
 
@@ -127,7 +176,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 6,
+    paddingVertical: 5,
     paddingHorizontal: 10,
     borderRadius: NATIVE_RADII.pill,
     borderCurve: 'continuous',

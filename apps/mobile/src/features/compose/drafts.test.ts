@@ -40,6 +40,16 @@ describe('drafts store', () => {
     expect(getDraft('p1')).toBeUndefined();
   });
 
+  it('isole les brouillons mention:* sans écraser le brouillon principal new', () => {
+    saveDraft({ text: 'brouillon principal' });
+    saveDraft({ id: 'mention:alice', text: '@alice salut !' });
+    expect(getDraft('new')?.text).toBe('brouillon principal');
+    expect(getDraft('mention:alice')?.text).toBe('@alice salut !');
+    deleteDraft('mention:alice');
+    expect(getDraft('mention:alice')).toBeUndefined();
+    expect(getDraft('new')?.text).toBe('brouillon principal');
+  });
+
   it('restaure les brouillons persistés en ignorant les entrées invalides', () => {
     restoreDrafts([
       { id: 'new', text: 'brouillon relu', updatedAt: 123 },

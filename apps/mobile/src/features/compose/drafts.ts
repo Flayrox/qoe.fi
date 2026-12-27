@@ -17,9 +17,15 @@ export interface Draft {
 
 const drafts = new Map<string, Draft>();
 
-export function saveDraft(draft: Omit<Draft, 'id' | 'updatedAt'>): Draft {
-  const id = draft.parentId ?? draft.repostId ?? 'new';
-  const record: Draft = { ...draft, id, updatedAt: Date.now() };
+export function saveDraft(draft: Omit<Draft, 'id' | 'updatedAt'> & { id?: string }): Draft {
+  const id = draft.id ?? draft.parentId ?? draft.repostId ?? 'new';
+  const record: Draft = {
+    id,
+    text: draft.text,
+    parentId: draft.parentId,
+    repostId: draft.repostId,
+    updatedAt: Date.now(),
+  };
   drafts.set(id, record);
   return record;
 }
