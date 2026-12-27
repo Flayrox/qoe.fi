@@ -223,6 +223,10 @@ export const articleStyles = StyleSheet.create({
   commentsSheetBody: {
     gap: NATIVE_SPACING.md,
   },
+  discussionThreadWrap: {
+    paddingHorizontal: NATIVE_SPACING.md,
+    paddingTop: NATIVE_SPACING.sm,
+  },
   scaleOptionsRow: {
     flexDirection: 'row',
     gap: NATIVE_SPACING.sm,

@@ -15,6 +15,7 @@ import { Image } from 'expo-image';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bookmark,
+  BookOpen,
   ChevronDown,
   ChevronUp,
   Flag,
@@ -54,6 +55,7 @@ import {
   Toast,
   useNativeTheme,
 } from '@/components/ui';
+import { GlassComposer } from '@/components/composer/glass-composer';
 import { useReduceMotion } from '@/hooks/use-user-settings';
 import { apiClient } from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
@@ -293,59 +295,324 @@ export function ArticleComments({
 }
 
 /**
- * Carte d'en-tête compacte façon « Post / Thought » affichée en haut de la
- * sheet Discussion pour donner l'effet de morphing continu depuis l'article.
+ * Carte « article rétracté en Post » affichée en haut de la vue Discussion
+ * in-place : l'article prend la forme d'un post compact avec bouton « Lire »,
+ * barre d'engagement unifiée et accès immédiat au fil de réponses façon Thought.
  */
-export function ArticleDiscussionHeaderCard({
+export function ArticleRetractedPostCard({
   title,
+  subtitle,
   imageUrl,
   author,
+  dateLabel,
   readingTime,
+  commentsCount,
+  bookmarked,
+  onExpandArticle,
+  onToggleBookmark,
+  onOpenQuote,
+  onOpenShare,
 }: {
   title: string;
+  subtitle?: string | null;
   imageUrl?: string | null;
-  author: { id?: string; name: string; username?: string | null; logoUrl?: string | null };
+  author: {
+    id?: string;
+    name: string;
+    username?: string | null;
+    logoUrl?: string | null;
+    isCertified?: boolean;
+  };
+  dateLabel?: string | null;
   readingTime?: number | null;
+  commentsCount: number;
+  bookmarked: boolean;
+  onExpandArticle: () => void;
+  onToggleBookmark: () => void;
+  onOpenQuote: () => void;
+  onOpenShare: () => void;
 }) {
   const { palette } = useNativeTheme();
+  const reduceMotion = useReduceMotion();
+  const locale = getI18n().locale || 'fr';
+  const bookmarkScale = useSharedValue(1);
+  const prevBookmarkedRef = useRef(bookmarked);
+
+  useEffect(() => {
+    const wasBookmarked = prevBookmarkedRef.current;
+    prevBookmarkedRef.current = bookmarked;
+    if (bookmarked && !wasBookmarked && !reduceMotion) {
+      bookmarkScale.value = withSequence(
+        withSpring(1.14, SPRING_SNAPPY),
+        withSpring(1, SPRING_SNAPPY)
+      );
+    }
+  }, [bookmarked, reduceMotion, bookmarkScale]);
+
+  const bookmarkStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: bookmarkScale.value }],
+  }));
+
+  const metaParts: string[] = [];
+  if (dateLabel) metaParts.push(dateLabel);
+  if (readingTime) metaParts.push(`${readingTime} ${t('article.min_read_short', 'min')}`);
+
   return (
-    <View
-      style={[
-        styles.morphCard,
-        {
-          backgroundColor: palette.surfaceElevated,
-          borderColor: palette.border,
-        },
-      ]}
-    >
-      <View style={styles.morphTextCol}>
-        <View style={styles.morphAuthorRow}>
-          <NativeAvatar
+    <View style={[styles.retractedRoot, { borderBottomColor: palette.border }]}>
+      <View style={styles.retractedAuthorRow}>
+        <NativeAvatar
+          user={{
+            id: author.id,
+            name: author.name,
+            username: author.username ?? undefined,
+            logoUrl: author.logoUrl ?? undefined,
+          }}
+          size="sm"
+        />
+        <View style={styles.retractedAuthorMeta}>
+          <NativeUserHandle
             user={{
               id: author.id,
               name: author.name,
-              username: author.username ?? undefined,
-              logoUrl: author.logoUrl ?? undefined,
+              username: author.username,
+              isCertified: author.isCertified,
             }}
-            size="xs"
+            size="sm"
+            handle="inline"
+            fallbackName={author.name}
+            numberOfLines={1}
           />
-          <NativeText variant="caption" numberOfLines={1} style={styles.morphAuthorName}>
-            {author.name}
-          </NativeText>
-          {readingTime ? (
-            <NativeText variant="caption" tone="tertiary" tabularNums>
-              · {readingTime} {t('article.min_read_short', 'min')}
+          {metaParts.length > 0 ? (
+            <NativeText variant="caption" tone="tertiary" numberOfLines={1}>
+              {metaParts.join(' · ')}
             </NativeText>
           ) : null}
         </View>
-        <NativeText variant="editorialTitle" numberOfLines={2} style={styles.morphTitle}>
-          {title}
+        <Pressable
+          onPress={() => {
+            playHaptic('Light');
+            onExpandArticle();
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('article.read_full', 'Lire l’article')}
+          style={({ pressed }) => [
+            styles.readPill,
+            {
+              backgroundColor: palette.surfaceElevated,
+              borderColor: palette.border,
+            },
+            pressed && styles.pressed,
+          ]}
+        >
+          <BookOpen size={13} color={palette.text} strokeWidth={2} />
+          <NativeText variant="caption" color={palette.text}>
+            {t('article.read_short', 'Lire')}
+          </NativeText>
+        </Pressable>
+      </View>
+
+      <Pressable
+        onPress={() => {
+          playHaptic('Light');
+          onExpandArticle();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        style={({ pressed }) => [
+          styles.retractedArticleCard,
+          {
+            backgroundColor: palette.surfaceElevated,
+            borderColor: palette.border,
+          },
+          pressed && styles.pressed,
+        ]}
+      >
+        {imageUrl ? (
+          <Image source={{ uri: imageUrl }} style={styles.retractedCover} contentFit="cover" />
+        ) : null}
+        <View style={styles.retractedCardBody}>
+          <NativeText variant="editorialTitle" numberOfLines={3} style={styles.retractedTitle}>
+            {title}
+          </NativeText>
+          {subtitle ? (
+            <NativeText variant="footnote" tone="secondary" numberOfLines={2}>
+              {subtitle}
+            </NativeText>
+          ) : null}
+        </View>
+      </Pressable>
+
+      <View style={[styles.retractedActions, { borderTopColor: palette.border }]}>
+        <View style={styles.engagementItem}>
+          <MessageCircle size={18} color={palette.textSecondary} strokeWidth={1.85} />
+          {commentsCount > 0 ? (
+            <NativeText variant="counter" tone="secondary" tabularNums>
+              {formatCompactCount(commentsCount, { locale })}
+            </NativeText>
+          ) : null}
+        </View>
+
+        <Pressable
+          onPress={() => {
+            playHaptic('Light');
+            onOpenQuote();
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('article.quote_in_thought', 'Citer en pensée')}
+          style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
+        >
+          <Quote size={18} color={palette.textSecondary} strokeWidth={1.85} />
+          <NativeText variant="caption" tone="secondary">
+            {t('article.quote', 'Citer')}
+          </NativeText>
+        </Pressable>
+
+        <Pressable
+          onPress={onToggleBookmark}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={
+            bookmarked
+              ? t('article.bookmark_remove', 'Retirer des signets')
+              : t('article.bookmark', 'Sauvegarder')
+          }
+          style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
+        >
+          <Animated.View style={bookmarkStyle}>
+            <Bookmark
+              size={18}
+              color={bookmarked ? palette.engagementBookmark : palette.textSecondary}
+              fill={bookmarked ? palette.engagementBookmark : 'transparent'}
+              strokeWidth={bookmarked ? 2.2 : 1.85}
+            />
+          </Animated.View>
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            playHaptic('Light');
+            onOpenShare();
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('article.share', 'Partager l’article')}
+          style={({ pressed }) => [styles.engagementItem, pressed && styles.pressed]}
+        >
+          <ShareIcon size={18} color={palette.textSecondary} strokeWidth={1.85} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Capsule de réponse en bas de la vue Discussion in-place, calquée sur
+ * `ThreadReplyComposer` (`GlassComposer` flottant qui s'élève avec le clavier).
+ */
+export function ArticleDiscussionComposer({
+  articleId,
+  currentUserId,
+  articleTitle,
+  authorHandle,
+  replyTarget,
+  onClearReply,
+  bottomInset,
+}: {
+  articleId: string;
+  currentUserId: string | null;
+  articleTitle: string;
+  authorHandle?: string | null;
+  replyTarget?: CommentReplyTarget | null;
+  onClearReply?: () => void;
+  bottomInset: number;
+}) {
+  const queryClient = useQueryClient();
+  const { palette } = useNativeTheme();
+
+  if (!currentUserId) {
+    return (
+      <View
+        style={[
+          styles.discussionLoginBar,
+          {
+            backgroundColor: palette.background,
+            borderTopColor: palette.border,
+            paddingBottom: Math.max(bottomInset, 12),
+          },
+        ]}
+      >
+        <NativeText variant="footnote" tone="secondary" align="center">
+          {t('comments.login_to_post', 'Connectez-vous pour participer à la discussion.')}
         </NativeText>
       </View>
-      {imageUrl ? (
-        <Image source={{ uri: imageUrl }} style={styles.morphThumb} contentFit="cover" />
+    );
+  }
+
+  const cleanAuthor = authorHandle ? authorHandle.replace(/^@/, '').trim() : '';
+  const placeholder = replyTarget
+    ? t('comments.reply_to_user', 'Répondre à {user}…', { user: replyTarget.authorLabel })
+    : cleanAuthor
+      ? t('thread.reply_to_user', 'Répondre à @{user}…', { user: cleanAuthor })
+      : t('comments.placeholder', 'Ajouter un commentaire…');
+
+  const quotedChip = replyTarget ? (
+    <View style={styles.discussionChipRow}>
+      <NativeText
+        variant="caption"
+        tone="secondary"
+        numberOfLines={1}
+        style={styles.discussionChipText}
+      >
+        {t('comments.replying_to', 'En réponse à {user}', { user: replyTarget.authorLabel })}
+      </NativeText>
+      {onClearReply ? (
+        <Pressable
+          onPress={() => {
+            playHaptic('Light');
+            onClearReply();
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.cancel', 'Annuler')}
+        >
+          <X size={14} color={palette.textSecondary} strokeWidth={2} />
+        </Pressable>
       ) : null}
     </View>
+  ) : (
+    <NativeText variant="micro" tone="tertiary" numberOfLines={1}>
+      {t('comments.replying_to_article', 'En réponse à · {title}', { title: articleTitle })}
+    </NativeText>
+  );
+
+  const handleSubmit = async (rawText: string) => {
+    const text = rawText.trim();
+    if (!text) return;
+    const res = await apiClient.postArticleComment(articleId, text, replyTarget?.id ?? null);
+    if (!res.ok) {
+      throw new Error(res.error || t('comments.post_error', 'Publication impossible.'));
+    }
+    playHaptic('Success');
+    if (replyTarget?.id) {
+      void queryClient.invalidateQueries({ queryKey: ['comment-replies', replyTarget.id] });
+    }
+    onClearReply?.();
+    void queryClient.invalidateQueries({ queryKey: ['article-comments', articleId] });
+    void queryClient.invalidateQueries({ queryKey: ['article-comments-count', articleId] });
+  };
+
+  return (
+    <GlassComposer
+      position="bottom"
+      placeholder={placeholder}
+      quotedChip={quotedChip}
+      onSubmit={handleSubmit}
+      closedBottomOffset={Math.max(bottomInset, 12) + 8}
+      expandedHeight={140}
+      slotExpandable={false}
+    />
   );
 }
 
@@ -1371,36 +1638,74 @@ const styles = StyleSheet.create({
     paddingTop: 2,
     alignSelf: 'flex-start',
   },
-  morphCard: {
+  retractedRoot: {
+    paddingHorizontal: NATIVE_SPACING.md,
+    paddingTop: NATIVE_SPACING.xs,
+    paddingBottom: NATIVE_SPACING.sm,
+    gap: NATIVE_SPACING.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  retractedAuthorRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: NATIVE_SPACING.sm,
-    padding: NATIVE_SPACING.sm,
+  },
+  retractedAuthorMeta: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
+  },
+  readPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: NATIVE_RADII.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  retractedArticleCard: {
     borderRadius: NATIVE_RADII.md,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
   },
-  morphTextCol: {
-    flex: 1,
-    minWidth: 0,
+  retractedCover: {
+    width: '100%',
+    height: 132,
+  },
+  retractedCardBody: {
+    padding: NATIVE_SPACING.sm + 2,
     gap: 4,
   },
-  morphAuthorRow: {
+  retractedTitle: {
+    fontSize: 18,
+    lineHeight: 23,
+  },
+  retractedActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'space-around',
+    paddingTop: NATIVE_SPACING.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  morphAuthorName: {
-    flexShrink: 1,
+  discussionLoginBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: NATIVE_SPACING.sm,
+    paddingHorizontal: NATIVE_SPACING.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  morphTitle: {
-    fontSize: 16,
-    lineHeight: 20,
+  discussionChipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: NATIVE_SPACING.sm,
   },
-  morphThumb: {
-    width: 56,
-    height: 56,
-    borderRadius: NATIVE_RADII.sm,
+  discussionChipText: {
+    flex: 1,
   },
   stickyInputWrap: {
     flex: 1,
