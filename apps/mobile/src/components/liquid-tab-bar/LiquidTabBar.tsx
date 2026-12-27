@@ -676,15 +676,16 @@ export function LiquidTabBar({
     };
   }, [tabWidth]);
 
-  // Sur iOS 26/27, `UIGlassEffect` tire naturellement vers le gris sur OLED noir pur
-  // et grisaille légèrement sur blanc pur : on applique une teinte légère fidèle à X.
+  // Sur iOS 26/27, `UIGlassEffect(style: .regular)` donne déjà un verre fumé sombre.
+  // Une teinte ultra-légère le cale sur le rendu X (obsidian doux en sombre,
+  // cristal aérien en clair) sans étouffer le liseré spéculaire ni la réfraction.
   // Scopée à iOS afin de préserver les surfaces tonales Material 3 d'Android.
   const resolvedGlassTintColor =
     glassTintColor ??
     (Platform.OS === 'ios'
       ? scheme === 'dark'
-        ? 'rgba(0, 0, 0, 0.48)'
-        : 'rgba(255, 255, 255, 0.42)'
+        ? 'rgba(0, 0, 0, 0.14)'
+        : 'rgba(255, 255, 255, 0.24)'
       : undefined);
 
   const quickCreateGroups = useMemo<NativeSheetGroup[]>(() => {
@@ -917,7 +918,7 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   tabItemInactive: {
-    opacity: 0.58,
+    opacity: 0.62,
   },
   iconWrapper: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
   unreadDot: {
