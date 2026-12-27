@@ -39,6 +39,8 @@ describe('LiquidTabBar — navigation annonçable et Liquid Glass v2', () => {
 
   it('conserve le rendu Liquid Glass iOS 26 sans pill opaque ni variante clear sombre', () => {
     expect(source).toContain('backgroundColor: palette.scrim');
+    expect(source).toContain('resolvedGlassTintColor');
+    expect(source).toContain('const pillOpacity = useSharedValue(0)');
     expect(source).not.toContain('palette.surfaceSelected');
     expect(source).not.toContain("scheme === 'dark' ? 'clear'");
   });

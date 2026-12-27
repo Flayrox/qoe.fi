@@ -128,7 +128,7 @@ function TabIcon({
   userAvatar: TabAvatarProps;
 }) {
   const color = isFocused ? activeColor : inactiveColor;
-  const strokeWidth = isFocused ? 2.25 : 1.85;
+  const strokeWidth = isFocused ? 2.45 : 1.8;
 
   if (iconConfig?.customRender) {
     return (
@@ -362,7 +362,7 @@ export function LiquidTabBar({
 
   const pillTranslateX = useSharedValue(currentVisibleIndex * tabWidth);
   const pillScale = useSharedValue(1);
-  const pillOpacity = useSharedValue(1);
+  const pillOpacity = useSharedValue(0);
   const activeFocus = useSharedValue(0);
   const barScale = useSharedValue(1);
   const barTranslateX = useSharedValue(0);
@@ -557,7 +557,10 @@ export function LiquidTabBar({
       barScaleX.value = springOrSnap(1, SPRING_SNAPPY, reduceMotion);
       pillScale.value = springOrSnap(1, SPRING_SNAPPY, reduceMotion);
       barTranslateX.value = springOrSnap(0, SPRING_SNAPPY, reduceMotion);
-      pillOpacity.value = withTiming(1, reduceMotion ? { duration: 0 } : TIMING_MICRO);
+      pillOpacity.value = withTiming(
+        0,
+        reduceMotion ? { duration: 0 } : { duration: 220, easing: VISIBILITY_EASING }
+      );
 
       // En mode réduit (cercle gauche), un tap ré-étend la barre en douceur.
       if (wasCollapsed) {
@@ -673,9 +676,16 @@ export function LiquidTabBar({
     };
   }, [tabWidth]);
 
-  // On garde `regular` aussi en mode sombre (comme UITabBar / X iOS 26) :
-  // `clear` rend un voile gris laiteux sur fond OLED noir pur au lieu du verre fumé.
-  const resolvedGlassVariant = variant;
+  // Sur iOS 26/27, `UIGlassEffect` tire naturellement vers le gris sur OLED noir pur
+  // et grisaille légèrement sur blanc pur : on applique une teinte légère fidèle à X.
+  // Scopée à iOS afin de préserver les surfaces tonales Material 3 d'Android.
+  const resolvedGlassTintColor =
+    glassTintColor ??
+    (Platform.OS === 'ios'
+      ? scheme === 'dark'
+        ? 'rgba(0, 0, 0, 0.48)'
+        : 'rgba(255, 255, 255, 0.42)'
+      : undefined);
 
   const quickCreateGroups = useMemo<NativeSheetGroup[]>(() => {
     const go = (path: string) => {
@@ -773,12 +783,12 @@ export function LiquidTabBar({
               <Animated.View style={[styles.mainBarWrapper, barContainerStyle]}>
                 <NativeGlassSurface
                   tier="hero"
-                  variant={resolvedGlassVariant}
+                  variant={variant}
                   colorScheme={scheme}
                   interactive={false}
                   intensity={34}
                   borderRadius={EXPANDED_HEIGHT / 2}
-                  tintColor={glassTintColor}
+                  tintColor={resolvedGlassTintColor}
                   glassProps={glassProps}
                   containerStyle={styles.fillGlass}
                   style={styles.barSurface}
@@ -907,7 +917,7 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   tabItemInactive: {
-    opacity: 0.72,
+    opacity: 0.58,
   },
   iconWrapper: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
   unreadDot: {
