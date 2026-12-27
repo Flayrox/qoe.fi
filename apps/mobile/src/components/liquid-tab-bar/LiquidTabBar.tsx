@@ -181,7 +181,11 @@ function TabIcon({
       content = <Circle size={22} color={color} strokeWidth={strokeWidth} />;
   }
 
-  return <View style={styles.tabItem}>{content}</View>;
+  return (
+    <View style={[styles.tabItem, !isFocused && name !== 'profile' && styles.tabItemInactive]}>
+      {content}
+    </View>
+  );
 }
 
 /**
@@ -312,7 +316,7 @@ export function LiquidTabBar({
     (Platform.OS === 'ios' ? (insets?.bottom && insets.bottom > 0 ? insets.bottom - 14 : 18) : 16);
 
   const resolvedActiveColor = activeTintColor ?? palette.text;
-  const resolvedInactiveColor = inactiveTintColor ?? palette.textSecondary;
+  const resolvedInactiveColor = inactiveTintColor ?? palette.text;
 
   const user = session?.user;
   const userAvatar = useMemo<TabAvatarProps>(
@@ -358,7 +362,7 @@ export function LiquidTabBar({
 
   const pillTranslateX = useSharedValue(currentVisibleIndex * tabWidth);
   const pillScale = useSharedValue(1);
-  const pillOpacity = useSharedValue(0.86);
+  const pillOpacity = useSharedValue(1);
   const activeFocus = useSharedValue(0);
   const barScale = useSharedValue(1);
   const barTranslateX = useSharedValue(0);
@@ -490,7 +494,7 @@ export function LiquidTabBar({
         barScale.value = withSpring(1.025, SPRING_SNAPPY);
         pillScale.value = withSpring(1.03, SPRING_SNAPPY);
       }
-      pillOpacity.value = withTiming(0.92, reduceMotion ? { duration: 0 } : TIMING_MICRO);
+      pillOpacity.value = withTiming(1, reduceMotion ? { duration: 0 } : TIMING_MICRO);
     })
     .onUpdate((e) => {
       if (drawerProgress && drawerProgress.value > 0.05) return;
@@ -553,7 +557,7 @@ export function LiquidTabBar({
       barScaleX.value = springOrSnap(1, SPRING_SNAPPY, reduceMotion);
       pillScale.value = springOrSnap(1, SPRING_SNAPPY, reduceMotion);
       barTranslateX.value = springOrSnap(0, SPRING_SNAPPY, reduceMotion);
-      pillOpacity.value = withTiming(0.86, reduceMotion ? { duration: 0 } : TIMING_MICRO);
+      pillOpacity.value = withTiming(1, reduceMotion ? { duration: 0 } : TIMING_MICRO);
 
       // En mode réduit (cercle gauche), un tap ré-étend la barre en douceur.
       if (wasCollapsed) {
@@ -669,7 +673,9 @@ export function LiquidTabBar({
     };
   }, [tabWidth]);
 
-  const resolvedGlassVariant = variant === 'regular' && scheme === 'dark' ? 'clear' : variant;
+  // On garde `regular` aussi en mode sombre (comme UITabBar / X iOS 26) :
+  // `clear` rend un voile gris laiteux sur fond OLED noir pur au lieu du verre fumé.
+  const resolvedGlassVariant = variant;
 
   const quickCreateGroups = useMemo<NativeSheetGroup[]>(() => {
     const go = (path: string) => {
@@ -781,7 +787,7 @@ export function LiquidTabBar({
                     <Animated.View
                       style={[
                         styles.activePill,
-                        { backgroundColor: palette.surfaceSelected },
+                        { backgroundColor: palette.scrim },
                         pillAnimatedStyle,
                       ]}
                     />
@@ -850,7 +856,6 @@ const styles = StyleSheet.create({
   },
   mainBarWrapper: {
     position: 'relative',
-    overflow: 'hidden',
     borderRadius: EXPANDED_HEIGHT / 2,
     borderCurve: 'continuous',
   },
@@ -869,6 +874,9 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     justifyContent: 'center',
+    borderRadius: (EXPANDED_HEIGHT - PILL_VERTICAL_PADDING * 2) / 2,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
   },
   activePill: {
     position: 'absolute',
@@ -897,6 +905,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  tabItemInactive: {
+    opacity: 0.72,
   },
   iconWrapper: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
   unreadDot: {

@@ -36,4 +36,10 @@ describe('LiquidTabBar — navigation annonçable et Liquid Glass v2', () => {
     expect(source).not.toContain('expo-haptics');
     expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
+
+  it('conserve le rendu Liquid Glass iOS 26 sans pill opaque ni variante clear sombre', () => {
+    expect(source).toContain('backgroundColor: palette.scrim');
+    expect(source).not.toContain('palette.surfaceSelected');
+    expect(source).not.toContain("scheme === 'dark' ? 'clear'");
+  });
 });
