@@ -16,12 +16,10 @@
 
 import type { StudioArticle, StudioArticleInput } from '@qoe/sdk/mobile';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import {
   Bold,
-  Calendar,
   Check,
   CloudOff,
   Heading2,
@@ -30,7 +28,6 @@ import {
   Link2,
   List,
   Quote,
-  X,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -38,7 +35,6 @@ import {
   AppState,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
   type TextInputSelectionChangeEvent,
 } from 'react-native';
@@ -46,23 +42,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
-  NATIVE_RADII,
   NATIVE_SPACING,
-  NativeAvatar,
-  NativeBadge,
   NativeButton,
-  NativeDateTimePicker,
   NativeEmptyState,
   NativeErrorState,
-  NativeFilterChip,
   NativeInlineMessage,
   NativeKeyboardAvoidingView,
   NativeLoadingState,
-  NativeSheet,
   NativeSpinner,
   NativeText,
-  NativeTextField,
-  NativeToggleRow,
   Toast,
   useNativeTheme,
 } from '@/components/ui';
@@ -82,27 +70,26 @@ import {
 import { ArticleEditorCanvas } from '@/features/studio/editor/article-editor-canvas';
 import {
   dateFromScheduleStrings,
-  defaultFutureDate,
   formFromArticle,
-  formatScheduledLabel,
   looksLikeNetworkError,
   metaFromArticle,
   pad2,
   slugifyTitle,
   type ArticleMeta,
 } from '@/features/studio/editor/article-editor-helpers';
+import { articleEditorStyles as styles } from '@/features/studio/editor/article-editor-styles';
 import { MarkdownPreview } from '@/features/studio/editor/article-markdown-preview';
 import {
   ArticleMarkdownToolbar,
   type ArticleToolbarItem,
 } from '@/features/studio/editor/article-markdown-toolbar';
+import { ArticlePublishSheet } from '@/features/studio/editor/article-publish-sheet';
 import {
   insertMarkdown,
   type MarkdownFormatKind,
   type TextSelection,
 } from '@/features/studio/markdown-insert';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
-import { workspaceRoleLabel, workspaceUser } from '@/features/studio/studio-workspace-meta';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
@@ -1198,500 +1185,63 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
         />
       </NativeKeyboardAvoidingView>
 
-      {/* ─── Sheet « Paramètres & Publication » ─── */}
-      <NativeSheet
+      <ArticlePublishSheet
         visible={publishSheetOpen}
-        title={t('studio.publish_sheet_title', 'Paramètres & publication')}
-        onClose={() => setPublishSheetOpen(false)}
         bottomInset={insets.bottom}
-        cancelLabel={t('common.cancel', 'Annuler')}
-        closeAccessibilityLabel={t('common.close', 'Fermer')}
-      >
-        <View style={styles.sheetBody}>
-          {/* Statut courant */}
-          <View style={styles.sheetStatusRow}>
-            <NativeBadge label={statusLabel} tone={statusTone} />
-            {meta.published && meta.hasUnpublishedChanges ? (
-              <NativeBadge
-                label={t('studio.pending_changes', 'Brouillon non publié')}
-                tone="info"
-              />
-            ) : null}
-            {localDraftRestored ? (
-              <Pressable
-                onPress={() => void ignoreLocalDraft()}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={t(
-                  'studio.local_draft_ignore_aria',
-                  'Ignorer le brouillon local et recharger la version serveur'
-                )}
-              >
-                <NativeText variant="caption" tone="brand">
-                  {t('studio.local_draft_ignore_short', 'Ignorer local')}
-                </NativeText>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {/* Espace cible (Personnel / Média) */}
-          {workspaces.length > 1 ? (
-            <View style={styles.sheetSection}>
-              <NativeText variant="footnoteStrong" tone="secondary">
-                {t('studio.workspace_title', 'Espace de publication')}
-              </NativeText>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chipRow}
-              >
-                {workspaces.map((ws) => {
-                  const selected = ws.id === selectedWorkspace?.id;
-                  const baseLabel =
-                    ws.type === 'PERSONAL'
-                      ? t('studio.workspace_personal', 'Personnel')
-                      : ws.name || ws.slug || t('studio.workspace_media_short', 'Média');
-                  const label =
-                    ws.type === 'MEDIA' && ws.role
-                      ? `${baseLabel} · ${workspaceRoleLabel(ws.role)}`
-                      : baseLabel;
-                  return (
-                    <NativeFilterChip
-                      key={ws.id}
-                      label={label}
-                      selected={selected}
-                      tone="brand"
-                      disabled={busy || !isNew}
-                      icon={
-                        <NativeAvatar
-                          size="2xs"
-                          user={workspaceUser(ws, me?.name ?? undefined)}
-                          type={ws.type}
-                        />
-                      }
-                      onPress={() => {
-                        if (!isNew) return;
-                        playHaptic('Selection');
-                        selectWorkspace(ws.id);
-                      }}
-                    />
-                  );
-                })}
-              </ScrollView>
-            </View>
-          ) : null}
-
-          {/* Couverture 16:9 */}
-          <View style={styles.sheetSection}>
-            <NativeText variant="footnoteStrong" tone="secondary">
-              {t('studio.cover_title', 'Couverture 16:9')}
-            </NativeText>
-            {imageUrl ? (
-              <View style={styles.sheetCoverFrame}>
-                <Image
-                  source={{ uri: imageUrl }}
-                  style={[styles.sheetCover, { borderColor: palette.border }]}
-                  contentFit="cover"
-                />
-                <Pressable
-                  onPress={() => {
-                    playHaptic('Light');
-                    setImageUrl(null);
-                    setCoverUrlInput('');
-                  }}
-                  hitSlop={8}
-                  disabled={busy || uploadingCover}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('studio.cover_remove', 'Retirer l’image')}
-                  style={[styles.coverRemoveBtn, { backgroundColor: palette.mediaScrim }]}
-                >
-                  <X size={16} color={palette.onMedia} strokeWidth={2.4} />
-                </Pressable>
-              </View>
-            ) : null}
-            <View style={styles.coverControls}>
-              <NativeButton
-                label={
-                  imageUrl
-                    ? t('studio.cover_change', 'Changer l’image')
-                    : t('studio.cover_pick', 'Choisir une image')
-                }
-                variant="secondary"
-                size="sm"
-                loading={uploadingCover}
-                disabled={busy}
-                onPress={() => void pickCover()}
-              />
-            </View>
-            <NativeTextField
-              value={coverUrlInput}
-              onChangeText={(value) => {
-                setCoverUrlInput(value);
-                const trimmed = value.trim();
-                if (!trimmed) {
-                  setImageUrl(null);
-                } else if (/^https?:\/\//i.test(trimmed)) {
-                  setImageUrl(trimmed);
-                }
-              }}
-              placeholder={t('studio.cover_url_placeholder', 'Ou coller une URL https://…')}
-              accessibilityLabel={t('studio.cover_url_label', 'URL de la couverture')}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              editable={!busy}
-            />
-          </View>
-
-          {/* Catégorie (NativeFilterChip) */}
-          <View style={styles.sheetSection}>
-            <View style={styles.sectionHeaderRow}>
-              <NativeText variant="footnoteStrong" tone="secondary">
-                {t('studio.field_category', 'Catégorie')}
-              </NativeText>
-              <Pressable
-                onPress={() => {
-                  setPublishSheetOpen(false);
-                  router.push('/studio/categories' as Href);
-                }}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={t('studio.manage_categories', 'Gérer les catégories')}
-              >
-                <NativeText variant="caption" tone="brand">
-                  {t('studio.manage_short', 'Gérer')}
-                </NativeText>
-              </Pressable>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipRow}
-            >
-              <NativeFilterChip
-                label={t('studio.category_default', 'Par défaut')}
-                selected={!categoryId}
-                disabled={busy}
-                onPress={() => {
-                  playHaptic('Selection');
-                  setCategoryId(null);
-                }}
-              />
-              {categories.map((category) => (
-                <NativeFilterChip
-                  key={category.id}
-                  label={category.name}
-                  selected={categoryId === category.id}
-                  disabled={busy}
-                  onPress={() => {
-                    playHaptic('Selection');
-                    setCategoryId(category.id);
-                  }}
-                />
-              ))}
-            </ScrollView>
-          </View>
-
-          {/* Options payant & programmation */}
-          <View
-            style={[
-              styles.sheetToggleGroup,
-              { backgroundColor: palette.card, borderColor: palette.border },
-            ]}
-          >
-            <NativeToggleRow
-              label={t('studio.field_premium', 'Article payant / Premium')}
-              description={t(
-                'studio.field_premium_help',
-                'Réservé aux abonnés payants après l’introduction.'
-              )}
-              value={isPremium}
-              onValueChange={setIsPremium}
-              disabled={busy}
-            />
-            {!meta.published ? (
-              <>
-                <View style={[styles.toggleDivider, { backgroundColor: palette.border }]} />
-                <NativeToggleRow
-                  label={t('studio.schedule_toggle', 'Programmer la publication')}
-                  description={
-                    meta.status === 'SCHEDULED' && meta.scheduledAt
-                      ? formatScheduledLabel(meta.scheduledAt)
-                      : t(
-                          'studio.schedule_toggle_help',
-                          'Choisir une date et une heure de parution.'
-                        )
-                  }
-                  value={scheduleEnabled}
-                  onValueChange={(next) => {
-                    setScheduleEnabled(next);
-                    if (next && !scheduleDate) {
-                      applyScheduleDateObject(defaultFutureDate());
-                    }
-                  }}
-                  disabled={busy}
-                />
-              </>
-            ) : null}
-          </View>
-
-          {/* Sélecteur natif date & heure (zéro saisie AAAA-MM-JJ / HH:MM) */}
-          {!meta.published && scheduleEnabled ? (
-            <View style={styles.pickerSection}>
-              <View style={styles.pickerRow}>
-                <View style={styles.flex}>
-                  <NativeDateTimePicker
-                    label={t('studio.field_date', 'Date')}
-                    mode="date"
-                    value={selectedScheduleDate}
-                    minimumDate={new Date()}
-                    disabled={busy}
-                    onChange={(picked) => {
-                      const merged = new Date(selectedScheduleDate.getTime());
-                      merged.setFullYear(picked.getFullYear(), picked.getMonth(), picked.getDate());
-                      applyScheduleDateObject(merged);
-                    }}
-                  />
-                </View>
-                <View style={styles.flex}>
-                  <NativeDateTimePicker
-                    label={t('studio.field_time', 'Heure')}
-                    mode="time"
-                    value={selectedScheduleDate}
-                    is24Hour
-                    disabled={busy}
-                    onChange={(picked) => {
-                      const merged = new Date(selectedScheduleDate.getTime());
-                      merged.setHours(picked.getHours(), picked.getMinutes(), 0, 0);
-                      applyScheduleDateObject(merged);
-                    }}
-                  />
-                </View>
-              </View>
-              <View style={styles.scheduleSummary}>
-                <Calendar size={14} color={palette.textSecondary} strokeWidth={1.9} />
-                <NativeText variant="caption" tone="secondary" tabularNums>
-                  {formatScheduledLabel(selectedScheduleDate)}
-                </NativeText>
-              </View>
-            </View>
-          ) : null}
-
-          {/* CTAs principaux */}
-          <View style={styles.sheetActions}>
-            {meta.published ? (
-              <>
-                <NativeButton
-                  label={t('studio.action_update_live', 'Mettre à jour l’article en ligne')}
-                  variant="primary"
-                  fullWidth
-                  loading={publishing}
-                  disabled={busy}
-                  onPress={() => void publishArticle(false)}
-                />
-                <NativeButton
-                  label={t('studio.action_save_draft', 'Enregistrer en brouillon')}
-                  variant="secondary"
-                  fullWidth
-                  loading={saving}
-                  disabled={busy}
-                  onPress={() => void handleSaveDraft()}
-                />
-                {meta.hasUnpublishedChanges ? (
-                  <NativeButton
-                    label={t('studio.action_discard', 'Abandonner les modifications')}
-                    variant="outline"
-                    fullWidth
-                    loading={discarding}
-                    disabled={busy}
-                    onPress={confirmDiscardDraft}
-                  />
-                ) : null}
-                <NativeButton
-                  label={t('studio.action_unpublish', 'Dépublier')}
-                  variant="outline"
-                  fullWidth
-                  loading={unpublishing}
-                  disabled={busy}
-                  onPress={confirmUnpublish}
-                />
-              </>
-            ) : (
-              <>
-                {scheduleEnabled ? (
-                  <NativeButton
-                    label={
-                      meta.status === 'SCHEDULED'
-                        ? t('studio.action_reschedule', 'Reprogrammer')
-                        : t('studio.action_schedule', 'Programmer')
-                    }
-                    variant="primary"
-                    fullWidth
-                    loading={scheduling}
-                    disabled={busy}
-                    onPress={() => void handleSchedule()}
-                  />
-                ) : (
-                  <NativeButton
-                    label={t('studio.action_publish_now', 'Publier maintenant')}
-                    variant="primary"
-                    fullWidth
-                    loading={publishing}
-                    disabled={busy}
-                    onPress={() => void publishArticle(true)}
-                  />
-                )}
-                <NativeButton
-                  label={t('studio.action_save_draft', 'Enregistrer le brouillon')}
-                  variant="secondary"
-                  fullWidth
-                  loading={saving}
-                  disabled={busy}
-                  onPress={() => void handleSaveDraft()}
-                />
-                {meta.status === 'SCHEDULED' ? (
-                  <NativeButton
-                    label={t('studio.action_cancel_schedule', 'Annuler la programmation')}
-                    variant="outline"
-                    fullWidth
-                    loading={scheduling}
-                    disabled={busy}
-                    onPress={() => void handleCancelSchedule()}
-                  />
-                ) : null}
-              </>
-            )}
-
-            {!isNew ? (
-              <NativeButton
-                label={t('studio.action_delete', 'Supprimer l’article')}
-                variant="destructive"
-                size="sm"
-                fullWidth
-                loading={deleting}
-                disabled={busy}
-                onPress={confirmDelete}
-              />
-            ) : null}
-          </View>
-        </View>
-      </NativeSheet>
+        isNew={isNew}
+        busy={busy}
+        saving={saving}
+        publishing={publishing}
+        scheduling={scheduling}
+        unpublishing={unpublishing}
+        discarding={discarding}
+        deleting={deleting}
+        uploadingCover={uploadingCover}
+        statusLabel={statusLabel}
+        statusTone={statusTone}
+        meta={meta}
+        localDraftRestored={localDraftRestored}
+        workspaces={workspaces}
+        selectedWorkspace={selectedWorkspace}
+        meName={me?.name}
+        imageUrl={imageUrl}
+        coverUrlInput={coverUrlInput}
+        categories={categories}
+        categoryId={categoryId}
+        isPremium={isPremium}
+        scheduleEnabled={scheduleEnabled}
+        scheduleDate={scheduleDate}
+        selectedScheduleDate={selectedScheduleDate}
+        onClose={() => setPublishSheetOpen(false)}
+        onIgnoreLocalDraft={() => void ignoreLocalDraft()}
+        onSelectWorkspace={selectWorkspace}
+        onRemoveCover={() => {
+          playHaptic('Light');
+          setImageUrl(null);
+          setCoverUrlInput('');
+        }}
+        onPickCover={() => void pickCover()}
+        onChangeCoverUrl={(value) => {
+          setCoverUrlInput(value);
+          const trimmed = value.trim();
+          if (!trimmed) {
+            setImageUrl(null);
+          } else if (/^https?:\/\//i.test(trimmed)) {
+            setImageUrl(trimmed);
+          }
+        }}
+        onSelectCategory={setCategoryId}
+        onTogglePremium={setIsPremium}
+        onToggleSchedule={setScheduleEnabled}
+        onApplyScheduleDate={applyScheduleDateObject}
+        onPublish={(immediate) => void publishArticle(immediate)}
+        onSaveDraft={() => void handleSaveDraft()}
+        onDiscardDraft={confirmDiscardDraft}
+        onUnpublish={confirmUnpublish}
+        onSchedule={() => void handleSchedule()}
+        onCancelSchedule={() => void handleCancelSchedule()}
+        onDelete={confirmDelete}
+      />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  flex: {
-    flex: 1,
-  },
-  pressed: {
-    opacity: 0.68,
-  },
-  headerCenter: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 1,
-  },
-  headerCenterWithCta: {
-    paddingRight: 52,
-  },
-  autosaveRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    height: 15,
-  },
-  headerCtaAnchor: {
-    position: 'absolute',
-    right: 0,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  guardBody: {
-    flex: 1,
-    paddingHorizontal: NATIVE_SPACING.md,
-    justifyContent: 'center',
-  },
-  canvas: {
-    paddingHorizontal: NATIVE_SPACING.md,
-    gap: NATIVE_SPACING.md,
-  },
-  sheetBody: {
-    gap: NATIVE_SPACING.md,
-    paddingBottom: NATIVE_SPACING.sm,
-  },
-  sheetStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: NATIVE_SPACING.sm,
-  },
-  sheetSection: {
-    gap: NATIVE_SPACING.sm,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  chipRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: NATIVE_SPACING.sm,
-  },
-  sheetCoverFrame: {
-    position: 'relative',
-    borderRadius: NATIVE_RADII.md,
-    overflow: 'hidden',
-  },
-  sheetCover: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    borderRadius: NATIVE_RADII.md,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  coverRemoveBtn: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  coverControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: NATIVE_SPACING.sm,
-  },
-  sheetToggleGroup: {
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  toggleDivider: {
-    height: StyleSheet.hairlineWidth,
-    marginHorizontal: 14,
-  },
-  pickerSection: {
-    gap: NATIVE_SPACING.sm,
-  },
-  pickerRow: {
-    flexDirection: 'row',
-    gap: NATIVE_SPACING.sm,
-  },
-  scheduleSummary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  sheetActions: {
-    gap: NATIVE_SPACING.sm,
-    paddingTop: NATIVE_SPACING.xs,
-  },
-});
