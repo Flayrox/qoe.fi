@@ -32,7 +32,6 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Alert,
-  AppState,
   Pressable,
   ScrollView,
   View,
@@ -55,18 +54,11 @@ import {
   useNativeTheme,
 } from '@/components/ui';
 import {
-  articleDraftFormsEqual,
   articleDraftKey,
   emptyArticleDraftForm,
-  hasMeaningfulArticleDraftContent,
-  shouldRestoreArticleDraft,
   type ArticleDraftForm,
 } from '@/features/studio/article-draft';
-import {
-  loadArticleLocalDraft,
-  removeArticleLocalDraft,
-  saveArticleLocalDraft,
-} from '@/features/studio/article-draft-storage';
+import { removeArticleLocalDraft } from '@/features/studio/article-draft-storage';
 import { ArticleEditorCanvas } from '@/features/studio/editor/article-editor-canvas';
 import {
   dateFromScheduleStrings,
@@ -84,6 +76,7 @@ import {
   type ArticleToolbarItem,
 } from '@/features/studio/editor/article-markdown-toolbar';
 import { ArticlePublishSheet } from '@/features/studio/editor/article-publish-sheet';
+import { useArticleLocalDraft } from '@/features/studio/editor/use-article-local-draft';
 import {
   insertMarkdown,
   type MarkdownFormatKind,
@@ -144,25 +137,10 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   const [discarding, setDiscarding] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [localDraftRestored, setLocalDraftRestored] = useState(false);
-  const [localDraftStatus, setLocalDraftStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>(
-    'idle'
-  );
   const busy = saving || scheduling || publishing || unpublishing || discarding || deleting;
 
   const selectionRef = useRef<TextSelection>({ start: 0, end: 0 });
   const [forcedSelection, setForcedSelection] = useState<TextSelection | undefined>(undefined);
-  const serverUpdatedAtRef = useRef<string | null>(null);
-  const suppressAutoSaveFormRef = useRef<ArticleDraftForm | null>(null);
-  const pendingDraftRef = useRef<{
-    publisherId: string;
-    articleId: string | null;
-    form: ArticleDraftForm;
-    serverUpdatedAt: string | null;
-  } | null>(null);
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const flushDraftRef = useRef<() => void>(() => {});
-  const mountedRef = useRef(true);
 
   const selectedScheduleDate = useMemo(
     () => dateFromScheduleStrings(scheduleDate, scheduleTime),
@@ -189,36 +167,8 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     setScheduleEnabled(Boolean(next.scheduleDate));
   }, []);
 
-  const cancelPendingLocalDraft = useCallback(() => {
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
-    pendingDraftRef.current = null;
-  }, []);
-
-  const flushPendingLocalDraft = useCallback(async () => {
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
-    const pending = pendingDraftRef.current;
-    pendingDraftRef.current = null;
-    if (!pending) return null;
-    try {
-      const saved = await saveArticleLocalDraft(pending);
-      if (saved && mountedRef.current) {
-        setLocalDraftStatus('saved');
-      }
-      return saved;
-    } catch {
-      if (mountedRef.current) setLocalDraftStatus('error');
-      return null;
-    }
-  }, []);
-
-  function buildCurrentForm(): ArticleDraftForm {
-    return {
+  const currentForm = useMemo<ArticleDraftForm>(
+    () => ({
       title,
       chapo,
       content,
@@ -227,48 +177,23 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       isPremium,
       scheduleDate: scheduleEnabled ? scheduleDate : '',
       scheduleTime: scheduleEnabled ? scheduleTime : '',
-    };
-  }
-
-  function clearLocalDraftAfterServerSuccess() {
-    cancelPendingLocalDraft();
-    if (publisherId) {
-      void removeArticleLocalDraft(publisherId, articleId ?? null);
-    }
-    if (mountedRef.current) {
-      setLocalDraftRestored(false);
-      setLocalDraftStatus('idle');
-    }
-  }
-
-  useEffect(() => {
-    flushDraftRef.current = () => {
-      void flushPendingLocalDraft();
-    };
-  }, [flushPendingLocalDraft]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') flushDraftRef.current();
-    });
-    return () => {
-      sub.remove();
-      mountedRef.current = false;
-      flushDraftRef.current();
-    };
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (publisherId) {
-        void queryClient.invalidateQueries({ queryKey: ['studio', 'categories', publisherId] });
-      }
-      return () => {
-        flushDraftRef.current();
-      };
-    }, [publisherId, queryClient])
+    }),
+    [
+      title,
+      chapo,
+      content,
+      imageUrl,
+      categoryId,
+      isPremium,
+      scheduleEnabled,
+      scheduleDate,
+      scheduleTime,
+    ]
   );
+
+  function buildCurrentForm(): ArticleDraftForm {
+    return currentForm;
+  }
 
   const categoriesQuery = useQuery({
     queryKey: ['studio', 'categories', publisherId],
@@ -292,6 +217,41 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
 
   const article = articleQuery.data;
 
+  const {
+    localDraftRestored,
+    localDraftStatus,
+    setLocalDraftRestored,
+    setLocalDraftStatus,
+    serverUpdatedAtRef,
+    suppressAutoSaveFormRef,
+    flushDraftRef,
+    cancelPendingLocalDraft,
+    clearLocalDraftAfterServerSuccess,
+    saveLocalDraftNow,
+  } = useArticleLocalDraft({
+    publisherId,
+    articleId,
+    draftKey,
+    hydratedKey,
+    isNew,
+    article,
+    form: currentForm,
+    setHydratedKey,
+    applyFormToFields,
+    setMeta,
+  });
+
+  useFocusEffect(
+    useCallback(() => {
+      if (publisherId) {
+        void queryClient.invalidateQueries({ queryKey: ['studio', 'categories', publisherId] });
+      }
+      return () => {
+        flushDraftRef.current();
+      };
+    }, [publisherId, queryClient, flushDraftRef])
+  );
+
   function applyArticleToForm(next: StudioArticle) {
     const nextForm = formFromArticle(next);
     suppressAutoSaveFormRef.current = nextForm;
@@ -309,116 +269,6 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     setLocalDraftRestored(false);
     setLocalDraftStatus('idle');
   }
-
-  useEffect(() => {
-    if (!publisherId || !draftKey) return;
-    if (!isNew && !article) return;
-    if (hydratedKey === draftKey) {
-      if (article) setMeta(metaFromArticle(article));
-      return;
-    }
-    let cancelled = false;
-    const normalizedArticleId = articleId ?? null;
-    const serverForm = article ? formFromArticle(article) : emptyArticleDraftForm();
-    const serverUpdatedAt = article?.updatedAt ?? null;
-    void (async () => {
-      const localDraft = await loadArticleLocalDraft(publisherId, normalizedArticleId);
-      if (cancelled) return;
-      const restore = Boolean(
-        localDraft &&
-        shouldRestoreArticleDraft(localDraft, {
-          form: serverForm,
-          updatedAt: serverUpdatedAt,
-        })
-      );
-      cancelPendingLocalDraft();
-      if (restore && localDraft) {
-        suppressAutoSaveFormRef.current = localDraft.form;
-        applyFormToFields(localDraft.form);
-        serverUpdatedAtRef.current = localDraft.serverUpdatedAt ?? serverUpdatedAt;
-        setLocalDraftRestored(true);
-        setLocalDraftStatus('saved');
-      } else {
-        suppressAutoSaveFormRef.current = serverForm;
-        applyFormToFields(serverForm);
-        serverUpdatedAtRef.current = serverUpdatedAt;
-        setLocalDraftRestored(false);
-        setLocalDraftStatus('idle');
-        if (localDraft) void removeArticleLocalDraft(publisherId, normalizedArticleId);
-      }
-      if (article) setMeta(metaFromArticle(article));
-      setHydratedKey(draftKey);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    publisherId,
-    articleId,
-    draftKey,
-    isNew,
-    article,
-    hydratedKey,
-    applyFormToFields,
-    cancelPendingLocalDraft,
-  ]);
-
-  useEffect(() => {
-    const form: ArticleDraftForm = {
-      title,
-      chapo,
-      content,
-      imageUrl,
-      categoryId,
-      isPremium,
-      scheduleDate: scheduleEnabled ? scheduleDate : '',
-      scheduleTime: scheduleEnabled ? scheduleTime : '',
-    };
-    if (!publisherId || !draftKey || hydratedKey !== draftKey) return;
-    if (suppressAutoSaveFormRef.current) {
-      const suppressedForm = suppressAutoSaveFormRef.current;
-      suppressAutoSaveFormRef.current = null;
-      if (articleDraftFormsEqual(form, suppressedForm)) return;
-    }
-    if (!hasMeaningfulArticleDraftContent(form)) {
-      cancelPendingLocalDraft();
-      setLocalDraftStatus((prev) => (prev === 'saving' ? 'idle' : prev));
-      return;
-    }
-    pendingDraftRef.current = {
-      publisherId,
-      articleId: articleId ?? null,
-      form,
-      serverUpdatedAt: serverUpdatedAtRef.current,
-    };
-    setLocalDraftStatus('saving');
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    debounceTimerRef.current = setTimeout(() => {
-      void flushPendingLocalDraft();
-    }, 500);
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-        debounceTimerRef.current = null;
-      }
-    };
-  }, [
-    publisherId,
-    articleId,
-    draftKey,
-    hydratedKey,
-    title,
-    chapo,
-    content,
-    imageUrl,
-    categoryId,
-    isPremium,
-    scheduleEnabled,
-    scheduleDate,
-    scheduleTime,
-    cancelPendingLocalDraft,
-    flushPendingLocalDraft,
-  ]);
 
   // Libère la sélection forcée juste après application pour laisser la frappe libre.
   useEffect(() => {
@@ -562,23 +412,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
             )
           : rawMessage
       );
-      if (publisherId && draftKey) {
-        cancelPendingLocalDraft();
-        const form = buildCurrentForm();
-        if (hasMeaningfulArticleDraftContent(form)) {
-          try {
-            await saveArticleLocalDraft({
-              publisherId,
-              articleId: articleId ?? null,
-              form,
-              serverUpdatedAt: serverUpdatedAtRef.current,
-            });
-            if (mountedRef.current) setLocalDraftStatus('saved');
-          } catch {
-            if (mountedRef.current) setLocalDraftStatus('error');
-          }
-        }
-      }
+      await saveLocalDraftNow(buildCurrentForm());
       return null;
     } finally {
       setSaving(false);
