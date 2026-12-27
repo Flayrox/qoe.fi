@@ -40,12 +40,7 @@ export function KpiTile({
 }) {
   const { palette } = useNativeTheme();
   return (
-    <View
-      style={[
-        styles.kpiTile,
-        { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
-      ]}
-    >
+    <View style={styles.kpiTile}>
       <NativeText variant="caption" tone="secondary" numberOfLines={1}>
         {label}
       </NativeText>
@@ -80,12 +75,7 @@ export function SectionCard({
 }) {
   const { palette } = useNativeTheme();
   return (
-    <View
-      style={[
-        styles.sectionCard,
-        { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
-      ]}
-    >
+    <View style={[styles.sectionCard, { borderTopColor: palette.border }]}>
       <View style={styles.sectionHeader}>
         <View style={styles.sectionHeaderText}>
           <View style={styles.sectionTitleRow}>
@@ -134,7 +124,7 @@ export function DailyTrendChart({ points }: { points: readonly AnalyticsDailySer
           })}
         </NativeText>
       </View>
-      <View style={[styles.chartPlot, { borderBottomColor: palette.creatorBorder }]}>
+      <View style={[styles.chartPlot, { borderBottomColor: palette.border }]}>
         {bars.map((bar) => (
           <View key={bar.day} style={styles.chartBarSlot}>
             <View

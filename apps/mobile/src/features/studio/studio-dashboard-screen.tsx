@@ -37,7 +37,6 @@ import {
   NativeEmptyState,
   NativeErrorState,
   NativeListRow,
-  NativeListSection,
   NativeListSeparator,
   NativeLoadingState,
   NativeText,
@@ -64,31 +63,24 @@ interface QuickShortcut {
   path: Href;
 }
 
-function KpiCell({
+function StatItem({
   label,
   value,
-  hint,
   onPress,
 }: {
   label: string;
   value: string;
-  hint?: string;
   onPress?: () => void;
 }) {
   const { palette } = useNativeTheme();
   const content = (
-    <View style={styles.kpiCell}>
+    <View style={styles.statItem}>
+      <NativeText variant="bodyStrong" color={palette.text} tabularNums numberOfLines={1}>
+        {value}
+      </NativeText>
       <NativeText variant="caption" tone="secondary" numberOfLines={1}>
         {label}
       </NativeText>
-      <NativeText variant="title" color={palette.text} tabularNums numberOfLines={1}>
-        {value}
-      </NativeText>
-      {hint ? (
-        <NativeText variant="micro" tone="tertiary" numberOfLines={1}>
-          {hint}
-        </NativeText>
-      ) : null}
     </View>
   );
 
@@ -102,7 +94,7 @@ function KpiCell({
       }}
       accessibilityRole="button"
       accessibilityLabel={`${label} ${value}`}
-      style={({ pressed }) => [styles.kpiPressable, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [styles.statPressable, pressed ? styles.pressed : null]}
     >
       {content}
     </Pressable>
@@ -195,53 +187,56 @@ function StudioHubContent({
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      {/* Synthèse calme `creatorSurface` / `creatorBorder` (4 KPIs) */}
-      <View
-        style={[
-          styles.kpiSurface,
-          {
-            backgroundColor: palette.creatorSurface,
-            borderColor: palette.creatorBorder,
-          },
-        ]}
+      {/* ─── Héros éditorial plat (zéro boîte) ─── */}
+      <Pressable
+        onPress={() => {
+          playHaptic('Light');
+          router.replace('/studio/analytics' as Href);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('studio.stat_pageviews', 'Lectures 30 j')} ${formatStudioCount(data.pageviews30d ?? 0)}`}
+        style={({ pressed }) => [styles.heroBlock, pressed ? styles.pressed : null]}
       >
-        <View style={styles.kpiRow}>
-          <KpiCell
-            label={t('studio.stat_pageviews', 'Lectures 30 j')}
-            value={formatStudioCount(data.pageviews30d ?? 0)}
-            hint={t('studio.stat_visitors_hint', '{count} visiteurs', {
-              count: formatStudioCount(data.visitors30d ?? 0),
-            })}
-            onPress={() => router.replace('/studio/analytics' as Href)}
-          />
-          <View style={[styles.kpiDividerV, { backgroundColor: palette.creatorBorder }]} />
-          <KpiCell
-            label={t('studio.stat_subscribers', 'Abonnés')}
-            value={formatStudioCount(data.subscribersCount ?? 0)}
-            hint={t('studio.stat_published_hint', '{count} publiés', {
-              count: formatStudioCount(data.publishedCount ?? 0),
-            })}
-            onPress={() => router.replace('/studio/audience' as Href)}
-          />
-        </View>
-        <View style={[styles.kpiDividerH, { backgroundColor: palette.creatorBorder }]} />
-        <View style={styles.kpiRow}>
-          <KpiCell
-            label={t('studio.stat_premium', 'Payants')}
-            value={formatStudioCount(data.premiumSubscribersCount ?? 0)}
-            onPress={() => router.replace('/studio/audience' as Href)}
-          />
-          <View style={[styles.kpiDividerV, { backgroundColor: palette.creatorBorder }]} />
-          <KpiCell
-            label={t('studio.stat_revenue_short', 'Revenus')}
-            value={formatStudioCurrency(data.mrrCents ?? 0)}
-            onPress={() => router.push('/studio/revenue' as Href)}
-          />
-        </View>
+        <NativeText variant="caption" tone="secondary">
+          {t('studio.stat_pageviews', 'Lectures 30 j')}
+        </NativeText>
+        <NativeText style={styles.heroMetric} color={palette.text} tabularNums>
+          {formatStudioCount(data.pageviews30d ?? 0)}
+        </NativeText>
+        <NativeText variant="footnote" tone="tertiary" tabularNums>
+          {t('studio.stat_visitors_hint', '{count} visiteurs', {
+            count: formatStudioCount(data.visitors30d ?? 0),
+          })}
+          {' · '}
+          {t('studio.stat_published_hint', '{count} publiés', {
+            count: formatStudioCount(data.publishedCount ?? 0),
+          })}
+        </NativeText>
+      </Pressable>
+
+      {/* 3 métriques secondaires en ligne, séparées par de fins filets */}
+      <View style={[styles.statsBar, { borderColor: palette.border }]}>
+        <StatItem
+          label={t('studio.stat_subscribers', 'Abonnés')}
+          value={formatStudioCount(data.subscribersCount ?? 0)}
+          onPress={() => router.replace('/studio/audience' as Href)}
+        />
+        <View style={[styles.statDivider, { backgroundColor: palette.border }]} />
+        <StatItem
+          label={t('studio.stat_premium', 'Payants')}
+          value={formatStudioCount(data.premiumSubscribersCount ?? 0)}
+          onPress={() => router.replace('/studio/audience' as Href)}
+        />
+        <View style={[styles.statDivider, { backgroundColor: palette.border }]} />
+        <StatItem
+          label={t('studio.stat_revenue_short', 'Revenus')}
+          value={formatStudioCurrency(data.mrrCents ?? 0)}
+          onPress={() => router.push('/studio/revenue' as Href)}
+        />
       </View>
 
-      {/* 4 raccourcis directs compacts (les autres surfaces vivent dans la sidebar Studio) */}
-      <View style={styles.shortcutGrid}>
+      {/* 4 raccourcis pilules sans lourdes cartes */}
+      <View style={styles.shortcutRow}>
         {shortcuts.map((item) => {
           const Icon = item.icon;
           return (
@@ -254,16 +249,11 @@ function StudioHubContent({
               accessibilityRole="button"
               accessibilityLabel={item.label}
               style={({ pressed }) => [
-                styles.shortcutTile,
-                {
-                  backgroundColor: pressed ? palette.surfaceSelected : palette.card,
-                  borderColor: palette.border,
-                },
+                styles.shortcutPill,
+                { backgroundColor: pressed ? palette.surfaceSelected : palette.surfaceElevated },
               ]}
             >
-              <View style={[styles.shortcutIcon, { backgroundColor: palette.primarySoft }]}>
-                <Icon size={17} color={palette.primary} strokeWidth={2} />
-              </View>
+              <Icon size={15} color={palette.text} strokeWidth={1.9} />
               <NativeText variant="caption" numberOfLines={1} style={styles.shortcutLabel}>
                 {item.label}
               </NativeText>
@@ -272,144 +262,126 @@ function StudioHubContent({
         })}
       </View>
 
-      {/* Dernier article publié */}
+      {/* Dernier article publié — plein cadre plat */}
       {latest ? (
-        <View style={styles.sectionBlock}>
-          <NativeText variant="overline" tone="secondary" style={styles.sectionHeader}>
+        <View style={[styles.sectionBlock, { borderTopColor: palette.border }]}>
+          <NativeText variant="overline" tone="secondary" style={styles.sectionLabel}>
             {t('studio.latest_title', 'Dernier article publié').toLocaleUpperCase()}
           </NativeText>
-          <View
-            style={[
-              styles.editorialWrap,
-              { borderColor: palette.border, backgroundColor: palette.card },
-            ]}
-          >
-            <NativeEditorialCard
-              variant="compact"
-              title={latest.title}
-              category={latest.categoryName}
-              readingTimeLabel={t('studio.latest_reading_time', '{minutes} min', {
-                minutes: String(latest.readingTime ?? 1),
+          <NativeEditorialCard
+            variant="compact"
+            title={latest.title}
+            category={latest.categoryName}
+            readingTimeLabel={t('studio.latest_reading_time', '{minutes} min', {
+              minutes: String(latest.readingTime ?? 1),
+            })}
+            style={styles.latestCard}
+            onPress={() =>
+              router.push({
+                pathname: '/studio/articles/[id]',
+                params: { id: latest.id },
+              } as Href)
+            }
+          />
+          <View style={styles.latestStats}>
+            <NativeText variant="caption" tone="tertiary" tabularNums>
+              {t('studio.latest_bookmarks', '{count} signets', {
+                count: formatStudioCount(latest._count?.bookmarks ?? 0),
               })}
-              style={styles.latestCard}
-              onPress={() =>
-                router.push({
-                  pathname: '/studio/articles/[id]',
-                  params: { id: latest.id },
-                } as Href)
-              }
-            />
-            <View style={[styles.latestStats, { borderTopColor: palette.border }]}>
-              <NativeText variant="caption" tone="secondary" tabularNums>
-                {t('studio.latest_bookmarks', '{count} signets', {
-                  count: formatStudioCount(latest._count?.bookmarks ?? 0),
-                })}
-              </NativeText>
-              <NativeText variant="caption" tone="tertiary">
-                ·
-              </NativeText>
-              <NativeText variant="caption" tone="secondary" tabularNums>
-                {t('studio.latest_highlights', '{count} surlignages', {
-                  count: formatStudioCount(latest._count?.highlights ?? 0),
-                })}
-              </NativeText>
-            </View>
+              {' · '}
+              {t('studio.latest_highlights', '{count} surlignages', {
+                count: formatStudioCount(latest._count?.highlights ?? 0),
+              })}
+            </NativeText>
           </View>
         </View>
       ) : null}
 
-      {/* File « À traiter » */}
-      <NativeListSection
-        title={t('studio.todo_title', 'À traiter')}
-        footnote={
-          todoCount === 0
-            ? t(
-                'studio.todo_empty',
-                'Rien en attente : vos brouillons et programmations sont à jour.'
-              )
-            : undefined
-        }
-      >
-        {drafts.slice(0, 3).map((article, index) => (
-          <View key={`draft-${article.id}`}>
-            <NativeListRow
-              leading={
-                <View style={[styles.rowIconWrap, { backgroundColor: palette.surfaceElevated }]}>
-                  <FileEdit size={16} color={palette.textSecondary} strokeWidth={2} />
-                </View>
-              }
-              label={article.title || t('studio.untitled', 'Sans titre')}
-              description={t('studio.updated_on', 'Modifié le {date}', {
-                date: formatStudioDay(article.updatedAt),
-              })}
-              right={<NativeBadge label={t('studio.status_draft', 'Brouillon')} tone="warning" />}
-              onPress={() =>
-                router.push({
-                  pathname: '/studio/articles/[id]',
-                  params: { id: article.id },
-                } as Href)
-              }
-            />
-            {index < Math.min(drafts.length, 3) - 1 ||
-            scheduledArticles.length > 0 ||
-            scheduledThoughts.length > 0 ? (
-              <NativeListSeparator />
-            ) : null}
-          </View>
-        ))}
+      {/* File « À traiter » — liste éditoriale plate */}
+      <View style={[styles.sectionBlock, { borderTopColor: palette.border }]}>
+        <NativeText variant="overline" tone="secondary" style={styles.sectionLabel}>
+          {t('studio.todo_title', 'À traiter').toLocaleUpperCase()}
+        </NativeText>
+        {todoCount === 0 ? (
+          <NativeText variant="footnote" tone="tertiary" style={styles.emptyTodo}>
+            {t(
+              'studio.todo_empty',
+              'Rien en attente : vos brouillons et programmations sont à jour.'
+            )}
+          </NativeText>
+        ) : (
+          <View>
+            {drafts.slice(0, 3).map((article, index) => (
+              <View key={`draft-${article.id}`}>
+                <NativeListRow
+                  leading={<FileEdit size={17} color={palette.textSecondary} strokeWidth={1.9} />}
+                  label={article.title || t('studio.untitled', 'Sans titre')}
+                  description={t('studio.updated_on', 'Modifié le {date}', {
+                    date: formatStudioDay(article.updatedAt),
+                  })}
+                  right={
+                    <NativeBadge label={t('studio.status_draft', 'Brouillon')} tone="warning" />
+                  }
+                  onPress={() =>
+                    router.push({
+                      pathname: '/studio/articles/[id]',
+                      params: { id: article.id },
+                    } as Href)
+                  }
+                />
+                {index < Math.min(drafts.length, 3) - 1 ||
+                scheduledArticles.length > 0 ||
+                scheduledThoughts.length > 0 ? (
+                  <NativeListSeparator />
+                ) : null}
+              </View>
+            ))}
 
-        {scheduledArticles.slice(0, 2).map((article, index) => (
-          <View key={`sched-art-${article.id}`}>
-            <NativeListRow
-              leading={
-                <View style={[styles.rowIconWrap, { backgroundColor: palette.primarySoft }]}>
-                  <Clock size={16} color={palette.primary} strokeWidth={2} />
-                </View>
-              }
-              label={article.title || t('studio.untitled', 'Sans titre')}
-              description={formatStudioDateTime(article.scheduledAt)}
-              right={<NativeBadge label={t('studio.kind_article', 'Article')} tone="brand" />}
-              onPress={() =>
-                router.push({
-                  pathname: '/studio/articles/[id]',
-                  params: { id: article.id },
-                } as Href)
-              }
-            />
-            {index < Math.min(scheduledArticles.length, 2) - 1 || scheduledThoughts.length > 0 ? (
-              <NativeListSeparator />
-            ) : null}
-          </View>
-        ))}
+            {scheduledArticles.slice(0, 2).map((article, index) => (
+              <View key={`sched-art-${article.id}`}>
+                <NativeListRow
+                  leading={<Clock size={17} color={palette.primary} strokeWidth={1.9} />}
+                  label={article.title || t('studio.untitled', 'Sans titre')}
+                  description={formatStudioDateTime(article.scheduledAt)}
+                  right={<NativeBadge label={t('studio.kind_article', 'Article')} tone="brand" />}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/studio/articles/[id]',
+                      params: { id: article.id },
+                    } as Href)
+                  }
+                />
+                {index < Math.min(scheduledArticles.length, 2) - 1 ||
+                scheduledThoughts.length > 0 ? (
+                  <NativeListSeparator />
+                ) : null}
+              </View>
+            ))}
 
-        {scheduledThoughts.slice(0, 2).map((thought, index) => (
-          <View key={`sched-th-${thought.id}`}>
-            <NativeListRow
-              leading={
-                <View style={[styles.rowIconWrap, { backgroundColor: palette.surfaceElevated }]}>
-                  <MessageSquare size={16} color={palette.textSecondary} strokeWidth={2} />
-                </View>
-              }
-              label={thought.content}
-              description={formatStudioDateTime(thought.scheduledAt)}
-              right={<NativeBadge label={t('studio.kind_thought', 'Pensée')} tone="neutral" />}
-              onPress={() => router.push('/studio/agenda' as Href)}
-            />
-            {index < Math.min(scheduledThoughts.length, 2) - 1 ? <NativeListSeparator /> : null}
-          </View>
-        ))}
+            {scheduledThoughts.slice(0, 2).map((thought, index) => (
+              <View key={`sched-th-${thought.id}`}>
+                <NativeListRow
+                  leading={
+                    <MessageSquare size={17} color={palette.textSecondary} strokeWidth={1.9} />
+                  }
+                  label={thought.content}
+                  description={formatStudioDateTime(thought.scheduledAt)}
+                  right={<NativeBadge label={t('studio.kind_thought', 'Pensée')} tone="neutral" />}
+                  onPress={() => router.push('/studio/agenda' as Href)}
+                />
+                {index < Math.min(scheduledThoughts.length, 2) - 1 ? <NativeListSeparator /> : null}
+              </View>
+            ))}
 
-        {todoCount > 0 ? (
-          <>
             <NativeListSeparator />
             <NativeListRow
-              label={t('studio.see_all_content', 'Voir tout le contenu')}
+              label={t('studio.see_all_content', 'Voir tous les articles')}
               right={<ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />}
               onPress={() => router.replace('/studio/articles' as Href)}
             />
-          </>
-        ) : null}
-      </NativeListSection>
+          </View>
+        )}
+      </View>
     </Animated.ScrollView>
   );
 }
@@ -478,96 +450,85 @@ export function StudioDashboardScreen() {
 
 const styles = StyleSheet.create({
   pressed: {
-    opacity: 0.72,
+    opacity: 0.68,
   },
   statePad: {
     paddingTop: Spacing.lg,
   },
   scrollContent: {
-    paddingBottom: 112,
-    gap: Spacing.md,
+    paddingBottom: 120,
+    gap: 0,
   },
-  kpiSurface: {
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+  heroBlock: {
+    paddingTop: 10,
+    paddingBottom: 18,
+    gap: 4,
   },
-  kpiRow: {
+  heroMetric: {
+    fontSize: 42,
+    lineHeight: 48,
+    fontWeight: '700',
+    letterSpacing: -1.1,
+  },
+  statsBar: {
     flexDirection: 'row',
-  },
-  kpiPressable: {
-    flex: 1,
-  },
-  kpiCell: {
-    flex: 1,
-    paddingHorizontal: 14,
+    alignItems: 'center',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: -Spacing.md,
+    paddingHorizontal: Spacing.md,
     paddingVertical: 14,
-    gap: 2,
   },
-  kpiDividerV: {
-    width: StyleSheet.hairlineWidth,
-  },
-  kpiDividerH: {
-    height: StyleSheet.hairlineWidth,
-  },
-  shortcutGrid: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  shortcutTile: {
+  statPressable: {
     flex: 1,
-    minWidth: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    paddingHorizontal: 4,
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
   },
-  shortcutIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    borderCurve: 'continuous',
+  statItem: {
+    flex: 1,
+    gap: 2,
+    paddingHorizontal: 6,
+  },
+  statDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 28,
+  },
+  shortcutRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingVertical: 18,
+  },
+  shortcutPill: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: NATIVE_RADII.pill,
+    borderCurve: 'continuous',
   },
   shortcutLabel: {
     fontWeight: '600',
   },
   sectionBlock: {
-    gap: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: -Spacing.md,
+    paddingTop: 16,
+    paddingBottom: 8,
   },
-  sectionHeader: {
-    paddingHorizontal: 4,
-  },
-  editorialWrap: {
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+  sectionLabel: {
+    paddingHorizontal: Spacing.md,
+    paddingBottom: 6,
   },
   latestCard: {
     borderBottomWidth: 0,
     backgroundColor: 'transparent',
   },
   latestStats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.md,
+    paddingBottom: 14,
   },
-  rowIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
+  emptyTodo: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 12,
   },
 });

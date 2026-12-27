@@ -440,11 +440,11 @@ export function StudioArticlesScreen() {
                     onSelect={(actionId) => onSelectArticleAction(article, actionId)}
                   >
                     <View
-                      style={[styles.moreButton, { backgroundColor: palette.surfaceElevated }]}
+                      style={styles.moreButton}
                       accessibilityRole="button"
                       accessibilityLabel={t('studio.article_more_actions', 'Actions de l’article')}
                     >
-                      <Ellipsis size={18} color={palette.textSecondary} strokeWidth={2} />
+                      <Ellipsis size={18} color={palette.textTertiary} strokeWidth={2} />
                     </View>
                   </NativeDropdownMenu>
                 </View>
@@ -479,7 +479,6 @@ const styles = StyleSheet.create({
   listSurface: {
     marginHorizontal: -Spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   editorialRow: {
     borderBottomWidth: 0,
@@ -503,7 +502,6 @@ const styles = StyleSheet.create({
   moreButton: {
     width: 34,
     height: 30,
-    borderRadius: NATIVE_RADII.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

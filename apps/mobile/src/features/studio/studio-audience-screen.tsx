@@ -112,62 +112,37 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
 
   return (
     <>
-      {/* Synthèse calme `creatorSurface` / `creatorBorder` */}
-      <View
-        style={[
-          styles.kpiSurface,
-          { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
-        ]}
-      >
-        <View style={styles.kpiRow}>
-          <View style={styles.kpiCell}>
-            <NativeText variant="caption" tone="secondary">
-              {t('studio.audience_stat_total', 'Abonnés')}
-            </NativeText>
-            <NativeText variant="title" tabularNums>
-              {formatStudioCount(counts.all)}
-            </NativeText>
-          </View>
-          <View style={[styles.kpiDividerV, { backgroundColor: palette.creatorBorder }]} />
-          <View style={styles.kpiCell}>
-            <NativeText variant="caption" tone="secondary">
-              {t('studio.audience_stat_active', 'Actifs')}
-            </NativeText>
-            <NativeText variant="title" tabularNums>
-              {formatStudioCount(counts.active)}
-            </NativeText>
-          </View>
-        </View>
-        <View style={[styles.kpiDividerH, { backgroundColor: palette.creatorBorder }]} />
-        <View style={styles.kpiRow}>
-          <View style={styles.kpiCell}>
-            <NativeText variant="caption" tone="secondary">
-              {t('studio.audience_stat_premium', 'Payants actifs')}
-            </NativeText>
-            <NativeText variant="title" tabularNums>
-              {formatStudioCount(counts.premium)}
-            </NativeText>
-          </View>
-          <View style={[styles.kpiDividerV, { backgroundColor: palette.creatorBorder }]} />
-          <View style={styles.kpiCell}>
-            <NativeText variant="caption" tone="secondary">
-              {t('studio.audience_stat_ltv_short', 'Valeur (LTV)')}
-            </NativeText>
-            <NativeText variant="title" tabularNums>
-              {formatStudioCurrency(counts.ltvCents)}
-            </NativeText>
-          </View>
+      {/* ─── Héros éditorial plat (zéro boîte) ─── */}
+      <View style={styles.heroBlock}>
+        <NativeText variant="caption" tone="secondary">
+          {t('studio.audience_stat_total', 'Abonnés')}
+        </NativeText>
+        <NativeText style={styles.heroMetric} color={palette.text} tabularNums>
+          {formatStudioCount(counts.all)}
+        </NativeText>
+        <View style={styles.heroMetaRow}>
+          <NativeText variant="footnote" tone="secondary" tabularNums>
+            {`${formatStudioCount(counts.active)} ${t('studio.audience_stat_active', 'actifs').toLowerCase()}`}
+          </NativeText>
+          <NativeText variant="footnote" tone="tertiary">
+            ·
+          </NativeText>
+          <NativeText variant="footnote" tone="secondary" tabularNums>
+            {`${formatStudioCount(counts.premium)} ${t('studio.audience_stat_premium', 'payants').toLowerCase()}`}
+          </NativeText>
+          <NativeText variant="footnote" tone="tertiary">
+            ·
+          </NativeText>
+          <NativeText variant="footnote" tone="secondary" tabularNums>
+            {`LTV ${formatStudioCurrency(counts.ltvCents)}`}
+          </NativeText>
         </View>
       </View>
 
-      {/* Raccourcis vers Newsletters et Revenus */}
-      <NativeListSection>
+      {/* Raccourcis plats vers Newsletters et Revenus */}
+      <View style={[styles.shortcutsBand, { borderColor: palette.border }]}>
         <NativeListRow
-          leading={
-            <View style={[styles.rowIconWrap, { backgroundColor: palette.primarySoft }]}>
-              <Mail size={17} color={palette.primary} strokeWidth={2} />
-            </View>
-          }
+          leading={<Mail size={18} color={palette.primary} strokeWidth={1.9} />}
           label={t('studio.newsletters_title', 'Newsletters')}
           description={t(
             'studio.shortcut_newsletters_desc',
@@ -178,17 +153,13 @@ function AudienceContent({ publisherId }: { publisherId: string }) {
         />
         <NativeListSeparator />
         <NativeListRow
-          leading={
-            <View style={[styles.rowIconWrap, { backgroundColor: palette.surfaceElevated }]}>
-              <Wallet size={17} color={palette.text} strokeWidth={2} />
-            </View>
-          }
+          leading={<Wallet size={18} color={palette.text} strokeWidth={1.9} />}
           label={t('studio.revenue_title', 'Revenus')}
           description={t('studio.revenue_subtitle', 'Gains, Stripe et formules')}
           right={<ChevronRight size={17} color={palette.textTertiary} strokeWidth={2} />}
           onPress={() => router.push('/studio/revenue' as Href)}
         />
-      </NativeListSection>
+      </View>
 
       {/* Recherche + filtres 1 ligne */}
       <NativeSearchPill
@@ -311,35 +282,27 @@ export function StudioAudienceScreen() {
 }
 
 const styles = StyleSheet.create({
-  kpiSurface: {
-    borderRadius: NATIVE_RADII.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+  heroBlock: {
+    paddingTop: 8,
+    paddingBottom: 6,
+    gap: 4,
   },
-  kpiRow: {
+  heroMetric: {
+    fontSize: 42,
+    lineHeight: 48,
+    fontWeight: '700',
+    letterSpacing: -1.1,
+  },
+  heroMetaRow: {
     flexDirection: 'row',
-    alignItems: 'stretch',
-  },
-  kpiCell: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 2,
-  },
-  kpiDividerV: {
-    width: StyleSheet.hairlineWidth,
-  },
-  kpiDividerH: {
-    height: StyleSheet.hairlineWidth,
-  },
-  rowIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: NATIVE_RADII.sm,
-    borderCurve: 'continuous',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 6,
+  },
+  shortcutsBand: {
+    marginHorizontal: -Spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   chipsScroll: {
     marginHorizontal: -Spacing.md,

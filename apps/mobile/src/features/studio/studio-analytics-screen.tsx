@@ -346,29 +346,26 @@ export function StudioAnalyticsScreen() {
       headerRight={renderHeaderRight()}
       contentContainerStyle={{ gap: Spacing.md }}
     >
-      {/* En-tête de section + sélecteur de période */}
-      <View style={styles.topBlock}>
-        <NativeText variant="title">{t('studio.analytics_title', 'Analytics')}</NativeText>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.periodRow}
-        >
-          {ANALYTICS_WINDOWS.map((win) => (
-            <NativeFilterChip
-              key={win.key}
-              label={t(win.labelKey, win.fallback)}
-              selected={period === win.key}
-              tone="brand"
-              onPress={() => {
-                if (win.key === period) return;
-                playHaptic('Selection');
-                setPeriod(win.key);
-              }}
-            />
-          ))}
-        </ScrollView>
-      </View>
+      {/* Sélecteur de période */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.periodRow}
+      >
+        {ANALYTICS_WINDOWS.map((win) => (
+          <NativeFilterChip
+            key={win.key}
+            label={t(win.labelKey, win.fallback)}
+            selected={period === win.key}
+            tone="monochrome"
+            onPress={() => {
+              if (win.key === period) return;
+              playHaptic('Selection');
+              setPeriod(win.key);
+            }}
+          />
+        ))}
+      </ScrollView>
 
       {/* Onglets unifiés */}
       <NativeStickyTabs
@@ -398,7 +395,7 @@ export function StudioAnalyticsScreen() {
           />
         ) : (
           <View style={styles.tabBody}>
-            <View style={styles.kpiGrid}>
+            <View style={[styles.kpiGrid, { borderColor: palette.border }]}>
               <KpiTile
                 label={t('studio.analytics_kpi_views', 'Lectures')}
                 value={formatStudioCount(creatorData?.totalViews ?? 0)}
@@ -534,12 +531,7 @@ export function StudioAnalyticsScreen() {
             }}
           />
         ) : (
-          <View
-            style={[
-              styles.contentListCard,
-              { backgroundColor: palette.creatorSurface, borderColor: palette.creatorBorder },
-            ]}
-          >
+          <View style={[styles.contentListCard, { borderColor: palette.border }]}>
             {topContent.map((item, index) => (
               <TopContentRow
                 key={item.id}
@@ -652,7 +644,7 @@ export function StudioAnalyticsScreen() {
               )}
             </SectionCard>
 
-            <View style={styles.kpiGrid}>
+            <View style={[styles.kpiGrid, { borderColor: palette.border }]}>
               <KpiTile
                 label={t('studio.analytics_kpi_mrr', 'MRR')}
                 value={formatStudioCurrency(financialData?.mrrCents ?? 0)}
