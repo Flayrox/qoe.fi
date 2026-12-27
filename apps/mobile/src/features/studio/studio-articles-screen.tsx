@@ -20,7 +20,6 @@ import {
   Images,
   Languages,
   PenLine,
-  Plus,
   Trash2,
 } from 'lucide-react-native';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
@@ -28,7 +27,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { formatStudioDateTime, formatStudioRelative } from './studio-format';
 import { StudioScreenShell } from './studio-shell';
-import { LiquidElasticButton } from '@/components/liquid-tab-bar/LiquidElasticButton';
+import { CHROME_METRICS } from '@/components/navigation/bottom-chrome-policy';
 import {
   NATIVE_RADII,
   NativeBadge,
@@ -37,6 +36,7 @@ import {
   NativeEmptyState,
   NativeErrorState,
   NativeFilterChip,
+  NativeGlassSurface,
   NativeLoadingState,
   NativeText,
   Toast,
@@ -72,7 +72,7 @@ function statusInfo(article: StudioArticle): {
 }
 
 export function StudioArticlesScreen() {
-  const { palette } = useNativeTheme();
+  const { palette, scheme } = useNativeTheme();
   const queryClient = useQueryClient();
   const {
     publisherId,
@@ -254,28 +254,22 @@ export function StudioArticlesScreen() {
       title={t('studio.articles_title', 'Articles')}
       subtitle={t('studio.articles_subtitle', 'Espace créateur')}
       headerRight={
-        <View style={styles.headerActions}>
-          <NativeDropdownMenu
-            title={t('studio.articles_tools_title', 'Outils éditoriaux')}
-            actions={toolActions}
-            onSelect={onSelectToolAction}
+        <NativeDropdownMenu
+          title={t('studio.articles_tools_title', 'Outils éditoriaux')}
+          actions={toolActions}
+          onSelect={onSelectToolAction}
+        >
+          <NativeGlassSurface
+            tier="chrome"
+            interactive
+            colorScheme={scheme}
+            borderRadius={CHROME_METRICS.buttonRadius}
+            containerStyle={styles.headerMoreButton}
+            style={styles.headerMoreButton}
           >
-            <View
-              style={[styles.headerMoreButton, { backgroundColor: palette.surfaceElevated }]}
-              accessibilityRole="button"
-              accessibilityLabel={t('studio.articles_tools_title', 'Outils éditoriaux')}
-            >
-              <Ellipsis size={19} color={palette.text} strokeWidth={2} />
-            </View>
-          </NativeDropdownMenu>
-          <LiquidElasticButton
-            size={42}
-            borderRadius={21}
-            accessibilityLabel={t('studio.new_article', 'Nouvel article')}
-            onPress={() => router.push('/studio/articles/new' as Href)}
-            icon={<Plus size={20} color={palette.primary} strokeWidth={2.3} />}
-          />
-        </View>
+            <Ellipsis size={CHROME_METRICS.iconSize - 1} color={palette.text} strokeWidth={2} />
+          </NativeGlassSurface>
+        </NativeDropdownMenu>
       }
     >
       {children}
@@ -468,15 +462,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
   headerMoreButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: CHROME_METRICS.buttonSize,
+    height: CHROME_METRICS.buttonSize,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -343,7 +343,9 @@ export function StudioScreenShell({
         contentContainerStyle={[
           styles.content,
           { paddingTop: contentContainerStyle?.paddingTop ?? headerOffset },
-          scroll ? { paddingBottom: contentContainerStyle?.paddingBottom ?? 96 } : null,
+          scroll
+            ? { paddingBottom: contentContainerStyle?.paddingBottom ?? (isRootTab ? 116 : 96) }
+            : null,
           contentContainerStyle?.gap !== undefined ? { gap: contentContainerStyle.gap } : null,
         ]}
         scrollProps={{ keyboardShouldPersistTaps }}

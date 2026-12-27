@@ -18,10 +18,8 @@ import {
   ChevronRight,
   Clock,
   FileEdit,
-  FileText,
   Mail,
   MessageSquare,
-  Plus,
   Settings,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -35,7 +33,6 @@ import { useScrollCoordination } from '@/components/scroll/scroll-context';
 import {
   NATIVE_RADII,
   NativeBadge,
-  NativeDropdownMenu,
   NativeEditorialCard,
   NativeEmptyState,
   NativeErrorState,
@@ -45,7 +42,6 @@ import {
   NativeLoadingState,
   NativeText,
   useNativeTheme,
-  type NativeMenuAction,
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
@@ -422,40 +418,6 @@ export function StudioDashboardScreen() {
   const { palette } = useNativeTheme();
   const { publisherId, workspaceType, isCreator, isLoading, refetch } = useStudioWorkspace();
 
-  const quickCreateActions = useMemo<NativeMenuAction[]>(
-    () => [
-      {
-        id: 'article',
-        title: t('studio.quick_new_article', 'Nouvel article'),
-        icon: FileText,
-        sfSymbol: 'doc.badge.plus',
-      },
-      {
-        id: 'newsletter',
-        title: t('studio.quick_new_newsletter', 'Nouvelle newsletter'),
-        icon: Mail,
-        sfSymbol: 'envelope.badge',
-      },
-      {
-        id: 'thought',
-        title: t('studio.quick_new_thought', 'Nouvelle pensée'),
-        icon: MessageSquare,
-        sfSymbol: 'square.and.pencil',
-      },
-    ],
-    []
-  );
-
-  const handleQuickCreate = (actionId: string) => {
-    if (actionId === 'article') {
-      router.push('/studio/articles/new' as Href);
-    } else if (actionId === 'newsletter') {
-      router.push('/studio/newsletters?compose=1' as Href);
-    } else if (actionId === 'thought') {
-      router.push('/compose' as Href);
-    }
-  };
-
   return (
     <StudioScreenShell
       title={t('studio.title', 'Espace créateur')}
@@ -463,20 +425,18 @@ export function StudioDashboardScreen() {
       scroll={false}
       headerRight={
         publisherId && isCreator ? (
-          <NativeDropdownMenu
-            title={t('studio.quick_create_title', 'Créer')}
-            actions={quickCreateActions}
-            onSelect={handleQuickCreate}
-          >
-            <LiquidElasticButton
-              size={CHROME_METRICS.buttonSize}
-              borderRadius={CHROME_METRICS.buttonRadius}
-              accessibilityLabel={t('studio.quick_create_title', 'Créer')}
-              icon={
-                <Plus size={CHROME_METRICS.iconSize} color={palette.primary} strokeWidth={2.3} />
-              }
-            />
-          </NativeDropdownMenu>
+          <LiquidElasticButton
+            size={CHROME_METRICS.buttonSize}
+            borderRadius={CHROME_METRICS.buttonRadius}
+            accessibilityLabel={t('studio.shortcut_settings', 'Réglages')}
+            onPress={() => {
+              playHaptic('Light');
+              router.push('/studio/settings' as Href);
+            }}
+            icon={
+              <Settings size={CHROME_METRICS.iconSize - 1} color={palette.text} strokeWidth={2} />
+            }
+          />
         ) : undefined
       }
     >

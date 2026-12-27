@@ -126,7 +126,7 @@ function RootNavigator() {
             <Stack.Screen name="join/media" />
             <Stack.Screen name="join/collaborate" />
             <Stack.Screen name="compose" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="studio" />
+            <Stack.Screen name="studio" options={{ animation: 'fade', animationDuration: 180 }} />
             <Stack.Screen name="settings/index" />
             <Stack.Screen name="settings/account" />
             <Stack.Screen name="settings/accounts" />
