@@ -27,6 +27,7 @@ import {
   Toast,
   useNativeTheme,
 } from '@/components/ui';
+import { useReduceMotion } from '@/hooks/use-user-settings';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { enqueueHighlightCreate, flushPendingHighlights } from '@/lib/highlight-queue';
@@ -53,6 +54,7 @@ export function SelectionPopover({
   fontScale?: number;
 }) {
   const queryClient = useQueryClient();
+  const reduceMotion = useReduceMotion();
   const { width: windowWidth } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(() => Math.max(0, windowWidth - 32));
   const [mode, setMode] = useState<PopoverMode>('toolbar');
@@ -173,8 +175,8 @@ export function SelectionPopover({
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(160)}
-      exiting={FadeOutDown.duration(120)}
+      entering={reduceMotion ? undefined : FadeInDown.springify().damping(18).stiffness(260)}
+      exiting={reduceMotion ? undefined : FadeOutDown.duration(120)}
       style={[styles.wrap, { top }]}
       pointerEvents="box-none"
       onLayout={(e) => {

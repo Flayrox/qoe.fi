@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AppState,
   Platform,
   Pressable,
   RefreshControl,
@@ -16,6 +17,7 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
   BarChart3,
+  BookmarkCheck,
   Crown,
   Ellipsis,
   List,
@@ -24,6 +26,7 @@ import {
   Type,
   UserCheck,
   UserPlus,
+  X,
 } from 'lucide-react-native';
 import Animated, {
   Easing,
@@ -111,6 +114,14 @@ import {
   saveReaderPrefs,
   type ReaderPreferences,
 } from '@/features/article/reader-prefs';
+import {
+  clearReadingProgress,
+  loadReadingProgress,
+  resolveResumeScrollY,
+  saveReadingProgress,
+  shouldOfferResume,
+  type SavedReadingProgress,
+} from '@/features/article/reading-progress';
 import { useArticleAnalytics } from '@/features/article/use-article-analytics';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useMe } from '@/hooks/use-me';
@@ -205,7 +216,12 @@ export function ArticleScreen({
   const [authorNoteHighlight, setAuthorNoteHighlight] = useState<HighlightLike | null>(null);
   const [highlightInks, setHighlightInks] = useState<Record<string, HighlightInk>>({});
   const [remainingMin, setRemainingMin] = useState<number | null>(null);
+  const [resumeCandidate, setResumeCandidate] = useState<SavedReadingProgress | null>(null);
   const readingTimeRef = useRef(0);
+  const latestScrollRef = useRef({ y: 0, contentH: 0, layoutH: 0 });
+  const lastSavedAtRef = useRef(0);
+  const resumeDismissedRef = useRef(false);
+  const spotlightClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setActiveSpotlight(spotlight);
@@ -276,8 +292,15 @@ export function ArticleScreen({
   const forwardScrollMetrics = useCallback((y: number, contentH: number, layoutH: number) => {
     const maxScroll = Math.max(1, contentH - layoutH);
     const ratio = Math.min(1, Math.max(0, y / maxScroll));
+    latestScrollRef.current = { y, contentH, layoutH };
     const rem = estimateRemainingMinutes(readingTimeRef.current, ratio);
     setRemainingMin((prev) => (prev === rem ? prev : rem));
+
+    if (y > 220 && !resumeDismissedRef.current) {
+      resumeDismissedRef.current = true;
+      setResumeCandidate(null);
+    }
+
     onScrollMetricsRef.current({
       nativeEvent: {
         contentOffset: { y },
@@ -351,7 +374,7 @@ export function ArticleScreen({
     })();
   }, [isScrollingDown, scrollY]);
 
-  // 🔦 Deep-link (6-d)
+  // 🔦 Deep-link (6-d) + effacement doux du pulse après 3,5 s
   const onSpotlightMeasured = useCallback(
     (tokenWindowY: number) => {
       const contentNode = contentNodeRef.current;
@@ -363,9 +386,23 @@ export function ArticleScreen({
           scrollTo(scrollRef, 0, Math.max(0, yInContent - 150), true);
         })();
       });
+      if (spotlightClearTimerRef.current) {
+        clearTimeout(spotlightClearTimerRef.current);
+      }
+      spotlightClearTimerRef.current = setTimeout(() => {
+        setActiveSpotlight(null);
+      }, 3500);
     },
-    [contentTopPadding, scrollY, scrollRef]
+    [contentTopPadding, scrollY, scrollRef, setActiveSpotlight]
   );
+
+  useEffect(() => {
+    return () => {
+      if (spotlightClearTimerRef.current) {
+        clearTimeout(spotlightClearTimerRef.current);
+      }
+    };
+  }, []);
 
   // Dernière version enregistrée localement
   useEffect(() => {
@@ -595,6 +632,78 @@ export function ArticleScreen({
   useEffect(() => {
     void flushPendingHighlights();
   }, [articleId]);
+
+  // 🔖 Reprise de lecture précise (chargement + persistance throttlée)
+  const dataIsTruncated = Boolean(data?.isTruncated);
+  const dataAccessGranted = Boolean(data?.accessGranted);
+  const hasSpotlightProp = Boolean(spotlight);
+
+  useEffect(() => {
+    resumeDismissedRef.current = false;
+    setResumeCandidate(null);
+    if (!articleId || hasSpotlightProp || dataIsTruncated || !dataAccessGranted) return;
+    let cancelled = false;
+    void loadReadingProgress(articleId).then((saved) => {
+      if (cancelled || resumeDismissedRef.current) return;
+      if (shouldOfferResume(saved)) {
+        setResumeCandidate(saved);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [articleId, hasSpotlightProp, dataIsTruncated, dataAccessGranted]);
+
+  useEffect(() => {
+    if (!articleId || dataIsTruncated || !dataAccessGranted) return;
+
+    const persistCurrent = (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastSavedAtRef.current < 1500) return;
+      const { y, contentH, layoutH } = latestScrollRef.current;
+      if (contentH <= layoutH + 100) return;
+      const maxScroll = Math.max(1, contentH - layoutH);
+      const ratio = Math.min(1, Math.max(0, y / maxScroll));
+      lastSavedAtRef.current = now;
+      if (ratio >= 0.94) {
+        void clearReadingProgress(articleId);
+      } else if (ratio >= 0.06 && y >= 180) {
+        void saveReadingProgress(articleId, {
+          scrollY: Math.round(y),
+          ratio,
+          contentHeight: Math.round(contentH),
+          updatedAt: now,
+        });
+      }
+    };
+
+    const interval = setInterval(() => persistCurrent(false), 1500);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') persistCurrent(true);
+    });
+    return () => {
+      clearInterval(interval);
+      sub.remove();
+      persistCurrent(true);
+    };
+  }, [articleId, dataIsTruncated, dataAccessGranted]);
+
+  const handleResumeReading = () => {
+    if (!resumeCandidate) return;
+    const { contentH, layoutH } = latestScrollRef.current;
+    const fallbackLayoutH = layoutH > 0 ? layoutH : windowHeight;
+    const fallbackContentH = contentH > 0 ? contentH : resumeCandidate.contentHeight;
+    const targetY = resolveResumeScrollY(resumeCandidate, fallbackContentH, fallbackLayoutH);
+    const pct = Math.round(resumeCandidate.ratio * 100);
+    playHaptic('Medium');
+    resumeDismissedRef.current = true;
+    setResumeCandidate(null);
+    runOnUI(() => {
+      'worklet';
+      scrollTo(scrollRef, 0, targetY, true);
+    })();
+    Toast.show(t('article.resumed_at', 'Reprise à {percent} %', { percent: pct }), 'info');
+  };
 
   // Mesure de lecture (Umami + Go)
   const { onScrollMetrics } = useArticleAnalytics({
@@ -1341,6 +1450,56 @@ export function ArticleScreen({
           {data.id ? <SimilarArticles articleId={data.id} /> : null}
         </View>
       </Animated.ScrollView>
+
+      {/* ─── Pilule discrète « Reprendre la lecture » ─── */}
+      {resumeCandidate && !layerPickerOpen && !isLocked ? (
+        <Animated.View
+          entering={reduceMotion ? undefined : FadeInDown.springify().damping(18).stiffness(260)}
+          exiting={reduceMotion ? undefined : FadeOutDown.duration(120)}
+          style={[styles.resumeOuter, { bottom: insets.bottom + 72 }]}
+        >
+          <NativeGlassSurface
+            tier="chrome"
+            borderRadius={NATIVE_RADII.pill}
+            colorScheme={scheme}
+            interactive
+            style={styles.resumePill}
+          >
+            <Pressable
+              onPress={handleResumeReading}
+              accessibilityRole="button"
+              accessibilityLabel={t(
+                'article.resume_reading_aria',
+                'Reprendre la lecture à {percent} %',
+                {
+                  percent: Math.round(resumeCandidate.ratio * 100),
+                }
+              )}
+              style={({ pressed }) => [styles.resumeMain, pressed && styles.pressed]}
+            >
+              <BookmarkCheck size={15} color={palette.primary} strokeWidth={2.1} />
+              <NativeText variant="caption" color={palette.text} tabularNums>
+                {t('article.resume_reading', 'Reprendre · {percent} %', {
+                  percent: Math.round(resumeCandidate.ratio * 100),
+                })}
+              </NativeText>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                playHaptic('Light');
+                resumeDismissedRef.current = true;
+                setResumeCandidate(null);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close', 'Fermer')}
+              style={({ pressed }) => [styles.resumeClose, pressed && styles.pressed]}
+            >
+              <X size={13} color={palette.textSecondary} strokeWidth={2.2} />
+            </Pressable>
+          </NativeGlassSurface>
+        </Animated.View>
+      ) : null}
 
       {/* ─── Pilule flottante de sélection de calque (1 tap) ─── */}
       {layerPickerOpen && !isLocked ? (

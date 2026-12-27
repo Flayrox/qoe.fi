@@ -12,7 +12,7 @@ import { formatCompactCount } from '@qoe/formatters';
 import { getI18n } from '@qoe/i18n/core';
 import { updatePostShadow, usePostShadow, type ApiResult, type PostShadow } from '@qoe/sdk/mobile';
 import { router } from 'expo-router';
-import { Heart, Quote, Repeat2 } from 'lucide-react-native';
+import { Bookmark, Heart, Quote, Repeat2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -67,6 +67,10 @@ export function ThoughtActions({
 
   const likeBurstScale = useSharedValue(0);
   const likeBurstOpacity = useSharedValue(0);
+  const repostBurstScale = useSharedValue(0);
+  const repostBurstOpacity = useSharedValue(0);
+  const bookmarkBurstScale = useSharedValue(0);
+  const bookmarkBurstOpacity = useSharedValue(0);
 
   const liked = Boolean(shadow.liked);
   const reposted = Boolean(shadow.reposted);
@@ -91,9 +95,41 @@ export function ThoughtActions({
     likeBurstOpacity.value = withDelay(180, withTiming(0, TIMING_MICRO));
   };
 
+  const animateRepostBurst = () => {
+    if (reduceMotion) return;
+    repostBurstOpacity.value = 1;
+    repostBurstScale.value = 0.65;
+    repostBurstScale.value = withSequence(
+      withSpring(1.32, SPRING_ELASTIC),
+      withSpring(1.0, SPRING_ELASTIC)
+    );
+    repostBurstOpacity.value = withDelay(180, withTiming(0, TIMING_MICRO));
+  };
+
+  const animateBookmarkBurst = () => {
+    if (reduceMotion) return;
+    bookmarkBurstOpacity.value = 1;
+    bookmarkBurstScale.value = 0.65;
+    bookmarkBurstScale.value = withSequence(
+      withSpring(1.32, SPRING_ELASTIC),
+      withSpring(1.0, SPRING_ELASTIC)
+    );
+    bookmarkBurstOpacity.value = withDelay(180, withTiming(0, TIMING_MICRO));
+  };
+
   const likeBurstStyle = useAnimatedStyle(() => ({
     opacity: likeBurstOpacity.value,
     transform: [{ scale: likeBurstScale.value }],
+  }));
+
+  const repostBurstStyle = useAnimatedStyle(() => ({
+    opacity: repostBurstOpacity.value,
+    transform: [{ scale: repostBurstScale.value }],
+  }));
+
+  const bookmarkBurstStyle = useAnimatedStyle(() => ({
+    opacity: bookmarkBurstOpacity.value,
+    transform: [{ scale: bookmarkBurstScale.value }],
   }));
 
   async function runToggle(
@@ -147,12 +183,16 @@ export function ThoughtActions({
 
   const runRepost = () => {
     if (busy) return;
-    void runToggle('repost', !reposted, () => apiClient.toggleRepost(post.id));
+    const next = !reposted;
+    if (next) animateRepostBurst();
+    void runToggle('repost', next, () => apiClient.toggleRepost(post.id));
   };
 
   const handleBookmark = () => {
     if (busy) return;
-    void runToggle('bookmark', !bookmarked, async () => {
+    const next = !bookmarked;
+    if (next) animateBookmarkBurst();
+    void runToggle('bookmark', next, async () => {
       const res = await apiClient.toggleBookmark(post.id, 'thought');
       if (res.ok) {
         Toast.show(
@@ -268,6 +308,9 @@ export function ThoughtActions({
         <View style={styles.overlaySpacer} pointerEvents="none" />
 
         <View style={styles.overlaySlot} pointerEvents="box-none">
+          <Animated.View style={[styles.burstOverlay, repostBurstStyle]} pointerEvents="none">
+            <Repeat2 size={iconSize + 2} color={palette.engagementRepost} strokeWidth={2.2} />
+          </Animated.View>
           <NativeDropdownMenu
             actions={repostActions}
             onSelect={handleRepostAction}
@@ -293,7 +336,16 @@ export function ThoughtActions({
           </Animated.View>
         </View>
 
-        <View style={styles.overlaySpacer} pointerEvents="none" />
+        <View style={styles.overlaySlot} pointerEvents="none">
+          <Animated.View style={[styles.likeBurst, bookmarkBurstStyle]}>
+            <Bookmark
+              size={iconSize + 2}
+              color={palette.engagementBookmark}
+              fill={palette.engagementBookmark}
+              strokeWidth={2.2}
+            />
+          </Animated.View>
+        </View>
         <View style={styles.overlaySpacer} pointerEvents="none" />
       </View>
     </View>
@@ -330,6 +382,11 @@ const styles = StyleSheet.create({
     height: 36,
   },
   likeBurst: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  burstOverlay: {
+    position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
   },

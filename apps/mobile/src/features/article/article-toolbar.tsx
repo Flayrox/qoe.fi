@@ -1,15 +1,22 @@
 import { formatCompactCount } from '@qoe/formatters';
 import { Bookmark, Layers, MessageCircle, Share as ShareIcon } from 'lucide-react-native';
+import { useEffect, useRef } from 'react';
 import { Pressable, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
   type AnimatedStyle,
   type SharedValue,
 } from 'react-native-reanimated';
 
 import { NATIVE_RADII, NativeGlassSurface, NativeText, useNativeTheme } from '@/components/ui';
+import { useReduceMotion } from '@/hooks/use-user-settings';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
+import { SPRING_ELASTIC } from '@/lib/motion';
 
 import type { AnnotationLayer } from './annotation-layers';
 import { articleStyles as styles } from './article-styles';
@@ -50,6 +57,25 @@ export function ArticleToolbar({
   onOpenShare,
 }: ArticleToolbarProps) {
   const { palette, scheme } = useNativeTheme();
+  const reduceMotion = useReduceMotion();
+  const bookmarkScale = useSharedValue(1);
+  const prevBookmarkedRef = useRef(bookmarked);
+
+  useEffect(() => {
+    const wasBookmarked = prevBookmarkedRef.current;
+    prevBookmarkedRef.current = bookmarked;
+    if (bookmarked && !wasBookmarked && !reduceMotion) {
+      bookmarkScale.value = withSequence(
+        withSpring(1.32, SPRING_ELASTIC),
+        withSpring(1, SPRING_ELASTIC)
+      );
+    }
+  }, [bookmarked, reduceMotion, bookmarkScale]);
+
+  const bookmarkAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: bookmarkScale.value }],
+  }));
+
   const animatedPointerProps = useAnimatedProps(() => ({
     pointerEvents: (hidden.value ? 'none' : 'box-none') as 'none' | 'box-none',
   }));
@@ -146,12 +172,14 @@ export function ArticleToolbar({
           }
           style={({ pressed }) => [styles.toolbarAction, pressed && styles.toolbarPressed]}
         >
-          <Bookmark
-            size={19}
-            color={bookmarked ? palette.engagementBookmark : palette.text}
-            fill={bookmarked ? palette.engagementBookmark : 'transparent'}
-            strokeWidth={bookmarked ? 2.2 : 1.9}
-          />
+          <Animated.View style={bookmarkAnimatedStyle}>
+            <Bookmark
+              size={19}
+              color={bookmarked ? palette.engagementBookmark : palette.text}
+              fill={bookmarked ? palette.engagementBookmark : 'transparent'}
+              strokeWidth={bookmarked ? 2.2 : 1.9}
+            />
+          </Animated.View>
         </Pressable>
 
         <Pressable

@@ -25,6 +25,7 @@ import {
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
 import { HIGHLIGHT_INKS, type HighlightInk } from '@/features/article/highlight-colors';
+import { useReduceMotion } from '@/hooks/use-user-settings';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { removePendingHighlight, updatePendingHighlightNote } from '@/lib/highlight-queue';
@@ -57,6 +58,7 @@ export function HighlightActionsPopover({
   onSelectInk?: (ink: HighlightInk) => void;
 }) {
   const { palette } = useNativeTheme();
+  const reduceMotion = useReduceMotion();
   const queryClient = useQueryClient();
   const { session } = useAuth();
   const myId = session?.user?.id;
@@ -235,8 +237,8 @@ export function HighlightActionsPopover({
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(160)}
-      exiting={FadeOutDown.duration(120)}
+      entering={reduceMotion ? undefined : FadeInDown.springify().damping(18).stiffness(260)}
+      exiting={reduceMotion ? undefined : FadeOutDown.duration(120)}
       style={[styles.wrap, { top }]}
       pointerEvents="box-none"
       onLayout={(e) => {
