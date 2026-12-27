@@ -17,12 +17,17 @@ import type {
   AnalyticsProvenanceBreakdown,
   AnalyticsTopContentItem,
   AnnotationComment,
+  ArticleCollaborationLink,
+  ArticleEventItem,
   ArticleReadingStats,
+  ArticleSnapshotItem,
   CollaborationLinkPreview,
   CollaborationListResponse,
+  CollaborationRequest,
   CompileBookInput,
   CompiledBookResult,
   Conversation,
+  CreateCollaborationLinkInput,
   CreateOAuthClientInput,
   CreateOAuthClientResult,
   CreateWebhookInput,
@@ -1354,6 +1359,29 @@ export class QoeApiClient {
     );
   }
 
+  /** GET /v1/articles/{id}/snapshots — historique des versions textuelles d'un article. */
+  public async listArticleSnapshots(articleId: string) {
+    return this.request<ArticleSnapshotItem[]>(
+      `/v1/articles/${encodeURIComponent(articleId)}/snapshots`
+    );
+  }
+
+  /** POST /v1/articles/{id}/snapshots/{snapshotId}/restore — restaure une version antérieure. */
+  public async restoreArticleSnapshot(articleId: string, snapshotId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/articles/${encodeURIComponent(articleId)}/snapshots/${encodeURIComponent(snapshotId)}/restore`,
+      { method: 'POST' }
+    );
+  }
+
+  /** GET /v1/articles/{id}/events — journal chronologique de publication d'un article. */
+  public async listArticleEvents(articleId: string, limit = 100) {
+    const query = new URLSearchParams({ limit: String(limit) });
+    return this.request<ArticleEventItem[]>(
+      `/v1/articles/${encodeURIComponent(articleId)}/events?${query.toString()}`
+    );
+  }
+
   /** GET /v1/analytics/dashboard?publisherId= — tableau de bord créateur. */
   public async getAnalyticsDashboard(publisherId: string, workspaceType?: 'PERSONAL' | 'MEDIA') {
     const query = new URLSearchParams({ publisherId });
@@ -2233,6 +2261,59 @@ export class QoeApiClient {
   public async joinCollaborationLink(token: string) {
     return this.request<JoinCollaborationResult>(
       `/v1/collaborations/links/${encodeURIComponent(token)}/join`,
+      { method: 'POST', body: '{}' }
+    );
+  }
+
+  /** POST /v1/collaborations/invite-by-username — invite un co-auteur par @handle. */
+  public async inviteArticleCollaboratorByUsername(articleId: string, username: string) {
+    return this.request<{ success: boolean; request: CollaborationRequest }>(
+      '/v1/collaborations/invite-by-username',
+      {
+        method: 'POST',
+        body: JSON.stringify({ articleId, username }),
+      }
+    );
+  }
+
+  /** DELETE /v1/collaborations/{articleId}/contributors/{contributorId} — retire un contributeur. */
+  public async removeArticleCollaborator(articleId: string, contributorId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/collaborations/${encodeURIComponent(articleId)}/contributors/${encodeURIComponent(contributorId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  /** POST /v1/collaborations/{articleId}/withdraw — retire son propre consentement. */
+  public async withdrawArticleCollaboration(articleId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/collaborations/${encodeURIComponent(articleId)}/withdraw`,
+      { method: 'POST', body: '{}' }
+    );
+  }
+
+  /** POST /v1/collaborations/links — crée un lien d'invitation (défaut Go : 24 h, 1 usage). */
+  public async createCollaborationLink(input: CreateCollaborationLinkInput) {
+    return this.request<{ success: boolean; link: ArticleCollaborationLink }>(
+      '/v1/collaborations/links',
+      {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }
+    );
+  }
+
+  /** GET /v1/collaborations/links/article/{articleId} — liens d'invitation d'un article. */
+  public async listArticleCollaborationLinks(articleId: string) {
+    return this.request<{ links: ArticleCollaborationLink[] }>(
+      `/v1/collaborations/links/article/${encodeURIComponent(articleId)}`
+    );
+  }
+
+  /** POST /v1/collaborations/links/{linkId}/revoke — révoque un lien d'invitation. */
+  public async revokeCollaborationLink(linkId: string) {
+    return this.request<{ success: boolean }>(
+      `/v1/collaborations/links/${encodeURIComponent(linkId)}/revoke`,
       { method: 'POST', body: '{}' }
     );
   }

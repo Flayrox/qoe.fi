@@ -5,6 +5,8 @@
 import type { StudioArticle } from '@qoe/sdk/mobile';
 
 import type { ArticleDraftForm } from '@/features/studio/article-draft';
+import { t } from '@/lib/i18n';
+import { platformHostname } from '@/lib/links';
 
 export function pad2(value: number): string {
   return String(value).padStart(2, '0');
@@ -124,4 +126,69 @@ export function formFromArticle(article: StudioArticle): ArticleDraftForm {
     scheduleDate: scheduledAt ? toDateInput(scheduledAt) : '',
     scheduleTime: scheduledAt ? toTimeInput(scheduledAt) : '',
   };
+}
+
+/** Détecte un collage contenant du Markdown structuré pour proposer l'aperçu. */
+export function looksLikeMarkdownPaste(previous: string, next: string): boolean {
+  if (next.length - previous.length < 6) return false;
+  return /(\*\*[^*\n]+\*\*|__[^_\n]+__|\[[^\]\n]+\]\([^)\n]+\)|^#{1,6}\s|^>\s|^[-*]\s|`[^`\n]+`)/m.test(
+    next
+  );
+}
+
+/** Libellé lisible d'une raison de version (`ArticleSnapshotItem.reason`). */
+export function snapshotReasonLabel(reason: string): string {
+  switch (reason) {
+    case 'INITIAL':
+      return t('studio.snapshot_reason_initial', 'Version initiale');
+    case 'PUBLISHED':
+      return t('studio.snapshot_reason_published', 'Publication');
+    case 'BEFORE_RESTORE':
+      return t('studio.snapshot_reason_before_restore', 'Avant restauration');
+    case 'BEFORE_REVOCATION':
+      return t('studio.snapshot_reason_before_revocation', 'Avant retrait');
+    case 'AUTHOR_SWITCH':
+      return t('studio.snapshot_reason_author_switch', 'Changement d’auteur');
+    case 'MANUAL':
+      return t('studio.snapshot_reason_manual', 'Sauvegarde manuelle');
+    default:
+      return t('studio.snapshot_reason_auto', 'Enregistrement');
+  }
+}
+
+/** Libellé lisible d'un événement du journal (`ArticleEventItem.type`). */
+export function articleEventLabel(type: string): string {
+  switch (type) {
+    case 'CREATED':
+      return t('studio.event_created', 'Créé');
+    case 'PUBLISHED':
+      return t('studio.event_published', 'Publié');
+    case 'LIVE_UPDATED':
+      return t('studio.event_live_updated', 'Mis à jour en ligne');
+    case 'UNPUBLISHED':
+      return t('studio.event_unpublished', 'Dépublié');
+    case 'SCHEDULED':
+      return t('studio.event_scheduled', 'Programmé');
+    case 'RESCHEDULED':
+      return t('studio.event_rescheduled', 'Reprogrammé');
+    case 'SCHEDULE_CANCELLED':
+      return t('studio.event_schedule_cancelled', 'Programmation annulée');
+    case 'SCHEDULED_PUBLISHED':
+      return t('studio.event_scheduled_published', 'Publié automatiquement');
+    case 'SUBMITTED':
+      return t('studio.event_submitted', 'Soumis en relecture');
+    case 'APPROVED':
+      return t('studio.event_approved', 'Approuvé');
+    case 'REJECTED':
+      return t('studio.event_rejected', 'Refusé');
+    default:
+      return type;
+  }
+}
+
+/** URL publique d'un lien d'invitation de collaboration (hôte configurable). */
+export function collaborationInviteUrl(token: string): string {
+  const host = platformHostname() ?? 'qoe.fi';
+  const studioHost = host.startsWith('studio.') ? host : `studio.${host}`;
+  return `https://${studioHost}/collaborate/join?token=${encodeURIComponent(token)}`;
 }

@@ -1,13 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
+  articleEventLabel,
+  collaborationInviteUrl,
   countArticleWords,
   dateFromScheduleStrings,
   estimateReadingMinutes,
+  looksLikeMarkdownPaste,
   looksLikeNetworkError,
   pad2,
   slugifyTitle,
+  snapshotReasonLabel,
 } from './article-editor-helpers';
+
+vi.mock('@/lib/i18n', () => ({
+  t: (_key: string, fallback: string) => fallback,
+}));
 
 describe('article-editor-helpers', () => {
   it('compte les mots Markdown sans balises ni images', () => {
@@ -40,5 +48,28 @@ describe('article-editor-helpers', () => {
     expect(looksLikeNetworkError('Network request failed')).toBe(true);
     expect(looksLikeNetworkError('Erreur de connexion')).toBe(true);
     expect(looksLikeNetworkError('Titre requis')).toBe(false);
+  });
+
+  it('détecte un collage Markdown structuré sans bruit lors de la frappe', () => {
+    expect(looksLikeMarkdownPaste('Bonjour', 'Bonjour !')).toBe(false);
+    expect(looksLikeMarkdownPaste('', 'Texte en **gras** collé')).toBe(true);
+    expect(looksLikeMarkdownPaste('', '## Sous-titre')).toBe(true);
+    expect(looksLikeMarkdownPaste('', 'Voir [source](https://example.com)')).toBe(true);
+    expect(looksLikeMarkdownPaste('', 'Du texte brut un peu plus long sans balises')).toBe(false);
+  });
+
+  it('traduit les raisons de version et événements en libellés lisibles', () => {
+    expect(snapshotReasonLabel('INITIAL')).toBe('Version initiale');
+    expect(snapshotReasonLabel('BEFORE_RESTORE')).toBe('Avant restauration');
+    expect(snapshotReasonLabel('UNKNOWN')).toBe('Enregistrement');
+    expect(articleEventLabel('PUBLISHED')).toBe('Publié');
+    expect(articleEventLabel('SCHEDULED_PUBLISHED')).toBe('Publié automatiquement');
+    expect(articleEventLabel('CUSTOM_EVENT')).toBe('CUSTOM_EVENT');
+  });
+
+  it('construit un lien de collaboration encodé sans domaine propriétaire figé', () => {
+    const url = collaborationInviteUrl('abc+123/xyz');
+    expect(url).not.toContain('undefined');
+    expect(url).toMatch(/^https:\/\/studio\.[^/]+\/collaborate\/join\?token=abc%2B123%2Fxyz$/);
   });
 });

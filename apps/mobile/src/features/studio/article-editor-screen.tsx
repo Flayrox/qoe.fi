@@ -22,12 +22,15 @@ import {
   Bold,
   Check,
   CloudOff,
+  Ellipsis,
+  Eye,
   Heading2,
   ImagePlus,
   Italic,
   Link2,
   List,
   Quote,
+  X,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -43,8 +46,10 @@ import { CustomSubHeader } from '@/components/header/CustomSubHeader';
 import {
   NATIVE_SPACING,
   NativeButton,
+  NativeDropdownMenu,
   NativeEmptyState,
   NativeErrorState,
+  NativeGlassSurface,
   NativeInlineMessage,
   NativeKeyboardAvoidingView,
   NativeLoadingState,
@@ -52,6 +57,7 @@ import {
   NativeText,
   Toast,
   useNativeTheme,
+  type NativeMenuAction,
 } from '@/components/ui';
 import { buildArticleShareUrl } from '@/features/article/article-share';
 import {
@@ -60,16 +66,19 @@ import {
   type ArticleDraftForm,
 } from '@/features/studio/article-draft';
 import { removeArticleLocalDraft } from '@/features/studio/article-draft-storage';
+import { ArticleCollaboratorsSheet } from '@/features/studio/editor/article-collaborators-sheet';
 import { ArticleEditorCanvas } from '@/features/studio/editor/article-editor-canvas';
 import {
   dateFromScheduleStrings,
   formFromArticle,
+  looksLikeMarkdownPaste,
   looksLikeNetworkError,
   metaFromArticle,
   pad2,
   slugifyTitle,
   type ArticleMeta,
 } from '@/features/studio/editor/article-editor-helpers';
+import { ArticleHistorySheet } from '@/features/studio/editor/article-history-sheet';
 import { articleEditorStyles as styles } from '@/features/studio/editor/article-editor-styles';
 import { MarkdownPreview } from '@/features/studio/editor/article-markdown-preview';
 import {
@@ -91,7 +100,7 @@ import { t } from '@/lib/i18n';
 import { uploadImage } from '@/lib/upload';
 
 export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
-  const { palette } = useNativeTheme();
+  const { palette, scheme } = useNativeTheme();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const {
@@ -129,7 +138,10 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   });
 
   const [previewMode, setPreviewMode] = useState(false);
+  const [markdownPasteHint, setMarkdownPasteHint] = useState(false);
   const [publishSheetOpen, setPublishSheetOpen] = useState(false);
+  const [historySheetOpen, setHistorySheetOpen] = useState(false);
+  const [collaboratorsSheetOpen, setCollaboratorsSheetOpen] = useState(false);
   const [publishedCelebration, setPublishedCelebration] = useState<{
     id: string;
     title: string;
@@ -830,6 +842,22 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
           ? t('studio.autosave_error', '{status} · Hors ligne', { status: statusLabel })
           : statusLabel;
 
+  const editorMenuActions = useMemo<NativeMenuAction[]>(
+    () => [
+      {
+        id: 'collaborators',
+        title: t('studio.collab_title', 'Collaborateurs'),
+        sfSymbol: 'person.2',
+      },
+      {
+        id: 'history',
+        title: t('studio.history_title', 'Versions & journal'),
+        sfSymbol: 'clock.arrow.circlepath',
+      },
+    ],
+    []
+  );
+
   const renderHeader = (showContinue: boolean) => (
     <CustomSubHeader
       onBackPress={handleBack}
@@ -867,6 +895,28 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       rightComponent={
         showContinue ? (
           <View style={styles.headerCtaAnchor}>
+            {!isNew && article ? (
+              <NativeDropdownMenu
+                title={t('studio.editor_more_title', 'Article')}
+                actions={editorMenuActions}
+                onSelect={(actionId) => {
+                  playHaptic('Light');
+                  if (actionId === 'collaborators') setCollaboratorsSheetOpen(true);
+                  if (actionId === 'history') setHistorySheetOpen(true);
+                }}
+              >
+                <NativeGlassSurface
+                  tier="chrome"
+                  interactive
+                  colorScheme={scheme}
+                  borderRadius={17}
+                  containerStyle={styles.headerMoreButton}
+                  style={styles.headerMoreButton}
+                >
+                  <Ellipsis size={18} color={palette.text} strokeWidth={2} />
+                </NativeGlassSurface>
+              </NativeDropdownMenu>
+            ) : null}
             <NativeButton
               label={t('studio.action_continue', 'Continuer')}
               variant="primary"
@@ -1009,6 +1059,41 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
         >
           {error ? <NativeInlineMessage message={error} tone="danger" /> : null}
 
+          {markdownPasteHint && !previewMode ? (
+            <View
+              style={[
+                styles.markdownHintRow,
+                { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
+              ]}
+            >
+              <NativeText variant="caption" tone="secondary" style={styles.flex}>
+                {t('studio.md_paste_detected', 'Mise en forme détectée')}
+              </NativeText>
+              <View style={styles.markdownHintActions}>
+                <NativeButton
+                  label={t('studio.md_preview_cta', 'Aperçu')}
+                  variant="secondary"
+                  size="sm"
+                  shape="pill"
+                  icon={<Eye size={13} color={palette.text} strokeWidth={2} />}
+                  onPress={() => {
+                    playHaptic('Selection');
+                    setMarkdownPasteHint(false);
+                    setPreviewMode(true);
+                  }}
+                />
+                <Pressable
+                  onPress={() => setMarkdownPasteHint(false)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.close', 'Fermer')}
+                >
+                  <X size={16} color={palette.textTertiary} strokeWidth={2} />
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+
           {previewMode ? (
             <MarkdownPreview title={title} chapo={chapo} content={content} imageUrl={imageUrl} />
           ) : (
@@ -1023,7 +1108,12 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
                 if (error) setError(null);
               }}
               onChangeChapo={setChapo}
-              onChangeContent={setContent}
+              onChangeContent={(next) => {
+                if (looksLikeMarkdownPaste(content, next)) {
+                  setMarkdownPasteHint(true);
+                }
+                setContent(next);
+              }}
               onSelectionChange={handleSelectionChange}
             />
           )}
@@ -1110,6 +1200,25 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
           }
         }}
       />
+
+      {!isNew && article ? (
+        <>
+          <ArticleHistorySheet
+            visible={historySheetOpen}
+            articleId={article.id}
+            bottomInset={insets.bottom}
+            onClose={() => setHistorySheetOpen(false)}
+            onRestored={(restored) => applyArticleToForm(restored)}
+          />
+          <ArticleCollaboratorsSheet
+            visible={collaboratorsSheetOpen}
+            articleId={article.id}
+            currentUserId={me?.id ?? null}
+            bottomInset={insets.bottom}
+            onClose={() => setCollaboratorsSheetOpen(false)}
+          />
+        </>
+      ) : null}
     </View>
   );
 }

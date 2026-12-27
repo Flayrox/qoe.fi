@@ -18,7 +18,7 @@ export const articleEditorStyles = StyleSheet.create({
     gap: 1,
   },
   headerCenterWithCta: {
-    paddingRight: 52,
+    paddingRight: 92,
   },
   autosaveRow: {
     flexDirection: 'row',
@@ -29,8 +29,33 @@ export const articleEditorStyles = StyleSheet.create({
   headerCtaAnchor: {
     position: 'absolute',
     right: 0,
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
+  headerMoreButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
     justifyContent: 'center',
+  },
+  markdownHintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: NATIVE_SPACING.sm,
+    paddingHorizontal: NATIVE_SPACING.sm + 2,
+    paddingVertical: NATIVE_SPACING.xs + 2,
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  markdownHintActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   guardBody: {
     flex: 1,

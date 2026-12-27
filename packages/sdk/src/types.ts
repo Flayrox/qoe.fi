@@ -1937,6 +1937,55 @@ export interface JoinCollaborationResult {
   role: string;
 }
 
+export interface ArticleCollaborationLink {
+  id: string;
+  articleId: string;
+  token: string;
+  role: string;
+  expiresAt?: string | null;
+  maxUses: number;
+  usedCount: number;
+  isRevoked: boolean;
+  createdAt: string;
+}
+
+export interface CreateCollaborationLinkInput {
+  articleId: string;
+  role?: string;
+  expiresInHours?: number;
+  maxUses?: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Historique & journal d'article (/v1/articles/{id}/snapshots|events)
+// ─────────────────────────────────────────────────────────────────────
+
+export interface ArticleSnapshotItem {
+  id: string;
+  articleId: string;
+  actorId?: string | null;
+  actorName?: string | null;
+  actorUsername?: string | null;
+  actorAvatar?: string | null;
+  title: string;
+  content: string;
+  wordCount: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface ArticleEventItem {
+  id: string;
+  type: string;
+  fromStatus?: string;
+  toStatus?: string;
+  scheduledAt?: string | null;
+  actorId?: string;
+  actorName?: string;
+  actorUsername?: string;
+  createdAt: string;
+}
+
 // ─────────────────────────────────────────────────────────────────────
 // Outils Studio Vague 5 : livres, traduction, clés API, webhooks, OAuth,
 // import d'abonnés, notes d'ebooks, onboarding lecteur
