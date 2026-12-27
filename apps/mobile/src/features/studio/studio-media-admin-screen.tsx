@@ -16,13 +16,11 @@ import {
   NativeErrorState,
   NativeFilterChip,
   NativeLoadingState,
-  NativeRoleBadge,
   NativeText,
   useNativeTheme,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
-import { roleForBadge } from '@/features/studio/studio-workspace-meta';
 import { apiClient } from '@/lib/api';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
