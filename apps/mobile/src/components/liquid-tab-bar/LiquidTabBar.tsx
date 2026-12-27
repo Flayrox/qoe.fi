@@ -390,6 +390,10 @@ export function LiquidTabBar({
     const trackWidth = Math.max(0, fullBarWidth - TRACK_PADDING * 2);
     return trackWidth > 0 ? trackWidth / Math.max(1, tabCount) : 68;
   }, [fullBarWidth, tabCount]);
+  const tabWidthSV = useSharedValue(tabWidth);
+  useEffect(() => {
+    tabWidthSV.value = tabWidth;
+  }, [tabWidth, tabWidthSV]);
 
   const pillTranslateX = useSharedValue(currentVisibleIndex * tabWidth);
   const pillScale = useSharedValue(1);
@@ -706,10 +710,10 @@ export function LiquidTabBar({
     const morphFade = interpolate(mp, [0, 0.35], [1, 0], Extrapolation.CLAMP);
     return {
       opacity: pillOpacity.value * morphFade,
-      width: tabWidth,
+      width: tabWidthSV.value,
       transform: [{ translateX: pillTranslateX.value }, { scale: pillScale.value }],
     };
-  }, [tabWidth]);
+  });
 
   // Sur iOS 26/27, `UIGlassEffect(style: .regular)` donne déjà un verre fumé sombre.
   // Une teinte ultra-légère le cale sur le rendu X (obsidian doux en sombre,
