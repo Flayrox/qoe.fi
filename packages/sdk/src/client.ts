@@ -20,6 +20,7 @@ import type {
   ArticleCollaborationLink,
   ArticleEventItem,
   ArticleReadingStats,
+  ArticleReviewFeedback,
   ArticleSnapshotItem,
   CollaborationLinkPreview,
   CollaborationListResponse,
@@ -33,6 +34,7 @@ import type {
   CreateWebhookInput,
   CreatorReadingStats,
   DirectMessage,
+  ForkPersonalResult,
   JoinCollaborationResult,
   MessagePage,
   OnboardingCompleteInput,
@@ -106,6 +108,7 @@ import type {
   StudioSubscriber,
   StudioWebhook,
   StudioWebhookDelivery,
+  SubmitRevisionResult,
   SubscriberImportBatch,
   SubscriberImportInput,
   SubscriberImportReview,
@@ -115,6 +118,7 @@ import type {
   SocialControlUser,
   Thought,
   ThreadData,
+  TransferArticleInput,
   TranslateTextInput,
   TranslateTextResult,
   UpdateReaderSubscriptionInput,
@@ -1379,6 +1383,56 @@ export class QoeApiClient {
     const query = new URLSearchParams({ limit: String(limit) });
     return this.request<ArticleEventItem[]>(
       `/v1/articles/${encodeURIComponent(articleId)}/events?${query.toString()}`
+    );
+  }
+
+  /** PATCH /v1/articles/{id}/download — autorise ou interdit le téléchargement hors-ligne. */
+  public async setArticleAllowDownload(articleId: string, allowDownload: boolean) {
+    return this.request<{ id: string; allowDownload: boolean }>(
+      `/v1/articles/${encodeURIComponent(articleId)}/download`,
+      { method: 'PATCH', body: JSON.stringify({ allowDownload }) }
+    );
+  }
+
+  /** POST /v1/articles/{id}/review — approuve ou renvoie une soumission (media:review). */
+  public async reviewArticle(articleId: string, input: { approve: boolean; comment?: string }) {
+    return this.request<StudioArticle | { success: boolean }>(
+      `/v1/articles/${encodeURIComponent(articleId)}/review`,
+      { method: 'POST', body: JSON.stringify(input) }
+    );
+  }
+
+  /** GET /v1/articles/{id}/review-feedback — dernier retour éditorial d'un article. */
+  public async getArticleReviewFeedback(articleId: string) {
+    return this.request<ArticleReviewFeedback | { feedback: null }>(
+      `/v1/articles/${encodeURIComponent(articleId)}/review-feedback`
+    );
+  }
+
+  /** POST /v1/articles/{id}/transfer — transfère un article vers une autre publication. */
+  public async transferArticle(articleId: string, input: TransferArticleInput) {
+    return this.request<StudioArticle>(`/v1/articles/${encodeURIComponent(articleId)}/transfer`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  /** POST /v1/articles/{id}/fork-personal — crée ou récupère une copie personnelle. */
+  public async forkArticleToPersonal(articleId: string, snapshotId?: string) {
+    return this.request<ForkPersonalResult>(
+      `/v1/articles/${encodeURIComponent(articleId)}/fork-personal`,
+      {
+        method: 'POST',
+        body: JSON.stringify(snapshotId ? { snapshotId } : {}),
+      }
+    );
+  }
+
+  /** POST /v1/articles/{id}/submit-revision — propose la révision personnelle au média d'origine. */
+  public async submitArticleRevision(articleId: string) {
+    return this.request<SubmitRevisionResult>(
+      `/v1/articles/${encodeURIComponent(articleId)}/submit-revision`,
+      { method: 'POST', body: '{}' }
     );
   }
 

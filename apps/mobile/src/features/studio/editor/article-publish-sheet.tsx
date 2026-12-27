@@ -1,8 +1,9 @@
-import type { StudioCategory } from '@qoe/sdk/mobile';
+import type { ArticleReviewFeedback, StudioCategory } from '@qoe/sdk/mobile';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import { Calendar, X } from 'lucide-react-native';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Calendar, ChevronDown, ChevronUp, X } from 'lucide-react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import {
   NativeAvatar,
@@ -10,6 +11,7 @@ import {
   NativeButton,
   NativeDateTimePicker,
   NativeFilterChip,
+  NativeInlineMessage,
   NativeSheet,
   NativeText,
   NativeTextField,
@@ -52,6 +54,11 @@ type ArticlePublishSheetProps = {
   categories: StudioCategory[];
   categoryId: string | null;
   isPremium: boolean;
+  allowDownload: boolean;
+  reviewFeedback?: ArticleReviewFeedback | null;
+  transferring?: boolean;
+  reviewing?: boolean;
+  forking?: boolean;
   scheduleEnabled: boolean;
   scheduleDate: string;
   selectedScheduleDate: Date;
@@ -63,6 +70,12 @@ type ArticlePublishSheetProps = {
   onChangeCoverUrl: (value: string) => void;
   onSelectCategory: (id: string | null) => void;
   onTogglePremium: (value: boolean) => void;
+  onToggleAllowDownload: (value: boolean) => void;
+  onChangeSlug: (value: string) => void;
+  onChangeSeoTitle: (value: string) => void;
+  onTransferWorkspace: (targetPublisherId: string) => void;
+  onForkPersonal: () => void;
+  onReviewDecision: (approve: boolean, comment: string) => void;
   onToggleSchedule: (value: boolean) => void;
   onApplyScheduleDate: (date: Date) => void;
   onPublish: (immediate: boolean) => void;
@@ -98,6 +111,11 @@ export function ArticlePublishSheet({
   categories,
   categoryId,
   isPremium,
+  allowDownload,
+  reviewFeedback,
+  transferring,
+  reviewing,
+  forking,
   scheduleEnabled,
   scheduleDate,
   selectedScheduleDate,
@@ -109,6 +127,12 @@ export function ArticlePublishSheet({
   onChangeCoverUrl,
   onSelectCategory,
   onTogglePremium,
+  onToggleAllowDownload,
+  onChangeSlug,
+  onChangeSeoTitle,
+  onTransferWorkspace,
+  onForkPersonal,
+  onReviewDecision,
   onToggleSchedule,
   onApplyScheduleDate,
   onPublish,
@@ -120,6 +144,9 @@ export function ArticlePublishSheet({
   onDelete,
 }: ArticlePublishSheetProps) {
   const { palette } = useNativeTheme();
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [reviewComment, setReviewComment] = useState('');
+  const otherWorkspaces = workspaces.filter((ws) => ws.id !== selectedWorkspace?.id);
 
   return (
     <NativeSheet
@@ -312,6 +339,17 @@ export function ArticlePublishSheet({
             onValueChange={onTogglePremium}
             disabled={busy}
           />
+          <View style={[styles.toggleDivider, { backgroundColor: palette.border }]} />
+          <NativeToggleRow
+            label={t('studio.field_allow_download', 'Autoriser le téléchargement')}
+            description={t(
+              'studio.field_allow_download_help',
+              'Lecture hors-ligne et export pour vos lecteurs.'
+            )}
+            value={allowDownload}
+            onValueChange={onToggleAllowDownload}
+            disabled={busy}
+          />
           {!meta.published ? (
             <>
               <View style={[styles.toggleDivider, { backgroundColor: palette.border }]} />
@@ -375,6 +413,157 @@ export function ArticlePublishSheet({
             </View>
           </View>
         ) : null}
+
+        {reviewFeedback?.comment ? (
+          <NativeInlineMessage
+            tone={reviewFeedback.action === 'APPROVE' ? 'success' : 'info'}
+            message={t('studio.review_feedback_banner', 'Retour éditorial : {comment}', {
+              comment: reviewFeedback.comment,
+            })}
+          />
+        ) : null}
+
+        {!isNew && meta.status === 'SUBMITTED' ? (
+          <View style={styles.sheetSection}>
+            <NativeText variant="footnoteStrong" tone="secondary">
+              {t('studio.review_section_title', 'Relecture éditoriale')}
+            </NativeText>
+            <NativeTextField
+              value={reviewComment}
+              onChangeText={setReviewComment}
+              placeholder={t(
+                'studio.review_comment_placeholder',
+                'Commentaire optionnel pour l’auteur…'
+              )}
+              multiline
+              editable={!busy && !reviewing}
+            />
+            <View style={styles.pickerRow}>
+              <View style={styles.flex}>
+                <NativeButton
+                  label={t('studio.review_reject', 'Refuser')}
+                  variant="outline"
+                  fullWidth
+                  loading={reviewing}
+                  disabled={busy || reviewing}
+                  onPress={() => onReviewDecision(false, reviewComment.trim())}
+                />
+              </View>
+              <View style={styles.flex}>
+                <NativeButton
+                  label={t('studio.review_approve', 'Approuver')}
+                  variant="primary"
+                  fullWidth
+                  loading={reviewing}
+                  disabled={busy || reviewing}
+                  onPress={() => onReviewDecision(true, reviewComment.trim())}
+                />
+              </View>
+            </View>
+          </View>
+        ) : null}
+
+        <View style={styles.sheetSection}>
+          <Pressable
+            onPress={() => {
+              playHaptic('Selection');
+              setAdvancedOpen((prev) => !prev);
+            }}
+            style={styles.sectionHeaderRow}
+            accessibilityRole="button"
+            accessibilityLabel={t('studio.advanced_options', 'Options avancées')}
+          >
+            <NativeText variant="footnoteStrong" tone="secondary">
+              {t('studio.advanced_options', 'Options avancées')}
+            </NativeText>
+            {advancedOpen ? (
+              <ChevronUp size={16} color={palette.textSecondary} strokeWidth={2} />
+            ) : (
+              <ChevronDown size={16} color={palette.textSecondary} strokeWidth={2} />
+            )}
+          </Pressable>
+
+          {advancedOpen ? (
+            <View style={styles.sheetSection}>
+              <NativeTextField
+                label={t('studio.field_slug', 'Slug (URL)')}
+                value={meta.slug}
+                onChangeText={onChangeSlug}
+                placeholder={t('studio.field_slug_placeholder', 'mon-article')}
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!busy}
+              />
+              <NativeTextField
+                label={t('studio.field_seo_title', 'Titre SEO')}
+                value={meta.seoTitle ?? ''}
+                onChangeText={onChangeSeoTitle}
+                placeholder={t(
+                  'studio.field_seo_title_placeholder',
+                  'Identique au titre par défaut'
+                )}
+                editable={!busy}
+              />
+
+              {!isNew && otherWorkspaces.length > 0 ? (
+                <View style={styles.sheetSection}>
+                  <NativeText variant="caption" tone="secondary">
+                    {t('studio.transfer_title', 'Transférer vers une autre publication')}
+                  </NativeText>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.chipRow}
+                  >
+                    {otherWorkspaces.map((ws) => {
+                      const label =
+                        ws.type === 'PERSONAL'
+                          ? t('studio.workspace_personal', 'Personnel')
+                          : ws.name || ws.slug || t('studio.workspace_media_short', 'Média');
+                      return (
+                        <NativeFilterChip
+                          key={ws.id}
+                          label={label}
+                          selected={false}
+                          disabled={busy || transferring}
+                          onPress={() => {
+                            Alert.alert(
+                              t('studio.transfer_confirm_title', 'Transférer cet article ?'),
+                              t(
+                                'studio.transfer_confirm_message',
+                                'L’article sera déplacé vers « {name} ».',
+                                { name: label }
+                              ),
+                              [
+                                { text: t('common.cancel', 'Annuler'), style: 'cancel' },
+                                {
+                                  text: t('studio.transfer_cta', 'Transférer'),
+                                  onPress: () => onTransferWorkspace(ws.id),
+                                },
+                              ]
+                            );
+                          }}
+                        />
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+              ) : null}
+
+              {!isNew && selectedWorkspace?.type === 'MEDIA' ? (
+                <NativeButton
+                  label={t('studio.fork_personal_cta', 'Dupliquer dans mon espace personnel')}
+                  variant="outline"
+                  size="sm"
+                  fullWidth
+                  loading={forking}
+                  disabled={busy || forking}
+                  onPress={onForkPersonal}
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </View>
 
         <View style={styles.sheetActions}>
           {meta.published ? (

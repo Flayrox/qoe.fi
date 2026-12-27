@@ -14,7 +14,7 @@
 //   /discard-draft, DELETE /v1/articles/{id}.
 // =====================================================================
 
-import type { StudioArticle, StudioArticleInput } from '@qoe/sdk/mobile';
+import type { ArticleReviewFeedback, StudioArticle, StudioArticleInput } from '@qoe/sdk/mobile';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, type Href } from 'expo-router';
@@ -125,6 +125,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   const [coverUrlInput, setCoverUrlInput] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [isPremium, setIsPremium] = useState(false);
+  const [allowDownload, setAllowDownload] = useState(true);
   const [scheduleEnabled, setScheduleEnabled] = useState(false);
   const [scheduleDate, setScheduleDate] = useState('');
   const [scheduleTime, setScheduleTime] = useState('');
@@ -156,8 +157,20 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   const [unpublishing, setUnpublishing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [transferring, setTransferring] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [forking, setForking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const busy = saving || scheduling || publishing || unpublishing || discarding || deleting;
+  const busy =
+    saving ||
+    scheduling ||
+    publishing ||
+    unpublishing ||
+    discarding ||
+    deleting ||
+    transferring ||
+    reviewing ||
+    forking;
 
   const selectionRef = useRef<TextSelection>({ start: 0, end: 0 });
   const [forcedSelection, setForcedSelection] = useState<TextSelection | undefined>(undefined);
@@ -236,6 +249,24 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   });
 
   const article = articleQuery.data;
+  const loadedArticleId = article?.id;
+  const loadedAllowDownload = article?.allowDownload;
+
+  useEffect(() => {
+    if (loadedArticleId && typeof loadedAllowDownload === 'boolean') {
+      setAllowDownload(loadedAllowDownload);
+    }
+  }, [loadedArticleId, loadedAllowDownload]);
+
+  const reviewFeedbackQuery = useQuery<ArticleReviewFeedback | null>({
+    queryKey: ['studio', 'article', articleId, 'review-feedback'],
+    enabled: Boolean(articleId) && publishSheetOpen,
+    queryFn: async () => {
+      const res = await apiClient.getArticleReviewFeedback(articleId!);
+      if (!res.ok) return null;
+      return res.data && 'id' in res.data ? res.data : null;
+    },
+  });
 
   const {
     localDraftRestored,
@@ -371,6 +402,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       categoryId: categoryId || null,
       seoDescription: chapo.trim() || null,
       isPremium,
+      allowDownload,
       ...overrides,
     };
     if (article) {
@@ -436,6 +468,109 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       return null;
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleToggleAllowDownload(next: boolean) {
+    setAllowDownload(next);
+    if (!article) return;
+    const res = await apiClient.setArticleAllowDownload(article.id, next);
+    if (!res.ok) {
+      setAllowDownload(!next);
+      Toast.show(
+        res.error || t('studio.error_download_toggle', 'Mise à jour impossible.'),
+        'error'
+      );
+      return;
+    }
+    playHaptic('Selection');
+    await queryClient.invalidateQueries({ queryKey: ['studio', 'article', article.id] });
+  }
+
+  async function handleTransferWorkspace(targetPublisherId: string) {
+    if (!article || busy) return;
+    setTransferring(true);
+    setError(null);
+    try {
+      const res = await apiClient.transferArticle(article.id, { targetPublisherId });
+      if (!res.ok) throw new Error(res.error);
+      selectWorkspace(targetPublisherId);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['studio', 'articles'] }),
+        queryClient.invalidateQueries({ queryKey: ['studio', 'article', article.id] }),
+      ]);
+      playHaptic('Success');
+      setPublishSheetOpen(false);
+      Toast.show(t('studio.transfer_ok', 'Article transféré.'), 'success');
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : t('studio.transfer_error', 'Transfert impossible.')
+      );
+    } finally {
+      setTransferring(false);
+    }
+  }
+
+  async function handleForkPersonal() {
+    if (!article || busy) return;
+    setForking(true);
+    setError(null);
+    try {
+      const res = await apiClient.forkArticleToPersonal(article.id);
+      if (!res.ok) throw new Error(res.error);
+      playHaptic('Success');
+      setPublishSheetOpen(false);
+      Toast.show(
+        res.data.alreadyExisted
+          ? t('studio.fork_personal_existing', 'Ouverture de votre copie personnelle.')
+          : t('studio.fork_personal_created', 'Copie personnelle créée.'),
+        'success'
+      );
+      router.push(`/studio/articles/${res.data.id}` as Href);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t('studio.fork_personal_error', 'Duplication impossible.')
+      );
+    } finally {
+      setForking(false);
+    }
+  }
+
+  async function handleReviewDecision(approve: boolean, comment: string) {
+    if (!article || busy) return;
+    setReviewing(true);
+    setError(null);
+    try {
+      const res = await apiClient.reviewArticle(article.id, {
+        approve,
+        ...(comment ? { comment } : {}),
+      });
+      if (!res.ok) throw new Error(res.error);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['studio', 'article', article.id] }),
+        queryClient.invalidateQueries({
+          queryKey: ['studio', 'article', article.id, 'review-feedback'],
+        }),
+        queryClient.invalidateQueries({ queryKey: ['studio', 'articles', publisherId] }),
+      ]);
+      playHaptic('Success');
+      setPublishSheetOpen(false);
+      Toast.show(
+        approve
+          ? t('studio.review_approved_ok', 'Article approuvé et publié.')
+          : t('studio.review_rejected_ok', 'Retour envoyé à l’auteur.'),
+        'success'
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t('studio.review_error', 'Action de relecture impossible.')
+      );
+    } finally {
+      setReviewing(false);
     }
   }
 
@@ -1153,6 +1288,11 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
         categories={categories}
         categoryId={categoryId}
         isPremium={isPremium}
+        allowDownload={allowDownload}
+        reviewFeedback={reviewFeedbackQuery.data ?? null}
+        transferring={transferring}
+        reviewing={reviewing}
+        forking={forking}
         scheduleEnabled={scheduleEnabled}
         scheduleDate={scheduleDate}
         selectedScheduleDate={selectedScheduleDate}
@@ -1176,6 +1316,12 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
         }}
         onSelectCategory={setCategoryId}
         onTogglePremium={setIsPremium}
+        onToggleAllowDownload={(next) => void handleToggleAllowDownload(next)}
+        onChangeSlug={(slug) => setMeta((prev) => ({ ...prev, slug }))}
+        onChangeSeoTitle={(seoTitle) => setMeta((prev) => ({ ...prev, seoTitle }))}
+        onTransferWorkspace={(targetId) => void handleTransferWorkspace(targetId)}
+        onForkPersonal={() => void handleForkPersonal()}
+        onReviewDecision={(approve, comment) => void handleReviewDecision(approve, comment)}
         onToggleSchedule={setScheduleEnabled}
         onApplyScheduleDate={applyScheduleDateObject}
         onPublish={(immediate) => void publishArticle(immediate)}

@@ -1986,6 +1986,33 @@ export interface ArticleEventItem {
   createdAt: string;
 }
 
+export interface ArticleReviewFeedback {
+  id: string;
+  articleId: string;
+  action: string;
+  comment?: string | null;
+  createdAt: string;
+  reviewerName?: string | null;
+  reviewerUsername?: string | null;
+  reviewerLogo?: string | null;
+}
+
+export interface TransferArticleInput {
+  targetPublisherId: string;
+  targetCategoryId?: string | null;
+  showOnPersonalProfile?: boolean;
+}
+
+export interface ForkPersonalResult {
+  id: string;
+  alreadyExisted: boolean;
+}
+
+export interface SubmitRevisionResult {
+  originArticleId: string;
+  status: string;
+}
+
 // ─────────────────────────────────────────────────────────────────────
 // Outils Studio Vague 5 : livres, traduction, clés API, webhooks, OAuth,
 // import d'abonnés, notes d'ebooks, onboarding lecteur
