@@ -21,6 +21,7 @@ export interface ArticleToolbarItem {
   icon: LucideIcon;
   onPress: () => void;
   loading?: boolean;
+  active?: boolean;
 }
 
 export interface ArticleMarkdownToolbarProps {
@@ -68,12 +69,20 @@ export function ArticleMarkdownToolbar({
               hitSlop={4}
               accessibilityRole="button"
               accessibilityLabel={item.label}
-              style={({ pressed }) => [styles.toolBtn, pressed ? styles.pressed : null]}
+              style={({ pressed }) => [
+                styles.toolBtn,
+                item.active ? { backgroundColor: palette.surfaceElevated } : null,
+                pressed ? styles.pressed : null,
+              ]}
             >
               {item.loading ? (
                 <NativeSpinner size="small" color={palette.primary} />
               ) : (
-                <Icon size={19} color={palette.textSecondary} strokeWidth={1.9} />
+                <Icon
+                  size={19}
+                  color={item.active ? palette.primary : palette.textSecondary}
+                  strokeWidth={item.active ? 2.2 : 1.9}
+                />
               )}
             </Pressable>
           );

@@ -254,6 +254,8 @@ describe('gardes CI mobile v2 — zéro couche legacy ni constante codée en dur
     const offenders: string[] = [];
     for (const file of sourceFiles) {
       const rel = relative(MOBILE_SRC, file);
+      // Exclut le bundle HTML WebView généré automatiquement (contient du CSS vendor minifié).
+      if (rel.endsWith('.generated.ts')) continue;
       const allowed = ALLOWED_HEX_BY_FILE[rel];
       const code = stripComments(read(file));
       const matches = code.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];

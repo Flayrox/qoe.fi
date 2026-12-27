@@ -35,6 +35,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Alert,
+  AppState,
+  Platform,
   Pressable,
   ScrollView,
   View,
@@ -55,6 +57,7 @@ import {
   NativeLoadingState,
   NativeSpinner,
   NativeText,
+  NativeTextField,
   Toast,
   useNativeTheme,
   type NativeMenuAction,
@@ -87,6 +90,12 @@ import {
 } from '@/features/studio/editor/article-markdown-toolbar';
 import { ArticlePublishSheet } from '@/features/studio/editor/article-publish-sheet';
 import { ArticlePublishedSheet } from '@/features/studio/editor/article-published-sheet';
+import {
+  ArticleRichEditor,
+  type ArticleRichEditorHandle,
+  type RichActiveFormats,
+  type RichCollabState,
+} from '@/features/studio/editor/article-rich-editor';
 import { useArticleLocalDraft } from '@/features/studio/editor/use-article-local-draft';
 import {
   insertMarkdown,
@@ -95,9 +104,39 @@ import {
 } from '@/features/studio/markdown-insert';
 import { useStudioWorkspace } from '@/features/studio/studio-context';
 import { apiClient } from '@/lib/api';
+import { env } from '@/lib/env';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
 import { uploadImage } from '@/lib/upload';
+
+function colorForUser(userId?: string | null): string {
+  if (!userId) return 'hsl(21, 90%, 48%)';
+  let hash = 0;
+  for (let i = 0; i < userId.length; i += 1) {
+    hash = (hash * 31 + userId.charCodeAt(i)) >>> 0;
+  }
+  const hue = hash % 360;
+  return `hsl(${hue}, 74%, 52%)`;
+}
+
+const DEFAULT_ACTIVE_FORMATS: RichActiveFormats = {
+  bold: false,
+  italic: false,
+  h2: false,
+  quote: false,
+  list: false,
+  link: false,
+};
+
+const DEFAULT_COLLAB_STATE: RichCollabState = {
+  status: 'idle',
+  connected: false,
+  synced: false,
+  peerCount: 0,
+  peers: [],
+  error: null,
+};
 
 export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   const { palette, scheme } = useNativeTheme();
@@ -173,7 +212,58 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     forking;
 
   const selectionRef = useRef<TextSelection>({ start: 0, end: 0 });
+  const richEditorRef = useRef<ArticleRichEditorHandle | null>(null);
+  const contentFormatRef = useRef<'markdown' | 'html'>('markdown');
   const [forcedSelection, setForcedSelection] = useState<TextSelection | undefined>(undefined);
+  const [richFormats, setRichFormats] = useState<RichActiveFormats>(DEFAULT_ACTIVE_FORMATS);
+  const [collabState, setCollabState] = useState<RichCollabState>(DEFAULT_COLLAB_STATE);
+  const [collabToken, setCollabToken] = useState<string>('');
+  const useRichEditor = Platform.OS !== 'web';
+  const collabEnabled = useRichEditor && !isNew && Boolean(articleId) && Boolean(env.collabUrl);
+
+  const collabUser = useMemo(
+    () =>
+      me?.id
+        ? {
+            name: me.name || me.username || t('studio.collab_editor_fallback', 'Éditeur'),
+            color: colorForUser(me.id),
+          }
+        : null,
+    [me?.id, me?.name, me?.username]
+  );
+
+  // Jeton Supabase frais pour le serveur Hocuspocus/Yjs (rafraîchi au premier plan).
+  useEffect(() => {
+    if (!collabEnabled) {
+      setCollabToken('');
+      return;
+    }
+    let cancelled = false;
+    const refreshToken = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const session = data.session;
+        const nowSeconds = Math.floor(Date.now() / 1000);
+        if (session && (!session.expires_at || session.expires_at - 60 > nowSeconds)) {
+          if (!cancelled) setCollabToken(session.access_token);
+          return;
+        }
+        const { data: refreshed } = await supabase.auth.refreshSession();
+        const nextToken = refreshed.session?.access_token ?? session?.access_token ?? '';
+        if (!cancelled) setCollabToken(nextToken);
+      } catch {
+        // Silence : l'éditeur reste utilisable hors-ligne.
+      }
+    };
+    void refreshToken();
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') void refreshToken();
+    });
+    return () => {
+      cancelled = true;
+      sub.remove();
+    };
+  }, [collabEnabled]);
 
   const selectedScheduleDate = useMemo(
     () => dateFromScheduleStrings(scheduleDate, scheduleTime),
@@ -339,6 +429,26 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   ) => {
     if (previewMode) setPreviewMode(false);
     playHaptic('Light');
+    if (useRichEditor) {
+      if (kind === 'link' && !options?.url && Platform.OS === 'ios') {
+        Alert.prompt(
+          t('studio.md_link', 'Lien'),
+          t('studio.md_link_prompt', 'Collez l’URL (laissez vide pour retirer le lien)'),
+          [
+            { text: t('common.cancel', 'Annuler'), style: 'cancel' },
+            {
+              text: t('common.ok', 'OK'),
+              onPress: (value?: string) =>
+                richEditorRef.current?.exec('link', { url: (value ?? '').trim() }),
+            },
+          ],
+          'plain-text'
+        );
+        return;
+      }
+      richEditorRef.current?.exec(kind, options);
+      return;
+    }
     const result = insertMarkdown(content, selectionRef.current, kind, options);
     setContent(result.text);
     selectionRef.current = result.selection;
@@ -397,7 +507,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       publisherId: publisherId ?? undefined,
       title: title.trim(),
       content,
-      contentFormat: 'markdown',
+      contentFormat: contentFormatRef.current,
       imageUrl: imageUrl || null,
       categoryId: categoryId || null,
       seoDescription: chapo.trim() || null,
@@ -977,6 +1087,21 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
           ? t('studio.autosave_error', '{status} · Hors ligne', { status: statusLabel })
           : statusLabel;
 
+  const collabLabel =
+    collabState.status === 'idle'
+      ? null
+      : collabState.status === 'connecting'
+        ? t('studio.collab_connecting', 'Connexion…')
+        : collabState.status === 'error' || collabState.status === 'disconnected'
+          ? t('studio.collab_offline', 'Hors ligne')
+          : !collabState.synced
+            ? t('studio.collab_syncing', 'Synchro…')
+            : collabState.peerCount > 0
+              ? t('studio.collab_peers', '{count} éditeurs', {
+                  count: collabState.peerCount + 1,
+                })
+              : t('studio.collab_synced', 'En direct');
+
   const editorMenuActions = useMemo<NativeMenuAction[]>(
     () => [
       {
@@ -1022,7 +1147,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
               tone={localDraftStatus === 'error' ? 'danger' : 'secondary'}
               numberOfLines={1}
             >
-              {autosaveLabel}
+              {collabLabel ? `${autosaveLabel} · ${collabLabel}` : autosaveLabel}
             </NativeText>
           </View>
         </Pressable>
@@ -1133,36 +1258,42 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
       key: 'h2',
       label: t('studio.md_h2', 'Sous-titre H2'),
       icon: Heading2,
+      active: useRichEditor && richFormats.h2,
       onPress: () => applyMarkdownTool('h2'),
     },
     {
       key: 'bold',
       label: t('studio.md_bold', 'Gras'),
       icon: Bold,
+      active: useRichEditor && richFormats.bold,
       onPress: () => applyMarkdownTool('bold'),
     },
     {
       key: 'italic',
       label: t('studio.md_italic', 'Italique'),
       icon: Italic,
+      active: useRichEditor && richFormats.italic,
       onPress: () => applyMarkdownTool('italic'),
     },
     {
       key: 'quote',
       label: t('studio.md_quote', 'Citation'),
       icon: Quote,
+      active: useRichEditor && richFormats.quote,
       onPress: () => applyMarkdownTool('quote'),
     },
     {
       key: 'list',
       label: t('studio.md_list', 'Liste'),
       icon: List,
+      active: useRichEditor && richFormats.list,
       onPress: () => applyMarkdownTool('list'),
     },
     {
       key: 'link',
       label: t('studio.md_link', 'Lien'),
       icon: Link2,
+      active: useRichEditor && richFormats.link,
       onPress: () => applyMarkdownTool('link'),
     },
     {
@@ -1231,6 +1362,72 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
 
           {previewMode ? (
             <MarkdownPreview title={title} chapo={chapo} content={content} imageUrl={imageUrl} />
+          ) : useRichEditor ? (
+            <View style={styles.flex}>
+              <NativeTextField
+                variant="bare"
+                value={title}
+                onChangeText={(value) => {
+                  setTitle(value);
+                  if (error) setError(null);
+                }}
+                placeholder={t('studio.field_title_placeholder', 'Titre de l’article…')}
+                accessibilityLabel={t('studio.field_title', 'Titre')}
+                multiline
+                scrollEnabled={false}
+                maxLength={300}
+                editable={!busy}
+                inputStyle={{
+                  fontFamily: 'Newsreader_700Bold',
+                  fontSize: 29,
+                  lineHeight: 36,
+                  letterSpacing: -0.4,
+                  paddingTop: 0,
+                  paddingBottom: 6,
+                  textAlignVertical: 'top',
+                }}
+              />
+              <NativeTextField
+                variant="bare"
+                value={chapo}
+                onChangeText={setChapo}
+                placeholder={t('studio.field_chapo_placeholder', 'Ajouter un chapô ou résumé…')}
+                accessibilityLabel={t('studio.field_chapo', 'Chapô')}
+                multiline
+                scrollEnabled={false}
+                maxLength={320}
+                editable={!busy}
+                inputStyle={{
+                  fontFamily: 'Newsreader_400Regular',
+                  fontSize: 17.5,
+                  lineHeight: 25,
+                  letterSpacing: -0.1,
+                  color: palette.textSecondary,
+                  paddingTop: 0,
+                  paddingBottom: 10,
+                  textAlignVertical: 'top',
+                }}
+              />
+              <ArticleRichEditor
+                ref={richEditorRef}
+                initialContent={content}
+                placeholder={t(
+                  'studio.field_content_placeholder',
+                  'Commencez à écrire votre article…'
+                )}
+                editable={!busy}
+                collabUrl={collabEnabled ? env.collabUrl : undefined}
+                roomId={collabEnabled ? articleId : undefined}
+                token={collabEnabled ? collabToken : undefined}
+                user={collabUser}
+                onChange={({ html }) => {
+                  contentFormatRef.current = 'html';
+                  setContent(html);
+                }}
+                onSelectionChange={setRichFormats}
+                onCollabStateChange={setCollabState}
+              />
+            </View>
           ) : (
             <ArticleEditorCanvas
               title={title}

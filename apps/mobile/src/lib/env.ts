@@ -10,6 +10,7 @@
 export const env = {
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
+  collabUrl: process.env.EXPO_PUBLIC_COLLAB_URL?.trim() || '',
 };
 
 /** Vrai dans un bundle release (Expo définit `__DEV__=false`). */
