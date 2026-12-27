@@ -41,8 +41,8 @@ const RUBBER_BAND_COEFF = 0.28;
 const SHADOW_OPEN = 0.18;
 const SHADOW_RADIUS = 14;
 const SHADOW_OFFSET_X = -6;
-const SCRIM_DARK = 0.42;
-const SCRIM_LIGHT = 0.16;
+const SCRIM_DARK = 0.46;
+const SCRIM_LIGHT = 0.48;
 const SIDEBAR_REST_OPACITY = 0.55;
 const SIDEBAR_REST_SCALE = 0.975;
 const SIDEBAR_REST_TRANSLATE_X = -38;
@@ -109,10 +109,12 @@ export function AppDrawer({ children }: PropsWithChildren) {
   );
 
   const openDrawer = useCallback(() => {
+    playHaptic('Light');
     progress.value = reduceMotion ? withTiming(1, { duration: 0 }) : withSpring(1, SPRING_DRAWER);
   }, [progress, reduceMotion]);
 
   const closeDrawer = useCallback(() => {
+    playHaptic('Light');
     progress.value = reduceMotion ? withTiming(0, { duration: 0 }) : withSpring(0, SPRING_DRAWER);
   }, [progress, reduceMotion]);
 
@@ -161,6 +163,8 @@ export function AppDrawer({ children }: PropsWithChildren) {
     [deckRadius, isDrawerActive]
   );
 
+  // Sombre : voile noir profond (OLED). Clair : voile blanc lumineux (jamais gris).
+  const scrimColor = scheme === 'dark' ? palette.shadow : palette.background;
   const scrimMaxOpacity = scheme === 'dark' ? SCRIM_DARK : SCRIM_LIGHT;
   const dimScrimStyle = useAnimatedStyle(
     () => ({
@@ -219,16 +223,16 @@ export function AppDrawer({ children }: PropsWithChildren) {
         const raw = startProgress.value + event.translationX / drawerOffset;
         progress.value = rubberBandProgress(raw);
 
-        // Micro-tic haptique unique au franchissement du seuil de bascule.
-        if (!crossedThreshold.value) {
-          const wasMostlyOpen = startProgress.value > 0.5;
-          const didCross = wasMostlyOpen
-            ? raw < CLOSE_PROGRESS_THRESHOLD
-            : raw > OPEN_PROGRESS_THRESHOLD;
-          if (didCross) {
-            crossedThreshold.value = true;
-            runOnJS(triggerThresholdHaptic)();
-          }
+        // Micro-tic haptique (front montant) au franchissement du seuil d'ouverture ou de fermeture.
+        const wasMostlyOpen = startProgress.value > 0.5;
+        const didCross = wasMostlyOpen
+          ? raw < CLOSE_PROGRESS_THRESHOLD
+          : raw > OPEN_PROGRESS_THRESHOLD;
+        if (didCross && !crossedThreshold.value) {
+          crossedThreshold.value = true;
+          runOnJS(triggerThresholdHaptic)();
+        } else if (!didCross && crossedThreshold.value) {
+          crossedThreshold.value = false;
         }
       })
       .onEnd((event) => {
@@ -242,6 +246,10 @@ export function AppDrawer({ children }: PropsWithChildren) {
         } else {
           shouldOpen =
             progress.value > (wasMostlyOpen ? CLOSE_PROGRESS_THRESHOLD : OPEN_PROGRESS_THRESHOLD);
+        }
+        // Si un flick rapide ouvre ou referme avant le seuil de position, déclenche quand même le tic.
+        if (shouldOpen !== wasMostlyOpen && !crossedThreshold.value) {
+          runOnJS(triggerThresholdHaptic)();
         }
         if (reduceMotion) {
           progress.value = withTiming(shouldOpen ? 1 : 0, { duration: 0 });
@@ -298,10 +306,10 @@ export function AppDrawer({ children }: PropsWithChildren) {
               <View style={styles.deckSurface}>
                 <View style={styles.deckContent}>{children}</View>
 
-                {/* Voile sombre par-dessus le deck : photos/avatars restent 100 % opaques. */}
+                {/* Voile lumineux (clair) ou noir profond (sombre) : images 100 % nettes. */}
                 <Animated.View
                   pointerEvents="none"
-                  style={[styles.dimScrim, { backgroundColor: palette.shadow }, dimScrimStyle]}
+                  style={[styles.dimScrim, { backgroundColor: scrimColor }, dimScrimStyle]}
                 />
 
                 {/* Bloqueur de clics géré par prop React (zéro pointerEvents dans useAnimatedStyle). */}

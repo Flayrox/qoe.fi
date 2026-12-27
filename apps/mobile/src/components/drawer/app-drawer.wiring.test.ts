@@ -25,11 +25,15 @@ describe('AppDrawer — swipe pleine largeur, seuils souples et coins constants'
     expect(source).not.toContain('interpolate(progress.value, [0, 1], [0, DECK_RADIUS]');
   });
 
-  it('embarque la physique 120 Hz : voile sombre net, overdrag, parallaxe, haptique et ressort sec', () => {
+  it('embarque la physique 120 Hz : voile adaptatif clair/sombre, overdrag, parallaxe, haptique et ressort sec', () => {
     expect(source).toContain('rubberBandProgress');
     expect(source).toContain('SIDEBAR_REST_TRANSLATE_X = -38');
     expect(source).toContain('dimScrimStyle');
+    expect(source).toContain(
+      "const scrimColor = scheme === 'dark' ? palette.shadow : palette.background"
+    );
     expect(source).toContain("playHaptic('Light')");
+    expect(source).toContain('shouldOpen !== wasMostlyOpen && !crossedThreshold.value');
     expect(source).toContain('overshootClamping: true');
     expect(source).not.toContain('interpolate(progress.value, [0, 1], [1, 0.45]');
   });
