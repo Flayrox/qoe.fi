@@ -17,6 +17,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { EdgeFadeView } from 'react-native-edge-fade';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import {
   BarChart3,
   BookmarkCheck,
@@ -85,6 +86,7 @@ import {
   saveAnnotationLayer,
   type AnnotationLayer,
 } from '@/features/article/annotation-layers';
+import { resolveSourceCoverRect, type MorphRect } from '@/features/article/article-morph';
 import { ArticleAnnotations } from '@/features/article/article-annotations';
 import {
   ArticleComments,
@@ -188,7 +190,7 @@ export function ArticleScreen({
 }) {
   const { palette, scheme } = useNativeTheme();
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
   const { session } = useAuth();
   const { data: me } = useMe();
@@ -471,6 +473,19 @@ export function ArticleScreen({
   const [annotationsSheetOpen, setAnnotationsSheetOpen] = useState(false);
   const [discussionMode, setDiscussionMode] = useState(false);
   const discussionProgress = useSharedValue(0);
+  const [liveReadingRatio, setLiveReadingRatio] = useState(0);
+  const [coverInFlight, setCoverInFlight] = useState(false);
+  const coverSourceRef = useRef<ViewInstance | null>(null);
+  const coverTargetNodeRef = useRef<ViewInstance | null>(null);
+  const srcX = useSharedValue(20);
+  const srcY = useSharedValue(220);
+  const srcW = useSharedValue(Math.max(120, windowWidth - 40));
+  const srcH = useSharedValue(Math.round((Math.max(120, windowWidth - 40) * 9) / 16));
+  const dstX = useSharedValue(Math.max(20, windowWidth - 118));
+  const dstY = useSharedValue(contentTopPadding + 78);
+  const dstW = useSharedValue(88);
+  const dstH = useSharedValue(88);
+  const srcWasVisible = useSharedValue(1);
   const [textSettingsOpen, setTextSettingsOpen] = useState(false);
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
@@ -485,7 +500,58 @@ export function ArticleScreen({
   } | null>(null);
   const [scrollLock, setScrollLock] = useState(false);
 
+  const measureCoverRect = (node: ViewInstance | null): Promise<MorphRect | null> =>
+    new Promise((resolve) => {
+      if (!node || typeof node.measureInWindow !== 'function') {
+        resolve(null);
+        return;
+      }
+      node.measureInWindow((x: number, y: number, width: number, height: number) => {
+        resolve(width > 0 && height > 0 ? { x, y, width, height, borderRadius: 12 } : null);
+      });
+    });
+
+  const finishCoverFlight = useCallback(() => {
+    setCoverInFlight(false);
+  }, []);
+
+  const startMorphRects = async () => {
+    const [rawSrc, rawDst] = await Promise.all([
+      measureCoverRect(coverSourceRef.current),
+      measureCoverRect(coverTargetNodeRef.current),
+    ]);
+    const resolvedSrc = resolveSourceCoverRect(rawSrc, {
+      width: windowWidth,
+      height: windowHeight,
+      topInset: insets.top,
+    });
+    const fallbackDst: MorphRect = {
+      x: Math.max(20, windowWidth - 118),
+      y: contentTopPadding + 78,
+      width: 88,
+      height: 88,
+      borderRadius: 12,
+    };
+    const finalDst = rawDst && rawDst.width > 12 && rawDst.height > 12 ? rawDst : fallbackDst;
+
+    srcX.value = resolvedSrc.rect.x;
+    srcY.value = resolvedSrc.rect.y;
+    srcW.value = resolvedSrc.rect.width;
+    srcH.value = resolvedSrc.rect.height;
+    srcWasVisible.value = resolvedSrc.wasVisible ? 1 : 0;
+
+    dstX.value = finalDst.x;
+    dstY.value = finalDst.y;
+    dstW.value = finalDst.width;
+    dstH.value = finalDst.height;
+  };
+
   const enterDiscussionMode = (target?: CommentReplyTarget | null) => {
+    const { y, contentH, layoutH } = latestScrollRef.current;
+    const maxScroll = Math.max(1, contentH - layoutH);
+    const ratio = contentH > layoutH ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
+    setLiveReadingRatio(ratio);
+
     setLayerPickerOpen(false);
     setSelection(null);
     setHighlightTap(null);
@@ -493,33 +559,113 @@ export function ArticleScreen({
     setResumeCandidate(null);
     if (target) setReplyTarget(target);
     isScrollingDown.value = false;
-    setDiscussionMode(true);
-    discussionProgress.value = withTiming(1, {
-      duration: reduceMotion ? 0 : 320,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
+
+    const hasCover = Boolean(data?.imageUrl);
+    if (reduceMotion || !hasCover) {
+      setDiscussionMode(true);
+      discussionProgress.value = withTiming(1, {
+        duration: reduceMotion ? 0 : 340,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
+      });
+      return;
+    }
+
+    void startMorphRects().then(() => {
+      setCoverInFlight(true);
+      setDiscussionMode(true);
+      discussionProgress.value = withTiming(
+        1,
+        {
+          duration: 380,
+          easing: Easing.bezier(0.22, 1, 0.36, 1),
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(finishCoverFlight)();
+          }
+        }
+      );
     });
   };
 
   const exitDiscussionMode = () => {
-    setDiscussionMode(false);
     setReplyTarget(null);
-    discussionProgress.value = withTiming(0, {
-      duration: reduceMotion ? 0 : 280,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
+    const hasCover = Boolean(data?.imageUrl);
+    if (reduceMotion || !hasCover) {
+      setDiscussionMode(false);
+      discussionProgress.value = withTiming(0, {
+        duration: reduceMotion ? 0 : 280,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
+      });
+      return;
+    }
+
+    void startMorphRects().then(() => {
+      setCoverInFlight(true);
+      setDiscussionMode(false);
+      discussionProgress.value = withTiming(
+        0,
+        {
+          duration: 320,
+          easing: Easing.bezier(0.22, 1, 0.36, 1),
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(finishCoverFlight)();
+          }
+        }
+      );
     });
   };
+
+  const retractPullGesture = Gesture.Pan()
+    .enabled(discussionMode && !reduceMotion)
+    .activeOffsetY(14)
+    .failOffsetX([-12, 12])
+    .failOffsetY(-10)
+    .onUpdate((e) => {
+      const drag = Math.max(0, e.translationY);
+      discussionProgress.value = Math.max(0.35, 1 - drag / 260);
+    })
+    .onEnd((e) => {
+      if (e.translationY > 56 || e.velocityY > 450) {
+        runOnJS(exitDiscussionMode)();
+      } else {
+        discussionProgress.value = withTiming(1, {
+          duration: 180,
+          easing: Easing.bezier(0.22, 1, 0.36, 1),
+        });
+      }
+    });
+
+  const flyingCoverStyle = useAnimatedStyle(() => {
+    const p = discussionProgress.value;
+    const opacity =
+      srcWasVisible.value === 1 ? 1 : interpolate(p, [0, 0.25, 1], [0, 1, 1], Extrapolation.CLAMP);
+    return {
+      position: 'absolute' as const,
+      left: interpolate(p, [0, 1], [srcX.value, dstX.value], Extrapolation.CLAMP),
+      top: interpolate(p, [0, 1], [srcY.value, dstY.value], Extrapolation.CLAMP),
+      width: interpolate(p, [0, 1], [srcW.value, dstW.value], Extrapolation.CLAMP),
+      height: interpolate(p, [0, 1], [srcH.value, dstH.value], Extrapolation.CLAMP),
+      borderRadius: 12,
+      overflow: 'hidden' as const,
+      opacity,
+      zIndex: 140,
+    };
+  });
 
   const articleLayerStyle = useAnimatedStyle(() => {
     const p = discussionProgress.value;
     return {
-      opacity: interpolate(p, [0, 0.65, 1], [1, 0.25, 0], Extrapolation.CLAMP),
-      borderRadius: interpolate(p, [0, 1], [0, 20], Extrapolation.CLAMP),
+      opacity: interpolate(p, [0, 0.6, 1], [1, 0.25, 0], Extrapolation.CLAMP),
+      borderRadius: interpolate(p, [0, 1], [0, 22], Extrapolation.CLAMP),
       overflow: 'hidden' as const,
       transform: reduceMotion
         ? []
         : [
-            { translateY: interpolate(p, [0, 1], [0, -40], Extrapolation.CLAMP) },
-            { scale: interpolate(p, [0, 1], [1, 0.92], Extrapolation.CLAMP) },
+            { translateY: interpolate(p, [0, 1], [0, -48], Extrapolation.CLAMP) },
+            { scale: interpolate(p, [0, 1], [1, 0.9], Extrapolation.CLAMP) },
           ],
     };
   });
@@ -531,12 +677,12 @@ export function ArticleScreen({
   const retractedCardAnimatedStyle = useAnimatedStyle(() => {
     const p = discussionProgress.value;
     return {
-      opacity: interpolate(p, [0.15, 0.85, 1], [0, 0.9, 1], Extrapolation.CLAMP),
+      opacity: interpolate(p, [0.12, 0.78, 1], [0, 0.9, 1], Extrapolation.CLAMP),
       transform: reduceMotion
         ? []
         : [
-            { translateY: interpolate(p, [0, 1], [-22, 0], Extrapolation.CLAMP) },
-            { scale: interpolate(p, [0, 1], [1.05, 1], Extrapolation.CLAMP) },
+            { translateY: interpolate(p, [0, 1], [-18, 0], Extrapolation.CLAMP) },
+            { scale: interpolate(p, [0, 1], [1.04, 1], Extrapolation.CLAMP) },
           ],
     };
   });
@@ -544,10 +690,10 @@ export function ArticleScreen({
   const discussionThreadAnimatedStyle = useAnimatedStyle(() => {
     const p = discussionProgress.value;
     return {
-      opacity: interpolate(p, [0.25, 1], [0, 1], Extrapolation.CLAMP),
+      opacity: interpolate(p, [0.22, 1], [0, 1], Extrapolation.CLAMP),
       transform: reduceMotion
         ? []
-        : [{ translateY: interpolate(p, [0, 1], [56, 0], Extrapolation.CLAMP) }],
+        : [{ translateY: interpolate(p, [0, 1], [64, 0], Extrapolation.CLAMP) }],
     };
   });
 
@@ -557,7 +703,7 @@ export function ArticleScreen({
       opacity: interpolate(p, [0.35, 1], [0, 1], Extrapolation.CLAMP),
       transform: reduceMotion
         ? []
-        : [{ translateY: interpolate(p, [0, 1], [32, 0], Extrapolation.CLAMP) }],
+        : [{ translateY: interpolate(p, [0, 1], [36, 0], Extrapolation.CLAMP) }],
     };
   });
 
@@ -1419,14 +1565,19 @@ export function ArticleScreen({
 
               <NativeDivider style={styles.headerDivider} />
 
-              {/* Image de couverture 16:9 éditoriale */}
+              {/* Image de couverture 16:9 éditoriale (source du vol shared-element) */}
               {data.imageUrl ? (
-                <Image
-                  source={{ uri: data.imageUrl }}
-                  style={[styles.coverImage, { borderColor: palette.border }]}
-                  contentFit="cover"
-                  accessibilityLabel={data.coverAlt || data.title}
-                />
+                <View ref={coverSourceRef} collapsable={false}>
+                  <Image
+                    source={{ uri: data.imageUrl }}
+                    style={[
+                      styles.coverImage,
+                      { borderColor: palette.border, opacity: coverInFlight ? 0 : 1 },
+                    ]}
+                    contentFit="cover"
+                    accessibilityLabel={data.coverAlt || data.title}
+                  />
+                </View>
               ) : null}
 
               {/* Contenu éditorial 100 % opaque */}
@@ -1850,32 +2001,40 @@ export function ArticleScreen({
             keyboardDismissMode="interactive"
             showsVerticalScrollIndicator={false}
           >
-            <Animated.View style={retractedCardAnimatedStyle}>
-              <ArticleRetractedPostCard
-                title={data.title}
-                subtitle={subtitle}
-                imageUrl={data.imageUrl}
-                author={{
-                  id: data.author?.id,
-                  name: authorName,
-                  username: data.author?.username ?? null,
-                  logoUrl: data.author?.logoUrl ?? null,
-                  isCertified: authorCertified,
-                }}
-                dateLabel={dateLabel}
-                readingTime={data.readingTime}
-                commentsCount={commentsCount}
-                liked={liked}
-                reposted={reposted}
-                bookmarked={bookmarked}
-                onExpandArticle={exitDiscussionMode}
-                onToggleLike={() => likeMutation.mutate(data.id)}
-                onToggleRepost={() => repostMutation.mutate(data.id)}
-                onToggleBookmark={() => bookmark.mutate(data.id)}
-                onOpenQuote={() => openArticleQuoteComposer()}
-                onOpenShare={() => setShareSheetOpen(true)}
-              />
-            </Animated.View>
+            <GestureDetector gesture={retractPullGesture}>
+              <Animated.View style={retractedCardAnimatedStyle}>
+                <ArticleRetractedPostCard
+                  title={data.title}
+                  subtitle={subtitle}
+                  imageUrl={data.imageUrl}
+                  categoryName={data.category?.name ?? null}
+                  author={{
+                    id: data.author?.id,
+                    name: authorName,
+                    username: data.author?.username ?? null,
+                    logoUrl: data.author?.logoUrl ?? null,
+                    isCertified: authorCertified,
+                  }}
+                  dateLabel={dateLabel}
+                  readingTime={data.readingTime}
+                  readingProgress={liveReadingRatio}
+                  targetCoverRef={(node) => {
+                    coverTargetNodeRef.current = node;
+                  }}
+                  hideInlineCover={coverInFlight}
+                  commentsCount={commentsCount}
+                  liked={liked}
+                  reposted={reposted}
+                  bookmarked={bookmarked}
+                  onExpandArticle={exitDiscussionMode}
+                  onToggleLike={() => likeMutation.mutate(data.id)}
+                  onToggleRepost={() => repostMutation.mutate(data.id)}
+                  onToggleBookmark={() => bookmark.mutate(data.id)}
+                  onOpenQuote={() => openArticleQuoteComposer()}
+                  onOpenShare={() => setShareSheetOpen(true)}
+                />
+              </Animated.View>
+            </GestureDetector>
             {data.id ? (
               <Animated.View style={[styles.discussionThreadWrap, discussionThreadAnimatedStyle]}>
                 <ArticleComments
@@ -1906,6 +2065,17 @@ export function ArticleScreen({
               />
             </Animated.View>
           ) : null}
+        </Animated.View>
+      ) : null}
+
+      {/* ─── Couverture volante shared-element (Article ↔ Post rétracté) ─── */}
+      {coverInFlight && data.imageUrl ? (
+        <Animated.View pointerEvents="none" style={flyingCoverStyle}>
+          <Image
+            source={{ uri: data.imageUrl }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+          />
         </Animated.View>
       ) : null}
 

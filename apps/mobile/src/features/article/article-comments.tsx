@@ -29,7 +29,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -64,6 +64,7 @@ import { apiClient } from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
 import { playHaptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
+import { formatResumePercent } from './article-morph';
 import { SPRING_SNAPPY } from '@/lib/motion';
 import { getI18n } from '@qoe/i18n/core';
 import type { ArticleCommentItem } from '@qoe/sdk/mobile';
@@ -501,16 +502,21 @@ function ArticleEngagementBar({
 
 /**
  * Carte « article rétracté en Post » affichée en haut de la vue Discussion
- * in-place : format compact horizontal épuré (texte à gauche, miniature carrée
- * à droite), bouton « Lire » discret et barre d'engagement complète.
+ * in-place : format compact horizontal épuré (eyebrow catégorie + titre
+ * Newsreader à gauche, miniature 88×88 mesurable pour le vol shared-element
+ * à droite), jauge de lecture 2px en bas et pilule « Reprendre · XX % ».
  */
 export function ArticleRetractedPostCard({
   title,
   subtitle,
   imageUrl,
+  categoryName,
   author,
   dateLabel,
   readingTime,
+  readingProgress = 0,
+  targetCoverRef,
+  hideInlineCover = false,
   commentsCount,
   liked = false,
   reposted = false,
@@ -525,6 +531,7 @@ export function ArticleRetractedPostCard({
   title: string;
   subtitle?: string | null;
   imageUrl?: string | null;
+  categoryName?: string | null;
   author: {
     id?: string;
     name: string;
@@ -534,6 +541,9 @@ export function ArticleRetractedPostCard({
   };
   dateLabel?: string | null;
   readingTime?: number | null;
+  readingProgress?: number;
+  targetCoverRef?: (node: ViewInstance | null) => void;
+  hideInlineCover?: boolean;
   commentsCount: number;
   liked?: boolean;
   reposted?: boolean;
@@ -546,6 +556,7 @@ export function ArticleRetractedPostCard({
   onOpenShare: () => void;
 }) {
   const { palette } = useNativeTheme();
+  const resumePct = formatResumePercent(readingProgress);
   const metaParts: string[] = [];
   if (dateLabel) metaParts.push(dateLabel);
   if (readingTime) metaParts.push(`${readingTime} ${t('article.min_read_short', 'min')}`);
@@ -588,19 +599,35 @@ export function ArticleRetractedPostCard({
           }}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={t('article.read_full', 'Lire l’article')}
+          accessibilityLabel={
+            resumePct !== null
+              ? t('article.resume_reading_aria', 'Reprendre la lecture à {percent} %', {
+                  percent: resumePct,
+                })
+              : t('article.read_full', 'Lire l’article')
+          }
           style={({ pressed }) => [
             styles.readPill,
             {
-              backgroundColor: palette.surfaceElevated,
-              borderColor: palette.border,
+              backgroundColor: resumePct !== null ? palette.primarySoft : palette.surfaceElevated,
+              borderColor: resumePct !== null ? palette.primary : palette.border,
             },
             pressed && styles.pressed,
           ]}
         >
-          <BookOpen size={13} color={palette.text} strokeWidth={2} />
-          <NativeText variant="caption" color={palette.text}>
-            {t('article.read_short', 'Lire')}
+          <BookOpen
+            size={13}
+            color={resumePct !== null ? palette.primary : palette.text}
+            strokeWidth={2}
+          />
+          <NativeText
+            variant="caption"
+            color={resumePct !== null ? palette.primary : palette.text}
+            tabularNums
+          >
+            {resumePct !== null
+              ? t('article.resume_pill_short', 'Reprendre · {percent} %', { percent: resumePct })
+              : t('article.read_short', 'Lire')}
           </NativeText>
         </Pressable>
       </View>
@@ -622,6 +649,11 @@ export function ArticleRetractedPostCard({
         ]}
       >
         <View style={styles.retractedCardBody}>
+          {categoryName ? (
+            <NativeText variant="micro" color={palette.primary} numberOfLines={1}>
+              {categoryName}
+            </NativeText>
+          ) : null}
           <NativeText variant="editorialTitle" numberOfLines={3} style={styles.retractedTitle}>
             {title}
           </NativeText>
@@ -632,7 +664,23 @@ export function ArticleRetractedPostCard({
           ) : null}
         </View>
         {imageUrl ? (
-          <Image source={{ uri: imageUrl }} style={styles.retractedCover} contentFit="cover" />
+          <View ref={targetCoverRef} collapsable={false} style={styles.retractedCoverWrap}>
+            <Image
+              source={{ uri: imageUrl }}
+              style={[styles.retractedCover, hideInlineCover && styles.hiddenCover]}
+              contentFit="cover"
+            />
+          </View>
+        ) : null}
+        {resumePct !== null ? (
+          <View style={[styles.retractedGaugeTrack, { backgroundColor: palette.border }]}>
+            <View
+              style={[
+                styles.retractedGaugeFill,
+                { backgroundColor: palette.primary, width: `${resumePct}%` },
+              ]}
+            />
+          </View>
         ) : null}
       </Pressable>
 
@@ -1742,6 +1790,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   retractedArticleCard: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
     gap: NATIVE_SPACING.sm,
@@ -1749,12 +1798,31 @@ const styles = StyleSheet.create({
     borderRadius: NATIVE_RADII.md,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  retractedCoverWrap: {
+    width: 88,
+    height: 88,
+    borderRadius: 12,
+    overflow: 'hidden',
+    flexShrink: 0,
   },
   retractedCover: {
-    width: 76,
-    height: 76,
-    borderRadius: NATIVE_RADII.sm,
-    flexShrink: 0,
+    width: 88,
+    height: 88,
+  },
+  hiddenCover: {
+    opacity: 0,
+  },
+  retractedGaugeTrack: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 2,
+  },
+  retractedGaugeFill: {
+    height: 2,
   },
   retractedCardBody: {
     flex: 1,
@@ -1762,8 +1830,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   retractedTitle: {
-    fontSize: 16.5,
-    lineHeight: 21,
+    fontSize: 17,
+    lineHeight: 22,
   },
   retractedActions: {
     paddingTop: NATIVE_SPACING.xs,
