@@ -16,6 +16,13 @@ export const articleStyles = StyleSheet.create({
   noHorizontalMargin: {
     marginHorizontal: 0,
   },
+  statusBarMask: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 118,
+  },
   progressTrack: {
     position: 'absolute',
     left: 0,
@@ -30,7 +37,7 @@ export const articleStyles = StyleSheet.create({
     transformOrigin: 'left',
   },
   content: {
-    paddingHorizontal: NATIVE_SPACING.md,
+    paddingHorizontal: 20,
   },
   contentInner: {
     gap: NATIVE_SPACING.sm,

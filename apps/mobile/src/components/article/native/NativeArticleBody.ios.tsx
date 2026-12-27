@@ -24,7 +24,12 @@ import { useNativeTheme } from '@/components/ui';
 import { HIGHLIGHT_INK_ARGB } from '@/features/article/highlight-colors';
 
 import { buildArticleText, canonicalToDisplayCpRange, cpToUtf16 } from './article-text';
-import { buildPaintSpans, type PaintSpan } from './attributed';
+import {
+  buildPaintSpans,
+  buildParagraphLayouts,
+  type PaintSpan,
+  type ParagraphLayout,
+} from './attributed';
 import {
   EDITORIAL_FONT_SIZE,
   EDITORIAL_LINE_HEIGHT,
@@ -47,19 +52,52 @@ function argbToRgba(argb: number): string {
   return `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
 }
 
+const BLOCK_SCALE: Record<ParagraphLayout['kind'], number> = {
+  h1: 1.45,
+  h2: 1.25,
+  h3: 1.12,
+  h4: 1.05,
+  p: 1,
+  blockquote: 1,
+  code: 0.92,
+  list: 1,
+};
+
+function findParagraphKind(
+  paragraphs: readonly ParagraphLayout[],
+  startOffset: number
+): ParagraphLayout['kind'] {
+  for (const p of paragraphs) {
+    if (startOffset >= p.start && startOffset < p.end) {
+      return p.kind;
+    }
+  }
+  return 'p';
+}
+
 function spanStyle(
   s: PaintSpan,
+  kind: ParagraphLayout['kind'],
   linkColor: string,
+  secondaryColor: string,
   officialUnderlineColor: string,
-  fontSize: number,
-  lineHeight: number,
+  baseFontSize: number,
+  baseLineHeight: number,
   family: 'serif' | 'sans'
 ): object {
+  const isHeading = kind === 'h1' || kind === 'h2' || kind === 'h3' || kind === 'h4';
+  const isBlockquote = kind === 'blockquote';
+  const isCode = kind === 'code';
+  const scale = BLOCK_SCALE[kind] ?? 1;
+  const fontSize = Math.round(baseFontSize * scale * 10) / 10;
+  const lineHeight = Math.round(
+    isHeading ? baseLineHeight * Math.min(scale, 1.28) * 0.88 : baseLineHeight
+  );
   const fontFamily = resolveEditorialFontFamily(
     {
-      bold: s.bold,
-      italic: s.italic,
-      mono: s.mono,
+      bold: s.bold || isHeading,
+      italic: s.italic || isBlockquote,
+      mono: s.mono || isCode,
       family,
     },
     Platform.OS
@@ -68,8 +106,9 @@ function spanStyle(
   return [
     styles.run,
     fontFamily ? { fontSize, lineHeight, fontFamily } : { fontSize, lineHeight },
-    s.bold && styles.bold,
-    s.italic && styles.italic,
+    (s.bold || isHeading) && styles.bold,
+    (s.italic || isBlockquote) && styles.italic,
+    isBlockquote ? { color: secondaryColor } : null,
     s.underline && !s.link
       ? {
           textDecorationLine: 'underline',
@@ -98,7 +137,7 @@ export function NativeArticleBodyIOS({
 }: NativeArticleBodyProps) {
   const { palette } = useNativeTheme();
   const { width: screenWidth } = useWindowDimensions();
-  const contentWidth = Math.max(0, screenWidth - 32);
+  const contentWidth = Math.max(0, screenWidth - 40);
   const fontSize = Math.round(EDITORIAL_FONT_SIZE * fontScale * 10) / 10;
   const lineHeight = Math.round(EDITORIAL_FONT_SIZE * lineHeightMultiplier * fontScale);
   const linesRef = useRef<TextLineMetric[]>([]);
@@ -125,8 +164,9 @@ export function NativeArticleBodyIOS({
     [model, highlights, spotlight, includeDocumentOfficialMarks, highlightInks]
   );
 
-  // 3. Runs homogènes prêts pour UITextView
+  // 3. Runs homogènes et layouts de paragraphes (titres, citations, code)
   const spans = useMemo(() => buildPaintSpans(model, coloredMarks), [model, coloredMarks]);
+  const paragraphLayouts = useMemo(() => buildParagraphLayouts(model), [model]);
 
   // 3-bis. Plages UTF-16 par surlignage (tap sur un <mark> → menu d'actions)
   const highlightRanges = useMemo(
@@ -273,7 +313,16 @@ export function NativeArticleBodyIOS({
         {spans.map((s, i) => (
           <UITextView
             key={i}
-            style={spanStyle(s, palette.link, palette.primary, fontSize, lineHeight, fontFamily)}
+            style={spanStyle(
+              s,
+              findParagraphKind(paragraphLayouts, s.start),
+              palette.link,
+              palette.textSecondary,
+              palette.primary,
+              fontSize,
+              lineHeight,
+              fontFamily
+            )}
           >
             {text.slice(s.start, s.end)}
           </UITextView>
