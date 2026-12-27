@@ -35,6 +35,7 @@ import Animated, {
   useSharedValue,
   withSequence,
   withSpring,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import {
@@ -517,6 +518,7 @@ export function ArticleRetractedPostCard({
   readingProgress = 0,
   targetCoverRef,
   hideInlineCover = false,
+  coverFlightActive,
   commentsCount,
   liked = false,
   reposted = false,
@@ -544,6 +546,7 @@ export function ArticleRetractedPostCard({
   readingProgress?: number;
   targetCoverRef?: (node: ViewInstance | null) => void;
   hideInlineCover?: boolean;
+  coverFlightActive?: SharedValue<number>;
   commentsCount: number;
   liked?: boolean;
   reposted?: boolean;
@@ -560,6 +563,9 @@ export function ArticleRetractedPostCard({
   const metaParts: string[] = [];
   if (dateLabel) metaParts.push(dateLabel);
   if (readingTime) metaParts.push(`${readingTime} ${t('article.min_read_short', 'min')}`);
+  const targetCoverAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: coverFlightActive ? (coverFlightActive.value >= 0.5 ? 0 : 1) : 1,
+  }));
 
   return (
     <View style={[styles.retractedRoot, { borderBottomColor: palette.border }]}>
@@ -664,13 +670,17 @@ export function ArticleRetractedPostCard({
           ) : null}
         </View>
         {imageUrl ? (
-          <View ref={targetCoverRef} collapsable={false} style={styles.retractedCoverWrap}>
+          <Animated.View
+            ref={targetCoverRef}
+            collapsable={false}
+            style={[styles.retractedCoverWrap, targetCoverAnimatedStyle]}
+          >
             <Image
               source={{ uri: imageUrl }}
               style={[styles.retractedCover, hideInlineCover && styles.hiddenCover]}
               contentFit="cover"
             />
-          </View>
+          </Animated.View>
         ) : null}
         {resumePct !== null ? (
           <View style={[styles.retractedGaugeTrack, { backgroundColor: palette.border }]}>

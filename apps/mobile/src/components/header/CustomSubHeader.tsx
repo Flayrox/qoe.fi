@@ -145,7 +145,7 @@ export function CustomSubHeader({
       pointerEvents="box-none"
     >
       {/* ─── Côté Gauche : Composant personnalisé ou Bouton Retour Liquid Glass ─── */}
-      <View style={styles.sideSection} pointerEvents="box-none">
+      <View style={[styles.sideSection, styles.sideSectionLeft]} pointerEvents="box-none">
         {leftComponent ? (
           leftComponent
         ) : !hideBackButton ? (
@@ -185,7 +185,7 @@ export function CustomSubHeader({
       </View>
 
       {/* ─── Côté Droit : Action personnalisée ─── */}
-      <View style={styles.sideSection} pointerEvents="box-none">
+      <View style={[styles.sideSection, styles.sideSectionRight]} pointerEvents="box-none">
         {rightComponent ? rightComponent : <View style={styles.sidePlaceholder} />}
       </View>
     </Animated.View>
@@ -205,10 +205,16 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   sideSection: {
-    width: 48,
+    minWidth: 48,
     height: 48,
-    alignItems: 'center',
+    flexShrink: 0,
     justifyContent: 'center',
+  },
+  sideSectionLeft: {
+    alignItems: 'flex-start',
+  },
+  sideSectionRight: {
+    alignItems: 'flex-end',
   },
   sidePlaceholder: {
     width: CHROME_METRICS.buttonSize,

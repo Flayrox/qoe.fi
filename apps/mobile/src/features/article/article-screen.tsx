@@ -474,7 +474,9 @@ export function ArticleScreen({
   const [discussionMode, setDiscussionMode] = useState(false);
   const discussionProgress = useSharedValue(0);
   const [liveReadingRatio, setLiveReadingRatio] = useState(0);
-  const [coverInFlight, setCoverInFlight] = useState(false);
+  const flightActive = useSharedValue(0);
+  const cachedSrcRectRef = useRef<MorphRect | null>(null);
+  const cachedSrcWasVisibleRef = useRef(true);
   const coverSourceRef = useRef<ViewInstance | null>(null);
   const coverTargetNodeRef = useRef<ViewInstance | null>(null);
   const srcX = useSharedValue(20);
@@ -511,20 +513,7 @@ export function ArticleScreen({
       });
     });
 
-  const finishCoverFlight = useCallback(() => {
-    setCoverInFlight(false);
-  }, []);
-
-  const startMorphRects = async () => {
-    const [rawSrc, rawDst] = await Promise.all([
-      measureCoverRect(coverSourceRef.current),
-      measureCoverRect(coverTargetNodeRef.current),
-    ]);
-    const resolvedSrc = resolveSourceCoverRect(rawSrc, {
-      width: windowWidth,
-      height: windowHeight,
-      topInset: insets.top,
-    });
+  const startMorphRects = async (mode: 'enter' | 'exit') => {
     const fallbackDst: MorphRect = {
       x: Math.max(20, windowWidth - 118),
       y: contentTopPadding + 78,
@@ -532,18 +521,47 @@ export function ArticleScreen({
       height: 88,
       borderRadius: 12,
     };
-    const finalDst = rawDst && rawDst.width > 12 && rawDst.height > 12 ? rawDst : fallbackDst;
 
-    srcX.value = resolvedSrc.rect.x;
-    srcY.value = resolvedSrc.rect.y;
-    srcW.value = resolvedSrc.rect.width;
-    srcH.value = resolvedSrc.rect.height;
-    srcWasVisible.value = resolvedSrc.wasVisible ? 1 : 0;
+    if (mode === 'enter') {
+      const [rawSrc, rawDst] = await Promise.all([
+        measureCoverRect(coverSourceRef.current),
+        measureCoverRect(coverTargetNodeRef.current),
+      ]);
+      const resolvedSrc = resolveSourceCoverRect(rawSrc, {
+        width: windowWidth,
+        height: windowHeight,
+        topInset: insets.top,
+      });
+      cachedSrcRectRef.current = resolvedSrc.rect;
+      cachedSrcWasVisibleRef.current = resolvedSrc.wasVisible;
+      const finalDst = rawDst && rawDst.width > 12 && rawDst.height > 12 ? rawDst : fallbackDst;
 
-    dstX.value = finalDst.x;
-    dstY.value = finalDst.y;
-    dstW.value = finalDst.width;
-    dstH.value = finalDst.height;
+      srcX.value = resolvedSrc.rect.x;
+      srcY.value = resolvedSrc.rect.y;
+      srcW.value = resolvedSrc.rect.width;
+      srcH.value = resolvedSrc.rect.height;
+      srcWasVisible.value = resolvedSrc.wasVisible ? 1 : 0;
+
+      dstX.value = finalDst.x;
+      dstY.value = finalDst.y;
+      dstW.value = finalDst.width;
+      dstH.value = finalDst.height;
+    } else {
+      const rawDst = await measureCoverRect(coverTargetNodeRef.current);
+      const finalDst = rawDst && rawDst.width > 12 && rawDst.height > 12 ? rawDst : fallbackDst;
+      const savedSrc = cachedSrcRectRef.current;
+      if (savedSrc) {
+        srcX.value = savedSrc.x;
+        srcY.value = savedSrc.y;
+        srcW.value = savedSrc.width;
+        srcH.value = savedSrc.height;
+        srcWasVisible.value = cachedSrcWasVisibleRef.current ? 1 : 0;
+      }
+      dstX.value = finalDst.x;
+      dstY.value = finalDst.y;
+      dstW.value = finalDst.width;
+      dstH.value = finalDst.height;
+    }
   };
 
   const enterDiscussionMode = (target?: CommentReplyTarget | null) => {
@@ -570,9 +588,9 @@ export function ArticleScreen({
       return;
     }
 
-    void startMorphRects().then(() => {
-      setCoverInFlight(true);
+    void startMorphRects('enter').then(() => {
       setDiscussionMode(true);
+      flightActive.value = 1;
       discussionProgress.value = withTiming(
         1,
         {
@@ -580,8 +598,9 @@ export function ArticleScreen({
           easing: Easing.bezier(0.22, 1, 0.36, 1),
         },
         (finished) => {
+          'worklet';
           if (finished) {
-            runOnJS(finishCoverFlight)();
+            flightActive.value = 0;
           }
         }
       );
@@ -600,9 +619,9 @@ export function ArticleScreen({
       return;
     }
 
-    void startMorphRects().then(() => {
-      setCoverInFlight(true);
+    void startMorphRects('exit').then(() => {
       setDiscussionMode(false);
+      flightActive.value = 1;
       discussionProgress.value = withTiming(
         0,
         {
@@ -610,8 +629,9 @@ export function ArticleScreen({
           easing: Easing.bezier(0.22, 1, 0.36, 1),
         },
         (finished) => {
+          'worklet';
           if (finished) {
-            runOnJS(finishCoverFlight)();
+            flightActive.value = 0;
           }
         }
       );
@@ -623,6 +643,10 @@ export function ArticleScreen({
     .activeOffsetY(14)
     .failOffsetX([-12, 12])
     .failOffsetY(-10)
+    .onStart(() => {
+      'worklet';
+      flightActive.value = 1;
+    })
     .onUpdate((e) => {
       const drag = Math.max(0, e.translationY);
       discussionProgress.value = Math.max(0.35, 1 - drag / 260);
@@ -631,26 +655,41 @@ export function ArticleScreen({
       if (e.translationY > 56 || e.velocityY > 450) {
         runOnJS(exitDiscussionMode)();
       } else {
-        discussionProgress.value = withTiming(1, {
-          duration: 180,
-          easing: Easing.bezier(0.22, 1, 0.36, 1),
-        });
+        discussionProgress.value = withTiming(
+          1,
+          {
+            duration: 180,
+            easing: Easing.bezier(0.22, 1, 0.36, 1),
+          },
+          (finished) => {
+            'worklet';
+            if (finished) {
+              flightActive.value = 0;
+            }
+          }
+        );
       }
     });
 
+  const sourceCoverAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: flightActive.value >= 0.5 ? 0 : 1,
+  }));
+
   const flyingCoverStyle = useAnimatedStyle(() => {
     const p = discussionProgress.value;
-    const opacity =
-      srcWasVisible.value === 1 ? 1 : interpolate(p, [0, 0.25, 1], [0, 1, 1], Extrapolation.CLAMP);
+    const active = flightActive.value >= 0.5;
+    const travel = interpolate(p, [0, 1], [0, 1], Extrapolation.CLAMP);
+    const visOpacity =
+      srcWasVisible.value === 1 ? 1 : interpolate(p, [0, 0.22, 1], [0, 1, 1], Extrapolation.CLAMP);
     return {
       position: 'absolute' as const,
-      left: interpolate(p, [0, 1], [srcX.value, dstX.value], Extrapolation.CLAMP),
-      top: interpolate(p, [0, 1], [srcY.value, dstY.value], Extrapolation.CLAMP),
-      width: interpolate(p, [0, 1], [srcW.value, dstW.value], Extrapolation.CLAMP),
-      height: interpolate(p, [0, 1], [srcH.value, dstH.value], Extrapolation.CLAMP),
+      left: interpolate(travel, [0, 1], [srcX.value, dstX.value], Extrapolation.CLAMP),
+      top: interpolate(travel, [0, 1], [srcY.value, dstY.value], Extrapolation.CLAMP),
+      width: interpolate(travel, [0, 1], [srcW.value, dstW.value], Extrapolation.CLAMP),
+      height: interpolate(travel, [0, 1], [srcH.value, dstH.value], Extrapolation.CLAMP),
       borderRadius: 12,
       overflow: 'hidden' as const,
-      opacity,
+      opacity: active ? visOpacity : 0,
       zIndex: 140,
     };
   });
@@ -658,49 +697,47 @@ export function ArticleScreen({
   const articleLayerStyle = useAnimatedStyle(() => {
     const p = discussionProgress.value;
     return {
-      opacity: interpolate(p, [0, 0.6, 1], [1, 0.25, 0], Extrapolation.CLAMP),
+      opacity: interpolate(p, [0, 0.36, 1], [1, 0, 0], Extrapolation.CLAMP),
       borderRadius: interpolate(p, [0, 1], [0, 22], Extrapolation.CLAMP),
       overflow: 'hidden' as const,
       transform: reduceMotion
         ? []
         : [
-            { translateY: interpolate(p, [0, 1], [0, -48], Extrapolation.CLAMP) },
-            { scale: interpolate(p, [0, 1], [1, 0.9], Extrapolation.CLAMP) },
+            { translateY: interpolate(p, [0, 1], [0, -36], Extrapolation.CLAMP) },
+            { scale: interpolate(p, [0, 1], [1, 0.94], Extrapolation.CLAMP) },
           ],
     };
   });
 
   const discussionBackdropStyle = useAnimatedStyle(() => ({
-    opacity: discussionProgress.value,
+    opacity: interpolate(discussionProgress.value, [0, 0.08, 1], [0, 1, 1], Extrapolation.CLAMP),
   }));
 
-  const retractedCardAnimatedStyle = useAnimatedStyle(() => {
-    const p = discussionProgress.value;
-    return {
-      opacity: interpolate(p, [0.12, 0.78, 1], [0, 0.9, 1], Extrapolation.CLAMP),
-      transform: reduceMotion
-        ? []
-        : [
-            { translateY: interpolate(p, [0, 1], [-18, 0], Extrapolation.CLAMP) },
-            { scale: interpolate(p, [0, 1], [1.04, 1], Extrapolation.CLAMP) },
-          ],
-    };
-  });
+  const discussionHeaderAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(discussionProgress.value, [0.38, 0.85, 1], [0, 1, 1], Extrapolation.CLAMP),
+  }));
+
+  const retractedCardAnimatedStyle = useAnimatedStyle(() => ({
+    // Coordonnées layout fixes (scale: 1, translateY: 0) afin que `measureInWindow`
+    // sur la miniature 88×88 soit exact au pixel près. Le texte et la bordure
+    // apparaissent sur [0.58, 0.95], APRÈS que la photo volante a quitté le titre.
+    opacity: interpolate(discussionProgress.value, [0.58, 0.95, 1], [0, 1, 1], Extrapolation.CLAMP),
+  }));
 
   const discussionThreadAnimatedStyle = useAnimatedStyle(() => {
     const p = discussionProgress.value;
     return {
-      opacity: interpolate(p, [0.22, 1], [0, 1], Extrapolation.CLAMP),
+      opacity: interpolate(p, [0.22, 0.82, 1], [0, 1, 1], Extrapolation.CLAMP),
       transform: reduceMotion
         ? []
-        : [{ translateY: interpolate(p, [0, 1], [64, 0], Extrapolation.CLAMP) }],
+        : [{ translateY: interpolate(p, [0, 1], [96, 0], Extrapolation.CLAMP) }],
     };
   });
 
   const discussionComposerAnimatedStyle = useAnimatedStyle(() => {
     const p = discussionProgress.value;
     return {
-      opacity: interpolate(p, [0.35, 1], [0, 1], Extrapolation.CLAMP),
+      opacity: interpolate(p, [0.45, 0.95, 1], [0, 1, 1], Extrapolation.CLAMP),
       transform: reduceMotion
         ? []
         : [{ translateY: interpolate(p, [0, 1], [36, 0], Extrapolation.CLAMP) }],
@@ -1567,16 +1604,15 @@ export function ArticleScreen({
 
               {/* Image de couverture 16:9 éditoriale (source du vol shared-element) */}
               {data.imageUrl ? (
-                <View ref={coverSourceRef} collapsable={false}>
-                  <Image
-                    source={{ uri: data.imageUrl }}
-                    style={[
-                      styles.coverImage,
-                      { borderColor: palette.border, opacity: coverInFlight ? 0 : 1 },
-                    ]}
-                    contentFit="cover"
-                    accessibilityLabel={data.coverAlt || data.title}
-                  />
+                <View ref={coverSourceRef} collapsable={false} style={styles.coverImageWrap}>
+                  <Animated.View style={[StyleSheet.absoluteFill, sourceCoverAnimatedStyle]}>
+                    <Image
+                      source={{ uri: data.imageUrl }}
+                      style={[styles.coverImageNoMargin, { borderColor: palette.border }]}
+                      contentFit="cover"
+                      accessibilityLabel={data.coverAlt || data.title}
+                    />
+                  </Animated.View>
                 </View>
               ) : null}
 
@@ -1960,11 +1996,7 @@ export function ArticleScreen({
       {!isLocked ? (
         <Animated.View
           pointerEvents={discussionMode ? 'auto' : 'none'}
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: palette.background },
-            discussionBackdropStyle,
-          ]}
+          style={[StyleSheet.absoluteFill, discussionBackdropStyle]}
         >
           <View
             pointerEvents="none"
@@ -1973,27 +2005,32 @@ export function ArticleScreen({
               { height: insets.top, backgroundColor: palette.background },
             ]}
           />
-          <CustomSubHeader
-            title={t('comments.title', 'Discussion')}
-            subtitle={
-              commentsCount > 0
-                ? `${commentsCount} ${t('comments.count_suffix', 'commentaire(s)')}`
-                : undefined
-            }
-            onBackPress={exitDiscussionMode}
-            rightComponent={
-              <LiquidElasticButton
-                size={40}
-                borderRadius={20}
-                onPress={exitDiscussionMode}
-                accessibilityLabel={t('article.read_full', 'Lire l’article')}
-                icon={<BookOpen size={18} color={palette.text} strokeWidth={2} />}
-              />
-            }
-          />
+          <Animated.View
+            style={[StyleSheet.absoluteFill, { zIndex: 120 }, discussionHeaderAnimatedStyle]}
+            pointerEvents="box-none"
+          >
+            <CustomSubHeader
+              title={t('comments.title', 'Discussion')}
+              subtitle={
+                commentsCount > 0
+                  ? `${commentsCount} ${t('comments.count_suffix', 'commentaire(s)')}`
+                  : undefined
+              }
+              onBackPress={exitDiscussionMode}
+              rightComponent={
+                <LiquidElasticButton
+                  size={40}
+                  borderRadius={20}
+                  onPress={exitDiscussionMode}
+                  accessibilityLabel={t('article.read_full', 'Lire l’article')}
+                  icon={<BookOpen size={18} color={palette.text} strokeWidth={2} />}
+                />
+              }
+            />
+          </Animated.View>
 
           <Animated.ScrollView
-            style={{ backgroundColor: palette.background }}
+            style={styles.container}
             contentContainerStyle={{
               paddingTop: contentTopPadding,
               paddingBottom: Math.max(insets.bottom, 16) + 128,
@@ -2002,7 +2039,9 @@ export function ArticleScreen({
             showsVerticalScrollIndicator={false}
           >
             <GestureDetector gesture={retractPullGesture}>
-              <Animated.View style={retractedCardAnimatedStyle}>
+              <Animated.View
+                style={[{ backgroundColor: palette.background }, retractedCardAnimatedStyle]}
+              >
                 <ArticleRetractedPostCard
                   title={data.title}
                   subtitle={subtitle}
@@ -2021,7 +2060,7 @@ export function ArticleScreen({
                   targetCoverRef={(node) => {
                     coverTargetNodeRef.current = node;
                   }}
-                  hideInlineCover={coverInFlight}
+                  coverFlightActive={flightActive}
                   commentsCount={commentsCount}
                   liked={liked}
                   reposted={reposted}
@@ -2036,7 +2075,13 @@ export function ArticleScreen({
               </Animated.View>
             </GestureDetector>
             {data.id ? (
-              <Animated.View style={[styles.discussionThreadWrap, discussionThreadAnimatedStyle]}>
+              <Animated.View
+                style={[
+                  styles.discussionThreadWrap,
+                  { backgroundColor: palette.background, minHeight: windowHeight },
+                  discussionThreadAnimatedStyle,
+                ]}
+              >
                 <ArticleComments
                   articleId={data.id}
                   currentUserId={myId}
@@ -2068,8 +2113,8 @@ export function ArticleScreen({
         </Animated.View>
       ) : null}
 
-      {/* ─── Couverture volante shared-element (Article ↔ Post rétracté) ─── */}
-      {coverInFlight && data.imageUrl ? (
+      {/* ─── Couverture volante shared-element (toujours montée, 0 latence) ─── */}
+      {data.imageUrl ? (
         <Animated.View pointerEvents="none" style={flyingCoverStyle}>
           <Image
             source={{ uri: data.imageUrl }}

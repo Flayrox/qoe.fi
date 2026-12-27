@@ -91,6 +91,18 @@ export const articleStyles = StyleSheet.create({
   headerDivider: {
     marginTop: NATIVE_SPACING.sm,
   },
+  coverImageWrap: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    marginTop: NATIVE_SPACING.sm,
+  },
+  coverImageNoMargin: {
+    width: '100%',
+    height: '100%',
+    borderRadius: NATIVE_RADII.md,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   coverImage: {
     width: '100%',
     aspectRatio: 16 / 9,
