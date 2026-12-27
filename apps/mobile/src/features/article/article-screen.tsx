@@ -21,7 +21,6 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import {
   BarChart3,
   BookmarkCheck,
-  BookOpen,
   Crown,
   Ellipsis,
   List,
@@ -515,11 +514,11 @@ export function ArticleScreen({
 
   const startMorphRects = async (mode: 'enter' | 'exit') => {
     const fallbackDst: MorphRect = {
-      x: Math.max(20, windowWidth - 118),
-      y: contentTopPadding + 78,
-      width: 88,
-      height: 88,
-      borderRadius: 12,
+      x: Math.max(20, windowWidth - 112),
+      y: contentTopPadding + 68,
+      width: 92,
+      height: 92,
+      borderRadius: 14,
     };
 
     if (mode === 'enter') {
@@ -687,7 +686,7 @@ export function ArticleScreen({
       top: interpolate(travel, [0, 1], [srcY.value, dstY.value], Extrapolation.CLAMP),
       width: interpolate(travel, [0, 1], [srcW.value, dstW.value], Extrapolation.CLAMP),
       height: interpolate(travel, [0, 1], [srcH.value, dstH.value], Extrapolation.CLAMP),
-      borderRadius: 12,
+      borderRadius: interpolate(travel, [0, 1], [12, 14], Extrapolation.CLAMP),
       overflow: 'hidden' as const,
       opacity: active ? visOpacity : 0,
       zIndex: 140,
@@ -2021,9 +2020,9 @@ export function ArticleScreen({
                 <LiquidElasticButton
                   size={40}
                   borderRadius={20}
-                  onPress={exitDiscussionMode}
-                  accessibilityLabel={t('article.read_full', 'Lire l’article')}
-                  icon={<BookOpen size={18} color={palette.text} strokeWidth={2} />}
+                  onPress={() => setMoreSheetOpen(true)}
+                  accessibilityLabel={t('article.more_options', 'Options de l’article')}
+                  icon={<Ellipsis size={20} color={palette.text} strokeWidth={2} />}
                 />
               }
             />

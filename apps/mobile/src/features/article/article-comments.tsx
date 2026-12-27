@@ -201,9 +201,15 @@ export function ArticleComments({
           tone="danger"
         />
       ) : items.length === 0 ? (
-        <View style={styles.emptyWrap}>
-          <NativeText variant="footnote" tone="secondary">
-            {t('comments.empty', 'Aucun commentaire pour l’instant. Ouvrez la discussion.')}
+        <View style={styles.emptyStateCentered}>
+          <View style={[styles.emptyIconCircle, { backgroundColor: palette.surfaceElevated }]}>
+            <MessageCircle size={20} color={palette.textSecondary} strokeWidth={1.8} />
+          </View>
+          <NativeText variant="bodyStrong" align="center">
+            {t('comments.empty_title', 'Lancez la conversation')}
+          </NativeText>
+          <NativeText variant="footnote" tone="secondary" align="center">
+            {t('comments.empty_subtitle', 'Partagez votre point de vue sur cet article.')}
           </NativeText>
         </View>
       ) : (
@@ -614,23 +620,12 @@ export function ArticleRetractedPostCard({
           }
           style={({ pressed }) => [
             styles.readPill,
-            {
-              backgroundColor: resumePct !== null ? palette.primarySoft : palette.surfaceElevated,
-              borderColor: resumePct !== null ? palette.primary : palette.border,
-            },
+            { backgroundColor: palette.surfaceElevated },
             pressed && styles.pressed,
           ]}
         >
-          <BookOpen
-            size={13}
-            color={resumePct !== null ? palette.primary : palette.text}
-            strokeWidth={2}
-          />
-          <NativeText
-            variant="caption"
-            color={resumePct !== null ? palette.primary : palette.text}
-            tabularNums
-          >
+          <BookOpen size={12} color={palette.text} strokeWidth={2} />
+          <NativeText variant="caption" color={palette.text} tabularNums>
             {resumePct !== null
               ? t('article.resume_pill_short', 'Reprendre · {percent} %', { percent: resumePct })
               : t('article.read_short', 'Lire')}
@@ -645,21 +640,9 @@ export function ArticleRetractedPostCard({
         }}
         accessibilityRole="button"
         accessibilityLabel={title}
-        style={({ pressed }) => [
-          styles.retractedArticleCard,
-          {
-            backgroundColor: palette.surfaceElevated,
-            borderColor: palette.border,
-          },
-          pressed && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.retractedArticleCard, pressed && styles.pressed]}
       >
         <View style={styles.retractedCardBody}>
-          {categoryName ? (
-            <NativeText variant="micro" color={palette.primary} numberOfLines={1}>
-              {categoryName}
-            </NativeText>
-          ) : null}
           <NativeText variant="editorialTitle" numberOfLines={3} style={styles.retractedTitle}>
             {title}
           </NativeText>
@@ -668,12 +651,21 @@ export function ArticleRetractedPostCard({
               {subtitle}
             </NativeText>
           ) : null}
+          {categoryName ? (
+            <NativeText variant="caption" color={palette.primary} numberOfLines={1}>
+              {categoryName}
+            </NativeText>
+          ) : null}
         </View>
         {imageUrl ? (
           <Animated.View
             ref={targetCoverRef}
             collapsable={false}
-            style={[styles.retractedCoverWrap, targetCoverAnimatedStyle]}
+            style={[
+              styles.retractedCoverWrap,
+              { borderColor: palette.border },
+              targetCoverAnimatedStyle,
+            ]}
           >
             <Image
               source={{ uri: imageUrl }}
@@ -682,19 +674,21 @@ export function ArticleRetractedPostCard({
             />
           </Animated.View>
         ) : null}
-        {resumePct !== null ? (
-          <View style={[styles.retractedGaugeTrack, { backgroundColor: palette.border }]}>
-            <View
-              style={[
-                styles.retractedGaugeFill,
-                { backgroundColor: palette.primary, width: `${resumePct}%` },
-              ]}
-            />
-          </View>
-        ) : null}
       </Pressable>
 
-      <View style={[styles.retractedActions, { borderTopColor: palette.border }]}>
+      {/* Filet séparateur qui intègre discrètement la jauge de lecture */}
+      <View style={[styles.retractedGaugeTrack, { backgroundColor: palette.border }]}>
+        {resumePct !== null ? (
+          <View
+            style={[
+              styles.retractedGaugeFill,
+              { backgroundColor: palette.primary, width: `${resumePct}%` },
+            ]}
+          />
+        ) : null}
+      </View>
+
+      <View style={styles.retractedActions}>
         <ArticleEngagementBar
           commentsCount={commentsCount}
           liked={liked}
@@ -732,6 +726,7 @@ export function ArticleDiscussionComposer({
   onClearReply?: () => void;
   bottomInset: number;
 }) {
+  void articleTitle;
   const queryClient = useQueryClient();
   const { palette } = useNativeTheme();
 
@@ -785,11 +780,11 @@ export function ArticleDiscussionComposer({
         </Pressable>
       ) : null}
     </View>
-  ) : (
+  ) : cleanAuthor ? (
     <NativeText variant="micro" tone="tertiary" numberOfLines={1}>
-      {t('comments.replying_to_article', 'En réponse à · {title}', { title: articleTitle })}
+      {t('thread.replying_to_label', 'En réponse à')} @{cleanAuthor}
     </NativeText>
-  );
+  ) : undefined;
 
   const handleSubmit = async (rawText: string) => {
     const text = rawText.trim();
@@ -1650,6 +1645,21 @@ const styles = StyleSheet.create({
   emptyWrap: {
     paddingVertical: NATIVE_SPACING.md,
   },
+  emptyStateCentered: {
+    paddingVertical: 48,
+    paddingHorizontal: NATIVE_SPACING.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
   list: {
     gap: NATIVE_SPACING.xs,
   },
@@ -1774,10 +1784,10 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   retractedRoot: {
-    paddingHorizontal: NATIVE_SPACING.md,
+    paddingHorizontal: 20,
     paddingTop: NATIVE_SPACING.xs,
     paddingBottom: NATIVE_SPACING.sm,
-    gap: NATIVE_SPACING.sm,
+    gap: NATIVE_SPACING.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   retractedAuthorRow: {
@@ -1794,58 +1804,50 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: NATIVE_RADII.pill,
-    borderWidth: StyleSheet.hairlineWidth,
   },
   retractedArticleCard: {
-    position: 'relative',
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: NATIVE_SPACING.sm,
-    padding: NATIVE_SPACING.sm + 2,
-    borderRadius: NATIVE_RADII.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+    alignItems: 'flex-start',
+    gap: 14,
   },
   retractedCoverWrap: {
-    width: 88,
-    height: 88,
-    borderRadius: 12,
+    width: 92,
+    height: 92,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
     flexShrink: 0,
   },
   retractedCover: {
-    width: 88,
-    height: 88,
+    width: 92,
+    height: 92,
   },
   hiddenCover: {
     opacity: 0,
   },
   retractedGaugeTrack: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 2,
+    width: '100%',
+    height: StyleSheet.hairlineWidth,
+    overflow: 'visible',
+    justifyContent: 'center',
   },
   retractedGaugeFill: {
-    height: 2,
+    height: 1.5,
   },
   retractedCardBody: {
     flex: 1,
     minWidth: 0,
-    gap: 4,
+    gap: 6,
   },
   retractedTitle: {
-    fontSize: 17,
-    lineHeight: 22,
+    fontSize: 20,
+    lineHeight: 25,
   },
   retractedActions: {
-    paddingTop: NATIVE_SPACING.xs,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 0,
   },
   discussionLoginBar: {
     position: 'absolute',
