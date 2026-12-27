@@ -73,7 +73,9 @@ import { removeArticleLocalDraft } from '@/features/studio/article-draft-storage
 import { ArticleCollaboratorsSheet } from '@/features/studio/editor/article-collaborators-sheet';
 import { ArticleEditorCanvas } from '@/features/studio/editor/article-editor-canvas';
 import {
+  countArticleWords,
   dateFromScheduleStrings,
+  estimateReadingMinutes,
   formFromArticle,
   looksLikeMarkdownPaste,
   looksLikeNetworkError,
@@ -1067,6 +1069,11 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
         title: t('studio.history_title', 'Versions & journal'),
         sfSymbol: 'clock.arrow.circlepath',
       },
+      {
+        id: 'analytics',
+        title: t('studio.article_stats_cta', 'Statistiques'),
+        sfSymbol: 'chart.bar',
+      },
     ],
     []
   );
@@ -1126,6 +1133,9 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
                   playHaptic('Light');
                   if (actionId === 'collaborators') setCollaboratorsSheetOpen(true);
                   if (actionId === 'history') setHistorySheetOpen(true);
+                  if (actionId === 'analytics') {
+                    router.push(`/studio/analytics/${article.id}` as Href);
+                  }
                 }}
               >
                 <NativeGlassSurface
@@ -1372,6 +1382,28 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
                 editable={!busy}
                 inputStyle={[styles.richChapoInput, { color: palette.textSecondary }]}
               />
+              {(() => {
+                const words = countArticleWords(content);
+                const minutes = estimateReadingMinutes(words);
+                return (
+                  <View style={styles.richMetaRow}>
+                    <View style={[styles.richMetaDivider, { backgroundColor: palette.border }]} />
+                    {words > 0 ? (
+                      <NativeText
+                        variant="micro"
+                        tone="tertiary"
+                        tabularNums
+                        style={styles.richMetaLabel}
+                      >
+                        {t('studio.editor_stats', '{words} mots · {minutes} min', {
+                          words,
+                          minutes,
+                        })}
+                      </NativeText>
+                    ) : null}
+                  </View>
+                );
+              })()}
               <ArticleRichEditor
                 ref={richEditorRef}
                 initialContent={content}

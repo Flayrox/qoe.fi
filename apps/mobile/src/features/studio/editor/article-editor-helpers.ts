@@ -79,8 +79,10 @@ export function looksLikeNetworkError(message: string): boolean {
   );
 }
 
-export function countArticleWords(markdown: string): number {
-  const cleaned = markdown
+export function countArticleWords(source: string): number {
+  const cleaned = source
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[#>*_~`]/g, ' ')

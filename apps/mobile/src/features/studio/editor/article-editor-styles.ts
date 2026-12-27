@@ -148,6 +148,20 @@ export const articleEditorStyles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
   },
+  richMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NATIVE_SPACING.sm,
+    paddingVertical: 4,
+    marginBottom: 4,
+  },
+  richMetaDivider: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+  },
+  richMetaLabel: {
+    flexShrink: 0,
+  },
   richTitleInput: {
     fontFamily: 'Newsreader_700Bold',
     fontSize: 29,

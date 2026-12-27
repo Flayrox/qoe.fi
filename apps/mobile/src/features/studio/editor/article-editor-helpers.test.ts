@@ -18,13 +18,14 @@ vi.mock('@/lib/i18n', () => ({
 }));
 
 describe('article-editor-helpers', () => {
-  it('compte les mots Markdown sans balises ni images', () => {
+  it('compte les mots Markdown et HTML sans balises ni images', () => {
     expect(countArticleWords('')).toBe(0);
     expect(
       countArticleWords(
         '# Titre\n\nTexte en **gras** ![alt](https://example.com/a.jpg) [lien](https://example.com)'
       )
     ).toBe(5);
+    expect(countArticleWords('<h2>Titre</h2><p>Un&nbsp;<strong>deux</strong> trois</p>')).toBe(4);
   });
 
   it('estime le temps de lecture (220 mots/min)', () => {
