@@ -491,7 +491,7 @@ export function ArticleScreen({
   const dstX = useSharedValue(0);
   const dstY = useSharedValue(0);
   const dstW = useSharedValue(windowWidth);
-  const dstH = useSharedValue(insets.top + 244);
+  const dstH = useSharedValue(insets.top + 236);
   const srcWasVisible = useSharedValue(1);
   const [textSettingsOpen, setTextSettingsOpen] = useState(false);
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
@@ -523,7 +523,7 @@ export function ArticleScreen({
       x: 0,
       y: 0,
       width: windowWidth,
-      height: insets.top + 244,
+      height: insets.top + 236,
       borderRadius: 0,
     };
 
@@ -2254,6 +2254,7 @@ export function ArticleScreen({
                   embeddedInSheet
                   showComposer={false}
                   readingExcerpt={readingExcerpt}
+                  readingProgress={liveReadingRatio}
                   onQuoteExcerpt={(excerpt) => openArticleQuoteComposer(excerpt)}
                   onReplyRequest={(target) => setReplyTarget(target)}
                 />

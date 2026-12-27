@@ -15,8 +15,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowUpRight,
   Bookmark,
-  BookOpen,
   ChevronDown,
   ChevronUp,
   Flag,
@@ -87,6 +87,7 @@ export function ArticleComments({
   showComposer = true,
   onReplyRequest,
   readingExcerpt = null,
+  readingProgress = 0,
   onQuoteExcerpt,
 }: {
   articleId: string;
@@ -96,10 +97,13 @@ export function ArticleComments({
   showComposer?: boolean;
   onReplyRequest?: (target: CommentReplyTarget) => void;
   readingExcerpt?: string | null;
+  readingProgress?: number;
   onQuoteExcerpt?: (excerpt: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const { palette } = useNativeTheme();
+  const { palette, scheme } = useNativeTheme();
+  const isDark = scheme === 'dark';
+  const resumePct = formatResumePercent(readingProgress);
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -208,59 +212,56 @@ export function ArticleComments({
         />
       ) : items.length === 0 ? (
         readingExcerpt ? (
-          <View style={styles.emptyExcerptWrap}>
-            <View
-              style={[
-                styles.emptyExcerptBar,
-                {
-                  borderLeftColor: palette.primary,
-                },
-              ]}
+          <Pressable
+            onPress={() => {
+              if (!onQuoteExcerpt) return;
+              playHaptic('Light');
+              onQuoteExcerpt(readingExcerpt);
+            }}
+            disabled={!onQuoteExcerpt}
+            accessibilityRole="button"
+            accessibilityLabel={t('comments.quote_excerpt', 'Citer cet extrait')}
+            style={({ pressed }) => [
+              styles.emptyAnchorCard,
+              { backgroundColor: palette.surfaceElevated },
+              pressed && onQuoteExcerpt && styles.pressed,
+            ]}
+          >
+            <NativeText
+              pointerEvents="none"
+              color={isDark ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.04)'}
+              style={styles.emptyAnchorWatermark}
+              scale={false}
             >
-              <NativeText variant="micro" tone="brand">
-                {t('comments.excerpt_eyebrow', 'À cet endroit de votre lecture')}
-              </NativeText>
-              <NativeText variant="body" color={palette.text} style={styles.emptyExcerptText}>
-                {readingExcerpt}
-              </NativeText>
-            </View>
-            <NativeText variant="footnote" tone="secondary">
-              {t('comments.excerpt_prompt', 'Qu’est-ce que ce passage vous inspire ?')}
+              {resumePct !== null ? `${resumePct}%` : '01'}
             </NativeText>
-            {onQuoteExcerpt ? (
-              <Pressable
-                onPress={() => {
-                  playHaptic('Light');
-                  onQuoteExcerpt(readingExcerpt);
-                }}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={t('comments.quote_excerpt', 'Citer cet extrait')}
-                style={({ pressed }) => [
-                  styles.emptyExcerptButton,
-                  {
-                    backgroundColor: palette.surfaceElevated,
-                    borderColor: palette.border,
-                  },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Quote size={14} color={palette.text} strokeWidth={2} />
-                <NativeText variant="caption" color={palette.text}>
-                  {t('comments.quote_excerpt', 'Citer cet extrait')}
+            <NativeText color={palette.text} style={styles.emptyAnchorExcerpt}>
+              {readingExcerpt}
+            </NativeText>
+            <View style={styles.emptyAnchorFooter}>
+              <View style={styles.emptyAnchorCoord}>
+                <View style={[styles.anchorDot, { backgroundColor: palette.primary }]} />
+                <NativeText variant="micro" tone="tertiary" tabularNums>
+                  {resumePct !== null ? `${resumePct} %` : t('article.start_short', 'Début')}
                 </NativeText>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : (
-          <View style={styles.emptyStateCentered}>
-            <View style={[styles.emptyIconCircle, { backgroundColor: palette.surfaceElevated }]}>
-              <MessageCircle size={20} color={palette.textSecondary} strokeWidth={1.8} />
+              </View>
+              {onQuoteExcerpt ? (
+                <View style={styles.emptyAnchorAction}>
+                  <NativeText
+                    variant="caption"
+                    color={palette.primary}
+                    style={styles.emptyAnchorActionLabel}
+                  >
+                    {t('article.quote_short', 'Citer')}
+                  </NativeText>
+                  <ArrowUpRight size={14} color={palette.primary} strokeWidth={2.2} />
+                </View>
+              ) : null}
             </View>
-            <NativeText variant="bodyStrong" align="center">
-              {t('comments.empty_title', 'Lancez la conversation')}
-            </NativeText>
-            <NativeText variant="footnote" tone="secondary" align="center">
+          </Pressable>
+        ) : (
+          <View style={styles.emptyMinimalWrap}>
+            <NativeText variant="footnote" tone="tertiary">
               {t('comments.empty_subtitle', 'Partagez votre point de vue sur cet article.')}
             </NativeText>
           </View>
@@ -364,6 +365,7 @@ function ArticleEngagementBar({
   liked,
   reposted,
   bookmarked,
+  compact = false,
   onPressReply,
   onToggleLike,
   onToggleRepost,
@@ -375,6 +377,7 @@ function ArticleEngagementBar({
   liked?: boolean;
   reposted?: boolean;
   bookmarked?: boolean;
+  compact?: boolean;
   onPressReply?: () => void;
   onToggleLike?: () => void;
   onToggleRepost?: () => void;
@@ -454,7 +457,7 @@ function ArticleEngagementBar({
   ];
 
   return (
-    <View style={styles.engagementBarInner}>
+    <View style={[styles.engagementBarInner, compact && styles.engagementBarCompact]}>
       <Pressable
         disabled={!onPressReply}
         onPress={() => {
@@ -608,11 +611,10 @@ export function ReadingProgressRing({
 }
 
 /**
- * En-tête « article rétracté en Post » plein écran (full-bleed hero) :
- * couverture montant jusqu'au bord supérieur derrière la barre d'état et
- * les boutons en verre, parallax au tirage vers le bas, Signet vivant avec
- * anneau circulaire, typographie sans-serif nette (zéro cliché serif/italique),
- * colonne auteur reliée au fil et ruban des passages qui font réagir.
+ * En-tête « article rétracté » plein écran épuré (zéro pilule, zéro barre
+ * verticale orange, zéro séparateur rigide) : photo full-bleed avec parallax,
+ * ligne d'horizon de progression lumineuse, auteur + saut nu `↗`, actions
+ * asymétriques à gauche et tuiles tonales sans bordure pour les passages.
  */
 export function ArticleRetractedPostCard({
   title,
@@ -678,16 +680,16 @@ export function ArticleRetractedPostCard({
   const { palette, scheme } = useNativeTheme();
   const isDark = scheme === 'dark';
   const resumePct = formatResumePercent(readingProgress);
-  const heroHeight = topInset + 244;
+  const heroHeight = topInset + 236;
   const metaParts: string[] = [];
   if (dateLabel) metaParts.push(dateLabel);
   if (readingTime) metaParts.push(`${readingTime} ${t('article.min_read_short', 'min')}`);
 
   const hasRemainingLabel = resumePct !== null && remainingMinutes !== null && remainingMinutes > 0;
-  const bookmarkLabel = hasRemainingLabel
-    ? t('article.remaining_pill', '{minutes} min rest.', { minutes: remainingMinutes })
+  const jumpLabel = hasRemainingLabel
+    ? `${remainingMinutes} ${t('article.min_read_short', 'min')}`
     : resumePct !== null
-      ? t('article.resume_pill_short', 'Reprendre · {percent} %', { percent: resumePct })
+      ? `${resumePct} %`
       : t('article.read_short', 'Lire');
 
   const targetCoverAnimatedStyle = useAnimatedStyle(() => ({
@@ -705,26 +707,21 @@ export function ArticleRetractedPostCard({
     };
   });
 
-  const bookmarkPillAnimatedStyle = useAnimatedStyle(() => {
-    const y = scrollY ? scrollY.value : 0;
-    if (y >= 0) return { transform: [{ scale: 1 }] };
-    return {
-      transform: [{ scale: 1 + Math.min(0.08, Math.abs(y) / 800) }],
-    };
-  });
-
   const topScrimColors: [string, string, string] = isDark
     ? ['rgba(0,0,0,0.60)', 'rgba(0,0,0,0.28)', 'rgba(0,0,0,0)']
     : ['rgba(255,255,255,0.84)', 'rgba(255,255,255,0.56)', 'rgba(255,255,255,0)'];
   const bottomScrimColors: [string, string, string] = isDark
     ? ['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)', palette.background]
     : ['rgba(255,255,255,0)', 'rgba(255,255,255,0.82)', palette.background];
+  const heroCategoryColor = imageUrl && isDark ? 'rgba(255,255,255,0.68)' : palette.textSecondary;
   const heroTitleColor = imageUrl && isDark ? 'rgba(255,255,255,0.97)' : palette.text;
-  const heroSubtitleColor = imageUrl && isDark ? 'rgba(255,255,255,0.74)' : palette.textSecondary;
+  const heroSubtitleColor = imageUrl && isDark ? 'rgba(255,255,255,0.72)' : palette.textSecondary;
+  const horizonTrackColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+  const watermarkColor = isDark ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.04)';
 
   return (
-    <View style={[styles.retractedRoot, { borderBottomColor: palette.border }]}>
-      {/* Hero plein écran (cible exacte du vol shared-element) */}
+    <View style={styles.retractedRoot}>
+      {/* Hero plein écran pur (zéro pilule posée sur la photo) */}
       <Pressable
         onPress={() => {
           playHaptic('Light');
@@ -740,7 +737,7 @@ export function ArticleRetractedPostCard({
         }
         style={({ pressed }) => [
           imageUrl
-            ? [styles.heroContainer, { height: heroHeight, paddingTop: topInset + 68 }]
+            ? [styles.heroContainer, { height: heroHeight, paddingTop: topInset + 64 }]
             : [styles.heroFallback, { paddingTop: topInset + 68 }],
           pressed && styles.pressed,
         ]}
@@ -774,64 +771,17 @@ export function ArticleRetractedPostCard({
           </View>
         ) : null}
 
-        <View style={styles.heroTopRow}>
-          {categoryName ? (
-            <View
-              style={[
-                styles.heroCategoryPill,
-                imageUrl
-                  ? styles.heroGlassPill
-                  : { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
-              ]}
-            >
-              <NativeText
-                variant="micro"
-                color={imageUrl ? 'rgba(255,255,255,0.92)' : palette.primary}
-                numberOfLines={1}
-              >
-                {categoryName}
-              </NativeText>
-            </View>
-          ) : (
-            <View />
-          )}
-
-          <Animated.View style={bookmarkPillAnimatedStyle}>
-            <View
-              style={[
-                styles.heroResumePill,
-                imageUrl
-                  ? styles.heroResumeGlass
-                  : { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
-              ]}
-            >
-              {resumePct !== null ? (
-                <ReadingProgressRing
-                  progress={resumePct / 100}
-                  size={15}
-                  strokeWidth={2.1}
-                  trackColor={imageUrl ? 'rgba(255,255,255,0.24)' : palette.border}
-                  fillColor={palette.primary}
-                />
-              ) : (
-                <BookOpen
-                  size={12}
-                  color={imageUrl ? 'rgba(255,255,255,0.95)' : palette.text}
-                  strokeWidth={2.1}
-                />
-              )}
-              <NativeText
-                variant="micro"
-                color={imageUrl ? 'rgba(255,255,255,0.95)' : palette.text}
-                tabularNums
-              >
-                {bookmarkLabel}
-              </NativeText>
-            </View>
-          </Animated.View>
-        </View>
-
         <View style={styles.heroBottomBlock}>
+          {categoryName ? (
+            <NativeText
+              variant="caption"
+              color={heroCategoryColor}
+              numberOfLines={1}
+              style={styles.heroCategoryNaked}
+            >
+              {categoryName}
+            </NativeText>
+          ) : null}
           <NativeText
             variant="title"
             color={heroTitleColor}
@@ -848,22 +798,36 @@ export function ArticleRetractedPostCard({
         </View>
       </Pressable>
 
-      {/* Auteur relié aux commentaires par un fil vertical (façon Thread) */}
-      <View style={styles.retractedThreadWrap}>
-        <View style={styles.retractedThreadRow}>
-          <View style={styles.retractedAvatarCol}>
-            <NativeAvatar
-              user={{
-                id: author.id,
-                name: author.name,
-                username: author.username ?? undefined,
-                logoUrl: author.logoUrl ?? undefined,
-              }}
-              size="feed"
-            />
-            <View style={[styles.retractedThreadLine, { backgroundColor: palette.borderStrong }]} />
+      {/* Ligne d'horizon de progression edge-to-edge */}
+      <View
+        pointerEvents="none"
+        style={[styles.horizonTrack, { backgroundColor: horizonTrackColor }]}
+      >
+        {resumePct !== null ? (
+          <View
+            style={[
+              styles.horizonFill,
+              { width: `${resumePct}%`, backgroundColor: palette.primary },
+            ]}
+          >
+            <View style={[styles.horizonDot, { backgroundColor: palette.primary }]} />
           </View>
-          <View style={styles.retractedMetaCol}>
+        ) : null}
+      </View>
+
+      {/* Auteur compact + saut de lecture nu (zéro pilule, zéro ligne orpheline) */}
+      <View style={styles.authorJumpRow}>
+        <View style={styles.authorLeft}>
+          <NativeAvatar
+            user={{
+              id: author.id,
+              name: author.name,
+              username: author.username ?? undefined,
+              logoUrl: author.logoUrl ?? undefined,
+            }}
+            size="sm"
+          />
+          <View style={styles.authorMeta}>
             <NativeUserHandle
               user={{
                 id: author.id,
@@ -877,97 +841,133 @@ export function ArticleRetractedPostCard({
               numberOfLines={1}
             />
             {metaParts.length > 0 ? (
-              <NativeText variant="caption" tone="tertiary">
+              <NativeText variant="caption" tone="tertiary" numberOfLines={1}>
                 {metaParts.join(' · ')}
               </NativeText>
             ) : null}
-            <View style={styles.retractedActions}>
-              <ArticleEngagementBar
-                commentsCount={commentsCount}
-                liked={liked}
-                reposted={reposted}
-                bookmarked={bookmarked}
-                onToggleLike={onToggleLike}
-                onToggleRepost={onToggleRepost}
-                onOpenQuote={onOpenQuote}
-                onToggleBookmark={onToggleBookmark}
-                onOpenShare={onOpenShare}
-              />
-            </View>
           </View>
         </View>
+
+        <Pressable
+          onPress={() => {
+            playHaptic('Light');
+            onExpandArticle();
+          }}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={
+            resumePct !== null
+              ? t('article.resume_reading_aria', 'Reprendre la lecture à {percent} %', {
+                  percent: resumePct,
+                })
+              : t('article.read_full', 'Lire l’article')
+          }
+          style={({ pressed }) => [styles.nakedJump, pressed && styles.pressed]}
+        >
+          {resumePct !== null ? (
+            <ReadingProgressRing
+              progress={resumePct / 100}
+              size={14}
+              strokeWidth={2}
+              trackColor={horizonTrackColor}
+              fillColor={palette.primary}
+            />
+          ) : null}
+          <NativeText
+            variant="caption"
+            color={resumePct !== null ? palette.primary : palette.textSecondary}
+            tabularNums
+            style={styles.nakedJumpLabel}
+          >
+            {jumpLabel}
+          </NativeText>
+          <ArrowUpRight
+            size={14}
+            color={resumePct !== null ? palette.primary : palette.textSecondary}
+            strokeWidth={2.2}
+          />
+        </Pressable>
       </View>
 
-      {/* Ruban horizontal « Passages qui font réagir » */}
+      {/* Actions asymétriques calées à gauche (respiration à droite) */}
+      <View style={styles.asymmetricActionsWrap}>
+        <ArticleEngagementBar
+          commentsCount={commentsCount}
+          liked={liked}
+          reposted={reposted}
+          bookmarked={bookmarked}
+          compact
+          onToggleLike={onToggleLike}
+          onToggleRepost={onToggleRepost}
+          onOpenQuote={onOpenQuote}
+          onToggleBookmark={onToggleBookmark}
+          onOpenShare={onOpenShare}
+        />
+      </View>
+
+      {/* Tuiles tonales sans bordure ni barre gauche (zéro eyebrow) */}
       {highlightedPassages.length > 0 ? (
-        <View style={styles.passagesSection}>
-          <NativeText variant="micro" tone="secondary" style={styles.passagesLabel}>
-            {t('comments.reacting_passages', 'Passages qui font réagir')}
-          </NativeText>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.passagesScroll}
-          >
-            {highlightedPassages.map((hl) => {
-              const isOfficial = hl.isOfficial === true;
-              const authorLabel = isOfficial
-                ? t('annotations.author_note_badge', 'Note de l’auteur')
-                : hl.reader?.name || hl.reader?.username || t('comments.reader', 'Lecteur');
-              return (
-                <Pressable
-                  key={hl.id}
-                  onPress={() => {
-                    playHaptic('Light');
-                    onPressPassage?.(hl);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={hl.text}
-                  style={({ pressed }) => [
-                    styles.passageCard,
-                    {
-                      backgroundColor: palette.surfaceElevated,
-                      borderColor: palette.border,
-                    },
-                    pressed && styles.pressed,
-                  ]}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.passagesScroll}
+        >
+          {highlightedPassages.map((hl) => {
+            const isOfficial = hl.isOfficial === true;
+            const authorLabel = isOfficial
+              ? t('annotations.author_note_badge', 'Note de l’auteur')
+              : hl.reader?.name || hl.reader?.username || t('comments.reader', 'Lecteur');
+            return (
+              <Pressable
+                key={hl.id}
+                onPress={() => {
+                  playHaptic('Light');
+                  onPressPassage?.(hl);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={hl.text}
+                style={({ pressed }) => [
+                  styles.passageTile,
+                  { backgroundColor: palette.surfaceElevated },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <NativeText
+                  pointerEvents="none"
+                  color={watermarkColor}
+                  style={styles.passageWatermark}
+                  scale={false}
                 >
+                  {(hl.upvotesCount ?? 0) > 0 ? String(hl.upvotesCount) : '§'}
+                </NativeText>
+                <NativeText
+                  variant="body"
+                  color={palette.text}
+                  numberOfLines={3}
+                  style={styles.passageTileText}
+                >
+                  {hl.text}
+                </NativeText>
+                <View style={styles.passageTileFooter}>
                   <View
                     style={[
-                      styles.passageAccentBar,
-                      { backgroundColor: isOfficial ? palette.primary : palette.borderStrong },
+                      styles.passageDot,
+                      { backgroundColor: isOfficial ? palette.primary : palette.textTertiary },
                     ]}
                   />
-                  <View style={styles.passageCardBody}>
-                    <NativeText
-                      variant="footnote"
-                      color={palette.text}
-                      numberOfLines={3}
-                      style={styles.passageText}
-                    >
-                      {hl.text}
-                    </NativeText>
-                    <View style={styles.passageFooter}>
-                      <NativeText
-                        variant="micro"
-                        color={isOfficial ? palette.primary : palette.textTertiary}
-                        numberOfLines={1}
-                        style={styles.passageAuthor}
-                      >
-                        {authorLabel}
-                      </NativeText>
-                      {(hl.upvotesCount ?? 0) > 0 ? (
-                        <NativeText variant="micro" tone="tertiary" tabularNums>
-                          {`· ${hl.upvotesCount}`}
-                        </NativeText>
-                      ) : null}
-                    </View>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
+                  <NativeText
+                    variant="micro"
+                    tone="tertiary"
+                    numberOfLines={1}
+                    style={styles.passageAuthor}
+                  >
+                    {authorLabel}
+                  </NativeText>
+                </View>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       ) : null}
     </View>
   );
@@ -1913,43 +1913,55 @@ const styles = StyleSheet.create({
   emptyWrap: {
     paddingVertical: NATIVE_SPACING.md,
   },
-  emptyStateCentered: {
-    paddingVertical: 48,
-    paddingHorizontal: NATIVE_SPACING.lg,
+  emptyAnchorCard: {
+    marginTop: 8,
+    borderRadius: 24,
+    borderCurve: 'continuous',
+    padding: 20,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  emptyAnchorWatermark: {
+    position: 'absolute',
+    right: 14,
+    bottom: -16,
+    fontSize: 82,
+    lineHeight: 86,
+    fontWeight: '800',
+    letterSpacing: -3,
+  },
+  emptyAnchorExcerpt: {
+    fontSize: 17,
+    lineHeight: 25,
+    fontWeight: '500',
+    letterSpacing: -0.25,
+  },
+  emptyAnchorFooter: {
+    marginTop: 18,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
   },
-  emptyExcerptWrap: {
-    paddingTop: NATIVE_SPACING.md,
-    paddingBottom: NATIVE_SPACING.lg,
-    gap: 12,
-  },
-  emptyExcerptBar: {
-    borderLeftWidth: 2,
-    paddingLeft: 14,
-    gap: 6,
-  },
-  emptyExcerptText: {
-    lineHeight: 22,
-  },
-  emptyExcerptButton: {
-    alignSelf: 'flex-start',
+  emptyAnchorCoord: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: NATIVE_RADII.pill,
-    borderWidth: StyleSheet.hairlineWidth,
   },
-  emptyIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  anchorDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  emptyAnchorAction: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
+    gap: 3,
+  },
+  emptyAnchorActionLabel: {
+    fontWeight: '600',
+  },
+  emptyMinimalWrap: {
+    paddingVertical: 28,
   },
   list: {
     gap: NATIVE_SPACING.xs,
@@ -2039,6 +2051,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: NATIVE_SPACING.xs,
   },
+  engagementBarCompact: {
+    justifyContent: 'flex-start',
+    gap: 14,
+    paddingHorizontal: 0,
+    marginLeft: -8,
+  },
   engagementItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2076,22 +2094,18 @@ const styles = StyleSheet.create({
   },
   retractedRoot: {
     position: 'relative',
-    gap: 12,
-    paddingBottom: NATIVE_SPACING.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingBottom: NATIVE_SPACING.xs,
   },
   heroContainer: {
     width: '100%',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     paddingHorizontal: 20,
-    paddingBottom: 16,
-    gap: 10,
+    paddingBottom: 18,
   },
   heroFallback: {
     width: '100%',
     paddingHorizontal: 20,
-    paddingBottom: 8,
-    gap: 10,
+    paddingBottom: 14,
   },
   heroTopScrim: {
     position: 'absolute',
@@ -2099,116 +2113,116 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
   },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  heroCategoryPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: NATIVE_RADII.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    maxWidth: '48%',
-  },
-  heroGlassPill: {
-    backgroundColor: 'rgba(16,16,20,0.52)',
-    borderColor: 'rgba(255,255,255,0.18)',
-  },
-  heroResumePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: NATIVE_RADII.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  heroResumeGlass: {
-    backgroundColor: 'rgba(16,16,20,0.64)',
-    borderColor: 'rgba(255,255,255,0.20)',
-  },
   heroBottomBlock: {
-    gap: 4,
+    gap: 5,
+  },
+  heroCategoryNaked: {
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
   heroTitle: {
-    fontSize: 23,
-    lineHeight: 28,
-    fontWeight: '700',
-    letterSpacing: -0.4,
+    fontSize: 24,
+    lineHeight: 29,
+    fontWeight: '800',
+    letterSpacing: -0.55,
   },
   hiddenCover: {
     opacity: 0,
   },
-  retractedThreadWrap: {
-    paddingHorizontal: 20,
+  horizonTrack: {
+    width: '100%',
+    height: 1.5,
+    position: 'relative',
+    overflow: 'visible',
   },
-  passagesSection: {
-    gap: 8,
-    paddingTop: 2,
-    paddingBottom: 6,
+  horizonFill: {
+    height: 1.5,
+    position: 'relative',
   },
-  passagesLabel: {
+  horizonDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    position: 'absolute',
+    right: -2.5,
+    top: -1.75,
+  },
+  authorJumpRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
+    paddingTop: 14,
+    gap: 12,
+  },
+  authorLeft: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  authorMeta: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
+  },
+  nakedJump: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+    flexShrink: 0,
+  },
+  nakedJumpLabel: {
+    fontWeight: '600',
+  },
+  asymmetricActionsWrap: {
+    paddingHorizontal: 20,
+    paddingTop: 6,
   },
   passagesScroll: {
     paddingHorizontal: 20,
-    gap: 10,
+    paddingTop: 12,
+    paddingBottom: 6,
+    gap: 12,
   },
-  passageCard: {
-    width: 240,
-    flexDirection: 'row',
-    borderRadius: 14,
+  passageTile: {
+    width: 248,
+    minHeight: 118,
+    borderRadius: 22,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  passageAccentBar: {
-    width: 2.5,
-  },
-  passageCardBody: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 6,
+    padding: 16,
     justifyContent: 'space-between',
+    overflow: 'hidden',
+    position: 'relative',
   },
-  passageText: {
-    lineHeight: 19,
+  passageWatermark: {
+    position: 'absolute',
+    right: 12,
+    bottom: -10,
+    fontSize: 58,
+    lineHeight: 62,
+    fontWeight: '800',
+    letterSpacing: -2,
   },
-  passageFooter: {
+  passageTileText: {
+    fontSize: 14.5,
+    lineHeight: 20,
+  },
+  passageTileFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
+    marginTop: 10,
+  },
+  passageDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   passageAuthor: {
     flexShrink: 1,
-  },
-  retractedThreadRow: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 12,
-  },
-  retractedAvatarCol: {
-    width: 40,
-    alignItems: 'center',
-  },
-  retractedThreadLine: {
-    width: 1.5,
-    flex: 1,
-    minHeight: 16,
-    marginTop: 6,
-    borderRadius: 1,
-  },
-  retractedMetaCol: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  retractedActions: {
-    paddingTop: 6,
-    marginLeft: -8,
   },
   discussionLoginBar: {
     position: 'absolute',
