@@ -6,12 +6,17 @@ import { Image } from 'expo-image';
 import { useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { ArticleHtml } from '@/components/article/html-blocks';
 import { NATIVE_RADII, NATIVE_SPACING, NativeText, useNativeTheme } from '@/components/ui';
 import {
   parseMarkdownInlineSpans,
   parseMarkdownPreviewBlocks,
 } from '@/features/studio/markdown-insert';
 import { t } from '@/lib/i18n';
+
+function looksLikeHtml(value: string): boolean {
+  return /<\s*(p|h[1-6]|ul|ol|li|blockquote|strong|em|img|a|pre|code|br)\b/i.test(value);
+}
 
 const EDITORIAL_TITLE_FONT =
   Platform.OS === 'web'
@@ -83,7 +88,11 @@ export function MarkdownPreview({
   imageUrl: string | null;
 }) {
   const { palette } = useNativeTheme();
-  const blocks = useMemo(() => parseMarkdownPreviewBlocks(content), [content]);
+  const isHtml = useMemo(() => looksLikeHtml(content), [content]);
+  const blocks = useMemo(
+    () => (isHtml ? [] : parseMarkdownPreviewBlocks(content)),
+    [content, isHtml]
+  );
 
   return (
     <View style={styles.previewWrap}>
@@ -108,7 +117,9 @@ export function MarkdownPreview({
 
       <View style={[styles.previewDivider, { backgroundColor: palette.border }]} />
 
-      {blocks.length === 0 ? (
+      {isHtml ? (
+        <ArticleHtml html={content} selection={null} onSelect={() => {}} />
+      ) : blocks.length === 0 ? (
         <NativeText variant="editorialBody" tone="tertiary">
           {t('studio.preview_empty', 'Aucun contenu à prévisualiser pour l’instant.')}
         </NativeText>

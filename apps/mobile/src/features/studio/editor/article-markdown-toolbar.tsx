@@ -22,6 +22,7 @@ export interface ArticleToolbarItem {
   onPress: () => void;
   loading?: boolean;
   active?: boolean;
+  disabled?: boolean;
 }
 
 export interface ArticleMarkdownToolbarProps {
@@ -65,13 +66,14 @@ export function ArticleMarkdownToolbar({
             <Pressable
               key={item.key}
               onPress={item.onPress}
-              disabled={busy || item.loading}
+              disabled={busy || item.loading || item.disabled}
               hitSlop={4}
               accessibilityRole="button"
               accessibilityLabel={item.label}
               style={({ pressed }) => [
                 styles.toolBtn,
                 item.active ? { backgroundColor: palette.surfaceElevated } : null,
+                item.disabled ? styles.disabled : null,
                 pressed ? styles.pressed : null,
               ]}
             >
@@ -173,5 +175,8 @@ const styles = StyleSheet.create({
   },
   previewToggleLabel: {
     fontWeight: '600',
+  },
+  disabled: {
+    opacity: 0.35,
   },
 });

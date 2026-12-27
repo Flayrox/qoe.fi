@@ -73,12 +73,12 @@ const html = `<!doctype html>
     overflow-x: hidden;
   }
   #editor {
-    min-height: 60vh;
-    padding: 4px 0 120px 0;
+    min-height: 280px;
+    padding: 4px 0 28px 0;
   }
   .ProseMirror {
     outline: none;
-    min-height: 55vh;
+    min-height: 260px;
     word-wrap: break-word;
     caret-color: var(--accent);
   }

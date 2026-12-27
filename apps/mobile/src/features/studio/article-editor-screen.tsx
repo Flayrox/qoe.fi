@@ -30,6 +30,8 @@ import {
   Link2,
   List,
   Quote,
+  Redo2,
+  Undo2,
   X,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -127,6 +129,8 @@ const DEFAULT_ACTIVE_FORMATS: RichActiveFormats = {
   quote: false,
   list: false,
   link: false,
+  canUndo: false,
+  canRedo: false,
 };
 
 const DEFAULT_COLLAB_STATE: RichCollabState = {
@@ -397,6 +401,12 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     const nextForm = formFromArticle(next);
     suppressAutoSaveFormRef.current = nextForm;
     applyFormToFields(nextForm);
+    richEditorRef.current?.setContent(nextForm.content);
+    contentFormatRef.current = /<\s*(p|h[1-6]|ul|ol|li|blockquote|strong|em|img|a)\b/i.test(
+      nextForm.content
+    )
+      ? 'html'
+      : 'markdown';
     setMeta(metaFromArticle(next));
     serverUpdatedAtRef.current = next.updatedAt ?? null;
     cancelPendingLocalDraft();
@@ -1004,6 +1014,7 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
     const serverForm = article ? formFromArticle(article) : emptyArticleDraftForm();
     suppressAutoSaveFormRef.current = serverForm;
     applyFormToFields(serverForm);
+    richEditorRef.current?.setContent(serverForm.content);
     serverUpdatedAtRef.current = article?.updatedAt ?? null;
     if (article) setMeta(metaFromArticle(article));
     setLocalDraftRestored(false);
@@ -1149,6 +1160,21 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
             >
               {collabLabel ? `${autosaveLabel} · ${collabLabel}` : autosaveLabel}
             </NativeText>
+            {collabState.peers.length > 0 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 3 }}>
+                {collabState.peers.slice(0, 3).map((peer, idx) => (
+                  <View
+                    key={`${peer.name}-${idx}`}
+                    style={{
+                      width: 6,
+                      height: 6,
+                      borderRadius: 3,
+                      backgroundColor: peer.color,
+                    }}
+                  />
+                ))}
+              </View>
+            ) : null}
           </View>
         </Pressable>
       }
@@ -1254,6 +1280,24 @@ export function ArticleEditorScreen({ articleId }: { articleId?: string }) {
   }
 
   const toolbarItems: ArticleToolbarItem[] = [
+    ...(useRichEditor
+      ? [
+          {
+            key: 'undo',
+            label: t('studio.md_undo', 'Annuler'),
+            icon: Undo2,
+            disabled: !richFormats.canUndo,
+            onPress: () => richEditorRef.current?.exec('undo'),
+          },
+          {
+            key: 'redo',
+            label: t('studio.md_redo', 'Rétablir'),
+            icon: Redo2,
+            disabled: !richFormats.canRedo,
+            onPress: () => richEditorRef.current?.exec('redo'),
+          },
+        ]
+      : []),
     {
       key: 'h2',
       label: t('studio.md_h2', 'Sous-titre H2'),

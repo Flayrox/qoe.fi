@@ -28,10 +28,20 @@ interface PeerInfo {
   color: string;
 }
 
+interface EditorPalette {
+  bg: string;
+  fg: string;
+  muted: string;
+  border: string;
+  accent: string;
+  quoteBg: string;
+}
+
 interface EditorInitPayload {
   content?: string;
   placeholder?: string;
   theme?: 'dark' | 'light';
+  palette?: EditorPalette;
   editable?: boolean;
   collabUrl?: string;
   roomId?: string;
@@ -46,6 +56,8 @@ interface ActiveFormats {
   quote: boolean;
   list: boolean;
   link: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 interface BridgeHost {
@@ -57,9 +69,10 @@ declare global {
     ReactNativeWebView?: BridgeHost;
     __QOE_EDITOR__?: {
       init: (payload: EditorInitPayload) => void;
-      setTheme: (theme: 'dark' | 'light') => void;
+      setTheme: (theme: 'dark' | 'light', palette?: EditorPalette) => void;
       setEditable: (editable: boolean) => void;
       setToken: (token: string) => void;
+      setContent: (rawContent: string) => void;
       exec: (command: string, payload?: Record<string, unknown>) => void;
       focus: () => void;
     };
@@ -69,10 +82,13 @@ declare global {
 let editor: Editor | null = null;
 let ydoc: Y.Doc | null = null;
 let provider: HocuspocusProvider | null = null;
+let resizeObserver: ResizeObserver | null = null;
 let currentToken = '';
 let initialized = false;
 let suppressNextChange = false;
 let changeTimer: number | null = null;
+let heightFrame: number | null = null;
+let lastPostedHeight = 0;
 let pendingInitialHtml = '';
 
 function post(payload: Record<string, unknown>) {
@@ -204,6 +220,18 @@ function countWords(text: string): number {
   return clean.split(/\s+/).filter(Boolean).length;
 }
 
+function emitHeight() {
+  if (heightFrame !== null) return;
+  heightFrame = window.requestAnimationFrame(() => {
+    heightFrame = null;
+    const root = document.getElementById('editor');
+    const measured = Math.max(320, Math.ceil((root?.scrollHeight ?? 320) + 48));
+    if (Math.abs(measured - lastPostedHeight) < 2) return;
+    lastPostedHeight = measured;
+    post({ type: 'height', height: measured });
+  });
+}
+
 function emitSelection(instance: Editor) {
   const activeFormats: ActiveFormats = {
     bold: instance.isActive('bold'),
@@ -212,6 +240,8 @@ function emitSelection(instance: Editor) {
     quote: instance.isActive('blockquote'),
     list: instance.isActive('bulletList'),
     link: instance.isActive('link'),
+    canUndo: instance.can().undo(),
+    canRedo: instance.can().redo(),
   };
   post({ type: 'selection', activeFormats });
 }
@@ -269,6 +299,14 @@ function teardown() {
     window.clearTimeout(changeTimer);
     changeTimer = null;
   }
+  if (heightFrame !== null) {
+    window.cancelAnimationFrame(heightFrame);
+    heightFrame = null;
+  }
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
   if (editor) {
     editor.destroy();
     editor = null;
@@ -283,8 +321,26 @@ function teardown() {
   }
 }
 
-function applyTheme(theme: 'dark' | 'light') {
-  document.documentElement.dataset.theme = theme;
+function applyTheme(theme: 'dark' | 'light', palette?: EditorPalette) {
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  if (palette) {
+    root.style.setProperty('--bg', palette.bg);
+    root.style.setProperty('--fg', palette.fg);
+    root.style.setProperty('--muted', palette.muted);
+    root.style.setProperty('--border', palette.border);
+    root.style.setProperty('--accent', palette.accent);
+    root.style.setProperty('--quote-bg', palette.quoteBg);
+  }
+}
+
+function applyContent(rawContent: string) {
+  if (!editor) return;
+  const html = markdownToHtml(rawContent ?? '');
+  suppressNextChange = true;
+  editor.commands.setContent(html, { emitUpdate: false });
+  emitSelection(editor);
+  emitHeight();
 }
 
 function seedIfEmptyAfterSync(instance: Editor) {
@@ -300,7 +356,8 @@ function seedIfEmptyAfterSync(instance: Editor) {
 function initEditor(payload: EditorInitPayload) {
   teardown();
   initialized = true;
-  applyTheme(payload.theme ?? 'dark');
+  lastPostedHeight = 0;
+  applyTheme(payload.theme ?? 'dark', payload.palette);
   currentToken = payload.token ?? '';
 
   const initialHtml = markdownToHtml(payload.content ?? '');
@@ -394,12 +451,18 @@ function initEditor(payload: EditorInitPayload) {
     ],
     onUpdate: ({ editor: instance }) => {
       emitChange(instance);
+      emitHeight();
     },
     onSelectionUpdate: ({ editor: instance }) => {
       emitSelection(instance);
     },
     onCreate: ({ editor: instance }) => {
       emitSelection(instance);
+      emitHeight();
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => emitHeight());
+        resizeObserver.observe(root);
+      }
       post({ type: 'ready' });
     },
   });
@@ -469,6 +532,7 @@ window.__QOE_EDITOR__ = {
       provider.connect();
     }
   },
+  setContent: applyContent,
   exec: execCommand,
   focus: () => {
     editor?.commands.focus();

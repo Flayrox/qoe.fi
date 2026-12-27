@@ -15,6 +15,7 @@ import {
   useEffect,
   useImperativeHandle,
   useRef,
+  useState,
   type ComponentType,
   type RefAttributes,
 } from 'react';
@@ -58,11 +59,14 @@ export interface RichActiveFormats {
   quote: boolean;
   list: boolean;
   link: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 export interface ArticleRichEditorHandle {
   exec: (command: string, payload?: Record<string, unknown>) => void;
   setToken: (token: string) => void;
+  setContent: (content: string) => void;
   focus: () => void;
 }
 
@@ -99,6 +103,7 @@ export const ArticleRichEditor = forwardRef<ArticleRichEditorHandle, ArticleRich
     const webViewRef = useRef<WebViewHandle | null>(null);
     const bootedRef = useRef(false);
     const initialContentRef = useRef(initialContent);
+    const [editorHeight, setEditorHeight] = useState(380);
     const theme = scheme === 'dark' ? 'dark' : 'light';
 
     const injectCall = useCallback((fn: string, ...args: unknown[]) => {
@@ -111,13 +116,36 @@ export const ArticleRichEditor = forwardRef<ArticleRichEditorHandle, ArticleRich
         content: initialContentRef.current,
         placeholder,
         theme,
+        palette: {
+          bg: palette.background,
+          fg: palette.text,
+          muted: palette.textSecondary,
+          border: palette.border,
+          accent: palette.primary,
+          quoteBg: palette.surfaceElevated,
+        },
         editable,
         collabUrl: collabUrl || undefined,
         roomId: roomId || undefined,
         token: token || undefined,
         user: user ?? null,
       });
-    }, [injectCall, placeholder, theme, editable, collabUrl, roomId, token, user]);
+    }, [
+      injectCall,
+      placeholder,
+      theme,
+      palette.background,
+      palette.text,
+      palette.textSecondary,
+      palette.border,
+      palette.primary,
+      palette.surfaceElevated,
+      editable,
+      collabUrl,
+      roomId,
+      token,
+      user,
+    ]);
 
     useImperativeHandle(
       ref,
@@ -128,6 +156,10 @@ export const ArticleRichEditor = forwardRef<ArticleRichEditorHandle, ArticleRich
         setToken: (nextToken) => {
           injectCall('setToken', nextToken);
         },
+        setContent: (nextContent) => {
+          initialContentRef.current = nextContent;
+          injectCall('setContent', nextContent);
+        },
         focus: () => {
           injectCall('focus');
         },
@@ -137,8 +169,24 @@ export const ArticleRichEditor = forwardRef<ArticleRichEditorHandle, ArticleRich
 
     useEffect(() => {
       if (!bootedRef.current) return;
-      injectCall('setTheme', theme);
-    }, [injectCall, theme]);
+      injectCall('setTheme', theme, {
+        bg: palette.background,
+        fg: palette.text,
+        muted: palette.textSecondary,
+        border: palette.border,
+        accent: palette.primary,
+        quoteBg: palette.surfaceElevated,
+      });
+    }, [
+      injectCall,
+      theme,
+      palette.background,
+      palette.text,
+      palette.textSecondary,
+      palette.border,
+      palette.primary,
+      palette.surfaceElevated,
+    ]);
 
     useEffect(() => {
       if (!bootedRef.current) return;
@@ -187,6 +235,11 @@ export const ArticleRichEditor = forwardRef<ArticleRichEditorHandle, ArticleRich
             onSelectionChange?.(parsed.activeFormats as RichActiveFormats);
           }
           break;
+        case 'height':
+          if (typeof parsed.height === 'number' && Number.isFinite(parsed.height)) {
+            setEditorHeight(Math.max(320, Math.min(20_000, Math.ceil(parsed.height))));
+          }
+          break;
         case 'collab':
           onCollabStateChange?.({
             status: (parsed.status as RichCollabStatus) ?? 'idle',
@@ -203,7 +256,9 @@ export const ArticleRichEditor = forwardRef<ArticleRichEditorHandle, ArticleRich
     };
 
     return (
-      <View style={[styles.container, { backgroundColor: palette.background }]}>
+      <View
+        style={[styles.container, { height: editorHeight, backgroundColor: palette.background }]}
+      >
         <RichWebView
           ref={webViewRef}
           originWhitelist={['*']}
@@ -214,9 +269,9 @@ export const ArticleRichEditor = forwardRef<ArticleRichEditorHandle, ArticleRich
           hideKeyboardAccessoryView
           keyboardDisplayRequiresUserAction={false}
           automaticallyAdjustContentInsets={false}
-          scrollEnabled
+          scrollEnabled={false}
           showsVerticalScrollIndicator={false}
-          bounces
+          bounces={false}
           style={[styles.webview, { backgroundColor: palette.background }]}
           containerStyle={[styles.webview, { backgroundColor: palette.background }]}
         />
