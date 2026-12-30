@@ -288,7 +288,9 @@ func buildGoMailMessage(cfg SMTPConfig, msg EmailMessage) (*gomail.Msg, error) {
 	m.SetEncoding(gomail.EncodingQP)
 	m.SetMessageIDWithValue(fmt.Sprintf("%s@%s", messageID(), senderDomain(headerFrom)))
 	m.SetDate()
-	m.SetGenHeader("X-Mailer", "qoe-worker")
+	// Pas de X-Mailer : SpamAssassin note XM_RANDOM (+2,5) sur une valeur
+	// d'agent peu banale comme « qoe-worker » (mesuré sur mail-tester le
+	// 2026-12-30), et l'en-tête n'apporte rien aux filtres.
 	// Message automatique (RFC 3834) : évite les réponses de vacances et
 	// signale aux filtres qu'aucune interaction humaine n'est attendue.
 	m.SetGenHeader("Auto-Submitted", "auto-generated")
