@@ -49,7 +49,7 @@ Ce que le lecteur voit concrètement :
 - **Désinscription** : soit lien dans le pied de page, soit bouton « Se désinscrire » de Gmail/Outlook (RFC 8058, `List-Unsubscribe-Post`), effet immédiat sans second clic de confirmation. Le lecteur ne voit jamais `bounce@` ni l'adresse VERP.
 - **Rebond** : invisible pour le lecteur. Le serveur destinataire écrit à l'adresse d'enveloppe `bounce+<token>@send.qoe.fi` (ou `bounce@qoe.fi` aujourd'hui) ; l'application marque l'adresse en suppression.
 
-### 1.3 Boîtes et alias existants (Stalwart, état 2026-12-26)
+### 1.3 Boîtes et alias existants (Stalwart, état 2026-12-30)
 
 | Adresse | État | Usage |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Ce que le lecteur voit concrètement :
 | `support@qoe.fi` | Alias sur `admin@qoe.fi` | `EMAIL_REPLY_TO` par défaut ; reçoit aujourd'hui toutes les réponses lecteurs. |
 | `bounce@qoe.fi` | Alias sur `admin@qoe.fi` | Enveloppe `EMAIL_BOUNCE_FROM` actuelle ; commande `RCPT TO` acceptée (250). |
 | `relay@qoe.fi` | Compte `relay` (alias `noreply@qoe.fi`) | Compte de soumission applicatif. |
-| `send.qoe.fi` | **Absent de Stalwart** | À créer comme domaine (et boîte/alias de rebond) avant tout envoi de masse. |
+| `send.qoe.fi` | Domaine Stalwart avec catch-all `relay@qoe.fi`, MX/SPF/DKIM/DMARC publiés (2026-12-30) | Domaine des envois de masse et des adresses fixes par publication (`p-xxxx@send.qoe.fi`). |
 
 Point d'attention : aujourd'hui `support@`, `bounce@` et le `rua` DMARC tombent
 tous dans la même boîte `admin@qoe.fi`. À volume réel, une boîte dédiée pour
@@ -73,11 +73,11 @@ les réponses éditoriales (`reply+...@qoe.fi` ou `support@qoe.fi`) et une boît
 | Sujet demandé | État au 2026-12-26 | Fichier(s) concerné(s) |
 | --- | --- | --- |
 | `EMAIL_BULK_FROM` sur `@qoe.fi` | Existe, **une seule adresse globale** pour toutes les publications | `apps/api/internal/config/config.go`, `apps/api/cmd/worker/main.go` |
-| Sélection de l'expéditeur par publication (`slug@send.qoe.fi`) | **Manque** : la newsletter met le nom de la publication en display name mais une adresse fixe | `apps/api/internal/workers/newsletter.go` (`composeNewsletterEmail`, `buildArticleReleaseEmail`), `import_send.go`, `staff_campaign*.go`, `inactivity.go` |
+| Sélection de l'expéditeur par publication (`p-xxxx@send.qoe.fi`) | **En place (2026-12-30)** : table `EmailSenderIdentity`, pseudo opaque `p-<8 hex>` unique et jamais réattribué, créé au premier envoi ; le nom affiché reste le nom modifiable de la publication. Couvre la newsletter, la parution d'article et l'aperçu de l'adresse au studio (`GET /v1/newsletters/sender`). | `apps/api/internal/emailsender/`, `workers/newsletter.go` (`composeNewsletterEmail`, `buildArticleReleaseEmail`), migration `00126_email_sender_identity.sql` |
 | Calcul du slug / domaine d'envoi | **Manque** : `Publisher.slug` existe et est unique (`Publisher_slug_key`), mais aucune règle « slug → local-part e-mail » (RFC 5321, mots réservés, longueur 64) | `apps/api/internal/shared/identifier/identifier.go` (denylist existante, réutilisable) |
 | Reply-To par publication pour les newsletters | **Partiel** : le champ Pro `emailSettings.replyTo` existe et sert aux e-mails d'abonnés (confirmation, bienvenue), mais il n'est **pas** posé sur les newsletters ni les parutions | `apps/api/internal/workers/email_content.go` (`EmailPrefs.ReplyTo`), `newsletter.go` |
 | Adresse de réponse par défaut | Existe : `EMAIL_REPLY_TO`, défaut `support@qoe.fi` | `config.go`, `email_provider.go` (`DefaultReplyTo`) |
-| En-tête `List-Id` | Existe mais **codé en dur sur `.qoe.fi`** (`listIDFor`) | `email_content.go` (`listIDFor`) — à passer sur le domaine d'envoi de la publication |
+| En-tête `List-Id` | Existe : `<p-xxxx.send.qoe.fi>` pour une publication (RFC 2919, chevrons ajoutés par le transport), `.qoe.fi` pour les flux sans publication | `email_content.go` (`listIDFor`), `newsletter.go` (`listIDForSender`), `email_provider.go` (`listIDHeader`) |
 | `List-Unsubscribe` / `List-Unsubscribe-Post` | **Existe** (newsletter, parution, bienvenue, rappels) ; lien signé HMAC par publication | `newsletter.go`, `email_provider.go`, modules `newsletters` et `articles` |
 | Suivi de clics | **Existe** : réécriture des liens vers `api.qoe.fi/v1/email/click/{token}` (sans IP ni user-agent). Domaine unique, non séparé de l'API | `apps/api/internal/emailtrack/emailtrack.go`, `publicurl/base.go` |
 | Return-Path / VERP (`bounce+...@send.qoe.fi`) | **Manque** : une seule enveloppe globale `EMAIL_BOUNCE_FROM` ; `EmailMessage` n'a pas de champ enveloppe par message | `email_provider.go` (`resolveSenderAddresses`), `comms/types.go` |
@@ -108,12 +108,17 @@ les réponses éditoriales (`reply+...@qoe.fi` ou `support@qoe.fi`) et une boît
 
 ### 2.3 Sélection de l'expéditeur par publication
 
-Aujourd'hui : `composeNewsletterEmail` et `buildArticleReleaseEmail` prennent
-`n.from` (la valeur unique `EMAIL_BULK_FROM`) ; les flux imports, campagnes
-staff et rappels d'inactivité prennent aussi `cfg.EmailBulkFrom`. Le display
-name est déjà le nom de la publication, ce qui est correct.
+**État au 2026-12-30 (implémenté)** : `composeNewsletterEmail` et
+`buildArticleReleaseEmail` utilisent l'identité fixe de la publication
+(`EmailSenderIdentity.localPart`, ex. `p-a0b4a706@send.qoe.fi`) si elle existe,
+avec repli sur `n.from` (`EMAIL_BULK_FROM`, `news@send.qoe.fi`). Le pseudo ne
+dérive pas du nom ni du slug : il est tiré une fois, unique, et passe en
+`retired` si la publication est supprimée (jamais réattribué). Le display name
+reste le nom de la publication. Les flux imports, campagnes staff et rappels
+d'inactivité prennent encore `cfg.EmailBulkFrom`.
 
-Cible : une fonction pure unique, par exemple
+Ci-dessous, la conception initiale (conservée pour mémoire) : une fonction pure
+unique, par exemple
 `SenderAddressForPublisher(publisher, cfg)` :
 
 1. si la publication a un domaine d'envoi vérifié dans `emailSettings`

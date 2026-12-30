@@ -11,8 +11,9 @@ Règle de rédaction : **on ne documente que ce qui existe réellement dans le
 dépôt** ; tout ce qui manque est nommé dans la section « Ce qui manque » plutôt
 que supposé en place.
 
-Dernière mise à jour : 2026-12-26. Aucune action DNS ou serveur de production
-n'est faite par ce document.
+Dernière mise à jour : 2026-12-30 (état réel : `send.qoe.fi` publié, catch-all
+et webhook Stalwart en place, adresse d'envoi fixe par publication livrée).
+Aucune action DNS ou serveur de production n'est faite par ce document.
 
 ---
 
@@ -62,19 +63,30 @@ n'est faite par ce document.
 - **Publiés** : `PTR` → `mail.qoe.fi`, `MX 10 mail.qoe.fi`, SPF
   `v=spf1 mx a:mail.qoe.fi ~all`, DMARC
   `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi`.
-- **DKIM** : Stalwart (0.16.22) signe `qoe.fi` avec deux clés actives,
-  sélecteurs `v1-rsa-20260831` et `v1-ed25519-20260831`. Leurs TXT sont publiés
-  et vérifiés (message de test signé des deux signatures, validation PASS).
-  `default._domainkey.qoe.fi` n'existe pas. `send.qoe.fi` n'est pas publié.
+- **DKIM** : Stalwart (0.16.22) signe `qoe.fi` et `send.qoe.fi` avec deux clés
+  actives, sélecteurs `v1-rsa-20260831` et `v1-ed25519-20260831`. Leurs TXT sont
+  publiés et vérifiés (`default._domainkey.qoe.fi` n'existe pas).
+- **`send.qoe.fi` (publié le 2026-12-30)** : `MX 10 mail.qoe.fi`, SPF
+  `v=spf1 a:mail.qoe.fi ~all`, DMARC
+  `v=DMARC1; p=quarantine; rua=mailto:admin@qoe.fi; adkim=r; aspf=r`, TXT DKIM
+  des deux sélecteurs. Dans Stalwart, le domaine `send.qoe.fi` a pour
+  `catchAllAddress` `relay@qoe.fi` : le compte de soumission `relay@qoe.fi` peut
+  envoyer depuis n'importe quelle adresse `@send.qoe.fi` (les publications,
+  `news@`, `bounce@`) sans créer d'alias par publication.
+- **Adresses d'envoi par publication** : table `EmailSenderIdentity` (migration
+  `00126`), pseudo opaque `p-<8 hex>` généré une fois par publication, jamais
+  réattribué (statut `retired` à la suppression), nom affiché = nom de la
+  publication. Le worker envoie `From: <nom> <p-xxxx@send.qoe.fi>`.
 - **Hors dépôt** : aucune configuration Stalwart versionnée. Stalwart tourne sur
   l'hôte du VPS (`/etc/stalwart/stalwart.env`, UI admin proxée par Caddy sur
   `mail.admin.qoe.fi`). Sélecteur et clé DKIM se lisent dans Stalwart
   (Domaines → `qoe.fi` → signatures DKIM, ou `x:Signature/get`).
-- **Webhook** : rien n'est déclaré dans Stalwart aujourd'hui (configuration hors
-  dépôt). Côté code, `POST /internal/events/mail-events` accepte maintenant le
-  lot natif Stalwart `{"events":[{"type":"delivery.*","data":{...}}]}` en plus de
-  l'objet plat historique : aucun relais n'est nécessaire. Marche à suivre
-  exacte : §11 ci-dessous.
+- **Webhook** : déclaré dans Stalwart (`x:WebHook` id `jv9jpemuacaa`) vers
+  `https://api.qoe.fi/internal/events/mail-events`, activé, événements
+  `delivery.delivered`, `delivery.failed`, `delivery.dsn-perm-fail`.
+  `POST /internal/events/mail-events` accepte le lot natif Stalwart
+  `{"events":[{"type":"delivery.*","data":{...}}]}` en plus de l'objet plat
+  historique : aucun relais n'est nécessaire.
 
 ---
 
@@ -160,10 +172,15 @@ C'est soit un alias sur la boîte `admin@qoe.fi` dans Stalwart, soit une boîte
 dédiée lue par le support. Procédure exacte : §11.2. Aucun changement DNS n'est
 nécessaire (ni pour `unsubscribe@`, ni pour `support@` / `bounce@`).
 
-État réel au 2026-12-26 : PTR, MX, SPF, DMARC et les deux TXT DKIM
-(`v1-rsa-20260831`, `v1-ed25519-20260831`) sont publiés ; `send.qoe.fi` n'est
-pas publié. Tant que `send.qoe.fi` n'existe pas, garder `EMAIL_BULK_FROM` sur
-`@qoe.fi` (ex. `news@qoe.fi`).
+État réel au 2026-12-30 : PTR, MX de `qoe.fi` et `send.qoe.fi`, SPF des deux
+domaines, DMARC des deux domaines et les deux TXT DKIM
+(`v1-rsa-20260831`, `v1-ed25519-20260831`) sur `qoe.fi` et `send.qoe.fi` sont
+publiés et vérifiés. `EMAIL_BULK_FROM=news@send.qoe.fi` et
+`EMAIL_BOUNCE_FROM=bounce@send.qoe.fi` sont actifs.
+
+Manquent encore (optionnels) : SPF sur le nom d'hôte `mail.qoe.fi` (le HELO
+n'annonce pas de SPF : `SPF_HELO_NONE`, 0,001 point SpamAssassin), MTA-STS /
+TLS-RPT (`_mta-sts.qoe.fi`, `_smtp._tls.qoe.fi`).
 
 Recommandations :
 
@@ -314,6 +331,21 @@ Règles pratiques pour Stalwart (IP dédiée) :
 - **DMARC `p=reject` trop tôt** : rejet d'e-mails légitimes encore mal signés.
 - **Volume soudain** : passer de 0 à des milliers d'envois le même jour
   déclenche filtrage et blocage temporaire. Suivre §6.
+- **Adresse de publication inconnue du destinataire** : chaque nouvelle
+  publication a une adresse neuve (`p-xxxx@send.qoe.fi`). Le filtre du
+  destinataire ne connaît ni l'adresse ni son historique ; un premier message
+  au contenu de test, envoyé en double à quelques secondes d'intervalle, part
+  souvent en indésirable même avec SPF/DKIM/DMARC PASS. Ce n'est pas un défaut
+  d'authentification : envoyer un seul message réel (HTML + texte, lien de
+  désinscription, `List-Unsubscribe`), espacer les essais, et demander au
+  destinataire de classer l'expéditeur comme légitime (ou l'ajouter à ses
+  contacts) pour apprendre au filtre que l'adresse est légitime. Ne pas
+  contourner par des sujets « test » ni par des envois identiques répétés.
+- **En-tête `X-Mailer` banal** : SpamAssassin note `XM_RANDOM` (+2,5) sur une
+  valeur peu connue (ex. `qoe-worker`). Le transport n'émet plus de `X-Mailer`
+  (mesuré le 2026-12-30 sur mail-tester : 8,7/10 avec, 10/10 sans).
+- **`List-Id` sans chevrons** : RFC 2919 attend un msg-id entre `<…>`
+  (`<p-xxxx.send.qoe.fi>`). Corrigé dans le transport (SMTP et Resend).
 - **Confondre les environnements** : un test avec `SMTP_HOST=mail.qoe.fi`
   écrit vers Internet et engage la réputation de l'IP. L'outil `email:sim`
   refuse le distant sans `EMAIL_SIM_ALLOW_REMOTE=1`, et `email:test` exige
