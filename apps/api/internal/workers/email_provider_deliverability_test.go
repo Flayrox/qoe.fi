@@ -66,6 +66,9 @@ func TestBuildGoMailMessage_ReplyToBounceAutoSubmittedAndTextFallback(t *testing
 	if got := parsed.Header.Get("Message-ID"); !strings.HasSuffix(got, "@send.qoe.fi>") {
 		t.Errorf("Message-ID = %q, domaine send.qoe.fi attendu", got)
 	}
+	if got := parsed.Header.Get("List-Id"); got != "<la-gazette.qoe.fi>" {
+		t.Errorf("List-Id = %q, attendu <la-gazette.qoe.fi> (RFC 2919)", got)
+	}
 	if !strings.HasPrefix(parsed.Header.Get("Content-Type"), "multipart/alternative;") {
 		t.Fatalf("Content-Type = %q, attendu multipart/alternative", parsed.Header.Get("Content-Type"))
 	}
@@ -121,7 +124,7 @@ func TestResendProvider_PayloadHeadersAndErrorBody(t *testing.T) {
 		t.Errorf("text fallback = %q", text)
 	}
 	headers, _ := captured["headers"].(map[string]any)
-	if headers["List-Id"] != "la-gazette.qoe.fi" || headers["X-Entity-Ref-ID"] != "ref-1" || headers["X-Qoefi-Message-Type"] != "creator.newsletter" {
+	if headers["List-Id"] != "<la-gazette.qoe.fi>" || headers["X-Entity-Ref-ID"] != "ref-1" || headers["X-Qoefi-Message-Type"] != "creator.newsletter" {
 		t.Errorf("headers identité = %v", headers)
 	}
 	unsubHeader, _ := headers["List-Unsubscribe"].(string)

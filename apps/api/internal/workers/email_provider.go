@@ -231,6 +231,20 @@ func cleanEnvelopeAddress(addr string) string {
 	return ""
 }
 
+// listIDHeader met l'identifiant de liste au format RFC 2919 : un msg-id
+// entre chevrons (« <p-xxxx.send.qoe.fi> »). Les chevrons ne sont ajoutés
+// qu'une fois si l'appelant les a déjà fournis.
+func listIDHeader(raw string) string {
+	id := strings.TrimSpace(SanitizeHeaderValue(raw))
+	if id == "" {
+		return ""
+	}
+	if strings.HasPrefix(id, "<") && strings.HasSuffix(id, ">") {
+		return id
+	}
+	return "<" + strings.Trim(id, "<>") + ">"
+}
+
 // SanitizeHeaderValue élimine les caractères \r, \n et les caractères de contrôle
 // ASCII non imprimables pour prévenir toute attaque par injection d'en-têtes CRLF
 // ou découpage d'en-tête SMTP (SMTP header splitting).
@@ -300,8 +314,8 @@ func buildGoMailMessage(cfg SMTPConfig, msg EmailMessage) (*gomail.Msg, error) {
 			return nil, fmt.Errorf("smtp: reply-to invalide (%q): %w", replyTo, err)
 		}
 	}
-	if strings.TrimSpace(msg.ListID) != "" {
-		m.SetGenHeader("List-Id", SanitizeHeaderValue(msg.ListID))
+	if id := listIDHeader(msg.ListID); id != "" {
+		m.SetGenHeader("List-Id", id)
 	}
 	if strings.TrimSpace(msg.RefID) != "" {
 		m.SetGenHeader("X-Entity-Ref-ID", SanitizeHeaderValue(msg.RefID))
@@ -427,7 +441,7 @@ func (p *ResendProvider) Send(ctx context.Context, msg EmailMessage) error {
 		payloadMap["reply_to"] = SanitizeHeaderValue(replyTo)
 	}
 	customHeaders := map[string]string{}
-	if v := SanitizeHeaderValue(msg.ListID); v != "" {
+	if v := listIDHeader(msg.ListID); v != "" {
 		customHeaders["List-Id"] = v
 	}
 	if v := SanitizeHeaderValue(msg.RefID); v != "" {
