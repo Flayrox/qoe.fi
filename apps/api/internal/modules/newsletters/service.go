@@ -22,6 +22,7 @@ import (
 	"github.com/qoefi/api/internal/antispam"
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/emailguard"
+	"github.com/qoefi/api/internal/emailsender"
 	"github.com/qoefi/api/internal/emailtrack"
 	"github.com/qoefi/api/internal/modules/articles"
 	"github.com/qoefi/api/internal/queue"
@@ -248,6 +249,59 @@ func fromModel(r db.NewsletterIssue) Issue {
 	}
 	issue.IsDigest = r.IsDigest
 	return issue
+}
+
+// SenderIdentity est l'adresse d'envoi fixe d'une publication.
+type SenderIdentity struct {
+	LocalPart string `json:"localPart"`
+	Address   string `json:"address"`
+}
+
+// EnsureSenderIdentity attribue (une seule fois) puis retourne le pseudo
+// d'envoi de la publication. Le pseudo est lié à la publication, jamais à son
+// nom ni à son slug : un renommage ne change pas l'adresse.
+func (s *Service) EnsureSenderIdentity(ctx context.Context, pubID string) (string, error) {
+	senderQuerier, ok := s.q.(interface {
+		GetEmailSenderIdentityByPublisher(ctx context.Context, publisherid pgtype.Text) (db.EmailSenderIdentity, error)
+		CreateEmailSenderIdentity(ctx context.Context, arg db.CreateEmailSenderIdentityParams) (int64, error)
+	})
+	if !ok {
+		return "", errors.New("identité d'envoi indisponible")
+	}
+	get := func(ctx context.Context, pub string) (string, error) {
+		row, err := senderQuerier.GetEmailSenderIdentityByPublisher(ctx, pgtype.Text{String: pub, Valid: true})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", nil
+		}
+		if err != nil {
+			return "", err
+		}
+		if row.Status != "active" {
+			return "", nil
+		}
+		return row.LocalPart, nil
+	}
+	create := func(ctx context.Context, pub, local string) (int64, error) {
+		return senderQuerier.CreateEmailSenderIdentity(ctx, db.CreateEmailSenderIdentityParams{
+			PublisherId: pgtype.Text{String: pub, Valid: true},
+			LocalPart:   local,
+		})
+	}
+	return emailsender.EnsureIdentity(ctx, get, create, nil, pubID)
+}
+
+// SenderIdentity retourne l'adresse d'envoi de la publication gérée par le
+// créateur (la crée au premier affichage).
+func (s *Service) SenderIdentity(ctx context.Context, userID, publisherID string) (SenderIdentity, error) {
+	pubID, err := s.resolvePublisher(ctx, userID, publisherID)
+	if err != nil {
+		return SenderIdentity{}, err
+	}
+	local, err := s.EnsureSenderIdentity(ctx, pubID)
+	if err != nil {
+		return SenderIdentity{}, err
+	}
+	return SenderIdentity{LocalPart: local, Address: emailsender.Address(local)}, nil
 }
 
 // ListIssues renvoie les newsletters de la publication du créateur (DESC).

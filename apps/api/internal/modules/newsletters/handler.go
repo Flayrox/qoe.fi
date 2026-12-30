@@ -62,6 +62,8 @@ func (h *Handler) Register(r chi.Router) {
 	// Statistiques de clics des e-mails de la publication (newsletters et
 	// parutions d'articles) : le créateur ne voit que sa publication.
 	r.Get("/v1/newsletters/stats", h.clickStats)
+	// Adresse d'envoi fixe de la publication (<pseudo>@send.qoe.fi).
+	r.Get("/v1/newsletters/sender", h.senderIdentity)
 	// Abonnement du compte connecté, sans ressaisir d'adresse (fiche 01 §2).
 	// JWT Supabase exigé : une clé API n'a pas d'adresse vérifiée et ne peut
 	// pas s'abonner « comme » un compte (vérifié via les claims, absents pour
@@ -470,6 +472,20 @@ func (h *Handler) clickStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.OK(w, stats)
+}
+
+// GET /v1/newsletters/sender — adresse d'envoi fixe de la publication.
+func (h *Handler) senderIdentity(w http.ResponseWriter, r *http.Request) {
+	uid, ok := h.userID(w, r)
+	if !ok {
+		return
+	}
+	id, err := h.svc.SenderIdentity(r.Context(), uid, r.URL.Query().Get("publisherId"))
+	if err != nil {
+		h.handleErr(w, err)
+		return
+	}
+	response.OK(w, id)
 }
 
 // GET /v1/email/click/{token} — redirecteur interne des liens e-mail suivis.

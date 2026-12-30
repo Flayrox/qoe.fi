@@ -3,6 +3,7 @@ package newsletters
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	db "github.com/qoefi/api/internal/database"
 )
 
@@ -19,6 +20,8 @@ type newsletterQuerier interface {
 	DeleteNewsletterIssueDraft(ctx context.Context, id string) (int64, error)
 	FinishNewsletterIssue(ctx context.Context, arg db.FinishNewsletterIssueParams) (string, error)
 	GetNewsletterIssue(ctx context.Context, id string) (db.NewsletterIssue, error)
+	GetEmailSenderIdentityByPublisher(ctx context.Context, publisherid pgtype.Text) (db.EmailSenderIdentity, error)
+	CreateEmailSenderIdentity(ctx context.Context, arg db.CreateEmailSenderIdentityParams) (int64, error)
 	GetUserPublisherID(ctx context.Context, id string) (string, error)
 	ListNewsletterIssuesByPublisher(ctx context.Context, arg db.ListNewsletterIssuesByPublisherParams) ([]db.NewsletterIssue, error)
 	ResetNewsletterIssueToDraft(ctx context.Context, id string) error

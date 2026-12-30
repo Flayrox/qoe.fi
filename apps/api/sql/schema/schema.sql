@@ -3703,3 +3703,23 @@ CREATE TABLE "PushToken" (
 );
 
 CREATE INDEX "PushToken_userId_idx" ON "PushToken"("userId");
+
+CREATE TABLE "EmailSenderIdentity" (
+    "id" TEXT NOT NULL,
+    "publisherId" TEXT,
+    "localPart" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'active',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "retiredAt" TIMESTAMP(3),
+    "retiredReason" TEXT,
+
+    CONSTRAINT "EmailSenderIdentity_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "EmailSenderIdentity_localPart_key" UNIQUE ("localPart"),
+    CONSTRAINT "EmailSenderIdentity_publisherId_key" UNIQUE ("publisherId"),
+    CONSTRAINT "EmailSenderIdentity_publisherId_fkey" FOREIGN KEY ("publisherId")
+        REFERENCES "Publisher"("id") ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT "EmailSenderIdentity_status_check" CHECK ("status" IN ('active', 'retired'))
+);
+
+CREATE INDEX "EmailSenderIdentity_publisherId_idx" ON "EmailSenderIdentity"("publisherId");
+CREATE INDEX "EmailSenderIdentity_status_idx" ON "EmailSenderIdentity"("status");

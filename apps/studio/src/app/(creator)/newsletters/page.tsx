@@ -10,6 +10,7 @@ import { requireUser } from '@qoe/auth/current-user';
 import { getActiveWorkspace } from '@/lib/active-workspace';
 import {
   getNewsletterClickStatsAction,
+  getNewsletterSenderAction,
   listNewsletterArticlesAction,
   listNewslettersAction,
   type NewsletterClickStats,
@@ -29,12 +30,14 @@ export default async function NewslettersPage({ searchParams }: NewslettersPageP
   const { articleId } = (await searchParams) ?? {};
 
   const workspace = await getActiveWorkspace(user.id);
-  const [newslettersRes, emailSettingsRes, clickStatsRes, articlesRes] = await Promise.all([
-    listNewslettersAction(),
-    getEmailSettingsAction(workspace.publisherId).catch(() => null),
-    getNewsletterClickStatsAction().catch(() => null),
-    listNewsletterArticlesAction().catch(() => null),
-  ]);
+  const [newslettersRes, emailSettingsRes, clickStatsRes, articlesRes, senderRes] =
+    await Promise.all([
+      listNewslettersAction(),
+      getEmailSettingsAction(workspace.publisherId).catch(() => null),
+      getNewsletterClickStatsAction().catch(() => null),
+      listNewsletterArticlesAction().catch(() => null),
+      getNewsletterSenderAction().catch(() => null),
+    ]);
 
   const items: NewsletterIssue[] = newslettersRes.success ? newslettersRes.items : [];
   const clickStats: NewsletterClickStats | null = clickStatsRes?.success
@@ -46,6 +49,7 @@ export default async function NewslettersPage({ searchParams }: NewslettersPageP
   const emailPro = Boolean(emailSettingsRes?.emailPro);
   const publisherName = emailSettingsRes?.publisherName || workspace.name || t`Votre média`;
   const articles = articlesRes?.success ? articlesRes.items : [];
+  const senderAddress = senderRes?.success ? senderRes.sender.address : null;
 
   return (
     <NewsletterClient
@@ -55,6 +59,7 @@ export default async function NewslettersPage({ searchParams }: NewslettersPageP
       initialClickStats={clickStats}
       publisherId={workspace.publisherId}
       publisherName={publisherName}
+      senderAddress={senderAddress}
       initialEmailSettings={emailSettings}
       emailPro={emailPro}
       locales={emailSettingsRes?.locales ?? ['fr', 'en']}

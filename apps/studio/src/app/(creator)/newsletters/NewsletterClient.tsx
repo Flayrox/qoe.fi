@@ -81,6 +81,8 @@ interface NewsletterClientProps {
   initialClickStats?: NewsletterClickStats | null;
   publisherId: string;
   publisherName: string;
+  /** Adresse d'envoi fixe de la publication (<pseudo>@send.qoe.fi). */
+  senderAddress?: string | null;
   initialEmailSettings: PublisherEmailSettings | null;
   emailPro: boolean;
   locales: string[];
@@ -189,6 +191,7 @@ export function NewsletterClient({
   initialClickStats = null,
   publisherId,
   publisherName,
+  senderAddress = null,
   initialEmailSettings,
   emailPro,
   locales = ['fr', 'en'],
@@ -590,6 +593,22 @@ export function NewsletterClient({
                   placeholder={publisherName}
                 />
               </Field>
+
+              {senderAddress ? (
+                <Field
+                  id="newsletter-sender-address"
+                  label={t`Adresse d'envoi`}
+                  hint={t`Adresse fixe de cette publication. Le nom affiché suit le nom de la publication.`}
+                >
+                  <Input
+                    id="newsletter-sender-address"
+                    size="sm"
+                    value={senderAddress}
+                    readOnly
+                    disabled
+                  />
+                </Field>
+              ) : null}
 
               <Field
                 id="newsletter-reply-to"

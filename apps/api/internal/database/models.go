@@ -884,6 +884,16 @@ type EmailDeliverabilityEvent struct {
 	CreatedAt       pgtype.Timestamp `json:"createdAt"`
 }
 
+type EmailSenderIdentity struct {
+	ID            string           `json:"id"`
+	PublisherId   pgtype.Text      `json:"publisherId"`
+	LocalPart     string           `json:"localPart"`
+	Status        string           `json:"status"`
+	CreatedAt     pgtype.Timestamp `json:"createdAt"`
+	RetiredAt     pgtype.Timestamp `json:"retiredAt"`
+	RetiredReason pgtype.Text      `json:"retiredReason"`
+}
+
 type EmailSuppression struct {
 	ID          string           `json:"id"`
 	Email       string           `json:"email"`

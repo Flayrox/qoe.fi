@@ -19,6 +19,7 @@ import (
 	"github.com/qoefi/api/internal/comms"
 	db "github.com/qoefi/api/internal/database"
 	"github.com/qoefi/api/internal/emailguard"
+	"github.com/qoefi/api/internal/emailsender"
 	"github.com/qoefi/api/internal/emailtrack"
 	"github.com/qoefi/api/internal/flags"
 	"github.com/qoefi/api/internal/modules/articles"
@@ -275,6 +276,14 @@ func (n *NewsletterWorker) HandleArticleRelease(ctx context.Context, t *asynq.Ta
 		return fmt.Errorf("release %s: lecture de l'article: %w", p.ArticleID, err)
 	}
 
+	// Adresse d'envoi propre à la publication (<pseudo>@send.qoe.fi) :
+	// attribuée une seule fois, elle ne dépend pas du nom de la publication.
+	if local, err := emailsender.EnsureForPublisher(ctx, n.q, info.PublisherId); err == nil && local != "" {
+		info.SenderLocalPart = local
+	} else if err != nil {
+		log.Printf("[newsletter] release %s : identité d'envoi indisponible, repli %s : %v", p.ArticleID, n.from, err)
+	}
+
 	if err := n.q.InsertArticleReleaseDeliveries(ctx, db.InsertArticleReleaseDeliveriesParams{
 		ArticleId: p.ArticleID, PublisherId: info.PublisherId,
 	}); err != nil {
@@ -370,6 +379,14 @@ func (n *NewsletterWorker) HandleNewsletterSend(ctx context.Context, t *asynq.Ta
 	}
 	if issueWithPub.Status != "SENDING" {
 		return nil // déjà traité (retry) ou non déclenché
+	}
+
+	// Adresse d'envoi propre à la publication : le pseudo est fixe, le nom
+	// affiché reste celui de la publication (modifiable sans changer l'adresse).
+	if local, err := emailsender.EnsureForPublisher(ctx, n.q, issueWithPub.PublisherId); err == nil && local != "" {
+		issueWithPub.SenderLocalPart = local
+	} else if err != nil {
+		log.Printf("[newsletter] issue %s : identité d'envoi indisponible, repli %s : %v", issueWithPub.ID, n.from, err)
 	}
 
 	// Coupe-feu serveur : le flag workers-newsletter-dispatch (console admin /
@@ -700,6 +717,11 @@ func (n *NewsletterWorker) composeNewsletterEmail(issue db.GetNewsletterIssueWit
 	html := renderEmailLayout(pubName, logoURL, pubURL, preview, issue.Subject, bodyHTML, unsub, pubURL)
 
 	senderEmail := strings.TrimSpace(n.from)
+	listID := listIDFor(pubName)
+	if local := strings.TrimSpace(issue.SenderLocalPart); local != "" {
+		senderEmail = emailsender.Address(local)
+		listID = listIDForSender(local)
+	}
 	if senderEmail == "" {
 		senderEmail = "noreply@qoe.fi"
 	}
@@ -710,7 +732,7 @@ func (n *NewsletterWorker) composeNewsletterEmail(issue db.GetNewsletterIssueWit
 		Subject:         issue.Subject,
 		HTML:            html,
 		Text:            comms.HTMLToText(html),
-		ListID:          listIDFor(pubName),
+		ListID:          listID,
 		ListUnsubscribe: unsub,
 		IsBulk:          true,
 		MessageType:     "creator.newsletter",
@@ -721,6 +743,11 @@ func (n *NewsletterWorker) composeNewsletterEmail(issue db.GetNewsletterIssueWit
 func (n *NewsletterWorker) buildArticleReleaseEmail(info db.GetArticleReleaseInfoRow, link, email string) EmailMessage {
 	rendered := articles.BuildArticleReleaseEmail(info, link, email)
 	senderEmail := strings.TrimSpace(n.from)
+	listID := listIDFor(info.PublisherName)
+	if local := strings.TrimSpace(info.SenderLocalPart); local != "" {
+		senderEmail = emailsender.Address(local)
+		listID = listIDForSender(local)
+	}
 	if senderEmail == "" {
 		senderEmail = "noreply@qoe.fi"
 	}
@@ -731,7 +758,7 @@ func (n *NewsletterWorker) buildArticleReleaseEmail(info db.GetArticleReleaseInf
 		Subject:         rendered.Subject,
 		HTML:            rendered.HTML,
 		Text:            rendered.Text,
-		ListID:          listIDFor(info.PublisherName),
+		ListID:          listID,
 		ListUnsubscribe: rendered.ListUnsubscribe,
 		IsBulk:          true,
 		MessageType:     "newsletter.article_published",
@@ -769,6 +796,12 @@ func (n *NewsletterWorker) buildArticleReleaseEmailTracked(ctx context.Context, 
 		emailtrack.MessageRef{Type: emailtrack.TypeArticleRelease, ID: info.ID, PublisherID: info.PublisherId},
 		email, publicurl.Base(), msg.HTML, msg.Text, skip)
 	return msg
+}
+
+// listIDForSender aligne le List-Id sur le domaine d'envoi et le pseudo de la
+// publication, ex. « p-1a2b3c4d.send.qoe.fi ».
+func listIDForSender(local string) string {
+	return strings.ToLower(strings.TrimSpace(local)) + "." + emailsender.Domain()
 }
 
 // articlePublicURL construit l'URL publique d'un article (délègue à articles).

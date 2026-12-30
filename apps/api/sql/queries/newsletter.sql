@@ -25,9 +25,11 @@ WHERE id = $1;
 
 -- name: GetNewsletterIssueWithPublisher :one
 SELECT i.*, p.name AS publisher_name, p.subdomain AS publisher_subdomain,
-       p."customDomain" AS publisher_custom_domain, p."logoUrl" AS publisher_logo_url
+       p."customDomain" AS publisher_custom_domain, p."logoUrl" AS publisher_logo_url,
+       COALESCE(si."localPart", '')::text AS sender_local_part
 FROM "NewsletterIssue" i
 JOIN "Publisher" p ON p.id = i."publisherId"
+LEFT JOIN "EmailSenderIdentity" si ON si."publisherId" = i."publisherId" AND si.status = 'active'
 WHERE i.id = $1;
 
 -- name: UpdateNewsletterIssueDraft :one
@@ -258,12 +260,27 @@ WHERE id = $1
 -- name: GetArticleReleaseInfo :one
 SELECT a.id, a.title, a.slug, a.visibility, a."isPremium", a.content,
        a."publisherId", a."emailSubject", a."emailPreviewText",
-       p.name AS publisher_name, p.subdomain, p."customDomain"
+       p.name AS publisher_name, p.subdomain, p."customDomain",
+       COALESCE(si."localPart", '')::text AS sender_local_part
 FROM "Article" a
 JOIN "Publisher" p ON p.id = a."publisherId"
+LEFT JOIN "EmailSenderIdentity" si ON si."publisherId" = a."publisherId" AND si.status = 'active'
 WHERE a.id = $1
   AND a.published = true
   AND a.status = 'PUBLISHED';
+
+-- name: GetEmailSenderIdentityByPublisher :one
+SELECT id, "publisherId", "localPart", status, "createdAt", "retiredAt", "retiredReason"
+FROM "EmailSenderIdentity"
+WHERE "publisherId" = $1
+LIMIT 1;
+
+-- name: CreateEmailSenderIdentity :execrows
+-- ON CONFLICT DO NOTHING couvre à la fois le pseudo déjà pris (autre
+-- publication) et la course entre deux créations pour la même publication.
+INSERT INTO "EmailSenderIdentity" (id, "publisherId", "localPart")
+VALUES (gen_random_uuid()::text, $1, $2)
+ON CONFLICT DO NOTHING;
 
 -- name: CountArticleReleaseDeliveries :one
 SELECT COUNT(*)::bigint AS total,

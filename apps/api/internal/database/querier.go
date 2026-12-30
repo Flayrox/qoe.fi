@@ -139,6 +139,9 @@ type Querier interface {
 	CreateArticle(ctx context.Context, arg CreateArticleParams) (string, error)
 	CreateAttachment(ctx context.Context, arg CreateAttachmentParams) (string, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
+	// ON CONFLICT DO NOTHING couvre à la fois le pseudo déjà pris (autre
+	// publication) et la course entre deux créations pour la même publication.
+	CreateEmailSenderIdentity(ctx context.Context, arg CreateEmailSenderIdentityParams) (int64, error)
 	// Les colonnes canoniques (offsets en code points dans le document canonique
 	// de l'article + empreinte du contenu) sont ADDITIVES : NULL tant qu'une
 	// ancre n'a pas pu être résolue (données héritées ou contenu changé).
@@ -300,6 +303,7 @@ type Querier interface {
 	// Lecture d'un article PUBLIÉ d'une publication au format contrat créateurs
 	// (clé API → publication du créateur), catégorie embarquée.
 	GetCreatorArticleBySlug(ctx context.Context, arg GetCreatorArticleBySlugParams) (GetCreatorArticleBySlugRow, error)
+	GetEmailSenderIdentityByPublisher(ctx context.Context, publisherid pgtype.Text) (EmailSenderIdentity, error)
 	GetExistingBlock(ctx context.Context, arg GetExistingBlockParams) (int32, error)
 	GetExistingBookmark(ctx context.Context, arg GetExistingBookmarkParams) (int32, error)
 	GetExistingFollow(ctx context.Context, arg GetExistingFollowParams) (int32, error)

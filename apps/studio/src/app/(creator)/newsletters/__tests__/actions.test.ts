@@ -28,6 +28,7 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 import {
   createNewsletterAction,
   getNewsletterClickStatsAction,
+  getNewsletterSenderAction,
   listNewsletterArticlesAction,
 } from '../actions';
 
@@ -112,6 +113,34 @@ describe('listNewsletterArticlesAction', () => {
     mocks.goFetch.mockRejectedValue(new Error('API down'));
     const res = await listNewsletterArticlesAction();
     expect(res.success).toBe(false);
+  });
+});
+
+describe('getNewsletterSenderAction', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getUser.mockResolvedValue({ data: { user: { id: 'user_1' } } });
+    mocks.getActiveWorkspace.mockResolvedValue({ publisherId: 'pub_test', name: 'Test' });
+  });
+
+  it("retourne l'adresse d'envoi fixe de la publication", async () => {
+    mocks.goFetch.mockResolvedValue({
+      localPart: 'p-1a2b3c4d',
+      address: 'p-1a2b3c4d@send.qoe.fi',
+    });
+    const res = await getNewsletterSenderAction();
+    expect(mocks.goFetch).toHaveBeenCalledWith('/v1/newsletters/sender?publisherId=pub_test');
+    expect(res).toEqual({
+      success: true,
+      sender: { localPart: 'p-1a2b3c4d', address: 'p-1a2b3c4d@send.qoe.fi' },
+    });
+  });
+
+  it('signale une lecture indisponible sans lever', async () => {
+    mocks.goFetch.mockRejectedValue(new Error('API down'));
+    const res = await getNewsletterSenderAction();
+    expect(res.success).toBe(false);
+    if (!res.success) expect(res.error).toContain('API down');
   });
 });
 

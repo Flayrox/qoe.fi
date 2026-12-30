@@ -131,6 +131,31 @@ export async function getNewsletterClickStatsAction(): Promise<
   }
 }
 
+export interface NewsletterSenderIdentity {
+  localPart: string;
+  address: string;
+}
+
+export async function getNewsletterSenderAction(): Promise<
+  { success: true; sender: NewsletterSenderIdentity } | { success: false; error: string }
+> {
+  const { publisherId } = await getContext();
+  try {
+    const raw = await goFetch<{ localPart?: unknown; address?: unknown }>(
+      `/v1/newsletters/sender?publisherId=${encodeURIComponent(publisherId)}`
+    );
+    return {
+      success: true as const,
+      sender: {
+        localPart: toText(raw.localPart),
+        address: toText(raw.address),
+      },
+    };
+  } catch (err) {
+    return failure(err, t`Adresse d'envoi indisponible`);
+  }
+}
+
 export async function listNewsletterArticlesAction(): Promise<
   { success: true; items: NewsletterArticleOption[] } | { success: false; error: string }
 > {
