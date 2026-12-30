@@ -44,15 +44,15 @@ function formatDay(iso: string | null): string {
 function scheduleLabel(schedule: string): string {
   switch (schedule) {
     case 'daily':
-      return 'chaque jour ouvré';
+      return t`chaque jour ouvré`;
     case 'weekly':
-      return 'chaque semaine';
+      return t`chaque semaine`;
     case 'monthly':
-      return 'chaque mois';
+      return t`chaque mois`;
     case 'manual':
-      return 'versements manuels';
+      return t`versements manuels`;
     default:
-      return 'quand Stripe libère les fonds';
+      return t`quand Stripe libère les fonds`;
   }
 }
 
@@ -238,7 +238,7 @@ export function MonetizationClient({
                 <p className="font-semibold">{t`Versements en pause`}</p>
                 {freeze.status === 'frozen' ? (
                   <p className="mt-1 leading-relaxed">
-                    {t`Un litige bancaire (motif : ${freeze.reason || 'inconnu'}, ouvert le ${formatDay(freeze.frozenAt)}) a mis vos versements en pause. Ils reprendront automatiquement si le litige est réglé en votre faveur.`}
+                    {t`Un litige bancaire (motif : ${freeze.reason || t`inconnu`}, ouvert le ${formatDay(freeze.frozenAt)}) a mis vos versements en pause. Ils reprendront automatiquement si le litige est réglé en votre faveur.`}
                   </p>
                 ) : (
                   <p className="mt-1 leading-relaxed">
@@ -276,7 +276,7 @@ export function MonetizationClient({
                         {formatEuro(payout.amountCents)}
                       </span>
                       <span className="text-muted-foreground">
-                        {payout.status} · arrivée prévue le {formatDay(payout.arrivalDate)}
+                        {t`${payout.status} · arrivée prévue le ${formatDay(payout.arrivalDate)}`}
                       </span>
                     </li>
                   ))}
@@ -309,8 +309,7 @@ export function MonetizationClient({
                           {formatEuro(refund.amountCents)}
                         </span>
                         <span className="ml-2 text-muted-foreground">
-                          {refund.reason || 'motif inconnu'} · {formatDay(refund.createdAt)} · net
-                          retiré {formatEuro(refund.netCents)}
+                          {t`${refund.reason || t`motif inconnu`} · ${formatDay(refund.createdAt)} · net retiré ${formatEuro(refund.netCents)}`}
                         </span>
                       </li>
                     ))}
@@ -331,8 +330,7 @@ export function MonetizationClient({
                           {formatEuro(dispute.amountCents)}
                         </span>
                         <span className="ml-2 text-muted-foreground">
-                          {dispute.reason || 'motif inconnu'} · {dispute.status} · ouvert le{' '}
-                          {formatDay(dispute.openedAt)}
+                          {t`${dispute.reason || t`motif inconnu`} · ${dispute.status} · ouvert le ${formatDay(dispute.openedAt)}`}
                         </span>
                       </li>
                     ))}

@@ -158,6 +158,23 @@ msgstr "{0, plural, one {# article} other {# articles}}"
 msgid "{0, plural, one {# vote} other {# votes}}"
 msgstr "{0, plural, one {# vote} other {# votes}}"
 
+#. placeholder {0}: refund.reason || t`motif inconnu`
+#. placeholder {1}: formatDay(refund.createdAt)
+#. placeholder {2}: formatEuro(refund.netCents)
+msgid "{0} · {1} · net retiré {2}"
+msgstr "{0} · {1} · net deducted {2}"
+
+#. placeholder {0}: dispute.reason || t`motif inconnu`
+#. placeholder {1}: dispute.status
+#. placeholder {2}: formatDay(dispute.openedAt)
+msgid "{0} · {1} · ouvert le {2}"
+msgstr "{0} · {1} · opened {2}"
+
+#. placeholder {0}: payout.status
+#. placeholder {1}: formatDay(payout.arrivalDate)
+msgid "{0} · arrivée prévue le {1}"
+msgstr "{0} · expected arrival {1}"
+
 #. placeholder {0}: selectedKeys.size
 msgid "{0} abonné sélectionné"
 msgstr "{0} subscriber selected"
@@ -3305,11 +3322,20 @@ msgstr "Chapters"
 msgid "Chaque fiche est produite depuis le code : exports, props, tokens et poids sont mesurés, jamais recopiés."
 msgstr "Every entry is produced from the code: exports, props, tokens and weight are measured, never copied."
 
+msgid "chaque jour ouvré"
+msgstr "every business day"
+
+msgid "chaque mois"
+msgstr "every month"
+
 msgid "Chaque publication archive ici l'ancienne version."
 msgstr "Each publication archives its old version here."
 
 msgid "Chaque publication suivie finance directement son auteur dans un écosystème respectueux de la vie privée."
 msgstr "Every publication you follow directly supports its creator in a privacy-first ecosystem."
+
+msgid "chaque semaine"
+msgstr "every week"
 
 msgid "Chaque valeur est extraite de tokens.css et contract.ts : aucun token, aucune règle n'est recopié ici."
 msgstr "Every value is extracted from tokens.css and contract.ts: no token and no rule is copied here."
@@ -7291,6 +7317,9 @@ msgstr "Include the annotation “{0}”"
 msgid "Inclus"
 msgstr "Included"
 
+msgid "inconnu"
+msgstr "unknown"
+
 msgid "Inconnu"
 msgstr "Unknown"
 
@@ -9024,6 +9053,9 @@ msgstr "Reason for the request"
 
 msgid "Motif du signalement"
 msgstr "Reason for reporting"
+
+msgid "motif inconnu"
+msgstr "unknown reason"
 
 msgid "mots"
 msgstr "words"
@@ -10824,6 +10856,9 @@ msgstr "TOTP QR code"
 
 msgid "Qu'est-ce qui vous décrit le mieux ?"
 msgstr "What describes you best?"
+
+msgid "quand Stripe libère les fonds"
+msgstr "when Stripe releases funds"
 
 msgid "que vous suivez a repartagé"
 msgstr "that you follow reposted"
@@ -13399,7 +13434,7 @@ msgstr "A public link helps the team understand the context."
 msgid "Un lien vient de partir vers {email} — cliquez dessus pour activer l'abonnement à {displayName}."
 msgstr "A link has just been sent to {email} — click it to activate the subscription to {displayName}."
 
-#. placeholder {0}: freeze.reason || 'inconnu'
+#. placeholder {0}: freeze.reason || t`inconnu`
 #. placeholder {1}: formatDay(freeze.frozenAt)
 msgid "Un litige bancaire (motif : {0}, ouvert le {1}) a mis vos versements en pause. Ils reprendront automatiquement si le litige est réglé en votre faveur."
 msgstr "A bank dispute (reason: {0}, opened on {1}) has paused your payouts. They will resume automatically if the dispute is resolved in your favor."
@@ -13715,6 +13750,9 @@ msgstr "Toward a sovereign press"
 
 msgid "Versements en pause"
 msgstr "Payouts paused"
+
+msgid "versements manuels"
+msgstr "manual payouts"
 
 msgid "Version"
 msgstr "Version"
