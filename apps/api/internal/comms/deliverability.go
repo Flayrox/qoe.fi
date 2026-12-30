@@ -28,6 +28,7 @@ type DeliverabilityEvent struct {
 	Provider        string
 	ProviderEventID string
 	Diagnostic      string
+	PublisherID     string
 	OccurredAt      time.Time
 }
 
@@ -86,10 +87,10 @@ func RecordDeliverabilityEvent(ctx context.Context, pool *pgxpool.Pool, ev Deliv
 	id := "dle_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	if _, err := pool.Exec(ctx, `
 		INSERT INTO "EmailDeliverabilityEvent"
-			(id, email, "eventType", provider, "providerEventId", diagnostic, "occurredAt")
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+			(id, email, "eventType", provider, "providerEventId", diagnostic, "occurredAt", "publisherId")
+		VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, ''))
 		ON CONFLICT DO NOTHING
-	`, id, email, eventType, provider, providerEventID, diagnostic, occurredAt); err != nil {
+	`, id, email, eventType, provider, providerEventID, diagnostic, occurredAt, strings.TrimSpace(ev.PublisherID)); err != nil {
 		return false, err
 	}
 

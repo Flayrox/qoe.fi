@@ -500,6 +500,10 @@ export function EmailModerationConsole({
                           <strong className="text-foreground">{pub.hardBounces}</strong>
                         </span>
                         <span>
+                          Rebonds mous :{' '}
+                          <strong className="text-foreground">{pub.softBounces ?? 0}</strong>
+                        </span>
+                        <span>
                           Plaintes : <strong className="text-foreground">{pub.complaints}</strong>
                         </span>
                         <span>

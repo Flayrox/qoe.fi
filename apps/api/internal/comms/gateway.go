@@ -125,7 +125,7 @@ func (g *Gateway) Dispatch(ctx context.Context, msg Message) error {
 	}
 	if hardBounceErr != nil {
 		if recipient != "" {
-			_ = g.recordBounceSuppression(ctx, recipient, "hard_bounce", "smtp_bounce")
+			_ = g.recordBounceSuppression(ctx, recipient, msg.PublisherID, "hard_bounce", "smtp_bounce", hardBounceErr.Error())
 		}
 		g.reg().IncEmailDispatch(msgType, g.Name(), "bounced")
 		return hardBounceErr
@@ -145,14 +145,21 @@ func (g *Gateway) lookupSuppression(ctx context.Context, email, publisherID stri
 	return LookupSuppression(ctx, g.pool, email, publisherID)
 }
 
-func (g *Gateway) recordBounceSuppression(ctx context.Context, email, reason, source string) error {
+func (g *Gateway) recordBounceSuppression(ctx context.Context, email, publisherID, reason, source, diagnostic string) error {
 	if g.recordBncFn != nil {
 		return g.recordBncFn(ctx, email, reason, source)
 	}
 	if g.pool == nil {
 		return nil
 	}
-	return RecordSuppression(ctx, g.pool, email, "global", nil, reason, source)
+	_, err := RecordDeliverabilityEvent(ctx, g.pool, DeliverabilityEvent{
+		Email:       email,
+		EventType:   "hard_bounce",
+		Provider:    g.Name(),
+		Diagnostic:  diagnostic,
+		PublisherID: publisherID,
+	})
+	return err
 }
 
 // RecordSuppression insère de manière idempotente une entrée dans "EmailSuppression".

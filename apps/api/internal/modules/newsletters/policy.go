@@ -223,11 +223,14 @@ func (s *Service) checkSendAllowed(ctx context.Context, publisherID, issueID str
 	if db != nil {
 		_ = db.QueryRow(ctx, `
 			SELECT
-			  (SELECT COUNT(*) FROM "NewsletterDelivery" d
-			     JOIN "NewsletterIssue" ni ON ni.id = d."issueId"
-			    WHERE ni."publisherId" = $1 AND d.status = 'SENT')::bigint,
-			  (SELECT COUNT(*) FROM "EmailSuppression"
-			    WHERE "publisherId" = $1 AND reason IN ('complaint', 'hard_bounce'))::bigint`,
+			  ((SELECT COUNT(*) FROM "NewsletterDelivery" d
+			      JOIN "NewsletterIssue" ni ON ni.id = d."issueId"
+			     WHERE ni."publisherId" = $1 AND d.status = 'SENT')
+			   + (SELECT COUNT(*) FROM "ArticleReleaseDelivery" d
+			      JOIN "Article" a ON a.id = d."articleId"
+			     WHERE a."publisherId" = $1 AND d.status = 'SENT'))::bigint,
+			  (SELECT COUNT(*) FROM "EmailDeliverabilityEvent"
+			    WHERE "publisherId" = $1 AND "eventType" IN ('complaint', 'hard_bounce'))::bigint`,
 			publisherID).Scan(&delivered, &bad)
 	}
 	rate := 0.0

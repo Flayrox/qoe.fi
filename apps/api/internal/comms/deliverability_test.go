@@ -159,3 +159,45 @@ func TestRecordSuppression_SoftBounceAndExistingReasonNoConflict(t *testing.T) {
 		t.Fatalf("complaint sur adresse déjà supprimée: %v", err)
 	}
 }
+
+func TestRecordDeliverabilityEvent_StoresPublisherID(t *testing.T) {
+	ctx := context.Background()
+	pool := testutil.MustPool(t)
+	email := "deliv-pub-attr@test.dev"
+	pubID := "pub_deliv_attr_test"
+	resetDeliverabilityEmail(t, ctx, pool, email)
+	t.Cleanup(func() { resetDeliverabilityEmail(t, ctx, pool, email) })
+
+	suppressed, err := RecordDeliverabilityEvent(ctx, pool, DeliverabilityEvent{
+		Email:       email,
+		EventType:   "hard_bounce",
+		Provider:    "stalwart",
+		Diagnostic:  "550 user unknown",
+		PublisherID: pubID,
+	})
+	if err != nil || !suppressed {
+		t.Fatalf("hard_bounce avec publisherId = (%v, %v), attendu (true, nil)", suppressed, err)
+	}
+
+	var storedPub string
+	if err := pool.QueryRow(ctx, `
+		SELECT COALESCE("publisherId", '') FROM "EmailDeliverabilityEvent"
+		WHERE LOWER(email) = LOWER($1) AND "eventType" = 'hard_bounce'
+		ORDER BY "createdAt" DESC LIMIT 1`, email).Scan(&storedPub); err != nil {
+		t.Fatalf("lecture EmailDeliverabilityEvent: %v", err)
+	}
+	if storedPub != pubID {
+		t.Fatalf("publisherId stocké = %q, attendu %q", storedPub, pubID)
+	}
+
+	var scope, reason string
+	if err := pool.QueryRow(ctx, `
+		SELECT scope, reason FROM "EmailSuppression"
+		WHERE LOWER(email) = LOWER($1) AND scope = 'global'
+		LIMIT 1`, email).Scan(&scope, &reason); err != nil {
+		t.Fatalf("lecture EmailSuppression globale: %v", err)
+	}
+	if scope != "global" || reason != "hard_bounce" {
+		t.Fatalf("suppression = (%q, %q), attendu (global, hard_bounce)", scope, reason)
+	}
+}

@@ -2653,6 +2653,7 @@ CREATE TABLE "EmailDeliverabilityEvent" (
     "provider"        TEXT NOT NULL DEFAULT '',
     "providerEventId" TEXT NOT NULL DEFAULT '',
     "diagnostic"      TEXT NOT NULL DEFAULT '',
+    "publisherId"     TEXT,
     "occurredAt"      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "createdAt"       TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -2665,6 +2666,11 @@ CREATE TABLE "EmailDeliverabilityEvent" (
 -- CreateIndex
 CREATE INDEX "EmailDeliverabilityEvent_email_occurredAt_idx"
     ON "EmailDeliverabilityEvent"(LOWER(email), "occurredAt" DESC);
+
+-- CreateIndex
+CREATE INDEX "EmailDeliverabilityEvent_publisher_occurred_idx"
+    ON "EmailDeliverabilityEvent"("publisherId", "occurredAt" DESC)
+    WHERE "publisherId" IS NOT NULL;
 
 -- CreateIndex
 CREATE UNIQUE INDEX "EmailDeliverabilityEvent_provider_event_key"

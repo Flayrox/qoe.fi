@@ -26,7 +26,7 @@ import (
 // sql/migrations : ajouter une migration sans la mettre à jour fait échouer
 // la CI, donc le SLO ne peut pas dériver en silence.
 const (
-	ExpectedMigrationVersion int64 = 126
+	ExpectedMigrationVersion int64 = 127
 )
 
 type SLOStatus string

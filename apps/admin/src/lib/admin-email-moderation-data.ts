@@ -27,6 +27,7 @@ export interface EmailPublisherState {
   sent30d: number;
   subscribers: number;
   hardBounces: number;
+  softBounces?: number;
   complaints: number;
   pendingReviews: number;
 }

@@ -47,6 +47,7 @@ type EmailPublisherState struct {
 	Sent30d            int64   `json:"sent30d"`
 	Subscribers        int64   `json:"subscribers"`
 	HardBounces        int64   `json:"hardBounces"`
+	SoftBounces        int64   `json:"softBounces"`
 	Complaints         int64   `json:"complaints"`
 	PendingReviews     int64   `json:"pendingReviews"`
 }
@@ -134,21 +135,34 @@ func (s *Service) ListEmailPublishers(ctx context.Context, q string) ([]EmailPub
 		       COALESCE(pol."requiresReview", true),
 		       COALESCE(pol."trustedAt" IS NOT NULL, false),
 		       pol."dailyCapOverride", pol."campaignCapOverride",
-		       (SELECT COUNT(*) FROM "NewsletterDelivery" d
+		       ((SELECT COUNT(*) FROM "NewsletterDelivery" d
 		          JOIN "NewsletterIssue" i ON i.id = d."issueId"
 		         WHERE i."publisherId" = p.id AND d.status = 'SENT'
-		           AND d."sentAt" >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::bigint,
-		       (SELECT COUNT(*) FROM "NewsletterDelivery" d
+		           AND COALESCE(d."sentAt", d."createdAt") >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
+		        + (SELECT COUNT(*) FROM "ArticleReleaseDelivery" d
+		          JOIN "Article" a ON a.id = d."articleId"
+		         WHERE a."publisherId" = p.id AND d.status = 'SENT'
+		           AND COALESCE(d."sentAt", d."createdAt") >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'))::bigint,
+		       ((SELECT COUNT(*) FROM "NewsletterDelivery" d
 		          JOIN "NewsletterIssue" i ON i.id = d."issueId"
 		         WHERE i."publisherId" = p.id AND d.status = 'SENT'
-		           AND d."sentAt" >= now() - interval '30 days')::bigint,
+		           AND COALESCE(d."sentAt", d."createdAt") >= now() - interval '30 days')
+		        + (SELECT COUNT(*) FROM "ArticleReleaseDelivery" d
+		          JOIN "Article" a ON a.id = d."articleId"
+		         WHERE a."publisherId" = p.id AND d.status = 'SENT'
+		           AND COALESCE(d."sentAt", d."createdAt") >= now() - interval '30 days'))::bigint,
 		       (SELECT COUNT(*) FROM "Subscriber" sb
 		         WHERE sb."publisherId" = p.id AND sb."isActive" AND sb."receiveArticles"
 		           AND sb."confirmedAt" IS NOT NULL)::bigint,
-		       (SELECT COUNT(*) FROM "EmailSuppression" x
-		         WHERE x."publisherId" = p.id AND x.reason = 'hard_bounce')::bigint,
-		       (SELECT COUNT(*) FROM "EmailSuppression" x
-		         WHERE x."publisherId" = p.id AND x.reason = 'complaint')::bigint,
+		       (SELECT COUNT(*) FROM "EmailDeliverabilityEvent" e
+		         WHERE e."publisherId" = p.id AND e."eventType" = 'hard_bounce'
+		           AND e."occurredAt" >= now() - interval '30 days')::bigint,
+		       (SELECT COUNT(*) FROM "EmailDeliverabilityEvent" e
+		         WHERE e."publisherId" = p.id AND e."eventType" = 'soft_bounce'
+		           AND e."occurredAt" >= now() - interval '30 days')::bigint,
+		       (SELECT COUNT(*) FROM "EmailDeliverabilityEvent" e
+		         WHERE e."publisherId" = p.id AND e."eventType" = 'complaint'
+		           AND e."occurredAt" >= now() - interval '30 days')::bigint,
 		       (SELECT COUNT(*) FROM "NewsletterIssue" i
 		         WHERE i."publisherId" = p.id AND i."reviewStatus" IN ('pending', 'rejected'))::bigint
 		FROM "Publisher" p
@@ -173,7 +187,7 @@ func (s *Service) ListEmailPublishers(ctx context.Context, q string) ([]EmailPub
 		if err := rows.Scan(&st.PublisherID, &st.Name, &st.Slug, &createdAt,
 			&st.BulkEnabled, &suspendedAt, &st.SuspendedReason, &st.RequiresReview, &st.Trusted,
 			&daily, &camp, &st.SentToday, &st.Sent30d, &st.Subscribers,
-			&st.HardBounces, &st.Complaints, &st.PendingReviews); err != nil {
+			&st.HardBounces, &st.SoftBounces, &st.Complaints, &st.PendingReviews); err != nil {
 			return nil, err
 		}
 		if suspendedAt != nil {

@@ -14,6 +14,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/mail"
 	"os"
 	"strconv"
 	"strings"
@@ -140,6 +141,7 @@ type mailEventPayload struct {
 	Event       string `json:"event"`
 	Email       string `json:"email"`
 	Recipient   string `json:"recipient"`
+	From        string `json:"from"`
 	PublisherID string `json:"publisherId"`
 	Source      string `json:"source"`
 	Diagnostic  string `json:"diagnostic"`
@@ -228,6 +230,7 @@ func mapStalwartMailEvent(raw json.RawMessage) (mailEventPayload, bool) {
 	}
 	t := strings.ToLower(strings.TrimSpace(ev.Type))
 	email := firstNonEmpty(ev.Data.Email, ev.Data.Recipient, ev.Data.Rcpt)
+	fromAddr := ""
 	// `to` peut être une chaîne ou un tableau selon Stalwart : lecture souple.
 	var loose map[string]any
 	if json.Unmarshal(raw, &loose) == nil {
@@ -237,6 +240,8 @@ func mapStalwartMailEvent(raw json.RawMessage) (mailEventPayload, bool) {
 					stringField(data, "rcpt"), stringField(data, "to"),
 					firstStringArray(data, "to"), firstStringArray(data, "recipients"))
 			}
+			fromAddr = firstNonEmpty(stringField(data, "from"), stringField(data, "sender"),
+				stringField(data, "envelopeFrom"), stringField(data, "mailFrom"))
 			if ev.Data.Diagnostic == "" && ev.Data.Response == "" {
 				ev.Data.Diagnostic = firstNonEmpty(stringField(data, "diagnostic"), stringField(data, "details"),
 					stringField(data, "response"))
@@ -244,7 +249,7 @@ func mapStalwartMailEvent(raw json.RawMessage) (mailEventPayload, bool) {
 		}
 	}
 	p := mailEventPayload{
-		Email: email, PublisherID: ev.Data.PublisherID, Source: ev.Data.Source,
+		Email: email, From: fromAddr, PublisherID: ev.Data.PublisherID, Source: ev.Data.Source,
 		Diagnostic: firstNonEmpty(ev.Data.Diagnostic, ev.Data.Response),
 	}
 	switch {
@@ -306,6 +311,60 @@ func firstStringArray(m map[string]any, key string) string {
 	return ""
 }
 
+// resolveEventPublisherID rattache un événement de délivrabilité à la
+// publication émettrice : identifiant explicite, puis expéditeur fixe
+// (EmailSenderIdentity.localPart), puis dernière livraison SENT connue sur
+// 14 jours. Best-effort : une absence ou erreur retourne "".
+func (h *Handler) resolveEventPublisherID(ctx context.Context, email, explicitPubID, fromAddr string) string {
+	if pub := strings.TrimSpace(explicitPubID); pub != "" {
+		return pub
+	}
+	if h.pool == nil {
+		return ""
+	}
+	if from := strings.TrimSpace(fromAddr); from != "" {
+		addr := from
+		if parsed, err := mail.ParseAddress(from); err == nil && parsed.Address != "" {
+			addr = parsed.Address
+		}
+		if at := strings.IndexByte(addr, '@'); at > 0 {
+			local := strings.ToLower(strings.TrimSpace(addr[:at]))
+			var pubID string
+			if err := h.pool.QueryRow(ctx, `
+				SELECT COALESCE("publisherId", '')
+				FROM "EmailSenderIdentity"
+				WHERE "localPart" = $1
+				LIMIT 1`, local).Scan(&pubID); err == nil && strings.TrimSpace(pubID) != "" {
+				return strings.TrimSpace(pubID)
+			}
+		}
+	}
+	cleanEmail := strings.ToLower(strings.TrimSpace(email))
+	if cleanEmail == "" {
+		return ""
+	}
+	var pubID string
+	if err := h.pool.QueryRow(ctx, `
+		SELECT "publisherId" FROM (
+			SELECT i."publisherId", COALESCE(d."sentAt", d."createdAt") AS sent_at
+			FROM "NewsletterDelivery" d
+			JOIN "NewsletterIssue" i ON i.id = d."issueId"
+			WHERE LOWER(d.email) = $1 AND d.status = 'SENT'
+			  AND COALESCE(d."sentAt", d."createdAt") >= now() - interval '14 days'
+			UNION ALL
+			SELECT a."publisherId", COALESCE(d."sentAt", d."createdAt") AS sent_at
+			FROM "ArticleReleaseDelivery" d
+			JOIN "Article" a ON a.id = d."articleId"
+			WHERE LOWER(d.email) = $1 AND d.status = 'SENT'
+			  AND COALESCE(d."sentAt", d."createdAt") >= now() - interval '14 days'
+		) recent
+		ORDER BY sent_at DESC
+		LIMIT 1`, cleanEmail).Scan(&pubID); err == nil && strings.TrimSpace(pubID) != "" {
+		return strings.TrimSpace(pubID)
+	}
+	return ""
+}
+
 // applyMailEvent applique un événement unitaire et retourne (code HTTP, corps).
 func (h *Handler) applyMailEvent(ctx context.Context, p mailEventPayload) (int, map[string]any) {
 	email := strings.TrimSpace(p.Email)
@@ -351,11 +410,13 @@ func (h *Handler) applyMailEvent(ctx context.Context, p mailEventPayload) (int, 
 		if src := strings.TrimSpace(p.Source); src != "" {
 			provider = src
 		}
+		pubID := h.resolveEventPublisherID(ctx, email, p.PublisherID, p.From)
 		suppressed, err := h.recordDeliverability(ctx, comms.DeliverabilityEvent{
-			Email:      email,
-			EventType:  evType,
-			Provider:   provider,
-			Diagnostic: p.Diagnostic,
+			Email:       email,
+			EventType:   evType,
+			Provider:    provider,
+			Diagnostic:  p.Diagnostic,
+			PublisherID: pubID,
 		})
 		if err != nil {
 			log.Printf("[events] mail-events deliverability (%s): %v", evType, err)
@@ -377,8 +438,29 @@ func (h *Handler) applyMailEvent(ctx context.Context, p mailEventPayload) (int, 
 	if source == "" {
 		source = "stalwart_webhook"
 	}
-	if h.recordSuppressionFn == nil && h.pool == nil {
+	if h.recordSuppressionFn == nil && h.deliverabilityFn == nil && h.pool == nil {
 		return http.StatusServiceUnavailable, map[string]any{"error": "base indisponible"}
+	}
+
+	if (reason == "hard_bounce" || reason == "complaint") && (h.deliverabilityFn != nil || h.pool != nil) {
+		provider := "stalwart"
+		if src := strings.TrimSpace(p.Source); src != "" {
+			provider = src
+		}
+		pubID := h.resolveEventPublisherID(ctx, email, p.PublisherID, p.From)
+		suppressed, err := h.recordDeliverability(ctx, comms.DeliverabilityEvent{
+			Email:       email,
+			EventType:   reason,
+			Provider:    provider,
+			Diagnostic:  p.Diagnostic,
+			PublisherID: pubID,
+		})
+		if err != nil {
+			log.Printf("[events] mail-events record deliverability (%s): %v", reason, err)
+			return http.StatusInternalServerError, map[string]any{"error": "enregistrement impossible"}
+		}
+		observability.Default().IncEmailDispatch("webhook.mail_event", "stalwart", outcome)
+		return http.StatusOK, map[string]any{"accepted": true, "suppressed": suppressed, "reason": reason}
 	}
 
 	var err error
@@ -501,12 +583,14 @@ func (h *Handler) resendWebhook(w http.ResponseWriter, r *http.Request) {
 		providerEventID += ":" + payload.Type
 	}
 
+	pubID := h.resolveEventPublisherID(r.Context(), recipient, "", "")
 	suppressed, err := h.recordDeliverability(r.Context(), comms.DeliverabilityEvent{
 		Email:           recipient,
 		EventType:       eventType,
 		Provider:        "resend",
 		ProviderEventID: providerEventID,
 		Diagnostic:      diagnostic,
+		PublisherID:     pubID,
 		OccurredAt:      occurredAt,
 	})
 	if err != nil {
