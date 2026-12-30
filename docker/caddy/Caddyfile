@@ -104,6 +104,7 @@
 				request>headers>Referer delete
 				request>headers>X-Forwarded-For delete
 				request>headers>X-Real-IP delete
+				request>headers>X-Qoe-Internal-Secret delete
 			}
 		}
 	}
