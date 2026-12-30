@@ -1255,6 +1255,12 @@ msgstr "Administrateur"
 msgid "Adresse"
 msgstr "Adresse"
 
+msgid "Adresse d'envoi"
+msgstr "Adresse d'envoi"
+
+msgid "Adresse d'envoi indisponible"
+msgstr "Adresse d'envoi indisponible"
+
 #. placeholder {0}: index + 1
 msgid "Adresse de la source {0}"
 msgstr "Adresse de la source {0}"
@@ -1279,6 +1285,9 @@ msgstr "Adresse Email"
 
 msgid "Adresse email reconnue. Voulez-vous activer le lien direct de messagerie ?"
 msgstr "Adresse email reconnue. Voulez-vous activer le lien direct de messagerie ?"
+
+msgid "Adresse fixe de cette publication. Le nom affiché suit le nom de la publication."
+msgstr "Adresse fixe de cette publication. Le nom affiché suit le nom de la publication."
 
 msgid "Adresse URL de l'écrit"
 msgstr "Adresse URL de l'écrit"
