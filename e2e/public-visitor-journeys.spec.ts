@@ -276,7 +276,7 @@ test.describe('Parcours visiteur (core)', () => {
     ).toBeVisible();
   });
 
-  test('recherche : une requête depuis /search affiche l’article seedé', async ({ page }) => {
+  test('recherche : une requête depuis /search affiche les résultats seedés', async ({ page }) => {
     await page.goto('/search', { waitUntil: 'networkidle' });
 
     const searchInput = page.getByRole('textbox', { name: 'Rechercher' });
@@ -287,13 +287,18 @@ test.describe('Parcours visiteur (core)', () => {
 
     await expect(page).toHaveURL(/\/search\?q=souverain/);
     await expect(page.getByRole('button', { name: 'Tous les résultats' })).toBeVisible();
-    // L'index d'articles (Meilisearch) n'est pas monté par le harnais e2e :
-    // selon l'environnement, la requête affiche l'article seedé ou l'état vide.
-    await expect(
-      page
-        .getByText(/La souveraineté des médias indépendants|Aucun résultat pour « souveraineté »/)
-        .first()
-    ).toBeVisible({ timeout: 30_000 });
+    // L'index Meilisearch est seedé avec les données de démo (backfill -meili).
+    await expect(page.getByText('La souveraineté des médias indépendants').first()).toBeVisible({
+      timeout: 30_000,
+    });
+
+    // Requête sans correspondance : l'état vide explicite reste affiché.
+    await searchInput.fill('zzzz-introuvable');
+    await searchInput.press('Enter');
+    await expect(page).toHaveURL(/\/search\?q=zzzz-introuvable/);
+    await expect(page.getByText('Aucun résultat pour « zzzz-introuvable »')).toBeVisible({
+      timeout: 30_000,
+    });
   });
 
   test('lecture d’un article et abonnement à la newsletter de sa publication', async ({ page }) => {

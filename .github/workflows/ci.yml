@@ -499,6 +499,15 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      # Recherche articles : le parcours visiteur attend l'article seedé, donc
+      # l'index Meilisearch est réellement monté et seedé (parité dev).
+      meilisearch:
+        image: getmeili/meilisearch:v1.12
+        env:
+          MEILI_MASTER_KEY: 'qoe_master_key_123'
+          MEILI_NO_ANALYTICS: 'true'
+        ports:
+          - 7700:7700
 
     steps:
       - name: Checkout Repository
@@ -539,6 +548,16 @@ jobs:
         run: go run ./cmd/seed
         env:
           DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/qoe'
+
+      # Index Meilisearch seedé avec les articles de démo : sans lui, /search
+      # répond 500 et le parcours visiteur ne peut pas vérifier les résultats.
+      - name: Seed Search Index (Meilisearch)
+        working-directory: apps/api
+        run: go run ./cmd/backfill -meili
+        env:
+          DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/qoe'
+          MEILISEARCH_HOST: 'http://localhost:7700'
+          MEILI_MASTER_KEY: 'qoe_master_key_123'
 
       - name: Cache Playwright Chromium
         id: pw-cache
@@ -585,6 +604,8 @@ jobs:
           PLAYWRIGHT_TEST_BASE_URL: 'http://localhost:3010'
           REDIS_URL: 'redis://localhost:6379'
           DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/qoe'
+          MEILISEARCH_HOST: 'http://localhost:7700'
+          MEILI_MASTER_KEY: 'qoe_master_key_123'
           NEXT_PUBLIC_SUPABASE_URL: 'https://placeholder.supabase.co'
           NEXT_PUBLIC_SUPABASE_ANON_KEY: 'placeholder_anon_key'
 

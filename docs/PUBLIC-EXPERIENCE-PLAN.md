@@ -123,7 +123,9 @@ Lecture Core Web Vitals (laboratoire local, pas de données terrain) : LCP bon (
 - Nouveau spec `e2e/public-visitor-journeys.spec.ts` (projet Playwright `public-web`, 8 cas) : accueil guidé de première visite + persistance `qoe_welcome_v1` ; inscription (validation locale du mot de passe puis appel Supabase intercepté avec nom/pseudo) ; connexion (erreur d'identifiants puis succès et redirection) ; recherche depuis `/search` ; lecture de l'article seedé + abonnement à la newsletter de sa publication (double opt-in) ; `/quoi-de-neuf` ; `/statut` ; `/hors-ligne` + `/sw.js` et ses headers.
 - Auth Supabase mockée au niveau réseau (`page.route` + CORS) pour ne pas dépendre de GoTrue ; lecture, recherche et abonnement passent par l'API Go réelle et une base de test seedée isolée (`qoe_e2e_visitor_test` sur le cluster local 55432).
 - `pnpm e2e --project=public-web e2e/public-visitor-journeys.spec.ts --reporter=list` : **8/8 verts** (35,7 s) avec l'API Go locale, `core` en `next dev` et le relais GoTrue Hetzner pour le préflight.
-- Limites connues : l'index Meilisearch n'est pas monté par le harnais e2e ; le test de recherche accepte donc le résultat seedé ou l'état vide « Aucun résultat pour « souveraineté » » (les onglets de résultats sont vérifiés dans les deux cas). Redis est absent en local (fail-open, avertissement non bloquant).
+- Index Meilisearch réel : le test de recherche n'accepte plus l'état vide. L'index est seedé avec les données de démo (`go run ./cmd/backfill -meili`) ; la CI monte un service Meilisearch v1.12 et le seede avant les tests. Le spec vérifie l'article « La souveraineté des médias indépendants », puis l'état vide « Aucun résultat pour « zzzz-introuvable » ».
+- Défauts corrigés en chemin (révélés par l'index réel) : `/search/articles` renvoyait les brouillons indexés (dont la copie souveraine brouillon créée par trigger) et écartait à tort tous les articles d'une publication MEDIA (le filtre de visibilité ne cherchait qu'un `User.publisherId = publisherId`). Le filtre s'appuie maintenant sur la base : article publié, non programmé, auteur non suspendu/shadowban, profil visible (`can_view_profile` sur le propriétaire de la publication sinon l'auteur) ; un brouillon n'est visible que dans le scope `publisherId`, pour un membre actif (owner/admin/editor/writer) de la publication.
+- Redis est absent en local (fail-open, avertissement non bloquant).
 
 ## Vérifications
 
@@ -153,6 +155,15 @@ Lecture Core Web Vitals (laboratoire local, pas de données terrain) : LCP bon (
 - `ui:audit` : en échec uniquement sur 1 `<button>` natif dans `apps/core/src/components/notifications/NotificationSettingsForm.tsx` (autre agent) ; z-* à 20/20.
 - `arch:audit` : en échec sur les migrations d'autres agents (`00114_notification_email_master.sql` sans Down ; `00115_newsletter_inactivity.sql` index sans CONCURRENTLY).
 
+### Vérifications de la quatrième passe (recherche e2e + Meilisearch réel)
+
+- Meilisearch v1.12 local (binaire temporaire, `127.0.0.1:15418`), base de test isolée `qoe_e2e_search_test` (migrations goose 125 + seed démo), index seedé par `cd apps/api && DATABASE_URL=… MEILISEARCH_HOST=… go run ./cmd/backfill -meili` : 6 documents (5 publiés + 1 brouillon, la copie souveraine créée par trigger).
+- `go test -count=1 ./internal/modules/search/...` : vert, dont les nouveaux tests `TestFilterVisibleArticleHits_MediaPublishedKeptDraftHidden` et `TestFilterVisibleArticleHits_DropsMissingArticle`.
+- Requêtes `GET /search/articles` vérifiées sur l'index réel : `souveraineté` → 2 hits (dont premium tronqué au paywall), `enquête` → 1 hit publié du média (le brouillon n'apparaît plus, alors que l'index Meilisearch le contient toujours), `temps long` → 2, `silence` → 1, `attention` → 2, `zzzz-introuvable` → 0 ; scope du brouillon anonyme → 0 ; scope du média anonyme → 1.
+- E2E avec index seedé : `pnpm e2e --project=public-web e2e/public-visitor-journeys.spec.ts --reporter=list` → **8/8 verts** (42,6 s) ; test de recherche seul relancé avec l'API démarrée par Playwright (comme en CI) → **1 vert** (45,7 s). Redis absent = avertissements non bloquants.
+- Harnais : le job CI `e2e` monte un service Meilisearch v1.12 (`:7700`) et lance `go run ./cmd/backfill -meili` avant les tests ; `scripts/e2e.sh` seed l'index si le Meilisearch local (`MEILISEARCH_HOST`, défaut `127.0.0.1:7700`) répond ; `playwright.config.ts` transmet à l'API du harnais le Meilisearch du harnais (jamais celui du `.env` de poste, qui peut viser le dev distant).
+- Non testé : la recherche sémantique (`/search/semantic`, service d'embeddings non monté localement) ; `scripts/e2e.sh` ne démarre pas Meilisearch lui-même (à lancer à côté ou via `MEILISEARCH_HOST`).
+
 ## Comment voir
 
 - `/quoi-de-neuf` sur `hi` et `core` : historique des nouveautés.
@@ -169,5 +180,5 @@ Lecture Core Web Vitals (laboratoire local, pas de données terrain) : LCP bon (
 - Relecture du ton et de la cohérence des e-mails transactionnels.
 - Vérification des traceurs réellement chargés sur `tenants` (la bannière et le consentement sont en place).
 - Ajouter contrastes, Lighthouse et Core Web Vitals en CI (les mesures de cette passe sont locales, médiane de 3 runs, sans données terrain RUM).
-- Faire tourner le test de recherche e2e contre un index Meilisearch seedé (aujourd'hui l'état vide est accepté faute d'index dans le harnais).
+- Recherche : couvrir aussi `/search/semantic` en e2e avec un service d'embeddings, et lancer Meilisearch automatiquement dans `scripts/e2e.sh` s'il est absent.
 - Faire passer `ui:pack --check`, `ui:audit`, `arch:audit` et `guard:i18n` au vert après les modifications des autres agents en cours (entrées de registre, `NotificationSettingsForm`, migrations `00114`/`00115`, `monetization-client.tsx`).

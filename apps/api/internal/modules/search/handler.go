@@ -320,11 +320,12 @@ func (h *Handler) searchArticles(w http.ResponseWriter, r *http.Request) {
 		redactPremiumHitContents(hits)
 	}
 
-	// 🔒 Visibilité des comptes : l'index Meilisearch ne connaît pas
-	// profileVisibility. On retire donc les hits des publications privées /
-	// réservées aux abonnés, et ceux d'un compte bloqué dans un sens ou l'autre.
+	// 🔒 Éligibilité : l'index Meilisearch peut être en retard (brouillon,
+	// dépublication) et ne connaît ni profileVisibility ni les blocages. La
+	// base fait foi : on retire les hits non publiés (sauf scope « mine » d'un
+	// membre de la publication), ceux d'un profil privé ou bloqué.
 	before := len(hits)
-	hits, err = h.filterVisibleArticleHits(r.Context(), hits, userID)
+	hits, err = h.filterVisibleArticleHits(r.Context(), hits, userID, pubID)
 	if err != nil {
 		// Base indisponible : on refuse la page plutôt que de servir des hits
 		// non vérifiés (compte privé, blocage). L'ancien code renvoyait la
@@ -379,71 +380,114 @@ func nextArticlesCursor(offset, rawHits int, estimatedTotal int64, limit int) an
 	return nil
 }
 
-// filterVisibleArticleHits retire les hits dont la publication n'est pas
-// visible par le viewer (compte privé / abonnés uniquement) ou dont l'auteur
-// est bloqué dans un sens ou l'autre. Une seule règle : le prédicat canonique
-// `can_view_profile` (compte privé, abonnés, propriétaire, blocage
-// symétrique), au lieu d'une ré-implémentation locale. Les hits sans
-// publisherId sont conservés : on ne peut pas prouver qu'ils sont privés.
+// filterVisibleArticleHits ne garde que les hits dont l'article existe encore
+// en base et que le viewer peut voir. L'index Meilisearch peut être en retard
+// (brouillon, dépublication) : la base est la source de vérité.
+//
+//   - Visibilité publique : article `published = true`, non programmé dans le
+//     futur, auteur ni suspendu ni shadowban, et profil visible via le prédicat
+//     canonique `can_view_profile`. Le profil qui décide est celui du
+//     propriétaire de la publication s'il existe (média), sinon celui de
+//     l'auteur — sans ce repli, tous les articles d'une publication MEDIA
+//     disparaissaient (aucun User n'a `publisherId` = publication média).
+//   - Scope d'une publication (`publisherId`, recherche « mine » du studio) :
+//     un membre actif (owner/admin/editor/writer) de cette publication voit
+//     aussi ses brouillons et articles programmés. Sans scope, un contenu non
+//     publié n'est jamais servi, même à son auteur.
 //
 // Une erreur SQL est remontée : servir la liste non filtrée en cas de panne
-// laissait fuiter comptes privés et blocages.
-func (h *Handler) filterVisibleArticleHits(ctx context.Context, hits meilisearch.Hits, viewerID string) (meilisearch.Hits, error) {
+// laissait fuiter comptes privés, brouillons et blocages.
+func (h *Handler) filterVisibleArticleHits(ctx context.Context, hits meilisearch.Hits, viewerID string, scopePublisherID string) (meilisearch.Hits, error) {
 	if h.pool == nil || len(hits) == 0 {
 		return hits, nil
 	}
 
-	pubIDs := make([]string, 0, len(hits))
+	ids := make([]string, 0, len(hits))
+	hitID := make([]string, len(hits))
 	hitPub := make([]string, len(hits))
 	for i, hit := range hits {
-		var pubID string
+		var id, pubID string
+		if raw, ok := hit["id"]; ok {
+			_ = json.Unmarshal(raw, &id)
+		}
 		if raw, ok := hit["publisherId"]; ok {
 			_ = json.Unmarshal(raw, &pubID)
 		}
+		hitID[i] = id
 		hitPub[i] = pubID
-		if pubID != "" {
-			pubIDs = append(pubIDs, pubID)
+		if id != "" {
+			ids = append(ids, id)
 		}
-	}
-	if len(pubIDs) == 0 {
-		return hits, nil
 	}
 
-	visible := make(map[string]bool, len(pubIDs))
-	rows, err := h.pool.Query(ctx, `
-		SELECT p.id::text, can_view_profile($2, u.id)
-		FROM "Publisher" p
-		JOIN "User" u ON u."publisherId" = p.id
-		WHERE p.id = ANY($1)`, pubIDs, toUUID(viewerID))
-	if err != nil {
-		return nil, err
+	type eligibility struct {
+		publiclyVisible bool
+		member          bool
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var pubID string
-		var ok bool
-		if err := rows.Scan(&pubID, &ok); err != nil {
+	byID := make(map[string]eligibility, len(ids))
+	if len(ids) > 0 {
+		viewer := toUUID(viewerID)
+		rows, err := h.pool.Query(ctx, `
+			SELECT a.id::text,
+			       (a.published = true
+			        AND (a."scheduledAt" IS NULL OR a."scheduledAt" <= now())
+			        AND u."isShadowbanned" = false
+			        AND u."isSuspended" = false
+			        AND can_view_profile($2, COALESCE(po.id, u.id))) AS publicly_visible,
+			       (($3::uuid IS NOT NULL) AND (
+			          EXISTS (SELECT 1 FROM "User" owner
+			                  WHERE owner.id = $3::uuid AND owner."publisherId" = a."publisherId")
+			          OR EXISTS (SELECT 1 FROM "MediaMember" mm
+			                     JOIN "Media" md ON md.id = mm."mediaId"
+			                     WHERE md."publisherId" = a."publisherId"
+			                       AND mm."userId" = $3::uuid
+			                       AND mm.status = 'active'
+			                       AND mm.role IN ('owner', 'admin', 'editor', 'writer'))
+			       )) AS is_member
+			FROM "Article" a
+			JOIN "User" u ON u.id = a."authorId"
+			LEFT JOIN LATERAL (
+			  SELECT owner.id AS id
+			  FROM "Publisher" pv
+			  JOIN "User" owner ON owner."publisherId" = pv.id
+			  WHERE pv.id = a."publisherId"
+			  LIMIT 1
+			) po ON true
+			WHERE a.id = ANY($1::text[])`, ids, viewer, viewer)
+		if err != nil {
 			return nil, err
 		}
-		visible[pubID] = ok
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+		defer rows.Close()
+		for rows.Next() {
+			var id string
+			var e eligibility
+			if err := rows.Scan(&id, &e.publiclyVisible, &e.member); err != nil {
+				return nil, err
+			}
+			byID[id] = e
+		}
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
 	}
 
 	filtered := make(meilisearch.Hits, 0, len(hits))
 	for i, hit := range hits {
-		pubID := hitPub[i]
-		if pubID == "" {
+		e, ok := byID[hitID[i]]
+		if !ok {
+			// Article supprimé entre l'indexation et la recherche, ou hit
+			// sans id vérifiable : il disparaît.
+			continue
+		}
+		if e.publiclyVisible {
 			filtered = append(filtered, hit)
 			continue
 		}
-		// Publication supprimée entre l'indexation et la recherche, ou
-		// visibilité refusée : le hit disparaît.
-		if !visible[pubID] {
-			continue
+		// Scope « mine » : un membre actif de la publication demandée voit
+		// aussi ses brouillons et articles programmés.
+		if scopePublisherID != "" && hitPub[i] == scopePublisherID && e.member {
+			filtered = append(filtered, hit)
 		}
-		filtered = append(filtered, hit)
 	}
 	return filtered, nil
 }

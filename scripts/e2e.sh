@@ -45,6 +45,22 @@ bash "$ROOT_DIR/scripts/test-db.sh" migrate
 echo "==> Seed -base (canonique) sur qoe_test"
 (cd "$ROOT_DIR/apps/api" && DATABASE_URL="$TEST_DATABASE_URL" go run ./cmd/seed)
 
+# 2b. Index Meilisearch seedé (recherche /search du parcours visiteur).
+# Jamais le Meilisearch du `.env` de poste (qui peut viser le dev distant) :
+# le harnais vise une instance locale, surchargée par MEILISEARCH_HOST
+# (ex. docker compose -f docker-compose.dev.yml up -d meilisearch →
+# MEILISEARCH_HOST=http://127.0.0.1:15408).
+export MEILISEARCH_HOST="${MEILISEARCH_HOST:-http://127.0.0.1:7700}"
+export MEILI_MASTER_KEY="${MEILI_MASTER_KEY:-qoe_master_key_123}"
+if curl -sf --max-time 2 "$MEILISEARCH_HOST/health" >/dev/null 2>&1; then
+  echo "==> Seed index Meilisearch ($MEILISEARCH_HOST)"
+  (cd "$ROOT_DIR/apps/api" &&
+    DATABASE_URL="$TEST_DATABASE_URL" MEILISEARCH_HOST="$MEILISEARCH_HOST" \
+      MEILI_MASTER_KEY="$MEILI_MASTER_KEY" go run ./cmd/backfill -meili)
+else
+  echo "⚠ Meilisearch injoignable sur $MEILISEARCH_HOST — le test de recherche e2e échouera sans index seedé (démarrez une instance locale ou posez MEILISEARCH_HOST)."
+fi
+
 # 3. E2E Playwright (les webServer Go/Next héritent de API_DATABASE_URL)
 echo "==> Lancement de pnpm e2e (isolé : $TEST_DATABASE_URL)"
 cd "$ROOT_DIR"

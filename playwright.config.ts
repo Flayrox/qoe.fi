@@ -90,6 +90,12 @@ export default defineConfig({
         SUPABASE_AUTH_URL: supabaseAuthUrl,
         SUPABASE_JWT_SECRET: supabaseJwtSecret,
         REDIS_URL: process.env.REDIS_URL ?? '',
+        // Meilisearch du harnais : jamais le `.env` de poste (qui peut viser
+        // le dev distant) ni un index non seedé. La CI monte un service sur
+        // 7700 et le seede ; en local, poser MEILISEARCH_HOST pour viser une
+        // instance locale seedée (`go run ./cmd/backfill -meili`).
+        MEILISEARCH_HOST: process.env.MEILISEARCH_HOST ?? 'http://localhost:7700',
+        MEILI_MASTER_KEY: process.env.MEILI_MASTER_KEY ?? 'qoe_master_key_123',
       },
     },
     // La vitrine `hi` sert la page publique `/legal/:slug` vérifiée par le
