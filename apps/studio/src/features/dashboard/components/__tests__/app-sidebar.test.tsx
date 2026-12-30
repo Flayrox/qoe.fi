@@ -26,9 +26,13 @@ vi.mock('@/app/login/actions', () => ({ logout: vi.fn() }));
 vi.mock('next/headers', () => ({
   headers: async () => new Headers({ host: 'studio.qoe.test' }),
 }));
-vi.mock('@qoe/config', () => ({
-  getMainAppUrl: (host?: string) => `http://${host ?? 'qoe.test'}/home`,
-}));
+vi.mock('@qoe/config', async () => {
+  const actual = await vi.importActual<typeof import('@qoe/config')>('@qoe/config');
+  return {
+    ...actual,
+    getMainAppUrl: (host?: string) => `http://${host ?? 'qoe.test'}/home`,
+  };
+});
 
 import { AppSidebar } from '../app-sidebar';
 

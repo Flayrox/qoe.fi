@@ -342,7 +342,7 @@ describe('ArticleBulkSettingsDialog', () => {
 
   it('demande confirmation avant de publier, sans toucher au serveur', () => {
     const { onRequestConfirm } = renderDialog();
-    choose('Publisher', 'publish');
+    choose('Publier', 'publish');
 
     fireEvent.click(screen.getByRole('button', { name: 'Appliquer' }));
 
@@ -356,7 +356,7 @@ describe('ArticleBulkSettingsDialog', () => {
 
   it('décrit la publication comme immédiate et définitive', () => {
     const { onRequestConfirm } = renderDialog();
-    choose('Publisher', 'publish');
+    choose('Publier', 'publish');
 
     fireEvent.click(screen.getByRole('button', { name: 'Appliquer' }));
 
@@ -367,7 +367,7 @@ describe('ArticleBulkSettingsDialog', () => {
 
   it('marque la dépublication comme destructive', () => {
     const { onRequestConfirm } = renderDialog();
-    choose('Publisher', 'unpublish');
+    choose('Publier', 'unpublish');
 
     fireEvent.click(screen.getByRole('button', { name: 'Appliquer' }));
 
@@ -379,7 +379,7 @@ describe('ArticleBulkSettingsDialog', () => {
 
   it('applique la publication une fois la confirmation acceptée', async () => {
     const { onRequestConfirm } = renderDialog();
-    choose('Publisher', 'publish');
+    choose('Publier', 'publish');
 
     fireEvent.click(screen.getByRole('button', { name: 'Appliquer' }));
     await onRequestConfirm.mock.calls[0][0].onConfirm();
@@ -394,12 +394,12 @@ describe('ArticleBulkSettingsDialog', () => {
     renderDialog();
     expect(screen.queryByText(/immédiatement visibles publiquement/)).toBeNull();
 
-    choose('Publisher', 'publish');
+    choose('Publier', 'publish');
     expect(
       screen.getByText('Les articles seront immédiatement visibles publiquement.')
     ).toBeDefined();
 
-    choose('Publisher', 'unpublish');
+    choose('Publier', 'unpublish');
     expect(
       screen.getByText('Les articles seront immédiatement retirés du site public.')
     ).toBeDefined();
