@@ -880,6 +880,7 @@ type EmailDeliverabilityEvent struct {
 	Provider        string           `json:"provider"`
 	ProviderEventId string           `json:"providerEventId"`
 	Diagnostic      string           `json:"diagnostic"`
+	PublisherId     pgtype.Text      `json:"publisherId"`
 	OccurredAt      pgtype.Timestamp `json:"occurredAt"`
 	CreatedAt       pgtype.Timestamp `json:"createdAt"`
 }

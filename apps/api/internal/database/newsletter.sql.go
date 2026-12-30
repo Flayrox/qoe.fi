@@ -497,6 +497,7 @@ const getArticleReleaseInfo = `-- name: GetArticleReleaseInfo :one
 SELECT a.id, a.title, a.slug, a.visibility, a."isPremium", a.content,
        a."publisherId", a."emailSubject", a."emailPreviewText",
        p.name AS publisher_name, p.subdomain, p."customDomain",
+       COALESCE(p."emailSettings", '{}'::jsonb) AS publisher_email_settings,
        COALESCE(si."localPart", '')::text AS sender_local_part
 FROM "Article" a
 JOIN "Publisher" p ON p.id = a."publisherId"
@@ -507,19 +508,20 @@ WHERE a.id = $1
 `
 
 type GetArticleReleaseInfoRow struct {
-	ID               string            `json:"id"`
-	Title            string            `json:"title"`
-	Slug             string            `json:"slug"`
-	Visibility       ContentVisibility `json:"visibility"`
-	IsPremium        bool              `json:"isPremium"`
-	Content          string            `json:"content"`
-	PublisherId      string            `json:"publisherId"`
-	EmailSubject     pgtype.Text       `json:"emailSubject"`
-	EmailPreviewText pgtype.Text       `json:"emailPreviewText"`
-	PublisherName    string            `json:"publisher_name"`
-	Subdomain        pgtype.Text       `json:"subdomain"`
-	CustomDomain     pgtype.Text       `json:"customDomain"`
-	SenderLocalPart  string            `json:"sender_local_part"`
+	ID                     string            `json:"id"`
+	Title                  string            `json:"title"`
+	Slug                   string            `json:"slug"`
+	Visibility             ContentVisibility `json:"visibility"`
+	IsPremium              bool              `json:"isPremium"`
+	Content                string            `json:"content"`
+	PublisherId            string            `json:"publisherId"`
+	EmailSubject           pgtype.Text       `json:"emailSubject"`
+	EmailPreviewText       pgtype.Text       `json:"emailPreviewText"`
+	PublisherName          string            `json:"publisher_name"`
+	Subdomain              pgtype.Text       `json:"subdomain"`
+	CustomDomain           pgtype.Text       `json:"customDomain"`
+	PublisherEmailSettings []byte            `json:"publisher_email_settings"`
+	SenderLocalPart        string            `json:"sender_local_part"`
 }
 
 func (q *Queries) GetArticleReleaseInfo(ctx context.Context, id string) (GetArticleReleaseInfoRow, error) {
@@ -538,6 +540,7 @@ func (q *Queries) GetArticleReleaseInfo(ctx context.Context, id string) (GetArti
 		&i.PublisherName,
 		&i.Subdomain,
 		&i.CustomDomain,
+		&i.PublisherEmailSettings,
 		&i.SenderLocalPart,
 	)
 	return i, err
@@ -597,6 +600,7 @@ func (q *Queries) GetNewsletterIssue(ctx context.Context, id string) (Newsletter
 const getNewsletterIssueWithPublisher = `-- name: GetNewsletterIssueWithPublisher :one
 SELECT i.id, i."publisherId", i.subject, i."previewText", i.html, i.status, i."totalRecipients", i."sentCount", i."failedCount", i."createdAt", i."updatedAt", i."sentAt", i."scheduledAt", i."articleId", i."isDigest", p.name AS publisher_name, p.subdomain AS publisher_subdomain,
        p."customDomain" AS publisher_custom_domain, p."logoUrl" AS publisher_logo_url,
+       COALESCE(p."emailSettings", '{}'::jsonb) AS publisher_email_settings,
        COALESCE(si."localPart", '')::text AS sender_local_part
 FROM "NewsletterIssue" i
 JOIN "Publisher" p ON p.id = i."publisherId"
@@ -605,26 +609,27 @@ WHERE i.id = $1
 `
 
 type GetNewsletterIssueWithPublisherRow struct {
-	ID                    string           `json:"id"`
-	PublisherId           string           `json:"publisherId"`
-	Subject               string           `json:"subject"`
-	PreviewText           pgtype.Text      `json:"previewText"`
-	Html                  string           `json:"html"`
-	Status                string           `json:"status"`
-	TotalRecipients       int32            `json:"totalRecipients"`
-	SentCount             int32            `json:"sentCount"`
-	FailedCount           int32            `json:"failedCount"`
-	CreatedAt             pgtype.Timestamp `json:"createdAt"`
-	UpdatedAt             pgtype.Timestamp `json:"updatedAt"`
-	SentAt                pgtype.Timestamp `json:"sentAt"`
-	ScheduledAt           pgtype.Timestamp `json:"scheduledAt"`
-	ArticleId             pgtype.Text      `json:"articleId"`
-	IsDigest              bool             `json:"isDigest"`
-	PublisherName         string           `json:"publisher_name"`
-	PublisherSubdomain    pgtype.Text      `json:"publisher_subdomain"`
-	PublisherCustomDomain pgtype.Text      `json:"publisher_custom_domain"`
-	PublisherLogoUrl      pgtype.Text      `json:"publisher_logo_url"`
-	SenderLocalPart       string           `json:"sender_local_part"`
+	ID                     string           `json:"id"`
+	PublisherId            string           `json:"publisherId"`
+	Subject                string           `json:"subject"`
+	PreviewText            pgtype.Text      `json:"previewText"`
+	Html                   string           `json:"html"`
+	Status                 string           `json:"status"`
+	TotalRecipients        int32            `json:"totalRecipients"`
+	SentCount              int32            `json:"sentCount"`
+	FailedCount            int32            `json:"failedCount"`
+	CreatedAt              pgtype.Timestamp `json:"createdAt"`
+	UpdatedAt              pgtype.Timestamp `json:"updatedAt"`
+	SentAt                 pgtype.Timestamp `json:"sentAt"`
+	ScheduledAt            pgtype.Timestamp `json:"scheduledAt"`
+	ArticleId              pgtype.Text      `json:"articleId"`
+	IsDigest               bool             `json:"isDigest"`
+	PublisherName          string           `json:"publisher_name"`
+	PublisherSubdomain     pgtype.Text      `json:"publisher_subdomain"`
+	PublisherCustomDomain  pgtype.Text      `json:"publisher_custom_domain"`
+	PublisherLogoUrl       pgtype.Text      `json:"publisher_logo_url"`
+	PublisherEmailSettings []byte           `json:"publisher_email_settings"`
+	SenderLocalPart        string           `json:"sender_local_part"`
 }
 
 func (q *Queries) GetNewsletterIssueWithPublisher(ctx context.Context, id string) (GetNewsletterIssueWithPublisherRow, error) {
@@ -650,6 +655,7 @@ func (q *Queries) GetNewsletterIssueWithPublisher(ctx context.Context, id string
 		&i.PublisherSubdomain,
 		&i.PublisherCustomDomain,
 		&i.PublisherLogoUrl,
+		&i.PublisherEmailSettings,
 		&i.SenderLocalPart,
 	)
 	return i, err

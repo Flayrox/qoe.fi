@@ -54,3 +54,21 @@ func TestComposeNewsletterEmail_RepliSansIdentite(t *testing.T) {
 		t.Fatalf("List-Id = %q", msg.ListID)
 	}
 }
+
+func TestResolveReplyToForTier(t *testing.T) {
+	valid := []byte(`{"replyTo":"redaction@monjournal.fr"}`)
+	if got := resolveReplyToForTier(valid, true); got != "redaction@monjournal.fr" {
+		t.Errorf("Pro valide = %q, attendu redaction@monjournal.fr", got)
+	}
+	if got := resolveReplyToForTier(valid, false); got != "" {
+		t.Errorf("Free = %q, attendu vide", got)
+	}
+
+	invalid := []byte(`{"replyTo":"Rédaction <bad@example.com>\r\nBcc: x@y.z"}`)
+	if got := resolveReplyToForTier(invalid, true); got != "" {
+		t.Errorf("Pro invalide = %q, attendu vide", got)
+	}
+	if got := resolveReplyToForTier(nil, true); got != "" {
+		t.Errorf("nil = %q, attendu vide", got)
+	}
+}

@@ -26,6 +26,7 @@ import (
 	"github.com/qoefi/api/internal/notifications"
 	"github.com/qoefi/api/internal/publicurl"
 	"github.com/qoefi/api/internal/queue"
+	"github.com/qoefi/api/internal/subscriptions"
 )
 
 const (
@@ -306,9 +307,12 @@ func (n *NewsletterWorker) HandleArticleRelease(ctx context.Context, t *asynq.Ta
 	}
 
 	link := articlePublicURL(info.Subdomain, info.CustomDomain, info.Slug)
+	replyTo := n.resolvePublicationReplyTo(ctx, info.PublisherId, info.PublisherEmailSettings)
 	sent, failed, retry := n.sendBatch(ctx, deliveries,
 		func(email string) EmailMessage {
-			return n.buildArticleReleaseEmailTracked(ctx, info, link, email)
+			msg := n.buildArticleReleaseEmailTracked(ctx, info, link, email)
+			msg.ReplyTo = replyTo
+			return msg
 		},
 		func(ctx context.Context, email, status string, sendErr error) {
 			if status == "QUEUED" && sendErr != nil {
@@ -479,9 +483,12 @@ func (n *NewsletterWorker) HandleNewsletterSend(ctx context.Context, t *asynq.Ta
 		deliveries = append(deliveries, delivery{email: r.Email})
 	}
 
+	replyTo := n.resolvePublicationReplyTo(ctx, issueWithPub.PublisherId, issueWithPub.PublisherEmailSettings)
 	sent, failed, retry := n.sendBatch(ctx, deliveries,
 		func(email string) EmailMessage {
-			return n.buildNewsletterEmailTracked(ctx, issueWithPub, email)
+			msg := n.buildNewsletterEmailTracked(ctx, issueWithPub, email)
+			msg.ReplyTo = replyTo
+			return msg
 		},
 		func(ctx context.Context, email, status string, sendErr error) {
 			if status == "QUEUED" && sendErr != nil {
@@ -796,6 +803,26 @@ func (n *NewsletterWorker) buildArticleReleaseEmailTracked(ctx context.Context, 
 		emailtrack.MessageRef{Type: emailtrack.TypeArticleRelease, ID: info.ID, PublisherID: info.PublisherId},
 		email, publicurl.Base(), msg.HTML, msg.Text, skip)
 	return msg
+}
+
+// resolveReplyToForTier extrait le Reply-To configuré pour la publication en
+// appliquant la barrière Pro (ApplyTier) et le nettoyage safeEmailReplyTo.
+// Une chaîne vide laisse le transport poser EMAIL_REPLY_TO (défaut support@qoe.fi).
+func resolveReplyToForTier(rawSettings []byte, pro bool) string {
+	if !pro || len(rawSettings) == 0 {
+		return ""
+	}
+	return ApplyTier(ParseEmailPrefs(rawSettings), true).ReplyTo
+}
+
+// resolvePublicationReplyTo résout l'adresse Reply-To Pro d'une publication
+// une seule fois avant l'envoi d'un lot. Évite l'aller-retour SQL si aucun
+// Reply-To n'est configuré dans emailSettings.
+func (n *NewsletterWorker) resolvePublicationReplyTo(ctx context.Context, publisherID string, rawSettings []byte) string {
+	if ParseEmailPrefs(rawSettings).ReplyTo == "" || n.pool == nil {
+		return ""
+	}
+	return resolveReplyToForTier(rawSettings, subscriptions.HasPro(ctx, n.pool, publisherID, time.Now()))
 }
 
 // listIDForSender aligne le List-Id sur le domaine d'envoi et le pseudo de la

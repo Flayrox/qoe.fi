@@ -26,6 +26,7 @@ WHERE id = $1;
 -- name: GetNewsletterIssueWithPublisher :one
 SELECT i.*, p.name AS publisher_name, p.subdomain AS publisher_subdomain,
        p."customDomain" AS publisher_custom_domain, p."logoUrl" AS publisher_logo_url,
+       COALESCE(p."emailSettings", '{}'::jsonb) AS publisher_email_settings,
        COALESCE(si."localPart", '')::text AS sender_local_part
 FROM "NewsletterIssue" i
 JOIN "Publisher" p ON p.id = i."publisherId"
@@ -261,6 +262,7 @@ WHERE id = $1
 SELECT a.id, a.title, a.slug, a.visibility, a."isPremium", a.content,
        a."publisherId", a."emailSubject", a."emailPreviewText",
        p.name AS publisher_name, p.subdomain, p."customDomain",
+       COALESCE(p."emailSettings", '{}'::jsonb) AS publisher_email_settings,
        COALESCE(si."localPart", '')::text AS sender_local_part
 FROM "Article" a
 JOIN "Publisher" p ON p.id = a."publisherId"
