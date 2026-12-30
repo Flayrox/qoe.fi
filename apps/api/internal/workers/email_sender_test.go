@@ -72,3 +72,26 @@ func TestResolveReplyToForTier(t *testing.T) {
 		t.Errorf("nil = %q, attendu vide", got)
 	}
 }
+
+func TestResolveNewsletterPrefsForTier(t *testing.T) {
+	raw := []byte(`{
+		"fromName":"Rédac Pro",
+		"replyTo":"redac@example.com",
+		"accentColor":"#2563EB",
+		"footerNote":"Note de bas de page",
+		"logoUrl":"https://cdn.qoe.fi/logo.png"
+	}`)
+
+	pro := resolveNewsletterPrefsForTier(raw, true)
+	if pro.FromName != "Rédac Pro" || pro.ReplyTo != "redac@example.com" || pro.AccentColor != "#2563eb" || pro.FooterNote != "Note de bas de page" || pro.LogoURL != "https://cdn.qoe.fi/logo.png" {
+		t.Fatalf("Pro prefs inattendues: %+v", pro)
+	}
+
+	free := resolveNewsletterPrefsForTier(raw, false)
+	if free.FromName != "" || free.ReplyTo != "" || free.AccentColor != "" || free.FooterNote != "" {
+		t.Fatalf("Free ne doit garder aucun champ Pro: %+v", free)
+	}
+	if free.LogoURL != "https://cdn.qoe.fi/logo.png" {
+		t.Fatalf("Free doit conserver LogoURL (gratuit): %q", free.LogoURL)
+	}
+}

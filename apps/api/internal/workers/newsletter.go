@@ -307,12 +307,10 @@ func (n *NewsletterWorker) HandleArticleRelease(ctx context.Context, t *asynq.Ta
 	}
 
 	link := articlePublicURL(info.Subdomain, info.CustomDomain, info.Slug)
-	replyTo := n.resolvePublicationReplyTo(ctx, info.PublisherId, info.PublisherEmailSettings)
+	prefs := n.resolvePublicationEmailPrefs(ctx, info.PublisherId, info.PublisherEmailSettings)
 	sent, failed, retry := n.sendBatch(ctx, deliveries,
 		func(email string) EmailMessage {
-			msg := n.buildArticleReleaseEmailTracked(ctx, info, link, email)
-			msg.ReplyTo = replyTo
-			return msg
+			return n.buildArticleReleaseEmailTrackedWithPrefs(ctx, info, link, email, prefs)
 		},
 		func(ctx context.Context, email, status string, sendErr error) {
 			if status == "QUEUED" && sendErr != nil {
@@ -483,12 +481,10 @@ func (n *NewsletterWorker) HandleNewsletterSend(ctx context.Context, t *asynq.Ta
 		deliveries = append(deliveries, delivery{email: r.Email})
 	}
 
-	replyTo := n.resolvePublicationReplyTo(ctx, issueWithPub.PublisherId, issueWithPub.PublisherEmailSettings)
+	prefs := n.resolvePublicationEmailPrefs(ctx, issueWithPub.PublisherId, issueWithPub.PublisherEmailSettings)
 	sent, failed, retry := n.sendBatch(ctx, deliveries,
 		func(email string) EmailMessage {
-			msg := n.buildNewsletterEmailTracked(ctx, issueWithPub, email)
-			msg.ReplyTo = replyTo
-			return msg
+			return n.buildNewsletterEmailTrackedWithPrefs(ctx, issueWithPub, email, prefs)
 		},
 		func(ctx context.Context, email, status string, sendErr error) {
 			if status == "QUEUED" && sendErr != nil {
@@ -684,7 +680,7 @@ func renderEmailLayoutFor(lang, consentText, pubName, pubLogoURL, pubURL, prehea
 // email brandée avec preheader + lien de désabonnement RFC 8058 et token HMAC.
 // Version pure (sans base) utilisée par l'aperçu local.
 func (n *NewsletterWorker) buildNewsletterEmail(issue db.GetNewsletterIssueWithPublisherRow, email string) EmailMessage {
-	return n.composeNewsletterEmail(issue, issue.Html, email)
+	return n.composeNewsletterEmail(issue, issue.Html, email, EmailPrefs{})
 }
 
 // buildNewsletterEmailTracked réécrit les liens du corps de la newsletter vers
@@ -692,6 +688,10 @@ func (n *NewsletterWorker) buildNewsletterEmail(issue db.GetNewsletterIssueWithP
 // corps du créateur est concerné : le pied de page (désinscription, support)
 // reste direct.
 func (n *NewsletterWorker) buildNewsletterEmailTracked(ctx context.Context, issue db.GetNewsletterIssueWithPublisherRow, email string) EmailMessage {
+	return n.buildNewsletterEmailTrackedWithPrefs(ctx, issue, email, EmailPrefs{})
+}
+
+func (n *NewsletterWorker) buildNewsletterEmailTrackedWithPrefs(ctx context.Context, issue db.GetNewsletterIssueWithPublisherRow, email string, prefs EmailPrefs) EmailMessage {
 	// Défense en profondeur : le HTML est ré-assaini juste avant l'envoi
 	// (le stockage l'a déjà nettoyé ; une ligne ancienne ou modifiée hors
 	// API ne doit jamais partir avec un script ou un pixel espion).
@@ -701,13 +701,16 @@ func (n *NewsletterWorker) buildNewsletterEmailTracked(ctx context.Context, issu
 			emailtrack.MessageRef{Type: emailtrack.TypeNewsletterIssue, ID: issue.ID, PublisherID: issue.PublisherId},
 			email, publicurl.Base(), body, "", nil)
 	}
-	return n.composeNewsletterEmail(issue, body, email)
+	return n.composeNewsletterEmail(issue, body, email, prefs)
 }
 
-func (n *NewsletterWorker) composeNewsletterEmail(issue db.GetNewsletterIssueWithPublisherRow, bodyHTML, email string) EmailMessage {
-	pubName := issue.PublisherName
-	logoURL := ""
-	if issue.PublisherLogoUrl.Valid {
+func (n *NewsletterWorker) composeNewsletterEmail(issue db.GetNewsletterIssueWithPublisherRow, bodyHTML, email string, prefs EmailPrefs) EmailMessage {
+	pubName := strings.TrimSpace(prefs.FromName)
+	if pubName == "" {
+		pubName = issue.PublisherName
+	}
+	logoURL := strings.TrimSpace(prefs.LogoURL)
+	if logoURL == "" && issue.PublisherLogoUrl.Valid {
 		logoURL = issue.PublisherLogoUrl.String
 	}
 	pubURL := publicationPublicURL(issue.PublisherSubdomain, issue.PublisherCustomDomain)
@@ -721,7 +724,13 @@ func (n *NewsletterWorker) composeNewsletterEmail(issue db.GetNewsletterIssueWit
 		preview = articles.TruncateRunes(stripHTML(bodyHTML), 140)
 	}
 
-	html := renderEmailLayout(pubName, logoURL, pubURL, preview, issue.Subject, bodyHTML, unsub, pubURL)
+	html := renderEmailLayoutWithOptions(
+		articles.EmailLayoutOptions{
+			FooterNote:  prefs.FooterNote,
+			AccentColor: prefs.AccentColor,
+		},
+		pubName, logoURL, pubURL, preview, issue.Subject, bodyHTML, unsub, pubURL,
+	)
 
 	senderEmail := strings.TrimSpace(n.from)
 	listID := listIDFor(pubName)
@@ -735,6 +744,7 @@ func (n *NewsletterWorker) composeNewsletterEmail(issue db.GetNewsletterIssueWit
 	from := fmt.Sprintf("%s <%s>", pubName, senderEmail)
 	return EmailMessage{
 		From:            from,
+		ReplyTo:         prefs.ReplyTo,
 		To:              email,
 		Subject:         issue.Subject,
 		HTML:            html,
@@ -748,7 +758,16 @@ func (n *NewsletterWorker) composeNewsletterEmail(issue db.GetNewsletterIssueWit
 }
 
 func (n *NewsletterWorker) buildArticleReleaseEmail(info db.GetArticleReleaseInfoRow, link, email string) EmailMessage {
-	rendered := articles.BuildArticleReleaseEmail(info, link, email)
+	return n.buildArticleReleaseEmailWithPrefs(info, link, email, EmailPrefs{})
+}
+
+func (n *NewsletterWorker) buildArticleReleaseEmailWithPrefs(info db.GetArticleReleaseInfoRow, link, email string, prefs EmailPrefs) EmailMessage {
+	rendered := articles.BuildArticleReleaseEmailWithOptions(info, link, email, articles.ArticleReleaseStyle{
+		FromName:    prefs.FromName,
+		LogoURL:     prefs.LogoURL,
+		AccentColor: prefs.AccentColor,
+		FooterNote:  prefs.FooterNote,
+	})
 	senderEmail := strings.TrimSpace(n.from)
 	listID := listIDFor(info.PublisherName)
 	if local := strings.TrimSpace(info.SenderLocalPart); local != "" {
@@ -761,6 +780,7 @@ func (n *NewsletterWorker) buildArticleReleaseEmail(info db.GetArticleReleaseInf
 	from := fmt.Sprintf("%s <%s>", rendered.FromName, senderEmail)
 	return EmailMessage{
 		From:            from,
+		ReplyTo:         prefs.ReplyTo,
 		To:              email,
 		Subject:         rendered.Subject,
 		HTML:            rendered.HTML,
@@ -778,7 +798,11 @@ func (n *NewsletterWorker) buildArticleReleaseEmail(info db.GetArticleReleaseInf
 // pied de page (désinscription, support, racine de la publication) reste
 // direct : ces destinations ne sont jamais suivies.
 func (n *NewsletterWorker) buildArticleReleaseEmailTracked(ctx context.Context, info db.GetArticleReleaseInfoRow, link, email string) EmailMessage {
-	msg := n.buildArticleReleaseEmail(info, link, email)
+	return n.buildArticleReleaseEmailTrackedWithPrefs(ctx, info, link, email, EmailPrefs{})
+}
+
+func (n *NewsletterWorker) buildArticleReleaseEmailTrackedWithPrefs(ctx context.Context, info db.GetArticleReleaseInfoRow, link, email string, prefs EmailPrefs) EmailMessage {
+	msg := n.buildArticleReleaseEmailWithPrefs(info, link, email, prefs)
 	if n.pool == nil {
 		return msg
 	}
@@ -805,24 +829,34 @@ func (n *NewsletterWorker) buildArticleReleaseEmailTracked(ctx context.Context, 
 	return msg
 }
 
+// resolveNewsletterPrefsForTier parse les réglages e-mail d'une publication
+// en appliquant la barrière Pro (ApplyTier) : les champs gratuits (LogoURL)
+// restent toujours disponibles, les champs Pro sont retirés hors abonnement.
+func resolveNewsletterPrefsForTier(rawSettings []byte, pro bool) EmailPrefs {
+	if len(rawSettings) == 0 {
+		return EmailPrefs{}
+	}
+	return ApplyTier(ParseEmailPrefs(rawSettings), pro)
+}
+
+// resolvePublicationEmailPrefs résout les réglages e-mail d'une publication
+// une seule fois avant l'envoi d'un lot. Évite l'aller-retour SQL HasPro si
+// aucun champ Pro n'est renseigné dans emailSettings.
+func (n *NewsletterWorker) resolvePublicationEmailPrefs(ctx context.Context, publisherID string, rawSettings []byte) EmailPrefs {
+	raw := ParseEmailPrefs(rawSettings)
+	hasProField := raw.FromName != "" || raw.ReplyTo != "" || raw.AccentColor != "" || raw.FooterNote != ""
+	if !hasProField {
+		return ApplyTier(raw, false)
+	}
+	pro := n.pool != nil && subscriptions.HasPro(ctx, n.pool, publisherID, time.Now())
+	return ApplyTier(raw, pro)
+}
+
 // resolveReplyToForTier extrait le Reply-To configuré pour la publication en
 // appliquant la barrière Pro (ApplyTier) et le nettoyage safeEmailReplyTo.
 // Une chaîne vide laisse le transport poser EMAIL_REPLY_TO (défaut support@qoe.fi).
 func resolveReplyToForTier(rawSettings []byte, pro bool) string {
-	if !pro || len(rawSettings) == 0 {
-		return ""
-	}
-	return ApplyTier(ParseEmailPrefs(rawSettings), true).ReplyTo
-}
-
-// resolvePublicationReplyTo résout l'adresse Reply-To Pro d'une publication
-// une seule fois avant l'envoi d'un lot. Évite l'aller-retour SQL si aucun
-// Reply-To n'est configuré dans emailSettings.
-func (n *NewsletterWorker) resolvePublicationReplyTo(ctx context.Context, publisherID string, rawSettings []byte) string {
-	if ParseEmailPrefs(rawSettings).ReplyTo == "" || n.pool == nil {
-		return ""
-	}
-	return resolveReplyToForTier(rawSettings, subscriptions.HasPro(ctx, n.pool, publisherID, time.Now()))
+	return resolveNewsletterPrefsForTier(rawSettings, pro).ReplyTo
 }
 
 // listIDForSender aligne le List-Id sur le domaine d'envoi et le pseudo de la

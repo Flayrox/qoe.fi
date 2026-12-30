@@ -262,6 +262,7 @@ WHERE id = $1
 SELECT a.id, a.title, a.slug, a.visibility, a."isPremium", a.content,
        a."publisherId", a."emailSubject", a."emailPreviewText",
        p.name AS publisher_name, p.subdomain, p."customDomain",
+       p."logoUrl" AS publisher_logo_url,
        COALESCE(p."emailSettings", '{}'::jsonb) AS publisher_email_settings,
        COALESCE(si."localPart", '')::text AS sender_local_part
 FROM "Article" a

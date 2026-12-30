@@ -497,6 +497,7 @@ const getArticleReleaseInfo = `-- name: GetArticleReleaseInfo :one
 SELECT a.id, a.title, a.slug, a.visibility, a."isPremium", a.content,
        a."publisherId", a."emailSubject", a."emailPreviewText",
        p.name AS publisher_name, p.subdomain, p."customDomain",
+       p."logoUrl" AS publisher_logo_url,
        COALESCE(p."emailSettings", '{}'::jsonb) AS publisher_email_settings,
        COALESCE(si."localPart", '')::text AS sender_local_part
 FROM "Article" a
@@ -520,6 +521,7 @@ type GetArticleReleaseInfoRow struct {
 	PublisherName          string            `json:"publisher_name"`
 	Subdomain              pgtype.Text       `json:"subdomain"`
 	CustomDomain           pgtype.Text       `json:"customDomain"`
+	PublisherLogoUrl       pgtype.Text       `json:"publisher_logo_url"`
 	PublisherEmailSettings []byte            `json:"publisher_email_settings"`
 	SenderLocalPart        string            `json:"sender_local_part"`
 }
@@ -540,6 +542,7 @@ func (q *Queries) GetArticleReleaseInfo(ctx context.Context, id string) (GetArti
 		&i.PublisherName,
 		&i.Subdomain,
 		&i.CustomDomain,
+		&i.PublisherLogoUrl,
 		&i.PublisherEmailSettings,
 		&i.SenderLocalPart,
 	)

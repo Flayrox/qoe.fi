@@ -71,7 +71,7 @@ func TestComposeStaffCampaignEmail_EnglishPublisherCampaign(t *testing.T) {
 	if msg.ListUnsubscribe != unsub {
 		t.Fatalf("List-Unsubscribe = %q", msg.ListUnsubscribe)
 	}
-	if !strings.Contains(msg.HTML, "Se désabonner") || !strings.Contains(msg.Text, "Se désabonner") {
+	if !strings.Contains(msg.HTML, "Unsubscribe") || !strings.Contains(msg.Text, "Unsubscribe") {
 		t.Fatal("lien de désabonnement visible absent")
 	}
 	if strings.Contains(msg.Text, "<p>") || strings.Contains(msg.Text, "<strong>") {
