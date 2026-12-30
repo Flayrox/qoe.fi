@@ -276,8 +276,24 @@ api.qoe.fi {
 		# ("*, https://qoe.fi") rend l'en-tête invalide pour le navigateur.
 	}
 
-	# /internal/* n'est joignable qu'en direct dans le réseau Docker (Caddy →
-	# api:8080) : depuis Internet, on coupe avant le reverse proxy.
+	# Seul le webhook de retours mail Stalwart (POST /internal/events/mail-events,
+	# protégé par x-qoe-internal-secret) est exposé sur Internet : Stalwart tourne
+	# sur l'hôte et doit joindre l'API par api.qoe.fi (voir docs/EMAIL-INFRA-PLAYBOOK.md).
+	@mail_events {
+		method POST
+		path /internal/events/mail-events
+	}
+	handle @mail_events {
+		reverse_proxy api:8080 {
+			transport http {
+				dial_timeout 60s
+				response_header_timeout 60s
+			}
+		}
+	}
+
+	# Le reste de /internal/* n'est joignable qu'en direct dans le réseau Docker
+	# (Caddy → api:8080) : depuis Internet, on coupe avant le reverse proxy.
 	handle /internal/* {
 		abort
 	}
