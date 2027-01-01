@@ -163,3 +163,36 @@ func TestBlocExpire(t *testing.T) {
 		t.Fatal("le blocage doit expirer")
 	}
 }
+
+func TestInternalDockerIPExempt(t *testing.T) {
+	d := New(nil, nil)
+	h := d.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
+
+	for _, addr := range []string{"172.19.0.9:44123", "10.0.1.5:1234", "127.0.0.1:8080"} {
+		for i := 0; i < unknownAgentPerMin+15; i++ {
+			req := httptest.NewRequest(http.MethodGet, "http://api.test/v1/home/feed", nil)
+			req.RemoteAddr = addr // UA vide intentionnellement (appel SSR interne)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("IP interne %s bloquée à la requête %d (code %d)", addr, i, rec.Code)
+			}
+		}
+	}
+
+	// Contrôle : une IP publique avec UA vide reste bloquée après unknownAgentPerMin.
+	blocked := false
+	for i := 0; i < unknownAgentPerMin+3; i++ {
+		req := httptest.NewRequest(http.MethodGet, "http://api.test/v1/home/feed", nil)
+		req.RemoteAddr = "192.0.2.50:9999"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code == http.StatusTooManyRequests {
+			blocked = true
+			break
+		}
+	}
+	if !blocked {
+		t.Fatal("une IP publique avec UA vide doit rester bloquée")
+	}
+}

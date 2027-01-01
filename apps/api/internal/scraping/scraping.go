@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -135,6 +136,18 @@ func isAnonymous(r *http.Request) bool {
 	return auth == ""
 }
 
+// isInternalNetworkIP reconnaît le trafic direct inter-conteneurs (bridge Docker
+// RFC 1918) ou loopback local : les appels SSR Next.js → API ne doivent jamais
+// être bloqués par l'anti-scraping (les IP publiques derrière Caddy restent filtrées).
+func isInternalNetworkIP(raw string) bool {
+	addr, err := netip.ParseAddr(strings.TrimSpace(raw))
+	if err != nil {
+		return false
+	}
+	addr = addr.Unmap()
+	return addr.IsLoopback() || addr.IsPrivate()
+}
+
 // Middleware bloque les IP signalées et détecte les comportements anormaux.
 func (d *Detector) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -145,6 +158,10 @@ func (d *Detector) Middleware(next http.Handler) http.Handler {
 		ip := middleware.ClientIP(r)
 		path := r.URL.Path
 		if IsExemptPath(path) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if isInternalNetworkIP(ip) {
 			next.ServeHTTP(w, r)
 			return
 		}
